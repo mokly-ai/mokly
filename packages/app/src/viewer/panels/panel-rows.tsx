@@ -2,6 +2,7 @@ import { createListStyles, List, ListItem } from "@firna/ui/list";
 import { useSharedUiTheme } from "@firna/ui/theme";
 import type { ReactNode } from "react";
 
+import { AppLink } from "../../components/app-link";
 import { RowContent, StateDot } from "../../components/controls";
 import type { RowPress, StatusTone } from "../../components/controls";
 import { WaitingDot } from "../../components/placeholder-rows";
@@ -15,8 +16,8 @@ import { useCompact } from "../../layout/viewport";
 type TitleForm = "plain" | "reference" | "pullRequest";
 
 /**
- * One row of a panel's list: the switcher's references, History's
- * publications and builds, Share's screens and the projects panel's projects.
+ * One row of a panel's list: the switcher's references, History's commits,
+ * Share's screens and the projects panel's projects.
  * A row that goes somewhere is the link as a whole, and a row that chooses is
  * the button as a whole. The row the reader is on takes the neutral fill,
  * and its `mark` says so at the row's end.
@@ -43,7 +44,20 @@ export type PanelRow = {
   pinned?: boolean;
   /** What the row's end says for the row the reader is on, such as Current. */
   mark?: string;
+  /**
+   * The row's one status, at its end in the danger tone, such as Build
+   * failed. With `href` it is a link of its own beside the row's link.
+   */
+  flag?: RowFlag;
 } & RowPress;
+
+/** A row's one status: its words, and where it leads when it is a link. */
+export interface RowFlag {
+  label: string;
+  href?: string;
+  /** Takes the destination's place, for a flag whose owner drives the move. */
+  onFollow?: () => void;
+}
 
 /**
  * One row while the list's read runs, in the loaded row's own frame: an empty
@@ -92,10 +106,29 @@ function Title({ title, form = "plain" }: Pick<PanelRow, "title" | "form">) {
 }
 
 /**
- * The row's end: the mark of the row the reader is on, or an empty column that
- * keeps the SHAs in line.
+ * The row's end: its flag, the mark of the row the reader is on, or an empty
+ * column that keeps the SHAs in line. A flag that leads somewhere is a link
+ * beside the row's own link, never inside it, so a press on it opens its own
+ * place and a press on the rest of the row opens the row's.
  */
 export function RowEnd({ row }: { row: PanelRow }) {
+  const { flag } = row;
+  if (flag !== undefined)
+    return (
+      <span className="fo-canvas-row-end">
+        {flag.href === undefined ? (
+          <span className="fo-canvas-row-flag">{flag.label}</span>
+        ) : (
+          <AppLink
+            href={flag.href}
+            onPress={flag.onFollow}
+            className="fo-canvas-row-flag"
+          >
+            {flag.label}
+          </AppLink>
+        )}
+      </span>
+    );
   return row.mark === undefined ? (
     <span className="fo-canvas-row-end" />
   ) : (

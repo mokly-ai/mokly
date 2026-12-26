@@ -40,6 +40,8 @@ import type { ShellState } from "./store_state.js";
 export interface EmbeddedShellEnvironment {
   baseUrl: URL;
   controlled: boolean;
+  /** The defaults of the shown source, the same object while they stay equal. */
+  defaults?: Partial<ViewerSelection> | undefined;
   events(): ViewerEvents;
   live?: true;
   retained?: LiveViewerResume | undefined;

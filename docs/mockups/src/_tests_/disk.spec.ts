@@ -39,11 +39,21 @@ const { views, missingIndexViews } = generatedViews();
 /**
  * The drawings whose desktop stage hides views through the Frames filter,
  * with the frames that it shows: the comments of a hidden view turn the
- * Desktop views off, so the stage shows the two mobile views.
+ * Desktop views off, so the stage shows the two mobile views, and an address
+ * that names a Desktop view shows the two Desktop views.
  */
 const filteredFrames: Readonly<Record<string, number>> = {
+  "app/viewer/branch/latest/older": 2,
   "app/viewer/branch/comments/hidden": 2,
   "app/viewer/branch/comments/hidden/thread": 2,
+};
+
+/**
+ * The drawings whose address names a view, with the viewport of that view,
+ * which the compact layout's one frame then shows.
+ */
+const addressedViewports: Readonly<Record<string, string>> = {
+  "app/viewer/branch/latest/older": "desktop",
 };
 
 /** Product states whose controls are drawn disabled on purpose. */
@@ -206,7 +216,7 @@ for (const { file, path, viewport, scheme } of diskSweepViews(views)) {
     // A viewer drawing's canvas frames each hold the sample screen and show
     // it: a frame for each view of the screen on a desktop that the Frames
     // filter shows, and on a phone the compact layout's one frame, of the
-    // document's viewport.
+    // document's viewport or of the view that the address names.
     const drawings = await page.locator(".mokly-viewer").count();
     const sample = '[data-mkc-sample-screen="' + currentScreen.path + '"]';
     const shown =
@@ -219,7 +229,11 @@ for (const { file, path, viewport, scheme } of diskSweepViews(views)) {
     );
     if (mobile)
       await expect(
-        frames.and(page.locator('[data-canvas-frame="mobile"]')),
+        frames.and(
+          page.locator(
+            `[data-canvas-frame="${addressedViewports[path] ?? "mobile"}"]`,
+          ),
+        ),
       ).toHaveCount(shown);
     expect(errors).toEqual([]);
     if (capturesRequested) {

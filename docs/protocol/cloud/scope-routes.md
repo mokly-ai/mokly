@@ -122,19 +122,19 @@ results.
 
 ## Reviews
 
-| Method and path                                                     | Scope           |
-| ------------------------------------------------------------------- | --------------- |
-| `GET /v1/projects/{projectId}/publications/{publicationId}/threads` | `reviews:read`  |
-| `POST /v1/projects/{projectId}/threads`                             | `reviews:write` |
-| `GET /v1/threads/{threadId}`                                        | `reviews:read`  |
-| `PATCH /v1/threads/{threadId}`                                      | `reviews:write` |
-| `POST /v1/threads/{threadId}/comments`                              | `reviews:write` |
-| `PATCH /v1/comments/{commentId}`                                    | `reviews:write` |
-| `DELETE /v1/comments/{commentId}`                                   | `reviews:write` |
-| `GET /v1/reviews/{reviewId}`                                        | `reviews:read`  |
-| `POST /v1/reviews/{reviewId}/approvals`                             | `reviews:write` |
-| `DELETE /v1/reviews/{reviewId}/approvals/{approvalId}`              | `reviews:write` |
-| `GET /v1/reviews/{reviewId}/audit`                                  | `reviews:read`  |
+| Method and path                                        | Scope           |
+| ------------------------------------------------------ | --------------- |
+| `GET /v1/projects/{projectId}/threads`                 | `reviews:read`  |
+| `POST /v1/projects/{projectId}/threads`                | `reviews:write` |
+| `GET /v1/threads/{threadId}`                           | `reviews:read`  |
+| `PATCH /v1/threads/{threadId}`                         | `reviews:write` |
+| `POST /v1/threads/{threadId}/comments`                 | `reviews:write` |
+| `PATCH /v1/comments/{commentId}`                       | `reviews:write` |
+| `DELETE /v1/comments/{commentId}`                      | `reviews:write` |
+| `GET /v1/reviews/{reviewId}`                           | `reviews:read`  |
+| `POST /v1/reviews/{reviewId}/approvals`                | `reviews:write` |
+| `DELETE /v1/reviews/{reviewId}/approvals/{approvalId}` | `reviews:write` |
+| `GET /v1/reviews/{reviewId}/audit`                     | `reviews:read`  |
 
 ## GitHub
 

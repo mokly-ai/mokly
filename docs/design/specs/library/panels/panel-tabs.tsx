@@ -44,6 +44,7 @@ const propSchema = {
 } as const;
 export type PanelTabsProps = LibraryProps<typeof propSchema>;
 
+/** The tabs of an entry that a reader can inspect. */
 const all = {
   tabs: [
     {
@@ -57,12 +58,6 @@ const all = {
       label: "Inspect",
       destination: CANVAS_PAGES.selection,
       keys: keyChordOf("inspect"),
-    },
-    {
-      id: "changes",
-      label: "Changes",
-      destination: CANVAS_PAGES.changesCurrent,
-      keys: keyChordOf("changes"),
     },
   ],
   selected: "browse",
@@ -83,7 +78,7 @@ export const panelTabs = defineComponent({
     "panels",
     "panel-tabs",
     "Panel tabs",
-    "The right panel's text tabs: Browse, Inspect on an entry that a reader can inspect, Changes on a changed entry, and then the tabs that a host adds. Tabs that pass the strip's width scroll sideways.",
+    "The right panel's text tabs: Browse, Inspect on an entry that a reader can inspect, and then the tabs that a host adds. Tabs that pass the strip's width scroll sideways.",
   ),
   propSchema,
   props: all,
@@ -101,26 +96,11 @@ export const panelTabs = defineComponent({
   },
   render: PanelTabsView,
   variants: [
-    { slug: "changed", title: "Changed entry", props: all },
+    { slug: "default", title: "Browse and Inspect", props: all },
     {
       slug: "hover",
       title: "Inspect hovered",
       props: { ...all, hint: "inspect" },
-    },
-    {
-      slug: "unchanged",
-      title: "Unchanged entry",
-      props: {
-        tabs: [
-          {
-            id: "browse",
-            label: "Browse",
-            destination: CANVAS_PAGES.unchanged,
-          },
-          { id: "inspect", label: "Inspect" },
-        ],
-        selected: "browse",
-      },
     },
     {
       slug: "document",
@@ -128,7 +108,6 @@ export const panelTabs = defineComponent({
       props: {
         tabs: [
           { id: "browse", label: "Browse", destination: CANVAS_PAGES.document },
-          { id: "changes", label: "Changes" },
         ],
         selected: "browse",
       },

@@ -109,7 +109,6 @@ const PANEL: KeyGroup = {
   rows: [
     { id: "browse", label: "Browse", chords: [["B"]] },
     { id: "inspect", label: "Inspect", chords: [["I"]] },
-    { id: "changes", label: "Changes", chords: [["G"]] },
   ],
 };
 
@@ -119,7 +118,7 @@ const CATALOGUE: KeyGroup = {
   rows: [
     { id: "next-entry", label: "Next entry", chords: [["N"]] },
     { id: "previous-entry", label: "Previous entry", chords: [["shift", "N"]] },
-    { id: "filter", label: "All or Changes", chords: [["shift", "C"]] },
+    { id: "filter", label: "All or Changes", chords: [["G"]] },
   ],
 };
 
@@ -132,12 +131,6 @@ const CHANGES: KeyGroup = {
     { id: "overlay", label: "Overlay", chords: [["3"]] },
     { id: "difference", label: "Difference", chords: [["4"]] },
     { id: "swipe", label: "Swipe", chords: [["5"]] },
-    { id: "next-change", label: "Next change", chords: [["N"]] },
-    {
-      id: "previous-change",
-      label: "Previous change",
-      chords: [["shift", "N"]],
-    },
     { id: "scroll", label: "Scroll together", chords: [["S"]] },
     { id: "refresh", label: "Refresh comparison", chords: [["R"]] },
   ],

@@ -19,12 +19,11 @@ with Geist, and its `@mokly/ui` parts with the package's own stylesheet.
 | `app/viewer/pull-request`   | A pull request entry with Changes preselected                                                         | No branch sandboxes: Nothing to show yet                                    | Publication unavailable; choose another branch |
 | `app/viewer/menus/projects` | A search over the workspaces and their projects, Create project, Create workspace, Workspace settings | No projects in this workspace; create. No project matches; clear the search | Projects couldn't load; retry                  |
 | `app/viewer/menus/switcher` | Branches then pull requests, each with the short SHA the stage shows                                  | No ref matches the search; clear it                                         | Branches couldn't load; retry                  |
-| `app/viewer/menus/history`  | This branch's publications and builds, newest first, with each one's state                            | No earlier publications; Choose another branch                              | History couldn't load; retry                   |
 | `app/viewer/menus/share`    | The branch's own link, its access sentence, the screen and Copy link                                  | A view sandbox: no screens to choose                                        | Screens couldn't load; retry                   |
 
 `app/viewer/branch` and `app/viewer/pull-request` carry the chrome and the stage,
 and their document heading is visually hidden in the top bar, which already
-names the project and its publication. The four panel screens render the
+names the project and its publication. The three panel screens render the
 viewer beneath the open panel and give the panel the document's `main` and
 `h1`, exactly as the settings dialog does. The next paragraph defines the
 drawing of the ready state. Empty, loading and error each hold one centered
@@ -40,9 +39,9 @@ The [command palette](./viewer-chrome-palette.md) has its own entries:
 `app/viewer/menus/command-palette` draws All, and its `branches`, `history`,
 `screens` and `actions` entries draw the other tabs. Each tab draws its rows,
 a search that matches nothing, its loading rows and its failure. All and
-Screens also draw a search. History's empty drawing has no earlier
-publication, and Actions draws no loading and no failure, because it reads
-nothing.
+Screens also draw a search. History's empty drawing has no earlier commit,
+and Actions draws no loading and no failure, because it reads nothing.
+[Viewer builds](./product-mockups-viewer-builds.md#commits) lists its rows.
 
 `app/viewer/menus/send-feedback` draws the [Send feedback](./feedback.md)
 dialog that the palette's row opens, with a message and two files. Its
@@ -65,7 +64,7 @@ of the pill, as
 The layout also holds the catalogue navigation and the
 workspace on the canvas. A desktop drawing's canvas shows the current screen's
 section with its frames, Desktop beside Mobile and Light above Dark, the zoom
-pill, and the right panel with Browse, Inspect, Changes and, for a reader who
+pill, and the right panel with Browse, Inspect and, for a reader who
 has it, the Agent tab. A branch drawing shows the Browse tab, which a
 [full page load](../mokly-component-inspector-design.md#right-panel) opens. A
 phone drawing shows the compact layout: the entry bar, the one frame of the
@@ -127,8 +126,8 @@ Canvas, on the Members pane that its rail opens, because the menu's Settings
 opens the index, which shows no pane. The phone shows the same pane in the
 settings layer.
 
-The drawing of `app/viewer/pull-request` opens the right panel on Changes,
-whose check slot holds the cloud's Mokly check, as [Viewer chrome: check
+The drawing of `app/viewer/pull-request` opens the right panel on Browse,
+whose Changes section holds the cloud's Mokly check in its host slot, as [Viewer chrome: check
 slot](./viewer-chrome-check.md) places it. The check card says the check
 succeeded, gives the changed, added and removed counts of the drawing's
 catalogue, and links the pull request's checks on GitHub. The phone drawing
@@ -162,16 +161,17 @@ still uploads.
 A failed attempt opens as its own details rather than an absent catalogue: the
 branch that could not be published and the one sentence of recovery its kept
 classification chose. `app/viewer/branch/failed` draws it as a screen beside
-`app/viewer/branch`. The history panel's failed publication row opens
-it. A switcher row opens its reference's alias, so a row with nothing ready
-opens the reference's view sandbox, and a failed attempt over an earlier ready
-publication opens that publication, because a catalogue the reader can read
-beats an old failure.
+`app/viewer/branch`. A switcher row opens its reference's alias, so a row
+with nothing ready opens the reference's view sandbox, and a failed attempt
+over an earlier ready publication opens that publication, because a
+catalogue the reader can read beats an old failure.
 
-When a newer publication arrives on the reference the reader is inside, the
-chrome offers View latest beside the publication it is already showing and
-moves nobody; `app/viewer/branch/latest` draws that offer as a screen beside
-`app/viewer/branch`.
+When a newer commit arrives on the branch the reader is inside, the chrome
+offers it beside the commit it already shows and moves nobody.
+`app/viewer/branch/latest` draws that offer, and `app/viewer/branch/props` a
+prop edit on the stored screens, each as a screen beside `app/viewer/branch`.
+[Product mockups: viewer builds](./product-mockups-viewer-builds.md#commits)
+lists their variants.
 
 `app/viewer/branch/notice` draws the operator's notice, as
 [Operator switches](./operator-switches.md#the-app) defines, above the viewer,

@@ -20,7 +20,6 @@ import {
   useComparisonSyncs,
   useSwipeSplit,
 } from "../src/shell/comparison_canvas_parts.js";
-import { useComparedFrameChoice } from "../src/shell/comparison_compared_frame.js";
 import {
   useOwnedReducer,
   useOwnedState,
@@ -115,7 +114,6 @@ test("each hook of one entry's state resets when the owner changes and stays for
   const errors = registerDocument(t);
   const hook = renderHook(
     ({ owner }: { owner: string }) => ({
-      choice: useComparedFrameChoice(owner),
       focusAfter: useFocusAfter("heading", owner),
       retry: useRetryFocus(owner),
       selection: useCanvasSelectionState(owner, undefined),
@@ -127,14 +125,12 @@ test("each hook of one entry's state resets when the owner changes and stays for
   const first = hook.result.current;
   const sync = first.syncs("frame");
   act(() => {
-    first.choice.setComparedFrame("mobile");
     first.selection[1]({ type: "editing", editing: true });
     first.split[1](0.2);
   });
   const state = () => {
     const now = hook.result.current;
     return {
-      chosen: now.choice.chosen,
       editing: now.selection[0].editing,
       focusAfter: now.focusAfter === first.focusAfter,
       retry: now.retry === first.retry,
@@ -144,7 +140,6 @@ test("each hook of one entry's state resets when the owner changes and stays for
   };
   hook.rerender({ owner: "home" });
   assert.deepEqual(state(), {
-    chosen: "mobile",
     editing: true,
     focusAfter: true,
     retry: true,
@@ -154,7 +149,6 @@ test("each hook of one entry's state resets when the owner changes and stays for
 
   hook.rerender({ owner: "product/browse/home/empty" });
   assert.deepEqual(state(), {
-    chosen: undefined,
     editing: false,
     focusAfter: false,
     retry: false,

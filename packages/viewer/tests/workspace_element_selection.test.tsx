@@ -216,7 +216,7 @@ test("on a phone, the pill names the selected element, its holder, and its left 
   assert.equal(seen.store?.state.sheetExpanded, false);
 });
 
-test("on a phone, the pill of an element that Inspect selected shows in Inspect only, and Browse and Changes keep the selection without a pill", async (t) => {
+test("on a phone, the pill of an element that Inspect selected shows in Inspect only, and Browse, also in a compare mode, keeps the selection without a pill", async (t) => {
   const workspace = await renderElementWorkspace(t, {
     narrow: true,
     shape: measured,
@@ -233,7 +233,7 @@ test("on a phone, the pill of an element that Inspect selected shows in Inspect 
   const pill = () =>
     container.querySelector("[data-selection-pill]")?.textContent ?? null;
   assert.equal(pill(), "button.action in Action padding 10");
-  for (const tab of ["browse", "changes"] as const) {
+  for (const tab of ["browse", "compare"] as const) {
     workspace.showTab(tab);
     await act(flush);
     assert.equal(pill(), null, tab);

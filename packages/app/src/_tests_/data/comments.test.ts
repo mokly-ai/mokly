@@ -12,7 +12,7 @@ import {
 } from "../../data/comments";
 
 import { agentRequests } from "./agent-fixtures";
-import { comment, thread } from "./comment-fixtures";
+import { comment, thread, threadScope } from "./comment-fixtures";
 
 const sent = (request: Request) => [
   request.method,
@@ -31,7 +31,11 @@ test("the threads of a screen are read in every state to the last page", async (
   );
 
   assert.deepEqual(
-    await listScreenThreads("project", "publication", "app/home"),
+    await listScreenThreads(
+      "project",
+      { kind: "pull-request", number: 7 },
+      "app/home",
+    ),
     [first, second],
   );
   assert.deepEqual(
@@ -40,8 +44,14 @@ test("the threads of a screen are read in every state to the last page", async (
       return [pathname, Object.fromEntries(searchParams)];
     }),
     [{}, { cursor: "next/page" }].map((page) => [
-      "/v1/projects/project/publications/publication/threads",
-      { screenPath: "app/home", state: "all", limit: "100", ...page },
+      "/v1/projects/project/threads",
+      {
+        pullRequest: "7",
+        screenPath: "app/home",
+        state: "all",
+        limit: "100",
+        ...page,
+      },
     ]),
   );
 });
@@ -54,7 +64,11 @@ test("a new thread and a reply carry the key of their command", async (t) => {
     Response.json(started, { status: 201 }),
     Response.json(reply, { status: 201 }),
   );
-  const body = { anchor: started.anchor, body: "Could it fill the width?" };
+  const body = {
+    reference: threadScope.reference,
+    anchor: started.anchor,
+    body: "Could it fill the width?",
+  };
 
   assert.deepEqual(await createThread("project", body, "key-1"), started);
   assert.deepEqual(

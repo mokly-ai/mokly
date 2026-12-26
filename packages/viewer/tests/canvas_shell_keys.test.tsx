@@ -28,7 +28,7 @@ import {
 } from "./canvas_shell_keys_fixture.js";
 import { flush } from "./data_fakes.js";
 
-test("Escape from inside a frame clears a selected frame in Inspect and in the Browse tab, and Highlight components, a host pick and Changes keep it", async (t) => {
+test("Escape from inside a frame clears a selected frame in Inspect and in the Browse tab, and Highlight components, a host pick and a compare mode keep it", async (t) => {
   const { escape, node, plan, seen, view } = selectionInShell(t);
   try {
     await act(flush);
@@ -43,10 +43,10 @@ test("Escape from inside a frame clears a selected frame in Inspect and in the B
       inspection.release(claim);
       assert.deepEqual(seen.selection!.state.selected, selected, kind);
     }
-    // Changes selects nothing, and its Escape keeps Inspect's selection.
-    view.rerender(node("changes"));
+    // A compare mode selects nothing, and its Escape keeps Inspect's selection.
+    view.rerender(node("compare"));
     escape();
-    assert.deepEqual(seen.selection!.state.selected, selected, "Changes");
+    assert.deepEqual(seen.selection!.state.selected, selected, "compare");
     view.rerender(node("inspect"));
     escape();
     assert.equal(seen.selection!.state.selected, undefined);

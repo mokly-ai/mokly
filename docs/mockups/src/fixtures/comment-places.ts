@@ -1,4 +1,4 @@
-import { commentPeople, commentTimes, headingThread } from "./comments";
+import { headingThread } from "./comments";
 import type { DrawnThread, ThreadPart } from "./comments";
 
 /**
@@ -12,30 +12,6 @@ export const guessedThread: DrawnThread = {
   ...headingThread,
   id: "heading-guess",
   place: "guess",
-};
-
-/**
- * Sam's thread on the footer's links, which this publication no longer has,
- * from a publication that has expired since.
- */
-export const footerThread: DrawnThread = {
-  id: "footer",
-  author: commentPeople.sam,
-  part: {
-    kind: "instance",
-    name: "Footer · links",
-    frame: "desktop-light",
-    sample: "card",
-  },
-  place: "expired",
-  resolved: false,
-  comments: [
-    {
-      author: commentPeople.sam,
-      time: commentTimes.threeDays,
-      text: "Do we still need the second column of links?",
-    },
-  ],
 };
 
 /**

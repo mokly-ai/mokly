@@ -19,6 +19,7 @@ import { agentLoginOwners } from "./owners/agent-logins";
 import { agentPanelOwners } from "./owners/agent-panel";
 import { billingOwners } from "./owners/billing";
 import { buildOwners } from "./owners/build";
+import { commitKeyedOwners } from "./owners/commit-keyed";
 import { memberRemovalOwners } from "./owners/member-removal";
 import { memberOwners } from "./owners/members";
 import { oauthOwners } from "./owners/oauth";
@@ -49,6 +50,7 @@ const owners = {
   ...buildOwners,
   ...viewerPanelOwners,
   ...viewerNoticeOwners,
+  ...commitKeyedOwners,
   ...viewerPresenceOwners,
   ...viewerCommentsOwners,
   ...agentPanelOwners,

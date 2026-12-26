@@ -10,6 +10,8 @@ import { test } from "node:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act } from "@testing-library/react";
 
+import type { ComparisonOptions } from "../src/shell/use_comparison.js";
+
 import {
   ACTION,
   frame,
@@ -79,14 +81,14 @@ test("a row's own cancel keeps the deployment check of the other rows, and anoth
   const { delivery, root } = pinnedDelivery();
   const { check, checks } = heldChecks();
   const host = heldHost(delivery, check);
-  const view = renderComparison(host.environment, {
-    comparedFrame: `${ACTION}:light`,
+  const props: ComparisonOptions = {
     eligible: true,
     eligibilityKnown: true,
     entryId: ACTION,
     frames: [frame(ACTION, "light"), frame(OUTLINE, "light")],
     owner: ACTION,
-  });
+  };
+  const view = renderComparison(host.environment, props);
   try {
     await act(async () => view.result.current.selectMode("overlay"));
     assert.equal(checks.length, 1);
@@ -94,8 +96,8 @@ test("a row's own cancel keeps the deployment check of the other rows, and anoth
       [...(view.result.current.generations?.pending ?? [])],
       [ACTION, OUTLINE],
     );
-    // Side by side drops the other row while the check still runs.
-    await act(async () => view.result.current.selectMode("side"));
+    // The Frames filter drops the other row while the check still runs.
+    view.rerender({ ...props, frames: [frame(ACTION, "light")] });
     assert.equal(checks.length, 1);
     assert.equal(checks[0]!.signal.aborted, false);
     await act(async () => {
@@ -106,7 +108,7 @@ test("a row's own cancel keeps the deployment check of the other rows, and anoth
       [...(view.result.current.generations ?? [])],
       [[ACTION, { url: root }]],
     );
-    assert.equal(view.result.current.presentation?.mode, "side");
+    assert.equal(view.result.current.presentation?.mode, "overlay");
     await act(async () => view.result.current.refresh());
     await act(async () => {
       checks[1]!.resolve(false);

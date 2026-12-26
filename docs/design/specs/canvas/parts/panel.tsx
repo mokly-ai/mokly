@@ -11,9 +11,10 @@ import type { CanvasEntry } from "./entries.js";
 
 /**
  * A tab of the right panel, which also sets what a click on a frame does:
- * Browse acts on the page, Inspect selects, and Changes compares.
+ * Browse acts on the page, or on nothing while its compare mode compares
+ * versions, and Inspect selects.
  */
-export type PanelTab = "browse" | "inspect" | "changes";
+export type PanelTab = "browse" | "inspect";
 
 /** Whether the right panel draws as the phone's bottom sheet. */
 const PanelSheet = createContext(false);
@@ -27,11 +28,8 @@ export function usePanelSheet(): boolean {
 }
 
 /**
- * The right panel's tabs, in their order: Browse always; Inspect on an entry
- * that a reader can inspect, a screen or a component; and Changes on an
- * entry that the branch changed, added, removed, or moved, and on an
- * affected entry, which stays unmodified and outside the Changes filter but
- * has an eligible comparison, because a changed component renders in it. The
+ * The right panel's tabs, in their order: Browse always, and Inspect on an
+ * entry that a reader can inspect, a screen or a component. The
  * selected tab opens this artboard. Another tab opens the artboard that the
  * navigation state names for it, and stays a picture while no Canvas
  * artboard shows that tab. Each tab names its key, and a hovered tab shows
@@ -68,16 +66,6 @@ function PanelTabs({
                 label: "Inspect",
                 keys: keyChordOf("inspect"),
                 ...destination("inspect", transitions.inspectTab),
-              },
-            ]
-          : []),
-        ...(entry.changed
-          ? [
-              {
-                id: "changes" as const,
-                label: "Changes",
-                keys: keyChordOf("changes"),
-                ...destination("changes", transitions.changesTab),
               },
             ]
           : []),

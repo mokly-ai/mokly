@@ -40,14 +40,12 @@ test("with nothing selected the dock holds Catalogue alone, and Fit shows only w
   assert.deepEqual(names(group), ["Catalogue"]);
   rerender(<CanvasDock onCatalogue={() => undefined} tab="inspect" />);
   assert.deepEqual(names(group), ["Catalogue", "Inspect"]);
-  rerender(<CanvasDock onCatalogue={() => undefined} tab="changes" />);
-  assert.deepEqual(names(group), ["Catalogue", "Changes"]);
   rerender(<CanvasDock onCatalogue={() => undefined} tab="browse" />);
   assert.deepEqual(names(group), ["Catalogue", "Browse"]);
 });
 
 test("each tab of the dock draws its own glyph", () => {
-  const drawings = (["browse", "inspect", "changes"] as const).map((tab) => {
+  const drawings = (["browse", "inspect"] as const).map((tab) => {
     const { unmount } = render(
       <CanvasDock onCatalogue={() => undefined} tab={tab} />,
     );
@@ -58,7 +56,7 @@ test("each tab of the dock draws its own glyph", () => {
     unmount();
     return glyph;
   });
-  assert.equal(new Set(drawings).size, 3);
+  assert.equal(new Set(drawings).size, 2);
   assert.ok(
     drawings.every((drawing) => drawing !== undefined && drawing !== ""),
   );

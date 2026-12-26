@@ -143,7 +143,7 @@ for (const { scenario, markup, css, read, applied } of [
     const view = await renderEmbeddedServe(t, serve, {
       defaultSelection: { screenPath: HOME_PATH, viewport: "desktop" },
       live: serveLiveSource({ origin: SERVE_ORIGIN }),
-      panelTab: "changes",
+      panelTab: "browse",
       onPanelTabChange() {},
       transport: serve.transport,
     });
@@ -222,7 +222,7 @@ test("each embedded live pane registers its version's transported fonts before i
   const view = await renderEmbeddedServe(t, serve, {
     defaultSelection: { screenPath: HOME_PATH, viewport: "desktop" },
     live: serveLiveSource({ origin: SERVE_ORIGIN }),
-    panelTab: "changes",
+    panelTab: "browse",
     onPanelTabChange() {},
     transport: serve.transport,
   });

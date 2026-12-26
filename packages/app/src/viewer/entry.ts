@@ -13,18 +13,20 @@ import type {
   PagedItems,
   PublicationRef,
   ReferenceReads,
-  newestReadyPublication,
+  listPublications,
   readyPublicationAt,
 } from "../data/publications";
 
 import { agentStageSource } from "./agent-stage";
 import {
+  branchTarget,
   missingOrError,
+  projectFallback,
   publicationReference,
+  referenceRow,
   withoutReady,
 } from "./entry-parts";
 import type { ReferenceRow } from "./reference-stage";
-import { standaloneBranch } from "./resolution";
 import type { ClosedPullRequestState } from "./resolution";
 import type { ViewSandboxStage } from "./view-sandbox";
 
@@ -69,11 +71,16 @@ type BuildEntry = ProjectBranch &
 export type ViewSandboxEntry = {
   kind: "view-sandbox";
   reference: PublicationRef;
-  /** The pinned commit, or null for a view sandbox that follows the head. */
+  /** The pinned commit, or null when the address read no observed head. */
   commit: string | null;
   sandbox: ViewSandboxStage;
   /** Start the view sandbox again after a refused or failed start. */
   onRetry?: () => void;
+  /**
+   * The stored screens of the pinned commit, which a prop edit made live and
+   * which show again when serve stops.
+   */
+  stored?: Publication;
 };
 
 export type ReferenceEntry =
@@ -136,7 +143,7 @@ export interface EntryReads extends ReferenceReads, AgentBranchReads {
     publicationId: string,
   ) => Promise<Publication>;
   everyBranch: (projectId: string) => Promise<PagedItems<Branch>>;
-  newestReadyPublication: typeof newestReadyPublication;
+  listPublications: typeof listPublications;
   readyPublicationAt: typeof readyPublicationAt;
 }
 
@@ -148,27 +155,6 @@ export interface EntryReads extends ReferenceReads, AgentBranchReads {
 export type RoutePullRequests = () => Promise<
   PagedItems<PullRequest> | undefined
 >;
-
-/**
- * The row one reference alias names, from the list that carries its state. A
- * pull request's row comes from the list the route already read, even when
- * that list holds no row for it; the entry lists pull requests itself only
- * when the route has not read them. The route reads no branch list.
- */
-async function referenceRow(
-  projectId: string,
-  ref: PublicationRef,
-  reads: EntryReads,
-  routePulls: RoutePullRequests,
-): Promise<ReferenceRow | undefined> {
-  if (ref.kind === "pull-request") {
-    const pulls = await routePulls();
-    if (pulls !== undefined) {
-      return pulls.items.find((pull) => pull.number === ref.number);
-    }
-  }
-  return readReferenceRow(projectId, ref, reads);
-}
 
 /**
  * Resolve the newest stage available at the agent branch's address. `shown`
@@ -185,17 +171,22 @@ export async function resolveAgentEntry(
   if (live.kind === "live")
     return { kind: "agent-branch", branch, stage: live };
 
-  const [own, start] = await Promise.all([
-    reads.newestReadyPublication(projectId, branch.name),
-    reads.newestReadyPublication(projectId, branch.startBranch),
-  ]);
+  const reference = { kind: "branch", name: branch.name } as const;
+  const row = await readReferenceRow(projectId, reference, reads, Infinity);
+  const own = await branchTarget(projectId, row, reads);
+  const startRef = { kind: "branch", name: branch.startBranch } as const;
+  const start = own
+    ? undefined
+    : await branchTarget(
+        projectId,
+        await readReferenceRow(projectId, startRef, reads, Infinity),
+        reads,
+      );
   const source = agentStageSource(branch, shown, own, start);
   if (source.kind !== "unpublished") {
     return { kind: "agent-branch", branch, stage: source };
   }
 
-  const reference = { kind: "branch", name: branch.name } as const;
-  const row = await readReferenceRow(projectId, reference, reads, Infinity);
   // An agent branch has a sandbox of its own, so it shows no view sandbox.
   const unshown = { ...address, viewSandbox: false };
   const stage = await withoutReady(unshown, reference, row, reads);
@@ -209,6 +200,7 @@ async function resolveReference(
   readRow: () => Promise<ReferenceRow | undefined>,
   reads: EntryReads,
   discovery: AgentDiscovery | undefined,
+  target?: Publication,
 ): Promise<AgentBranchEntry | ReferenceEntry> {
   const { projectId } = address;
   const agentRead =
@@ -224,10 +216,9 @@ async function resolveReference(
   }
   const row = await rowRead;
   if (row && row.latestPublicationId !== null) {
-    const publication = await reads.getPublication(
-      projectId,
-      row.latestPublicationId,
-    );
+    const publication =
+      target ??
+      (await reads.getPublication(projectId, row.latestPublicationId));
     return { kind: "publication", publication };
   }
   return withoutReady(address, ref, row, reads);
@@ -242,9 +233,15 @@ async function resolveProject(
   reads: EntryReads,
   discovery: AgentDiscovery | undefined,
 ): Promise<ViewerEntry> {
-  const { items } = await reads.everyBranch(address.projectId);
+  const { projectId } = address;
+  const { items } = await reads.everyBranch(projectId);
+  const [preferred, ...others] = items;
+  const fallback =
+    preferred?.latestPublicationId === null
+      ? await projectFallback(projectId, others, reads)
+      : undefined;
   // The default branch is first: with nothing ready anywhere, it is shown.
-  const row = standaloneBranch(items) ?? items[0];
+  const row = fallback?.row ?? preferred;
   if (!row) return withoutReady(address, undefined, undefined, reads);
   const reference = { kind: "branch", name: row.name } as const;
   const entry = await resolveReference(
@@ -253,6 +250,7 @@ async function resolveProject(
     async () => row,
     reads,
     discovery,
+    fallback?.publication,
   );
   return entry.kind === "publication" || entry.kind === "build"
     ? { ...entry, reference }
@@ -261,9 +259,8 @@ async function resolveProject(
 
 /**
  * Turn one viewer address into what the stage shows, through the given reads.
- * A project or a reference keeps its address and shows its ready target, so
- * the address follows the reference as it moves. Only an address that names a
- * commit stays on that commit. Publication and build addresses open the
+ * A project or a reference keeps its address and takes its ready target or
+ * pins its view sandbox when it resolves. Publication and build addresses open the
  * record they name. A project or branch address looks for an agent branch only
  * with `discovery`, the leave of a deployment that runs branch sandboxes;
  * without it the address reads only the ordinary branch row.

@@ -1,11 +1,10 @@
 /**
  * The agents panel on the cloud's Agent tab of the viewer's right panel, in
  * place of the embedded layout's side panel. Every drawing of the panel
- * shows the right panel on its Agent tab, after Browse, Inspect, Changes and
+ * shows the right panel on its Agent tab, after Browse, Inspect and
  * Comments, with the cloud's content in the tab's host slot, so that content
  * keeps the cloud's own focus marks, and the side panel stays empty. A phone
- * draws
- * the tab in the panel's open sheet, except in the drawing of the closed
+ * draws the tab in the panel's open sheet, except in the drawing of the closed
  * sheet, and its dock names the Agent tab. The sheet opens at its expanded
  * height only while a notice or a refusal takes the place of the reader's
  * own composer or stands around it. A ready viewer lists the Comments and
@@ -165,12 +164,12 @@ test("a phone opens the Agent tab's sheet expanded only while a notice or a refu
   for (const path of compactUnderLine) assert.ok(compact.includes(path), path);
 });
 
-test("a ready viewer lists the Comments tab and then the Agent tab after Browse, Inspect and Changes", () => {
+test("a ready viewer lists the Comments tab and then the Agent tab after Browse and Inspect", () => {
   for (const viewport of viewports) {
     const panel = rightPanel(drawn(readyViewer, viewport), viewport);
     assert.deepEqual(
       stripTabs(panel).map((tab) => tab.label),
-      ["Browse", "Inspect", "Changes", "Comments", "Agent"],
+      ["Browse", "Inspect", "Comments", "Agent"],
       viewport,
     );
     assert.deepEqual(currentTabs(panel), ["Browse"], viewport);

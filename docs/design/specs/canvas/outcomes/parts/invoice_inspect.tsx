@@ -19,11 +19,12 @@ import { InspectVariants } from "../../parts/inspect_variants.js";
 import { INVOICE_LAYERS } from "../../parts/layer_screens.js";
 
 import { INVOICE, invoiceFrames } from "./invoice.js";
+import { InvoiceChanges, type InvoiceMode } from "./invoice_changes.js";
 
 /**
  * Invoice's Frames filter: it renders in Light only, so the Dark toggle
  * reads Light only, and it renders no registered component, so Highlight
- * components is unavailable.
+ * components is unavailable, as it is in a comparison.
  */
 const LIGHT_ONLY_FRAMES = {
   viewports: true,
@@ -54,10 +55,18 @@ function InvoiceRows() {
 }
 
 /**
- * Browse for the moved Invoice: its head with the Moved from row, its
- * Overdue variant, and its two Light frames.
+ * Browse for the moved Invoice in one compare mode: its head with the Moved
+ * from row, its Changes section, its Overdue variant, and its two Light
+ * frames.
  */
-export function InvoiceBrowse() {
+export function InvoiceBrowse({
+  mode,
+  outcomes,
+}: {
+  mode: InvoiceMode;
+  /** The outcome line of each compared frame, in a mode other than Current. */
+  outcomes?: readonly string[] | undefined;
+}) {
   const subject = SUBJECTS.invoice;
   return (
     <>
@@ -67,10 +76,17 @@ export function InvoiceBrowse() {
         rows={<InvoiceRows />}
         source={subject.source}
       />
+      <InvoiceChanges mode={mode} outcomes={outcomes} />
       <InspectVariants
         variants={[{ label: "Invoice", current: true }, { label: "Overdue" }]}
       />
-      <InspectFrames count={2} filter={LIGHT_ONLY_FRAMES} />
+      <InspectFrames
+        count={2}
+        filter={{
+          ...LIGHT_ONLY_FRAMES,
+          unavailable: mode === "current" ? "empty" : "comparison",
+        }}
+      />
     </>
   );
 }

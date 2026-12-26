@@ -8,7 +8,7 @@ type Sandbox = AgentBranch["sandbox"];
 
 type AgentStageSource =
   | { kind: "live" }
-  | { kind: "publication"; publication: Publication }
+  | Extract<AgentBranchEntry["stage"], { kind: "publication" }>
   | { kind: "unpublished" };
 
 /** Whether serve is ready on the online link of a sandbox that starts or runs. */
@@ -33,8 +33,8 @@ function linkOffline({ state, link }: Sandbox): boolean {
  * The source of an agent branch's stage. The live screens show while serve
  * is ready on the online link of a sandbox that starts or runs, and they stay
  * while the link of a running sandbox is offline. Otherwise the stage shows
- * the newest ready publication of the agent branch, then of its start
- * branch. `shown` is what the stage shows now, absent on the first read.
+ * the ready target of the agent branch, then of its start branch. `shown`
+ * is what the stage shows now, absent on the first read.
  */
 export function agentStageSource(
   branch: AgentBranch,
@@ -46,9 +46,15 @@ export function agentStageSource(
   if (serveReady(sandbox) || (shown?.kind === "live" && linkOffline(sandbox)))
     return { kind: "live" };
   const publication = agentPublication ?? startPublication;
-  return publication === undefined
-    ? { kind: "unpublished" }
-    : { kind: "publication", publication };
+  if (!publication) return { kind: "unpublished" };
+  const name = agentPublication ? branch.name : branch.startBranch;
+  return {
+    kind: "publication",
+    publication,
+    ...(publication.branch === name
+      ? {}
+      : { reference: { kind: "branch", name } }),
+  };
 }
 
 /** What the stage of an agent branch says beside the screens that it shows. */
@@ -77,7 +83,11 @@ export function agentStageShows(entry: AgentBranchEntry): AgentStageShows {
   const sha = shortSha(publication?.headSha ?? null);
   // Only a ready publication shows screens; a failed one shows its card.
   const screensOf =
-    publication?.state === "ready" ? publication.branch : undefined;
+    stage.kind === "publication" && publication?.state === "ready"
+      ? stage.reference?.kind === "branch"
+        ? stage.reference.name
+        : publication.branch
+      : undefined;
   return {
     pill: sha ? { sha } : {},
     ...(!live && waiting && screensOf === startBranch

@@ -1,10 +1,8 @@
 # Embeddable Viewer API
 
-Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which the follow-up item for the Changes request (`plans/follow-ups/panel-tab-changes-request-shows-browse.md`) fixes.
-
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md), with the rules of [host
-tabs](#host-tab) and of [the panel](#show-the-panel). The [host
+tabs](#host-tab) and of [the panel](./mokly-viewer-api-panel.md#show-the-panel). The [host
 keys](./mokly-viewer-api-host-keys.md), [live source](./mokly-viewer-live.md) and [presence](./mokly-viewer-presence.md) contracts define `hostKeys`, `live`, `serveLiveSource`, and the stage and reader props.
 
 ```ts
@@ -23,8 +21,10 @@ import type {
   StageViewEvent,
   StageViewOptions,
   ViewerLiveSource,
+  ViewerLiveStart,
   ViewerLiveTransport,
   ViewerMarker,
+  ViewerSourceChange,
 } from "@mokly/viewer";
 
 interface ViewerSelection {
@@ -82,7 +82,7 @@ interface ViewerRead {
 type ViewerTransport = (read: ViewerRead) => Promise<Response>;
 type ViewerError = import("@mokly/viewer").ViewerError;
 type ViewerTheme = "auto" | "light" | "dark";
-/** "browse", "inspect", "changes", or the `id` of a host tab. */
+/** "browse", "inspect", or the `id` of a host tab. */
 type ViewerPanelTab = string;
 interface ViewerHostTab {
   id: string;
@@ -147,6 +147,9 @@ type ViewerCommonProps = {
   onStageViewChange?: (event: StageViewEvent) => void;
   onStageSelectionChange?: (selection: StageSelection | null) => void;
   onSearchKey?: () => void;
+  onSourceChange?: (event: ViewerSourceChange) => void;
+  sourceTag?: object;
+  liveStart?: ViewerLiveStart;
   onError?: (error: ViewerError) => void;
   ref?: Ref<MoklyViewerHandle>;
 };
@@ -177,16 +180,26 @@ defines the `element` of an event, the element pick, `highlightElements`, and
 `scrollToElement`. The [host transport rules](./mokly-shell-fences.md#host-transport)
 define `transport`.
 
+## Source Changes
+
+`onSourceChange` reports `installed` on the first index, on a source change,
+and on each adopted revision or Serve reload. Its `ViewerSourceSnapshot`
+contains the index, the source identity and the captured `sourceTag`.
+`readDetail(path, snapshotId?, signal?)` uses that source and index. It returns
+a decoded entry, or nothing if no matching detail exists. A read error rejects.
+The viewer ends an active pick before it reports a new snapshot. A `failed`
+event gives the error, `retry()`, and `retained`, which says if the stage kept its source.
+
 ## Host Tab
 
 `slots.hostTabs` adds the host's own tabs to the right panel, each a host tab.
 Without it, or with an empty list, the panel has no host tab.
 
-- The strip lists the host tabs after Browse, Inspect and Changes, in the
+- The strip lists the host tabs after Browse and Inspect, in the
   list's order, each with its `label`, and with the keys, the look and the
   overflow of the [inspector design](./mokly-component-inspector-design.md#right-panel)'s strip.
 - Each `id` names one tab, and the viewer refuses no list. A host tab whose
-  `id` is `browse`, `inspect`, `changes` or an earlier host tab's is left out,
+  `id` is `browse`, `inspect` or an earlier host tab's is left out,
   with one browser console warning for each such `id`, in every build:
   `Mokly viewer: the host tab "{id}" is left out, because an earlier tab of the right panel has this id.`
   Decision: left out with a warning, not refused, so a host's mistake never
@@ -230,21 +243,3 @@ tab switch never changes the width or hides the separator.
 Decision: the sheet follows a change of `sheetHeight` down as well as up, not
 only up, so that the stage shows again once the host's content no longer
 needs the room. The reader's own height holds until the next change.
-
-## Show The Panel
-
-`showPanel()` shows the right panel on its current tab. Without a call, the
-panel's sheet stays closed until the reader opens it.
-
-- In the compact layout, while an entry shows, the call opens the panel's
-  sheet. When the catalogue's sheet is open, the panel's sheet takes its
-  place, because one sheet opens at a time.
-- The sheet opens at its compact height, or at the current host tab's
-  `sheetHeight`. A panel sheet that is open already keeps its height.
-- In the full layout the panel shows already, and with no entry there is no
-  panel, so the call does nothing.
-
-`hidePanel()` closes the panel's sheet, such as before a pick, and changes no
-other sheet, no tab and no panel of the full layout.
-
-Decision: required methods, not props, so the viewer keeps the sheet's state.

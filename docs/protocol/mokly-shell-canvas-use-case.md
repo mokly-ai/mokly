@@ -25,7 +25,8 @@ for the section that holds a use case's steps.
   [compact layout](./mokly-shell-device-chrome.md#compact-layout) shows one
   step at a time.
 - A use case offers no compare mode. The comparison of each step stays on the
-  step's screen.
+  step's screen, which the `Changed step:` lines of its [Changes
+  section](./mokly-changes-controls.md#changes-section) link.
 
 Decision: a use case opens as one row of step frames that pans, zooms and fits
 like a screen, not as a column of steps in device frames or in canvas frames

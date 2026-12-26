@@ -14,7 +14,6 @@ export const INVOICE = {
   path: ENTRY_PATHS.invoice,
   kind: "screen",
   inspectable: true,
-  changed: true,
 } as const satisfies CanvasEntry;
 
 /**

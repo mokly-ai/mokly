@@ -1,7 +1,8 @@
 import type { PresenceLocation, PresenceView } from "../api/types";
 
 import type { Person } from "./people";
-import { samePlace } from "./place";
+import { samePlace, sameScreens, shownPlace } from "./place";
+import type { ReaderPlace } from "./place";
 
 /**
  * How long Follow waits for a person whose tabs all left the reader's list:
@@ -39,8 +40,8 @@ export const notFollowing: Follow = { kind: "off" };
 
 /** The reader's side: their place, and whether their stage shows a section. */
 export interface ReaderSide {
-  /** Null while the page shows no publication; undefined while it resolves. */
-  place: PresenceLocation | null | undefined;
+  /** Undefined while the page resolves. */
+  place: ReaderPlace | undefined;
   /** Whether the stage reported a section since the reader's place changed. */
   section: boolean;
 }
@@ -60,7 +61,7 @@ const unchanged = (follow: Follow): FollowStep => ({ follow, commands: [] });
 /** The person's view, when it is a view of their place. */
 function placeView(leader: Person): PresenceView | undefined {
   const { location, view } = leader;
-  return location && view?.frame.publication === location.publication
+  return location && view && sameScreens(location, view.frame)
     ? view
     : undefined;
 }
@@ -69,7 +70,7 @@ function placeView(leader: Person): PresenceView | undefined {
  * Keep the reader in step with the person: open the person's place when the
  * reader is elsewhere and Follow has not opened it yet, then set the person's
  * view once the reader's stage shows a section of it. A person whose page
- * shows no publication moves nothing until it shows one.
+ * shows no screens moves nothing until it shows them.
  */
 function catchUp(
   follow: Following,
@@ -78,7 +79,8 @@ function catchUp(
 ): FollowStep {
   const place = leader.location;
   if (!place) return unchanged(follow);
-  if (!reader.place || !samePlace(reader.place, place)) {
+  const here = shownPlace(reader.place);
+  if (!here || !samePlace(here, place)) {
     const last = follow.opening.at(-1);
     if (last && samePlace(last, place))
       return unchanged({ ...follow, waiting: true });
@@ -132,34 +134,41 @@ export function leaderMoved(
 }
 
 /**
- * The reader's page shows another place. The last place that Follow opened,
- * or the person's own, means the page caught up, and the reader then catches
- * up with any move that the person made meanwhile. An earlier place that
- * Follow opened is still on its way. Any other place is the reader's own
- * navigation, such as a press on another screen or Back, and stops following.
+ * The reader's page shows another place, or opens one while its live screens
+ * start. The last place that Follow opened, or the person's own, means the
+ * page caught up, and the reader then catches up with any move that the
+ * person made meanwhile. An earlier place that Follow opened is still on its
+ * way, and so is a place that the page opens. Any other place, and a page
+ * with no screens, is the reader's own navigation, such as a press on another
+ * screen or Back, and stops following.
  */
 export function readerMoved(
   follow: Follow,
   leader: Person | undefined,
   reader: ReaderSide,
 ): FollowStep {
-  const place = reader.place;
-  if (follow.kind === "off" || place === undefined) return unchanged(follow);
-  if (place === null) return unchanged(notFollowing);
+  const page = reader.place;
+  if (follow.kind === "off" || page === undefined) return unchanged(follow);
+  if (page.kind === "absent") return unchanged(notFollowing);
+  const { place } = page;
+  const theirs = leader?.location;
   const last = follow.opening.at(-1);
-  if (last === undefined || !samePlace(place, last)) {
+  if (
+    page.kind === "pending" ||
+    last === undefined ||
+    !samePlace(place, last)
+  ) {
     // A page shows the places that Follow opened in order, so the first
-    // match and every place before it are behind the page.
+    // match and every place before it are behind the page. A place that the
+    // page still opens stays on its way.
     const opened = follow.opening.findIndex((target) =>
       samePlace(target, place),
     );
+    const ahead = page.kind === "pending" ? opened : opened + 1;
     if (opened >= 0)
-      return unchanged({
-        ...follow,
-        opening: follow.opening.slice(opened + 1),
-      });
-    const theirs = leader?.location;
+      return unchanged({ ...follow, opening: follow.opening.slice(ahead) });
     if (!theirs || !samePlace(place, theirs)) return unchanged(notFollowing);
+    if (page.kind === "pending") return unchanged(follow);
   }
   const arrived = { ...follow, opening: [] };
   return leader && !follow.paused

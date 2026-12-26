@@ -6,7 +6,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
 import type { ViewerKeyProps } from "./keys.js";
-import type { ViewerLiveSource } from "./live_source.js";
+import type { ViewerLiveSource, ViewerLiveStart } from "./live_source.js";
 import type {
   CatalogueReader,
   FrameRef,
@@ -16,6 +16,7 @@ import type {
   StageView,
   StageViewOptions,
 } from "./presence.js";
+import type { ViewerSourceChange } from "./source_change.js";
 import type {
   ElementRef,
   InstanceRef,
@@ -83,16 +84,16 @@ export interface ViewerError {
   /** Version diagnostics for a host's details surface, separate from product copy. */
   details?: string;
 }
-/** `"browse"`, `"inspect"`, `"changes"`, or the `id` of a host tab. */
+/** `"browse"`, `"inspect"`, or the `id` of a host tab. */
 export type ViewerPanelTab = string;
 /**
  * One of the host's own tabs of the right panel, which the strip lists after
- * Browse, Inspect and Changes, in the host's order.
+ * Browse and Inspect, in the host's order.
  */
 export interface ViewerHostTab {
   /**
    * The tab's name in `panelTab` and `onPanelTabChange`. A tab whose `id` is
-   * `browse`, `inspect`, `changes` or an earlier host tab's is left out, with
+   * `browse`, `inspect` or an earlier host tab's is left out, with
    * a console warning.
    */
   id: string;
@@ -106,7 +107,7 @@ export interface ViewerHostTab {
    * tab is current. The sheet takes it when it opens on the tab, when the
    * tab becomes current in it, and at each change of the value while the
    * tab shows. The reader can still drag the sheet. Without it the sheet
-   * keeps its own height, as for Inspect and Changes.
+   * keeps its own height, as for Browse and Inspect.
    */
   sheetHeight?: "compact" | "expanded";
 }
@@ -117,14 +118,14 @@ export interface ViewerSlots {
   topBarEnd?: ReactNode;
   railStart?: ReactNode;
   railEnd?: ReactNode;
-  /** Host content in the Changes tab, after the change stepper. */
+  /** Host content in the Changes section of the Browse tab, under its heading. */
   changesStart?: ReactNode;
   /**
    * Host content after the shown entry's change status: in the head of its
    * section, and in the entry bar of the compact layout.
    */
   statusEnd?: ReactNode;
-  /** The host's tabs of the right panel, after Browse, Inspect and Changes. */
+  /** The host's tabs of the right panel, after Browse and Inspect. */
   hostTabs?: readonly ViewerHostTab[];
   sidePanel?: { content: ReactNode; width: CSSProperties["width"] };
   stageOverlay?: { content: ReactNode; pointerEvents: "none" | "auto" };
@@ -189,6 +190,7 @@ export interface ViewerEvents extends StagePresenceEvents {
    * Slash follows the Single-key shortcuts switch.
    */
   onSearchKey?: () => void;
+  onSourceChange?: (event: ViewerSourceChange) => void;
   onError?: (error: ViewerError) => void;
 }
 export type SelectionProps =
@@ -275,10 +277,15 @@ type ViewerCommonProps = SelectionProps &
     readers?: readonly CatalogueReader[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;
+    liveStart?: ViewerLiveStart;
+    /** An opaque host tag, captured when this source loads. */
+    sourceTag?: object;
   };
 
 export type MoklyViewerProps = SourceProps &
-  ViewerCommonProps & { transport?: ViewerTransport };
+  ViewerCommonProps & {
+    transport?: ViewerTransport;
+  };
 
 export type MoklyLiveViewerProps = ViewerCommonProps & {
   index: Exclude<IndexSource, CatalogueReadModel>;

@@ -1,5 +1,7 @@
 /** Shared state and scope helpers for temporary prop editing. */
 
+import type { ReactNode } from "react";
+
 import { decodeProps } from "../components/codec.js";
 import {
   ComponentRenderError,
@@ -7,8 +9,36 @@ import {
 } from "../components/render_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
 
+import type { EditingStatus } from "./component_live_start.js";
 import { WHOLE_PROPS_ERROR, type ControlTarget } from "./control_values.js";
-import type { LiveEditingStatus } from "./data_descriptor.js";
+import type { LiveEditingStart } from "./data_context.js";
+import type { EditedLayers } from "./layers_edited.js";
+
+/** Control output consumed by the stage, the Layers tree, and the Props panel. */
+export interface ComponentControlsResult {
+  /** The targets that hold an edit, which their Layers rows mark. */
+  edited: EditedLayers;
+  /** The selected component's form: none outside Serve or without controls. */
+  instancePanel: ReactNode;
+  panel: ReactNode;
+  /** A render of the edits is in flight; the preview says so. */
+  pending: boolean;
+  /** The status region of an edit's render, outside the busy preview. */
+  previewStatus: ReactNode;
+  previewViews: readonly GeneratedComponentView[];
+}
+
+/** Start live editing again after its start failed, with focus on the notice. */
+export function restartEditing(
+  start: LiveEditingStart | undefined,
+  focus: { request(name: "notice"): void },
+): (() => void) | undefined {
+  if (start?.status !== "failed") return undefined;
+  return () => {
+    focus.request("notice");
+    start.retry();
+  };
+}
 
 /**
  * What the panel says about the edits: the reset confirmation, a render in
@@ -24,13 +54,15 @@ export type ControlsNotice =
 
 /**
  * What the Props panel offers: fields to edit, fields that wait for or
- * failed to start editing in Serve, or the saved props without fields.
+ * failed to start editing in Serve, or the saved props without fields, also
+ * with the host's reason while its live start is unavailable.
  */
 export type ControlsMode =
   | "editable"
   | "preparing"
   | "preparing-failed"
   | "published"
+  | "unavailable"
   | "removed"
   | "read-only"
   | "no-props";
@@ -38,7 +70,7 @@ export type ControlsMode =
 /** The Props panel's mode for the shown entry in the current product context. */
 export function controlsMode(
   target: ControlTarget,
-  editing: LiveEditingStatus | undefined,
+  editing: EditingStatus | undefined,
 ): ControlsMode {
   if (target.removed) return "removed";
   if (!Object.keys(target.controls).length)
@@ -48,6 +80,7 @@ export function controlsMode(
       : "no-props";
   if (editing === "ready") return "editable";
   if (editing === "preparing") return "preparing";
+  if (editing === "unavailable") return "unavailable";
   return editing === "failed" ? "preparing-failed" : "published";
 }
 

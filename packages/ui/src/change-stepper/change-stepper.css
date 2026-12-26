@@ -1,35 +1,72 @@
-/* The change stepper under the right panel's tabs: a slim full-width row
-   with the entry's place among the listed changes, then Previous change and
-   Next change as 28px icon controls at its end. A disabled step is quiet.
-   The step rules weigh two classes, so a container's rule for its links,
-   such as the inspector's, leaves the steps alone. */
+/* The change stepper on the canvas: a raised 36px pill in the zoom pill's
+   surface, ring and shadow, with the entry's place among the listed changes,
+   then Previous change and Next change as 30px icon controls. Its place
+   spans the canvas between the floating panels and takes no press. The pill
+   stands left of the zoom pill, 8px from it, and its end stays fixed, so the
+   steps keep their place under the pointer whatever the count reads and
+   whatever the canvas holds. */
+.mbk-change-stepper-place {
+  position: absolute;
+  right: var(--mbk-canvas-inset-end, 0px);
+  bottom: 12px;
+  left: var(--mbk-canvas-inset-start, 0px);
+  z-index: 7;
+  height: 36px;
+  container: mbk-change-stepper / inline-size;
+  pointer-events: none;
+}
+
 .mbk-change-stepper {
-  display: flex;
+  position: absolute;
+  right: calc(50% + var(--mbk-zoom-pill-half, 90px) + 8px);
+  bottom: 0;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 6px 0 14px;
-  border-bottom: 1px solid var(--cv-border);
+  height: 36px;
+  padding: 3px 3px 3px 12px;
+  border-radius: 10px;
+  background: var(--cv-surface);
+  box-shadow:
+    0 0 0 1px var(--cv-border),
+    0 1px 1px
+      light-dark(
+        color-mix(in srgb, var(--cv-text) 4%, transparent),
+        transparent
+      ),
+    0 4px 10px -2px
+      light-dark(
+        color-mix(in srgb, var(--cv-text) 6%, transparent),
+        color-mix(in srgb, var(--cv-background) 50%, transparent)
+      ),
+    0 18px 36px -14px
+      light-dark(
+        color-mix(in srgb, var(--cv-text) 14%, transparent),
+        color-mix(in srgb, var(--cv-background) 60%, transparent)
+      );
+  color: var(--cv-text);
+  font-family: var(--cv-sans);
+  white-space: nowrap;
+  pointer-events: auto;
 }
 
 .mbk-change-stepper-count {
-  color: var(--cv-text-muted);
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 540;
   font-variant-numeric: tabular-nums;
 }
 
 .mbk-change-stepper-steps {
   display: flex;
   gap: 2px;
-  margin-left: auto;
 }
 
 .mbk-change-stepper-steps > .mbk-change-stepper-step {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -55,4 +92,51 @@
 /* The chevron points down, so Previous change turns it upside down. */
 .mbk-change-stepper-step[data-change-step="previous"] > svg {
   transform: rotate(180deg);
+}
+
+/* Between two wide panels the pill does not fit beside the zoom pill, so it
+   stands above it, at the centre. */
+@container mbk-change-stepper (width < 580px) {
+  .mbk-change-stepper {
+    right: auto;
+    bottom: 44px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+/* In the compact layout it stands 10px above the dock, with the dock's 44px
+   targets, and the selection pill takes its place while a selection
+   shows. */
+@media (width < 56.25rem) {
+  .mbk-main:has([data-selection-pill]) .mbk-change-stepper-place {
+    display: none;
+  }
+
+  .mbk-change-stepper-place {
+    right: 0;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    left: 0;
+    height: 48px;
+  }
+
+  .mbk-change-stepper {
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    height: 48px;
+    padding: 2px 2px 2px 16px;
+    border-radius: 12px;
+    transform: translateX(-50%);
+  }
+
+  .mbk-change-stepper-steps > .mbk-change-stepper-step {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+
+  .mbk-change-stepper-count {
+    font-size: 14px;
+  }
 }

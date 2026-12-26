@@ -46,10 +46,6 @@ export const viewerPanelOwners = {
     region: "panel",
     files: ["viewer/panels/switcher.tsx", "components/resource-state.tsx"],
   },
-  "app/viewer/menus/command-palette/history": {
-    region: "panel",
-    files: ["viewer/panels/history.tsx", "components/resource-state.tsx"],
-  },
   "app/viewer/menus/command-palette/screens": {
     region: "panel",
     files: [
@@ -76,12 +72,6 @@ export const viewerPanelOwners = {
   "app/viewer/menus/switcher/no-branches": {
     region: "panel",
     files: ["viewer/panels/switcher.tsx"],
-  },
-  // The open publication is older than History's page, so the panel pins its
-  // row first; the rows and the pinned row are History's own.
-  "app/viewer/menus/history/older": {
-    region: "panel",
-    files: ["viewer/panels/history.tsx", "viewer/panels/history-read.ts"],
   },
   // What the bar calls the reader is the slot bar's, which no screen owns; the
   // stage this page answers for holds the catalogue, so its region is blank.
@@ -191,6 +181,7 @@ export const viewerPanelOwners = {
   "app/viewer/branch/latest": {
     region: "bar",
     files: [
+      "viewer/latest-commit.tsx",
       "viewer/chrome.tsx",
       "screens/viewer/slots.tsx",
       "screens/viewer/more-menu.tsx",
@@ -257,10 +248,6 @@ export const viewerPanelOwners = {
   "app/viewer/menus/switcher": {
     region: "panel",
     files: ["viewer/panels/switcher.tsx", "components/resource-state.tsx"],
-  },
-  "app/viewer/menus/history": {
-    region: "panel",
-    files: ["viewer/panels/history.tsx", "components/resource-state.tsx"],
   },
   "app/viewer/menus/share": {
     region: "panel",

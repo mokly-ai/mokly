@@ -857,7 +857,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read publication and build history. */
+        /**
+         * Read commit or upload history for one reference.
+         * @description Supply exactly one of `branch` and `pullRequest`.
+         */
         get: operations["listHistory"];
         put?: never;
         post?: never;
@@ -1225,8 +1228,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.
-         * @description Needs project read access. A reader with no credential may start the view sandbox of a public project.
+         * Start a view sandbox or prepare the observed head of a reference.
+         * @description Needs project read access. A reader with no credential can call it for a public project. Without a mode, the route starts, resumes or returns the view sandbox. Background mode requires the exact observed head and never resumes a sandbox. Its answer names no build or build details.
          */
         post: operations["startViewSandbox"];
         delete?: never;
@@ -1569,26 +1572,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/projects/{projectId}/publications/{publicationId}/threads": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the threads in the scope of a publication.
-         * @description Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.
-         */
-        get: operations["listThreads"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/projects/{projectId}/threads": {
         parameters: {
             query?: never;
@@ -1596,7 +1579,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List the threads in the scope of a branch or pull request.
+         * @description Supply exactly one of `branch` and `pullRequest`. Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.
+         */
+        get: operations["listThreads"];
         put?: never;
         /**
          * Start a thread on a screen or part of a screen.
@@ -2230,12 +2217,9 @@ export interface components {
         AgentSessionTurnState: "finished" | "stopped" | "failed";
         /** @description The original screen, view and part of a thread. */
         Anchor: {
-            /**
-             * Format: uuid
-             * @description Publication where the thread started.
-             */
-            publicationId: string;
-            /** @description Entry path of the screen in the origin publication. */
+            /** @description Full lowercase SHA of the commit where the thread started. */
+            commit: string;
+            /** @description Entry path of the screen at that commit. */
             screenPath: components["schemas"]["EntryPath"];
             /**
              * Format: int64
@@ -2406,6 +2390,8 @@ export interface components {
         BlobEncoding: "gzip";
         Branch: {
             name: string;
+            /** @description Observed head commit, or null without a provider observation. */
+            headSha: string | null;
             /** Format: uuid */
             latestPublicationId: string | null;
             newestPublication: components["schemas"]["PublicationSummary"] | null;
@@ -2426,7 +2412,7 @@ export interface components {
             projectId: string;
             state: components["schemas"]["BuildState"];
             /** @enum {string} */
-            trigger: "push" | "pull-request" | "setup" | "request" | "rerun";
+            trigger: "push" | "pull-request" | "setup" | "request" | "rerun" | "open";
             branch: string;
             headSha: string;
             pullRequest: components["schemas"]["PublicationPullRequest"] | null;
@@ -2824,6 +2810,8 @@ export interface components {
         };
         /** @description Start a thread with its first comment. */
         CreateThread: {
+            /** @description The branch or pull request where the thread starts. */
+            reference: components["schemas"]["ViewSandboxReference"];
             /** @description The screen, view and part where the thread starts. */
             anchor: components["schemas"]["Anchor"];
             /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
@@ -3037,14 +3025,31 @@ export interface components {
          * @enum {string}
          */
         FrameViewport: "mobile" | "desktop";
+        /** @description A commit or, for a project without a repository link, one upload. */
         HistoryEntry: {
-            publication: components["schemas"]["Publication"];
-            /** @enum {string} */
-            kind: "publication";
-        } | {
-            build: components["schemas"]["Build"];
-            /** @enum {string} */
-            kind: "build";
+            /** @description The full commit ID. */
+            sha: string;
+            /** @description First line of the commit message, or null without commit metadata. */
+            title: string | null;
+            /** @description The commit author, or null without commit metadata. */
+            author: string | null;
+            /**
+             * Format: date-time
+             * @description Commit time or, without commit metadata, the stored attempt's time.
+             */
+            time: string;
+            /**
+             * Format: uuid
+             * @description The ready stored render, or null when there is none.
+             */
+            publicationId: string | null;
+            /**
+             * Format: uuid
+             * @description The newest failed build when there is no render and the reader may see builds.
+             */
+            failedBuildId: string | null;
+            /** @description Whether this row is a failed upload of an unlinked project. */
+            uploadFailed: boolean;
         };
         /**
          * @description Pull request condition that prevents a cloud build or a view sandbox.
@@ -3408,10 +3413,12 @@ export interface components {
             /** @enum {string} */
             type: "selection";
         };
-        /** @description The identity of one frame in one publication. */
+        /** @description The identity of one frame in the shown screens. */
         PresenceFrame: {
-            /** @description The publication that owns the frame. */
-            publication: components["schemas"]["PublicationId"];
+            /** @description The commit of the shown screens, or null when they have no commit. */
+            commit: string | null;
+            /** @description The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters. */
+            branch: string;
             /** @description The entry path of the screen. */
             screenPath: components["schemas"]["PresencePath"];
             /** @description The viewport, absent on a reading frame. */
@@ -3426,8 +3433,8 @@ export interface components {
         };
         /** @description The place shown in the reader's bar and catalogue. */
         PresenceLocation: {
-            /** @description The publication that the reader has open. */
-            publication: components["schemas"]["PublicationId"];
+            /** @description The commit of the shown screens, or null when they have no commit. */
+            commit: string | null;
             /** @description The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters. */
             branch: string;
             /**
@@ -3528,6 +3535,8 @@ export interface components {
             visibility: "private" | "public";
             requireApproval: boolean;
             canAdmin: boolean;
+            /** @description True when the caller has project member access. A bearer also needs `reviews:write`. */
+            canComment: boolean;
             /**
              * @description Whether this project's visibility and the owning workspace's current plan
              *     permit publications. Public projects always allow publishing. This project-scoped
@@ -3593,6 +3602,8 @@ export interface components {
             visibility: "private" | "public";
             requireApproval: boolean;
             canAdmin: boolean;
+            /** @description True when the caller has project member access. A bearer also needs `reviews:write`. */
+            canComment: boolean;
             /**
              * @description Whether this project's visibility and the owning workspace's current plan
              *     permit publications. Public projects always allow publishing. This project-scoped
@@ -3658,19 +3669,8 @@ export interface components {
              */
             reviewId: string | null;
             changes: components["schemas"]["Changes"];
-            /**
-             * @description True when the caller has member access and the publication is ready and unexpired.
-             *     The stored pull request state must be neither closed nor merged.
-             *     A bearer also needs `reviews:write`.
-             */
-            canComment: boolean;
             pullRequest: components["schemas"]["PublicationPullRequest"] | null;
         };
-        /**
-         * Format: uuid
-         * @description An immutable publication or upload attempt identifier.
-         */
-        PublicationId: string;
         /** @description Stored originating PR observation, governed by the enclosing project visibility. */
         PublicationPullRequest: {
             /** Format: int64 */
@@ -3729,6 +3729,8 @@ export interface components {
             /** @description Provider login; null for observations predating author retention. */
             author: string | null;
             branch: string;
+            /** @description Observed head commit, or null when the observation has no head. */
+            headSha: string | null;
             /** @description True when the stored head or base GitHub repository ID differs from the project's bound repository ID, including a missing head or base repository. Independent of reader role, plan, build availability and pull request state. */
             fork: boolean;
             /** @enum {string} */
@@ -4011,9 +4013,14 @@ export interface components {
         /** @description The body of the view sandbox start. */
         StartViewSandbox: {
             reference: components["schemas"]["ViewSandboxReference"];
-            /** @description The pinned commit that the sandbox checks out, or null for the head of the reference. */
+            /**
+             * @description The pinned commit that the sandbox checks out, or null for the head of the reference.
+             *     Background preparation requires the full SHA of the observed head.
+             */
             commit: string | null;
         };
+        /** @description The answer to a view sandbox start in foreground or background mode. */
+        StartViewSandboxAnswer: components["schemas"]["ViewSandbox"] | components["schemas"]["ViewSandboxPreparation"];
         Subscription: {
             /** @enum {string} */
             status: "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "incomplete" | "incomplete_expired" | "paused";
@@ -4055,6 +4062,11 @@ export interface components {
             id: string;
             /** @description Branch of the thread's scope. */
             branch: string;
+            /**
+             * Format: int64
+             * @description Pull request of the thread's scope, or null for a branch thread.
+             */
+            pullRequest: number | null;
             /** @description Original anchor. */
             anchor: components["schemas"]["Anchor"];
             /**
@@ -4064,8 +4076,6 @@ export interface components {
             state: "open" | "resolved";
             /** @description The stored pull request state when it makes the thread read-only. Null otherwise. */
             readOnly: ("merged" | "closed") | null;
-            /** @description Whether the original publication has expired. */
-            originExpired: boolean;
             /**
              * Format: int64
              * @description Version of the thread. Each write to it or a comment in it raises this value.
@@ -4226,7 +4236,26 @@ export interface components {
             /** @description The state of the view sandbox's sandbox, its setup step and its link. */
             sandbox: components["schemas"]["AgentBranchSandbox"];
         };
-        /** @description The branch or pull request that a view sandbox shows. */
+        /** @description What a visible viewer needs to know about preparation of the exact head. */
+        ViewSandboxPreparation: {
+            /** @description The record to follow, even when it is paused or lost. */
+            sandbox: components["schemas"]["ViewSandbox"];
+            /** @enum {string} */
+            outcome: "sandbox";
+        } | {
+            /** @enum {string} */
+            outcome: "waiting";
+        } | {
+            /** @enum {string} */
+            outcome: "failed";
+        } | {
+            /** @enum {string} */
+            outcome: "ready";
+        } | {
+            /** @enum {string} */
+            outcome: "stale";
+        };
+        /** @description A reference to a branch or pull request of the project. */
         ViewSandboxReference: {
             /** @description Nonempty branch name with no control characters and at most 255 UTF-8 bytes. */
             name: string;
@@ -6436,8 +6465,12 @@ export interface operations {
     listHistory: {
         parameters: {
             query?: {
+                /** @description Branch name of at most 2048 UTF-8 bytes, with no control characters. Supply exactly one of this and `pullRequest`. */
                 branch?: string;
+                /** @description Pull request number. Supply exactly one of this and `branch`. */
                 pullRequest?: number;
+                /** @description Only rows of this full commit SHA. */
+                commit?: string;
                 cursor?: string;
                 limit?: number;
             };
@@ -7159,7 +7192,9 @@ export interface operations {
     };
     startViewSandbox: {
         parameters: {
-            query?: never;
+            query?: {
+                mode?: "background";
+            };
             header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
@@ -7180,13 +7215,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The view sandbox, as it starts or runs. */
+            /** @description The view sandbox, or the outcome of background preparation. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ViewSandbox"];
+                    "application/json": components["schemas"]["StartViewSandboxAnswer"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
@@ -7778,6 +7813,13 @@ export interface operations {
     listThreads: {
         parameters: {
             query?: {
+                /**
+                 * @description Branch name of at most 2048 UTF-8 bytes, with no control characters.
+                 *     Supply exactly one of this and `pullRequest`.
+                 */
+                branch?: string;
+                /** @description Pull request number. Supply exactly one of this and `branch`. */
+                pullRequest?: number;
                 /** @description Filter to one screen by its entry path. */
                 screenPath?: components["schemas"]["EntryPath"];
                 /** @description Filter by the thread's state. Defaults to all states. */
@@ -7793,7 +7835,6 @@ export interface operations {
             header?: never;
             path: {
                 projectId: string;
-                publicationId: string;
             };
             cookie?: never;
         };

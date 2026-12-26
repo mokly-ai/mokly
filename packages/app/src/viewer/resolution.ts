@@ -3,21 +3,13 @@ import type { PublicationRef } from "../data/publications";
 
 import type { ViewerStatus } from "./host";
 
-/** How a reference or a history row reads: what its newest attempt did. */
+/** How a reference reads: what its newest attempt did. */
 export type PublicationState = "ready" | "publishing" | "failed" | "none";
-
-/** The status tone each publication state takes in a row's decorative dot. */
-export const publicationTones = {
-  ready: "success",
-  publishing: "warning",
-  failed: "danger",
-  none: "neutral",
-} as const;
 
 /**
  * What one publication's lifecycle state means to a reader. A reference row's
  * newest attempt carries the same lifecycle field as the publication itself, so
- * one reading serves the chrome, history and the switcher alike.
+ * one reading serves the chrome and the switcher alike.
  */
 export function publicationState(publication: {
   state: Publication["state"];
@@ -59,12 +51,12 @@ const momentFormat = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
-/** The day a publication was admitted, for a switcher row's one line. */
+/** The day of a time, as a History day group names an older day. */
 export function publishedDay(at: string): string {
   return dayFormat.format(new Date(at));
 }
 
-/** The minute a publication was admitted, for one history row. */
+/** The minute of a time, as History's pinned row names it. */
 export function publishedMoment(at: string): string {
   return momentFormat.format(new Date(at));
 }
@@ -85,38 +77,6 @@ export function byId(
   return id === null
     ? undefined
     : publications.find((entry) => entry.id === id);
-}
-
-/** A branch row that has a ready publication to open. */
-type ReadyBranch = Branch & { latestPublicationId: string };
-
-function hasReady(branch: Branch): branch is ReadyBranch {
-  return branch.latestPublicationId !== null;
-}
-
-/**
- * The branch whose publication standalone entry opens. The project's default branch is
- * first, so its newest ready publication is the one the reader expects; when it
- * has none, the newest ready publication on any other reference is opened
- * rather than sending a reader with published work to Set up publishing.
- *
- * "Newest" is the reference whose own work is most recent, not the first by
- * name: a project whose default branch has never published should land the
- * reader on what was published this morning.
- */
-export function standaloneBranch(
-  branches: readonly Branch[],
-): ReadyBranch | undefined {
-  const [preferred, ...rest] = branches;
-  if (preferred && hasReady(preferred)) return preferred;
-  let newest: ReadyBranch | undefined;
-  for (const branch of rest) {
-    if (!hasReady(branch)) continue;
-    if (newest === undefined || branch.updatedAt > newest.updatedAt) {
-      newest = branch;
-    }
-  }
-  return newest;
 }
 
 /**

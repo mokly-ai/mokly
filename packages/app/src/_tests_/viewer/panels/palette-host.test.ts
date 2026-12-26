@@ -3,7 +3,7 @@ import "../../dom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 
 import { ApiError } from "../../../api/errors";
 import type { Session } from "../../../api/types";
@@ -54,10 +54,28 @@ const refusal = new ApiError({
 test("Screens follows the stage's state of the catalogue", async () => {
   const { paletteScreens } =
     await import("../../../screens/viewer/palette-host");
+  const { useStageSource } =
+    await import("../../../screens/viewer/stage-source");
   const open: AccessState = { status: "open" };
+  const scope = {
+    entry: { kind: "publication", publication: publication() },
+    publicationRef: undefined,
+  } as const;
+  const { result } = renderHook(() => useStageSource("palette", scope));
+  act(() => {
+    result.current.onSourceChange({
+      kind: "installed",
+      snapshot: {
+        index,
+        tag: result.current.tag,
+        source: {},
+        readDetail: async () => undefined,
+      },
+    });
+  });
   const hosted = {
     ...opened(open),
-    hosted: { kind: "publication", index } as ViewerCatalogue["hosted"],
+    source: result.current,
   };
   assert.deepEqual(paletteScreens(hosted, reload), { status: "ready", index });
   assert.deepEqual(paletteScreens(opened(open), reload), {
@@ -84,13 +102,31 @@ test("Screens follows the stage's state of the catalogue", async () => {
     status: "version",
     reload,
   });
-  // Live screens have no index to list, and nor has a publication that is
-  // not ready.
+  // A live request can have no installed index yet.
   const live = { ...opened(open), liveOrigin: "http://localhost:4000" };
   assert.deepEqual(paletteScreens(live, reload), {
     status: "none",
     live: true,
   });
+  const liveIndex = { ...index, revision: index.revision + 1, screens: [] };
+  act(() => {
+    result.current.onSourceChange({
+      kind: "installed",
+      snapshot: {
+        index: liveIndex,
+        tag: result.current.tag,
+        source: {},
+        readDetail: async () => undefined,
+      },
+    });
+  });
+  assert.deepEqual(
+    paletteScreens({ ...live, source: result.current }, reload),
+    {
+      status: "ready",
+      index: liveIndex,
+    },
+  );
   const validating = {
     ...opened(open),
     publication: publication({ state: "validating" }),

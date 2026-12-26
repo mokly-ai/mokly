@@ -35,8 +35,9 @@ test("a post keeps its text while it runs, and a refusal keeps the draft and sen
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   const [first, second] = create.sent;
   assert.deepEqual(first[1], {
+    reference: { kind: "branch", name: "cal/hero" },
     anchor: {
-      publicationId: "publication",
+      commit: "a".repeat(40),
       screenPath: "app/home",
       viewport: "desktop",
       colorScheme: "light",

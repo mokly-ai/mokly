@@ -1,12 +1,13 @@
 /**
  * The right panel and the sheets of the compact layout in a browser spec:
- * the dock's controls, the panel's tabs, Browse, Inspect, and Changes, and the
- * reveal of a control that the panel holds.
+ * the dock's controls, the panel's tabs, Browse and Inspect, the Changes
+ * section of Browse with its fold, and the reveal of a control that the panel
+ * holds.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { dockButton, usageSection } from "./panel_parts.js";
+import { changesSection, dockButton, usageSection } from "./panel_parts.js";
 
 /**
  * Close the open sheet of the compact layout, if one is open: the dock hides
@@ -30,7 +31,7 @@ export async function openCatalogueSheet(scope: Page | Locator): Promise<void> {
 
 /** The dock's control of the right panel, which names the panel's current tab. */
 function dockTab(scope: Page | Locator): Locator {
-  return dockButton(scope, /^(?:Browse|Inspect|Changes)$/u);
+  return dockButton(scope, /^(?:Browse|Inspect)$/u);
 }
 
 /**
@@ -43,17 +44,38 @@ export async function openPanelSheet(scope: Page | Locator): Promise<void> {
 }
 
 /**
- * Select a tab of the right panel, Browse, Inspect, or Changes, after opening
- * the panel's sheet in the compact layout.
+ * Select a tab of the right panel, Browse or Inspect, after opening the
+ * panel's sheet in the compact layout.
  */
 export async function openPanelTab(
   scope: Page | Locator,
-  name: "Browse" | "Inspect" | "Changes",
+  name: "Browse" | "Inspect",
 ): Promise<void> {
   const tab = scope.getByRole("tab", { name, exact: true });
   await revealInPanel(scope, tab);
   if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
   await expect(tab).toHaveAttribute("aria-selected", "true");
+}
+
+/** Show the Changes section of the Browse tab, and return it. */
+export async function openChanges(scope: Page | Locator): Promise<Locator> {
+  await openPanelTab(scope, "Browse");
+  const section = changesSection(scope);
+  await expect(section).toBeVisible();
+  return section;
+}
+
+/** Open the Comparison details fold of the Changes section, and return it. */
+export async function openComparisonDetails(
+  scope: Page | Locator,
+): Promise<Locator> {
+  const section = await openChanges(scope);
+  const fold = section.locator("details[data-changes-details]");
+  await expect(fold).toBeVisible();
+  if ((await fold.getAttribute("open")) === null)
+    await fold.locator(":scope > summary").click();
+  await expect(fold).toHaveAttribute("open");
+  return fold;
 }
 
 /**

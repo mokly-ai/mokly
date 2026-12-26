@@ -174,16 +174,18 @@ export function RefOptions({
  * One group of the switcher's references under its label, as the catalogue's
  * `RefGroup` draws it. Only a group with references shows, so while the read
  * runs, `waiting` is the label's width in its own type, as a CSS length: the
- * label is a bar, and one placeholder row stands for the references. A loaded
- * group is a group of the switcher's listbox, `listId`, named by its label,
- * `before` counts the options of the groups above it, and `active` is the key of the row that the search's keys are on, when it
- * is in the group. A `name` label is a name that a person wrote, such as a
- * branch, so it keeps its own case.
+ * label is a bar, and one placeholder row, `row` or a reference's, stands for
+ * the rows. A loaded group is a group of the switcher's listbox, `listId`,
+ * named by its label, `before` counts the options of the groups above it, and
+ * `active` is the key of the row that the search's keys are on, when it is in
+ * the group. A `name` label is a name that a person wrote, such as a branch,
+ * so it keeps its own case, and a `hidden` label names the group for
+ * assistive technology only.
  */
 export function RefGroup(
-  props: { label: string; name?: boolean } & (
+  props: { label: string; name?: boolean; hidden?: boolean } & (
     | { rows: PanelRow[]; listId: string; before: number; active?: string }
-    | { waiting: string }
+    | { waiting: string; row?: WaitingPanelRow }
   ),
 ) {
   const labelId = useId();
@@ -193,10 +195,24 @@ export function RefGroup(
         <span className="fo-group-label" aria-hidden="true">
           <TextBar width={props.waiting} />
         </span>
-        <PanelList label={props.label} rows={[waitingRef]} />
+        <PanelList label={props.label} rows={[props.row ?? waitingRef]} />
       </section>
     );
   if (props.rows.length === 0) return null;
+  const options = (
+    <RefOptions
+      rows={props.rows}
+      listId={props.listId}
+      before={props.before}
+      active={props.active}
+    />
+  );
+  if (props.hidden)
+    return (
+      <section className="fo-ref-group" role="group" aria-label={props.label}>
+        {options}
+      </section>
+    );
   return (
     <section className="fo-ref-group" role="group" aria-labelledby={labelId}>
       <span
@@ -207,12 +223,7 @@ export function RefGroup(
       >
         {props.label}
       </span>
-      <RefOptions
-        rows={props.rows}
-        listId={props.listId}
-        before={props.before}
-        active={props.active}
-      />
+      {options}
     </section>
   );
 }

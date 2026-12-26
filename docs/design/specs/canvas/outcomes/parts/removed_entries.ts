@@ -19,7 +19,7 @@ export interface RemovedRecord {
 }
 
 /**
- * A removed entry, which keeps its Removed status and its Changes tab. Its
+ * A removed entry, which keeps its Removed status. Its
  * previous version has nothing to inspect, so its panel has no Inspect tab.
  */
 function removed(
@@ -34,7 +34,6 @@ function removed(
     kind,
     status: "removed",
     inspectable: false,
-    changed: true,
   };
 }
 
