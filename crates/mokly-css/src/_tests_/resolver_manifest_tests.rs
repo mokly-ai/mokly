@@ -17,6 +17,36 @@ fn a_manifest_reads_as_esbuild_reads_it() {
         (r#"{"style":"","main":"./a.css"}"#, "theme", Some("a.css")),
         (r#"{"style":"","main":""}"#, "theme", Some("index.css")),
         (
+            r#"{"style":"./","main":"./b.css"}"#,
+            "theme",
+            Some("index.css"),
+        ),
+        (
+            r#"{"style":".","main":"./b.css"}"#,
+            "theme",
+            Some("index.css"),
+        ),
+        (
+            r#"{"style":"/","main":"./b.css"}"#,
+            "theme",
+            Some("index.css"),
+        ),
+        (
+            r#"{"style":"./x/","main":"./b.css"}"#,
+            "theme",
+            Some("x/index.css"),
+        ),
+        (
+            r#"{"style":"./gone/","main":"./b.css"}"#,
+            "theme",
+            Some("b.css"),
+        ),
+        (
+            r#"{"style":"/a.css","main":"./b.css"}"#,
+            "theme",
+            Some("a.css"),
+        ),
+        (
             r#"{"style":"./a.css","style":"./b.css"}"#,
             "theme",
             Some("a.css"),

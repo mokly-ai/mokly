@@ -34,7 +34,8 @@ impl Package {
         self.text("name")
     }
 
-    /// The root files that the main fields name, in the order of the lookup.
+    /// The root files that the main fields name, in the order of the lookup. Each path starts
+    /// at the package folder, so empty segments do not count and `./` names the folder.
     pub(crate) fn mains(&self, settings: &Resolution) -> Vec<String> {
         let fields = if settings.main_fields.is_empty() {
             vec!["style", "main", "module"]
@@ -46,6 +47,13 @@ impl Package {
         fields
             .into_iter()
             .filter_map(|field| self.text(field))
+            .map(|path| {
+                let segments = path.split('/').filter(|segment| !segment.is_empty());
+                iter::once(".")
+                    .chain(segments)
+                    .collect::<Vec<_>>()
+                    .join("/")
+            })
             .collect()
     }
 
