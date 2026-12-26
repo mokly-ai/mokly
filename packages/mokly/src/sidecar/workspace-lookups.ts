@@ -170,7 +170,7 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     const result = this.observe(file);
     if (result.kind === "unavailable") return result;
     if (result.kind === "absent") {
-      if (this.capture.file(file, true)?.kind !== "absent")
+      if (this.capture.file(file, true)?.kind === "file")
         this.capture.complete = false;
       return result;
     }

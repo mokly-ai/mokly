@@ -60,6 +60,7 @@ mod source_paths;
 mod sources;
 mod sources_hint;
 mod sources_physical;
+mod storybook_links;
 mod storybook_roots;
 mod stylesheet_cache;
 mod stylesheet_capture;

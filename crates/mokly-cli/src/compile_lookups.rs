@@ -1,17 +1,54 @@
-//! Find the lookups of the bundle or the stylesheet compile that failed a Serve preparation.
+//! Find the files that can repair a failed Serve preparation: the lookups of its bundle or
+//! stylesheet compile, or the path that its configuration names and that holds nothing.
 
+use std::borrow::Cow;
 use std::error::Error;
+use std::path::Path;
+use std::sync::Arc;
 
 use mokly_catalogue::error::CatalogueError;
+use mokly_catalogue::working_tree::WorkingTree;
 use mokly_cli::build::BuildError;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::error::CssError;
+use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::error::GraphError;
 use mokly_render::error::RenderError;
+use mokly_source_interface::read_states::ReadStates;
 
 /// The lookups of the first failure that has them, or none when no file can repair the build.
-pub(crate) fn of(error: &BuildError) -> Option<&CompileLookups> {
-    find(error)
+pub(crate) fn of(error: &BuildError) -> Option<Cow<'_, CompileLookups>> {
+    if let BuildError::Catalogue {
+        source: CatalogueError::Config(issue),
+    } = error
+    {
+        return issue
+            .missing
+            .as_deref()
+            .map(|path| Cow::Owned(absent(path)));
+    }
+    find(error).map(Cow::Borrowed)
+}
+
+/// The lookup of one configured path that found nothing. A new file behind a linked folder gives
+/// an event only at its real path, so that path counts too.
+fn absent(path: &Path) -> CompileLookups {
+    let reads = ReadStates::new(Arc::new(WorkingTree));
+    let real = path.ancestors().skip(1).find_map(|folder| {
+        let folder_path = dunce::canonicalize(folder).ok()?;
+        Some(folder_path.join(path.strip_prefix(folder).ok()?))
+    });
+    let paths = [Some(path.to_path_buf()), real].into_iter().flatten();
+    CompileLookups {
+        inputs: WatchInputs {
+            files: paths
+                .inspect(|path| reads.absent(path))
+                .map(|path| path.to_string_lossy().into_owned())
+                .collect(),
+            ..WatchInputs::default()
+        },
+        reads: Arc::new(reads),
+    }
 }
 
 /// Each adapter keeps the typed failure of the layer below as its source.

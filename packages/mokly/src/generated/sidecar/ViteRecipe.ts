@@ -23,6 +23,11 @@ envInputs?: Array<ViteEnvInput>,
  */
 storybookSetups?: { [key in string]: string | null },
 /**
+ * The links that each setup candidate passes, with their written targets, and the first
+ * missing path of a broken one, with none. A candidate without links has no entry.
+ */
+storybookLinks?: { [key in string]: { [key in string]: string | null } },
+/**
  * Virtual entry URL used by the module runner.
  */
 entry: string,

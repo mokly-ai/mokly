@@ -9,6 +9,8 @@ import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import type { Bundled } from "./bundle.js";
 import { bundleResult, restore } from "./compiled.js";
+import { storybookLinks } from "./storybook-links.js";
+import type { StorybookLinks } from "./storybook-links.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { viteModulePaths } from "./vite-context.js";
 import { ViteContexts } from "./vite-contexts.js";
@@ -27,6 +29,7 @@ import {
   probeStorybookSetups,
   storybookSetupsCurrent,
 } from "./vite-project-config.js";
+import type { StorybookSetupProbes } from "./vite-project-config.js";
 import { viteRecipe } from "./vite-recipe.js";
 import type { CompiledViteGraph } from "./vite-recipe.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
@@ -37,6 +40,29 @@ import {
   stylesheetSetup,
 } from "./vite-setups.js";
 import { viteToolchain } from "./vite-toolchain.js";
+
+/** The probe of the one folder that gives the setup of a graph. */
+function ownProbe(
+  probes: StorybookSetupProbes,
+  folder: string | undefined,
+): StorybookSetupProbes {
+  const probe = folder === undefined ? undefined : probes[folder];
+  return probe === undefined ? {} : { [folder!]: probe };
+}
+
+/**
+ * The links of the Storybook folders at the end of a request. The folders must
+ * still select the directories of its start after the links are read.
+ */
+async function settledLinks(
+  root: string,
+  probes: StorybookSetupProbes,
+): Promise<StorybookLinks> {
+  const links = await storybookLinks(root, Object.keys(probes));
+  if (!(await storybookSetupsCurrent(root, probes)))
+    throw new FreshViteWorker();
+  return links;
+}
 
 /** Each setup has its own server. Recipes outlive those servers. */
 export class ViteCompiler {
@@ -106,8 +132,7 @@ export class ViteCompiler {
           compiledGraphs.push({ plan, open, compile });
         }
         const toolchain = await viteToolchain(version, vite.root);
-        if (!(await storybookSetupsCurrent(params.sourceRoot, probes)))
-          throw new FreshViteWorker();
+        const links = await settledLinks(params.sourceRoot, probes);
         if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
         for (const { open } of compiledGraphs)
           await verifyOwnerAliasManifests(open.input.lookup);
@@ -120,6 +145,7 @@ export class ViteCompiler {
           capture,
           toolchain,
           probes,
+          links,
         );
         const generation = restore(params, compiled, modules);
         const readStates: Record<string, string> = {};
@@ -134,7 +160,7 @@ export class ViteCompiler {
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
-      const lookups = await viteLookups(started);
+      const lookups = await viteLookups(started, params);
       await this.dispose();
       throw Object.assign(
         viteFailure(
@@ -162,8 +188,6 @@ export class ViteCompiler {
         const { setups, probes } = await this.setups(params);
         const distinct = graphSetups(setups);
         const graphSetup = stylesheetSetup(request, setups);
-        const storybookSetups =
-          request.owner?.kind === "graph" ? undefined : probes;
         const requested =
           distinct.length > 1 ? [...distinct, graphSetup] : [graphSetup];
         const opened = await this.contexts.open(
@@ -190,13 +214,13 @@ export class ViteCompiler {
             ...graph.setup.state.envInputs,
           ];
         }
-        if (
-          storybookSetups &&
-          !(await storybookSetupsCurrent(params.sourceRoot, storybookSetups))
-        )
-          throw new FreshViteWorker();
+        const storybookSetups =
+          request.owner?.kind === "graph"
+            ? ownProbe(probes, graphSetup.storybook)
+            : probes;
+        const links = await settledLinks(params.sourceRoot, storybookSetups);
         setup.stylesheets.set(request.file, snapshot);
-        return { ...result, ...(storybookSetups && { storybookSetups }) };
+        return { ...result, storybookSetups, storybookLinks: links };
       });
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
