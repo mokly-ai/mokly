@@ -193,6 +193,14 @@ impl ResolvedConfig {
             .collect()
     }
 
+    /// Package roots as absolute folders, in authored order.
+    pub fn package_root_folders(&self) -> Vec<PathBuf> {
+        self.authored_package_roots()
+            .map(|root| self.local_path(root))
+            .filter(|folder| confined_to_repository(&self.repo_root, &[folder]))
+            .collect()
+    }
+
     /// Package-root spellings before lexical normalization.
     pub(crate) fn authored_package_roots(&self) -> impl Iterator<Item = &String> {
         self.input
