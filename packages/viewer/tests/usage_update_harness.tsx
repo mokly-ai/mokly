@@ -126,6 +126,7 @@ export async function usageUpdateHost(
   assert.ok(home && view && mobileView);
   const picks: ("start" | PickEnd)[] = [];
   const errors: ViewerError[] = [];
+  const heard: (ViewerError["code"] | "start" | PickEnd)[] = [];
   const events = new Map<string, ((event: FrameEvent) => void) | undefined>();
   const adapter: FrameAdapter = {
     async mount(frame, options) {
@@ -151,9 +152,18 @@ export async function usageUpdateHost(
       baseUrl: ORIGIN,
       index: indexFixture(),
       detail: () => Promise.reject(new Error("The harness holds its usage.")),
-      onError: (error) => errors.push(error),
-      onPickEnd: (end) => picks.push(end),
-      onPickStart: () => picks.push("start"),
+      onError: (error) => {
+        errors.push(error);
+        heard.push(error.code);
+      },
+      onPickEnd: (end) => {
+        picks.push(end);
+        heard.push(end);
+      },
+      onPickStart: () => {
+        picks.push("start");
+        heard.push("start");
+      },
     });
     const failureOwner = useRef({});
     const navigationEnd = useRef<(() => void) | undefined>(undefined);
@@ -204,6 +214,8 @@ export async function usageUpdateHost(
     /** The `main` of the Mobile frame's document, session id 1. */
     mobileElement: mainElement("mobile"),
     errors,
+    /** Each pick event and the code of each error, in one order. */
+    heard,
     picks,
     handle: () => {
       assert.ok(handle.current);
