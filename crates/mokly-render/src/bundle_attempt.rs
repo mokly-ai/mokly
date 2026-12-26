@@ -57,6 +57,14 @@ pub(crate) fn request(
             .unwrap_or_else(|error| error.into_inner())
             .insert(params, plan.clone(), result.compiled.reuse_evidence.clone());
     }
+    if let (Some(links), Some(vite)) = (&runtime.folder_links, &result.compiled.vite) {
+        let folders = vite.storybook_setups.keys();
+        links.record(
+            Path::new(&params.source_root),
+            folders,
+            &vite.storybook_links,
+        );
+    }
     let epoch = BundleEpoch {
         number: result.epoch,
         id: result.generation.clone(),

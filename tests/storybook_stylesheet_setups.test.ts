@@ -13,6 +13,7 @@ import {
   parts,
   postcss,
   postcssMain,
+  servedStyles,
   ui,
   uiFolder,
   uiStylesheet,
@@ -238,34 +239,15 @@ test("Serve changes the setup of an imported stylesheet when the link of the onl
     ".context/navy/main.ts": folderColorMain,
     ".context/teal/main.ts": folderColorMain,
   });
-  const running = await serve(context, root, process.env, [], true);
-  const url = await running.ready();
-  const page = `${url}/static/mokly-generated/home/index.mobile.html`;
-  const text = async (file: string | URL) =>
-    (await fetch(file, { signal: running.signal })).text();
-  const read = async () => {
-    const links = (await text(page)).matchAll(/href="([^"]+\.css[^"]*)"/gu);
-    const sheets = [...links].map(([, href]) => text(new URL(href!, page)));
-    return (await Promise.all(sheets)).join("");
-  };
-  let { revision } = (await completed(url, running.signal, "home")).index;
-  assert.match(await read(), /color:\s*olive/u);
-  const settles = async (color: RegExp) => {
-    do
-      ({ revision } = (
-        await completed(url, running.signal, "home", fetch, {
-          afterRevision: revision,
-        })
-      ).index);
-    while (!color.test(await read()));
-  };
+  const served = await servedStyles(context, root);
+  await served.shows(/color:\s*olive/u);
   const folder = path.join(root, ".storybook");
   await link(path.join(root, ".context/navy"), folder);
-  await settles(/color:\s*navy/u);
+  await served.shows(/color:\s*navy/u);
   await fs.rm(folder);
   await link(path.join(root, ".context/teal"), folder);
-  await settles(/color:\s*teal/u);
+  await served.shows(/color:\s*teal/u);
   await fs.rm(folder);
-  await settles(/color:\s*olive/u);
-  await running.close();
+  await served.shows(/color:\s*olive/u);
+  await served.close();
 });
