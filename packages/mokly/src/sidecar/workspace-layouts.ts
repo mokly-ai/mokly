@@ -3,6 +3,7 @@ import path from "node:path";
 import { extendsCandidates, namesPath } from "./config-extends.js";
 import { ConfigChain, configPath } from "./config-inputs.js";
 import { jsonObject, parseJson } from "./config-json.js";
+import { LayoutFacts } from "./layout-facts.js";
 import { parsePackageJson } from "./package-json.js";
 import type { PackageJson } from "./package-json.js";
 import { inside, sourceFile } from "./path-scope.js";
@@ -17,10 +18,13 @@ export interface LayoutFile {
 export interface LayoutFiles {
   /** The configuration directory of the catalogue on the selected side. */
   readonly configurationDirectory: string;
-  /** Read a file by its path on the selected side, also below `node_modules`. */
-  configuration(file: string): LayoutFile | undefined;
-  /** Whether a repository path is a regular file. */
-  present(file: string): boolean;
+  /**
+   * Read a file by its path on the selected side, also below `node_modules`. Add
+   * each fact that decides the result to `facts`, also before a thrown error.
+   */
+  configuration(file: string, facts: LayoutFacts): LayoutFile | undefined;
+  /** Whether a repository path is a regular file, which is also a fact. */
+  present(file: string, facts: LayoutFacts): boolean;
   /** Record a file or its absence as an input of the bundle. */
   metadata(file: string): void;
 }
@@ -33,7 +37,7 @@ export interface LayoutFolders {
 interface PackageLayouts {
   /** Each layout in the order that a target tries it. `undefined` is the convention. */
   folders: Array<LayoutFolders | undefined>;
-  inputs: Set<string>;
+  facts: LayoutFacts;
 }
 
 type LayoutOptions = Partial<Record<keyof LayoutFolders, string | undefined>>;
@@ -59,12 +63,12 @@ export class WorkspaceLayouts {
     if (!layouts) {
       const chain = new LayoutChain(this.root, pkg, this.files, true);
       const folders = [chain.folders()];
-      const inputs = chain.inputs;
+      const { facts } = chain;
       if (chain.shared)
         folders.push(
-          new LayoutChain(this.root, pkg, this.files, false, inputs).folders(),
+          new LayoutChain(this.root, pkg, this.files, false, facts).folders(),
         );
-      layouts = { folders, inputs };
+      layouts = { folders, facts };
       this.packages.set(pkg, layouts);
     }
     return layouts;
@@ -96,7 +100,7 @@ class LayoutChain {
     private readonly pkg: string,
     private readonly files: LayoutFiles,
     private readonly followShared: boolean,
-    readonly inputs = new Set<string>(),
+    readonly facts = new LayoutFacts(),
   ) {}
 
   folders(): LayoutFolders | undefined {
@@ -158,8 +162,7 @@ class LayoutChain {
 
   private file(file: string): LayoutFile | undefined {
     if (!this.followShared && !sourceFile(this.root, file)) return undefined;
-    this.inputs.add(file);
-    return this.files.configuration(file);
+    return this.files.configuration(file, this.facts);
   }
 
   /** The last value of a repeated key counts in this lookup of an extended package. */
@@ -185,7 +188,7 @@ class LayoutChain {
         if (
           sourceFile(this.root, current) &&
           pnpFileNames.some((name) =>
-            this.files.present(path.join(current, name)),
+            this.files.present(path.join(current, name), this.facts),
           )
         )
           return true;

@@ -163,9 +163,7 @@ export class ViteCompiler {
         const distinct = graphSetups(setups);
         const graphSetup = stylesheetSetup(request, setups);
         const storybookSetups =
-          request.owner?.kind !== "graph" && Object.keys(probes).length > 1
-            ? probes
-            : undefined;
+          request.owner?.kind === "graph" ? undefined : probes;
         const requested =
           distinct.length > 1 ? [...distinct, graphSetup] : [graphSetup];
         const opened = await this.contexts.open(

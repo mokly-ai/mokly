@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { withMembers } from "./document_members.js";
 import {
   inner,
   innerBox,
@@ -46,7 +47,7 @@ test("element hover and click use the browser hit test with cached instance boxe
   const outside = doc.createElement("p");
   doc.body.append(outside);
   let target: Element = button;
-  doc.elementFromPoint = () => target;
+  withMembers(doc, { elementFromPoint: () => target });
   runtime.__subscribe(["hover", "click"]);
   runtime.__list();
   const measured = t.mock.method(button, "getClientRects");
@@ -85,9 +86,10 @@ test("element bounds and scroll offsets stop at the root's client area", (t) => 
     innerWidth: { value: 115 },
     innerHeight: { value: 115 },
   });
+  withMembers(root, { clientWidth: 100, clientHeight: 100 });
   Object.defineProperties(root, {
-    clientWidth: { value: 100, configurable: true },
-    clientHeight: { value: 100, configurable: true },
+    clientWidth: { value: doc.createElement("input") },
+    clientHeight: { value: doc.createElement("input") },
   });
   const scroll = t.mock.method(root, "scrollBy", () => {});
   const behindHorizontal = new win.DOMRect(20, 107, 20, 8);

@@ -15,26 +15,36 @@ export const parts = [
   { roots: [{ dir: `${ui}/specs` }], storybook: uiFolder },
 ];
 
-/** A PostCSS plugin, as source text, that writes `color` for the fixture color. */
-function colorPlugin(color: string) {
+/** A PostCSS plugin, as source text, that writes the color of a source expression for the fixture color. */
+function colorPlugin(value: string) {
   return `{ postcssPlugin: 'fixture-folder-color',
     Declaration(declaration) {
-      if (declaration.value === 'fixture-color') declaration.value = ${JSON.stringify(color)};
+      if (declaration.value === 'fixture-color') declaration.value = ${value};
     },
   }`;
 }
 
 export function postcss(color: string) {
-  return `module.exports = { plugins: [${colorPlugin(color)}] };`;
+  return `module.exports = { plugins: [${colorPlugin(JSON.stringify(color))}] };`;
 }
 
 /** A Storybook `main.ts` whose setup writes `color` with an inline PostCSS config. */
 export function postcssMain(color: string) {
-  return `export default {
+  return mainWithColor(JSON.stringify(color));
+}
+
+function mainWithColor(value: string) {
+  return `import fs from 'node:fs'; import path from 'node:path';
+  export default {
     framework: '@storybook/react-vite',
-    viteFinal: (config) => ({ ...config, css: { ...config.css, postcss: { plugins: [${colorPlugin(color)}] } } }),
+    viteFinal: (config, { configDir }) => ({ ...config, css: { ...config.css, postcss: { plugins: [${colorPlugin(value)}] } } }),
   };`;
 }
+
+/** A Storybook `main.ts` that writes the name of its real folder as the color. */
+export const folderColorMain = mainWithColor(
+  "path.basename(fs.realpathSync(configDir))",
+);
 
 export function folderStylesheets() {
   return {

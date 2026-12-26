@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { pageDocument } from "../src/dom_methods.js";
 import { elementInspection } from "../src/probe/elements.js";
 import { unavailableMetadata } from "../src/probe/metadata.js";
 
+import { documentDouble } from "./document_members.js";
 import { digests, end, layerFixture, start } from "./probe_layer_fixture.js";
 import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
 
@@ -208,12 +210,13 @@ test("a list holds at most 1,000,000 layers and rejects a larger list with limit
   for (let count = 1; count < 1_000_000; count++)
     first = new FakeElement("i", null, first);
   const body = new FakeElement("body", first, null);
-  const doc = {
+  const doc = documentDouble({
+    getRootNode: () => doc,
     body,
     defaultView: { Element: FakeElement },
     firstChild: new FakeElement("html", body, null),
-  };
-  const elements = elementInspection(doc as unknown as Document);
+  });
+  const elements = elementInspection(pageDocument(doc));
   const list = () => elements.__layers({ ranges: [], links: [] }).layers;
   assert.equal(list().length, 1_000_000);
   last.next = new FakeElement("i", null, null);

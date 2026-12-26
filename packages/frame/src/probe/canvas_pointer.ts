@@ -1,4 +1,6 @@
+import { targetOf } from "../dom_methods.js";
 import type { FrameEvent } from "../frame_adapter.js";
+import type { PageDocument, PageWindow } from "../page_types.js";
 
 import { coordinate } from "./values.js";
 
@@ -11,12 +13,12 @@ export interface CanvasPointerState {
 }
 
 export function canvasPointer(
-  win: Window,
+  win: PageWindow,
+  doc: PageDocument,
   state: CanvasPointerState,
   schedule: () => void,
   emit: (event: CanvasPointer) => void,
 ) {
-  const doc = win.document;
   let subscribed = false;
   let pending = false;
   const changed = () => {
@@ -28,10 +30,11 @@ export function canvasPointer(
     __move(event: PointerEvent, outside: boolean) {
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
       // Capturing pointerleave also hears exits from descendants.
+      const target = targetOf(event);
       if (
         outside &&
-        event.target !== doc &&
-        event.target !== doc.documentElement
+        target !== doc.getRootNode() &&
+        target !== doc.documentElement
       )
         return;
       state.__point = outside ? null : { x: event.clientX, y: event.clientY };

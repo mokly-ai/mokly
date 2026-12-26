@@ -662,6 +662,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   which gives the package `type`, the side-effect flag, and the parse options
   that esbuild applies to a file. It reads them with `parsePackageJson` and
   `parseEsbuildConfig`, so the first value of a repeated key counts.
+  Its `moduleFallback` finds a selected index file by its own name and folder.
+  [`src/sidecar/module-fallback.ts`](./module-fallback.ts) holds
+  `ModuleFallback`, which also finds an index file that is a link. It follows
+  an import through `ImportPlaces` and the `imports` of the own package, and
+  compares the selected file with the real index files of each folder there. A
+  lookup that it cannot follow counts as a fallback. The native plan uses it.
+  The planned relative check also gives the files that it read to
+  `MetadataProof`.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup
@@ -690,6 +698,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   reads `rootDir` and `outDir` for them with `ConfigChain` and
   `extendsCandidates`. It gives a second layout, without the shared
   configurations, for a chain that has some.
+  [`src/sidecar/layout-facts.ts`](./layout-facts.ts) holds `LayoutFacts`, which
+  `WorkspaceLayouts` returns with the layouts: each configuration file that it
+  tried, each Yarn PnP file that it looked for, and the target of each link that
+  led there. `WorkspaceSources` gives them to `LookupRecord` for each lookup,
+  also when no layout matches. A native bundle reports the configuration files
+  only when a layout or the convention matches.
   [`src/sidecar/workspace-files.ts`](./workspace-files.ts) holds
   `WorkspaceFiles`, which locates each configuration file on the side: in the
   sources, in the selected installation, or behind a link to a workspace
@@ -701,7 +715,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `WorkspaceSources` uses to find the package root, including misses. It
   answers a repeated probe from memory, but records it for each lookup. Its
   `buildTarget` records the build target of each entry that `WorkspaceSources`
-  tries. `marked` keeps the captured kind of each entry. Presence checks keep
+  tries. `marked` keeps the captured kind of each entry, which `mergedEvidence`
+  in [`src/sidecar/workspace-evidence.ts`](./workspace-evidence.ts) adds to the
+  evidence of the bundle. Presence checks keep
   paths. Manifests, layout files, and workspace files loaded by the restored
   Node require through resolved peers keep digests. Recorded workspace builds
   also keep digests when the emitted bundle leaves a `require` target unresolved,
@@ -716,10 +732,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `bundleSelection` holds the conditions of an esbuild import. A require that
   Node loads gives no conditions, so all declared targets must agree.
 - [`src/sidecar/resolution-lookups.ts`](./resolution-lookups.ts) holds
-  `LookupRecord`, the files, directories, absent candidates, and manifest
-  digests that module lookups probed. `ModulePaths.lookups` is the record of
-  one request. `recordLookups` also gives each lookup of a callback to a
-  second record, which can outlive the request.
+  `LookupRecord`, the files, directories, absent candidates, manifest digests,
+  and workspace layout facts that module lookups probed. `ModulePaths.lookups`
+  is the record of one request. `recordLookups` also gives each lookup of a
+  callback to a second record, which can outlive the request.
 
 - [`src/sidecar/nearer-packages.ts`](./nearer-packages.ts) records where a
   nearer copy of a package can win its next lookup. `recordNearerPackages` adds
@@ -1206,9 +1222,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   adds `ViteLookup.setupLookups`, the lookups of the config modules, to each
   request, because Node keeps those modules. Its `lookupDirectories` leave out
   the directories that only hold a consumed file.
+  [`vite-layout-inputs.ts`](./vite-layout-inputs.ts) holds `layoutInputs`, the
+  files of the `LayoutFacts` that the lookups of a request gave, and
+  `settleLayouts`, which reports each of them with its state at the end of the
+  request. A link gives no digest, so a request does not report it. A Yarn PnP
+  file that it cannot read still decides the layout, but is no input.
   [`vite-invalidation.ts`](./vite-invalidation.ts) compares the last input snapshot
   with the disk. It invalidates virtual, changed, and unsnapshotted modules, or
   all modules when a directory list changes.
+  It checks each of the `LayoutFacts` of the last bundle and of the last request
+  for each stylesheet, links included. A changed one invalidates all modules. A
+  changed one of the setup needs a fresh worker.
   [`vite-lookup-listings.ts`](./vite-lookup-listings.ts) holds
   `settleDirectories`, which reads the directories one time at the end of a
   stylesheet request, or of a bundle after its last graph. A lookup directory
@@ -1429,9 +1453,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the one graph of a single setup, takes the setup of the first part. With
   several setups, the request opens every graph, so the owner aliases also
   apply on a fresh worker, and the result adds the setup and env inputs of the
-  other graphs. When the request names no graph and two or more folders are
-  candidates, the result carries the folder probes as `storybookSetups`, and a
-  probe that changed during the transform sends `fresh-worker-required`.
+  other graphs. When the request names no graph, the result carries the folder
+  probes as `storybookSetups`, and a probe that changed during the transform
+  sends `fresh-worker-required`.
   [`vite-css-transform.ts`](./vite-css-transform.ts) defines
   `ViteCssTransform`, whose `run` method runs that request. It returns the CSS,
   the class map of a CSS Module, and the digests of the inputs of the

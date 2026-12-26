@@ -1,5 +1,12 @@
-import { elementMethods, propertyOf } from "../dom_methods.js";
+import {
+  elementMethods,
+  isText,
+  pageDocument,
+  propertyOf,
+  tagOf,
+} from "../dom_methods.js";
 import type { Box } from "../frame_adapter.js";
+import type { PageDocument, PageElement, PageNode } from "../page_types.js";
 
 import { clipShape } from "./clip_shapes.js";
 import {
@@ -15,17 +22,17 @@ import {
 import { combineEdges, edges, type Edges } from "./edges.js";
 import { boundsOf, boxEdges, boxScale } from "./reference_boxes.js";
 
-export const viewport = (doc: Document): Edges => {
+export const viewport = (doc: PageDocument): Edges => {
   const root = doc.scrollingElement;
   return root
-    ? [0, 0, root.clientWidth, root.clientHeight]
+    ? [0, 0, propertyOf(root, "clientWidth"), propertyOf(root, "clientHeight")]
     : [0, 0, doc.defaultView!.innerWidth, doc.defaultView!.innerHeight];
 };
 
 /** The visible client area and the factor from scroll pixels to viewport pixels. */
 export function scrollport(
-  doc: Document,
-  element: Element,
+  doc: PageDocument,
+  element: PageElement,
   style: CSSStyleDeclaration,
 ): { bounds: Edges; scaleX: number; scaleY: number } | undefined {
   if (element === doc.scrollingElement)
@@ -78,12 +85,12 @@ export const boundedBox = (
 
 /** Whether the viewport takes the overflow of the body, so the body box does not clip. */
 const propagates = (
-  doc: Document,
-  element: Element,
+  doc: PageDocument,
+  element: PageElement,
   style: CSSStyleDeclaration,
 ): boolean => {
   if (element !== doc.body) return false;
-  const root = doc.defaultView!.getComputedStyle(doc.documentElement);
+  const root = doc.defaultView!.getComputedStyle(doc.documentElement!);
   return (
     root.overflowX === "visible" &&
     root.overflowY === "visible" &&
@@ -93,8 +100,8 @@ const propagates = (
 
 /** The edges at which an element clips the boxes that it holds. */
 function overflowBounds(
-  doc: Document,
-  element: Element,
+  doc: PageDocument,
+  element: PageElement,
   style: CSSStyleDeclaration,
   bounds: Edges,
 ): Edges | null {
@@ -140,11 +147,11 @@ type ClipEntry = {
 };
 
 /** Read ancestor clips and paint once for all boxes in one measurement. */
-export function nodeClipper(doc: Document, bounds: Edges) {
-  const win = doc.defaultView as Window & typeof globalThis;
-  const entries = new Map<Element, ClipEntry>();
+export function nodeClipper(doc: PageDocument, bounds: Edges) {
+  const win = doc.defaultView!;
+  const entries = new Map<PageElement, ClipEntry>();
   const hidden: Edges = [bounds[0], bounds[1], bounds[0], bounds[1]];
-  const entryFor = (element: Element): ClipEntry => {
+  const entryFor = (element: PageElement): ClipEntry => {
     let entry = entries.get(element);
     if (!entry) {
       entry = { style: win.getComputedStyle(element), below: {} };
@@ -152,18 +159,18 @@ export function nodeClipper(doc: Document, bounds: Edges) {
     }
     return entry;
   };
-  const shapeOf = (element: Element, entry: ClipEntry) => {
+  const shapeOf = (element: PageElement, entry: ClipEntry) => {
     if (entry.shape === undefined)
       entry.shape = clipShape(element, entry.style);
     return entry.shape;
   };
 
   /** Whether no box from the element up to the root has an opacity of 0. */
-  const opaque = (element: Element): boolean => {
+  const opaque = (element: PageElement): boolean => {
     const pending: ClipEntry[] = [];
     let result = true;
     for (
-      let current: Element | null = element;
+      let current: PageElement | null = element;
       current && result;
       current = propertyOf(current, "parentElement")
     ) {
@@ -180,30 +187,29 @@ export function nodeClipper(doc: Document, bounds: Edges) {
     return result;
   };
   /** Whether the browser lays out the node but skips its paint. */
-  const skipped = (node: Node): boolean => {
-    let child = node;
-    let box = node.nodeType === 3 ? node.parentElement : (node as Element);
+  const skipped = (node: PageNode): boolean => {
+    let child: PageNode = node;
+    let box = isText(node) ? node.parentElement : (node as PageElement);
     while (box && entryFor(box).style.display === "contents") {
       child = box;
       box = propertyOf(box, "parentElement");
     }
     if (!box) return false;
-    if (elementMethods(doc).checkVisibility?.call(box) === false) return true;
+    if (elementMethods(win).checkVisibility?.call(box) === false) return true;
     // The method reports the box itself, not the content that it skips.
     return (
       box !== node &&
       (skipsContent(box, entryFor(box).style) ||
-        (box.localName === "details" &&
-          child.nodeName !== "SUMMARY" &&
+        (tagOf(box) === "details" &&
+          propertyOf(child, "nodeName") !== "SUMMARY" &&
           win.getComputedStyle(box, "::details-content").contentVisibility ===
             "hidden"))
     );
   };
-  const paints = (node: Node): boolean => {
-    const known = entries.get(node as Element)?.paints;
+  const paints = (node: PageNode): boolean => {
+    const known = entries.get(node as PageElement)?.paints;
     if (known !== undefined) return known;
-    const element =
-      node.nodeType === 3 ? node.parentElement : (node as Element);
+    const element = isText(node) ? node.parentElement : (node as PageElement);
     if (!element) return true;
     const entry = entryFor(element);
     const read = () =>
@@ -211,7 +217,7 @@ export function nodeClipper(doc: Document, bounds: Edges) {
     return element === node ? (entry.paints = read()) : read();
   };
 
-  const ancestorClip = (start: Element | null, escape: Escape): Edges => {
+  const ancestorClip = (start: PageElement | null, escape: Escape): Edges => {
     const pending: [Edges[], ClipEntry, Escape][] = [];
     let clip = bounds;
     for (
@@ -243,12 +249,12 @@ export function nodeClipper(doc: Document, bounds: Edges) {
       );
     return clip;
   };
-  const clip = (node: Node): Edges => {
-    const known = entries.get(node as Element)?.own;
+  const clip = (node: PageNode): Edges => {
+    const known = entries.get(node as PageElement)?.own;
     if (known) return known;
-    if (node.nodeType === 3)
+    if (isText(node))
       return paints(node) ? ancestorClip(node.parentElement, 0) : hidden;
-    const element = node as Element;
+    const element = node as PageElement;
     const entry = entryFor(element);
     if (!paints(element)) return (entry.own = hidden);
     const outer = inTopLayer(element, entry.style)
@@ -265,5 +271,5 @@ export function nodeClipper(doc: Document, bounds: Edges) {
 
 /** Clip one node in the host page to its supplied bounds and ancestors. */
 export function clipNode(node: Node, bounds: Edges): Edges {
-  return nodeClipper(node.ownerDocument!, bounds).clip(node);
+  return nodeClipper(pageDocument(node.ownerDocument!), bounds).clip(node);
 }

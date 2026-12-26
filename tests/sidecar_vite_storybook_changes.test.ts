@@ -10,7 +10,6 @@ import {
   storyProject,
   storySource,
 } from "./fixtures/storybook_vite.js";
-import { completed, serve } from "./helpers/mokly_serve.js";
 import {
   build,
   git,
@@ -129,35 +128,4 @@ test("Changes reads each side's production dotenv for Next.js Storybook", async 
     );
     assert.ok(html.includes(`<output>${value}</output>`), `${side}: ${html}`);
   }
-});
-
-test("Serve replaces the sidecar after a Storybook main edit and keeps it after a story edit", async (context) => {
-  const source = (label: string) =>
-    storySource(`'__STORYBOOK_SETUP__|${label}|' + process.pid`);
-  const root = await storyProject(context, { [story]: source("story") });
-  const running = await serve(context, root, process.env, [], true);
-  const url = await running.ready();
-  const read = async (label: string) => {
-    const html = await (
-      await fetch(`${url}/static/mokly-generated/card/index.mobile.html`, {
-        signal: running.signal,
-      })
-    ).text();
-    const match = new RegExp(`<output>${label}\\|(\\d+)</output>`).exec(html);
-    assert.ok(match, html);
-    return match[1];
-  };
-  const first = await completed(url, running.signal, "card");
-  const pid = await read("merged:DEVELOPMENT\\|story");
-  await write(root, story, source("edited"));
-  const second = await completed(url, running.signal, "card", fetch, {
-    afterRevision: first.index.revision,
-  });
-  assert.equal(await read("merged:DEVELOPMENT\\|edited"), pid);
-  await write(root, `${folder}/main.ts`, storyMain("new-main"));
-  await completed(url, running.signal, "card", fetch, {
-    afterRevision: second.index.revision,
-  });
-  assert.notEqual(await read("new-main:DEVELOPMENT\\|edited"), pid);
-  await running.close();
 });

@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import type { LayoutFact, LayoutFacts } from "./layout-facts.js";
+
 /** The sorted names in a directory. */
 export interface DirectoryEntries {
   readonly files: readonly string[];
@@ -31,6 +33,8 @@ export class LookupRecord {
   readonly vacancies = new Set<string>();
   /** The digest, or `null` for no file, of each manifest that decided a lookup. */
   readonly manifests = new Map<string, string | null>();
+  /** The facts that decided the layouts of workspace packages. */
+  readonly layouts = new Map<string, LayoutFact>();
 
   file(file: string): void {
     for (const { files } of this.targets()) files.add(file);
@@ -48,6 +52,11 @@ export class LookupRecord {
     for (const { vacancies } of this.targets()) vacancies.add(file);
   }
 
+  layout(facts: LayoutFacts): void {
+    for (const { layouts } of this.targets())
+      for (const [key, fact] of facts.entries) layouts.set(key, fact);
+  }
+
   /** Record a manifest, and return false when an earlier digest is different. */
   manifest(file: string, digest: string | null): boolean {
     const prior = this.manifests.get(file);
@@ -62,6 +71,7 @@ export class LookupRecord {
     for (const directory of other.directories) this.directories.add(directory);
     for (const file of other.absences) this.absences.add(file);
     for (const file of other.vacancies) this.vacancies.add(file);
+    for (const [key, fact] of other.layouts) this.layouts.set(key, fact);
     for (const [file, digest] of other.manifests) {
       const prior = this.manifests.get(file);
       if (prior !== undefined && prior !== digest) return file;
