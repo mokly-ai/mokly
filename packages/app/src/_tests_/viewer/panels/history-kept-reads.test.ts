@@ -165,7 +165,7 @@ test("a kept row with no render gives way to its commit's row in a later page", 
   };
   const newer = [historyEntry({ sha: sha("b"), publicationId: "p-b" })];
   const failed = historyEntry({ sha: sha("a"), failedBuildId: "b-1" });
-  const stage = keptHistory(reads, "stage");
+  const stage = keptHistory(reads, "stage", "p-0");
   stage.set("main", { items: newer, pinned: failed });
   assert.deepEqual(stage.get("main"), { items: newer, pinned: failed });
   // A later upload of the commit brings its one row into the page.
@@ -173,16 +173,16 @@ test("a kept row with no render gives way to its commit's row in a later page", 
     historyEntry({ sha: sha("a"), publicationId: "p-1" }),
     ...newer,
   ];
-  keptHistory(reads, "another stage").set("main", { items });
+  keptHistory(reads, "another stage", "p-1").set("main", { items });
   assert.deepEqual(stage.get("main"), { items });
-  // A failed upload names itself, so another upload of its commit is no copy.
-  const upload = historyEntry({
-    sha: sha("a"),
-    uploadId: "p-0",
-    uploadFailed: true,
-  });
-  stage.set("main", { items, pinned: upload });
-  assert.deepEqual(stage.get("main"), { items, pinned: upload });
+  // The upload on the stage keeps its row, also when it failed, and another
+  // upload that stands for the commit gives way.
+  const upload = (uploadId: string) =>
+    historyEntry({ sha: sha("a"), uploadId, uploadFailed: true });
+  stage.set("main", { items, pinned: upload("p-0") });
+  assert.deepEqual(stage.get("main"), { items, pinned: upload("p-0") });
+  stage.set("main", { items, pinned: upload("p-2") });
+  assert.deepEqual(stage.get("main"), { items });
 });
 
 test("a pull request keeps its History page when its title arrives or changes", async (t) => {

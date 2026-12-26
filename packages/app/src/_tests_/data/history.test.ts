@@ -133,9 +133,12 @@ test("a failed upload on the stage is pinned by its upload's ID", async () => {
     commits: [failed("p-9"), failed("p-1")],
   });
   assert.deepEqual(result.pinned, failed("p-1"));
-  // An older API names no upload, so the commit's first row stands for it.
-  const unnamed = await read(shown, { commits: [failed(), failed()] });
-  assert.equal(unnamed.result.pinned?.uploadFailed, true);
+  // An older API sends no upload ID, and names a ready upload by its render.
+  const ready = { sha: older, publicationId: "p-1", uploadId: undefined };
+  const unnamed = await read(shown, {
+    commits: [failed(), historyEntry(ready)],
+  });
+  assert.equal(unnamed.result.pinned?.publicationId, "p-1");
 });
 
 test("an upload behind pages of newer uploads of its commit is still pinned", async () => {
