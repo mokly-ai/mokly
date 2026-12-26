@@ -10,6 +10,8 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import { flush } from "./data_fakes.js";
 import {
   heldAdapter,
@@ -180,7 +182,7 @@ test("each commit from the click until the new page is ready holds the frame's c
     }),
   );
   await shell.go(`/view/${EMPTY}/`);
-  assert.equal(shell.frame(), null);
+  assertSameElement(shell.frame(), null);
   await shell.answer({ deploymentId: INSTALLED_DEPLOYMENT });
   const switched = commits.filter(({ path }) => path.endsWith("/empty/"));
   assert.equal(switched.length > 0, true);

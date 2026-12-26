@@ -9,6 +9,7 @@ import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import { ApiError } from "../../../api/errors";
 import type { Resource } from "../../../data/use-resource";
 import type { StartRow } from "../../../viewer/panels/start-from";
@@ -241,7 +242,7 @@ test("while a search reads after a failed read, the branch control stays, only t
   fireEvent.keyDown(screen.getByRole("combobox", { name: "Search branches" }), {
     key: "Escape",
   });
-  assert.equal(screen.queryByRole("listbox"), null);
+  assertSameElement(screen.queryByRole("listbox"), null);
   assert.ok(document.activeElement === control, "the focus left the control");
 });
 
