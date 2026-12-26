@@ -606,7 +606,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   target of an `exports` map also marks candidate narrowing unproved, and an
   exact key keeps its priority over a folder key. For the
   [single paths](../../../../docs/protocol/mokly-sidecar-path-evidence.md#single-paths),
-  it calls `OrderedInputs` with the kind of the import. With a PnP data file, its
+  it calls `OrderedInputs`, but only for a style import that is written like a
+  package, or when a named folder has a manifest. With a PnP data file, its
   `finish` lets `PnpInputs` check each native bare selection. Its
   `selections` step then compares each import of the metafile with
   `CapturedSelection`, and a contradiction makes the evidence incomplete.
@@ -614,14 +615,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `CapturedSelection`, which follows the
   [selected module rules](../../../../docs/protocol/mokly-sidecar-path-evidence.md#selected-module).
   Its `candidates` gives the paths of one lookup in the order of esbuild
-  0.28.2, or `undefined` where the capture gives no order. It gets the `paths`
-  targets that esbuild uses from `usedPaths` in
+  0.28.2, or `undefined` where the capture gives no order.
+  [`src/sidecar/import-places.ts`](./import-places.ts) holds `ImportPlaces`,
+  which gives the places of one import in that order to the capture and to this
+  check. It gets the `paths` targets that esbuild uses from `usedPaths` in
   [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts).
   [`src/sidecar/ordered-inputs.ts`](./ordered-inputs.ts) holds
-  `OrderedInputs`. Its `place` records the paths of one place in the order of
-  `folder-candidate-order.ts`, up to the first present file. Its `entries` does
-  this only for a folder with a manifest. Neither records a path whose folder
-  has a whole listing.
+  `OrderedInputs`. Its `record` follows these places through the paths of
+  `folder-candidate-order.ts` to the file that esbuild takes. It observes each
+  path whose folder has no whole listing, and gives the name of every path to
+  `PlanCandidates`.
   [`src/sidecar/captured-files.ts`](./captured-files.ts) holds
   `CapturedFiles`, which reads the presence of a path from the recorded
   listings, the entries of `PathSpellings`, and the walked paths, not from the

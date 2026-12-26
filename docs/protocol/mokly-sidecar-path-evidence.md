@@ -43,15 +43,20 @@ lookup:
   packages. The style imports are `@import`, `composes`, and `url()`.
 - **Entry files of a folder:** the `package.json` of an imported folder can name
   an entry file in another folder, such as `./lib/main`. This applies to a
-  folder that a relative, absolute, or aliased import, `paths`, `baseUrl`, or
-  the subpath of a package without `exports` names.
+  folder that a relative, absolute, or aliased import, `paths`, or `baseUrl`
+  names, and to a subpath of a package in a `node_modules` folder.
 
-In both places, the sidecar goes through the paths in the order of esbuild: the
-file, its extensions, the entry fields, and the index files. It records each
-absent path, and it stops at the first present file, because esbuild takes that
-file. So the reuse ends when an earlier file of the lookup appears. The order
-depends on the kind of the import, so the sidecar records the same name again
-for each kind.
+In both places, the sidecar follows the import in the order of esbuild. For each
+place, this is the file, its extensions, the entry fields, and the index files.
+It records each path that it passes, also an absent one, and it stops at the
+file that esbuild takes. So the reuse ends when an earlier file of the lookup
+appears. The order depends on the kind of the import, so the sidecar follows the
+same name again for each kind.
+
+An entry that esbuild skips does not end the lookup. Examples are a link that
+reaches nothing and a folder with the name of the file. The evidence records
+such an entry under the [letter case](#letter-case) rule, so a change of the
+entry ends the reuse.
 
 Decision: any other new file in these folders keeps the reuse. Whole listings
 were rejected, because each such file would end it.

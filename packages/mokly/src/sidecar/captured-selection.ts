@@ -10,36 +10,16 @@ import {
   extensionOrders,
   insideCandidates,
 } from "./folder-candidate-order.js";
-import type { FolderTarget } from "./folder-candidates.js";
-import { cleanPath, usedPaths } from "./mapped-paths.js";
+import { ImportPlaces } from "./import-places.js";
 import type { ModulePaths } from "./module-paths.js";
 import { importerDirectory } from "./package-directory.js";
-import {
-  bundleSelection,
-  selectedExport,
-  usedExports,
-} from "./package-export-target.js";
-import { nearestPackage, packageDirectories } from "./package-lookup.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
 import type { PnpLocations } from "./pnp-locations.js";
 import type { LookupRequest } from "./resolution-request.js";
-import { resolutionOptions } from "./resolution.js";
-import {
-  bareSpecifier,
-  namedPackage,
-  namesFolder,
-  packageName,
-} from "./specifier.js";
+import { bareSpecifier } from "./specifier.js";
 
 /** The next path of a lookup, or `undefined` where the capture gives no order. */
 type Candidates = Generator<string | undefined, void>;
-
-/** esbuild looks beside a stylesheet before it looks for a package. */
-export const styleKinds: ReadonlySet<ImportKind> = new Set([
-  "import-rule",
-  "composes-from",
-  "url-token",
-]);
 
 /** One import, and which of the two results of a `module` folder it gets. */
 interface Selection {
@@ -55,6 +35,7 @@ interface Selection {
  */
 export class CapturedSelection {
   private readonly orders;
+  private readonly places: ImportPlaces;
   private readonly files: CapturedFiles;
   /** Each compared lookup. Many modules of one folder import the same path. */
   private readonly compared = new Set<string>();
@@ -63,8 +44,9 @@ export class CapturedSelection {
     private readonly inputs: PhysicalInputs,
     private readonly paths: ModulePaths,
     private readonly configs: ConfigInputs,
-    private readonly pnp: PnpLocations,
+    pnp: PnpLocations,
   ) {
+    this.places = new ImportPlaces(inputs, paths, pnp);
     this.orders = extensionOrders(paths.settings);
     this.files = new CapturedFiles(inputs);
   }
@@ -123,98 +105,32 @@ export class CapturedSelection {
   }
 
   private *candidates(
-    { name, directory }: LookupRequest,
+    request: LookupRequest,
     selection: Selection,
   ): Candidates {
+    const { name, directory } = request;
     if (/[?#%*]/.test(name)) return;
-    if (/^\.\.?(?:\/|$)/.test(name)) {
-      if (name.includes("\\")) return;
-      const base = path.resolve(directory, name);
-      yield* namesFolder(name)
-        ? this.inside(base, selection)
-        : this.whole(base, selection);
-      return;
-    }
-    const absolute = path.isAbsolute(name);
+    const relative = /^\.\.?(?:\/|$)/.test(name);
+    if (relative && name.includes("\\")) return;
     if (
-      !absolute &&
+      !relative &&
+      !path.isAbsolute(name) &&
       (!bareSpecifier(name) ||
         /\\|\/(?:\.{0,2}\/|\.{1,2}$)/.test(name) ||
         importerDirectory(this.paths, name, directory) !== directory)
     )
       return;
-    const [config, variant] = this.configs.scope(directory);
-    if (!config || variant) return;
-    if (!absolute && styleKinds.has(selection.kind))
-      yield* this.whole(path.resolve(directory, name), selection);
-    for (const base of usedPaths(config, name))
-      yield* this.whole(base, selection);
-    if (absolute) {
-      yield* this.whole(cleanPath(name), selection);
-      return;
-    }
-    if (config.baseUrl)
-      yield* this.whole(path.resolve(config.baseUrl, name), selection);
-    if (!this.pnp.file && namedPackage(name))
-      yield* this.packages(name, directory, selection);
-  }
-
-  private *packages(
-    name: string,
-    directory: string,
-    selection: Selection,
-  ): Candidates {
-    const identifier = packageName(name);
-    const subpath = "." + name.slice(identifier.length);
-    const own = nearestPackage(this.inputs, directory, false, false, true);
-    const ownExports = usedExports(own?.manifest);
-    if (
-      own?.manifest.values("name")[0] === identifier &&
-      ownExports !== undefined
-    ) {
-      yield* this.exported(own.directory, ownExports, subpath, selection);
-      return;
-    }
-    for (const pkg of packageDirectories(this.paths, name, directory)) {
-      const manifest = this.inputs.capturedPackage(
-        path.join(pkg, "package.json"),
-      );
-      const exports = usedExports(manifest ?? undefined);
-      if (exports !== undefined) {
-        yield* this.exported(pkg, exports, subpath, selection);
-        return;
+    const [config, variant] = relative ? [] : this.configs.scope(directory);
+    if (!relative && (!config || variant)) return;
+    for (const place of this.places.of(request, selection.kind, config)) {
+      if (!place.clean) {
+        yield undefined;
+        continue;
       }
-      yield* this.whole(path.resolve(pkg, subpath), selection);
+      if (!place.folder)
+        yield* besideCandidates({ ...place, ...selection }, this.orders);
+      if (!place.exact) yield* this.inside(place.base, selection);
     }
-  }
-
-  private *exported(
-    pkg: string,
-    exports: unknown,
-    subpath: string,
-    selection: Selection,
-  ): Candidates {
-    if (subpath.endsWith("/")) return;
-    const target = selectedExport(
-      pkg,
-      exports,
-      subpath,
-      bundleSelection(
-        resolutionOptions(this.paths.sourceRoot, this.paths.settings),
-        selection.kind,
-      ).conditions,
-    );
-    if (target) yield* this.target(target, selection);
-  }
-
-  private *whole(base: string | undefined, selection: Selection): Candidates {
-    if (base === undefined) yield undefined;
-    else yield* this.target({ base, exact: false }, selection);
-  }
-
-  private *target(target: FolderTarget, selection: Selection): Candidates {
-    yield* besideCandidates({ ...target, ...selection }, this.orders);
-    if (!target.exact) yield* this.inside(target.base, selection);
   }
 
   private *inside(base: string, { kind, first }: Selection): Candidates {

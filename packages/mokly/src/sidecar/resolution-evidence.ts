@@ -5,13 +5,13 @@ import type { ImportKind, Metafile, Plugin } from "esbuild";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import type { CaptureDurability } from "./capture-durability.js";
-import { CapturedSelection, styleKinds } from "./captured-selection.js";
+import { CapturedSelection } from "./captured-selection.js";
 import { ConfigInputs } from "./config-inputs.js";
+import { ImportPlaces, besideStyle } from "./import-places.js";
 import { mappedPaths } from "./mapped-paths.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
 import { OrderedInputs } from "./ordered-inputs.js";
-import { usedExports } from "./package-export-target.js";
 import type { PackageJson } from "./package-json.js";
 import { nearestPackage, packageDirectories } from "./package-lookup.js";
 import {
@@ -26,7 +26,8 @@ import { PhysicalInputs } from "./physical-inputs.js";
 import { PlanCandidates } from "./plan-candidates.js";
 import { PnpInputs } from "./pnp-inputs.js";
 import { resolutionRequest } from "./resolution-request.js";
-import { bareSpecifier, namesFolder, packageName } from "./specifier.js";
+import type { LookupRequest } from "./resolution-request.js";
+import { bareSpecifier, packageName } from "./specifier.js";
 import { previewModules, probePreviews } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 
@@ -36,6 +37,7 @@ export class ResolutionEvidence {
   readonly candidates: PlanCandidates;
   private readonly configs: ConfigInputs;
   private readonly ordered: OrderedInputs;
+  private readonly places: ImportPlaces;
   private readonly packages = new Set<string>();
   private readonly aliases: Array<[string, string]>;
   private readonly aliasDirectory: string;
@@ -53,7 +55,6 @@ export class ResolutionEvidence {
       new PathSpellings(),
     );
     this.configs = new ConfigInputs(this.physical, paths);
-    this.ordered = new OrderedInputs(this.physical, paths.settings);
     this.aliases = Object.entries(paths.settings.aliases).sort(
       ([a], [b]) => b.length - a.length,
     );
@@ -67,6 +68,12 @@ export class ResolutionEvidence {
       paths,
       this.configs,
     );
+    this.ordered = new OrderedInputs(
+      this.physical,
+      this.candidates,
+      paths.settings,
+    );
+    this.places = new ImportPlaces(this.physical, paths, this.pnp.locations);
   }
 
   readonly plugin: Plugin = {
@@ -137,9 +144,18 @@ export class ResolutionEvidence {
       this.physical.complete = false;
       return Promise.resolve();
     }
-    return this.physical.request(name, directory, kind, () =>
-      this.capture(name, directory, kind),
-    );
+    return this.physical.request(name, directory, kind, () => {
+      const entries = this.capture(name, directory);
+      if (entries || (bareSpecifier(name) && besideStyle(name, kind)))
+        this.order(request, kind);
+    });
+  }
+
+  /** Each possible configuration of a folder has its own order. */
+  private order(request: LookupRequest, kind: ImportKind): void {
+    const configs = this.configs.scope(request.directory);
+    for (const config of configs.length ? configs : [undefined])
+      this.ordered.record(this.places.of(request, kind, config), kind);
   }
 
   private candidate(base: string): void {
@@ -158,13 +174,14 @@ export class ResolutionEvidence {
     this.configs.scope(base);
   }
 
-  /** A folder that an import names can have its entry files in other folders. */
-  private folder(base: string, kind: ImportKind, folder = false): void {
+  /** Record a folder that an import can name, and say whether a manifest gives it entry files. */
+  private folder(base: string): boolean {
     this.candidate(base);
-    this.ordered.entries({ base, kind, folder });
+    return !!this.physical.capturedPackage(path.join(base, "package.json"));
   }
 
-  private capture(name: string, directory: string, kind: ImportKind): void {
+  /** Whether the entry files of a folder need the order of the lookup. */
+  private capture(name: string, directory: string): boolean {
     const configs = this.configs.scope(directory);
     for (const config of configs) this.candidates.request(name, config);
     this.configs.manifest(directory);
@@ -175,23 +192,16 @@ export class ResolutionEvidence {
     )
       throw new Error("unsupported module specifier");
     const absolute = path.isAbsolute(name);
-    const base = path.resolve(directory, name);
-    const folder = namesFolder(name);
-    if (!bareSpecifier(name) && !absolute) {
-      this.folder(base, kind, folder);
-      return;
-    }
-    if (!absolute && styleKinds.has(kind))
-      this.ordered.place({ base, kind, folder });
+    if (!bareSpecifier(name) && !absolute)
+      return this.folder(path.resolve(directory, name));
+    let entries = false;
     for (const config of configs)
       for (const target of mappedPaths(config, name, "all"))
-        this.folder(target, kind);
-    if (absolute) {
-      this.folder(base, kind, folder);
-      return;
-    }
+        entries = this.folder(target) || entries;
+    if (absolute) return this.folder(path.resolve(directory, name)) || entries;
     for (const { baseUrl } of configs)
-      if (baseUrl) this.folder(path.resolve(baseUrl, name), kind);
+      if (baseUrl)
+        entries = this.folder(path.resolve(baseUrl, name)) || entries;
     const own = nearestPackage(this.physical, directory);
     if (own?.manifest.values("name").includes(packageName(name)))
       this.targets(own.directory, name, own.manifest);
@@ -200,25 +210,21 @@ export class ResolutionEvidence {
     );
     for (const pkg of packageDirectories(this.paths, name, directory)) {
       if (!this.physical.complete) break;
-      this.package(pkg, name, kind);
+      entries = this.package(pkg, name) || entries;
     }
+    return entries;
   }
 
-  private package(pkg: string, name: string, kind: ImportKind): void {
+  private package(pkg: string, name: string): boolean {
     this.candidate(pkg);
-    const base = path.resolve(pkg, "." + name.slice(packageName(name).length));
-    this.candidate(base);
-    const captured = this.physical.capturedPackage(
-      path.join(pkg, "package.json"),
-    );
-    if (base !== pkg && usedExports(captured ?? undefined) === undefined)
-      this.ordered.entries({ base, kind, folder: false });
+    const base = path.join(pkg, name.slice(packageName(name).length));
+    const entries = this.folder(base) && base !== pkg;
     const key = JSON.stringify([pkg, name]);
-    if (this.packages.has(key) || !this.physical.complete) return;
+    if (this.packages.has(key) || !this.physical.complete) return entries;
     this.packages.add(key);
     const manifest = this.physical.packageJson(path.join(pkg, "package.json"));
-    if (!manifest) return;
-    this.targets(pkg, name, manifest);
+    if (manifest) this.targets(pkg, name, manifest);
+    return entries;
   }
 
   private targets(pkg: string, name: string, manifest: PackageJson): void {
