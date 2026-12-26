@@ -131,12 +131,14 @@ impl SourceResolver {
                 if let Some(exports) = package.exports() {
                     match package_exports::select(&exports, &subpath, &self.settings) {
                         Selection::File { path, folder } => {
-                            let folder = folder && !self.has_mains(&manifest_root.join(&path));
                             if let Some(path) =
                                 paths::resolve(&format!("{base}/package.json"), &path)
-                                && let Some(selected) = file(&[path], folder)
                             {
-                                return Ok(selected);
+                                let folder =
+                                    folder && !self.has_manifest(&base, &manifest_root, &path);
+                                if let Some(selected) = file(&[path], folder) {
+                                    return Ok(selected);
+                                }
                             }
                         }
                         Selection::Blocked => break,
@@ -162,14 +164,13 @@ impl SourceResolver {
         Err(failure(missing_package))
     }
 
-    /// Whether the manifest of a folder names an entry file. esbuild tries it before the index
-    /// files. This lookup does not read it, so it cannot tell which index file comes first.
-    fn has_mains(&self, folder: &Path) -> bool {
-        self.tree
-            .read(&folder.join("package.json"))
-            .ok()
-            .and_then(|bytes| Package::parse(&bytes))
-            .is_some_and(|package| !package.mains(&self.settings).is_empty())
+    /// Whether a folder of a package has its own manifest. Its entry fields come before the
+    /// index files. This lookup does not read them, so it cannot tell which file comes first.
+    fn has_manifest(&self, base: &str, root: &Path, folder: &str) -> bool {
+        Path::new(folder).strip_prefix(base).is_ok_and(|inside| {
+            let file = root.join(inside).join("package.json");
+            regular(self.tree.as_ref(), &file)
+        })
     }
 
     fn alias(&self, specifier: &str) -> (String, bool) {

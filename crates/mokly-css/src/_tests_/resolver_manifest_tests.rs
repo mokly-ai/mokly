@@ -120,7 +120,7 @@ fn a_folder_reads_its_index_file_with_the_configured_extensions() {
         ("node_modules/theme/own/index.css", ""),
         (
             "node_modules/theme/own/package.json",
-            r#"{"style":"./index.css"}"#,
+            r#"{"style":"./\ud800/../index.css"}"#,
         ),
     ];
     for (extensions, manifest, request, expected) in [
@@ -139,6 +139,12 @@ fn a_folder_reads_its_index_file_with_the_configured_extensions() {
         (
             vec![".web.css", ".css"],
             r#"{"exports":{"./prefix/":"./"}}"#,
+            "theme/prefix/own",
+            Some("own/index.css"),
+        ),
+        (
+            vec![".web.css", ".css"],
+            r#"{"exports":{"./prefix/":"./absent/%2e%2e/"}}"#,
             "theme/prefix/own",
             Some("own/index.css"),
         ),
