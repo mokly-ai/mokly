@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import type { PluginBuild, ResolveOptions } from "esbuild";
@@ -198,6 +199,7 @@ export class MissingImports {
   }
 
   private manifest(directory: string): PackageJson | undefined {
+    if (!fs.existsSync(path.join(directory, "package.json"))) return undefined;
     return this.inputs.packageJson(
       path.join(directory, "package.json"),
       false,
