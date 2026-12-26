@@ -106,7 +106,6 @@ fn an_unresolved_import_of_an_intermediate_file_stays_an_import_failure() {
                 Err(CssError::Import {
                     stylesheet: stylesheet.into(),
                     specifier: specifier.into(),
-                    lookups: None,
                 })
             }),
     )));
@@ -118,7 +117,7 @@ fn an_unresolved_import_of_an_intermediate_file_stays_an_import_failure() {
     let error = processor
         .process("a.css", "@import './middle.css';", &delivered)
         .unwrap_err();
-    assert!(error.unresolved_import(), "{error}");
+    assert!(matches!(error, CssError::Import { .. }), "{error}");
 }
 
 fn process(processor: &dyn CssProcessor, path: &str) -> mokly_css::error::Result<String> {

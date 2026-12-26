@@ -12,7 +12,7 @@ use crate::serve_watch_state::{self, State};
 use async_trait::async_trait;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_cli::serve::PreparedServe;
-use mokly_css::import_lookups::ImportLookups;
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_graph::resource_inputs::ResourceObserver;
 use mokly_server::error::{InternalError, Result, ServerError};
 use mokly_source_interface::tree::SourceTree;
@@ -39,8 +39,8 @@ pub(super) trait WatchInputs: Send + Sync {
     async fn drain(&self, batch: &mut Batch, reporter: Arc<dyn RebuildReporter>) -> bool;
     fn changed(&self) -> WatchWait;
     async fn stop(&self) -> Result<()>;
-    /// Keep the last good inputs, and watch what can repair a failed stylesheet import.
-    fn failed(&self, lookups: Option<&ImportLookups>);
+    /// Keep the last good inputs, and watch what can repair a failed stylesheet.
+    fn failed(&self, lookups: Option<&CompileLookups>);
     fn plan(&self) -> Plan;
 }
 
@@ -226,7 +226,7 @@ impl WatchInputs for WatchedInputs {
         state.pending.clear();
         Ok(())
     }
-    fn failed(&self, lookups: Option<&ImportLookups>) {
+    fn failed(&self, lookups: Option<&CompileLookups>) {
         serve_watch_state::failed(&self.state, lookups);
     }
     fn plan(&self) -> Plan {
