@@ -8,7 +8,6 @@
 import { useMemo } from "react";
 import type { RefObject } from "react";
 
-import type { FrameAdapter } from "@mokly/frame";
 import { temporaryPreviewAdapter } from "@mokly/frame/internal";
 
 import type {
@@ -18,6 +17,7 @@ import type {
 import type { GeneratedComponentView } from "../components/views.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import { useCanvasLayout } from "./canvas_layout.js";
 import { useRouteDelivery } from "./data_context.js";
 import { framesWait } from "./data_requests.js";
 import { useFrameElements, useLivePaint } from "./frame_elements.js";
@@ -36,18 +36,16 @@ import {
   useLoadSource,
 } from "./frame_source_hook.js";
 import {
-  standbyOpening,
+  shownStandby,
   standbyTarget,
   useStandbyMount,
 } from "./frame_standby.js";
-import { standbyUsable, type FrameStandby } from "./frame_standby_record.js";
 import { useRetryContent } from "./retry_focus.js";
 import { useCanvasKeys } from "./shell_key_sheet.js";
 import {
   frameSource,
   generatedFrameSource,
   generatedUsage,
-  resolvedFrameSource,
   shellFrameUsage,
   stageDocumentKey,
   temporaryView,
@@ -151,8 +149,10 @@ export function useViewFrame(input: ViewFrameInput) {
       ? (load?.identity.entryPath ?? entry.path)
       : undefined;
   const mounts = store.interactive && registry;
+  const canvas = { ...store.state, wide: useCanvasLayout() };
   const target = standbyTarget(useStandbyScreen(), {
     away: input.away !== undefined,
+    canvas,
     catalogue: store.catalogue,
     enabled: Boolean(mounts) && input.standby !== undefined,
     entry,
@@ -244,34 +244,6 @@ export function useViewFrame(input: ViewFrameInput) {
   };
 }
 
-/**
- * The standby's element while it waits behind the live page: before the
- * switch, and after it while the frame waits before it shows the standby's
- * page, such as for a deployment check.
- */
-function shownStandby(
-  standby: FrameStandby | undefined,
-  frame: {
-    generation: number;
-    page: string | undefined;
-    source: string | undefined;
-  },
-  adapter: FrameAdapter | undefined,
-  baseUrl: string | URL | undefined,
-) {
-  if (!standby || !standbyUsable(standby)) return;
-  const waits =
-    frame.page !== standby.page ||
-    (frame.generation === standby.generation && frame.source === undefined);
-  if (!waits) return;
-  const opening = standbyOpening(standby, adapter, baseUrl);
-  return {
-    generation: standby.generation,
-    ref: standby.ref,
-    sandbox: opening?.sandbox,
-    src: opening?.src ?? resolvedFrameSource(standby.source, baseUrl),
-  };
-}
 /**
  * The documents of one viewport's view in each scheme: a live edit's render
  * where one exists, else the saved view.

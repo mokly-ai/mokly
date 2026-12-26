@@ -16,24 +16,33 @@ import { useLayoutEffect, useReducer } from "react";
 import type { FrameAdapter, FrameMount, FrameOpening } from "@mokly/frame";
 import { watchSameOriginRemount } from "@mokly/frame/internal";
 
-import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
+import type {
+  ShellCatalogueRoutedEntry,
+  ShellCatalogueScreen,
+} from "../catalogue/scoped_types.js";
 
 import type { Catalogue } from "./catalogue.js";
 import { isFrameFailure } from "./frame_failure.js";
 import {
   releaseStandby,
   standbyReports,
+  standbyUsable,
   type FrameStandby,
   type FrameStandbyTarget,
 } from "./frame_standby_record.js";
-import { frameSource } from "./stage_sources.js";
+import { frameSource, resolvedFrameSource } from "./stage_sources.js";
 import type { StandbyScreen } from "./standby_owner.js";
 import { currentScreen } from "./standby_request.js";
+import { destinationViewport } from "./store_browser_urls.js";
+import { routeColorScheme } from "./store_filters.js";
+import { canvasFrames, type CanvasFramesInput } from "./workspace_canvas.js";
 
 /** What decides whether a frame loads a standby. */
 export interface StandbyFrame {
   /** Whether the canvas leaves the frame out. */
   away: boolean;
+  /** What decides the frames that the canvas shows now. */
+  canvas: CanvasFramesInput;
   catalogue: Catalogue;
   /** Whether the frame mounts its pages through its shell's adapter. */
   enabled: boolean;
@@ -46,10 +55,13 @@ export interface StandbyFrame {
 
 /**
  * The page that a frame's standby loads for the screen that waits: the
- * page of that screen's view at the frame's viewport and scheme. A frame
- * that the canvas leaves out, a frame of another kind of entry, and a frame
- * that has no match load none. Nor does a frame of another deployment or
- * frame registry than the intent's, also before the owner hears of it.
+ * page of that screen's view at the frame's viewport and scheme, when the
+ * canvas shows that frame of the screen after the click. The next selection
+ * comes from the link under the navigation's rule, and the canvas's own
+ * calculation gives its shown frames. A frame that the canvas leaves out, a
+ * frame of another kind of entry, and a frame that has no match load none.
+ * Nor does a frame of another deployment or frame registry than the
+ * intent's, also before the owner hears of it.
  */
 export function standbyTarget(
   screen: StandbyScreen | undefined,
@@ -70,7 +82,7 @@ export function standbyTarget(
       candidate.colorScheme === frame.scheme,
   );
   const source = next && frameSource(next, view, screen.fragment);
-  if (!next || !source) return;
+  if (!next || !source || !shownAfterClick(screen, frame, next)) return;
   return {
     key: `${screen.id}:${screen.load}`,
     id: screen.id,
@@ -80,11 +92,58 @@ export function standbyTarget(
   };
 }
 
+/** Whether the canvas shows the frame's match of `next` after the click. */
+function shownAfterClick(
+  screen: StandbyScreen,
+  frame: StandbyFrame,
+  next: ShellCatalogueScreen,
+): boolean {
+  const kept = frame.canvas.selection;
+  const selection = {
+    colorScheme: routeColorScheme(screen, frame.catalogue, kept.colorScheme),
+    viewport: destinationViewport(screen.viewport, kept.viewport, true),
+  };
+  const key = `${frame.viewport}-${frame.scheme}`;
+  return canvasFrames(
+    { entry: next, variants: [] },
+    { ...frame.canvas, selection },
+  ).frames.some((plan) => plan.key === key && !plan.hidden);
+}
+
+/**
+ * The standby's element while it waits behind the live page: before the
+ * switch, and after it while the frame waits before it shows the standby's
+ * page, such as for a deployment check.
+ */
+export function shownStandby(
+  standby: FrameStandby | undefined,
+  frame: {
+    generation: number;
+    page: string | undefined;
+    source: string | undefined;
+  },
+  adapter: FrameAdapter | undefined,
+  baseUrl: string | URL | undefined,
+) {
+  if (!standby || !standbyUsable(standby)) return;
+  const waits =
+    frame.page !== standby.page ||
+    (frame.generation === standby.generation && frame.source === undefined);
+  if (!waits) return;
+  const opening = standbyOpening(standby, adapter, baseUrl);
+  return {
+    generation: standby.generation,
+    ref: standby.ref,
+    sandbox: opening?.sandbox,
+    src: opening?.src ?? resolvedFrameSource(standby.source, baseUrl),
+  };
+}
+
 /**
  * The attributes with which `adapter` opens the standby's element, asked
  * once for each standby. The live element that takes the standby keeps them.
  */
-export function standbyOpening(
+function standbyOpening(
   standby: FrameStandby,
   adapter: FrameAdapter | undefined,
   baseUrl: string | URL | undefined,

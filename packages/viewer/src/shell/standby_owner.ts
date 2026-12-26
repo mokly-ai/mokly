@@ -7,6 +7,8 @@
  * and keep their own elements and mounts.
  */
 
+import type { ShellRoute } from "./routes.js";
+
 /** The screen that waits, as the frames read it. */
 export interface StandbyScreen {
   /**
@@ -19,6 +21,9 @@ export interface StandbyScreen {
   readonly entryPath: string;
   /** The fragment of the link, which the next page opens at. */
   readonly fragment: string | undefined;
+  /** The viewport and the scheme that the link names, if it names them. */
+  readonly viewport?: ShellRoute["viewport"];
+  readonly colorScheme?: ShellRoute["colorScheme"];
   /** The `detailId` of the screen's family when the standby loaded. */
   readonly detailId: string | undefined;
   /** The deployment of the index at the intent. */
@@ -31,6 +36,8 @@ export interface StandbyScreen {
 export interface StandbyRequest {
   entryPath: string;
   fragment?: string | undefined;
+  viewport?: ShellRoute["viewport"];
+  colorScheme?: ShellRoute["colorScheme"];
   detailId: string | undefined;
   deploymentId: string | undefined;
 }
@@ -90,13 +97,17 @@ export class StandbyOwner {
     const held = this.#screen;
     if (
       held?.entryPath !== request.entryPath ||
-      held.fragment !== request.fragment
+      held.fragment !== request.fragment ||
+      held.viewport !== request.viewport ||
+      held.colorScheme !== request.colorScheme
     )
       this.#publish({
         id: (this.#ids += 1),
         load: 0,
         entryPath: request.entryPath,
         fragment: request.fragment,
+        ...(request.viewport ? { viewport: request.viewport } : {}),
+        ...(request.colorScheme ? { colorScheme: request.colorScheme } : {}),
         detailId: request.detailId,
         deploymentId: request.deploymentId,
         registry: this.#registry,

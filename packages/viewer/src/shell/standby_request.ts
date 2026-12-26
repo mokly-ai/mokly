@@ -79,6 +79,8 @@ export function standbyRequest(
   return {
     entryPath: to.path,
     fragment: link.fragment,
+    ...(link.viewport ? { viewport: link.viewport } : {}),
+    ...(link.colorScheme ? { colorScheme: link.colorScheme } : {}),
     detailId: screenFamily(catalogue, to.path)?.detailId,
     deploymentId: catalogue.publicModel.deploymentId,
   };
