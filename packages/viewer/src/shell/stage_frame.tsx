@@ -5,9 +5,10 @@
  * frame of `canvas_use_case_frame.tsx` mount through it.
  */
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import type { RefObject } from "react";
 
+import type { FrameAdapter } from "@mokly/frame";
 import { temporaryPreviewAdapter } from "@mokly/frame/internal";
 
 import type {
@@ -19,6 +20,7 @@ import type { GeneratedComponentView } from "../components/views.js";
 import type { CanvasInputListener } from "./canvas_input.js";
 import { useRouteDelivery } from "./data_context.js";
 import { framesWait } from "./data_requests.js";
+import { useFrameElements } from "./frame_elements.js";
 import type { FrameAway } from "./frame_layout_context.js";
 import {
   useMountedShellFrame,
@@ -29,20 +31,29 @@ import {
   type ShellFrameIdentity,
 } from "./frame_registry.js";
 import {
-  useFrameGeneration,
   useFrameOpening,
   useFrameSource,
   useLoadSource,
 } from "./frame_source_hook.js";
+import {
+  standbyOpening,
+  standbyTarget,
+  useStandbyMount,
+} from "./frame_standby.js";
+import { standbyUsable, type FrameStandby } from "./frame_standby_record.js";
 import { useRetryContent } from "./retry_focus.js";
+import { useCanvasKeys } from "./shell_key_sheet.js";
 import {
   frameSource,
   generatedFrameSource,
   generatedUsage,
+  resolvedFrameSource,
   shellFrameUsage,
   stageDocumentKey,
   temporaryView,
 } from "./stage_sources.js";
+import { useStandbyOwner, useStandbyScreen } from "./standby_context.js";
+import { screenFamily } from "./standby_request.js";
 import { useShellStore } from "./store_context.js";
 
 /** A screen or a component, whose views stand in frames. */
@@ -70,6 +81,11 @@ export interface ViewFrameInput {
   preview: GeneratedComponentView | undefined;
   /** The documents of the frame's view in each scheme, for its adapter. */
   sources: readonly string[];
+  /**
+   * The scheme at which a canvas frame of a screen loads the standby of the
+   * screen that waits; absent, the frame loads none.
+   */
+  standby?: { scheme: "dark" | "light" } | undefined;
   /** The stage that clips the frame. */
   stage: RefObject<HTMLDivElement | null> | undefined;
   stepIndex?: number | undefined;
@@ -133,19 +149,45 @@ export function useViewFrame(input: ViewFrameInput) {
     entry.kind === "screen"
       ? (load?.identity.entryPath ?? entry.path)
       : undefined;
-  const generation = useFrameGeneration(
-    source,
-    load?.documentKey,
-    registry,
-    page,
-  );
   const mounts = store.interactive && registry;
+  const owner = useStandbyOwner();
+  const target = standbyTarget(useStandbyScreen(), {
+    away: input.away !== undefined,
+    catalogue: store.catalogue,
+    enabled: Boolean(mounts) && input.standby !== undefined,
+    entry,
+    scheme: input.standby?.scheme ?? "light",
+    viewport,
+  });
+  const { generation, standby } = useFrameElements({
+    source,
+    documentKey: load?.documentKey,
+    owner: registry,
+    page,
+    target,
+    family: page ? screenFamily(store.catalogue, page)?.detailId : undefined,
+  });
+  // The live element of the standby's number takes the standby's page.
+  const taken =
+    standby?.generation === generation && standby.source === source
+      ? standby
+      : undefined;
   const opening = useFrameOpening(
     mounts ? (temporary ? previewAdapter : registry.adapter) : undefined,
     source,
     registry?.baseUrl,
     generation,
+    standby,
   );
+  const canvasKeys = useCanvasKeys();
+  useStandbyMount(standby, {
+    adapter: mounts ? registry.adapter : undefined,
+    baseUrl: registry?.baseUrl,
+    canvas: input.onCanvasInput
+      ? { canvasKeys, canvasScroll: input.forwardScroll ?? false }
+      : undefined,
+    onFail: useCallback((id: number) => owner?.end(id), [owner]),
+  });
   const mounted = useMountedShellFrame({
     ...(temporary ? { adapter: previewAdapter } : {}),
     enabled: store.interactive,
@@ -157,6 +199,7 @@ export function useViewFrame(input: ViewFrameInput) {
     onReady: input.onReady,
     sources: load?.sources ?? input.sources,
     source,
+    standby: taken,
     usage: load?.usage ?? { status: "pending" },
     waiting,
   });
@@ -178,11 +221,47 @@ export function useViewFrame(input: ViewFrameInput) {
     page,
     sandbox: opening?.sandbox,
     source,
+    standby: shownStandby(
+      standby,
+      { generation, page, source },
+      mounts ? registry.adapter : undefined,
+      registry?.baseUrl,
+    ),
+    /** Whether the live element took a standby that has painted. */
+    standbyPainted: taken?.state === "painted",
     target: wanted,
     waiting,
   };
 }
 
+/**
+ * The standby's element while it waits behind the live page: before the
+ * switch, and after it while the frame waits before it shows the standby's
+ * page, such as for a deployment check.
+ */
+function shownStandby(
+  standby: FrameStandby | undefined,
+  frame: {
+    generation: number;
+    page: string | undefined;
+    source: string | undefined;
+  },
+  adapter: FrameAdapter | undefined,
+  baseUrl: string | URL | undefined,
+) {
+  if (!standby || !standbyUsable(standby)) return;
+  const waits =
+    frame.page !== standby.page ||
+    (frame.generation === standby.generation && frame.source === undefined);
+  if (!waits) return;
+  const opening = standbyOpening(standby, adapter, baseUrl);
+  return {
+    generation: standby.generation,
+    ref: standby.ref,
+    sandbox: opening?.sandbox,
+    src: opening?.src ?? resolvedFrameSource(standby.source, baseUrl),
+  };
+}
 /**
  * The documents of one viewport's view in each scheme: a live edit's render
  * where one exists, else the saved view.

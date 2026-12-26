@@ -5,6 +5,7 @@ import type { RefObject } from "react";
 
 import type { FrameAdapter, FrameOpening } from "@mokly/frame";
 
+import type { FrameStandby } from "./frame_standby_record.js";
 import { resolvedFrameSource } from "./stage_sources.js";
 
 /** The document one frame element shows, and how often it was replaced. */
@@ -93,26 +94,32 @@ export function useFrameGeneration(
  * The attributes with which `adapter` opens the frame's element, so that the
  * element's first navigation is the navigation of its mount. They stay as
  * they are for the life of the element, because a new `src` would navigate it.
+ * The element of a `standby` keeps the attributes with which it opened.
  */
 export function useFrameOpening(
   adapter: FrameAdapter | undefined,
   source: string | undefined,
   baseUrl: string | URL | undefined,
   generation: number,
+  standby?: Pick<FrameStandby, "generation" | "opening">,
 ): FrameOpening | undefined {
   const element = useRef<{
     generation: number;
     opening: FrameOpening | undefined;
   }>(undefined);
+  const opened =
+    standby?.generation === generation ? standby.opening : undefined;
   // A frame without a source has no element.
   if (!source) element.current = undefined;
   else if (element.current?.generation !== generation)
     element.current = {
       generation,
-      opening: adapter?.opening?.(
-        new URL(source, baseUrl ?? document.baseURI),
-        window.location.origin,
-      ),
+      opening: opened
+        ? opened.value
+        : adapter?.opening?.(
+            new URL(source, baseUrl ?? document.baseURI),
+            window.location.origin,
+          ),
     };
   return element.current?.opening;
 }

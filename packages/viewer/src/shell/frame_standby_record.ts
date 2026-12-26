@@ -1,0 +1,151 @@
+/**
+ * The standby of one canvas frame, under the
+ * [standby contract](../../../../docs/protocol/mokly-shell-standby.md): the
+ * element that loads the next screen's page behind the live page, its mount,
+ * and its state. `frame_elements.ts` gives each standby the number of its
+ * element, `frame_standby.ts` mounts it, and `frame_mount_hook.ts` takes it
+ * at the switch.
+ */
+
+import type {
+  FrameEvent,
+  FrameMount,
+  FrameOpening,
+  MountedFrame,
+} from "@mokly/frame";
+import { cancelFrameMount } from "@mokly/frame/internal";
+import type { CatalogueUsage } from "@mokly/model";
+
+import { runCleanup } from "./cleanup.js";
+
+/** The page that a frame's standby should load. */
+export interface FrameStandbyTarget {
+  /** Names the standby and each of its loads: another key loads again. */
+  key: string;
+  /** The standby of the owner that the frame's standby belongs to. */
+  id: number;
+  page: string;
+  source: string;
+  /** The `detailId` of the page's family when the standby loaded. */
+  detailId: string | undefined;
+}
+
+/** The canvas settings with which a document forwards its input. */
+type CanvasSettings = Required<Pick<FrameMount, "canvasKeys" | "canvasScroll">>;
+
+/**
+ * One standby of a frame, which its element and its mount share. Before the
+ * switch no session exists, so no listener of the shell hears its mount.
+ */
+export interface FrameStandby extends FrameStandbyTarget {
+  /** The number of the standby's element, its React key. */
+  readonly generation: number;
+  /** The attributes of the element, once the frame asked the adapter. */
+  opening?: { value: FrameOpening | undefined };
+  /** The element, which stays recorded when React detaches the ref. */
+  element: HTMLIFrameElement | undefined;
+  readonly ref: (element: HTMLIFrameElement | null) => void;
+  /** Ends the mount, and at the switch the session that takes it. */
+  readonly controller: AbortController;
+  /** Ends what watches the mount before the switch. */
+  readonly watch: AbortController;
+  mount: Promise<MountedFrame> | undefined;
+  mounted: MountedFrame | undefined;
+  /** The usage with which the adapter mounted the page: pending. */
+  readonly usage: CatalogueUsage;
+  /** Whether the mount forwards canvas input, and its settings at the mount. */
+  canvasInput: boolean;
+  settings: CanvasSettings | undefined;
+  /** The mount's receiver, which drops each event until the switch. */
+  readonly receiver: (event: FrameEvent) => void;
+  /** The session's receiver, from the switch on. */
+  forward: ((event: FrameEvent) => void) | undefined;
+  state: "failed" | "loading" | "painted" | "ready";
+  /** Whether the live element is the standby's element. */
+  claimed: boolean;
+  /** Whether a session took the mount at the switch. */
+  adopted: boolean;
+  /** How many effects hold the standby, and whether it was let go. */
+  holders: number;
+  released: boolean;
+}
+
+const pendingUsage: CatalogueUsage = { status: "pending" };
+
+/** A new standby of `target` whose element has the number `generation`. */
+export function newFrameStandby(
+  target: FrameStandbyTarget,
+  generation: number,
+): FrameStandby {
+  const standby: FrameStandby = {
+    ...target,
+    generation,
+    element: undefined,
+    ref: (element) => {
+      if (element) standby.element = element;
+    },
+    controller: new AbortController(),
+    watch: new AbortController(),
+    mount: undefined,
+    mounted: undefined,
+    usage: pendingUsage,
+    canvasInput: false,
+    settings: undefined,
+    receiver: (event) => standby.forward?.(event),
+    forward: undefined,
+    state: "loading",
+    claimed: false,
+    adopted: false,
+    holders: 0,
+    released: false,
+  };
+  return standby;
+}
+
+/** Whether a live element can still take the standby. */
+export function standbyUsable(standby: FrameStandby): boolean {
+  return standby.state !== "failed" && !standby.released;
+}
+
+/**
+ * Take the standby at the switch, when the live element is its element and
+ * shows its page. The live element then owns the element in any case. It
+ * takes the mount only of a standby that has not failed, and no event of the
+ * mount reaches the shell before this call.
+ */
+export function takeStandby(
+  standby: FrameStandby | undefined,
+  element: HTMLIFrameElement,
+  source: string,
+): FrameStandby | undefined {
+  if (!standby || standby.element !== element) return;
+  standby.claimed = true;
+  if (
+    standby.adopted ||
+    !standbyUsable(standby) ||
+    !standby.mount ||
+    standby.source !== source
+  )
+    return;
+  standby.adopted = true;
+  standby.watch.abort();
+  return standby;
+}
+
+/**
+ * Let a standby go that no session took: its mount ends, also one that
+ * settles later, and its page goes with its element.
+ */
+export function releaseStandby(standby: FrameStandby): void {
+  if (standby.adopted || standby.released) return;
+  standby.released = true;
+  const { element, mounted } = standby;
+  runCleanup([
+    () => standby.controller.abort(),
+    () => standby.watch.abort(),
+    () => mounted?.dispose(),
+    () => {
+      if (element && !standby.claimed) cancelFrameMount(element);
+    },
+  ]);
+}

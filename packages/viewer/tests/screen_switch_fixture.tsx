@@ -10,7 +10,7 @@ import type { TestContext } from "node:test";
 import { act, fireEvent } from "@testing-library/react";
 
 import type { FrameAdapter, FrameEvent, MountedFrame } from "@mokly/frame";
-import type { EntryDetailV6 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import { decodeEntryDetail } from "../src/catalogue/detail_reader.js";
 
@@ -117,7 +117,8 @@ function heldAnimationFrames(t: TestContext) {
  * catalogue a deployment that the shell checks, as a static catalogue does,
  * and the test answers each check through `source`. `withheld` names the
  * entries whose details the shell does not hold, so a page change to one of
- * them loads its detail.
+ * them loads its detail. `editIndex` changes the index before the shell
+ * reads it.
  */
 export async function renderSwitchShell(
   t: TestContext,
@@ -125,6 +126,7 @@ export async function renderSwitchShell(
     adapter,
     animationFrames = false,
     comparisons = true,
+    editIndex,
     fakeTimers = false,
     onCommit,
     path = HOME,
@@ -134,6 +136,7 @@ export async function renderSwitchShell(
     adapter?: FrameAdapter;
     animationFrames?: boolean;
     comparisons?: boolean;
+    editIndex?: (raw: CatalogueReadModel) => void;
     fakeTimers?: boolean;
     onCommit?: () => void;
     path?: string;
@@ -147,6 +150,7 @@ export async function renderSwitchShell(
   const index = indexFixture((raw) => {
     if (!comparisons) raw.comparisonUrl = null;
     if (staticCatalogue) raw.deploymentId = INSTALLED_DEPLOYMENT;
+    editIndex?.(raw);
   });
   const source = staticCatalogue
     ? new FakeDataSource(false, true)

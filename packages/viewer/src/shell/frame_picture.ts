@@ -12,7 +12,8 @@
  * element for the same page, such as at a new document key of the
  * destination, keeps the picture, because the reader still waits for that
  * page. A load of the shown page in a new element, with no switch, keeps
- * none.
+ * none. A new element that took a standby whose page has painted keeps none
+ * either: its page shows at once.
  */
 
 import { useEffect, useState } from "react";
@@ -37,6 +38,11 @@ export interface FramePictureInput {
   generation: number;
   /** The screen whose page the frame loads, which a switch changes. */
   page: string | undefined;
+  /**
+   * Whether the new element took a standby whose page has painted, so the
+   * old page goes at once at the switch, with no picture.
+   */
+  painted?: boolean | undefined;
   sandbox: FramePicture["sandbox"];
   /** The `src` of the frame's element, which its picture keeps. */
   src: string | undefined;
@@ -78,7 +84,7 @@ function nextState(
     return {
       live: current,
       painted: false,
-      picture: input.away ? undefined : picture,
+      picture: input.away || input.painted ? undefined : picture,
     };
   }
   if (input.away && state.picture) return { ...state, picture: undefined };

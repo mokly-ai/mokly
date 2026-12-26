@@ -1,0 +1,175 @@
+/**
+ * The standalone shell of the switch tests with an adapter whose mounts wait
+ * for the test, for the tests of the standby. Each mount records the usage
+ * with which it mounted, the usage updates, its listeners and its disposal,
+ * and the test can send its events. An `opening` makes the adapter open
+ * each frame as an adapter of another origin does, and `updateUsage: false`
+ * gives mounts without that method.
+ */
+
+import assert from "node:assert/strict";
+import type { TestContext } from "node:test";
+
+import { fireEvent } from "@testing-library/react";
+
+import type {
+  FrameAdapter,
+  FrameEvent,
+  FrameOpening,
+  MountedFrame,
+} from "@mokly/frame";
+import type { CatalogueUsage } from "@mokly/model";
+
+import { flush } from "./data_fakes.js";
+import { renderSwitchShell } from "./screen_switch_fixture.js";
+
+const DOCUMENTS = "https://catalogue.test/static/mokly-generated";
+
+/** The document of the entry at `path` in `viewport`. */
+export const page = (path: string, viewport = "desktop") =>
+  `${DOCUMENTS}/${path}/index.${viewport}.html`;
+
+/** One mount of the adapter, which waits for the test. */
+export interface StandbyMount {
+  frame: HTMLIFrameElement;
+  url: string;
+  usage: CatalogueUsage;
+  /** The mount's own receiver, as the adapter calls it for each event. */
+  send(event: FrameEvent): void;
+  updates: CatalogueUsage[];
+  listeners: number;
+  disposed: boolean;
+  aborted(): boolean;
+  resolve(): void;
+  reject(error: Error): void;
+}
+
+/** An adapter whose mounts wait for the test. */
+export function standbyAdapter(
+  options: { opening?: boolean; updateUsage?: boolean } = {},
+) {
+  const mounts: StandbyMount[] = [];
+  const openings: string[] = [];
+  const opening = (url: URL): FrameOpening => {
+    openings.push(url.href);
+    return {
+      sandbox: "allow-same-origin allow-scripts",
+      src: `${url.href}?mokly-host=https%3A%2F%2Fcatalogue.test`,
+    };
+  };
+  const adapter: FrameAdapter = {
+    ...(options.opening ? { opening } : {}),
+    mount: (frame, view) =>
+      new Promise((resolve, reject) => {
+        const mount: StandbyMount = {
+          frame,
+          url: view.url.href,
+          usage: view.usage,
+          send: (event) => view.onEvent?.(event),
+          updates: [],
+          listeners: 0,
+          disposed: false,
+          aborted: () => view.signal?.aborted ?? false,
+          reject,
+          resolve: () =>
+            resolve({
+              dispose: () => {
+                mount.disposed = true;
+              },
+              highlight: async () => undefined,
+              listInstanceBoundaries: async () => [],
+              scrollTo: async () => undefined,
+              subscribe: (listener) => {
+                // The mount's own receiver is adopted, not added again.
+                if (listener !== view.onEvent) mount.listeners += 1;
+                return () => undefined;
+              },
+              ...(options.updateUsage === false
+                ? {}
+                : {
+                    updateUsage: async (usage: CatalogueUsage) => {
+                      mount.updates.push(usage);
+                    },
+                  }),
+            } satisfies MountedFrame),
+        };
+        mounts.push(mount);
+      }),
+  };
+  return { adapter, mounts, openings };
+}
+
+/** Whether `element` is a standby: no input, no focus, no name, no state. */
+export function isStandby(element: HTMLIFrameElement): boolean {
+  return (
+    element.getAttribute("aria-hidden") === "true" &&
+    element.hasAttribute("inert") &&
+    element.tabIndex === -1 &&
+    !element.hasAttribute("title") &&
+    !element.hasAttribute("aria-busy") &&
+    element.getAttributeNames().every((name) => !name.startsWith("data-"))
+  );
+}
+
+/**
+ * The switch shell on home with the standby adapter, whose home page has
+ * painted. `withheld` names the entries whose details load at the click.
+ */
+export async function standbyShell(
+  t: TestContext,
+  options: Parameters<typeof standbyAdapter>[0] &
+    Omit<Parameters<typeof renderSwitchShell>[1] & object, "adapter"> = {},
+) {
+  const { opening, updateUsage, ...shellOptions } = options;
+  const { adapter, mounts, openings } = standbyAdapter({
+    ...(opening === undefined ? {} : { opening }),
+    ...(updateUsage === undefined ? {} : { updateUsage }),
+  });
+  const shell = await renderSwitchShell(t, {
+    adapter,
+    animationFrames: true,
+    ...shellOptions,
+  });
+  /** The newest mount of the document of `path`. */
+  const mountOf = (path: string, viewport?: string) => {
+    const mount = mounts.findLast(({ url }) => url === page(path, viewport));
+    assert.ok(mount, `No mount of ${path}`);
+    return mount;
+  };
+  /** The first link to the entry at `path`. */
+  const link = (path: string) => {
+    const found = shell.container.querySelector(`a[href="/view/${path}/"]`);
+    assert.ok(found, `No link to ${path}`);
+    return found;
+  };
+  /** Answer the newest mount of `path`, and let two animation frames pass. */
+  const paint = async (path: string) => {
+    await shell.step(() => mountOf(path).resolve());
+    await shell.step(flush);
+    await shell.nextFrame();
+    await shell.nextFrame();
+  };
+  await paint("product/browse/home");
+  return {
+    ...shell,
+    mounts,
+    openings,
+    link,
+    mountOf,
+    paint,
+    /** Press the link to `path` with a pointer, as the start of a click. */
+    press: (path: string, init: PointerEventInit = {}) =>
+      shell.step(() => {
+        fireEvent.pointerDown(link(path), { button: 0, ...init });
+      }),
+    /** How many mounts loaded the desktop document of `path`. */
+    loads: (path: string) =>
+      mounts.filter(({ url }) => url === page(path)).length,
+    /** Every desktop frame element that the shell finds as a live frame. */
+    liveFrames: () => [
+      ...shell.container.querySelectorAll<HTMLIFrameElement>(
+        'iframe[data-mokly-frame-state][data-workspace-frame="desktop"]',
+      ),
+    ],
+  };
+}

@@ -14,7 +14,9 @@
  * button that selects it. A frame whose page is not ready in time is late,
  * under `frame_late.ts`. At a switch between two screens, the old page stays
  * over the new one as a picture until the new page paints, under
- * `frame_picture.ts`.
+ * `frame_picture.ts`. The page of the screen that waits loads behind the
+ * live page as the frame's standby, under `frame_standby.ts`, and its
+ * element becomes the live element at the switch.
  */
 
 import {
@@ -187,6 +189,7 @@ export function CanvasLiveFrame({
     preview: plan.preview,
     sources: hasDarkFragments ? frameSources(plan, fragment) : [],
     stage,
+    standby: { scheme },
     variantPath: plan.variantPath,
     view: plan.view,
     viewport,
@@ -196,6 +199,7 @@ export function CanvasLiveFrame({
     away: away !== undefined,
     generation: frame.generation,
     page: frame.page,
+    painted: frame.standbyPainted,
     sandbox: frame.sandbox,
     src: frame.initialSource,
     status: frame.status,
@@ -249,6 +253,15 @@ export function CanvasLiveFrame({
           sandbox={frame.sandbox}
           src={frame.initialSource}
           title={`${entry.title} — ${viewport} — ${scheme}`}
+        />
+      ) : null}
+      {frame.standby ? (
+        <PreviewIframe
+          key={frame.standby.generation}
+          ref={frame.standby.ref}
+          sandbox={frame.standby.sandbox}
+          src={frame.standby.src}
+          standby
         />
       ) : null}
     </CanvasFrame>

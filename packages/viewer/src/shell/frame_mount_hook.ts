@@ -35,6 +35,7 @@ import {
   type ActiveSession,
   type ShellFrameStatus,
 } from "./frame_session_usage.js";
+import { takeStandby } from "./frame_standby_record.js";
 import { useHostCleanupMark } from "./host_cleanup.js";
 import { useCanvasKeys } from "./shell_key_sheet.js";
 
@@ -100,7 +101,10 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       setStatus(input.source ? "ready" : "unavailable");
       return;
     }
-    const controller = new AbortController();
+    // A standby that the element loaded before the switch gives its mount,
+    // its signal and its receiver to the session.
+    const standby = takeStandby(input.standby, element, input.source);
+    const controller = standby?.controller ?? new AbortController();
     const watchController = new AbortController();
     const readiness = mountedFrameReadiness();
     const session: ActiveSession = {
@@ -117,7 +121,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       source: input.source,
       status: "loading",
       updates: Promise.resolve(),
-      usage: latestUsage.current,
+      usage: standby?.usage ?? latestUsage.current,
       usageRevision: 0,
     };
     void session.ready.catch(() => undefined);
@@ -143,12 +147,13 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       registry.emit(session, event);
       latestEvent.current?.(event);
     };
+    if (standby) standby.forward = receive;
     const url = new URL(
       input.source,
       registry.baseUrl ?? element.ownerDocument.baseURI,
     );
     let mountedUsageRevision = session.usageRevision;
-    let mountedSettings = canvasSettings.current;
+    let mountedSettings = standby?.settings ?? canvasSettings.current;
     let ended = false;
     const endSession = () => {
       if (ended) return;
@@ -156,8 +161,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       disposeSession(registry, session, active, hostMark);
       if (canvasInput) latestCanvas.current?.({ type: "canvas-blur" }, element);
     };
-    void Promise.resolve()
-      .then(() => {
+    const mounting =
+      standby?.mount ??
+      Promise.resolve().then(() => {
         mountedUsageRevision = session.usageRevision;
         mountedSettings = canvasSettings.current;
         return (input.adapter ?? registry.adapter).mount(element, {
@@ -167,7 +173,8 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           url,
           usage: session.usage,
         });
-      })
+      });
+    void mounting
       .then(async (mounted) => {
         if (controller.signal.aborted || active.current !== session) {
           runCleanup([
@@ -191,7 +198,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
             canvasSettings.current,
           );
         session.appliedUsageRevision = mountedUsageRevision;
-        session.unsubscribe = mounted.subscribe(receive);
+        session.unsubscribe = mounted.subscribe(standby?.receiver ?? receive);
         registry.changed();
         await finishMountedUsage(registry, session, replace, () => {
           session.initializing = false;

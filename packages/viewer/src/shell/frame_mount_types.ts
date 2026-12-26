@@ -4,6 +4,7 @@ import type { CatalogueUsage } from "@mokly/model";
 import type { CanvasInputListener } from "./canvas_input.js";
 import type { FrameLayout } from "./frame_layout_context.js";
 import type { ShellFrameIdentity } from "./frame_registry.js";
+import type { FrameStandby } from "./frame_standby_record.js";
 
 export interface MountedFrameInput {
   adapter?: FrameAdapter;
@@ -35,6 +36,11 @@ export interface MountedFrameInput {
    */
   onReady?: FrameReadyListener | undefined;
   source: string | undefined;
+  /**
+   * The standby whose element the frame's element is at this generation.
+   * The mount of its page becomes the frame's session, with no new load.
+   */
+  standby?: FrameStandby | undefined;
   usage: CatalogueUsage;
   /**
    * Whether the frame waits before it loads its next document, such as for
