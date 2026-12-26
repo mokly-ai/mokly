@@ -47,7 +47,13 @@ export class OrderedInputs {
     entries: boolean,
   ): void {
     if (this.follow(this.places.of(request, kind, config), kind)) return;
-    for (const places of this.places.pnpPackages(request, kind, entries))
+    const manifest = (directory: string) => this.manifest(directory);
+    for (const places of this.places.pnpPackages(
+      request,
+      kind,
+      entries,
+      manifest,
+    ))
       this.follow(places, kind);
   }
 

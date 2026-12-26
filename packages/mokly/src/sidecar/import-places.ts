@@ -113,12 +113,13 @@ export class ImportPlaces {
   /**
    * The places in each package that esbuild can select after the places of `of`.
    * `installed` adds the `node_modules` packages. esbuild uses them for an importer
-   * that the state does not hold.
+   * that the state does not hold. `manifestOf` records the manifest of a folder.
    */
   *pnpPackages(
     { name, directory }: LookupRequest,
     kind: ImportKind,
     installed: boolean,
+    manifestOf: (directory: string) => PackageJson | undefined,
   ): Generator<Iterable<ImportPlace>> {
     if (!this.pnp.file || !namedPackage(name)) return;
     const subpath = "." + name.slice(packageName(name).length);
@@ -128,13 +129,7 @@ export class ImportPlaces {
     )) {
       // A package in an archive has no folder.
       if (!reachable || !this.inputs.canonicalDirectory(pkg, false)) continue;
-      const manifest = this.inputs.packageJson(
-        path.join(pkg, "package.json"),
-        true,
-        false,
-        true,
-      );
-      yield this.inPackage(pkg, manifest, subpath, kind);
+      yield this.inPackage(pkg, manifestOf(pkg), subpath, kind);
     }
     if (installed) yield this.packages(name, directory, kind);
   }

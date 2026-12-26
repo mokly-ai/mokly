@@ -103,7 +103,7 @@ for (const lookup of lookups) testReuse(lookup);
 test("an archive that a compile does not use can leave", async (context) => {
   const root = await nativeRoot(context);
   const archive = path.join(root, "cache/chosen.zip");
-  const files = {
+  const files: Record<string, string> = {
     "entry.mjs": 'import "./app/import.mjs";',
     "app/import.mjs": 'import "chosen";',
     ...pnp("archive", {
@@ -128,4 +128,27 @@ test("an archive that a compile does not use can leave", async (context) => {
   assert.ok(moduleNames(result).includes("one/index.js"));
   await fs.rm(archive);
   assert.equal((await reuse([generation], params))?.id, generation.id);
+});
+
+test("a dangling manifest of an unused PnP package keeps the reuse", async (context) => {
+  const root = await nativeRoot(context);
+  const files = {
+    "entry.mjs": 'import "chosen";',
+    ...pnp(
+      "one",
+      { chosen: { one: "./one/", two: "./two/" } },
+      { fallbackPool: [["chosen", "two"]] },
+    ),
+    "one/index.js": "",
+    "two/index.js": "",
+  };
+  for (const [file, text] of Object.entries(files))
+    await write(path.join(root, file), text);
+  await fs.symlink("missing.json", path.join(root, "two/package.json"), "file");
+  const params = nativeParams(root);
+  const { generation, result } = await bundle(params, build);
+  assert.ok(moduleNames(result).includes("one/index.js"));
+  assert.equal((await reuse([generation], params))?.id, generation.id);
+  await write(path.join(root, "two/missing.json"), manifest({ main: "./new" }));
+  assert.equal(await reuse([generation], params), undefined);
 });
