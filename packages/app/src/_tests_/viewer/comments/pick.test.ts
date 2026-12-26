@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 
-import type { ElementRef, EntryDetailV6 } from "@mokly/viewer";
+import type { ElementRef, EntryDetail, EntryDetailV6 } from "@mokly/viewer";
 
 import { recorder } from "./viewer-harness";
 
@@ -35,16 +35,23 @@ const element: ElementRef = {
   text: 7,
 };
 
+async function detailEntry() {
+  const { decodeEntryDetail } = await import("@mokly/viewer");
+  const entry = decodeEntryDetail(family)[0];
+  assert.ok(entry);
+  return entry;
+}
+
 test("a pick closes the sheet, and its end opens it with the instance chosen", async () => {
   const { useCommentPick } = await picks();
-  await import("@mokly/viewer");
+  const entry = await detailEntry();
   const did: string[] = [];
   const viewer = recorder(did);
   const { result } = renderHook(() =>
     useCommentPick({
       handle: () => viewer,
-      publicationId: "publication",
-      detail: async () => family,
+      commit: "a".repeat(40),
+      detail: async () => entry,
       titles: new Map([["box", "Box"]]),
       scope: "publication app/home",
     }),
@@ -68,13 +75,13 @@ test("a pick closes the sheet, and its end opens it with the instance chosen", a
 
 test("the late answer of an earlier pick changes nothing of the newer one", async () => {
   const { useCommentPick } = await picks();
-  await import("@mokly/viewer");
-  const answers: ((file: EntryDetailV6) => void)[] = [];
+  const entry = await detailEntry();
+  const answers: ((file: EntryDetail) => void)[] = [];
   const viewer = recorder([]);
   const { result } = renderHook(() =>
     useCommentPick({
       handle: () => viewer,
-      publicationId: "publication",
+      commit: "a".repeat(40),
       detail: () => new Promise((done) => answers.push(done)),
       titles: new Map([["box", "Box"]]),
       scope: "late answer",
@@ -90,7 +97,7 @@ test("the late answer of an earlier pick changes nothing of the newer one", asyn
   assert.equal(result.current.pending, true);
   pick({ ...element, owner: null });
   await waitFor(() => assert.equal(result.current.pending, false));
-  await act(async () => answers[0]?.(family));
+  await act(async () => answers[0]?.(entry));
   assert.equal(result.current.choice, "element");
   assert.equal(result.current.picked?.instance, undefined);
   assert.deepEqual(result.current.anchor, result.current.picked?.element);
@@ -98,12 +105,13 @@ test("the late answer of an earlier pick changes nothing of the newer one", asyn
 
 test("a choice of the reader ends the wait for the picked instance and stays", async () => {
   const { useCommentPick } = await picks();
-  let answer: (file: EntryDetailV6) => void = () => undefined;
+  const entry = await detailEntry();
+  let answer: (file: EntryDetail) => void = () => undefined;
   const viewer = recorder([]);
   const { result } = renderHook(() =>
     useCommentPick({
       handle: () => viewer,
-      publicationId: "publication",
+      commit: "a".repeat(40),
       detail: () => new Promise((done) => (answer = done)),
       titles: new Map([["box", "Box"]]),
       scope: "early choice",
@@ -113,7 +121,7 @@ test("a choice of the reader ends the wait for the picked instance and stays", a
   act(() => result.current.onPickEnd({ reason: "selected", element }));
   act(() => result.current.choose("screen"));
   assert.equal(result.current.pending, false);
-  await act(async () => answer(family));
+  await act(async () => answer(entry));
   await waitFor(() => assert.ok(result.current.picked?.instance));
   assert.equal(result.current.choice, "screen");
   assert.equal(result.current.anchor, undefined);
@@ -126,7 +134,7 @@ test("Cancel ends the pick, which opens the sheet with no part", async () => {
   const { result } = renderHook(() =>
     useCommentPick({
       handle: () => viewer,
-      publicationId: "publication",
+      commit: "a".repeat(40),
       detail: undefined,
       titles: new Map(),
       scope: "publication app/home",
@@ -138,4 +146,43 @@ test("Cancel ends the pick, which opens the sheet with no part", async () => {
   assert.deepEqual(did, ["hide", "start element", "cancel", "show"]);
   assert.equal(result.current.picked, undefined);
   assert.equal(result.current.anchor, undefined);
+});
+
+test("a selected event cannot anchor a pick once its catalogue is replaced", async () => {
+  const { useCommentPick } = await picks();
+  const entry = await detailEntry();
+  const did: string[] = [];
+  const viewer = recorder(did);
+  let current = "a";
+  const { result, rerender } = renderHook(
+    ({ source }) =>
+      useCommentPick({
+        handle: () => viewer,
+        commit: source.repeat(40),
+        detail: async () => entry,
+        ownsDetail: () => source === current,
+        titles: new Map([["box", "Box " + source]]),
+        scope: "snapshot pick",
+      }),
+    { initialProps: { source: current } },
+  );
+  const anchor = () => result.current.anchor;
+  act(() => result.current.start());
+  current = "b";
+  act(() => result.current.onPickEnd({ reason: "selected", element }));
+  assert.equal(anchor(), undefined);
+  assert.deepEqual(did, ["hide", "start element", "show"]);
+
+  rerender({ source: current });
+  act(() => result.current.start());
+  await act(async () =>
+    result.current.onPickEnd({ reason: "selected", element }),
+  );
+  assert.equal(anchor()?.commit, "b".repeat(40));
+  assert.deepEqual(anchor()?.part, {
+    kind: "instance",
+    key,
+    title: "Box b",
+    instanceId: "inner",
+  });
 });

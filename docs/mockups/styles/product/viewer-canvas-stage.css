@@ -32,3 +32,40 @@
   border-radius: var(--fo-canvas-radius);
   box-shadow: var(--fo-canvas-shadow-float);
 }
+
+/* The compact bar's note of the branch's newest commit, in the look of the
+   stage's note: centred between the canvas's insets, as its zoom pill is,
+   above the dock of a phone and the canvas controls of a narrow window, so
+   it covers neither them nor a frame's label. Only the note takes a press. */
+[data-color-scheme] .fo-latest-note-place {
+  position: absolute;
+  inset-inline: var(--mbk-canvas-inset-start, 0px)
+    var(--mbk-canvas-inset-end, 0px);
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  z-index: 9;
+  padding-inline: var(--mk-space-3);
+  text-align: center;
+  pointer-events: none;
+}
+[data-color-scheme] .fo-latest-note-place .fo-agent-stage-note {
+  max-width: 100%;
+  color: var(--mk-color-text-muted);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+/* While the change stepper shows, or on a phone the pill that names the
+   selection, which takes the stepper's place above the dock, the note stands
+   10px above it. In a narrow window the stepper stands above the zoom pill. */
+[data-color-scheme]
+  .mokly-viewer:has(.mbk-change-stepper)
+  .fo-latest-note-place {
+  bottom: 102px;
+}
+@media (width < 56.25rem) {
+  [data-color-scheme]
+    .mokly-viewer:is(:has(.mbk-change-stepper), :has([data-selection-pill]))
+    .fo-latest-note-place {
+    bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+}

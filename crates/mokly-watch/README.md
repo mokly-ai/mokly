@@ -30,7 +30,7 @@ The native observer watches each confined ancestor so repaired directories
 remain observable.
 
 `NativeObserver` implements `dyn Observer` over the platform `notify`
-backend. It attaches nonrecursive directory watches after a confined walk.
+backend. It attaches one watch for each directory after a confined walk.
 A directory can appear after the walk and before the registration of its
 parent, and then no event names it. So the observer looks again below each
 directory that it registered, for the roots and for each exact input, until
@@ -40,9 +40,7 @@ A link can replace a directory in the same time, and the registration follows
 the link. So the observer checks the real path of each directory that it
 registered. It keeps a directory only when its path leads through no link, or
 when it is a root or lies below one and each link is above that root. A batch
-of its own removes each other watch. FSEvents keeps one watch for each real
-path. So on macOS, the handle ends no watch that another path still needs. It
-adds that path again, and the watch then reports it.
+of its own removes each other watch.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that
 the roots of a plan need. Serve uses it to decide whether a candidate with
@@ -55,8 +53,8 @@ directories of modules. An input outside the repository needs the dependency
 folder that admits it, outside the cache locations.
 
 `dyn WatchFactory` and `dyn DirectoryWatch` own native handle creation and
-batched updates. Existing paths remain attached. Linux and Windows renew
-replaced directories: one batch removes the watch and then adds it again.
+batched updates. Existing paths remain attached. The observer renews replaced
+directories: one batch removes the watch and then adds it again.
 `NotifyFactory` is the platform `notify` adapter. Its handles send each
 batch to `update_paths` in one call. When an operation fails, `notify`
 returns that operation and the operations that it did not try. The handle
@@ -73,6 +71,19 @@ failed operation, the handle cannot tell which operations of that call
 succeeded. It then tries none of them again and keeps its attachment state
 from before that call. It returns the first error, and a later update can try
 those operations again.
+
+FSEvents reports a whole tree for each path that it watches, keeps one watch
+for each real path, and fails when a process watches some hundred paths. So on
+macOS, `NotifyFactory` registers the real path of each directory with a
+recursive watch. `notify` then gives FSEvents only the paths that no other
+watch covers. The handle reports each event under every attached path of its
+directory. It drops the events of the other directories, such as pruned ones,
+but no rescan notice. FSEvents names only the highest directory of a move, so
+the handle adds each attached directory below it. The results are then the
+same as with one watch for each directory. When a link changes during a
+registration, the handle registers its new target one time. A removal follows
+a link at its path. So the handle keeps an unused watch while its path leads
+through a link.
 
 Unspecified directory writes are discarded before classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan

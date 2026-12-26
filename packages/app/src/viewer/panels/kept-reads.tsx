@@ -1,14 +1,14 @@
 import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { HistoryRead } from "../../data/builds";
+import type { HistoryPage } from "../../data/history";
 
 import type { Refs } from "./ref-rows";
 
 /** The last answers of each of the command palette's reads, by what they are of. */
 export interface KeptPaletteReads {
   refs: Map<string, Refs>;
-  history: Map<string, HistoryRead>;
+  history: Map<string, HistoryPage>;
 }
 
 const noReads = (): KeptPaletteReads => ({

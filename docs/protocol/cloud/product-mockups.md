@@ -121,7 +121,7 @@ screen and its repeated state drawings.
 ## Workspace And Project
 
 The viewer is the application, so there is no project page and no workspace
-page: switching, branch and pull request state, publication history and share
+page: switching, branch and pull request state, commit history and share
 are slots the cloud fills in the hosted package, and the Viewer family below
 draws those surfaces. See [Viewer](./viewer.md) and the navigation shell in
 [Navigation](./product-navigation.md#navigation-shell).
@@ -168,15 +168,15 @@ or filename guess.
 The test inventory declares the expected screens and asserts their count; no
 prose repeats the number. The [fixture guide](../../mockups/src/fixtures/README.md)
 owns scenario transitions, invitation acceptance and the nonfunctional
-one-time key and sign-in code. The publications fixture owns the viewer's refs, publication
-and history: one SHA per publication used consistently wherever that
+one-time key and sign-in code. The publications fixture owns the viewer's refs
+and publications: one SHA per publication used consistently wherever that
 publication appears, the default branch first, every publication state among
 the branches, and a pull request authored by an active member rather than the
-pending invitee. Its Share and whole-catalogue links resolve beneath
+pending invitee. `commit-history.ts` owns the commits that History lists. Its Share and whole-catalogue links resolve beneath
 `/mokly-team/mokly-cloud` on the shared site origin. `builds.ts` owns the
 build fixtures, one build per card state and per drawn cause, on the members'
 branches and those same pull requests, with one head SHA each: a row, a
-history entry or a publication that shows a build's SHA shows that same build.
+commit or a publication that shows a build's SHA shows that same build.
 Workspace and project fixtures carry `slug: "mokly-team"` and
 `slug: "mokly-cloud"`; publications keep UUIDs.
 

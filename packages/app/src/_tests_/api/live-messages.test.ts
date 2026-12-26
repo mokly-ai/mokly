@@ -5,9 +5,11 @@ import { readLiveMessage } from "../../api/live-messages";
 
 const connection = "2f0d6a43-0a36-4a52-9a1b-5a0d2b4b9f10";
 const user = "8a5d2c1e-3b4f-4c6d-8e7f-9a0b1c2d3e4f";
-const publication = "5c9e1f2a-7b3d-4e8f-a1b2-c3d4e5f6a7b8";
+const branch = "feature/checkout";
+const commit = "5c9e1f2a7b3d4e8fa1b2c3d4e5f6a7b801234567";
 const frame = {
-  publication,
+  branch,
+  commit,
   screenPath: "specs/home",
   viewport: "mobile",
   colorScheme: "dark",
@@ -19,8 +21,8 @@ function read(message: unknown) {
 }
 
 const location = {
-  publication,
-  branch: "feature/checkout",
+  branch,
+  commit,
   pullRequest: 12,
   screenPath: null,
   viewport: "both",
@@ -86,9 +88,14 @@ test("a join, a leave and each event of another socket keep their connection and
   const key = "f".repeat(64);
   for (const [type, value] of [
     ["location", location],
+    ["location", { ...location, commit: null }],
     ["cursor", cursor],
-    ["view", { zoom: 2, frame, x: 0, y: 0 }],
+    [
+      "view",
+      { zoom: 2, frame: { ...frame, commit: "fa".repeat(32) }, x: 0, y: 0 },
+    ],
     ["selection", { frame, key }],
+    ["selection", { frame: { ...frame, commit: null } }],
     ["cursor", null],
   ] as const)
     assert.deepEqual(
@@ -116,6 +123,26 @@ test("a notice passes, and a frame of another type, a non-object and an event wh
     },
     { type: "view", connection, view: { zoom: Number.NaN, frame, x: 0, y: 0 } },
     { type: "location", connection, location: { ...location, pullRequest: 0 } },
+    {
+      type: "location",
+      connection,
+      location: { ...location, commit: undefined },
+    },
+    {
+      type: "location",
+      connection,
+      location: { ...location, commit: commit.toUpperCase() },
+    },
+    {
+      type: "selection",
+      connection,
+      selection: { frame: { ...frame, commit: undefined } },
+    },
+    {
+      type: "selection",
+      connection,
+      selection: { frame: { ...frame, branch: undefined } },
+    },
     { type: "selection", connection },
     { type: "typing", connection },
   ])

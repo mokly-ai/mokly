@@ -30,8 +30,8 @@ export interface PanelInput {
   shareTarget?: string;
   /** Whether the stage shows live screens, which Share links unlisted. */
   live: boolean;
-  /** The build the stage shows, which history marks as the current entry. */
-  buildId?: string;
+  /** The full SHA of the commit on the stage, whose History row says Current. */
+  shownCommit?: string;
   publicationRef?: PublicationRef;
   /**
    * The reference whose own address this is, whose switcher row says Current:
@@ -40,8 +40,6 @@ export interface PanelInput {
   addressRef?: PublicationRef;
   /** The one commit that the address names, which History's row opens. */
   commit?: string;
-  /** Whether the stage is an agent branch's. */
-  agentStage: boolean;
   refLabel?: string;
   selection: ViewerSelection;
   defaults: SelectionDefaults;
@@ -101,12 +99,11 @@ export function ViewerPanelHost(input: PanelInput) {
             onFollowAgent: input.onFollowAgent,
           },
           history: {
-            currentId: input.publicationId,
-            currentBuildId: input.buildId,
+            shownCommit: input.shownCommit,
+            publicationId: input.publicationId,
             refLabel: input.refLabel,
             publicationRef: input.publicationRef,
             commit: input.commit,
-            agentStage: input.agentStage,
           },
           selected: input.selection.screen,
           // Copy link copies Share's link, where the viewer offers Share.

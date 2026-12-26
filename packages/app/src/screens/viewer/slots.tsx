@@ -12,13 +12,14 @@ import {
   ProjectTrigger,
   PullRequestLink,
   Slot,
-  ViewLatest,
 } from "../../viewer/chrome";
 import { PillMetaWait, ReferenceTriggerWait } from "../../viewer/chrome-wait";
 import { CloudControl } from "../../viewer/cloud-status";
 import type { CloudStatusInput } from "../../viewer/cloud-status";
 import { HistoryControl } from "../../viewer/history-control";
 import type { ViewerSlots } from "../../viewer/host";
+import type { LatestOffer } from "../../viewer/latest";
+import { LatestInBar, LatestNote } from "../../viewer/latest-commit";
 import { JoinedPill } from "../../viewer/new-branch-trigger";
 import type { NewBranchPlace } from "../../viewer/new-branch-trigger";
 import { PublicationPill, PublicationTrigger } from "../../viewer/pill";
@@ -96,7 +97,8 @@ export interface SlotInput {
   onPanel: (panel: PanelId) => void;
   /** What the account rows do, in the account menu and in More. */
   account: AccountActions;
-  onLatest?: () => void;
+  /** The offer of the reference's newer commit, while the stage shows another. */
+  latest?: LatestOffer;
   /** The other people, while the reader, a member, takes part in presence. */
   presence?: PresenceSlotInput;
   /** The cloud machine behind the open reference, where it has one. */
@@ -132,8 +134,8 @@ function waitingPlace(place: NewBranchPlace): NewBranchPlace {
  * switcher. Until the address or a read names the reference, the pill holds
  * no control: the reference's placeholder in its own frame, beside the SHA's. New branch's + is joined to the pill's end
  * for a reader who can start a branch. Beside them, the full bar draws the
- * pull request on GitHub and View latest, when each applies, and then whom
- * the reader follows.
+ * pull request on GitHub and the offer of a newer commit, when each applies,
+ * and then whom the reader follows.
  */
 function publicationSlot(input: SlotInput): ReactNode {
   const current = pillMeta(input.subject);
@@ -164,7 +166,7 @@ function publicationSlot(input: SlotInput): ReactNode {
           <PullRequestLink url={input.subject.pullRequestUrl} />
         </span>
       )}
-      {!compact && input.onLatest && <ViewLatest onOpen={input.onLatest} />}
+      {!compact && input.latest && <LatestInBar offer={input.latest} />}
       {!compact && input.presence?.following && (
         <FollowChip
           person={input.presence.following}
@@ -251,6 +253,9 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
       />
     ),
     more: <MoreMenu input={input} reader={reader} />,
+    ...(input.placement.compact && input.latest
+      ? { note: <LatestNote offer={input.latest} /> }
+      : {}),
     check: changesCheck(input.subject.publication),
   };
 }

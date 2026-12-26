@@ -7,6 +7,7 @@ import type { ViewStyle } from "react-native";
 import type { ColorScheme } from "@mokly/mokly";
 
 import { Segmented } from "../../../entries/forms/segmented.mockup";
+import { paletteTabPaths } from "../../../fixtures/command-palette";
 import { sample } from "../../../fixtures/product";
 import { site } from "../../../fixtures/site";
 import { Icon } from "../icons";
@@ -169,7 +170,7 @@ const actionRows: readonly DrawnRow[] = [
     id: "history",
     label: "History",
     glyph: <Icon name="history" />,
-    to: "app/viewer/menus/history",
+    to: paletteTabPaths.history,
   },
   {
     id: "share",

@@ -7,7 +7,7 @@ inside it, and so is a signed-out reader of a public project. One viewer
 serves standalone browsing and pull request links. The app hosts the
 workspace `@mokly/viewer` and fills its slots with workspace and project
 switching, branch and pull request selection,
-publication history, share, the account menu with Theme, Settings, Docs,
+commit history, share, the account menu with Theme, Settings, Docs,
 Changelog and Sign out, and the Mokly check in the Browse tab's Changes
 section; the package owns Browse, Changes, search, screen rendering,
 comparisons and viewports, and draws its interface in the scheme that Theme

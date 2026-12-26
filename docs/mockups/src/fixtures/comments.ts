@@ -1,5 +1,8 @@
+import { olderCommit } from "./commit-history";
 import type { PersonColor } from "./presence";
 import { members } from "./product";
+import { publication } from "./publications";
+import { currentScreen } from "./viewer-catalogue";
 
 /**
  * The screen comments of Home, the screen that the ready viewer drawings
@@ -66,10 +69,20 @@ export type ThreadPart =
 /**
  * Where the shown publication has the thread's part: `exact` shows its pin,
  * `guess` shows its pin with the mark that the part may have moved, and
- * `away` leaves the thread out of the canvas, with View original while its
- * first publication is kept, and with the line that it expired after.
+ * `away` leaves the thread out of the canvas, with View original.
  */
-export type ThreadPlace = "exact" | "guess" | "away" | "expired";
+export type ThreadPlace = "exact" | "guess" | "away";
+
+/**
+ * Where a thread started: its reference, the commit, the screen and the view
+ * of its part, which View original opens.
+ */
+export interface ThreadOrigin {
+  reference: string;
+  commit: string;
+  screen: string;
+  view: string;
+}
 
 /**
  * One thread of the shown screen. `author` started it, and stays its
@@ -82,6 +95,8 @@ export interface DrawnThread {
   place: ThreadPlace;
   resolved: boolean;
   comments: readonly DrawnComment[];
+  /** Where a thread whose part is away started. */
+  origin?: ThreadOrigin;
 }
 
 /** One time of the drawn comments, on 18 December 2026, in UTC. */
@@ -173,17 +188,32 @@ export const screenThread: DrawnThread = {
   ],
 };
 
-/** Alex's thread on a banner that this publication no longer has. */
+/** The view of Home where Alex's thread on the banner started. */
+const bannerView = "desktop-light";
+
+/**
+ * Where Alex's thread on the banner started: the branch at an older commit,
+ * the one that an old link opens, on Home's Desktop · Light view.
+ */
+export const bannerOrigin: ThreadOrigin = {
+  reference: publication.branch,
+  commit: olderCommit.sha,
+  screen: currentScreen.path,
+  view: bannerView,
+};
+
+/** Alex's thread on a banner that the commit on the stage no longer has. */
 export const bannerThread: DrawnThread = {
   id: "banner",
   author: commentPeople.alex,
   part: {
     kind: "instance",
     name: "Banner · promo",
-    frame: "desktop-light",
+    frame: bannerView,
     sample: "card",
   },
   place: "away",
+  origin: bannerOrigin,
   resolved: false,
   comments: [
     {

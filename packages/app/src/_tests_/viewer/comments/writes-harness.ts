@@ -14,6 +14,7 @@ import type {
   CommentCalls,
   CommentsContentProps,
 } from "../../../viewer/comments/content";
+import { threadScope } from "../../data/comment-fixtures";
 
 /*
  * The Comments tab in a DOM, with calls that the test answers by hand.
@@ -74,6 +75,7 @@ export async function drawContent(
     const drafts = useDrafts(scope);
     const props: CommentsContentProps = {
       projectId: "project",
+      reference: threadScope.reference,
       list: { status: "ready", value: [] },
       watch: {
         put: (made: Thread) => did.push("put " + made.id),
@@ -100,7 +102,7 @@ export async function drawContent(
         name: "Comment on Home",
         part: undefined,
         screenAnchor: () => ({
-          publicationId: "publication",
+          commit: "a".repeat(40),
           screenPath: "app/home",
           viewport: "desktop",
           colorScheme: "light",

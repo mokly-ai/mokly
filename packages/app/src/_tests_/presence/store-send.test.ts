@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { ClientEvent } from "../../api/types";
+import { noPlace } from "../../presence/place";
 
 import { frame, place, presenceFixture, tab } from "./fixture";
 
@@ -128,7 +129,7 @@ test("a tab that shows again sends its place again, once it knows one and while 
     { type: "location", location: place("specs/home") },
   ]);
 
-  live.presence.place({ publication: undefined, location: null });
+  live.presence.place(noPlace);
   live.hide();
   live.show();
   assert.deepEqual(kinds(live.sent, "location").slice(2), [
