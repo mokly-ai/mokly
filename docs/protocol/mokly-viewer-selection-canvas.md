@@ -1,5 +1,7 @@
 # Canvas Selection
 
+Status: In Inspect, while a highlight limits which clicks a frame reports, a modified activation of a marked link outside the highlighted components can still take back the selection of the click before it, when the frame sent no other event between them, until the silent link item (`plans/follow-ups/silent-link-undoes-the-click-before-it.md`) ties each navigation to its own click.
+
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
 and the [canvas frames](./mokly-shell-device-chrome.md#canvas-frames) define

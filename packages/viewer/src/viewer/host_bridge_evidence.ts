@@ -93,7 +93,7 @@ export function useViewerEvidenceRestoration({
   useDepartedFrames({ geometry, picking, presentation, publish, registry });
   return useCallback(
     (changedSessions: readonly ShellFrameSession[]) => {
-      endReplacedPick(changedSessions, { geometry, picking, pickSessions });
+      endReplacedPick(changedSessions, { elementPick, geometry, picking });
       const changedPick = changedSessions.filter((session) =>
         pickSessions.current?.has(session),
       );

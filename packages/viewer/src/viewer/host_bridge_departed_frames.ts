@@ -8,6 +8,7 @@ import type {
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 
+import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
 import type { Picking } from "./picking.js";
@@ -72,18 +73,17 @@ export function useDepartedFrames({
 export function endReplacedPick(
   changedSessions: readonly ShellFrameSession[],
   {
+    elementPick,
     geometry,
     picking,
-    pickSessions,
   }: Pick<DepartedFramesInput, "geometry" | "picking"> & {
-    pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
+    elementPick: ViewerElementPick;
   },
 ): void {
   if (!picking.active) return;
-  const picks = (session: ShellFrameSession) =>
-    picking.target === "element"
-      ? pickSessions.current?.has(session)
-      : geometry.owns(session);
-  if (changedSessions.some((session) => session.replacing && picks(session)))
+  const owner = picking.target === "element" ? elementPick : geometry;
+  if (
+    changedSessions.some((session) => session.replacing && owner.owns(session))
+  )
     picking.end({ reason: "navigation" });
 }

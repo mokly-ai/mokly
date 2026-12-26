@@ -14,6 +14,7 @@ import { test } from "node:test";
 
 import { act } from "@testing-library/react";
 
+import type { MountedFrame } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
 import { flush } from "./data_fakes.js";
@@ -206,3 +207,24 @@ for (const target of ["element", "instance"] as const)
     );
     assert.deepEqual(host.errors, []);
   });
+
+test("a usage update that replaces a shown frame without element details ends the element pick once with navigation in the run of the update", async (t) => {
+  const desktop = recordingMount();
+  const mobile = recordingMount();
+  const plain: MountedFrame = mobile.mounted;
+  delete plain.updateUsage;
+  delete plain.listElements;
+  const host = await usageUpdateHost(t, desktop.mounted, {
+    mobile: { mounted: plain },
+  });
+  await act(() => host.handle().startPick("element"));
+  host.update(readyUpdate(), "mobile");
+  const atUpdate = [...host.picks];
+  await settle();
+  const ended = ["start", { reason: "navigation" }];
+  assert.deepEqual(
+    { atUpdate, settled: host.picks },
+    { atUpdate: ended, settled: ended },
+  );
+  assert.deepEqual(host.errors, []);
+});
