@@ -5,21 +5,19 @@ use crate::package::Package;
 use crate::{lookup_roots, paths};
 
 /// Whether the file at `written` stays, although the real path gives the file at `real`. Both are
-/// copies of one package version, and no asset route can name the folder of the real one, as in
-/// the store of pnpm.
+/// one file of one package version, with the same bytes, and no asset route can name the folder of
+/// the real one, as in the store of pnpm.
 pub(crate) fn stays(files: &FileLookup<'_>, written: &str, real: &str) -> bool {
-    let (Some(written), Some(real)) = (folder(files, written), folder(files, real)) else {
+    let (Some(kept), Some(refused)) = (folder(files, written), folder(files, real)) else {
         return false;
     };
-    if paths::portable(&paths::route("assets", real), true) {
+    if paths::portable(&paths::route("assets", refused), true) {
         return false;
     }
-    let version = |folder| {
-        let manifest = files.repo_root.join(join(folder, "package.json"));
-        Package::parse(&files.tree.read(&manifest).ok()?)?.version()
-    };
-    let kept = version(written);
-    kept.is_some() && kept == version(real)
+    let read = |path: &str| files.tree.read(&files.repo_root.join(path)).ok();
+    let version = |folder| Package::parse(&read(&join(folder, "package.json"))?)?.version();
+    let version_kept = version(kept);
+    version_kept.is_some() && version_kept == version(refused) && read(written) == read(real)
 }
 
 /// The folder of the installed package that holds a file.

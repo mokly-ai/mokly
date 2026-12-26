@@ -269,8 +269,8 @@ also fails when that exception no longer differs.
   starts, and chooses the file. The real path decides. The written path gives the
   name of the same file, and a package that the real path does not give.
 - [`src/package_copy.rs`](./src/package_copy.rs) keeps the copy of a package that
-  an asset route can name, when the real path gives another copy of the same
-  version.
+  an asset route can name, when the real path gives an equal copy of the
+  same version.
 - [`src/package.rs`](./src/package.rs) defines `Package`, the reader of a
   package's `name`, main fields, and `exports`. Only the `extends` lookup in
   `workspace_extends.rs` reads a manifest without it, because it follows the

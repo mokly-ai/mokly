@@ -46,6 +46,11 @@ fn a_linked_package_imports_the_packages_above_its_real_path() {
             &*wide,
         ),
         ("node_modules/.mokly-roots/1/wide/x.css".into(), ""),
+        (store("wide/edited.css"), ".published {}"),
+        (
+            "node_modules/.mokly-roots/1/wide/edited.css".into(),
+            ".edited {}",
+        ),
         (store("only/x.css"), ""),
     ];
     let files: Vec<(&str, &str)> = files
@@ -77,7 +82,7 @@ fn a_linked_package_imports_the_packages_above_its_real_path() {
         // The written name stays when it reaches the same file.
         ("ui", "kit/x.css", "node_modules/kit/x.css".into()),
         ("theme", "peer/x.css", "node_modules/peer/x.css".into()),
-        // No asset route can name the store, so another copy of the same version stays.
+        // No asset route can name the store, so an equal copy of the same version stays.
         ("theme", "skin/x.css", "node_modules/skin/x.css".into()),
         ("theme", "../skin/x.css", store("skin/x.css")),
         (
@@ -95,6 +100,7 @@ fn a_linked_package_imports_the_packages_above_its_real_path() {
             "wide/x.css",
             "node_modules/.mokly-roots/1/wide/x.css".into(),
         ),
+        ("theme", "wide/edited.css", store("wide/edited.css")),
         // Nothing above the real path gives the package, so the one of the written path stays.
         (
             ".pnpm/theme@1/node_modules/ui",
