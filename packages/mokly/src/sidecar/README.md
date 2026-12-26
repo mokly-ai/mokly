@@ -668,6 +668,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   lookup that it cannot follow counts as a fallback. The native plan uses it.
   The planned relative check also gives the files that it read to
   `MetadataProof`.
+- [`src/sidecar/module-files.ts`](./module-files.ts) names each module of an
+  esbuild compile by its file. esbuild adds the suffix of an import, such as
+  `?a`, and the import attributes to the module name. The `moduleFiles` plugin
+  rewrites the metafile and the message locations with `moduleFile`, and merges
+  the modules of one file into one input. An edge keeps the authored specifier
+  in `written`, because the callbacks of esbuild receive that text. The plugin
+  also records the lookup without the suffix in the reuse evidence.
+  `callSiteFiles` gives the evaluator the file of a JSX call site.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup

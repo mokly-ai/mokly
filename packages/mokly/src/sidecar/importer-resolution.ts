@@ -12,6 +12,7 @@ import {
   resolveInPackage,
 } from "./package-directory.js";
 import { bundleSelection } from "./package-export-target.js";
+import { requireRoots } from "./package-lookup.js";
 import { PackageScope } from "./package-scope.js";
 import { inside, logical } from "./path-scope.js";
 import { bareSpecifier } from "./specifier.js";
@@ -73,7 +74,7 @@ export async function resolveImport(
 
   const request = workspaceImportRequest(
     paths,
-    name,
+    name.slice(0, name.length - resolved.suffix.length),
     directory,
     build.initialOptions,
     resolved.errors.length ? undefined : resolved.path,
@@ -86,7 +87,7 @@ export async function resolveImport(
     nativeRoot = pkg.root;
     resolved = await resolveInPackage(
       build,
-      workspaceRequest(pkg),
+      workspaceRequest(pkg) + original.suffix,
       pkg.root,
       options,
     );
@@ -118,6 +119,7 @@ export async function resolveImport(
     errors: [],
     path: source.file,
     namespace: "file",
+    suffix: original.suffix,
     sideEffects: effects.some(Boolean),
     workspaceSource: true,
   };
@@ -240,18 +242,6 @@ function retryRequire(
   const source = workspaceImport(paths, pkg, name, { mainFields: ["main"] });
   if (source !== undefined) return { file: source.file };
   throw error;
-}
-
-function requireRoots(
-  name: string,
-  resolvers: NodeJS.Require[],
-  options?: Parameters<NodeJS.RequireResolve>[1],
-): string[] {
-  const search =
-    options?.paths?.map((root) =>
-      createRequire(path.resolve(root, "package.json")),
-    ) ?? resolvers;
-  return search.flatMap((resolver) => resolver.resolve.paths(name) ?? []);
 }
 
 /** Synchronous runtime requires keep source reads local and map bare package lookups. */

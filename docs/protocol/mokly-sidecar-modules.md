@@ -83,6 +83,16 @@ resolved logical names. The binary watches source files, hashes
 dependency inputs, and reads stylesheet order from these edges under the
 [imported stylesheet contract](./mokly-imported-styles.md#roots-collection-and-deduplication).
 
+On the esbuild path, an import can add a suffix that starts with `?` or `#` to
+the name of a file. A file whose own name holds the suffix comes first. Without
+such a file, the import selects the file without the suffix. Imports of one file
+with different suffixes or import attributes evaluate as separate modules. The
+module graph, the reuse evidence, the watch inputs, the change dependencies, and
+the source locations name the file, and never the suffix. The graph has one
+module for the file. The
+[Vite adapter](./mokly-vite-adapter.md#module-graph) gives a query its own
+meaning.
+
 `bundle` and `processCss` results can include `unmappedDependencyDirectories`:
 used repository-relative `node_modules` directories outside the configured
 root lookup. Missing data means an empty list. Observation retains lexical

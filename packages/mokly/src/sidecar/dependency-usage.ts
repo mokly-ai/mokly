@@ -3,6 +3,7 @@ import path from "node:path";
 
 import type { ModuleResolution } from "../generated/sidecar/ModuleResolution.js";
 
+import { suffixStart } from "./module-files.js";
 import { inside, logical } from "./path-scope.js";
 import { bareSpecifier, packageName } from "./specifier.js";
 
@@ -51,7 +52,7 @@ export class DependencyUsage {
       directory = this.configuration;
     }
     if (!bareSpecifier(specifier)) return;
-    const name = packageName(specifier);
+    const name = packageName(specifier.slice(0, suffixStart(specifier)));
     const key = JSON.stringify([directory, name]);
     let candidates = this.candidates.get(key);
     if (!candidates) {

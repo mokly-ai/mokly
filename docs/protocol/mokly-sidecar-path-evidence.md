@@ -107,7 +107,9 @@ The check covers relative, absolute, and aliased imports, `paths` and
 folders with their `exports`, entry fields, and index files. It proves nothing,
 and keeps the evidence, for these lookups:
 
-- an import with `?`, `#`, `%`, or `*`
+- an import with `?`, `#`, `%`, or `*`, where a
+  [dropped suffix](./mokly-sidecar-modules.md#source-and-dependency-files) does
+  not count as a part of the import
 - an absolute import or `paths` target with a dot segment or a slash at its end
 - a package under Yarn PnP
 - a package import from a file that the
