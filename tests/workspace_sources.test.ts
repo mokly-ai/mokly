@@ -45,6 +45,7 @@ test("workspace package targets follow the shared source lookup cases", () => {
     present: (file: string) => contents.has(file),
     buildTarget: () => true,
     manifest: (file: string) => contents.get(file),
+    layout: () => {},
     metadata: () => {},
     configuration: (file: string) => {
       const text = contents.get(real(file));
