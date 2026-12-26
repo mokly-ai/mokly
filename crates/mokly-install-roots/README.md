@@ -26,6 +26,7 @@ is one install root. `configuration::configured_package_roots` joins each
 configured value to the configuration folder lexically. It drops a value
 that leaves the repository and every value of bytes that are not a JSON
 configuration, because Mokly rejects such a configuration when it loads it.
+A repeated key keeps its last value, as in Mokly's own load.
 The [base dependencies contract](../../docs/protocol/mokly-base-dependencies.md)
 and the [cloud build runner](../../docs/protocol/cloud/cloud-build-runner.md#steps)
 use this rule.

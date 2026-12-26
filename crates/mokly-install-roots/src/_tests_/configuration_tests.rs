@@ -31,6 +31,31 @@ fn package_roots_join_the_configuration_directory_in_authored_order() {
 }
 
 #[test]
+fn a_repeated_key_keeps_its_last_value() {
+    for (bytes, expected) in [
+        (
+            &br#"{"moduleResolution":{"packageRoots":["x"],"packageRoots":["y"]}}"#[..],
+            &["y"][..],
+        ),
+        (
+            br#"{"moduleResolution":{"packageRoots":["x"]},"moduleResolution":{"packageRoots":["y"]}}"#,
+            &["y"],
+        ),
+        (
+            br#"{"moduleResolution":{"packageRoots":["x"]},"moduleResolution":{}}"#,
+            &[],
+        ),
+    ] {
+        assert_eq!(
+            configured_package_roots("mokly.config.json", bytes),
+            expected,
+            "{}",
+            String::from_utf8_lossy(bytes)
+        );
+    }
+}
+
+#[test]
 fn roots_outside_the_repository_and_unreadable_bytes_select_nothing() {
     let bytes = br#"{"moduleResolution":{"packageRoots":["..", "/abs", "../app/../.."]}}"#;
     assert!(configured_package_roots("mokly.config.json", bytes).is_empty());
