@@ -1,7 +1,8 @@
 //! A byte-bounded store of stylesheet records, their context entries, and the reasons for the
 //! keys whose records it could not keep.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_model::material::digest;
@@ -43,6 +44,9 @@ pub(crate) struct StylesheetCache {
     /// The distinct context entries of the records. The store charges each entry once.
     contexts: Vec<Arc<ContextEvidence>>,
     misses: BTreeMap<String, Miss>,
+    /// The shared lookup directories that changed during the last build that compiled a
+    /// stylesheet with a lookup in them.
+    pub(crate) changed_directories: BTreeSet<PathBuf>,
     limit: usize,
     /// A lost record prevents early context retirement for the rest of this store's lifetime.
     dropped: bool,
@@ -60,6 +64,7 @@ impl StylesheetCache {
             records: BTreeMap::new(),
             contexts: Vec::new(),
             misses: BTreeMap::new(),
+            changed_directories: BTreeSet::new(),
             limit,
             dropped: false,
         }
@@ -86,6 +91,13 @@ impl StylesheetCache {
 
     pub(crate) fn record(&self, key: &str) -> Option<Arc<Record>> {
         self.records.get(key).cloned()
+    }
+
+    pub(crate) fn records(&self) -> Vec<(String, Arc<Record>)> {
+        self.records
+            .iter()
+            .map(|(key, record)| (key.clone(), record.clone()))
+            .collect()
     }
 
     /// Retained PostCSS roots with this attempt's complete stylesheet settings.
