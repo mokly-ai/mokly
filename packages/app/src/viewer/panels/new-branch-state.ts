@@ -13,7 +13,7 @@ import type { DraftFile } from "../agent/draft-files";
 import { withAttachments, withContext } from "../agent/message-context";
 import { defaultModelChoice } from "../agent/model";
 import type { ModelChoice } from "../agent/model";
-import { noteSpent, sendRefusal } from "../agent/refusals";
+import { sendRefusal, useNotedSend } from "../agent/refusals";
 import type { SendRefusal, Spent } from "../agent/state";
 import { useDraftFiles } from "../agent/use-draft-files";
 import type { ComposerFiles } from "../agent/use-draft-files";
@@ -93,7 +93,8 @@ export function useNewBranch(input: {
   kept: NewBranchDraft | undefined;
   context: MessageContextState;
 }): NewBranchState {
-  const { projectId, named, onStarted, onSpent, kept, context } = input;
+  const { projectId, named, onStarted, kept, context } = input;
+  const noted = useNotedSend(input.onSpent);
   const { context: given, sent } = context;
   // The dialog mounts when it opens, so a kept draft fills it once.
   const [message, setMessage] = useState(kept?.message ?? "");
@@ -149,7 +150,7 @@ export function useNewBranch(input: {
   const send = useCallback(() => {
     if (start === undefined || message.trim() === "" || files.held) return;
     void create.run(async () => {
-      const created = await noteSpent(
+      const created = await noted(
         createAgentBranch(projectId, {
           startBranch: start,
           message,
@@ -160,7 +161,6 @@ export function useNewBranch(input: {
           model: model.model,
           effort: model.effort,
         }),
-        onSpent,
       );
       sent();
       onStarted(created);
@@ -168,7 +168,7 @@ export function useNewBranch(input: {
   }, [
     create,
     onStarted,
-    onSpent,
+    noted,
     projectId,
     start,
     message,

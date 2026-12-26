@@ -72,6 +72,31 @@ test("a captured plan indexes fixed names, independent rewrites, and relative ma
     );
 });
 
+test("a captured plan names the files beside a stylesheet in a listed folder", async (context) => {
+  const root = await nativeRoot(context);
+  const panel = path.join(root, "node_modules/panel");
+  await write(path.join(root, "entry.mjs"), 'import "panel/main.style";');
+  await write(path.join(panel, "main.style"), '@import "theme";');
+  await write(path.join(root, "node_modules/theme/index.style"), "");
+  const { result } = await bundle(
+    nativeParams(
+      root,
+      {},
+      { loaders: { ".style": "css" }, resolveExtensions: [".style", ".js"] },
+    ),
+    build,
+    undefined,
+    planCapture(root),
+  );
+  const { plan } = result;
+  assert.ok(plan);
+  assert.equal(result.compiled.reuseEvidence.inputs[panel]?.kind, "directory");
+  const names = new Map(
+    plan.candidates?.map(([index, names]) => [plan.paths[index], names]),
+  );
+  assert.ok(names.get(panel)?.includes("theme.style"));
+});
+
 test("captured non-ASCII members retain whole directory comparisons", async (context) => {
   for (const members of [["İ.ts"], ["\u212Aey.ts"]]) {
     const root = await nativeRoot(context);

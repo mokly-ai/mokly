@@ -6,48 +6,6 @@ use mokly_model::message_text::MessageText;
 
 use crate::redaction::Message;
 
-/// Whether a diagnostic holds the text of its failure that it does not print.
-#[derive(Clone, Copy)]
-pub(crate) enum Unprinted {
-    /// Hold the text, for the redactor.
-    Keep,
-    /// Hold only what prints, to compare two diagnostics.
-    Drop,
-}
-
-impl Unprinted {
-    /// Start a diagnostic with the text of its failure before `end`, which
-    /// does not print.
-    pub(crate) fn before(self, text: &MessageText, end: &MessageText) -> Message {
-        match self {
-            Self::Keep => Message::new().left_out_text(&before(text, end)),
-            Self::Drop => Message::new(),
-        }
-    }
-
-    /// Start a diagnostic with the crate tag of its failure, which does not
-    /// print.
-    pub(crate) fn tag(self, text: &MessageText) -> Message {
-        match self {
-            Self::Keep => Message::new().left_out_text(&leading_tag(text)),
-            Self::Drop => Message::new(),
-        }
-    }
-
-    /// Add words that print in the place of `text` of the failure.
-    pub(crate) fn in_place_of(
-        self,
-        message: Message,
-        text: &MessageText,
-        printed: Message,
-    ) -> Message {
-        match self {
-            Self::Keep => message.in_place_of(text, printed),
-            Self::Drop => message.append(printed),
-        }
-    }
-}
-
 /// Add input that does not print.
 pub(crate) fn left_out(message: Message, text: &str) -> Message {
     message.left_out_text(&MessageText::new().input(text))

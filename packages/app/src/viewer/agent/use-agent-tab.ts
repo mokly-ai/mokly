@@ -17,7 +17,7 @@ import { withAttachments, withContext } from "./message-context";
 import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
-import { forgetSettled, noteSpent, sendRefusal } from "./refusals";
+import { forgetSettled, sendRefusal, useNotedSend } from "./refusals";
 import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
@@ -84,7 +84,8 @@ export function useAgentTab(input: {
   context: MessageContextState;
 }): AgentTabState {
   const { projectId, branchId, apply, context } = input;
-  const { onStarted, onSpent } = input;
+  const { onStarted } = input;
+  const noted = useNotedSend(input.onSpent);
   const scope = JSON.stringify([projectId, input.branchName ?? null]);
   const [stored, setStored] = useState(() => cleanTab(scope));
   const held = stored.scope === scope ? stored : cleanTab(scope);
@@ -93,6 +94,13 @@ export function useAgentTab(input: {
   const [model, setModel] = useState(defaultModelChoice);
   // Send refuses a blank message itself, so the write can always be sent.
   const send = useWrite(nothingToDo, alwaysSendable);
+  // Every send and start of the tab runs here, so none leaves out the report
+  // of its refusal.
+  const { run } = send;
+  const write = useCallback(
+    (work: () => Promise<void>) => void run(() => noted(work())),
+    [run, noted],
+  );
 
   useEffect(() => {
     shownScope.current = scope;
@@ -146,21 +154,18 @@ export function useAgentTab(input: {
     ) => {
       for (const [index, message] of bodies.entries()) {
         const { body, context: given, attachments = [] } = message;
-        const event = await noteSpent(
-          sendAgentSessionMessage(projectId, sessionId, {
-            body,
-            ...withContext(given),
-            ...withAttachments(attachments.map((one) => one.attachmentId)),
-            model: model.model,
-            effort: model.effort,
-          }),
-          onSpent,
-        );
+        const event = await sendAgentSessionMessage(projectId, sessionId, {
+          body,
+          ...withContext(given),
+          ...withAttachments(attachments.map((one) => one.attachmentId)),
+          model: model.model,
+          effort: model.effort,
+        });
         apply({ kind: "message", sessionId, event });
         sent?.(bodies.slice(index + 1));
       }
     },
-    [projectId, model, onSpent, apply],
+    [projectId, model, apply],
   );
 
   const texts = held.texts;
@@ -174,7 +179,7 @@ export function useAgentTab(input: {
       change(scope, () => ({ sentKey: key }));
       const { model: chosen, effort } = model;
       const given = { ...withContext(shown), ...withAttachments(files.ids) };
-      void send.run(async () => {
+      write(async () => {
         if (place.kind === "session") {
           const attachments = files.ids.map((attachmentId) => ({
             attachmentId,
@@ -184,33 +189,27 @@ export function useAgentTab(input: {
           ]);
         } else if (place.kind === "draft") {
           if (branchId === undefined) return;
-          const session = await noteSpent(
-            createAgentBranchSession(projectId, branchId, {
-              message,
-              ...given,
-              model: chosen,
-              effort,
-            }),
-            onSpent,
-          );
+          const session = await createAgentBranchSession(projectId, branchId, {
+            message,
+            ...given,
+            model: chosen,
+            effort,
+          });
           apply({ kind: "session", session });
           change(scope, () => ({
             choice: { selected: session.id, draft: false },
           }));
         } else {
           onStarted(
-            await noteSpent(
-              createAgentBranch(projectId, {
-                ...(place.adopt
-                  ? { branch: place.branch }
-                  : { startBranch: place.branch }),
-                message,
-                ...given,
-                model: chosen,
-                effort,
-              }),
-              onSpent,
-            ),
+            await createAgentBranch(projectId, {
+              ...(place.adopt
+                ? { branch: place.branch }
+                : { startBranch: place.branch }),
+              message,
+              ...given,
+              model: chosen,
+              effort,
+            }),
           );
         }
         change(scope, (tab) => ({ texts: { ...tab.texts, [key]: "" } }));
@@ -224,13 +223,12 @@ export function useAgentTab(input: {
       change,
       scope,
       model,
-      send,
+      write,
       toSession,
       projectId,
       branchId,
       apply,
       onStarted,
-      onSpent,
       shown,
       contextSent,
     ],
@@ -248,14 +246,14 @@ export function useAgentTab(input: {
       const key = placeKey({ kind: "session", session });
       change(scope, () => ({ sentKey: key }));
       setRest(key, messages);
-      void send.run(() =>
+      write(() =>
         forgetSettled(
           toSession(session.id, messages, (rest) => setRest(key, rest)),
           () => setRest(key),
         ),
       );
     },
-    [change, setRest, scope, send, toSession],
+    [change, setRest, scope, send.pending, write, toSession],
   );
 
   const sentKey = held.sentKey;
