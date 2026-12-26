@@ -29,7 +29,7 @@ pub(crate) struct FileLookup<'a> {
 pub(crate) enum Names {
     /// The exact target of a package export.
     ExportTarget,
-    /// A path with a slash at its end.
+    /// A path with a slash or a dot segment at its end.
     Folder,
     FileOrFolder,
 }
@@ -208,7 +208,7 @@ fn portable_below(folder: &str, path: &str) -> bool {
 }
 
 /// The path of a file in a folder. The repository root is the empty folder.
-fn join(folder: &str, name: &str) -> String {
+pub(crate) fn join(folder: &str, name: &str) -> String {
     if folder.is_empty() {
         name.into()
     } else {

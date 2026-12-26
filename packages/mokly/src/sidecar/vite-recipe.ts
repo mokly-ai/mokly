@@ -64,7 +64,8 @@ export function viteRecipe(
   const marked =
     !!toolchain &&
     capture === "serveEdit" &&
-    storybookInputsAgree(storybook?.inputs);
+    storybookInputsAgree(storybook?.inputs) &&
+    !graphs.some(({ compile }) => compile.metadata.paths.lookups.loops.size);
   const modules = graphInventory(graphs);
   const pluginSources = [
     ...new Set(graphs.flatMap(({ compile }) => compile.pluginSources)),
