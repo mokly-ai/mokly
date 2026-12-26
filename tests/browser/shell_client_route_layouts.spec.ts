@@ -19,6 +19,7 @@ import {
   route,
   WELCOME,
 } from "./shell_route_fixture.js";
+import { shownFrames } from "./shown_frames.js";
 import {
   canvasFrame,
   chooseScheme,
@@ -61,7 +62,7 @@ test.describe("with a clean console", () => {
     page,
   }) => {
     await page.goto(route(WELCOME));
-    await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+    await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
     const pill = page.getByRole("group", { name: "Zoom" });
     const fitted = await shownZoom(page);
     await pill.getByRole("button", { name: "Zoom in" }).click();
@@ -70,7 +71,7 @@ test.describe("with a clean console", () => {
     await openFolder(page, "example/team");
     await navLink(page, MEMBERS).click();
     await expect(page).toHaveURL(new RegExp(`${route(MEMBERS)}$`));
-    await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+    await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
     await expect(pill).toContainText(zoomed);
     // The same frames fit at the same zoom.
     await pill.getByRole("button", { name: "Fit" }).click();

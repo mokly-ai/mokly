@@ -24,12 +24,13 @@ import {
   titles,
   WELCOME,
 } from "./shell_route_fixture.js";
+import { SHOWN_FRAMES, shownFrames } from "./shown_frames.js";
 
 const ACTION = "example/components/action";
 
 /** The canvas frames of the entry whose title is `title`. */
 function frames(page: Page, title: string) {
-  return page.locator(`#mb-main iframe[title^="${title} — "]`);
+  return page.locator(`${SHOWN_FRAMES}[title^="${title} — "]`);
 }
 
 /** Follow the skip link from the keyboard. */
@@ -44,7 +45,7 @@ test("the skip link adds fragment history without reading the route again", asyn
 }) => {
   const names = await titles(request);
   await page.goto(route(WELCOME));
-  await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+  await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
   const reads = readsOf(page);
   const loads = loadsOf(page);
   const main = page.locator("#mb-main");
@@ -55,7 +56,7 @@ test("the skip link adds fragment history without reading the route again", asyn
   await expect(page).toHaveURL(new RegExp(`${route(WELCOME)}$`));
   await expect(main).toBeFocused();
   await expect(heading(page)).toHaveText(names.get(WELCOME)!);
-  await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+  await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
   await page.goForward();
   await expect(page).toHaveURL(new RegExp(`${route(WELCOME)}#mb-main$`));
   await expect(main).toBeFocused();
@@ -73,7 +74,7 @@ test("saved-variant routes and fragment history keep separate entries", async ({
   const base = navLink(page, ACTION);
   await expect(base).toHaveAttribute("aria-current", "page");
   await expect(navLink(page, `${ACTION}/disabled`)).toHaveCount(0);
-  await expect(page.locator("#mb-main iframe").first()).toBeVisible();
+  await expect(shownFrames(page).first()).toBeVisible();
   const reads = readsOf(page);
   const loads = loadsOf(page);
   await skipToContent(page);
@@ -120,7 +121,7 @@ test("Back during a pending navigation keeps the previous route, and Forward loa
   await aborted;
   await expect(page).toHaveURL(new RegExp(`${route(WELCOME)}$`));
   await expect(heading(page)).toHaveText(names.get(WELCOME)!);
-  await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+  await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
   release();
   await expect(page).toHaveURL(new RegExp(`${route(WELCOME)}$`));
   await expect(heading(page)).toHaveText(names.get(WELCOME)!);
@@ -128,7 +129,7 @@ test("Back during a pending navigation keeps the previous route, and Forward loa
   await page.goForward();
   await expect(page).toHaveURL(new RegExp(`${route(DETAILS)}$`));
   await expect(heading(page)).toHaveText(names.get(DETAILS)!);
-  await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+  await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
   expect(reads).toEqual([detail, detail]);
   expect(loads.count).toBe(0);
 });
@@ -180,13 +181,13 @@ for (const direction of ["Back", "Forward"] as const)
     }
     await aborted;
     release();
-    await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+    await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
     const loads = loadsOf(page);
     await (direction === "Back" ? page.goBack() : page.goForward());
     await expect.poll(() => loads.count).toBe(1);
     await expect(page).toHaveURL(new RegExp(`${route(DETAILS)}$`));
     await expect(heading(page)).toHaveText(names.get(DETAILS)!);
-    await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+    await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
     expect(reads).toBe(3);
     await page.unrouteAll({ behavior: "wait" });
   });

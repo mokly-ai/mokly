@@ -4,13 +4,16 @@ import { expect, type Page, type Request } from "@playwright/test";
 
 import { isRender } from "./live_shell_fixture.js";
 import { openPanelTab, openPropsTab, revealInPanel } from "./panel_actions.js";
+import { SHOWN_FRAMES } from "./shown_frames.js";
 
 /** The text that every stage frame shows, read through the parent page. */
 export function frameTexts(page: Page): Promise<string[]> {
-  return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLIFrameElement>("#mb-main iframe")].map(
-      (frame) => frame.contentDocument?.body?.innerText ?? "",
-    ),
+  return page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll<HTMLIFrameElement>(selector)].map(
+        (frame) => frame.contentDocument?.body?.innerText ?? "",
+      ),
+    SHOWN_FRAMES,
   );
 }
 
@@ -25,7 +28,7 @@ export function frameDocument(
 ) {
   const own = scheme ? `[data-workspace-color-scheme="${scheme}"]` : "";
   return page
-    .locator(`#mb-main iframe[data-workspace-frame="${viewport}"]${own}`)
+    .locator(`${SHOWN_FRAMES}[data-workspace-frame="${viewport}"]${own}`)
     .evaluate((frame: HTMLIFrameElement) => ({
       url: frame.contentDocument?.URL ?? "",
       text: frame.contentDocument?.body?.innerText ?? "",

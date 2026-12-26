@@ -14,6 +14,7 @@ import { readEntryDetail } from "@mokly/viewer";
 import { test } from "./browser_test.js";
 import { failThenHold, retry } from "./retry_focus.js";
 import { networkFailure } from "./shell_error_allowances.js";
+import { shownFrames } from "./shown_frames.js";
 import { openUsage, openPropsTab } from "./workspace_actions.js";
 
 const ENTRY = "example/components/action";
@@ -78,7 +79,7 @@ test("Try again on the stage focuses its first frame while the detail loads", as
     .getByRole("alert")
     .filter({ hasText: "This component could not be shown" });
   await expect(stage).toBeVisible();
-  await retryStage(held, stage, page.locator("#mb-main iframe").first());
+  await retryStage(held, stage, shownFrames(page).first());
 });
 
 test("Try again on a screen whose first frame the Frames filter hides focuses the first shown frame", async ({

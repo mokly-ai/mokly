@@ -26,6 +26,7 @@ import {
   titles,
   WELCOME,
 } from "./shell_route_fixture.js";
+import { shownFrames } from "./shown_frames.js";
 
 test.describe("with a clean console", () => {
   test("the stub mounts the routed entry from the index and its own detail", async ({
@@ -44,7 +45,7 @@ test.describe("with a clean console", () => {
     const reads = readsOf(page);
     await page.goto(route(WELCOME));
     await expect(heading(page)).toHaveText(names.get(WELCOME)!);
-    await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+    await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
     expect(reads).toEqual([
       "/mokly-viewer/index.json",
       `/mokly-viewer/entries/${WELCOME}.json`,
@@ -73,7 +74,7 @@ test.describe("with a clean console", () => {
     await expect(crumbs).toHaveText(welcomeCrumbs ?? "");
     await page.goForward();
     await expect(heading(page)).toHaveText(names.get(MEMBERS)!);
-    await expect(page.locator("#mb-main iframe").first()).toHaveAttribute(
+    await expect(shownFrames(page).first()).toHaveAttribute(
       "title",
       new RegExp(`^${names.get(MEMBERS)} — `),
     );
@@ -122,11 +123,11 @@ for (const [failure, answer, indexReads] of FAILURES)
     await expect(alert).toBeVisible();
     expect(indexReadsSoFar()).toBe(indexReads);
     await expect(heading(page)).toHaveText(names.get(DETAILS)!);
-    await expect(page.locator("#mb-main iframe")).toHaveCount(0);
+    await expect(shownFrames(page)).toHaveCount(0);
     await expect(navLink(page, WELCOME)).toBeVisible();
     failing = false;
     await alert.getByRole("button", { name: "Try again" }).click();
-    await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+    await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
     await expect(alert).toHaveCount(0);
     await expect(heading(page)).toHaveText(names.get(DETAILS)!);
     expect(indexReadsSoFar()).toBe(indexReads);

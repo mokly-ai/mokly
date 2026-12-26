@@ -18,6 +18,7 @@ import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_p
 import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { serveCatalogue } from "./catalogue_fixture.js";
+import { SHOWN_FRAMES } from "./shown_frames.js";
 
 /** One screen of the fixture; both screens are steps of the use case `tour`. */
 export function screenFile(title: string, body: string): string {
@@ -233,29 +234,29 @@ export async function liveIndex(
 
 /** Mark each stage frame element; a replaced element loses its mark. */
 export function tagFrames(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const frames = [
-      ...document.querySelectorAll<HTMLIFrameElement>("#mb-main iframe"),
-    ];
+  return page.evaluate((selector) => {
+    const frames = [...document.querySelectorAll<HTMLIFrameElement>(selector)];
     frames.forEach((frame, index) => {
       frame.dataset["specTag"] = String(index);
     });
     return frames.length;
-  });
+  }, SHOWN_FRAMES);
 }
 
 /** Each stage frame's mark, title, and text, read through the parent page. */
 export function frameReport(
   page: Page,
 ): Promise<{ tag: string | null; title: string | null; text: string }[]> {
-  return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLIFrameElement>("#mb-main iframe")].map(
-      (frame) => ({
-        tag: frame.dataset["specTag"] ?? null,
-        title: frame.getAttribute("title"),
-        text: frame.contentDocument?.body?.innerText ?? "",
-      }),
-    ),
+  return page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll<HTMLIFrameElement>(selector)].map(
+        (frame) => ({
+          tag: frame.dataset["specTag"] ?? null,
+          title: frame.getAttribute("title"),
+          text: frame.contentDocument?.body?.innerText ?? "",
+        }),
+      ),
+    SHOWN_FRAMES,
   );
 }
 

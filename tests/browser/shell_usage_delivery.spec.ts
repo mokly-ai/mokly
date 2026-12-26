@@ -14,6 +14,7 @@ import { test } from "./browser_test.js";
 import { expectMarkedLayer, layersHead } from "./layers_actions.js";
 import { mainHeading } from "./main_heading.js";
 import { usageRow } from "./panel_parts.js";
+import { shownFrames } from "./shown_frames.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
 import {
   openVariant,
@@ -67,7 +68,7 @@ test("Used by shows Loading usage until the detail arrives, then the complete li
   const usage = await openUsage(page);
   await expect(usage.getByRole("status")).toHaveText("Loading usage…");
   // The section and its frames show while the detail loads.
-  await expect(page.locator("#mb-main iframe").first()).toBeVisible();
+  await expect(shownFrames(page).first()).toBeVisible();
 
   await detail.release();
   await expect(
@@ -76,7 +77,7 @@ test("Used by shows Loading usage until the detail arrives, then the complete li
   for (const name of ["Welcome", "Details", "Toolbar"])
     await expect(usageRow(usage, name).first()).toBeVisible();
   await expect(usage).not.toContainText("Loading usage…");
-  await expect(page.locator("#mb-main iframe").first()).toBeVisible();
+  await expect(shownFrames(page).first()).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute(
     "data-saw-empty-usage",
   );
@@ -93,7 +94,7 @@ test("a variant's Used by waits for its parent detail and reuses it for a siblin
   await expect.poll(() => detail.held.length).toBe(1);
   await expect(usage.getByRole("status")).toHaveText("Loading usage…");
   // The section and its frames show while the detail loads.
-  await expect(page.locator("#mb-main iframe").first()).toBeVisible();
+  await expect(shownFrames(page).first()).toBeVisible();
 
   await detail.release();
   await expect(
