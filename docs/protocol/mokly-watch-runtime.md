@@ -70,7 +70,9 @@ changes after the failure. Another file or folder that changed during the failed
 starts one attempt. It starts no second one while the text of the failure stays the same and
 no other change starts an attempt. So Serve stops after the same failure twice. When
 the attempt creates a file with a new name each time, Serve stops after the third
-failure.
+failure. When the text of the failure or the file that it names is new each time, Serve
+stops after the tenth failure. A change that starts an attempt for another reason starts
+these counts again.
 Decision: a file that a person saves during a failed attempt starts an attempt too,
 because Serve cannot tell it from a file that the project writes. The other choice,
 to ignore each such file, misses the repair.

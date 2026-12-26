@@ -170,7 +170,12 @@ export class ViteCssTransform {
       const graph = environment.moduleGraph;
       const prior = graph.getModuleById(active.id);
       if (prior) graph.invalidateModule(prior);
-      await environment.transformRequest(`/@fs/${active.id}`);
+      try {
+        await environment.transformRequest(`/@fs/${active.id}`);
+      } catch (error) {
+        setup.pluginReports.keep(input, environment, active.id);
+        throw error;
+      }
       const dependencies: ViteCssResult["dependencies"] = {};
       const importedBy: ViteCssResult["importedBy"] = {};
       const reported = new Set<string>();

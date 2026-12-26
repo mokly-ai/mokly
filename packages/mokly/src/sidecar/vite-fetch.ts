@@ -85,11 +85,6 @@ export function createViteFetch(
     if (!bytes) throw new Error("Vite transform has no consumed source bytes");
     input.files.set(file, bytes);
   };
-  const keepReports = (id: string, reads: readonly string[] = []) => {
-    for (const [file, digest] of reports.forModule(environment, id))
-      if (!reads.includes(file) && !input.pluginInputs.has(file))
-        input.pluginInputs.set(file, digest);
-  };
   return async (url, importer) => {
     try {
       const id = viteId(url);
@@ -189,7 +184,7 @@ export function createViteFetch(
           }),
         });
         for (const read of reads) retain(read);
-        keepReports(result.id, reads);
+        reports.keep(input, environment, result.id, reads);
         for (const lookups of reports.lookups(environment, result.id))
           keepViteLookups(input.paths, lookups);
         if (
@@ -208,7 +203,7 @@ export function createViteFetch(
       // Vite adds no id to a load error, so a module that it resolved gives its own.
       // An import that Vite did not resolve keeps its written specifier as id.
       const id = environment.moduleGraph.urlToModuleMap.get(viteId(url))?.id;
-      if (id) keepReports(id);
+      if (id) reports.keep(input, environment, id);
       const file = id ? viteFile(id) : undefined;
       const resolved = file
         ? fs.existsSync(file)

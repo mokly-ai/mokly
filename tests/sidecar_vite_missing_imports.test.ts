@@ -137,19 +137,56 @@ testViteVersions(
   },
 );
 
-test("a failed stylesheet transform names the export of a folder", async (context) => {
-  const { lookups } = await failed(
-    context,
-    "vite",
-    {
-      "vite.config.ts": "export default {};",
-      "lib/card/package.json": '{"exports":"./generated/card.scss"}',
-      "src/view.scss": '@use "../lib/card";',
-    },
-    "src/view.scss",
-  );
-  assert.equal(lookups["lib/card/generated/card.scss"], null);
-});
+testViteVersions(
+  "a failed stylesheet transform names the files that a plugin reported",
+  async (context, vite) => {
+    const { root, lookups } = await failed(
+      context,
+      vite,
+      {
+        "vite.config.ts": `export default { plugins: [{
+          name: "data",
+          enforce: "pre",
+          transform(code, id) {
+            if (!id.includes("view.css")) return;
+            this.addWatchFile(import.meta.dirname + "/data/color.txt");
+            this.addWatchFile(import.meta.dirname + "/data/gone.txt");
+            throw new Error("rejected");
+          },
+        }] };`,
+        "data/color.txt": "bad",
+        "src/view.css": ".card { color: teal }",
+      },
+      "src/view.css",
+    );
+    const reported = "data/color.txt";
+    assert.equal(lookups[reported], fileState(path.join(root, reported)));
+    assert.equal(lookups["data/gone.txt"], null);
+  },
+);
+
+for (const [name, rule, folder, type] of [
+  ["a folder", '@use "../lib/card"', "lib/card", "scss"],
+  [
+    "a local folder that a bare name selects",
+    '@import "card"',
+    "src/card",
+    "css",
+  ],
+] as const)
+  test(`a failed stylesheet transform names the export of ${name}`, async (context) => {
+    const { lookups } = await failed(
+      context,
+      "vite",
+      {
+        "vite.config.ts": "export default {};",
+        [`${folder}/package.json`]: `{"exports":"./generated/card.${type}"}`,
+        [`src/view.${type}`]: `${rule};`,
+      },
+      `src/view.${type}`,
+    );
+    assert.equal(lookups[`${folder}/generated/card.${type}`], null);
+  });
 
 test("a failed Vite bundle names the partial that Sass misses", async (context) => {
   const { lookups } = await failed(context, "vite", {
