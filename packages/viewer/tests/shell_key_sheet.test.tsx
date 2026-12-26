@@ -117,7 +117,7 @@ test("the right panel's tabs name their keys", (t) => {
     [
       ["Browse", "b"],
       ["Inspect", "i"],
-      ["Changes", "c"],
+      ["Changes", "g"],
     ],
   );
 });

@@ -377,6 +377,10 @@ then choose which shortcuts a frame forwards.
   `ready` for every later message, as `postMessageAdapter` does.
   [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says
   where each host gets the probe.
+- Press `g` to open Changes. `c` no longer opens it.
+- Move a key of your application from `g` to another key, such as `c`. The
+  viewer now keeps `g` for Changes and leaves out an entry of `hostKeys` that
+  names it.
 
 ## Update the Layers tree and the Selection section
 

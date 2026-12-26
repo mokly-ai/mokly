@@ -9,13 +9,13 @@ import { browseTab, dockButton } from "./panel_parts.js";
 import type {} from "./viewer_harness.js";
 
 changesTest(
-  "c opens Changes and n steps through its change list",
+  "g opens Changes and n steps through its change list",
   async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/view/${changesTabPaths.details}/`);
     await expect(page.getByRole("tab", { name: "Changes" })).toBeVisible();
     await page.getByRole("main").focus();
-    await page.keyboard.press("c");
+    await page.keyboard.press("g");
     await expect(page.getByRole("tab", { selected: true })).toHaveText(
       "Changes",
     );

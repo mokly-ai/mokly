@@ -173,7 +173,7 @@ export const SHELL_KEY_COMMANDS: readonly ShellKeyCommand[] = [
   shellCommand("highlight", "Highlight components", "Frames", character("h")),
   shellCommand("browse", "Browse", "Panel", character("b")),
   shellCommand("inspect", "Inspect", "Panel", character("i")),
-  shellCommand("changes", "Changes", "Panel", character("c")),
+  shellCommand("changes", "Changes", "Panel", character("g")),
   shellCommand("nextEntry", "Next entry", "Catalogue", character("n"), true),
   shellCommand(
     "previousEntry",
