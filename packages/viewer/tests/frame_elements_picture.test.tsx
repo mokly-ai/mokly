@@ -49,6 +49,8 @@ function usePicture(input: FramePictureInput) {
     family: undefined,
   });
   useLivePaint(elements.live, input.status, elements.changed);
+  // As the stage frame does, the live element opens with its source.
+  elements.live.src = input.src;
   return elements.picture;
 }
 

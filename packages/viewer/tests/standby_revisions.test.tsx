@@ -11,7 +11,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { assertSameList } from "../../../tests/helpers/dom_assertions.js";
+import {
+  assertNotSameElement,
+  assertSameElement,
+  assertSameList,
+} from "../../../tests/helpers/dom_assertions.js";
 
 import { detailFileFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
@@ -151,6 +155,27 @@ test("in a static catalogue a ready standby of a screen whose family file arrive
   assert.equal(shell.frame(), standby);
   assertSameList(shell.elements(), [standby]);
   assert.equal(shell.loads(EMPTY), count);
+});
+
+test("in a static catalogue a second switch while the check holds a painted standby keeps the old page as the picture", async (t) => {
+  const shell = await standbyShell(t, { staticCatalogue: true });
+  const home = shell.frame()!;
+  await shell.press(EMPTY);
+  const standby = shell.elements()[1]!;
+  await shell.paint(EMPTY);
+  await shell.go(`/view/${EMPTY}/`);
+  assertSameList(shell.elements(), [home, standby]);
+
+  // The standby painted behind the cover, but the reader never saw it.
+  await shell.back();
+  assert.equal(window.location.pathname, "/view/product/browse/home/");
+  const [picture, live, ...rest] = shell.elements();
+  assert.equal(rest.length, 0);
+  assertSameElement(picture, home);
+  assert.equal(home.getAttribute("aria-hidden"), "true");
+  assert.ok(live);
+  assertNotSameElement(live, standby);
+  assertSameElement(shell.frame(), live);
 });
 
 test("in a static catalogue a check that finds another deployment ends the standby that waits for it", async (t) => {

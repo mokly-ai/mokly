@@ -38,6 +38,21 @@ export interface FrameElement {
   sandbox: FrameOpening["sandbox"] | undefined;
 }
 
+/**
+ * An element that the reader saw: its page painted with the `src` that the
+ * element opened with. Only such an element becomes a picture, so a
+ * standby that painted behind the cover never does.
+ */
+export interface FramePicture extends FrameElement {
+  state: "painted";
+  src: string;
+}
+
+/** Whether `element` showed its page, so it can stay as a picture. */
+export function shownElement(element: FrameElement): element is FramePicture {
+  return element.state === "painted" && element.src !== undefined;
+}
+
 /** A new element with the number `generation` that loads `page`. */
 export function newFrameElement(
   generation: number,

@@ -7,7 +7,8 @@
  * At a switch to another screen, the new page loads in a new element, and
  * the old element stays over it as a picture under the
  * [loading rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames),
- * if its page has painted. Else the earlier picture stays. The picture goes
+ * if the reader saw its page: it painted with the `src` that it opened
+ * with. Else the earlier picture stays. The picture goes
  * once the live page has painted, and at once when the live page fails or
  * the canvas leaves the frame out. A new element of the same page keeps the
  * picture, and a load of the shown page with no switch keeps none.
@@ -32,8 +33,10 @@ import {
 import {
   newFrameElement,
   newFrameStandby,
+  shownElement,
   standbyUsable,
   type FrameElement,
+  type FramePicture,
   type FrameStandby,
   type FrameStandbyTarget,
 } from "./frame_standby_record.js";
@@ -46,7 +49,7 @@ interface FrameElements {
   /** The frame registry of the elements: another one replaces each element. */
   owner: object | undefined;
   live: FrameElement;
-  picture: FrameElement | undefined;
+  picture: FramePicture | undefined;
   standby: FrameStandby | undefined;
   /**
    * The `detailId` with which the standby that the live element took
@@ -92,12 +95,15 @@ function firstFrameElements(input: FrameElementsInput): FrameElements {
   };
 }
 
-/** The picture of the next render, from the live element that goes. */
+/**
+ * The picture of the next render, from the live element that goes: that
+ * element only when the reader saw its page.
+ */
 function nextPicture(
   state: FrameElements,
   live: FrameElement,
   input: FrameElementsInput,
-): FrameElement | undefined {
+): FramePicture | undefined {
   const old = state.live;
   let picture = state.picture;
   if (live !== old) {
@@ -107,7 +113,7 @@ function nextPicture(
       old.page !== input.page;
     const samePage = old.page !== undefined && old.page === input.page;
     picture = switched
-      ? old.state === "painted"
+      ? shownElement(old)
         ? old
         : state.picture
       : samePage
@@ -221,7 +227,7 @@ export function useFrameElements(input: FrameElementsInput): {
   changed: () => void;
   generation: number;
   live: FrameElement;
-  picture: FrameElement | undefined;
+  picture: FramePicture | undefined;
   standby: FrameStandby | undefined;
 } {
   const [, changed] = useReducer((value: number) => value + 1, 0);
