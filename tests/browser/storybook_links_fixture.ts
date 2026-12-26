@@ -13,17 +13,28 @@ import { serveStaticFiles } from "../helpers/static_server.js";
 /** The address of the published Storybook that the root gives. */
 export const STORYBOOK_URL = "https://storybook.example.com/storybook";
 
+/**
+ * The names of a page whose title, story and variant are each one word that
+ * is wider than the right panel.
+ */
+export const LONG_NAMES = {
+  title: "Pneumonoultramicroscopicsilicovolcanoconiosis",
+  story: "Supercalifragilisticexpialidocioussupercalifragilistic",
+  variant: "Floccinaucinihilipilificationfloccinaucinihilipilification",
+} as const;
+
 type StaticHost = Awaited<ReturnType<typeof serveStaticFiles>>;
 
 /**
- * A built catalogue of one stories file, Menu, served as static files. Its
- * root gives the address of the published Storybook, and its meta title
- * gives the Storybook ids. Its first story, Collapsed, renders the Menu's own
- * page, and Expanded is its variant. Teardown aborts the setup, also one that
- * a hook timeout abandoned, and waits until the setup settles. The build
- * settles only after its processes drained, so teardown then closes the host
- * and removes the files. When the drain fails, teardown fails with its error
- * and keeps the files for diagnosis.
+ * A built catalogue of two stories files, served as static files. Its root
+ * gives the address of the published Storybook, and the meta title of Menu
+ * gives its Storybook ids. Its first story, Collapsed, renders the Menu's own
+ * page, and Expanded is its variant. The page of the other file, long-names,
+ * has the names of `LONG_NAMES`. Teardown aborts the setup, also one that a
+ * hook timeout abandoned, and waits until the setup settles. The build settles
+ * only after its processes drained, so teardown then closes the host and
+ * removes the files. When the drain fails, teardown fails with its error and
+ * keeps the files for diagnosis.
  */
 export async function storybookLinksFixture(): Promise<StaticHost> {
   const root = await fs.mkdtemp(
@@ -77,6 +88,18 @@ async function serveBuiltCatalogue(
 
 export const Collapsed = {};
 export const Expanded = {};
+`,
+  );
+  await fs.writeFile(
+    path.join(source, "specs/long-names.stories.tsx"),
+    `export default {
+  title: "Example/${LONG_NAMES.title}",
+  render: () => <button type="button">Options</button>,
+};
+
+export const First = { name: "${LONG_NAMES.story}" };
+export const Second = { name: "${LONG_NAMES.variant}" };
+export const Third = { name: "Short" };
 `,
   );
   await fs.symlink(

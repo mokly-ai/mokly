@@ -588,7 +588,9 @@ elements of each step frame, which lists the layers of its own page, so
 `canvas_use_case.tsx` finds each step frame's session with
 `useFrameSessions` and draws the pick's hover outline of `use_canvas_hover.ts`
 on the step frame under the pointer. A use case has no Inspect, so its canvas
-draws no other outline.
+draws no selection. `use_case_inspection.ts` runs Highlight components of
+`workspace_inspection.tsx` on the shown step frames, without a label handler.
+A page has no view to highlight, so the highlight hears no frame there.
 
 `layout_breakpoint.ts` holds the layout breakpoint of the
 [canvas frames contract](../../../../docs/protocol/mokly-shell-device-chrome.md#responsive-behavior)
@@ -688,7 +690,9 @@ a drawn selection, from the pill or the dock, so no opener needs its own
 call; a compare draws no selection, so it takes none. A request lowers an
 expanded sheet to its compact height at once. Once the selection is drawn,
 and after a page scroll to an instance or an element once the drawn box is
-the box that a read after the scroll gives, the canvas moves once, by whole pixels, because
+the box that a read after the scroll gives and the highlight labels, if they
+show, are measured again, for which it waits `LABELS_READ_LIMIT` at most,
+the canvas moves once, by whole pixels, because
 the canvas draws its section on whole pixels, and as the host, so the move
 does not carry to the next entry as the reader's view. `canvas_sheet_pan.ts`
 measures the parts through the refs that `ShellElements` keeps, the entry
@@ -1208,9 +1212,10 @@ While the Browse tab shows, every highlight only draws, so its frames stay in
 mode `off`, the page keeps its links, and hover and click report any
 component. In Inspect, Highlight components gives its frames mode
 `pick` and a host's instance highlight mode `highlight`. A host pick keeps
-mode `pick` in every tab. `right_panel.tsx` tells the owner whether the
-Browse tab shows for every entry, as it tells the element controller whether
-Inspect shows, and a change of the tab gives the frames their new mode. A
+mode `pick` in every tab. `right_panel.tsx` tells the owner whether the canvas
+follows the Browse tab's rules, as it tells the element controller whether it
+follows Inspect's, and a change of the tab gives the frames their new mode. A
+host tab follows the Browse tab's rules where the entry has no Inspect. A
 frame in mode `off` forwards its Escape, and the workspace's root ends
 Highlight components on it once the canvas's own Escape has heard it, so that
 Escape does nothing more. In the Browse tab an Escape that ends the highlight

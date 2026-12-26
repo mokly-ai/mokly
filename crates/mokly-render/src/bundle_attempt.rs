@@ -13,6 +13,7 @@ use mokly_sidecar::resolution_plan::ResolutionPlan;
 use mokly_sidecar::results;
 
 use crate::bundle::BundleState;
+use crate::changed_layouts;
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
 use crate::leases::BundleEpoch;
@@ -32,7 +33,7 @@ pub(crate) fn request(
         cache = tracing::field::Empty
     );
     let _scope = span.enter();
-    let result = match runtime.pool.request(Call::Bundle(BundleRequest {
+    let mut result = match runtime.pool.request(Call::Bundle(BundleRequest {
         preparation,
         plan: edit_plan(runtime, params),
         params: params.clone(),
@@ -47,6 +48,7 @@ pub(crate) fn request(
         result.cache.unwrap_or(CacheOutcome::Unavailable).as_str(),
     );
     span.record("status", "ok");
+    changed_layouts::settle_bundle(runtime.changed_layouts.as_deref(), &mut result);
     if runtime.bundle_capture == BundleCapture::Full
         && let Some(records) = &runtime.edit_plans
         && let Some(plan) = &result.plan
@@ -59,11 +61,8 @@ pub(crate) fn request(
     }
     if let (Some(links), Some(vite)) = (&runtime.folder_links, &result.compiled.vite) {
         let folders = vite.storybook_setups.keys();
-        links.record(
-            Path::new(&params.source_root),
-            folders,
-            &vite.storybook_links,
-        );
+        let root = Path::new(&params.source_root);
+        links.record(root, folders, &vite.storybook_links);
     }
     let epoch = BundleEpoch {
         number: result.epoch,

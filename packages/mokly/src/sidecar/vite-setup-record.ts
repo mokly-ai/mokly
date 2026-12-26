@@ -144,9 +144,17 @@ export class SetupRecord {
       this.changed ??= read.name;
   }
 
-  /** The selected file of each lookup and the links on its path, for a live reuse check. */
+  /**
+   * The selected file of each lookup, the links on its path, and the settings and candidates
+   * that reached no file, for a live reuse check.
+   */
   selections(): ReuseEvidence["inputs"] {
     const inputs: ReuseEvidence["inputs"] = {};
+    for (const [file, digest] of this.settings)
+      if (digest === null) inputs[file] = { kind: "noFile" };
+    for (const [file, probe] of this.probes)
+      if (probe === null || probe.kind === "directory")
+        inputs[file] = { kind: "noFile" };
     for (const probe of this.probes.values())
       if (probe?.kind === "file") inputs[probe.real] = { kind: "filePath" };
     for (const [file, target] of this.links)

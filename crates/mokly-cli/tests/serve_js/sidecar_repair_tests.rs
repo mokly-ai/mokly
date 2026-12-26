@@ -161,6 +161,13 @@ async fn a_file_that_a_failed_vite_build_reads_publishes_without_another_edit() 
             },
             Repair {
                 edit: (
+                    "specs/view.module.css",
+                    "@import '../theme/new/gone.css'; .card { color: red }".into(),
+                ),
+                fix: ("theme/new/gone.css", ".gone { color: blue }"),
+            },
+            Repair {
+                edit: (
                     "vite.config.ts",
                     "import { config } from './tools/config'; export default config;".into(),
                 ),

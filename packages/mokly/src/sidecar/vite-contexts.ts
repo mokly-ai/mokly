@@ -8,6 +8,7 @@ import type { DirectoryEntries } from "./resolution-lookups.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import { settleLayouts } from "./vite-layout-inputs.js";
+import type { ChangedLayout } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
@@ -19,6 +20,12 @@ import type { ViteWatchEvent } from "./vite-watch-events.js";
 interface GraphRequest {
   setup: ViteGraphSetup;
   entry?: string;
+}
+
+/** The inputs of a bundle that are known after its last graph compiled. */
+export interface SettledLookups {
+  directories: ReadonlyMap<string, DirectoryEntries>;
+  changedLayouts: readonly ChangedLayout[];
 }
 
 export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
@@ -108,20 +115,27 @@ export class ViteContexts {
   /** Settle the directories and layout files of a bundle after its last graph compiled. */
   async settle(
     graphs: readonly { open: OpenViteGraph; compile: GraphCompile }[],
-  ): Promise<ReadonlyMap<string, DirectoryEntries>> {
+  ): Promise<SettledLookups> {
     const { entries, changed } = await settleDirectories(
       graphs.map(({ compile }) => compile.metadata),
       this.changedDirectories,
     );
     this.changedDirectories = changed;
-    for (const { compile } of graphs) settleLayouts(compile.metadata);
-    for (const { open, compile } of graphs)
-      for (const directory of compile.metadata.directories)
-        open.setup.snapshot?.directories.set(
-          directory,
-          entries.get(directory)!,
-        );
-    return entries;
+    const changedLayouts = settleLayouts(
+      graphs.map(({ compile }) => compile.metadata),
+    );
+    for (const { open, compile } of graphs) {
+      const { snapshot } = open.setup;
+      if (!snapshot) continue;
+      const { directories, layouts, inputs } = compile.metadata;
+      for (const directory of directories)
+        snapshot.directories.set(directory, entries.get(directory)!);
+      // Vite keeps the compiler options of a configuration that it read.
+      for (const file of layouts.keys())
+        if (Object.hasOwn(snapshot.metadata, file))
+          snapshot.metadata[file] = inputs[file]!;
+    }
+    return { directories: entries, changedLayouts };
   }
 
   /** Whether a lookup found a public file that a kept setup does not list. */

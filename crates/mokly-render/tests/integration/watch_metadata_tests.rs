@@ -1,7 +1,13 @@
 //! Bundle reuse includes resolved React metadata and absent Storybook preview candidates.
 
 use std::fs;
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
+#[cfg(unix)]
+use std::sync::Arc;
 
+#[cfg(unix)]
+use mokly_sidecar::methods::BundleCapture;
 use mokly_sidecar::operations::Operation;
 
 use super::support::Consumer;
@@ -132,4 +138,46 @@ fn a_new_shadowing_module_and_its_removal_change_rendered_output() {
             .contains("Original")
     );
     assert_eq!(consumer.processes.count(Operation::Esbuild), 2);
+}
+
+/// esbuild follows more links than the operating system, so the digest of such a tsconfig is
+/// the digest of an absent one before and after the edit.
+#[cfg(unix)]
+#[test]
+fn an_edit_behind_links_that_only_esbuild_follows_compiles_again() {
+    for capture in [BundleCapture::Full, BundleCapture::ServeEdit] {
+        let mut consumer = Consumer::single();
+        Arc::make_mut(&mut consumer.runtime).bundle_capture = capture;
+        let links = consumer.root().join("specs/links");
+        fs::create_dir(&links).unwrap();
+        fs::write(links.join("end.json"), "{}").unwrap();
+        let mut target = String::from("end.json");
+        for index in 0..50 {
+            let next = format!("link-{index}.json");
+            symlink(&target, links.join(&next)).unwrap();
+            target = next;
+        }
+        symlink(
+            format!("links/{target}"),
+            consumer.root().join("specs/tsconfig.json"),
+        )
+        .unwrap();
+        let first = consumer.prepare().unwrap();
+        assert_eq!(consumer.processes.count(Operation::Esbuild), 1);
+        fs::write(
+            links.join("end.json"),
+            r#"{"compilerOptions":{"jsxFactory":"edited"}}"#,
+        )
+        .unwrap();
+        let edited = consumer.prepare().unwrap();
+        assert_eq!(
+            consumer.processes.count(Operation::Esbuild),
+            2,
+            "{capture:?}"
+        );
+        assert_ne!(
+            first.javascript.generation.as_ref().unwrap().id,
+            edited.javascript.generation.as_ref().unwrap().id
+        );
+    }
 }

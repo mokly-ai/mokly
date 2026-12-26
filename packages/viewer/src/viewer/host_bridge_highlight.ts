@@ -67,6 +67,8 @@ export function useHostBridgeHighlight({
           // clear stays handled when the host's `onPickEnd` throws.
           void presenting.catch(() => undefined);
           picking.end({ reason: "cancelled" });
+          // A restore of the highlight ends here, before it can clear again.
+          publishPresentation(undefined);
         }
         const activation = await presenting;
         if (operation.current !== request) throw new ObsoleteInspection();

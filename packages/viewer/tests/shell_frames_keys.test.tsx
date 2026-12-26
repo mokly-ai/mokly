@@ -137,7 +137,16 @@ test("h toggles Highlight components only while Browse shows an enabled switch",
   assert.equal(checked("Highlight components", "switch"), false);
 });
 
-function CaseFrames({ hasDark }: { hasDark: boolean }) {
+function CaseFrames({
+  available = false,
+  browse = true,
+  hasDark,
+}: {
+  available?: boolean;
+  browse?: boolean;
+  hasDark: boolean;
+}) {
+  const [highlight, setHighlight] = useState(false);
   const [choice, setChoice] = useState<UseCaseFramesChoice>({
     scheme: "light",
     viewport: "desktop",
@@ -148,10 +157,14 @@ function CaseFrames({ hasDark }: { hasDark: boolean }) {
     <>
       <ShownSection />
       <UseCaseFrames
+        browse={browse}
         choice={choice}
         count={2}
         hasDark={hasDark}
-        highlight={{ active: false, available: false }}
+        highlight={{
+          state: { active: highlight, available },
+          onHighlight: () => setHighlight(!highlight),
+        }}
         onChoose={choose}
       />
     </>
@@ -171,4 +184,15 @@ test("a use case chooses one viewport and alternates its two offered schemes", (
   assert.equal(checked("Dark", "radio"), true);
   assert.equal(press("l"), true);
   assert.equal(checked("Light", "radio"), true);
+});
+
+test("h toggles a use case's Highlight components only while Browse shows an enabled switch", (t) => {
+  const show = commandView(t);
+  show(<CaseFrames hasDark />);
+  assert.equal(press("h"), false);
+  show(<CaseFrames available browse={false} hasDark />);
+  assert.equal(press("h"), false);
+  show(<CaseFrames available hasDark />);
+  assert.equal(press("h"), true);
+  assert.equal(checked("Highlight components", "switch"), true);
 });

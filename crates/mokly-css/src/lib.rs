@@ -22,6 +22,7 @@ mod delivery;
 mod file_lookup;
 mod module_checks;
 mod module_integrity;
+mod own_package;
 mod package;
 mod package_exports;
 mod rename;

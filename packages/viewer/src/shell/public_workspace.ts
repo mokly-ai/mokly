@@ -134,14 +134,7 @@ export function publicWorkspace(
   return {
     entry: original,
     ...(component ? { component } : {}),
-    components: [
-      ...model.components,
-      ...model.removedEntries.flatMap(({ entry }) =>
-        entry.kind === "component" ? [entry] : [],
-      ),
-    ]
-      .filter((candidate) => !isComponentVariant(candidate))
-      .map(({ path, title }) => ({ path, title })),
+    components: namedComponents(model),
     views:
       component || orphanVariant
         ? variants.flatMap(({ value }) => generatedViews(value))
@@ -184,6 +177,20 @@ export function publicWorkspace(
     ...(resourceEvidence.length ? { resourceEvidence } : {}),
     ...(compared ? { compared } : {}),
   };
+}
+
+/** The title of each current and removed component that is no saved variant. */
+export function namedComponents(
+  model: ShellCatalogueReadModel,
+): WorkspaceData["components"] {
+  return [
+    ...model.components,
+    ...model.removedEntries.flatMap(({ entry }) =>
+      entry.kind === "component" ? [entry] : [],
+    ),
+  ]
+    .filter((candidate) => !isComponentVariant(candidate))
+    .map(({ path, title }) => ({ path, title }));
 }
 
 function workspaceRow(

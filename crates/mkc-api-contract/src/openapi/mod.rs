@@ -47,6 +47,7 @@ pub(crate) mod scalars;
 mod screen_grants;
 mod session_cookie;
 mod start_branches;
+mod tagged;
 mod uploads;
 mod view_sandboxes;
 mod workspaces;
@@ -67,6 +68,10 @@ mod feedback_tests;
 #[cfg(test)]
 #[path = "_tests_/shape_tests.rs"]
 mod shape_tests;
+
+#[cfg(test)]
+#[path = "_tests_/tagged_tests.rs"]
+mod tagged_tests;
 
 #[cfg(test)]
 #[path = "_tests_/nullable_tests.rs"]

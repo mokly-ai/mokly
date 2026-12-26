@@ -204,7 +204,6 @@ export function ViewerHostBridge({
     failInspection,
     geometry,
     inspection,
-    operation,
     pendingOperation,
     pendingSessions,
     pickClaim,

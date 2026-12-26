@@ -1,7 +1,5 @@
 # Component Pages And Screen Inspection
 
-Status: A use case offers no Highlight components yet, so its labels, which only draw, do not show. The use case highlight item (`plans/follow-ups/use-case-highlight-unavailable.md`) adds it.
-
 ## Catalogue And Component Pages
 
 Components are a distinct entry kind in a dedicated collapsible Components

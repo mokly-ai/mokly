@@ -101,9 +101,47 @@ test("the pinned upload is the one on the stage when its commit has several", as
   assert.deepEqual(unnamed.result.pinned, first);
 });
 
+test("a page with another upload of the commit on the stage pins the upload on the stage", async () => {
+  const shown = historyEntry({ sha: newer, publicationId: "p-1" });
+  const other = historyEntry({ sha: newer, publicationId: "p-9" });
+  const { result, asked } = await read(
+    { commit: newer, publicationId: "p-1" },
+    { commits: [other, shown] },
+  );
+  assert.deepEqual(result, { items: page, pinned: shown });
+  assert.deepEqual(asked, [
+    "/v1/projects/proj/history?branch=main",
+    "/v1/projects/proj/history?branch=main&commit=" + newer,
+  ]);
+});
+
+test("a commit of a linked project keeps its one row when the stage holds an older render of it", async () => {
+  // The row names the newest render of the commit, whichever the stage shows.
+  const row = historyEntry({ sha: newer, publicationId: "p-9" });
+  const { result } = await read(
+    { commit: newer, publicationId: "p-1" },
+    { commits: [row] },
+  );
+  assert.deepEqual(result, { items: page });
+});
+
+test("a page that holds the upload on the stage is History's one read", async () => {
+  const { sha } = page[1];
+  const { result, asked } = await read({ commit: sha, publicationId: "p-new" });
+  assert.deepEqual(result, { items: page });
+  assert.equal(asked.length, 1);
+});
+
 test("History shows its page alone when the commit's read fails or the list lost the commit", async () => {
   const failed = await read({ commit: older }, { failing: true });
   assert.deepEqual(failed.result, { items: page });
+  // The page answers also when it lists only another render of the commit.
+  const other = await read(
+    { commit: newer, publicationId: "p-1" },
+    { failing: true },
+  );
+  assert.deepEqual(other.result, { items: page });
+  assert.equal(other.asked.length, 2);
   // A force push between the two reads can take the commit out of the list.
   const gone = await read({ commit: older }, { commits: [] });
   assert.deepEqual(gone.result, { items: page });

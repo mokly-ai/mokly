@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { PlainList } from "@mokly/ui/plain-list";
+
 import { Action } from "../../components/action";
 import { StatusBadge } from "../../components/controls";
 import type { Comment, Thread } from "../../data/comments";
@@ -150,7 +152,7 @@ export function ThreadComments({
       className="comment-thread comment-thread-flat"
       aria-label="Comment thread"
     >
-      <ol className="comment-list">
+      <PlainList as="ol" className="comment-list">
         {thread.comments.map((comment) => {
           if (comment.deleted)
             return (
@@ -191,7 +193,7 @@ export function ThreadComments({
             </li>
           );
         })}
-      </ol>
+      </PlainList>
     </article>
   );
 }

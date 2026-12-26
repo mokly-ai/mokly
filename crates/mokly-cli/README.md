@@ -1224,7 +1224,8 @@ changed.
   listener and of the cleanup after the run.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
-  running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
+  running binary. `candidate_folders` gives the folders of the search, in order,
+  with the rule of [`mokly-install-roots`](../mokly-install-roots/README.md). [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
   defines `ServeLauncher` and `ServeProcess`. `SystemLauncher::new` takes the
   process groups. `SystemLauncher` starts serve with `--host-origin`,
   `MOKLY_OUTPUT=json`, and `MOKLY_LIFELINE=stdin`. It opens one lifeline pipe

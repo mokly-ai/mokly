@@ -197,7 +197,7 @@ and warns when dependency identities differ under the
 [HTML dependency policy](./mokly-comparison.md#html-package-styles).
 An aliased `@import` skips relative-file lookup; a plain bare `@import` first
 tries a relative URL from the importing stylesheet's directory, then Node
-package lookup from that directory.
+package lookup from that directory. As in esbuild, a path from that directory that ends in `/` names a folder only, and a path that starts with `.` also does when its last segment is `.` or `..`. As in esbuild, a stylesheet can import its own package by name. Its own package is the folder of the nearest `package.json` above its real path, or above the configuration directory for an aliased import. When that manifest has the imported name and `exports`, only this package can give the file: an import that its `exports` do not match fails, also when an installed copy has the file. A manifest without a name or without `exports` changes nothing, and no manifest above it counts. Stylesheets do not follow TypeScript mappings, which esbuild tries first. So when the nearest `tsconfig.json`, else `jsconfig.json`, outside `node_modules` sets `paths`, `baseUrl`, or `extends`, or is unreadable, an installed file still wins over the own package. Decision: such an import does not go on to an installed copy, because the manifest and the stylesheet come from the same side of a comparison.
 
 ## Bundling
 

@@ -100,6 +100,7 @@ pub(super) fn run(
             style: style.clone(),
             redactor: redactor.clone(),
         },
+        !options.no_watch,
     ) {
         Ok(services) => services,
         Err(error) => {
@@ -107,7 +108,6 @@ pub(super) fn run(
             return ExitCode::FAILURE;
         }
     };
-    let preparation = services.preparation.clone();
     let (workers, runtime) = match serve_lifecycle::runtime() {
         Ok(runtime) => runtime,
         Err(error) => {
@@ -166,7 +166,7 @@ pub(super) fn run(
                 return Ok(ExitCode::SUCCESS);
             };
             let prepared = match serve_preparation::initial(
-                preparation.clone(),
+                services.preparation.clone(),
                 watching.clone(),
                 attempt.clone(),
                 &cwd,
@@ -257,7 +257,7 @@ pub(super) fn run(
                 warnings: warnings.clone(),
                 watching,
                 candidates: candidates.clone(),
-                preparation: preparation.clone(),
+                preparation: services.preparation.clone(),
                 states,
                 publications: publications.clone(),
                 writer: publications,
