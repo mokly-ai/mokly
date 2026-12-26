@@ -4,7 +4,7 @@ import path from "node:path";
 
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
-import { missingFile } from "./file-digests.js";
+import { missingFile, skippedMetadata } from "./file-digests.js";
 import { followedPath, unfollowedLink } from "./link-chains.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
@@ -188,8 +188,8 @@ export class SetupRecord {
   private linked(file: string): void {
     const parent = path.dirname(file);
     if (parent === file) return;
-    const folder = followedPath(parent);
-    const real = followedPath(file);
+    const folder = realPath(parent);
+    const real = realPath(file);
     if (folder === null || real === null) return;
     if (folder !== parent) this.linked(parent);
     const entry = path.join(folder, path.basename(file));
@@ -216,11 +216,12 @@ export class SetupRecord {
   }
 }
 
-/** Node and esbuild read a manifest only as far as the operating system follows its links. */
+/** Only esbuild reads a file behind more links than the operating system follows. */
+const chainedSettings = new Set(["tsconfig.json", "jsconfig.json"]);
+
 function fileBytes(file: string): Buffer | null {
-  if (path.basename(file) === "package.json" && unfollowedLink(file))
-    return null;
-  const real = followedPath(file);
+  const chained = chainedSettings.has(path.basename(file));
+  const real = chained ? followedPath(file) : realPath(file);
   try {
     return real !== null && statSync(real, { throwIfNoEntry: false })?.isFile()
       ? readFileSync(real)
@@ -246,7 +247,7 @@ function digestOf(bytes: Buffer | null): string | null {
 
 /** What a candidate reaches now, or `null` when it does not exist. */
 export function reached(file: string): Probe | null {
-  const real = followedPath(file);
+  const real = realPath(file);
   const stat =
     real === null ? undefined : statSync(real, { throwIfNoEntry: false });
   if (real === null || !stat) return null;
@@ -261,4 +262,14 @@ export function sameProbe(
   right: Probe | null | undefined,
 ): boolean {
   return left?.real === right?.real && left?.kind === right?.kind;
+}
+
+/** A link that leads back to itself gives no file, as for Vite, Node, and esbuild. */
+function realPath(file: string): string | null {
+  try {
+    return fs.realpathSync.native(file);
+  } catch (error) {
+    if (skippedMetadata(error)) return null;
+    throw error;
+  }
 }

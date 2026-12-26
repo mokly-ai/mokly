@@ -21,8 +21,8 @@ export function unfollowedLink(file: string): boolean {
 }
 
 /**
- * The real path that esbuild reaches, or `null` when nothing exists there or the
- * links lead back to themselves.
+ * The real path that esbuild reaches, or `null` when nothing exists there, or when
+ * the links lead back to themselves or are more than esbuild follows.
  */
 export function followedPath(file: string): string | null {
   try {
@@ -47,7 +47,10 @@ function followLinks(file: string): string | null {
     }
     let target: string;
     try {
-      if (!lstatSync(entry).isSymbolicLink()) {
+      const stat = lstatSync(entry);
+      if (!stat.isSymbolicLink()) {
+        // A `..` after a file leads nowhere.
+        if (names.length && !stat.isDirectory()) return null;
         real = entry;
         continue;
       }

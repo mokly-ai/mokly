@@ -122,10 +122,9 @@ export async function recordedSetup(
 export function setupEvidence(observed: SetupObservations) {
   const { probes, env, lookupDirectories } = observed;
   // A FIFO at an absent candidate gives the setup nothing to read.
-  const settings = [...observed.settings.values()].map(({ name, digest }) => ({
-    name,
-    digest,
-  }));
+  const settings = [...observed.settings.values()].map(
+    ({ name, digest, unfollowed }) => ({ name, digest, unfollowed }),
+  );
   const inputs = [
     ...observed.configuration.values(),
     ...observed.postcss,
@@ -162,7 +161,11 @@ export function setupEvidence(observed: SetupObservations) {
       ),
     )
     .digest("hex");
-  return { ...observed, stamp, inputs, envInputs, digest };
+  // The record names no other file that decides an import through such a setting.
+  const reusable = !settings.some(
+    ({ digest, unfollowed }) => unfollowed && digest !== null,
+  );
+  return { ...observed, stamp, inputs, envInputs, digest, reusable };
 }
 
 export type SetupSnapshot = ReturnType<typeof setupEvidence>;

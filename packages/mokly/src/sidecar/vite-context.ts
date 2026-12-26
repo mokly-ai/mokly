@@ -174,6 +174,7 @@ export class ViteContext {
     const reloadSetup =
       !previous ||
       changed.metadata ||
+      !previous.state.reusable ||
       removedPublicFile(previous) ||
       [...previous.pluginReports.nested.files(previous.stylesheetValues)].some(
         (file) => events.has(file),

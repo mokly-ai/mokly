@@ -1053,6 +1053,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   finds it, also through more links than the operating system follows, and no path
   for a link that leads back to itself. `settingInput` marks such a compiler
   setting as `unfollowed`, and `viteMetadata` then keeps the compile from reuse.
+  When it gives a file, the setup is not `reusable`, so `ViteContext.open` asks for
+  a fresh worker for each later request. Each other lookup follows only the links
+  that the operating system follows.
   [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) derives the state of a
   setup from that record: the setup digest, the metadata inputs, and the stamp
   that decides the reuse. After the load, `recordedSetup` compares the record
