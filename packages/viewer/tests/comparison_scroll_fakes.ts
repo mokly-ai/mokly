@@ -1,14 +1,8 @@
 /**
  * Fakes for the comparison scroll controller: scrollers that clamp to their
- * range and queue scroll events the way a browser dispatches them later,
- * frames whose documents commit, parse and load on demand, and a manual
- * size observer and animation-frame queue.
+ * range and queue scroll events the way a browser dispatches them later, and
+ * frames whose documents commit, parse and load on demand.
  */
-
-import type {
-  ComparisonScrollEnvironment,
-  SizeObserver,
-} from "../src/shell/comparison_scroll_types.js";
 
 /** An element that has its members on its prototype, as a DOM element has. */
 export const fakeTarget = <T extends object>(members: T): T =>
@@ -278,40 +272,4 @@ export class FakeFrame extends EventTarget {
     doc.parse(content);
     this.dispatchEvent(new Event("load"));
   }
-}
-
-/** Manual size observation and animation frames for one controller. */
-export function fakeEnvironment() {
-  const frames = new Map<number, () => void>();
-  const observed = new Set<unknown>();
-  let changed = (): void => undefined;
-  let next = 0;
-  const environment: ComparisonScrollEnvironment = {
-    cancelFrame: (handle) => void frames.delete(handle),
-    observeSizes(callback): SizeObserver {
-      changed = callback;
-      return {
-        observe: (target) => void observed.add(target),
-        unobserve: (target) => void observed.delete(target),
-      };
-    },
-    requestFrame(callback) {
-      next += 1;
-      frames.set(next, callback);
-      return next;
-    },
-  };
-  return {
-    environment,
-    observed,
-    /** Run every pending animation frame callback once. */
-    animate(): number {
-      const pending = [...frames.values()];
-      frames.clear();
-      for (const callback of pending) callback();
-      return pending.length;
-    },
-    /** Report a size change, as a resize observer does. */
-    resize: () => changed(),
-  };
 }

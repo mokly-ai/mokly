@@ -41,11 +41,13 @@ const MEMBERS = [
   "textContent",
 ];
 
-// The form has no id, role or name, so its two versions pair by their content.
+// The form has no id, role or name, and the versions stand apart and differ in
+// one word. So they pair by their score, which needs that both are forms.
 const form = ".named";
-const markup = `<form class="named" tabindex="0" style="width:300px;height:100px;border:3px solid;overflow:auto">
+const markup = (offset: number, word: string) =>
+  `<form class="named" tabindex="0" style="margin-top:${offset}px;width:300px;height:100px;border:3px solid;overflow:auto">
   ${MEMBERS.map((name) => `<input type="hidden" name="${name}">`).join("")}
-  <h2>Named controls</h2><a href="#named-end">To the end</a>
+  <h2>Named controls ${word}</h2><a href="#named-end">End</a>
   <p style="width:900px;height:400px">Text</p><div id="named-end" style="width:40px;margin-left:860px">End</div>
 </form>`;
 
@@ -55,9 +57,11 @@ test("a scrolling form whose controls have the names of DOM members scrolls as a
   await page.route(PANE_DOCUMENT_URL, async (route) => {
     const response = await route.fetch();
     const html = await response.text();
+    const before = route.request().url().includes("/snapshots/before/");
+    const named = before ? markup(24, "earlier") : markup(0, "later");
     await route.fulfill({
       response,
-      body: html.replace(/<body[^>]*>/u, (body) => body + markup),
+      body: html.replace(/<body[^>]*>/u, (body) => body + named),
     });
   });
   await openComparison(page, comparisonPaths.regionsPage, "desktop", "Overlay");
