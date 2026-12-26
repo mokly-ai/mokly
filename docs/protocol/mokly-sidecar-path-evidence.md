@@ -128,14 +128,12 @@ again. A Vite stylesheet records such a link as absent, because Vite follows
 only what the operating system follows. An error of Node or Vite for such a link
 stays an error.
 
-A Vite setup follows such a chain to a `tsconfig.json` or a `jsconfig.json` as
-esbuild does, because esbuild reads these files for the Vite config. A link that
-leads back to itself, a missing target, and a chain of more than 255 links give
-no setting. When a long chain gives a setting, each later request loads the
-setup in a new sidecar process, because Mokly does not see each file that the
-setting names. A compile of such a setup records the file as absent, and its
-evidence is incomplete too. Serve does not watch the file behind the chain, so
-an edit there shows after the next rebuild.
+The load of a Vite setup also skips a `package.json`, `tsconfig.json`, or
+`jsconfig.json` that leads back to itself. A file in its place loads the setup
+again. A chain that is only too long for the operating system stops the load
+with the error of that system. Decision: esbuild can read a setting behind such
+a chain. Rejected: following it, because the core cannot check the file, so
+Serve could keep the output of an old setting.
 
 ## Yarn PnP State Files
 

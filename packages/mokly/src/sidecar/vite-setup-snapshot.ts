@@ -10,9 +10,13 @@ import { directorySnapshots, metadataPath } from "./resolution-inputs.js";
 import { INSTALLED_INPUT_PREFIX } from "./source-dependencies.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import type { VitePostcssLookup } from "./vite-postcss-lookup.js";
-import { setupCandidate, setupChanged } from "./vite-setup-input.js";
+import {
+  setupCandidate,
+  setupChanged,
+  setupSetting,
+} from "./vite-setup-input.js";
 import type { SetupInput } from "./vite-setup-input.js";
-import { reached, sameProbe, settingInput } from "./vite-setup-record.js";
+import { reached, sameProbe } from "./vite-setup-record.js";
 import type { Probe, SetupRecord } from "./vite-setup-record.js";
 import type { ViteSetup } from "./vite-setup.js";
 import type { ViteEnv } from "./vite-working-env.js";
@@ -63,7 +67,7 @@ export async function setupSnapshot(
       return setupCandidate(paths.metadataName(physical), physical);
     }),
     settings: await inputs(record.settings.keys(), (file) =>
-      settingInput(paths.metadataName(file), file),
+      setupSetting(paths.metadataName(file), file),
     ),
     probes: new Map(
       [...record.probes.keys()].map((file) => [file, reached(file)]),
@@ -122,9 +126,10 @@ export async function recordedSetup(
 export function setupEvidence(observed: SetupObservations) {
   const { probes, env, lookupDirectories } = observed;
   // A FIFO at an absent candidate gives the setup nothing to read.
-  const settings = [...observed.settings.values()].map(
-    ({ name, digest, unfollowed }) => ({ name, digest, unfollowed }),
-  );
+  const settings = [...observed.settings.values()].map(({ name, digest }) => ({
+    name,
+    digest,
+  }));
   const inputs = [
     ...observed.configuration.values(),
     ...observed.postcss,
@@ -161,11 +166,7 @@ export function setupEvidence(observed: SetupObservations) {
       ),
     )
     .digest("hex");
-  // The record names no other file that decides an import through such a setting.
-  const reusable = !settings.some(
-    ({ digest, unfollowed }) => unfollowed && digest !== null,
-  );
-  return { ...observed, stamp, inputs, envInputs, digest, reusable };
+  return { ...observed, stamp, inputs, envInputs, digest };
 }
 
 export type SetupSnapshot = ReturnType<typeof setupEvidence>;

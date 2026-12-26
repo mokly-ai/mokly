@@ -20,8 +20,8 @@ import { consumer } from "./helpers/mokly_serve.js";
 // Windows needs a permission for a link to a file.
 const skip = process.platform === "win32";
 
-const mapped = (file: string) =>
-  JSON.stringify({ compilerOptions: { paths: { helper: [file] } } });
+const mapped = (...files: string[]) =>
+  JSON.stringify({ compilerOptions: { paths: { helper: files } } });
 
 /** A setup whose helper file imports `helper`, and a page that shows its text. */
 async function linkedSettings(
@@ -83,72 +83,36 @@ for (const setting of ["tsconfig.json", "jsconfig.json", "tools/tsconfig.json"])
     },
   );
 
-/** Link a file through `links` links in all, whose first link names `target`. */
-async function chain(
-  at: (file: string) => string,
-  file: string,
-  target: string,
-  links: number,
-) {
-  await fs.mkdir(at("links"), { recursive: true });
-  let last = target;
-  for (let index = 1; index < links; index += 1) {
-    await fs.symlink(last, at(`links/${index}`));
-    last = `${index}`;
-  }
-  await fs.symlink(at(`links/${last}`), at(file));
-}
-
-testViteVersions(
-  "a Vite setup reads a tsconfig.json through 255 links, and no later request keeps it",
-  async (context, vite) => {
-    if (skip) return context.skip();
+test(
+  "a Vite setup beside a looped tsconfig.json sees a new file that takes over a mapped import",
+  { skip },
+  async (context) => {
     const { at, bundle, page, needsWorker, write, replaceWorker, shutdown } =
-      await linkedSettings(context, vite, "helper");
-    const reads = async (text: string) => {
-      const result = await bundle();
-      assert.equal(await page(result), text);
-      assert.equal(result.compiled.metadataInputs["tools/tsconfig.json"], null);
-      assert.equal(result.compiled.reuseEvidence.uncaptured, undefined);
-      await needsWorker();
-      await replaceWorker();
-    };
-    // esbuild reads a path from the real folder of the file, and of its base.
-    await write("shared/tools.json", '{"extends":"./base.json"}');
-    await write("shared/base.json", mapped("../tools/first.js"));
-    await chain(at, "tools/tsconfig.json", "../shared/tools.json", 255);
-    await reads("first");
-    await write("shared/base.json", mapped("../tools/second.js"));
-    await reads("second");
+      await linkedSettings(context, "vite", "helper");
+    await write("tsconfig.json", mapped("./preferred", "./tools/first.js"));
+    await fs.symlink("tsconfig.json", at("tools/tsconfig.json"));
+    assert.equal(await page(await bundle()), "first");
+    await write("preferred/index.js", 'export default "preferred";');
+    await needsWorker();
+    await replaceWorker();
+    assert.equal(await page(await bundle()), "preferred");
     await shutdown();
   },
 );
 
-for (const [name, target, links] of [
-  ["through 256 links", "../shared/tools.json", 256],
-  [
-    "through 50 links and a path below a file",
-    "../shared/tools.json/../tools.json",
-    50,
-  ],
-] as const)
-  test(
-    `a Vite setup skips a tsconfig.json ${name}, as esbuild does`,
-    { skip },
-    async (context) => {
-      const { at, bundle, page, write, shutdown } = await linkedSettings(
-        context,
-        "vite",
-        "helper",
-      );
-      await write("shared/tools.json", mapped("../tools/second.js"));
-      await write("tsconfig.json", mapped("./tools/first.js"));
-      await chain(at, "tools/tsconfig.json", target, links);
-      for (let request = 0; request < 2; request += 1)
-        assert.equal(await page(await bundle()), "first");
-      await shutdown();
-    },
-  );
+test(
+  "a Vite setup does not skip a tsconfig.json behind more links than the system follows",
+  { skip },
+  async (context) => {
+    const { at, bundle, write, shutdown } = await linkedSettings(context);
+    await write("links/0", mapped("../tools/first.js"));
+    for (let index = 1; index <= 50; index += 1)
+      await fs.symlink(`${index - 1}`, at(`links/${index}`));
+    await fs.symlink("../links/50", at("tools/tsconfig.json"));
+    await assert.rejects(bundle(), /ELOOP.*tools\/tsconfig\.json/u);
+    await shutdown();
+  },
+);
 
 for (const setting of ["tsconfig.json", "jsconfig.json"])
   test(

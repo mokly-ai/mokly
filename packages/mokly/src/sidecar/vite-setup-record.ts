@@ -4,14 +4,12 @@ import path from "node:path";
 
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
-import { missingFile, skippedMetadata } from "./file-digests.js";
-import { followedPath, unfollowedLink } from "./link-chains.js";
+import { missingFile } from "./file-digests.js";
+import { loopedLink } from "./looped-links.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import type { EnvSelection } from "./vite-base-env.js";
-import { setupCandidate } from "./vite-setup-input.js";
-import type { SetupInput } from "./vite-setup-input.js";
 
 // Storybook's setup replaces these functions of `fs` to record its own reads.
 const { readFileSync, statSync } = fs;
@@ -51,6 +49,8 @@ export class SetupRecord {
   changed: string | undefined;
   /** Whether a file appeared between two native lookups of the same candidate. */
   appeared = false;
+  /** Whether a request can keep the setup, because the record holds each candidate. */
+  reusable = true;
   /** The gaps of this record that an author must know. */
   readonly notes = new Set<string>();
 
@@ -85,6 +85,13 @@ export class SetupRecord {
     const bytes = fileBytes(file);
     this.settingRead(file, digestOf(bytes));
     return bytes;
+  }
+
+  /** Whether a setting that the load read is a link that leads back to itself. */
+  get loopedSettings(): boolean {
+    for (const [file, digest] of this.settings)
+      if (digest === null && loopedLink(file)) return true;
+    return false;
   }
 
   settingRead(file: string, digest: string | null): void {
@@ -216,29 +223,15 @@ export class SetupRecord {
   }
 }
 
-/** Only esbuild reads a file behind more links than the operating system follows. */
-const chainedSettings = new Set(["tsconfig.json", "jsconfig.json"]);
-
 function fileBytes(file: string): Buffer | null {
-  const chained = chainedSettings.has(path.basename(file));
-  const real = chained ? followedPath(file) : realPath(file);
   try {
-    return real !== null && statSync(real, { throwIfNoEntry: false })?.isFile()
-      ? readFileSync(real)
+    return statSync(file, { throwIfNoEntry: false })?.isFile()
+      ? readFileSync(file)
       : null;
   } catch (error) {
-    if (missingFile(error)) return null;
+    if (missingFile(error) || loopedLink(file)) return null;
     throw error;
   }
-}
-
-/** The state of a setting now, also behind links that the operating system does not follow. */
-export async function settingInput(
-  name: string,
-  file: string,
-): Promise<SetupInput> {
-  if (!unfollowedLink(file)) return setupCandidate(name, file);
-  return { name, file, digest: digestOf(fileBytes(file)), unfollowed: true };
 }
 
 function digestOf(bytes: Buffer | null): string | null {
@@ -264,12 +257,11 @@ export function sameProbe(
   return left?.real === right?.real && left?.kind === right?.kind;
 }
 
-/** A link that leads back to itself gives no file, as for Vite, Node, and esbuild. */
 function realPath(file: string): string | null {
   try {
     return fs.realpathSync.native(file);
   } catch (error) {
-    if (skippedMetadata(error)) return null;
+    if (missingFile(error) || loopedLink(file)) return null;
     throw error;
   }
 }
