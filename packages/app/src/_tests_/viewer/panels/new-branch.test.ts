@@ -181,3 +181,50 @@ test("a start refused as paused keeps the message, shows the line and reads the 
   assert.deepEqual(screen.queryAllByRole("alert"), []);
   await waitFor(() => assert.equal(starts.reads, 2));
 });
+
+// Catches a refused search text that reads as a failed load, whose Try again
+// meets the same refusal each time, and a failed load that reads as no match.
+test("a search text that the start branches route refuses matches no branch, and a search that fails offers Try again", async (t) => {
+  reduceMotion(t);
+  answering(t, {
+    refuseSearch: (text) =>
+      text.includes("\t") ? "validation-failed" : "unavailable",
+  });
+  await drawDialog();
+  const control = { name: "Start from main" };
+  fireEvent.click(
+    await screen.findByRole("button", control, { timeout: 10_000 }),
+  );
+  const list = await screen.findByRole("listbox", { name: "Start from" });
+  const search = (text: string) =>
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Search branches" }),
+      { target: { value: text } },
+    );
+  search("release\t2");
+  await waitFor(() => assert.equal(list.textContent, "No branches match"));
+  assert.equal(screen.queryByRole("alert"), null);
+  search("release");
+  await screen.findByText("The branches couldn’t load");
+  assert.equal(list.textContent, "Try again");
+});
+
+// Catches a close that keeps the search, whose list then opens again without
+// the picked branch, so Enter picks another one.
+test("a press on the branch control that closes the Start from list clears its search", async (t) => {
+  reduceMotion(t);
+  answering(t);
+  await drawDialog();
+  const named = { name: "Start from main" };
+  const control = await screen.findByRole("button", named, { timeout: 10_000 });
+  const search = () =>
+    screen.findByRole<HTMLInputElement>("combobox", {
+      name: "Search branches",
+    });
+  fireEvent.click(control);
+  fireEvent.change(await search(), { target: { value: "cards" } });
+  fireEvent.click(control);
+  assert.equal(screen.queryByRole("listbox"), null);
+  fireEvent.click(control);
+  assert.equal((await search()).value, "");
+});

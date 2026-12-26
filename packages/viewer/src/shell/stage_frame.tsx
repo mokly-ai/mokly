@@ -17,6 +17,8 @@ import type {
 import type { GeneratedComponentView } from "../components/views.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import { useRouteDelivery } from "./data_context.js";
+import { framesWait } from "./data_requests.js";
 import type { FrameAway } from "./frame_layout_context.js";
 import {
   useMountedShellFrame,
@@ -30,6 +32,7 @@ import {
   useFrameGeneration,
   useFrameOpening,
   useFrameSource,
+  useLoadSource,
 } from "./frame_source_hook.js";
 import { useRetryContent } from "./retry_focus.js";
 import {
@@ -78,20 +81,25 @@ export interface ViewFrameInput {
 /**
  * Mount the frame of one view through its adapter: its source, its identity
  * in the shell's registry, and its document's state. A temporary render of
- * a live edit mounts through the temporary preview adapter.
+ * a live edit mounts through the temporary preview adapter. The source needs
+ * only the entry's path, the view's viewport and scheme, and the fragment,
+ * so the frame mounts while the entry's detail loads, and the detail then
+ * adds its usage to the mounted frame. While the route's delivery holds the
+ * frames, the frame starts no new load. A frame with no page of the entry,
+ * also one whose page of another entry the switch dropped, is `waiting`,
+ * with no `source`.
  */
 export function useViewFrame(input: ViewFrameInput) {
   const store = useShellStore();
   const registry = useOptionalShellFrameRegistry();
   const { entry, fragment, preview, stepIndex, variantPath, view, viewport } =
     input;
-  const source = preview
+  const wanted = preview
     ? generatedFrameSource(preview, fragment, stepIndex)
     : frameSource(entry, view, fragment, stepIndex);
-  const temporary = temporaryView(preview);
   const localPreviewAdapter = useMemo(temporaryPreviewAdapter, []);
   const previewAdapter = registry?.previewAdapter ?? localPreviewAdapter;
-  const identity = useMemo<ShellFrameIdentity>(
+  const wantedIdentity = useMemo<ShellFrameIdentity>(
     () => ({
       entryPath: entry.path,
       viewport,
@@ -103,8 +111,28 @@ export function useViewFrame(input: ViewFrameInput) {
     }),
     [entry.path, preview, view, stepIndex, variantPath, viewport],
   );
-  const documentKey = stageDocumentKey(view, preview);
-  const generation = useFrameGeneration(source, documentKey);
+  // While the route's delivery holds the frames, the frame keeps its
+  // document of the same entry with that document's identity and usage.
+  const load = useLoadSource(
+    {
+      documentKey: stageDocumentKey(view, preview),
+      identity: wantedIdentity,
+      source: wanted,
+      sources: input.sources,
+      temporary: temporaryView(preview),
+      usage: preview ? generatedUsage(preview) : shellFrameUsage(view?.usage),
+    },
+    framesWait(useRouteDelivery()),
+  );
+  const source = load?.source;
+  const temporary = load?.temporary ?? false;
+  const waiting = source !== wanted;
+  // A screen's page loads in a new element at a switch to another screen.
+  const page =
+    entry.kind === "screen"
+      ? (load?.identity.entryPath ?? entry.path)
+      : undefined;
+  const generation = useFrameGeneration(source, load?.documentKey, page);
   const mounts = store.interactive && registry;
   const opening = useFrameOpening(
     mounts ? (temporary ? previewAdapter : registry.adapter) : undefined,
@@ -116,14 +144,15 @@ export function useViewFrame(input: ViewFrameInput) {
     ...(temporary ? { adapter: previewAdapter } : {}),
     enabled: store.interactive,
     generation,
-    identity,
+    identity: load?.identity ?? wantedIdentity,
     forwardScroll: input.forwardScroll,
     layout: { away: input.away, stage: input.stage },
     onCanvasInput: input.onCanvasInput,
     onReady: input.onReady,
-    sources: input.sources,
+    sources: load?.sources ?? input.sources,
     source,
-    usage: preview ? generatedUsage(preview) : shellFrameUsage(view?.usage),
+    usage: load?.usage ?? { status: "pending" },
+    waiting,
   });
   const initialSource = useFrameSource(
     mounted.frameRef,
@@ -140,8 +169,11 @@ export function useViewFrame(input: ViewFrameInput) {
     ...mounted,
     generation,
     initialSource: opening?.src ?? initialSource,
+    page,
     sandbox: opening?.sandbox,
     source,
+    target: wanted,
+    waiting,
   };
 }
 

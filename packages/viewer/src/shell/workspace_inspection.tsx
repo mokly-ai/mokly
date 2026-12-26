@@ -3,12 +3,13 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
 } from "react";
 
+import { useOwnedState } from "./entry_owner.js";
 import type { ShellInspectionClaim } from "./frame_inspection_types.js";
 import { workspaceFrameSessions } from "./frame_instances.js";
 import {
@@ -83,8 +84,11 @@ export function useWorkspaceInspection(
         : [],
     [input.data, input.views, registry, revision],
   );
-  const [highlighting, setHighlighting] = useState(false);
-  const [presentationFailed, setPresentationFailed] = useState(false);
+  const [highlighting, setHighlighting] = useOwnedState(input.owner, false);
+  const [presentationFailed, setPresentationFailed] = useOwnedState(
+    input.owner,
+    false,
+  );
   const demanded = useRef<readonly ShellFrameSession[]>([]);
   const claim = useRef<ShellInspectionClaim | undefined>(undefined);
   const mounted = useRef(true);
@@ -118,15 +122,18 @@ export function useWorkspaceInspection(
   demanded.current =
     workspaceHighlighting && availability.available ? sessions : [];
 
-  const clearPresentation = useCallback((focus: HTMLElement | null): void => {
-    const currentClaim = claim.current;
-    claim.current = undefined;
-    latest.current.highlighting = false;
-    setHighlighting(false);
-    const state = latest.current;
-    if (currentClaim) state.registry?.inspection.release(currentClaim);
-    if (focus) focusAfterHighlight(focus);
-  }, []);
+  const clearPresentation = useCallback(
+    (focus: HTMLElement | null): void => {
+      const currentClaim = claim.current;
+      claim.current = undefined;
+      latest.current.highlighting = false;
+      setHighlighting(false);
+      const state = latest.current;
+      if (currentClaim) state.registry?.inspection.release(currentClaim);
+      if (focus) focusAfterHighlight(focus);
+    },
+    [setHighlighting],
+  );
 
   // Where focus goes after an Escape that ends the highlight, asked before
   // its labels go: the switch in the Browse tab, the panel's selected tab
@@ -153,7 +160,7 @@ export function useWorkspaceInspection(
       state.highlighting = true;
       setHighlighting(true);
     }
-  }, [clearPresentation]);
+  }, [clearPresentation, setHighlighting]);
 
   const root = input.workspaceRef.current;
   const sessionSignature = workspaceSessionSignature(sessions);
@@ -243,6 +250,16 @@ export function useWorkspaceInspection(
     clearPresentation(escapeFocus());
     return true;
   });
+
+  // Another entry releases the old highlight's claim before the paint.
+  const owner = useRef(input.owner);
+  useLayoutEffect(() => {
+    if (owner.current === input.owner) return;
+    owner.current = input.owner;
+    presentations.current += 1;
+    if (claim.current) registry?.inspection.release(claim.current);
+    claim.current = undefined;
+  }, [input.owner, registry]);
 
   useEffect(() => {
     mounted.current = true;

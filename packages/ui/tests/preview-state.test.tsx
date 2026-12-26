@@ -9,17 +9,7 @@ import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import {
   PreviewNotCaptured,
   StageFailure,
-  StageLoading,
 } from "../src/preview-state/preview-state.js";
-
-test("the routed stage waits for the entry's details with a quiet status", () => {
-  assert.equal(
-    renderToStaticMarkup(<StageLoading />),
-    '<div aria-busy="true" class="mbk-empty mbk-reset" data-mokly-stage="" data-viewport="both"><p class="mbk-reset" role="status">Loading preview…</p></div>',
-  );
-  render(<StageLoading />);
-  assert.equal(screen.getByRole("status").textContent, "Loading preview…");
-});
 
 test("a failed detail names the entry and offers one retry", () => {
   let retries = 0;

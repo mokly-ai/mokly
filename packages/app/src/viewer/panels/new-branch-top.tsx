@@ -26,12 +26,12 @@ import { BranchesWait, StartFromList } from "./start-from-list";
 function StartControl({
   start,
   open,
-  onOpen,
+  onPress,
   anchor,
 }: {
   start: string | undefined;
   open: boolean;
-  onOpen: () => void;
+  onPress: () => void;
   anchor: RefObject<View | null>;
 }) {
   return (
@@ -48,7 +48,7 @@ function StartControl({
       buttonRef={anchor}
       expanded={open}
       hasPopup="listbox"
-      onPress={onOpen}
+      onPress={onPress}
       testID="new-branch-start"
       content={
         <span className="fo-new-branch-control">
@@ -120,7 +120,7 @@ export function NewBranchTop({
           <StartControl
             start={start}
             open={open}
-            onOpen={() => setOpen((current) => !current)}
+            onPress={open ? close : () => setOpen(true)}
             anchor={anchor}
           />
         ) : (

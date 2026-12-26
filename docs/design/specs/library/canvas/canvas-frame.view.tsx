@@ -70,7 +70,12 @@ function ScreenLink({
  * view, adds `Light only` after its name, in a lighter weight. While
  * another frame of the canvas is active, the frame dims, as
  * [Dimmed Frames](../../../../../../docs/protocol/mokly-shell-canvas-active-frame.md#dimmed-frames)
- * says.
+ * says. A late frame, whose page is not ready one second after its load
+ * starts, takes no input: where it keeps an earlier page, it dims that page
+ * under the same veil, also where it is active or in the compact layout,
+ * and holds `Loading…` in its middle, in the style of the frame's error
+ * note. Before its first page, it holds the note alone, with no veil. The stage carries
+ * the one status that a screen reader hears, so the note is hidden from it.
  */
 export function CanvasFrameView({
   before,
@@ -82,6 +87,7 @@ export function CanvasFrameView({
   height,
   kind,
   label,
+  late,
   lightOnly,
   overlay,
   scheme,
@@ -117,6 +123,7 @@ export function CanvasFrameView({
       data-cv-dimmed={dimmed ? "" : undefined}
       data-cv-frame={name === undefined ? undefined : `${name}-${scheme}`}
       data-cv-kind={kind}
+      data-cv-late={late}
       data-cv-scheme={scheme}
       data-cv-selected={selected ? "" : undefined}
       data-cv-side={side}
@@ -166,7 +173,7 @@ export function CanvasFrameView({
           </>
         )}
       </figcaption>
-      <div className="cv-frame-clip">
+      <div className="cv-frame-clip" inert={late !== undefined}>
         <div className="cv-frame-scale">
           {compare === undefined ? (
             children
@@ -179,6 +186,11 @@ export function CanvasFrameView({
           )}
         </div>
       </div>
+      {late === undefined ? null : (
+        <span aria-hidden="true" className="cv-frame-late">
+          Loading…
+        </span>
+      )}
       {compare === "swipe" ? (
         <>
           <swipeDivider.Component position={SWIPE_SPLIT} />
