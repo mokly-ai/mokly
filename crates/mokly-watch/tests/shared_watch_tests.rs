@@ -2,61 +2,56 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_watch::native::NativeObserver;
 use mokly_watch::observer::Observer;
+use mokly_watch::plan::Plan;
 
 use paused::{paused, plan};
 
 #[path = "support/paused.rs"]
 mod paused;
 
-/// Writes `marker` last, and returns the repository path of each event until it arrives.
-async fn seen(observer: &NativeObserver, repository: &Path, marker: &str) -> BTreeSet<String> {
-    fs::write(repository.join(marker), "last").unwrap();
+/// Writes `marker` last, and returns the repository path of each event until it and each
+/// `expected` path arrived.
+async fn seen(observer: &NativeObserver, plan: &Plan, expected: &[&str]) -> BTreeSet<String> {
+    fs::write(plan.repository.join("specs/marker"), "last").unwrap();
     let mut seen = BTreeSet::new();
-    while !seen.contains(marker) {
-        tokio::time::timeout(Duration::from_secs(15), observer.changed())
-            .await
-            .unwrap();
+    while !seen.contains("specs/marker") || expected.iter().any(|path| !seen.contains(*path)) {
+        let changed = tokio::time::timeout(Duration::from_secs(15), observer.changed());
+        assert!(changed.await.is_ok(), "{expected:?} {seen:?}");
         for event in observer.take() {
             let path = event.unwrap().path;
-            let path = path.strip_prefix(repository).unwrap();
+            let path = path.strip_prefix(&plan.repository).unwrap();
             seen.insert(path.to_str().unwrap().replace('\\', "/"));
         }
     }
     seen
 }
 
-/// More directories than one platform stream can always hold.
+/// More directories than the number of paths that one platform stream can always hold.
 #[tokio::test]
 async fn many_directories_are_observed_without_the_pruned_ones_between_them() {
     let root = tempfile::tempdir().unwrap();
-    let repository = root.path().canonicalize().unwrap();
-    for index in 0..600 {
-        fs::create_dir_all(repository.join(format!("specs/{}/{index}", index % 20))).unwrap();
+    let plan = plan(root.path(), &[]);
+    let specs = plan.repository.join("specs");
+    for index in 0..1200 {
+        fs::create_dir_all(specs.join(format!("{}/{index}", index % 20))).unwrap();
     }
-    let pruned = "specs/7/node_modules/package";
-    fs::create_dir_all(repository.join(pruned)).unwrap();
-    let plan = plan(&repository, &[]);
+    let pruned = "7/node_modules/package";
+    fs::create_dir_all(specs.join(pruned)).unwrap();
     let observer = NativeObserver::with_factory(Arc::new(WorkingTree), &plan, paused([])).unwrap();
-    fs::create_dir(repository.join("specs/7/added")).unwrap();
+    fs::create_dir(specs.join("7/added")).unwrap();
     observer.rescan(&plan).unwrap();
-    for directory in ["specs/7/587", "specs/7/added", "specs/19/599", pruned] {
-        fs::write(repository.join(directory).join("late.txt"), "late").unwrap();
+    for directory in [pruned, "7/587", "7/added", "19/1199"] {
+        fs::write(specs.join(directory).join("late.txt"), "late").unwrap();
     }
-    let seen = seen(&observer, &repository, "specs/marker").await;
-    for directory in ["specs/7/587", "specs/7/added", "specs/19/599"] {
-        assert!(seen.contains(&format!("{directory}/late.txt")), "{seen:?}");
-    }
-    assert!(
-        !seen.iter().any(|path| path.starts_with(pruned)),
-        "{seen:?}"
-    );
+    let expected = ["7/587", "7/added", "19/1199"].map(|path| format!("specs/{path}/late.txt"));
+    let seen = seen(&observer, &plan, &expected.each_ref().map(String::as_str)).await;
+    assert!(!seen.iter().any(|path| path.contains(pruned)), "{seen:?}");
     observer.close();
 }
 
@@ -64,14 +59,13 @@ async fn many_directories_are_observed_without_the_pruned_ones_between_them() {
 #[tokio::test]
 async fn a_change_is_reported_under_each_path_that_leads_to_its_directory() {
     let root = tempfile::tempdir().unwrap();
-    let repository = root.path().canonicalize().unwrap();
-    fs::create_dir_all(repository.join("content/inner")).unwrap();
-    std::os::unix::fs::symlink(repository.join("content"), repository.join("linked")).unwrap();
-    let plan = plan(&repository, &["content", "linked/inner"]);
+    let plan = plan(root.path(), &["content", "linked/inner"]);
+    let content = plan.repository.join("content");
+    fs::create_dir_all(content.join("inner")).unwrap();
+    std::os::unix::fs::symlink(&content, plan.repository.join("linked")).unwrap();
     let observer = NativeObserver::with_factory(Arc::new(WorkingTree), &plan, paused([])).unwrap();
-    fs::write(repository.join("content/inner/late.txt"), "late").unwrap();
-    let seen = seen(&observer, &repository, "specs/marker").await;
-    assert!(seen.contains("content/inner/late.txt"), "{seen:?}");
-    assert!(seen.contains("linked/inner/late.txt"), "{seen:?}");
+    fs::write(content.join("inner/late.txt"), "late").unwrap();
+    let expected = ["content/inner/late.txt", "linked/inner/late.txt"];
+    seen(&observer, &plan, &expected).await;
     observer.close();
 }

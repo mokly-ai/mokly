@@ -72,14 +72,15 @@ succeeded. It then tries none of them again and keeps its attachment state
 from before that call. It returns the first error, and a later update can try
 those operations again.
 
-FSEvents reports a whole tree for each path that it watches, keeps one watch for
-each real path, and fails when a process watches some hundred paths. So on
-macOS, `NotifyFactory` registers the real path of each directory. Only a
-directory with no attached directory above it gets a recursive watch, which
-covers the attached ones below it. The handle reports each event under every
-attached path of its directory. It drops the events of the other directories,
-such as pruned ones, but no rescan notice. The results are then the same as with
-one watch for each directory.
+FSEvents reports a whole tree for each path that it watches, keeps one watch
+for each real path, and fails when a process watches some hundred paths. So on
+macOS, `NotifyFactory` registers the real path of each directory with a
+recursive watch. `notify` then gives FSEvents only the paths that no other
+watch covers. The handle reports each event under every attached path of its
+directory. It drops the events of the other directories, such as pruned ones,
+but no rescan notice. The results are then the same as with one watch for each
+directory. A removal follows a link at its path. So the handle keeps an unused
+watch while its path leads to a directory that still needs one.
 
 Unspecified directory writes are discarded before classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan

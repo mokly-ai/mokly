@@ -31,6 +31,7 @@ fn shared(watch: Unimock) -> SharedWatch {
         watch: Box::new(watch),
         paths: Arc::new(SharedPaths::default()),
         targets: BTreeMap::new(),
+        registered: BTreeSet::new(),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
                 .each_call(matching!(_))
@@ -88,41 +89,92 @@ fn an_event_has_every_attached_name_and_none_outside_an_attached_directory() {
     assert_eq!(*received.0.lock().unwrap(), [Vec::<PathBuf>::new()]);
 }
 
-#[test]
-fn a_shared_watch_ends_with_its_last_path_and_a_failed_removal_keeps_that_path() {
-    let real = paths(&["/repo/real"]);
-    fn is_real(batch: &BTreeSet<PathBuf>) -> bool {
-        *batch == paths(&["/repo/real"])
+/// Each step of the plan with the batch that it sends: the additions, the removals, and whether
+/// the removals fail.
+type Step<'a> = (
+    &'a [&'a str],
+    &'a [&'a str],
+    &'a [&'a str],
+    &'a [&'a str],
+    bool,
+);
+
+fn check(steps: &[Step<'_>]) -> SharedWatch {
+    let batches = Arc::new(Mutex::new(Vec::new()));
+    let (sent, fails) = (batches.clone(), Arc::new(Mutex::new(false)));
+    let failing = fails.clone();
+    let mut watch = shared(Unimock::new(
+        DirectoryWatchMock::update
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, add, remove| {
+                sent.lock().unwrap().push((add.clone(), remove.clone()));
+                if *failing.lock().unwrap() {
+                    return Err(PartialUpdate {
+                        attached: add | remove,
+                        error: Error::Rescan,
+                    });
+                }
+                Ok(add.clone())
+            })),
+    ));
+    for (add, remove, new, ended, fail) in steps {
+        *fails.lock().unwrap() = *fail;
+        let attached = match watch.update(&paths(add), &paths(remove)) {
+            Ok(attached) if !fail => attached,
+            Err(partial) if *fail => partial.attached,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(attached, paths(add));
+        assert_eq!(
+            batches.lock().unwrap().pop().unwrap(),
+            (paths(new), paths(ended))
+        );
     }
-    let mut watch = shared(Unimock::new((
-        DirectoryWatchMock::update
-            .next_call(matching!((add, remove) if is_real(add) && remove.is_empty()))
-            .answers(&|_, add, _| Ok(add.clone())),
-        DirectoryWatchMock::update
-            .next_call(matching!((add, remove) if add.is_empty() && remove.is_empty()))
-            .answers(&|_, _, _| Ok(BTreeSet::new())),
-        DirectoryWatchMock::update
-            .next_call(matching!((add, remove) if add.is_empty() && is_real(remove)))
-            .answers(&|_, _, remove| {
-                Err(PartialUpdate {
-                    attached: remove.clone(),
-                    error: Error::Rescan,
-                })
-            }),
-        DirectoryWatchMock::update
-            .next_call(matching!((add, remove) if add.is_empty() && is_real(remove)))
-            .answers(&|_, _, _| Ok(BTreeSet::new())),
-    )));
-    let none = BTreeSet::new();
-    let link = paths(&["/repo/link"]);
-    let both = &real | &link;
-    assert_eq!(watch.update(&both, &none).unwrap(), both);
-    assert_eq!(watch.update(&none, &real).unwrap(), none);
-    assert_eq!(watch.update(&none, &link).unwrap_err().attached, link);
-    assert_eq!(
-        watch.paths.names("/repo/real/a".as_ref()),
-        paths(&["/repo/link/a"])
-    );
-    assert_eq!(watch.update(&none, &link).unwrap(), none);
+    watch
+}
+
+#[test]
+fn a_shared_watch_ends_with_its_last_path_and_a_failed_removal_is_tried_again() {
+    let watch = check(&[
+        (
+            &["/repo/link", "/repo/real"],
+            &[],
+            &["/repo/real"],
+            &[],
+            false,
+        ),
+        (&[], &["/repo/real"], &[], &[], false),
+        (&[], &["/repo/link"], &[], &["/repo/real"], true),
+        (&[], &[], &[], &["/repo/real"], false),
+        (&[], &[], &[], &[], false),
+    ]);
     assert!(watch.paths.names("/repo/real/a".as_ref()).is_empty());
+}
+
+#[test]
+fn a_replaced_directory_gets_a_new_watch() {
+    check(&[
+        (&["/repo/real"], &[], &["/repo/real"], &[], false),
+        (
+            &["/repo/real"],
+            &["/repo/real"],
+            &["/repo/real"],
+            &["/repo/real"],
+            false,
+        ),
+        (&["/repo/link"], &[], &[], &[], false),
+    ]);
+}
+
+/// The platform follows the link `/repo/link`, which was a directory when it got its watch.
+#[test]
+fn a_removed_directory_that_became_a_link_does_not_end_the_watch_of_its_target() {
+    let mut watch = check(&[(&["/repo/real"], &[], &["/repo/real"], &[], false)]);
+    watch.registered.insert("/repo/link".into());
+    watch.update(&BTreeSet::new(), &BTreeSet::new()).unwrap();
+    assert_eq!(watch.registered, paths(&["/repo/link", "/repo/real"]));
+    watch
+        .update(&BTreeSet::new(), &paths(&["/repo/real"]))
+        .unwrap();
+    assert!(watch.registered.is_empty());
 }

@@ -66,42 +66,52 @@ pub(crate) struct SharedWatch {
     pub(crate) paths: Arc<SharedPaths>,
     /// The real directory of each attached path.
     pub(crate) targets: BTreeMap<PathBuf, PathBuf>,
+    /// The real directories that have a watch, also after a removal that failed.
+    pub(crate) registered: BTreeSet<PathBuf>,
     pub(crate) tree: Arc<dyn SourceTree>,
+}
+
+impl SharedWatch {
+    fn real(&self, path: &Path) -> PathBuf {
+        match self.tree.project(path) {
+            Ok(Some(node)) if node.kind == FileKind::Directory => node.identity,
+            _ => path.to_owned(),
+        }
+    }
 }
 
 impl DirectoryWatch for SharedWatch {
     fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment {
         let mut targets = self.targets.clone();
         targets.retain(|path, _| !remove.contains(path));
+        let used: BTreeSet<_> = targets.values().cloned().collect();
         for path in add {
-            targets
-                .entry(path.clone())
-                .or_insert_with(|| match self.tree.project(path) {
-                    Ok(Some(node)) if node.kind == FileKind::Directory => node.identity,
-                    _ => path.clone(),
-                });
+            if !targets.contains_key(path) {
+                targets.insert(path.clone(), self.real(path));
+            }
         }
-        let before: BTreeSet<_> = self.targets.values().cloned().collect();
-        let after: BTreeSet<_> = targets.values().cloned().collect();
-        let gone = &before - &after;
+        let needed: BTreeSet<_> = targets.values().cloned().collect();
+        // Another directory can stand at the path of a watch that no path used until now.
+        let renewed = &(&needed - &used) & &self.registered;
+        // The platform follows a link at the path of a removal, and would end the watch of its
+        // target. The unused watch of that path stays until the link is gone.
+        let mut ended = &self.registered - &needed;
+        ended.retain(|path| !needed.contains(&self.real(path)));
+        ended.extend(renewed.iter().cloned());
         self.paths.set(&targets);
-        let (watched, error) = match self.watch.update(&(&after - &before), &gone) {
+        let new = &(&needed - &self.registered) | &renewed;
+        let (watched, error) = match self.watch.update(&new, &ended) {
             Ok(attached) => (attached, None),
             Err(partial) => (partial.attached, Some(partial.error)),
         };
-        for (path, real) in &self.targets {
-            if gone.contains(real) && watched.contains(real) {
-                targets.entry(path.clone()).or_insert_with(|| real.clone());
-            }
-        }
-        targets.retain(|_, real| {
-            before.contains(real) && !gone.contains(real) || watched.contains(real)
-        });
+        self.registered = &(&self.registered - &ended) | &watched;
+        targets.retain(|_, real| self.registered.contains(real));
         self.paths.set(&targets);
         self.targets = targets;
-        let attached = (add | remove)
-            .into_iter()
-            .filter(|path| self.targets.contains_key(path))
+        let attached = add
+            .iter()
+            .filter(|path| self.targets.contains_key(*path))
+            .cloned()
             .collect();
         match error {
             Some(error) => Err(PartialUpdate { attached, error }),

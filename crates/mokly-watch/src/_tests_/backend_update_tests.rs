@@ -1,8 +1,8 @@
 //! Captured batch results preserve attachment state through partial platform failures.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use notify::{PathOp, RecursiveMode, UpdatePathsError};
@@ -48,8 +48,7 @@ fn an_unknown_applied_prefix_keeps_previous_attachment_state_for_retry() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
-        trees: BTreeSet::new(),
-        join_trees: false,
+        recursive: false,
         attached: paths(&["/repo/old"]),
         tree: Arc::new(Unimock::new(())),
     };
@@ -80,8 +79,7 @@ fn missing_removals_and_vanished_additions_do_not_stop_the_remaining_batch() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
-        trees: BTreeSet::new(),
-        join_trees: false,
+        recursive: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
@@ -127,8 +125,7 @@ fn a_directory_that_returns_during_the_batch_is_tried_one_more_time() {
         ));
         let mut watcher = NotifyWatch {
             watcher: Box::new(native),
-            trees: BTreeSet::new(),
-            join_trees: false,
+            recursive: false,
             attached: BTreeSet::new(),
             tree: Arc::new(Unimock::new(
                 SourceTreeMock::project
@@ -177,8 +174,7 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
-        trees: BTreeSet::new(),
-        join_trees: false,
+        recursive: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
@@ -209,65 +205,33 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
     );
 }
 
-/// The watch of `/repo` covers the directories below it. Without it, `/repo/a` covers `/repo/a/b`.
+/// A stream needs one path for `/repo` until its removal. Each removal below it comes first.
 #[test]
-fn the_highest_attached_directory_covers_the_ones_below_it() {
-    fn modes(operations: &[PathOp]) -> Vec<(PathBuf, Option<bool>)> {
-        operations
-            .iter()
-            .map(|operation| match operation {
-                PathOp::Watch(path, config) => (
-                    path.clone(),
-                    Some(config.recursive_mode() == RecursiveMode::Recursive),
-                ),
-                other => (other.as_path().to_owned(), None),
-            })
-            .collect()
-    }
-    let calls = Arc::new(Mutex::new(Vec::new()));
-    let sent = calls.clone();
-    let native = Unimock::new(PathUpdatesMock::apply.each_call(matching!(_)).answers_arc(
-        Arc::new(move |_, operations| {
-            sent.lock().unwrap().push(modes(&operations));
-            Ok(())
-        }),
+fn a_recursive_handle_removes_the_directories_of_a_tree_before_the_tree() {
+    let native = Unimock::new((
+        PathUpdatesMock::apply
+            .next_call(matching!(_))
+            .answers(&|_, operations| {
+                assert!(operations.iter().all(|operation| {
+                    matches!(operation, PathOp::Watch(_, config) if config.recursive_mode() == RecursiveMode::Recursive)
+                }));
+                Ok(())
+            }),
+        PathUpdatesMock::apply
+            .next_call(matching!(_))
+            .answers(&|_, operations| {
+                let removed: Vec<_> = operations.iter().map(PathOp::as_path).collect();
+                assert_eq!(removed, ["/repo/a/b", "/repo/a", "/repo"].map(Path::new));
+                Ok(())
+            }),
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
+        recursive: true,
         attached: BTreeSet::new(),
-        trees: BTreeSet::new(),
-        join_trees: true,
         tree: Arc::new(Unimock::new(())),
     };
-    let mut expected = Vec::new();
-    for (add, remove, operations) in [
-        (
-            &["/deps", "/repo", "/repo/a"][..],
-            &[][..],
-            vec![
-                ("/deps", Some(true)),
-                ("/repo", Some(true)),
-                ("/repo/a", Some(false)),
-            ],
-        ),
-        (&["/repo/a/b"], &[], vec![("/repo/a/b", Some(false))]),
-        (
-            &[],
-            &["/repo"],
-            vec![("/repo/a", Some(true)), ("/repo", None)],
-        ),
-        (&["/repo"], &[], vec![("/repo", Some(true))]),
-    ] {
-        assert_eq!(
-            watcher.update(&paths(add), &paths(remove)).unwrap(),
-            paths(add)
-        );
-        expected.push(
-            operations
-                .into_iter()
-                .map(|(path, mode)| (PathBuf::from(path), mode))
-                .collect::<Vec<_>>(),
-        );
-    }
-    assert_eq!(*calls.lock().unwrap(), expected);
+    let (none, tree) = (BTreeSet::new(), paths(&["/repo", "/repo/a", "/repo/a/b"]));
+    assert_eq!(watcher.update(&tree, &none).unwrap(), tree);
+    assert_eq!(watcher.update(&none, &tree).unwrap(), none);
 }

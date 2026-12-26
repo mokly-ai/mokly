@@ -52,11 +52,10 @@ struct NotifyWatch {
     watcher: Box<dyn PathUpdates>,
     attached: BTreeSet<PathBuf>,
     tree: Arc<dyn SourceTree>,
-    /// Whether a watch covers every attached directory below it. FSEvents reports a whole tree for
-    /// each path, and it fails above about a tenth of the files that a process may open.
-    join_trees: bool,
-    /// The attached directories whose watch covers a tree.
-    trees: BTreeSet<PathBuf>,
+    /// Whether each watch covers the directories below it. FSEvents reports a whole tree for each
+    /// path, and it fails above about a tenth of the files that a process may open. `notify` gives
+    /// it only the paths that no other watch covers.
+    recursive: bool,
 }
 
 #[cfg_attr(test, unimock::unimock(api = PathUpdatesMock))]
@@ -84,6 +83,7 @@ impl WatchFactory for NotifyFactory {
             watch: self.handle(Arc::new(shared), true)?,
             paths,
             targets: BTreeMap::new(),
+            registered: BTreeSet::new(),
             tree: self.tree.clone(),
         }))
     }
@@ -93,15 +93,14 @@ impl NotifyFactory {
     fn handle(
         &self,
         events: Arc<dyn NativeEvents>,
-        join_trees: bool,
+        recursive: bool,
     ) -> Result<Box<dyn DirectoryWatch>> {
         match notify::recommended_watcher(move |event| events.send(event)) {
             Ok(watcher) => Ok(Box::new(NotifyWatch {
                 watcher: Box::new(watcher),
                 attached: BTreeSet::new(),
                 tree: self.tree.clone(),
-                trees: BTreeSet::new(),
-                join_trees,
+                recursive,
             })),
             Err(source) => Err(Error::Observer { source }),
         }
@@ -110,12 +109,16 @@ impl NotifyFactory {
 
 impl DirectoryWatch for NotifyWatch {
     fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment {
-        let mut operations = self.new_trees(add, remove);
+        let mut operations = Vec::new();
         let mut outcome = Outcome::default();
         for path in remove {
             if self.attached.contains(path) {
                 operations.push(Operation::Remove(path.clone()));
             }
+        }
+        if self.recursive {
+            // The removal of a tree first would give each path below it to the platform.
+            operations.reverse();
         }
         for path in add {
             if self.attached.contains(path) && !remove.contains(path) {
@@ -155,39 +158,13 @@ struct Outcome {
 enum Operation {
     Add(PathBuf),
     Remove(PathBuf),
-    /// Let the watch of the path cover every directory below it.
-    Tree(PathBuf),
 }
 
 impl NotifyWatch {
-    /// Let each directory with no attached directory above it cover a tree. The operations change
-    /// the watches of attached directories. They go first, so a removal uncovers no directory.
-    fn new_trees(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Vec<Operation> {
-        let mut operations = Vec::new();
-        if !self.join_trees {
-            return operations;
-        }
-        let kept = &self.attached - remove;
-        self.trees = &self.trees & &kept;
-        let mut top: Option<&Path> = None;
-        for path in &(&kept | add) {
-            if top.is_some_and(|top| path.starts_with(top)) {
-                continue;
-            }
-            top = Some(path);
-            if self.trees.insert(path.clone()) && kept.contains(path) {
-                operations.push(Operation::Tree(path.clone()));
-            }
-        }
-        operations
-    }
-
     fn path_op(&self, operation: &Operation) -> PathOp {
         match operation {
-            Operation::Add(path) if !self.trees.contains(path) => {
-                PathOp::watch_non_recursive(path.clone())
-            }
-            Operation::Add(path) | Operation::Tree(path) => PathOp::watch_recursive(path.clone()),
+            Operation::Add(path) if self.recursive => PathOp::watch_recursive(path.clone()),
+            Operation::Add(path) => PathOp::watch_non_recursive(path.clone()),
             Operation::Remove(path) => PathOp::unwatch(path.clone()),
         }
     }
@@ -232,7 +209,6 @@ impl NotifyWatch {
             Operation::Remove(path) => {
                 self.attached.remove(&path);
             }
-            Operation::Tree(_) => {}
         }
     }
 
@@ -248,12 +224,6 @@ impl NotifyWatch {
             }
             Operation::Add(path) if vanished(&source, self.tree.as_ref(), &path) => {
                 outcome.vanished.push(path);
-            }
-            Operation::Tree(path) => {
-                self.trees.remove(&path);
-                if !vanished(&source, self.tree.as_ref(), &path) {
-                    outcome.error.get_or_insert(Error::Observer { source });
-                }
             }
             _ => {
                 outcome.error.get_or_insert(Error::Observer { source });
