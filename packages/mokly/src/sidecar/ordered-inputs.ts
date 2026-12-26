@@ -12,10 +12,14 @@ import {
   extensionOrders,
   insideCandidates,
 } from "./folder-candidate-order.js";
-import type { ImportPlace, ImportPlaces } from "./import-places.js";
+import { ImportPlaces } from "./import-places.js";
+import type { ImportPlace } from "./import-places.js";
+import type { ModulePaths } from "./module-paths.js";
 import type { PackageJson } from "./package-json.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
 import type { PlanCandidates } from "./plan-candidates.js";
+import type { PnpLocations } from "./pnp-locations.js";
+import { PnpPlaces } from "./pnp-places.js";
 import type { LookupRequest } from "./resolution-request.js";
 
 /**
@@ -25,14 +29,20 @@ import type { LookupRequest } from "./resolution-request.js";
 export class OrderedInputs {
   private readonly orders;
   private readonly files: CapturedFiles;
+  private readonly settings: ModuleResolution;
+  private readonly places: ImportPlaces;
+  private readonly pnp: PnpPlaces;
 
   constructor(
     private readonly physical: PhysicalInputs,
     private readonly candidates: PlanCandidates,
-    private readonly settings: ModuleResolution,
-    private readonly places: ImportPlaces,
+    paths: ModulePaths,
+    pnp: PnpLocations,
   ) {
-    this.orders = extensionOrders(settings);
+    this.settings = paths.settings;
+    this.places = new ImportPlaces(physical, paths, pnp);
+    this.pnp = new PnpPlaces(physical, pnp, this.places);
+    this.orders = extensionOrders(this.settings);
     this.files = new CapturedFiles(physical);
   }
 
@@ -48,12 +58,7 @@ export class OrderedInputs {
   ): void {
     if (this.follow(this.places.of(request, kind, config), kind)) return;
     const manifest = (directory: string) => this.manifest(directory);
-    for (const places of this.places.pnpPackages(
-      request,
-      kind,
-      entries,
-      manifest,
-    ))
+    for (const places of this.pnp.of(request, kind, entries, manifest))
       this.follow(places, kind);
   }
 

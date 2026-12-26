@@ -7,7 +7,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { CaptureDurability } from "./capture-durability.js";
 import { CapturedSelection } from "./captured-selection.js";
 import { ConfigInputs } from "./config-inputs.js";
-import { ImportPlaces, besideStyle } from "./import-places.js";
+import { besideStyle } from "./import-places.js";
 import { mappedPaths } from "./mapped-paths.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -70,8 +70,8 @@ export class ResolutionEvidence {
     this.ordered = new OrderedInputs(
       this.physical,
       this.candidates,
-      paths.settings,
-      new ImportPlaces(this.physical, paths, this.pnp.locations),
+      paths,
+      this.pnp.locations,
     );
   }
 

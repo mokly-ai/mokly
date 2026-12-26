@@ -78,11 +78,7 @@ export function besideStyle(name: string, kind: ImportKind): boolean {
   return styleKinds.has(kind) && !path.isAbsolute(name);
 }
 
-/**
- * The places of one import in the order of esbuild 0.28.2. The state of Yarn PnP
- * does not prove which package esbuild selects, so `of` gives no package place
- * for it, and each package that `pnpPackages` gives is a lookup of its own.
- */
+/** The places of one import in the order of esbuild 0.28.2, without Yarn PnP. */
 export class ImportPlaces {
   constructor(
     private readonly inputs: PhysicalInputs,
@@ -110,31 +106,8 @@ export class ImportPlaces {
       yield* this.packages(name, directory, kind);
   }
 
-  /**
-   * The places in each package that esbuild can select after the places of `of`.
-   * `installed` adds the `node_modules` packages. esbuild uses them for an importer
-   * that the state does not hold. `manifestOf` records the manifest of a folder.
-   */
-  *pnpPackages(
-    { name, directory }: LookupRequest,
-    kind: ImportKind,
-    installed: boolean,
-    manifestOf: (directory: string) => PackageJson | undefined,
-  ): Generator<Iterable<ImportPlace>> {
-    if (!this.pnp.file || !namedPackage(name)) return;
-    const subpath = "." + name.slice(packageName(name).length);
-    for (const { directory: pkg, reachable } of this.pnp.roots(
-      packageName(name),
-      directory,
-    )) {
-      // A package in an archive has no folder.
-      if (!reachable || !this.inputs.canonicalDirectory(pkg, false)) continue;
-      yield this.inPackage(pkg, manifestOf(pkg), subpath, kind);
-    }
-    if (installed) yield this.packages(name, directory, kind);
-  }
-
-  private *packages(
+  /** The places in the `node_modules` packages of a package import. */
+  *packages(
     name: string,
     directory: string,
     kind: ImportKind,
@@ -154,17 +127,23 @@ export class ImportPlaces {
       const manifest = this.inputs.capturedPackage(
         path.join(pkg, "package.json"),
       );
-      yield* this.inPackage(pkg, manifest ?? undefined, subpath, kind);
-      if (usedExports(manifest ?? undefined) !== undefined) return;
+      const exports = usedExports(manifest ?? undefined);
+      if (exports !== undefined) {
+        yield* this.exported(pkg, exports, subpath, kind);
+        return;
+      }
+      yield joined(path.resolve(pkg, subpath));
     }
   }
 
-  private *inPackage(
+  /** The places in a package folder that another source gives, such as Yarn PnP. */
+  *inPackage(
     pkg: string,
     manifest: PackageJson | undefined,
-    subpath: string,
+    name: string,
     kind: ImportKind,
   ): Generator<ImportPlace> {
+    const subpath = "." + name.slice(packageName(name).length);
     const exports = usedExports(manifest);
     if (exports === undefined) yield joined(path.resolve(pkg, subpath));
     else yield* this.exported(pkg, exports, subpath, kind);

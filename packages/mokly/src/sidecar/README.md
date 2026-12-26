@@ -625,10 +625,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   which gives the places of one import in that order to the capture and to this
   check. It gets the `paths` targets that esbuild uses from `usedPaths` in
   [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts). Its `of` gives no package
-  place with a PnP state file. Then its `pnpPackages` gives the places of each
-  reachable PnP root with a folder as one lookup each. When a named folder has a
-  manifest, it adds one lookup of the `node_modules` packages. Only the capture
-  uses it.
+  place with a PnP state file.
+  [`src/sidecar/pnp-places.ts`](./pnp-places.ts) holds `PnpPlaces`, which then
+  gives the places of each reachable PnP root with a folder as one lookup each.
+  When a named folder has a manifest, it adds one lookup of the `node_modules`
+  packages. Only the capture uses it.
   [`src/sidecar/ordered-inputs.ts`](./ordered-inputs.ts) holds
   `OrderedInputs`. Its `record` follows the places of one import through the paths of
   `folder-candidate-order.ts` to the file that esbuild takes. It observes each
