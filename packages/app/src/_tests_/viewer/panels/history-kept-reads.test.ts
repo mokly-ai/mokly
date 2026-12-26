@@ -14,7 +14,11 @@ import type { PullRequest } from "../../../api/types";
 import type { PublicationRef } from "../../../data/publications";
 import { chromeSubject } from "../../../screens/viewer/subject";
 import { useHistoryRead } from "../../../viewer/panels/history-read";
-import { KeptPaletteReadsScope } from "../../../viewer/panels/kept-reads";
+import {
+  keptHistory,
+  KeptPaletteReadsScope,
+} from "../../../viewer/panels/kept-reads";
+import type { KeptPaletteReads } from "../../../viewer/panels/kept-reads";
 import { apiFailure } from "../../api-responses";
 import { publication, pullRequest } from "../fixtures";
 import { historyEntry } from "../history-fixtures";
@@ -151,6 +155,26 @@ test("a palette that opens again pins the commit on the stage, and never the com
   show({ commit: sha("b"), publicationId: "p-b" });
   show({ commit: sha("a"), publicationId: "p-1" });
   assert.deepEqual(rows(), ["p-1 pinned Current", "p-2", "p-b", "p-c"]);
+});
+
+test("a kept row with no render gives way to its commit's row in a later page", () => {
+  const reads: KeptPaletteReads = {
+    refs: new Map(),
+    history: new Map(),
+    pinned: new Map(),
+  };
+  const newer = [historyEntry({ sha: sha("b"), publicationId: "p-b" })];
+  const failed = historyEntry({ sha: sha("a"), failedBuildId: "b-1" });
+  const stage = keptHistory(reads, "stage");
+  stage.set("main", { items: newer, pinned: failed });
+  assert.deepEqual(stage.get("main"), { items: newer, pinned: failed });
+  // A later upload of the commit brings its one row into the page.
+  const items = [
+    historyEntry({ sha: sha("a"), publicationId: "p-1" }),
+    ...newer,
+  ];
+  keptHistory(reads, "another stage").set("main", { items });
+  assert.deepEqual(stage.get("main"), { items });
 });
 
 test("a pull request keeps its History page when its title arrives or changes", async (t) => {

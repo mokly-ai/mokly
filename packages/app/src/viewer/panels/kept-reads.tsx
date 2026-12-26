@@ -50,7 +50,8 @@ export function KeptPaletteReadsScope({
 /**
  * History's kept answers for one stage: the page of a reference, with the
  * pinned row of that `stage` alone while the page lacks that row, so no page
- * brings the pinned row of an earlier stage.
+ * brings the pinned row of an earlier stage. A pinned row with no render names
+ * its commit alone, so any row of that commit takes its place.
  */
 export function keptHistory(
   { history, pinned }: KeptPaletteReads,
@@ -63,7 +64,8 @@ export function keptHistory(
       const row = pinned.get(stage);
       return items.some(
         ({ sha, publicationId }) =>
-          sha === row?.sha && publicationId === row.publicationId,
+          sha === row?.sha &&
+          (row.publicationId === null || publicationId === row.publicationId),
       )
         ? { items }
         : { items, pinned: row };

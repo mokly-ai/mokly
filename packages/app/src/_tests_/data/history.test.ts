@@ -135,6 +135,13 @@ test("a page that holds the upload on the stage is History's one read", async ()
 test("History shows its page alone when the commit's read fails or the list lost the commit", async () => {
   const failed = await read({ commit: older }, { failing: true });
   assert.deepEqual(failed.result, { items: page });
+  // The page answers also when it lists only another render of the commit.
+  const other = await read(
+    { commit: newer, publicationId: "p-1" },
+    { failing: true },
+  );
+  assert.deepEqual(other.result, { items: page });
+  assert.equal(other.asked.length, 2);
   // A force push between the two reads can take the commit out of the list.
   const gone = await read({ commit: older }, { commits: [] });
   assert.deepEqual(gone.result, { items: page });
