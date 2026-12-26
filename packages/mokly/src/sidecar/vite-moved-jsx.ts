@@ -1,9 +1,18 @@
 import type { Plugin, Rollup } from "vite";
 
-import { editedMap, type CodeChange } from "./change-maps.js";
-import { compiledTags, siteEdits, type CompiledTag } from "./compiled-jsx.js";
+import { insertedMap, type CodeChange } from "./change-maps.js";
+import {
+  compiledTags,
+  siteInsertions,
+  type CompiledTag,
+} from "./compiled-jsx.js";
 import type { ModuleForm } from "./module-edits.js";
-import { jsxTags, originalTags, type Tag } from "./moved-positions.js";
+import {
+  jsxTags,
+  originalTags,
+  swapsTags,
+  type Tag,
+} from "./moved-positions.js";
 import { StoryBodyEdits, type StorySite } from "./story-body-edits.js";
 import { TextLines } from "./text-lines.js";
 
@@ -103,35 +112,35 @@ function followed(
     typeof result === "string" ? { code: result } : (result ?? {});
   const after = output?.toString() ?? before;
   let sites: StorySite[] = [];
+  let namesModule = false;
   const missed = { before: known, after: before };
   if (before === known || !compiledTags(missed, form, false)) {
     if (before !== known) changes.push(missed);
-    if (after === before) return result;
     const change = { before, after, map, sites: transformed };
+    if (after === before && !(map && swapsTags(change, form.file)))
+      return result;
     const compiled = compiledTags(change, form, viteCompiler);
     if (!compiled) {
       changes.push(change);
       return result;
     }
-    // The source transform registers the tags that it moved. Without that, the calls of a query
-    // variant name no file.
-    const linked = changes.length > 0 || form.siteName === form.file;
-    if (linked && !compiled.moved && changes.every(({ sites }) => sites)) {
+    // The source transform registers the tags that only it moved.
+    if (!compiled.moved && changes.every(({ sites }) => sites)) {
       modules.delete(context);
       return result;
     }
     sites = authoredSites(module, before, compiled.tags);
+    namesModule = viteCompiler;
   }
   modules.delete(context);
-  const registration = siteEdits(after, form, sites);
-  if (!registration) return result;
+  const insertions = siteInsertions(after, form, sites, namesModule);
+  if (!insertions) return result;
   const text = new StoryBodyEdits(after, []);
-  for (const { start, end, text: added } of registration)
-    text.replace(start, end, added);
+  for (const { start, text: added } of insertions) text.insert(start, added);
   const { code, edits } = text.finish();
   if (!result || typeof result === "string") return code;
   if (!map) return { ...result, code };
-  return { ...result, code, map: editedMap(map, after, edits) };
+  return { ...result, code, map: insertedMap(map, after, edits) };
 }
 
 /** The authored positions of the compiled tags that have a proven place in the authored code. */

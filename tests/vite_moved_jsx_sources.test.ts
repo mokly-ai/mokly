@@ -33,20 +33,22 @@ export const constant = <Card label="constant" />;
 `,
   "screen.mockup.tsx": `import { defineScreen } from "@mokly/mokly";
 import { constant } from "./constant.js?variant";
+import { constant as other } from "./constant.js?other";
 import { make as makeBoth } from "./both.js";
 import { make } from "./factory.js";
-const Uses = () => <>{Object.values(make("rows")())}{makeBoth()}{constant}</>;
+const Uses = () => <>{Object.values(make("rows")())}{makeBoth()}{constant}{other}</>;
 export default defineScreen({ title: "Moved", description: "", render: () => <Uses /> });`,
   ...storyMetas("./Card.js", ["Card"]),
 };
 
-const authored = {
-  factory: ["factory.tsx", 6, 31],
-  last: ["factory.tsx", 6, 60],
-  both: ["both.tsx", 7, 18],
-  memo: ["both.tsx", 7, 44],
-  constant: ["constant.tsx", 4, 25],
-};
+const authored = [
+  ["factory", "factory.tsx", 6, 31],
+  ["last", "factory.tsx", 6, 60],
+  ["both", "both.tsx", 7, 18],
+  ["memo", "both.tsx", 7, 44],
+  ["constant", "constant.tsx", 4, 25],
+  ["constant", "constant.tsx", 4, 25],
+];
 
 const babel = (options: string, order = "null") => `{
   name: "print-again", enforce: "pre",
@@ -77,8 +79,8 @@ for (const [name, plugins] of [
     "a compiler that names the file without its query",
     `${babel("")}, {
       name: "compile", enforce: "pre",
-      transform: (code, id) => /\\.tsx\\?variant$/.test(id)
-        ? transformWithOxc(code, id.replace("?variant", ""), {
+      transform: (code, id) => /\\.tsx\\?/.test(id)
+        ? transformWithOxc(code, id.split("?")[0], {
             jsx: { runtime: "automatic", development: true },
           })
         : undefined,
@@ -92,12 +94,12 @@ for (const [name, plugins] of [
     });
     const { instances } = await (await fixture.compile(true)).screen();
     assert.deepEqual(
-      Object.fromEntries(
-        instances.map(({ props, source }) => [
-          props.label?.[1],
-          source && [source.path, source.line, source.column],
-        ]),
-      ),
+      instances.map(({ props, source }) => [
+        props.label?.[1],
+        source?.path,
+        source?.line,
+        source?.column,
+      ]),
       authored,
     );
   });
@@ -131,6 +133,7 @@ for (const [name, plugins] of [
         ["Card-2", ' at "usage/factory.tsx":6:60'],
         ["Card-3", ' at "usage/both.tsx":7:18'],
         ["Card-4", ' at "usage/constant.tsx":4:25'],
+        ["Card-5", ' at "usage/constant.tsx":4:25'],
       ],
     );
   });

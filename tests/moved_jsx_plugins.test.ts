@@ -155,6 +155,29 @@ for (const [name, transform, expected, text = source] of [
     column("<Other"),
   ],
   [
+    "an edit whose source map has one entry for two tags",
+    (code: string) => edited(code, (text) => text.replace("uses", "all")),
+    { first: [2, 22], last: [2, 46] },
+    inline.replace("/>]", '/>, <Card label="last" />]'),
+  ],
+  [
+    "a swap of two equal lines that keeps the text",
+    (code: string) =>
+      edited(
+        code,
+        (text) => {
+          const line = "  <Card\n";
+          const start = code.indexOf(line);
+          const other = code.lastIndexOf(line);
+          text.move(start, start + line.length, other + line.length);
+          text.move(other, other + line.length, start + line.length);
+        },
+        { hires: true },
+      ),
+    { first: [5, 3], last: [3, 3] },
+    source.replaceAll("<Card ", "<Card\n"),
+  ],
+  [
     "an edit whose source map holds other code",
     (code: string) =>
       edited(`/* Added */\n${code}`, () => undefined, {

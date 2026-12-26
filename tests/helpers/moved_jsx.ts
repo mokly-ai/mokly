@@ -107,14 +107,15 @@ export function positions(code: string) {
     sites.add(JSON.parse(name!), JSON.parse(list), JSON.parse(authoredFile!));
   const [, constant] = /_jsxFileName = ("[^"]*")/u.exec(code) ?? [];
   const calls = code.matchAll(
-    /label:\s*"(\w+)"[^]*?fileName:\s*([^,]+),\s*lineNumber:\s*(\d+),\s*columnNumber:\s*(\d+)/gu,
+    /label:\s*"(\w+)"[^]*?(?:moklyModule:("[^"]*"),\s*)?fileName:\s*([^,]+),\s*lineNumber:\s*(\d+),\s*columnNumber:\s*(\d+)/gu,
   );
   return Object.fromEntries(
-    Array.from(calls, ([, label, name, line, column]) => {
+    Array.from(calls, ([, label, id, name, line, column]) => {
       const place = sites.source({
         fileName: JSON.parse(name === "_jsxFileName" ? constant! : name!),
         lineNumber: Number(line),
         columnNumber: Number(column),
+        ...(id && { moklyModule: JSON.parse(id) as string }),
       });
       return [label, place && [place.lineNumber, place.columnNumber]];
     }),

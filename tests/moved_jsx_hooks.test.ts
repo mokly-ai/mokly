@@ -4,6 +4,8 @@ import test from "node:test";
 
 import type { Plugin } from "vite";
 
+import { JsxSites } from "../packages/mokly/src/sidecar/jsx-sites.js";
+
 import {
   compile,
   edited,
@@ -50,6 +52,16 @@ export const use = <Card label="first" />;
     [entry.originalLine, entry.originalColumn],
     [1, text.indexOf("Card }")],
   );
+});
+
+test("A call that runs before its module registers its JSX positions has no source", () => {
+  const site = { fileName: "/app/use.tsx", lineNumber: 1, columnNumber: 1 };
+  const sites = new JsxSites();
+  assert.equal(
+    sites.source({ ...site, moklyModule: "/app/use.tsx?variant" }),
+    undefined,
+  );
+  assert.deepEqual(sites.source(site), site);
 });
 
 test("A read-only plugin that compiles moved JSX gives no position", async () => {

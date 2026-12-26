@@ -22,8 +22,11 @@ export interface MapEntry {
   authored: number;
   /** The offset of the entry in the new code. */
   start: number;
-  /** The end in the new code of the text from the entry that is equal in both codes, on its line. */
-  equalEnd: () => number;
+  /**
+   * The end in the new code of the text from the entry that is equal in both
+   * codes, on its line. It reads no text behind `limit`.
+   */
+  equalEnd: (limit: number) => number;
 }
 
 /**
@@ -67,9 +70,16 @@ export function entryReader(
     let result = found.get(start);
     if (!result) {
       const authored = old.offset(entry.originalLine, entry.originalColumn);
-      let end: number | undefined;
-      const equalEnd = () =>
-        (end ??= start + equalLength(before, authored, after, start));
+      let end = start;
+      const equalEnd = (limit: number) => {
+        while (
+          end < limit &&
+          before[authored + end - start] === after[end] &&
+          after[end] !== "\n"
+        )
+          end++;
+        return end;
+      };
       result = { authored, start, equalEnd };
       found.set(start, result);
     }
@@ -77,37 +87,21 @@ export function entryReader(
   };
 }
 
-function equalLength(
-  before: string,
-  from: number,
-  after: string,
-  start: number,
-): number {
-  let length = 0;
-  while (
-    start + length < after.length &&
-    before[from + length] === after[start + length] &&
-    after[start + length] !== "\n"
-  )
-    length++;
-  return length;
-}
-
-/** The source map of `code` after edits, in source order, that each stay on one line. */
-export function editedMap(
+/** The source map of `code` after insertions, in source order, that hold no line break. */
+export function insertedMap(
   map: Rollup.SourceMapInput,
   code: string,
-  edits: readonly Edit[],
+  insertions: readonly Edit[],
 ): Rollup.SourceMapInput {
   const value = mapObject(map);
   if (!value) return map;
   const lines = value.mappings.split(";");
-  const text = new TextLines(code);
+  const positions = new TextLines(code);
   const shifts = new Map<number, [column: number, length: number][]>();
-  for (const { start, end, text: added } of edits) {
-    const [line, column] = text.position(end);
+  for (const { start, text } of insertions) {
+    const [line, column] = positions.position(start);
     const moves = shifts.get(line) ?? [];
-    moves.push([column, added.length - (end - start)]);
+    moves.push([column, text.length]);
     shifts.set(line, moves);
   }
   for (const [line, moves] of shifts) {
@@ -143,11 +137,8 @@ function mapObject(
   }
 }
 
-/**
- * Whether a map or a compiled call names the file. Without a source root, it can
- * name the file from its folder or from another folder above it.
- */
-export function namesFile(name: unknown, root: unknown, file: string): boolean {
+/** Without a source root, a map can name the file from its folder or from another folder above it. */
+function namesFile(name: unknown, root: unknown, file: string): boolean {
   if (typeof name !== "string" || !name) return !root;
   const [source = ""] = name.replace(/^file:\/\//u, "").split(/[?#]/u);
   const base = typeof root === "string" ? root.replace(/^file:\/\//u, "") : "";

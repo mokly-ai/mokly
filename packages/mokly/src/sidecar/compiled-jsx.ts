@@ -1,7 +1,7 @@
 import traverseModule from "@babel/traverse";
-import type { File, Node, StringLiteral } from "@babel/types";
+import type { File, Node } from "@babel/types";
 
-import { entryReader, namesFile, type CodeChange } from "./change-maps.js";
+import { entryReader, type CodeChange } from "./change-maps.js";
 import { parseModule, uniqueName, type ModuleForm } from "./module-edits.js";
 import { enoughFound, jsxTags, type Tag } from "./moved-positions.js";
 import type { Edit, StorySite } from "./story-body-edits.js";
@@ -21,8 +21,10 @@ interface DevelopmentCall {
   column: number;
   start: number;
   type: string;
-  /** The string with the file name of the call. */
-  fileName: StringLiteral | undefined;
+  /** The file name in the call, when the code shows it. */
+  fileName: string | undefined;
+  /** The start of the properties of the call site. */
+  site: number;
 }
 
 /**
@@ -75,14 +77,14 @@ export function compiledTags(
       (call, index) =>
         !known[index] ||
         known[index] !== namedTag(call) ||
-        call.fileName?.value !== form.siteName,
+        call.fileName !== form.siteName,
     ),
   };
 }
 
 function namedPositions(code: string) {
   return Array.from(
-    code.matchAll(/lineNumber:\s*(\d+),\s*columnNumber:\s*(\d+)/gu),
+    code.matchAll(/lineNumber:\s*([\de]+),\s*columnNumber:\s*([\de]+)/gu),
     ([, line, column]) => ({ line: Number(line), column: Number(column) }),
   );
 }
@@ -93,13 +95,13 @@ function hasType(name: string, { type }: DevelopmentCall): boolean {
 
 function developmentCalls(code: string, ast: File): DevelopmentCall[] {
   const calls: DevelopmentCall[] = [];
-  const strings = stringConstants(ast);
+  const { factories, strings } = moduleNames(ast);
   traverse(ast, {
     noScope: true,
     CallExpression({ node }) {
       const [type, , , , source] = node.arguments;
       if (!type || source?.type !== "ObjectExpression") return;
-      if (!/jsxDEV\w*\)?$/u.test(textOf(code, node.callee))) return;
+      if (!factories.has(textOf(code, node.callee))) return;
       const [name, line, column] = [
         "fileName",
         "lineNumber",
@@ -122,8 +124,9 @@ function developmentCalls(code: string, ast: File): DevelopmentCall[] {
           name?.type === "Identifier"
             ? strings.get(name.name)
             : name?.type === "StringLiteral"
-              ? name
+              ? name.value
               : undefined,
+        site: source.start! + 1,
         start: node.start!,
         type: type.type === "StringLiteral" ? type.value : textOf(code, type),
       });
@@ -136,52 +139,65 @@ function textOf(code: string, { start, end }: Node): string {
   return code.slice(start!, end!);
 }
 
-/** The strings that the variables of a module hold, such as `_jsxFileName`. */
-function stringConstants({ program }: File): Map<string, StringLiteral> {
-  return new Map(
-    program.body
-      .flatMap((node) =>
-        node.type === "VariableDeclaration" ? node.declarations : [],
-      )
-      .flatMap(({ id, init }) =>
-        id.type === "Identifier" && init?.type === "StringLiteral"
-          ? [[id.name, init] as const]
-          : [],
-      ),
-  );
+/**
+ * The names that a module gives the development factory of a JSX runtime, and the
+ * strings that its variables hold, such as `_jsxFileName`.
+ */
+function moduleNames({ program }: File) {
+  const factories = new Set<string>();
+  const strings = new Map<string, string>();
+  for (const node of program.body) {
+    if (
+      node.type === "ImportDeclaration" &&
+      node.source.value.endsWith("/jsx-dev-runtime")
+    )
+      for (const specifier of node.specifiers) {
+        const { name } = specifier.local;
+        if (specifier.type !== "ImportSpecifier")
+          factories.add(`${name}.jsxDEV`);
+        else if (
+          (specifier.imported.type === "Identifier"
+            ? specifier.imported.name
+            : specifier.imported.value) === "jsxDEV"
+        )
+          factories.add(name);
+      }
+    if (node.type === "VariableDeclaration")
+      for (const { id, init } of node.declarations)
+        if (id.type === "Identifier" && init?.type === "StringLiteral")
+          strings.set(id.name, init.value);
+  }
+  return { factories, strings };
 }
 
 /**
- * The edits that give the runtime the authored positions of a compiled module.
- * Each call then names its own query variant, whose positions can differ from
- * those of another variant of the file.
+ * The insertions that give the runtime the authored positions of a compiled
+ * module. A call that names another file, such as the file without the query of
+ * its variant, gets the full id of the module. Without a position, it then has
+ * no source.
  */
-export function siteEdits(
+export function siteInsertions(
   code: string,
   form: ModuleForm,
   sites: readonly StorySite[],
+  /** Each call names the full id already, as those of the compiler of Vite do. */
+  namesModule: boolean,
 ): Edit[] | undefined {
   const ast = parseModule(code, form);
   const start = ast?.program.body[0]?.start;
   if (!ast || typeof start !== "number") return;
-  const { file, siteName } = form;
+  const id = JSON.stringify(form.siteName);
   const helper = uniqueName(code, "__moklyMoved");
-  const args = [siteName, sites, file].map((value) => JSON.stringify(value));
-  const names = new Set(
-    developmentCalls(code, ast).flatMap(({ fileName }) =>
-      fileName && namesFile(fileName.value, undefined, file) ? [fileName] : [],
-    ),
-  );
-  return [
+  const add = [id, JSON.stringify(sites), JSON.stringify(form.file)].join(",");
+  const insertions = [
     {
       start,
-      end: start,
-      text: `;import {moklyStory as ${helper}} from "react/jsx-dev-runtime";${helper}.jsxSites.add(${args.join(",")});`,
+      text: `;import {moklyStory as ${helper}} from "react/jsx-dev-runtime";${helper}.jsxSites.add(${add});`,
     },
-    ...Array.from(names, ({ start, end }) => ({
-      start: start!,
-      end: end!,
-      text: JSON.stringify(siteName),
-    })),
   ];
+  if (!namesModule)
+    for (const { fileName, site } of developmentCalls(code, ast))
+      if (fileName !== form.siteName)
+        insertions.push({ start: site, text: `moklyModule:${id},` });
+  return insertions.map(({ start, text }) => ({ start, end: start, text }));
 }

@@ -34,6 +34,12 @@ export function originalTags(
   });
 }
 
+/** Whether a change that keeps the text of the code gives a tag the place of another tag. */
+export function swapsTags(change: CodeChange, file: string): boolean {
+  const places = mapped(change, file) ?? [];
+  return [...places].some(([tag, place]) => tag !== place);
+}
+
 /** The offset in the old code of each tag of the new code that has a proven place. */
 type Places = Map<number, number>;
 
@@ -95,10 +101,12 @@ function equalTag(
   after: string,
   entryAt: (offset: number) => MapEntry | undefined,
 ): boolean {
-  const end = equalEnd();
+  const next = after.indexOf("<", tag + 1);
+  const limit = next < 0 ? after.length : next;
+  const end = equalEnd(limit);
   if (end <= tag) return false;
   return (
-    after.slice(tag + 1, end + 1).includes("<") ||
+    end === next ||
     /^(?:\n|$)/u.test(after.slice(end, end + 1)) ||
     entryAt(end)?.start !== start
   );

@@ -59,12 +59,13 @@ for (const [name, before, after, expected] of [
     assert.deepEqual(positions(code), expected);
   });
 
-const compileInline = async (code: string, name: string) => {
+const compileInline = async (code: string, name: string, options = {}) => {
   const result = await esbuild(code, {
     jsx: "automatic",
     jsxDev: true,
     loader: "tsx",
     minifyWhitespace: true,
+    ...options,
     sourcefile: name,
     sourcemap: "external",
   });
@@ -74,6 +75,7 @@ for (const [name, transform] of [
   ["without the query", (code: string) => compile.transform(code, file)],
   ["in each call", (code: string) => compileInline(code, file)],
   ["from another folder", (code: string) => compileInline(code, "app/use.tsx")],
+  ["as another file", (code: string) => compileInline(code, "/app/other.tsx")],
 ] as const)
   test(`A call finds the JSX positions of its query variant when a compiler names the file ${name}`, async () => {
     for (const later of [[], [print]]) {
@@ -86,6 +88,49 @@ for (const [name, transform] of [
       assert.deepEqual(positions(code), moved);
     }
   });
+
+for (const [name, transform] of [
+  [
+    "names another file without a source map",
+    async (code: string) => (await compileInline(code, "/app/other.tsx")).code,
+  ],
+  [
+    "renames the factory and the components",
+    (code: string) => compileInline(code, file, { minifyIdentifiers: true }),
+  ],
+] as const)
+  test(`A query variant has no JSX positions when its compiler ${name}`, async () => {
+    const { code } = await run(
+      [sourceTransform, print, { name: "compile", transform }],
+      component,
+      [],
+      `${file}?variant`,
+    );
+    assert.deepEqual(positions(code), unknown);
+  });
+
+test("The JSX positions of a query variant change no other value of the module", async () => {
+  const other = `other.jsxDEV(0, 0, 0, 0, {
+\tfileName: "/app/use.tsx",
+\tlineNumber: 1,
+\tcolumnNumber: 1
+})`;
+  const { code } = await run(
+    [
+      sourceTransform,
+      {
+        name: "compile",
+        transform: (code: string) => compile.transform(code, file),
+      },
+    ],
+    `${component}export const value = ${other};\n`,
+    [],
+    `${file}?variant`,
+  );
+  assert.deepEqual(positions(code), moved);
+  assert.ok(code.includes('_jsxFileName = "/app/use.tsx"'), code);
+  assert.ok(code.includes(other), code);
+});
 
 test("The full names of the calls of a query variant keep the source map of a one-line module", async () => {
   let input = "";

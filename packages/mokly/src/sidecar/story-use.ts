@@ -31,13 +31,14 @@ import {
   type Props,
 } from "./story-use-invocation.js";
 import { StoryUseRefs } from "./story-use-refs.js";
+import { viteFile } from "./vite-urls.js";
 import { WrapperKeys } from "./wrapper-keys.js";
 
 type Constructor = abstract new (...args: unknown[]) => object;
 
 export class StoryUses {
   readonly classBase = classBase;
-  readonly jsxSites = new JsxSites();
+  readonly jsxSites: JsxSites;
   readonly wrapperKeys = new WrapperKeys();
   private readonly bodies = new BodyBindings();
   private readonly early = new WeakMap<object, Invocation>();
@@ -49,7 +50,9 @@ export class StoryUses {
   constructor(
     private readonly generation: Generation,
     private readonly scope: StoryUseScope,
-  ) {}
+  ) {
+    this.jsxSites = new JsxSites(generation.params.vite ? viteFile : undefined);
+  }
 
   private jsx(): CreateElement {
     return (this.factory ??= this.generation.require("react/jsx-runtime").jsx);

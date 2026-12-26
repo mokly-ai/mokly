@@ -1825,7 +1825,8 @@ and its location in development JSX.
   positions of the JSX tags that moved before their compiler read them. A
   module registers its tags with `add` before its first statement, and `source`
   gives the authored form of a call site. A call site of a registered module
-  that has no authored position gives none.
+  that has no authored position gives none. Under Vite, the call sites of a
+  query variant that registers nothing name the file without the query.
 - [`src/sidecar/vite-moved-jsx.ts`](./vite-moved-jsx.ts) finds the authored
   positions again when a Vite plugin moves the JSX before or after the source
   transform. The `mokly-jsx` plugin calls it. `reportJsxMoves` wraps the
@@ -1845,10 +1846,12 @@ and its location in development JSX.
   compiler of Vite, `vite:oxc`, names positions in its input. Another plugin can
   move the JSX and compile it in one hook, as `@vitejs/plugin-react` does with
   its `compiler` option, so there only the source map leads a call to its tag.
-  `siteEdits` gives the statement for the new positions. It also gives each call
-  that names the file the full Vite id of its module. A compiler can omit the
-  query from that name, and the variants of one file can have different
-  positions.
+  `siteInsertions` gives the statement for the new positions. A compiler can
+  name the file in another way, such as without the query of a variant, and the
+  variants of one file can have different positions. So it also adds the full
+  Vite id of the module, as `moklyModule`, to each call that names something
+  else. It changes no other value of the module, and it finds the calls through
+  the import of the JSX runtime.
 - [`src/sidecar/moved-positions.ts`](./moved-positions.ts) holds `originalTags`,
   which leads the JSX tags of a module through one change of its code. A tag
   takes the position of its own map entry. Without an own entry, it must be part
@@ -1859,7 +1862,7 @@ and its location in development JSX.
   only when the changed lines hold no tag.
 - [`src/sidecar/change-maps.ts`](./change-maps.ts) reads the source map of one
   change with `entryReader`, which skips each source that is not the input of
-  the change. `editedMap` moves the entries of a map behind edits of the code.
+  the change. `insertedMap` moves the entries of a map behind inserted text.
   [`src/sidecar/text-lines.ts`](./text-lines.ts) holds `TextLines`, which
   changes offsets into lines and columns.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
