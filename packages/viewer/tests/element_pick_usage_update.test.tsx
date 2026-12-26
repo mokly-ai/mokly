@@ -3,7 +3,9 @@
  * the frame picks again after a new list of its layers succeeds, or the pick
  * ends once with `evidence`, or with `error` when the frame rejects the
  * restart.
- * An update during the pick's activation cancels the activation. The cases
+ * An update during the pick's activation cancels the activation. An update
+ * that replaces the frame ends a pick of either target once with `navigation`.
+ * The cases
  * of a restart that waits while another event comes are in
  * `element_pick_restart_waits.test.tsx`.
  */
@@ -15,6 +17,7 @@ import { act } from "@testing-library/react";
 import { FrameError } from "@mokly/frame/internal";
 
 import { flush } from "./data_fakes.js";
+import { settle } from "./frame_element_page_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 import {
   readyUpdate,
@@ -185,3 +188,21 @@ test("a ready usage update while the element pick activates cancels the activati
   ]);
   assert.deepEqual(host.errors, []);
 });
+
+for (const target of ["element", "instance"] as const)
+  test(`a usage update that replaces a frame of an active ${target} pick ends the pick once with navigation in the run of the update`, async (t) => {
+    const { mounted } = recordingMount();
+    delete mounted.updateUsage;
+    const host = await usageUpdateHost(t, mounted);
+    await act(() => host.handle().startPick(target));
+    host.update(readyUpdate());
+    // The frame's removal ends nothing before a later microtask.
+    const atUpdate = [...host.picks];
+    await settle();
+    const ended = ["start", { reason: "navigation" }];
+    assert.deepEqual(
+      { atUpdate, settled: host.picks },
+      { atUpdate: ended, settled: ended },
+    );
+    assert.deepEqual(host.errors, []);
+  });

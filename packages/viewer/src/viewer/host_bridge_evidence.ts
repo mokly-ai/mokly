@@ -22,7 +22,10 @@ import type {
 } from "../shell/frame_registry.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
-import { useDepartedFrames } from "./host_bridge_departed_frames.js";
+import {
+  endReplacedPick,
+  useDepartedFrames,
+} from "./host_bridge_departed_frames.js";
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import { refreshElementHighlight } from "./host_bridge_element_rematch.js";
 import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
@@ -90,6 +93,7 @@ export function useViewerEvidenceRestoration({
   useDepartedFrames({ geometry, picking, presentation, publish, registry });
   return useCallback(
     (changedSessions: readonly ShellFrameSession[]) => {
+      endReplacedPick(changedSessions, { geometry, picking, pickSessions });
       const changedPick = changedSessions.filter((session) =>
         pickSessions.current?.has(session),
       );
@@ -265,9 +269,13 @@ async function reapplyPresentation({
     return;
   }
 
-  const activation = await inspection.highlightInstances(
-    presentation.instances,
-  );
+  const previous = inspection.getSnapshot().active;
+  const restoring = inspection.highlightInstances(presentation.instances);
+  // The restore took its claim, unless it failed before. A frame that leaves
+  // before the frames answer then releases this claim, not the earlier one.
+  const claim = inspection.getSnapshot().active;
+  if (claim && claim !== previous) geometry.follow(claim);
+  const activation = await restoring;
   checkCurrent(current);
   if (!activation) throw new FrameError("missing-instance");
   geometry.begin(activation.sessions, activation.claim);
