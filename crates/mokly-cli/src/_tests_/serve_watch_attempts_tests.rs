@@ -98,6 +98,10 @@ impl Attempts {
     /// Run a rebuild that prepares twice, writes `files` in its first preparation, and fails with
     /// `text`.
     fn fail(&self, text: &str, files: &[(&str, bool)]) {
+        self.fail_naming(NAMED, text, files);
+    }
+
+    fn fail_naming(&self, named: &str, text: &str, files: &[(&str, bool)]) {
         self.watch.begin();
         self.wait(5);
         for (file, present) in files {
@@ -110,7 +114,7 @@ impl Attempts {
             code: "build-invalid".into(),
             text: text.into(),
         };
-        self.watch.failed(Some(&lookups(NAMED, false)), &[failure]);
+        self.watch.failed(Some(&lookups(named, false)), &[failure]);
         self.wait(1);
     }
 
@@ -260,5 +264,37 @@ async fn another_failure_a_manual_rebuild_and_a_save_start_the_count_again() {
         assert!(project.starts().await);
         project.write(save, true);
         assert!(project.starts().await, "{save}");
+    }
+}
+
+type NamedTextAndOutput = fn(usize) -> [String; 3];
+
+#[tokio::test]
+async fn failures_that_differ_each_time_stop_after_ten_and_a_save_starts_ten_more() {
+    let cases: [(&str, NamedTextAndOutput); 2] = [
+        ("another text", |run| {
+            [NAMED, &run.to_string(), OUTPUT].map(Into::into)
+        }),
+        ("another named file", |run| {
+            let file = format!("gen/{run}.css");
+            [file.clone(), "broken".into(), file]
+        }),
+    ];
+    for (case, failure) in cases {
+        let project = Attempts::new();
+        for save in [DATA, INPUT, DATA] {
+            let mut runs = 0;
+            loop {
+                let [named, text, output] = failure(runs);
+                project.fail_naming(&named, &text, &[(&output, true)]);
+                runs += 1;
+                if runs == 20 || !project.starts().await {
+                    break;
+                }
+            }
+            assert_eq!(runs, 10, "{case}");
+            project.write(save, true);
+            assert!(project.starts().await, "{case}, {save}");
+        }
     }
 }

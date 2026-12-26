@@ -1679,8 +1679,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
   `postcssLookups`, the files of a failed PostCSS request, and
   [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
-  `viteLookups`, the files of a failed Vite bundle and the links on the way to
-  its Storybook folders.
+  `viteLookups`, the files of a failed Vite bundle or stylesheet transform and
+  the links on the way to its Storybook folders.
 - [`src/generated/sidecar`](../generated/sidecar) holds the request and
   result types that `cargo xtask generate-types` writes from the Rust types.
   `BundleReply`, the reply of `bundle`, is the full `BundleResult` or the short

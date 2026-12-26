@@ -180,6 +180,7 @@ export class ViteCompiler {
   ): Promise<ViteCssResult> {
     const paths = await viteModulePaths(request.setup);
     const params = { ...request.setup, sourceRoot: paths.sourceRoot };
+    const started: ViteInputs[] = [];
     try {
       return await withVitePeers(params, compile, async (require) => {
         const vite = await loadVite(require);
@@ -195,6 +196,8 @@ export class ViteCompiler {
           require,
           params,
           requested.map((setup) => ({ setup })),
+          undefined,
+          started,
         );
         const { setup, input } = opened.get(graphSetup.key)!;
         const { css } = this.contexts.context(graphSetup);
@@ -225,8 +228,12 @@ export class ViteCompiler {
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
+      const lookups = await viteLookups(started, params);
       await this.dispose();
-      throw viteStylesheetFailure(error, paths, request.stylesheet);
+      throw Object.assign(
+        viteStylesheetFailure(error, paths, request.stylesheet),
+        { lookups },
+      );
     }
   }
 

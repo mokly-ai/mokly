@@ -7,7 +7,7 @@ use mokly_css::error::Result;
 use mokly_css::types::StylesheetRoot;
 use mokly_css::watch_inputs::WatchInputs;
 
-use crate::stylesheet_compiler::{CapturingCompiler, Compilation, RootCompiler, TransformedInputs};
+use crate::stylesheet_compiler::{CapturingCompiler, Compilation, RootCompiler};
 use crate::vite_stylesheets::ViteStylesheets;
 
 pub(crate) struct ViteRootCompiler {
@@ -19,10 +19,7 @@ impl ViteRootCompiler {
     /// Compile a root once, and say whether all its transforms used the same Storybook folders.
     fn transform(&self, root: &StylesheetRoot, fresh: bool) -> Result<(Compilation, bool)> {
         let transform = self.transform.for_root(root.vite_folder.as_ref(), fresh);
-        let transformed = || TransformedInputs {
-            files: transform.inputs(),
-            replaced: self.transform.replaced(),
-        };
+        let transformed = || transform.inputs();
         let mut compilation = self
             .base
             .compile_with(root, Some(&transform), &transformed)?;
