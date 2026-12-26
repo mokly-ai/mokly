@@ -7,15 +7,22 @@ import type { ViteInputs } from "./vite-plugin.js";
 import { candidateLocation } from "./vite-setup-input.js";
 import { viteFile } from "./vite-urls.js";
 
-/** The confined file of a module, when this request recorded its bytes. */
-export async function recordedFile(
+/** A confined file with the bytes that a transform consumed. */
+export interface ConsumedFile {
+  file: string;
+  bytes: Uint8Array;
+}
+
+/** The file of a module, when this request recorded its bytes. */
+export async function consumedFile(
   input: ViteInputs,
   id: string,
-): Promise<string | undefined> {
+): Promise<ConsumedFile | undefined> {
   const file = viteFile(id);
   if (!file) return;
   const confined = await input.paths.resolve(file).catch(() => undefined);
-  if (confined !== undefined && input.files.has(confined)) return confined;
+  const bytes = confined && input.files.get(confined);
+  if (bytes) return { file: confined, bytes };
 }
 
 export function reportFile(

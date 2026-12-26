@@ -259,6 +259,12 @@ export class ViteContext {
         setup.pluginReports,
       );
     }
+    if (entry !== undefined)
+      for (const file of setup.pluginReports.shared) {
+        const bytes = setup.snapshot?.files.get(file);
+        if (bytes && !setup.snapshot?.reports.has(file))
+          input.files.set(file, bytes);
+      }
     return { setup, input };
   }
 
