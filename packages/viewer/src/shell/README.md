@@ -588,7 +588,7 @@ elements of each step frame, which lists the layers of its own page, so
 `canvas_use_case.tsx` finds each step frame's session with
 `useFrameSessions` and draws the pick's hover outline of `use_canvas_hover.ts`
 on the step frame under the pointer. A use case has no Inspect, so its canvas
-draws no other outline. `use_case_inspection.ts` runs Highlight components of
+draws no selection. `use_case_inspection.ts` runs Highlight components of
 `workspace_inspection.tsx` on the shown step frames, without a label handler.
 
 `layout_breakpoint.ts` holds the layout breakpoint of the

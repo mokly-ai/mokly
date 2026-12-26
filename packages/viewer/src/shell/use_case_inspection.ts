@@ -76,7 +76,7 @@ export function useUseCaseInspection({
   const views = useMemo(() => shown.flatMap(stepView), [shown]);
   const data = useMemo<InspectedEntry>(
     () => ({
-      components: namedComponents(model),
+      components: shown.length ? namedComponents(model) : [],
       entry: { path: owner },
       removed: false,
       viewUsagePending: shown.some(

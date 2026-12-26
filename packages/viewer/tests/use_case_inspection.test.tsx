@@ -8,9 +8,11 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
+import { rawIndexFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import {
   agentTab,
+  HOME,
   press,
   renderHostedViewer,
   tab,
@@ -66,4 +68,21 @@ test("in the compact layout the switch follows the picked step, and a step witho
   within(viewer.container).getByText(
     "No registered components are used in this view.",
   );
+});
+
+test("two steps that show the same screen are both highlighted", async (t) => {
+  const index = rawIndexFixture();
+  const tour = index.useCases.find(({ path }) => path === "tour");
+  assert.ok(tour);
+  tour.steps = [
+    { screenPath: HOME, title: "Start" },
+    { screenPath: HOME, title: "Return" },
+  ];
+  const viewer = await renderHostedViewer(t, { ...TOUR, index });
+  const read = () =>
+    viewer.mounts.map(({ boundaryReads }) => boundaryReads > 0);
+  assert.deepEqual(read(), [false, false]);
+  await press(highlightSwitch(viewer.container));
+  await act(flush);
+  assert.deepEqual(read(), [true, true]);
 });
