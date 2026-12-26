@@ -71,6 +71,7 @@ export function keptHistory(
     },
     delete: (reference) => {
       history.delete(reference);
+      pinned.delete(stage);
     },
   };
 }

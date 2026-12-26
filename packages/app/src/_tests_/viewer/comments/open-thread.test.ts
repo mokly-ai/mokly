@@ -167,6 +167,14 @@ test("a delete of the open thread closes it, also without an index", () => {
   }
 });
 
+test("a later index that gives the open thread another entry closes it", () => {
+  const { anchor } = thread();
+  const moved = thread({ id, anchor: { ...anchor, screenPath: "app/menu" } });
+  const { hook, did } = opened({ list: { status: "ready", value: [moved] } });
+  hook.rerender({ screen: shownScreen, list: empty });
+  assert.deepEqual(did, ["drop"]);
+});
+
 test("the catalogue's home selects the thread's screen from the list of the reference", () => {
   const { hook, did } = opened({
     screen: undefined,

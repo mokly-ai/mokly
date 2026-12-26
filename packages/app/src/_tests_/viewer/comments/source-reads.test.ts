@@ -200,9 +200,11 @@ test("an index that recovers takes no reader back to a thread that a change of t
   view.rerender({ scope: stored, read: "failed" });
   await settle();
   assert.equal(view.result.current.comments.thread?.id, id);
-  const screen = "product/browse/home";
-  view.rerender({ scope: stored, read: "loading", screen });
+  // The reader moves on after the index answers, and before the list does.
+  view.rerender({ scope: stored, read: "loading" });
   view.install();
+  const screen = "product/browse/home";
+  view.rerender({ scope: stored, read: "ready", screen });
   await settle();
   assert.deepEqual(view.selected, []);
   assert.equal(window.location.search, "?branch=main");

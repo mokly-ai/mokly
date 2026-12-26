@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { api } from "../../../api/client";
 import { useHistoryRead } from "../../../viewer/panels/history-read";
 import { KeptPaletteReadsScope } from "../../../viewer/panels/kept-reads";
+import { apiFailure } from "../../api-responses";
 import { historyEntry } from "../history-fixtures";
 
 /*
@@ -27,10 +28,15 @@ let page = ["b", "c"].map((digit) =>
 test("a palette that opens again pins the commit on the stage, and never the commit of an earlier stage", async (t) => {
   /** Holds the answers of a palette that opens again. */
   let held = Promise.resolve();
+  let busy = false;
   const answering: Middleware = {
     async onRequest({ request }) {
       const commit = new URL(request.url).searchParams.get("commit");
       await held;
+      if (busy) {
+        const { status, body } = apiFailure("unavailable");
+        return new Response(body, { status });
+      }
       const items =
         commit === null
           ? page
@@ -107,6 +113,21 @@ test("a palette that opens again pins the commit on the stage, and never the com
   release();
   await settled();
   assert.deepEqual(rows(), ["p-2 pinned Current", "p-b", "p-c"]);
+
+  // A failed read forgets its pinned row, and leaves the other stages theirs.
+  busy = true;
+  show({ commit: sha("a"), publicationId: "p-1" });
+  await waitFor(() => assert.equal(view.result.current.state.status, "error"));
+  busy = false;
+  show({ commit: sha("b"), publicationId: "p-b" });
+  await settled();
+  held = new Promise((done) => (release = done));
+  show({ commit: sha("a"), publicationId: "p-1" });
+  assert.deepEqual(rows(), ["p-b", "p-c"]);
+  show({ commit: sha("a"), publicationId: "p-2" });
+  assert.deepEqual(rows(), ["p-2 pinned Current", "p-b", "p-c"]);
+  release();
+  await settled();
 
   // A later page that holds the commit lists its row once.
   page = [historyEntry({ sha: sha("a"), publicationId: "p-2" }), ...page];

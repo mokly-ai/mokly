@@ -40,7 +40,7 @@ const gone: readonly string[] = ["not-found", "scope-missing"];
 
 /** The thread that showed open, and where. */
 interface Opened {
-  id: string;
+  thread: Thread;
   screen: string | undefined;
   /** No index said which entry holds the thread. */
   failed: boolean;
@@ -66,8 +66,8 @@ interface Search {
  * has no comments here. A read that fails for another reason runs again with
  * the next list. Once the thread showed open, a change of the screen or a
  * delete of the thread closes it, so the address never takes the reader back.
- * A thread that opened without an index is searched for again when an index
- * answers and gives it another entry than the shown screen.
+ * A thread that opened without an index moves to its entry when an index
+ * answers while the reader is still on that screen.
  */
 export function useOpenThread(input: OpenThreadInput): Thread | undefined {
   const { address, refused, list, pending, scope, screen } = input;
@@ -108,7 +108,7 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
     if (running?.id !== id || running?.scopeKey !== scopeKey)
       search.current = undefined;
     if (id === undefined || held !== undefined) {
-      opened.current = held && { id: held.id, screen, failed };
+      opened.current = held && { thread: held, screen, failed };
       search.current = undefined;
       return;
     }
@@ -130,12 +130,13 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
       else now.selectScreen(home);
     };
     const last = opened.current;
-    if (last?.id === id) {
-      if (failed || !last.failed || last.screen !== screen) {
-        drop();
-        return;
-      }
-      opened.current = undefined;
+    if (last?.thread.id === id) {
+      const stayed = last.failed && last.screen === screen;
+      if (stayed && latest.current.home(last.thread) !== screen) {
+        opened.current = undefined;
+        show(last.thread);
+      } else drop();
+      return;
     }
     if (screen === undefined) {
       if (search.current === undefined) show(found);
