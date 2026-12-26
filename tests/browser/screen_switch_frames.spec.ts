@@ -116,8 +116,7 @@ test("a frame paints the old page as a picture, with no input, over a new elemen
   );
   await expect(page).toHaveURL(new RegExp(`${DETAILS}$`, "u"));
 
-  await held[0]!.continue();
-  await page.unrouteAll();
+  await held.release();
   await painted(frame);
   await expectShown(frame, DETAILS_HEADING);
   await expectReplaced(frame, element);
@@ -279,8 +278,7 @@ test("after a quick switch past a held page, Back ends the frame on that page", 
   await catalogueLink(page, SETTINGS).click();
   await expectShown(frame, "Workspace settings");
   await expectReplaced(frame, element);
-  await details[0]!.continue();
-  await page.unrouteAll();
+  await details.release();
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`${DETAILS}$`, "u"));

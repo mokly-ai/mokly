@@ -47,8 +47,6 @@ test("at a switch from a link in a frame, focus goes to the main region, and the
     ).toBe(false);
   }
 
-  for (const route of held.splice(0)) await route.continue();
-  await page.unroute(DETAILS_PAGE);
-  for (const route of held.splice(0)) await route.continue();
+  await held.release();
   await expectShown(frame, "Example catalogue details");
 });

@@ -10,14 +10,33 @@ import type { Page, Route } from "@playwright/test";
 
 import { LATE_FRAME_DELAY_MS } from "../../packages/viewer/src/shell/frame_late.js";
 
-/** Hold each read of `pattern` until the test lets it through. */
+/** The reads that a test holds, in the order in which the page asked. */
+export type HeldReads = Route[] & {
+  /** Let each held read and each later read of the pattern through. */
+  release(): Promise<void>;
+};
+
+/**
+ * Hold each read of `pattern` until the test lets it through. The route stays
+ * after `release`, because the removal of a page's last route turns off
+ * Chromium's request interception, and Chromium then loses a request that it
+ * is about to pause: the request never ends, and its page never loads. Do not
+ * call `page.unroute` while a page loads.
+ */
 export async function hold(
   page: Page,
   pattern: string | RegExp,
-): Promise<Route[]> {
-  const held: Route[] = [];
-  await page.route(pattern, (route) => {
-    held.push(route);
+): Promise<HeldReads> {
+  let released = false;
+  const held: HeldReads = Object.assign([] as Route[], {
+    async release() {
+      released = true;
+      for (const route of held.splice(0)) await route.continue();
+    },
+  });
+  await page.route(pattern, async (route) => {
+    if (released) await route.continue();
+    else held.push(route);
   });
   return held;
 }
