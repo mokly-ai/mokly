@@ -3,7 +3,11 @@ import path from "node:path";
 
 import { cooperativeYield } from "./cooperative-yield.js";
 import { SidecarError } from "./errors.js";
-import { metadataDigest, missingFile } from "./file-digests.js";
+import {
+  metadataDigest,
+  missingFile,
+  skippedMetadata,
+} from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import { FRAME_LIMIT } from "./transport.js";
@@ -113,7 +117,7 @@ export async function resolutionDirectories(
   for (const lookup of [...paths.lookups.files].sort()) {
     const file = await metadataPath(paths, lookup);
     metadataInputs[paths.metadataName(file)] = inputs[file] =
-      await metadataDigest(file, inputs);
+      await skippedDigest(paths, file, inputs);
   }
   for (const lookup of [...paths.lookups.absences].sort()) {
     const file = await metadataPath(paths, lookup);
@@ -124,12 +128,30 @@ export async function resolutionDirectories(
     for (const name of ["package.json", "tsconfig.json"]) {
       const file = path.join(directory, name);
       metadataInputs[paths.metadataName(file)] = inputs[file] =
-        await metadataDigest(file, inputs);
+        await skippedDigest(paths, file, inputs);
     }
   }
   for (const file of [...paths.lookups.vacancies].sort())
     metadataInputs[paths.metadataName(file)] = inputs[file] = null;
   return { directories, lookups };
+}
+
+/**
+ * The digest of a manifest or a configuration. A link that the operating system cannot follow
+ * gives `null`, and the lookups of the request keep it, so no reuse check accepts the compile.
+ */
+export async function skippedDigest(
+  paths: ModulePaths,
+  file: string,
+  inputs: Readonly<Record<string, string | null>> = {},
+): Promise<string | null> {
+  try {
+    return await metadataDigest(file, inputs);
+  } catch (error) {
+    if (!skippedMetadata(error)) throw error;
+    paths.lookups.loop(file);
+    return null;
+  }
 }
 
 export async function directorySnapshots(
@@ -151,7 +173,7 @@ export async function metadataPath(
   paths: ModulePaths,
   file: string,
 ): Promise<string> {
-  const canonical = await canonicalCandidate(file);
+  const canonical = await canonicalCandidate(file, skippedMetadata);
   return paths.location(canonical.file).file;
 }
 
@@ -169,6 +191,7 @@ export interface ModulePathOptions {
 
 export async function canonicalCandidate(
   file: string,
+  absent = missingFile,
 ): Promise<CanonicalCandidate> {
   let ancestor = file;
   const suffix: string[] = [];
@@ -178,7 +201,7 @@ export async function canonicalCandidate(
       return { file: path.join(real, ...suffix), missing: suffix.length > 0 };
     } catch (error) {
       const parent = path.dirname(ancestor);
-      if (!missingFile(error) || parent === ancestor) throw error;
+      if (!absent(error) || parent === ancestor) throw error;
       suffix.unshift(path.basename(ancestor));
       ancestor = parent;
     }

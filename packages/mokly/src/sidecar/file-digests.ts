@@ -9,11 +9,24 @@ const INPUT_WORKERS = 4;
 
 /** Only a missing candidate is absence. Permission and other read failures are errors. */
 export function missingFile(error: unknown): boolean {
+  return failedWith(error, ["ENOENT", "ENOTDIR"]);
+}
+
+/**
+ * Whether esbuild skips a manifest or a configuration. It also skips a link that leads back
+ * to itself. A reuse check must not use this rule, because esbuild can follow a longer chain
+ * of links than the operating system.
+ */
+export function skippedMetadata(error: unknown): boolean {
+  return missingFile(error) || failedWith(error, ["ELOOP"]);
+}
+
+function failedWith(error: unknown, codes: string[]): boolean {
   return (
     !!error &&
     typeof error === "object" &&
     "code" in error &&
-    ["ENOENT", "ENOTDIR"].includes(String(error.code))
+    codes.includes(String(error.code))
   );
 }
 

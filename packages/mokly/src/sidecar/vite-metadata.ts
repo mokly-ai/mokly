@@ -61,8 +61,10 @@ export async function viteMetadata(
     metadataInputs[name] = digest;
     if (file) inputs[file] = digest;
   }
-  for (const { name, file, digest } of setup.settings.values())
-    if (file) metadataInputs[name] = inputs[file] = digest;
+  for (const { name, file, digest } of setup.settings.values()) {
+    metadataInputs[name] = digest;
+    if (file) inputs[file] = digest;
+  }
   for (const [file, probe] of setup.probes) {
     // A file at a candidate that reached none must start a new request.
     const digest =

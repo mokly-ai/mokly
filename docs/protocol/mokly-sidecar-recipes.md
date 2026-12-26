@@ -114,8 +114,8 @@ runs the sidecar, and the real root of that package. The
 package to this identity. A Vite compile records no capture witnesses: its
 reuse evidence holds only the link targets of its preview selection and, when it
 carries the marker, its setup selections, for the live checks. The setup selections are the real path
-of each file that a lookup of a Vite config selected, and the target of each
-link on the way to it. The reuse evidence of a captured compilation records each file
+of each file that a lookup of a Vite config selected, the target of each
+link on the way to it, and each candidate and setting of the lookup that reached no file. The reuse evidence of a captured compilation records each file
 and directory that can change how a bundled import or a peer resolves:
 
 - the `jsconfig.json` candidate beside each `tsconfig.json` candidate, and
