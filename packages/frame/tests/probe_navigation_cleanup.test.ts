@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { probeRuntime } from "../src/probe/runtime.js";
 import type { ProbeEnvironment } from "../src/probe/runtime_types.js";
 
+import { documentDouble } from "./document_members.js";
+
 /**
  * A frame's document whose window turns cross-origin when the frame
  * navigates away, as Chrome does: the old window then throws on every
@@ -54,7 +56,8 @@ function navigableFrame() {
       },
     },
   );
-  const doc = {
+  const doc = documentDouble({
+    getRootNode: () => doc,
     get defaultView() {
       return navigated ? null : win;
     },
@@ -65,7 +68,7 @@ function navigableFrame() {
       listeners.delete(type);
     },
     fonts: new EventTarget(),
-  } as unknown as Document;
+  });
   const runtime = probeRuntime(
     win as unknown as Window,
     { ranges: [], links: [] },

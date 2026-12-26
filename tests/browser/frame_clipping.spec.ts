@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import type * as FrameUsage from "../../packages/frame/src/adapters/frame_usage.js";
+import type * as DomMethods from "../../packages/frame/src/dom_methods.js";
 import type * as Inspection from "../../packages/frame/src/probe/inspection.js";
 import type { BrowserUsage } from "../../packages/viewer/tests/browser_documents.js";
 
@@ -110,12 +111,12 @@ for (const transport of ["same-origin", "postMessage"] as const) {
       if (transport === "same-origin") {
         const local = await page.evaluate(
           async ({ usageJson, key }) => {
-            const { inspection, frameUsage } = (await import(
+            const { inspection, frameUsage, pageDocument } = (await import(
               `${location.origin}/test-adapters.js`
-            )) as typeof Inspection & typeof FrameUsage;
+            )) as typeof Inspection & typeof FrameUsage & typeof DomMethods;
             const frame = document.querySelector<HTMLIFrameElement>("#frame")!;
             const reader = inspection(
-              frame.contentDocument!,
+              pageDocument(frame.contentDocument!),
               frameUsage(JSON.parse(usageJson) as BrowserUsage),
             );
             return reader
