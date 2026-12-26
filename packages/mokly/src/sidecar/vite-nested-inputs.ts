@@ -23,7 +23,7 @@ export async function recordNestedInputs(
   id: string,
   dependencies: ReadonlyMap<string, string | null>,
 ): Promise<void> {
-  for (const file of nested.filesOf(id, stylesheetValues)) {
+  for (const file of nested.stylesheetFiles(id, stylesheetValues)) {
     if (dependencies.has(file)) continue;
     const loaded = files.get(file);
     if (loaded) {
@@ -36,6 +36,16 @@ export async function recordNestedInputs(
     if (before === undefined || now === undefined) continue;
     nested.reported.set(file, now);
     if (now === before) pluginInputs.set(file, now);
+  }
+}
+
+/** Take the state after a stylesheet request, which can write a file of another setup. */
+export async function settleNestedInputs({
+  pluginReports: { nested },
+}: ViteSetup): Promise<void> {
+  for (const file of nested.reported.keys()) {
+    const now = await currentViteReportDigest(file);
+    if (now !== undefined) nested.reported.set(file, now);
   }
 }
 

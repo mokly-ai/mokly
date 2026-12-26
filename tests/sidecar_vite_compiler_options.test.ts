@@ -77,6 +77,27 @@ for (const [name, before, after] of [
     await worker.sidecar.call("shutdown");
   });
 
+test("a link that moves to an equal configuration in another folder needs a fresh Vite worker", async (context) => {
+  const { bundle, head, worker } = await layoutWorker(
+    context,
+    "head",
+    "./config/tsconfig.json",
+    Object.fromEntries(
+      ["one", "two"].flatMap((folder) => [
+        [`shared/${folder}/tsconfig.json`, '{"extends":"./base.json"}'],
+        [`shared/${folder}/base.json`, options(folder === "one")],
+      ]),
+    ),
+    { [`${pkg}/config`]: "shared/one" },
+  );
+  await bundle();
+  const config = path.join(head, pkg, "config");
+  await fs.unlink(config);
+  await fs.symlink(path.join(head, "shared/two"), config, "junction");
+  await assert.rejects(bundle(), { code: "fresh-worker-required" });
+  await worker.sidecar.call("shutdown");
+});
+
 test("a request that does not use the package sees the edit of its options", async (context) => {
   const other = "src/other.mockup.ts";
   const { bundle, edit, worker } = await optionsWorker(context, options(true), {

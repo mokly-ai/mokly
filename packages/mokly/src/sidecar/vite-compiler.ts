@@ -224,6 +224,7 @@ export class ViteCompiler {
         const links = await settledLinks(params.sourceRoot, storybookSetups);
         setup.stylesheets.set(request.file, snapshot);
         this.contexts.settleOptions([{ setup, input }]);
+        await this.contexts.settleNestedInputs();
         return { ...result, storybookSetups, storybookLinks: links };
       });
     } catch (error) {

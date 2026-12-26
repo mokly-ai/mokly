@@ -85,6 +85,11 @@ for (const [name, hook, prepare] of [
     "text = kept ??= await nested();",
     "same stylesheet",
   ],
+  [
+    "the plugin kept from the request of another stylesheet",
+    "text = kept ??= await nested();",
+    "stylesheet",
+  ],
 ] as const)
   test(`a stylesheet request reports the file of a nested transform that ${name}`, async (context) => {
     const { bundle, transform, write, shutdown } = await nestedStylesheets(

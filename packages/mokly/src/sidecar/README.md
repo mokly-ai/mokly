@@ -1260,12 +1260,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   entry imports that file. The worker cannot see which module uses text that a plugin
   keeps in its own memory. `ViteContext.open` therefore gives the files of the last
   bundle to the next one, without the other files that a plugin reported itself.
-  For a stylesheet, `filesOf` gives the files that its hooks ever transformed.
+  A plugin can also keep such text for a later stylesheet. So `stylesheetFiles` gives
+  the files that the hooks of every stylesheet so far transformed.
   `recordNestedInputs` in [`vite-nested-inputs.ts`](./vite-nested-inputs.ts) reports
-  each of them that did not change during the request. `reported` keeps one state of
-  each file for all stylesheets, from the end of the last request, and
-  `nestedInputsChanged` compares it before the next one. So a plugin that writes the
-  file in each request starts no fresh worker and no rebuild loop.
+  each of them that did not change during the request. `reported` keeps their states,
+  `settleNestedInputs` takes them again in every setup after a stylesheet request, and
+  `nestedInputsChanged` compares them before the next one. So a stylesheet plugin
+  that writes the file in each request starts no fresh worker and no rebuild loop.
 - [`vite-inputs.ts`](./vite-inputs.ts) records consumed bytes, rejects inconsistent
   reads, and verifies the files again after compilation. [`vite-metadata.ts`](./vite-metadata.ts)
   builds digests for setup files, plugin inputs, React manifests, the preview
@@ -1549,7 +1550,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that its list of public files lacks. So when the file exists in a kept setup,
   the hook sets `ViteCssTransform.stalePublicFiles`, and `ViteCompiler` sends
   `fresh-worker-required`, also when the transform fails. `ViteContext` sends
-  it when a public file that a request of the setup read is gone.
+  it when `removedPublicFile` finds that a public file that a request of the setup
+  read is gone.
   [`vite-public-imports.ts`](./vite-public-imports.ts) reports the public files
   that the lightningcss transformer reads, because Vite reports them only with
   PostCSS. It observes `fs.readFileSync` while the native transform runs.

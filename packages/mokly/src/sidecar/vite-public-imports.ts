@@ -1,9 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import type { Plugin } from "vite";
+import type { Plugin, ViteDevServer } from "vite";
 
 import { inside } from "./path-scope.js";
+import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
+import type { ViteSnapshot } from "./vite-invalidation.js";
+import { candidateLocation } from "./vite-setup-input.js";
 
 type Transform = Exclude<
   NonNullable<Plugin["transform"]>,
@@ -50,4 +53,24 @@ function observeReads(): void {
       return result;
     },
   });
+}
+
+/** Vite lists the public files once, so its next lookup still selects the file. */
+export function removedPublicFile(setup: {
+  publicFiles: Set<string>;
+  server: ViteDevServer;
+  snapshot?: ViteSnapshot;
+  stylesheets: ReadonlyMap<string, ViteStylesheetSnapshot>;
+}): boolean {
+  const { publicFiles, snapshot, stylesheets } = setup;
+  const { publicDir } = setup.server.config;
+  if (!publicDir) return false;
+  const directory = candidateLocation(publicDir);
+  for (const files of [
+    snapshot?.files ?? [],
+    ...[...stylesheets.values()].map(({ dependencies }) => dependencies),
+  ])
+    for (const [file, read] of files)
+      if (read !== null && inside(directory, file)) publicFiles.add(file);
+  return [...publicFiles].some((file) => !fs.existsSync(file));
 }

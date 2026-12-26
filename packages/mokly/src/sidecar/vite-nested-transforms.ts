@@ -16,6 +16,8 @@ export class ViteNestedTransforms {
   private readonly ids = new Set<string>();
   /** The state of each file that a stylesheet request reported, after the last one. */
   readonly reported = new Map<string, string | null>();
+  /** The stylesheets that a request transformed. */
+  private readonly stylesheets = new Set<string>();
   /** The modules that the hooks of a module ever transformed, by its id. */
   private readonly requested = new Map<string, Set<string>>();
 
@@ -57,12 +59,16 @@ export class ViteNestedTransforms {
   }
 
   /**
-   * The files of the modules that the hooks of `module` transformed, also in an
-   * earlier request, because a plugin can keep their text.
+   * The files of the modules that the hooks of a stylesheet transformed, for each
+   * stylesheet request so far and for the one of `stylesheet`. A plugin can keep
+   * their text for a later stylesheet.
    */
-  filesOf(module: string, values: ViteStylesheetValues): Set<string> {
+  stylesheetFiles(
+    stylesheet: string,
+    values: ViteStylesheetValues,
+  ): Set<string> {
     const ids = new Set<string>();
-    const callers = new Set([module]);
+    const callers = new Set(this.stylesheets.add(stylesheet));
     for (const caller of callers)
       for (const id of this.requested.get(caller) ?? []) {
         ids.add(id);

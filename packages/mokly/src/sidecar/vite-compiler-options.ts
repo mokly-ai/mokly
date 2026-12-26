@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 
 import { jsonObject, parseJson } from "./config-json.js";
 import type { LayoutFact } from "./layout-facts.js";
@@ -57,12 +58,7 @@ export class ViteCompilerOptions {
     return new Map(
       [...this.settings].map(([file, last]) => {
         try {
-          return [
-            file,
-            regularFile(file)
-              ? compilerSettings(fs.readFileSync(file, "utf8"))
-              : undefined,
-          ];
+          return [file, regularFile(file) ? compilerSettings(file) : undefined];
         } catch {
           return [file, last];
         }
@@ -80,7 +76,8 @@ function described(
   return JSON.stringify(values.map((value) => value?.text ?? absent));
 }
 
-function compilerSettings(text: string): CompilerSettings {
+function compilerSettings(file: string): CompilerSettings {
+  const text = fs.readFileSync(file, "utf8");
   let json: unknown;
   try {
     json = parseJson(text);
@@ -94,13 +91,16 @@ function compilerSettings(text: string): CompilerSettings {
     .filter(([name]) => !layoutOptions.has(name))
     .sort(([left], [right]) => (left < right ? -1 : 1));
   const options = compilerOptions.length > 0;
+  const selected = selectors.flatMap((name) =>
+    json[name] === undefined ? [] : [[name, json[name]]],
+  );
   return {
     text: JSON.stringify({
-      ...Object.fromEntries(
-        selectors.flatMap((name) =>
-          json[name] === undefined ? [] : [[name, json[name]]],
-        ),
-      ),
+      ...Object.fromEntries(selected),
+      // Vite resolves these paths from the real folder of the file.
+      ...(selected.length && {
+        folder: path.dirname(fs.realpathSync.native(file)),
+      }),
       ...(options && { compilerOptions: Object.fromEntries(compilerOptions) }),
     }),
     options,

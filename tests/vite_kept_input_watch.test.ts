@@ -82,6 +82,23 @@ const twoStylesheets = {
   "src/two/site.css": ".two { color: teal }",
 };
 
+const setup = 'export { default } from "../vite.config.ts";';
+/** Two parts that each load the setup in their own folder. */
+const twoSetups = {
+  "mokly.config.json": JSON.stringify({
+    compiler: "vite",
+    parts: ["src", "two"].map((dir) => ({
+      dir,
+      roots: [{ dir: "." }],
+      stylesheets: [{ match: "**", stylesheets: ["site.css"] }],
+    })),
+  }),
+  "src/vite.config.ts": setup,
+  "two/vite.config.ts": setup,
+  "two/site.css": ".two { color: teal }",
+  "two/other.screen.html": htmlScreen,
+};
+
 test("Serve shows an edit of a compiler option that a workspace package extends", async (context) => {
   const root = await site(context, "", optionPackage);
   await withSetupWatch(context, root, async ({ read, publish, write }) => {
@@ -137,6 +154,20 @@ for (const [name, compiled, files, compiles, edit] of [
        fs.writeFileSync(at("${helper}"), 'export default "text-' + compile + '";');
      ${nestedText}`,
     twoStylesheets,
+    /^s{2,6}$/u,
+    [
+      "src/site.css",
+      ".site { color: teal } .edited { color: navy }",
+      stylesheet,
+      /edited/u,
+    ],
+  ],
+  [
+    "a file that the stylesheets of two setups transform",
+    `if (id.includes("/site.css"))
+       fs.writeFileSync(at("${helper}"), 'export default "text-' + compile + '";');
+     ${nestedText}`,
+    twoSetups,
     /^s{2,6}$/u,
     [
       "src/site.css",

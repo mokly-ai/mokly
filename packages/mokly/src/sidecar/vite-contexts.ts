@@ -146,6 +146,12 @@ export class ViteContexts {
     for (const context of this.contexts.values()) context.settleOptions();
   }
 
+  /** Keep the nested inputs at the end of a stylesheet request, for every setup. */
+  async settleNestedInputs(): Promise<void> {
+    for (const context of this.contexts.values())
+      await context.settleNestedInputs();
+  }
+
   /** Whether a lookup found a public file that a kept setup does not list. */
   get stalePublicFiles(): boolean {
     return [...this.contexts.values()].some(({ css }) => css.stalePublicFiles);
