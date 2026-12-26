@@ -6,7 +6,10 @@ import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
 
-/** Select cache-only metadata files and their links without retaining discovery-only observations. */
+/**
+ * Select cache-only metadata files and their links without retaining discovery-only observations.
+ * Each entry that esbuild skips stays, because no live check sees a file that it reaches later.
+ */
 export function markedFileEvidence(
   reader: PhysicalInputs,
   files: Iterable<string>,
@@ -28,6 +31,8 @@ export function markedFileEvidence(
       if (current === path.dirname(current)) break;
     }
   }
+  for (const [file, value] of reader.inputs)
+    if (value.kind === "noFile") selected.set(file, value);
   const evidence: ReuseEvidence = {
     complete: false,
     durable: false,

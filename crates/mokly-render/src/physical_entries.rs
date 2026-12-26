@@ -15,13 +15,19 @@ pub(crate) fn facts(entry: &DirEntry) -> io::Result<(PhysicalEntryKind, Option<S
     let kind = entry.file_type()?;
     if kind.is_symlink() {
         let path = entry.path();
-        return Ok(match (real_path(&path), fs::metadata(&path)) {
-            (Ok(target), Ok(reached)) if reached.is_dir() => {
-                (PhysicalEntryKind::DirectoryLink, Some(target))
+        let reached = real_path(&path).and_then(|target| Ok((target, fs::metadata(&path)?)));
+        return match reached {
+            Ok((target, reached)) if reached.is_dir() => {
+                Ok((PhysicalEntryKind::DirectoryLink, Some(target)))
             }
-            (Ok(target), Ok(_)) => (PhysicalEntryKind::Link, Some(target)),
-            _ => (PhysicalEntryKind::Link, None),
-        });
+            Ok((target, _)) => Ok((PhysicalEntryKind::Link, Some(target))),
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) =>
+            {
+                Ok((PhysicalEntryKind::Link, None))
+            }
+            Err(error) => Err(error),
+        };
     }
     let kind = if kind.is_file() {
         PhysicalEntryKind::File
@@ -77,7 +83,10 @@ pub(crate) fn spellings_match(path: &Path, expected: &[PhysicalEntry]) -> io::Re
         let Some(entries) = saved.get_mut(&folded(&name)) else {
             continue;
         };
-        let (kind, target) = facts(&entry)?;
+        let (kind, target) = match facts(&entry) {
+            Err(_) if entry.file_type()?.is_symlink() => (PhysicalEntryKind::Link, None),
+            facts => facts?,
+        };
         let matched = entries.pop().is_some_and(|saved| {
             saved.name == name && saved.kind == kind && saved.target == target
         });

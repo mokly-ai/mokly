@@ -12,7 +12,7 @@ import type { PackageJson } from "./package-json.js";
 import { packageMapTargets } from "./package-map.js";
 import type { CapturedMetadata } from "./physical-input-reader.js";
 import type { PhysicalInputs } from "./physical-inputs.js";
-import { pnpFiles } from "./pnp-files.js";
+import { pnpFiles, regularFile } from "./pnp-files.js";
 import { PnpLocations } from "./pnp-locations.js";
 import { resolutionRequest } from "./resolution-request.js";
 import { bareSpecifier, packageName } from "./specifier.js";
@@ -33,8 +33,11 @@ export class PnpInputs {
     this.locations = new PnpLocations(this.inputs, this.configuration, paths);
     this.locations.read();
     let present = this.locations.file !== undefined;
-    for (const { file } of pnpFiles(this.configuration))
+    for (const { file, present: regular } of pnpFiles(this.configuration)) {
+      // A state file that appears before its entry is recorded still needs its digest.
+      if (!regular && this.inputs.entry(file) && !regularFile(file)) continue;
       if (this.inputs.file(file)?.kind === "file") present = true;
+    }
     this.inspectNative = present;
   }
 

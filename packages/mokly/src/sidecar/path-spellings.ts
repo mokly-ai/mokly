@@ -10,6 +10,16 @@ import { physicalEntry, sameEntry } from "./physical-entry.js";
 
 const realPath = (file: string) => fs.realpathSync.native(file);
 
+/** A link that reaches nothing keeps its place among the spellings, without a target. */
+function member(directory: string, entry: Dirent): PhysicalEntry {
+  try {
+    return physicalEntry(directory, entry, realPath);
+  } catch (error) {
+    if (!entry.isSymbolicLink()) throw error;
+    return { name: entry.name, kind: "link", target: null };
+  }
+}
+
 /** The members of a directory in the order of the filesystem. */
 function* members(directory: string): Generator<Dirent> {
   const handle = fs.opendirSync(directory);
@@ -48,7 +58,7 @@ export class PathSpellings {
     if (listing && found && !listing.used.has(key))
       listing.used.set(
         key,
-        found.map((entry) => physicalEntry(listing.directory, entry, realPath)),
+        found.map((entry) => member(listing.directory, entry)),
       );
   }
 
@@ -116,8 +126,7 @@ export function currentSpellings(
       const entries = saved.get(foldedName(entry.name));
       if (!entries) continue;
       const next = entries.shift();
-      if (!next || !sameEntry(physicalEntry(directory, entry, realPath), next))
-        return false;
+      if (!next || !sameEntry(member(directory, entry), next)) return false;
     }
   } catch (error) {
     if (missingFile(error)) throw error;

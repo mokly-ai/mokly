@@ -4,6 +4,8 @@ import path from "node:path";
 
 import type { PhysicalEntry } from "../generated/sidecar/PhysicalEntry.js";
 
+import { missingFile } from "./file-digests.js";
+
 /** The facts of a directory member that change how esbuild resolves an import. */
 export function physicalEntry(
   directory: string,
@@ -16,7 +18,8 @@ export function physicalEntry(
       const target = realPath(file);
       const kind = fs.statSync(file).isDirectory() ? "directoryLink" : "link";
       return { name: entry.name, kind, target };
-    } catch {
+    } catch (error) {
+      if (!missingFile(error)) throw error;
       // A link that reaches nothing keeps its place, without a target.
       return { name: entry.name, kind: "link", target: null };
     }

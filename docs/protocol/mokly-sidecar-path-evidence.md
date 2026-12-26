@@ -99,7 +99,8 @@ esbuild skips a `package.json`, `tsconfig.json`, or `jsconfig.json` that is a
 folder or a link that reaches no file, as if the file were absent. The evidence
 records that no file is at the path. So the reuse continues while esbuild skips
 the entry, and it ends when the entry becomes a file or reaches one. A whole
-listing also records a link that reaches nothing, without a target.
+listing also records a link that reaches nothing, without a target. A Serve edit
+compilation keeps the record in its private lookup files.
 
 Decision: a Serve edit compilation with such a link to a folder carries no
 [marker](./mokly-sidecar-recipes.md#capture-modes), so the next request compiles

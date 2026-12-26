@@ -63,7 +63,8 @@ such a link was rejected, because it removes working edit reuse.
 
 Directory membership stays in the live checks.
 The table can also hold [PnP package roots](#pnp-package-roots), the
-[base files](./mokly-sidecar-extends.md#serve-edit-checks) of configurations, and
+[base files](./mokly-sidecar-extends.md#serve-edit-checks) of configurations, the
+[skipped configuration files](./mokly-sidecar-path-evidence.md#skipped-configuration-files), and
 [workspace lookup files](./mokly-sidecar-modules.md#source-and-dependency-files).
 Marked evidence keeps digests for recorded workspace build files when a bundle
 leaves a `require` target unresolved or uses the free `require` outside a direct

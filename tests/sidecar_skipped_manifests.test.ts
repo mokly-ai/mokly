@@ -28,8 +28,12 @@ interface Skipped {
 
 const danglingLink: Skipped = {
   name: "a link that reaches nothing",
-  skip: (file) => fs.symlink("later.json", file, "file"),
-  replace: (file, text) => write(path.join(file, "../later.json"), text),
+  // No lookup lists the folder of the target.
+  async skip(file) {
+    await fs.mkdir(path.join(file, "../away"));
+    await fs.symlink(path.join("away", "later.json"), file, "file");
+  },
+  replace: (file, text) => write(path.join(file, "../away/later.json"), text),
 };
 const folder: Skipped = {
   name: "a folder",
@@ -61,8 +65,9 @@ interface Place {
 }
 
 const main = manifest({ main: "./other.mjs" });
+// esbuild reads a target from the real folder of a linked configuration.
 const mapped = manifest({
-  compilerOptions: { paths: { lib: ["./other.mjs"] } },
+  compilerOptions: { paths: { lib: ["./other.mjs", "../other.mjs"] } },
 });
 const lib = { "node_modules/lib/index.js": "" };
 const places: Place[] = [
@@ -91,11 +96,17 @@ const places: Place[] = [
     text: main,
   },
   {
-    name: "a folder with a jsconfig.json",
+    name: "a jsconfig.json beside the entry file",
+    files: { ...lib, "entry.mjs": 'import "lib";', "other.mjs": "" },
+    file: "jsconfig.json",
+    text: mapped,
+  },
+  {
+    name: "a jsconfig.json above a module",
     files: {
       ...lib,
-      "entry.mjs": 'import "./src/part.mjs";',
-      "src/part.mjs": 'import "lib";',
+      "entry.mjs": 'import "./src/deep/part.mjs";',
+      "src/deep/part.mjs": 'import "lib";',
       "src/other.mjs": "",
     },
     file: "src/jsconfig.json",
@@ -162,3 +173,28 @@ test("a link that reaches nothing in a listed folder keeps the reuse until it re
   await write(path.join(root, "part/later.js"), "");
   assert.equal(await reuse([generation], params), undefined);
 });
+
+test(
+  "a chain of links that only esbuild can follow ends the reuse",
+  { skip: process.platform === "win32" },
+  async (context) => {
+    const root = await nativeRoot(context);
+    await write(path.join(root, "entry.mjs"), 'import "./part";');
+    await write(path.join(root, "part/index.json"), "{}");
+    await write(path.join(root, "chain/end.js"), "");
+    let target = "end.js";
+    for (let link = 0; link < 50; link += 1) {
+      const next = `link-${link}.js`;
+      await fs.symlink(target, path.join(root, "chain", next));
+      target = next;
+    }
+    const index = path.join(root, "part/index.js");
+    await fs.symlink("absent.js", index);
+    const params = nativeParams(root);
+    const { generation } = await bundle(params, build);
+    assert.equal((await reuse([generation], params))?.id, generation.id);
+    await fs.unlink(index);
+    await fs.symlink(path.join("../chain", target), index);
+    assert.equal(await reuse([generation], params), undefined);
+  },
+);

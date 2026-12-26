@@ -52,13 +52,12 @@ export class ServeEditConfigs {
     return this.scopes.get(directory);
   }
 
-  /** Add the base files, or drop the marker when a file changed since its read or during the compile. */
+  /** Add the base files and the skipped configuration files, or drop the marker when a file changed since its read or during the compile. */
   marked(evidence: ReuseEvidence): ReuseEvidence | undefined {
     const inputs = { ...evidence.inputs };
     const first = this.readers[0]?.physical;
     if (first && !markedFileEvidence(first, this.selected)) return undefined;
     for (const { physical, configs } of this.readers) {
-      if (!configs.bases.files.size) continue;
       const bases = markedFileEvidence(physical, configs.bases.files);
       if (!bases) return undefined;
       Object.assign(inputs, bases.inputs);
