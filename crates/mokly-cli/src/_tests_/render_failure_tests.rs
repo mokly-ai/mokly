@@ -159,7 +159,6 @@ fn stylesheet_and_fragment_lines_keep_a_tag_inside_each_value() {
                 source: CssError::Import {
                     stylesheet: stylesheet.into(),
                     specifier: "./[mokly-x] base.css".into(),
-                    lookups: None,
                 },
             },
             "[mokly/build-invalid] could not resolve CSS @import in styl[redacted]s/[mokly-x] th[redacted]m[redacted].css: ./[mokly-x] bas[redacted].css; use an existing stylesheet inside repoRoot\n",
@@ -170,7 +169,6 @@ fn stylesheet_and_fragment_lines_keep_a_tag_inside_each_value() {
                     stylesheet: stylesheet.into(),
                     specifier: "@acme/[mokly-x] theme/index.css".into(),
                     package: "@acme/[mokly-x] theme".into(),
-                    lookups: None,
                 },
             },
             "[mokly/build-invalid] could not resolve CSS @import in styl[redacted]s/[mokly-x] th[redacted]m[redacted].css: @acm[redacted]/[mokly-x] th[redacted]m[redacted]/ind[redacted]x.css; set moduleResolution.sourcePackages for @acm[redacted]/[mokly-x] th[redacted]m[redacted]\n",

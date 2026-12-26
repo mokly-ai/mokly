@@ -202,7 +202,7 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
                 .collect();
         }
         BuildError::Catalogue {
-            source: CatalogueError::Runtime { source },
+            source: CatalogueError::Runtime { source, .. },
         } => {
             let diagnostic = render_errors::runtime(source);
             style.block(diagnostic.code, diagnostic.message, redactor)

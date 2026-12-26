@@ -55,12 +55,10 @@ impl SourceResolver {
                 stylesheet: importer.into(),
                 specifier: specifier.into(),
                 package,
-                lookups: None,
             },
             None => CssError::Import {
                 stylesheet: importer.into(),
                 specifier: specifier.into(),
-                lookups: None,
             },
         };
         let (specifier, aliased) = self.alias(specifier);

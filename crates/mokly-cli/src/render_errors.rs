@@ -209,6 +209,7 @@ fn css(error: &CssError, unprinted: Unprinted) -> Message {
     let text = error.text();
     let before = |end: &MessageText| unprinted.before(&text, end);
     match error {
+        CssError::Repairable { source, .. } => css(source, unprinted),
         CssError::Internal(source) => before(&source.text()).text(&source.text()),
         CssError::Runtime { source } => before(&source.message).text(&source.message),
         CssError::Asset { message, .. } | CssError::Transform { message, .. } => {

@@ -40,7 +40,8 @@ directories. Imports inside a logical dependency root try package-local
 ancestors. This keeps package CSS and JavaScript on the same copy.
 `Package` reads each package manifest with esbuild's rules. It removes a
 leading byte order mark, takes the first value of a repeated field, and counts
-an empty main field as absent. It decodes only the fields that a lookup asks
+an empty main field as absent. The path of a main field starts at the package
+folder, so `./` names that folder and loads its `index.css`. It decodes only the fields that a lookup asks
 for. `package_exports` selects the target of a
 package export with esbuild's rules from the ordered entries that `Package`
 keeps.
@@ -252,11 +253,11 @@ also fails when that exception no longer differs.
 - [`src/package.rs`](./src/package.rs) defines `Package`, the reader of a
   package's `name`, main fields, and `exports`. Only the `extends` lookup in
   `workspace_extends.rs` reads a manifest without it, because it follows the
-  sidecar's rule that the last value of a repeated field counts.
-- [`src/import_lookups.rs`](./src/import_lookups.rs) defines `ImportLookups`,
-  the watch paths that `CssError::Import` and `CssError::WorkspaceImport` can
-  carry. `mokly-render` adds them, and Serve watches them until the next good
-  candidate.
+  `extends` lookup of the sidecar, where the last value of a repeated field
+  counts.
+- [`src/compile_lookups.rs`](./src/compile_lookups.rs) defines `CompileLookups`,
+  the watch paths that `CssError::Repairable` adds to another failure.
+  `mokly-render` adds them, and Serve watches them until the next good candidate.
 - [`src/import_names.rs`](./src/import_names.rs) defines `ImportNames`, which
   renames selected imports before a stylesheet processor runs and restores the
   authored names after it.
@@ -292,7 +293,9 @@ also fails when that exception no longer differs.
 - [`src/error.rs`](./src/error.rs) defines `CssError`, the typed stylesheet
   failure with authored diagnostics. `CssError::text` gives its text as a
   `MessageText` of `mokly-model`, with Mokly's words as fixed parts and each
-  value as an input part, and its `Display` prints the joined text. One list
+  value as an input part, and its `Display` prints the joined text.
+  `CssError::diagnostic` gives the same text without the crate tag for each
+  failure that has a catalogued text. One list
   of Mokly's words is an input part: the hint of the supported asset
   extensions, which `stylesheet_extensions` of `mokly-content-types` writes,
   because that crate does not depend on `mokly-model`.

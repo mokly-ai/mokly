@@ -10,7 +10,7 @@ use mokly_server::error::ServerError;
 use mokly_server::snapshot::RebuildInstall;
 use mokly_watch::event::Batch;
 
-use crate::import_lookups;
+use crate::compile_lookups;
 use crate::serve_rebuild::ManualRebuilds;
 use crate::serve_warnings::AttemptWarnings;
 
@@ -34,7 +34,7 @@ impl ManualRebuilds {
     ) -> Vec<BuildDiagnostic> {
         self.preparation.discard();
         if let Some(watch) = &self.watching {
-            watch.failed(import_lookups::of(error));
+            watch.failed(compile_lookups::of(error));
         }
         attempt.finish(&build_output::warning_records(error), true, &|warnings| {
             if let Some(watch) = &self.watching {
