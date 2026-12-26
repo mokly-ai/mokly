@@ -208,18 +208,22 @@ export function invalidateViteModules(
     const graph = environment.moduleGraph;
     if (!snapshot || changed.directories.size || changed.layouts) {
       graph.invalidateAll();
+      reports.forget(environment, graph.idToModuleMap.keys());
       continue;
     }
+    const edited: string[] = [];
     for (const [id, module] of graph.idToModuleMap) {
       const file = viteFile(id);
       const files = reports.nestedFiles(environment, id);
       if (file) files.add(file);
-      if (
-        id.startsWith("\0") ||
-        [...files].some((file) => events.has(file) || !snapshot.files.has(file))
-      )
-        invalidateViteModule(graph, module);
+      const changed = [...files].some(
+        (file) => events.has(file) || !snapshot.files.has(file),
+      );
+      if (changed) edited.push(id);
+      if (changed || id.startsWith("\0")) invalidateViteModule(graph, module);
     }
+    // Each caller of such a module is in the list too, because it has the same files.
+    reports.forget(environment, edited);
   }
 }
 

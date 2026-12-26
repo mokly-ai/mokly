@@ -1239,7 +1239,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Vite starts them. A nested transform is a `transformRequest` that a hook
   calls, so Vite knows no import. `nestedFiles` gives the files behind the
   modules that a module ever loaded or transformed, for the request that uses it
-  and for `invalidateViteModules`. `transformLookups` gives the record of the
+  and for `invalidateViteModules`. `forget` ends that history when an
+  edit invalidates the module. `transformLookups` gives the record of the
   running transform to a stylesheet value. A later request that reuses the
   transform takes these lookups from `lookups`, so it reports them without a new
   lookup. Reports outside the selected roots or for existing non-file paths emit

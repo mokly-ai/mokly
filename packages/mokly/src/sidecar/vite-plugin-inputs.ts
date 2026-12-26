@@ -151,6 +151,12 @@ export class VitePluginReports {
     return this.behind(module ? [...module.nested] : []);
   }
 
+  /** Vite dropped the transforms of these modules, so only their next hooks count. */
+  forget(environment: Environment, ids: Iterable<string>): void {
+    for (const id of ids)
+      this.environments.get(environment)?.get(id)?.nested.clear();
+  }
+
   private behind(modules: Iterable<ModuleReports>): Set<string> {
     const reached = new Set(modules);
     const files = new Set<string>();

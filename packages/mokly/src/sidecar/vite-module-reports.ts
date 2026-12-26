@@ -13,7 +13,7 @@ export interface ModuleReports {
   id: string;
   /** The file whose bytes the last load recorded. */
   source?: string | undefined;
-  /** Every module that a hook of this one loaded or transformed since the setup loaded. */
+  /** Every module that a hook of this one loaded or transformed since its last edit. */
   nested: Set<ModuleReports>;
   pendingLoad?: HookReports;
   load: HookReports;
