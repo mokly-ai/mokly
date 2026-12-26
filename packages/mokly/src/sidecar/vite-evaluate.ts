@@ -158,6 +158,7 @@ async function replayGraph(
         reviewMaterialKey,
       }),
       css: (file: string) => maps![file],
+      callSiteFile: (fileName: string) => fileName,
       storyUses: new StoryUses(generation, { runtime: authoring, folder }),
       style: (name: keyof typeof styleAdapters, adapter: unknown) => {
         styleAdapters[name] = adapter;

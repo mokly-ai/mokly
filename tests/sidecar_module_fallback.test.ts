@@ -223,11 +223,12 @@ test("a guarded edit is discarded when an index link goes after its compile", as
   await write(target, 'module.exports = "main";');
   await fs.rm(index);
   await link(target, index, "file");
-  matureMetadata(context, new Set([dual, index]));
+  const changed = matureMetadata(context);
   const params = nativeParams(root);
   const compile: typeof build = async (options) => {
     const result = await build(options);
     await fs.rm(index, { force: true });
+    changed(dual);
     return result;
   };
   const { result } = await bundle(
