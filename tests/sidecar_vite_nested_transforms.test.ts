@@ -38,7 +38,8 @@ async function nestedTransformFixture(context: TestContext, hook: string) {
       ...fixture.params,
       entryFiles: [`src/${entry}.mockup.ts`],
     });
-  return { ...fixture, bundle };
+  const shutdown = () => fixture.sidecar.call("shutdown");
+  return { ...fixture, bundle, shutdown };
 }
 
 for (const [name, hook] of [
@@ -59,18 +60,18 @@ for (const [name, hook] of [
   ],
 ] as const)
   test(`an edit of a file that ${name} transforms and the entry imports needs a fresh worker`, async (context) => {
-    const { bundle, write, replaceWorker, sidecar } =
+    const { bundle, write, replaceWorker, shutdown } =
       await nestedTransformFixture(context, hook);
     assert.match(JSON.stringify(await bundle("review")), /first/u);
     await write(helper, 'export default "second";');
     await assert.rejects(bundle("review"), { code: "fresh-worker-required" });
     await replaceWorker();
     assert.doesNotMatch(JSON.stringify(await bundle("review")), /first/u);
-    await sidecar.call("shutdown");
+    await shutdown();
   });
 
 test("a request reports a file whose text a plugin kept from an earlier request", async (context) => {
-  const { bundle, write, sidecar } = await nestedTransformFixture(
+  const { bundle, write, shutdown } = await nestedTransformFixture(
     context,
     `async transform(_code, id) {
        if (/\\/(?:kept|later)\\.js$/.test(id))
@@ -88,5 +89,5 @@ test("a request reports a file whose text a plugin kept from an earlier request"
   await bundle("review");
   const { compiled } = await bundle("other");
   assert.ok(helper in compiled.metadataInputs);
-  await sidecar.call("shutdown");
+  await shutdown();
 });
