@@ -244,7 +244,7 @@ export function BuildCard({
             <span className="fo-build-commit">
               <code className="mono-value">{shortSha(build)}</code>
               {build.elapsed !== null && (
-                <>
+                <span className="fo-build-time">
                   <span aria-hidden="true">·</span>
                   <time
                     className="fo-build-elapsed"
@@ -252,7 +252,7 @@ export function BuildCard({
                   >
                     {elapsedText(build.elapsed)}
                   </time>
-                </>
+                </span>
               )}
             </span>
           </p>
