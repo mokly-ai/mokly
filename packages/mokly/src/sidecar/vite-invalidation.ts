@@ -8,6 +8,8 @@ import type {
 } from "vite";
 
 import { fileDigest } from "./file-digests.js";
+import { layoutFactCurrent } from "./layout-facts.js";
+import type { LayoutFact } from "./layout-facts.js";
 import { directoryEntries } from "./lookup-places.js";
 import { inside } from "./path-scope.js";
 import type { DirectoryEntries } from "./resolution-lookups.js";
@@ -27,6 +29,9 @@ export interface ViteSnapshot {
   /** The entries that the settled bundle reported. */
   directories: Map<string, DirectoryEntries>;
   ownerAliasManifests: ReadonlyMap<string, string | null>;
+  /** The facts of the workspace layouts that the kept transforms used. */
+  layouts: ReadonlyMap<string, LayoutFact>;
+  layoutFiles: ReadonlySet<string>;
 }
 
 export function snapshotViteInputs(
@@ -45,6 +50,8 @@ export function snapshotViteInputs(
     files: new Map(input.files),
     reports: new Set(input.pluginInputs.keys()),
     ownerAliasManifests,
+    layouts: paths.lookups.layouts,
+    layoutFiles: metadata.layouts,
     metadata: Object.fromEntries(
       Object.entries(metadata.inputs).filter(
         ([file]) =>
@@ -66,6 +73,7 @@ export async function changedViteInputs(
   snapshot: ViteSnapshot | undefined,
   stylesheets: Iterable<ViteStylesheetSnapshot>,
   observed: Map<string, string | null>,
+  setupLayouts: ReadonlyMap<string, LayoutFact>,
 ) {
   const files = new Map<string, string | null>();
   const directories = new Map<string, DirectoryEntries>();
@@ -73,6 +81,7 @@ export async function changedViteInputs(
   const sources = new Map<string, string>();
   const stylesheetDependencies = new Map<string, string | null>();
   const stylesheetManifests = new Set<string>();
+  const facts = new Map(snapshot?.layouts);
   for (const [file, bytes] of snapshot?.files ?? [])
     sources.set(file, createHash("sha256").update(bytes).digest("hex"));
   for (const {
@@ -80,7 +89,9 @@ export async function changedViteInputs(
     digest,
     dependencies,
     ownerAliasManifests,
+    layouts,
   } of stylesheets) {
+    for (const [key, fact] of layouts) facts.set(key, fact);
     sources.set(file, digest);
     for (const [dependency, digest] of dependencies)
       stylesheetDependencies.set(dependency, digest);
@@ -113,7 +124,7 @@ export async function changedViteInputs(
         events.set(file, fileEvent(dependencyBefore, after));
     }
   }
-  let metadata = false;
+  let metadata = !layoutsCurrent(setupLayouts);
   if (snapshot) {
     for (const [file, digest] of Object.entries(snapshot.metadata)) {
       const current =
@@ -121,8 +132,9 @@ export async function changedViteInputs(
         (snapshot.reports.has(file) || stylesheetDependencies.has(file))
           ? await currentViteReportDigest(file)
           : await fileDigest(file).catch((error: unknown) => {
-              // Only a chosen file must be readable, not an absent candidate.
+              // Only a chosen file must be readable, not a candidate or a layout file.
               if (digest === null) return null;
+              if (snapshot.layoutFiles.has(file)) return undefined;
               throw error;
             });
       if (current !== digest) metadata = true;
@@ -150,8 +162,13 @@ export async function changedViteInputs(
     directories,
     events,
     metadata,
+    layouts: !layoutsCurrent(facts),
     stylesheetDependenciesChanged,
   };
+}
+
+function layoutsCurrent(facts: ReadonlyMap<string, LayoutFact>): boolean {
+  return [...facts.values()].every(layoutFactCurrent);
 }
 
 function fileEvent(
@@ -184,7 +201,7 @@ export function invalidateViteModules(
 ) {
   for (const environment of Object.values(server.environments)) {
     const graph = environment.moduleGraph;
-    if (!snapshot || changed.directories.size) {
+    if (!snapshot || changed.directories.size || changed.layouts) {
       graph.invalidateAll();
       continue;
     }
