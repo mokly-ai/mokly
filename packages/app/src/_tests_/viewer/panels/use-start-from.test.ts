@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { useDraftStart } from "../../../viewer/panels/use-start-from";
+import { apiFailure } from "../../api-responses";
 import { agentRequests } from "../../data/agent-fixtures";
 import { probeAgentHook } from "../../data/agent-hook-probe";
 
@@ -40,6 +41,28 @@ test("a search with only longer branch names falls back to the default after one
         ["GET", path, [["search", "release/2"]]],
       ],
     );
+    assert.deepEqual(snapshots.at(-1)?.state, {
+      status: "ready",
+      value: { shown: undefined, defaultBranch: "main" },
+    });
+  });
+});
+
+test("a bar's branch whose name the route's search refuses falls back to the default", async (t) => {
+  agentRequests(
+    t,
+    Response.json({
+      items: [{ name: "main", default: true, committedAt: null }],
+      nextCursor: "more-branches",
+    }),
+    new Response(apiFailure("validation-failed").body, {
+      status: apiFailure("validation-failed").status,
+      headers: { "content-type": "application/json" },
+    }),
+  );
+
+  await probeAgentHook(useDraftStart, async (show, snapshots) => {
+    await show({ projectId: "project", named: "a\u0085b", enabled: true });
     assert.deepEqual(snapshots.at(-1)?.state, {
       status: "ready",
       value: { shown: undefined, defaultBranch: "main" },
