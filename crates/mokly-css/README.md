@@ -261,6 +261,10 @@ also fails when that exception no longer differs.
   the package that holds a stylesheet, for an import of that package by its own
   name. It also tells whether a TypeScript configuration can map the import,
   because an installed file then stays first.
+- [`src/relative_import.rs`](./src/relative_import.rs) finds the place that an
+  import names beside its stylesheet. It starts from the real path of the
+  stylesheet, and also gives the place from the written path, which can name the
+  same file.
 - [`src/package.rs`](./src/package.rs) defines `Package`, the reader of a
   package's `name`, main fields, and `exports`. Only the `extends` lookup in
   `workspace_extends.rs` reads a manifest without it, because it follows the
