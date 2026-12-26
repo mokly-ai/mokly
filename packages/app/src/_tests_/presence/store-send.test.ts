@@ -113,22 +113,27 @@ test("a hidden tab sends a null pointer once, and none while its pointer is off 
   ]);
 });
 
-test("a tab that hides right after a pointer move sends its null pointer without a frame, also when the timer wakes early", () => {
-  const live = presenceFixture();
-  live.at();
-  live.open();
-  live.presence.stagePointer(pointer(1));
-  live.clock.tick(100);
-  live.clock.wholeWaits = true;
-  live.clock.painting = false;
-  live.clock.tick(10);
-  live.hide();
-  live.clock.tick(23);
-  assert.equal(kinds(live.sent, "cursor").length, 1, "33 of 33.3 ms passed");
-  live.clock.tick(1);
-  assert.deepEqual(kinds(live.sent, "cursor").slice(1), [
-    { type: "cursor", cursor: null },
-  ]);
+test("a tab that hides right after a pointer move sends its null pointer without a frame, also when the timer wakes early and the viewer goes meanwhile", () => {
+  for (const goes of [false, true]) {
+    const live = presenceFixture();
+    live.at();
+    live.open();
+    live.presence.stagePointer(pointer(1));
+    live.clock.tick(100);
+    live.clock.wholeWaits = true;
+    live.clock.painting = false;
+    live.clock.tick(10);
+    live.hide();
+    if (goes) live.presence.stagePointer(null);
+    live.clock.tick(23);
+    assert.equal(kinds(live.sent, "cursor").length, 1, "33 of 33.3 ms passed");
+    live.clock.tick(1);
+    assert.deepEqual(
+      kinds(live.sent, "cursor").slice(1),
+      [{ type: "cursor", cursor: null }],
+      goes ? "the viewer goes" : "the viewer stays",
+    );
+  }
 });
 
 test("a view that still waits for a frame as the tab hides goes only when the tab shows", () => {

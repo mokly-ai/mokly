@@ -36,9 +36,12 @@ class Throttle<T> {
     private readonly send: (value: T) => boolean,
   ) {}
 
-  /** Send the value at the next frame that the spacing allows. */
+  /**
+   * Send the value at the next frame that the spacing allows. A value that
+   * replaces one of `soon` goes in its turn, without a frame.
+   */
   push(value: T) {
-    this.pending = { value, soon: false };
+    this.pending = { value, soon: this.pending?.soon ?? false };
     this.cancel ??= this.clock.frame(this.flush);
   }
 

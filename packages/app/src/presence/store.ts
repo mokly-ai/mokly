@@ -33,6 +33,7 @@ import {
   presenceSelection,
   presenceView,
   samePage,
+  sameTarget,
   shownPlace,
 } from "./place";
 import type { ReaderPlace } from "./place";
@@ -149,7 +150,7 @@ export class ProjectPresence {
     if (moved) this.section = false;
     if (after !== undefined && moved) {
       const stays =
-        this.reported === undefined || samePage(this.reported, after);
+        this.reported === undefined || sameTarget(this.reported, after);
       this.reported = after;
       this.following.run(readerMoved(...this.step(), stays));
     }

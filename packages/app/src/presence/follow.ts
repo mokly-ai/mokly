@@ -175,10 +175,10 @@ export function readerMoved(
   const { place } = page;
   const theirs = leader?.location;
   const last = follow.opening.at(-1);
-  const still = stays && last === undefined;
   if (
-    !still &&
-    (page.kind === "pending" || last === undefined || !samePlace(place, last))
+    page.kind === "pending" ||
+    last === undefined ||
+    !samePlace(place, last)
   ) {
     // A page shows the places that Follow opened in order, so the first
     // match and every place before it are behind the page. A place that the
@@ -189,7 +189,9 @@ export function readerMoved(
     const ahead = page.kind === "pending" ? opened : opened + 1;
     if (opened >= 0)
       return unchanged({ ...follow, opening: follow.opening.slice(ahead) });
-    if (!theirs || !samePlace(place, theirs)) return unchanged(notFollowing);
+    const still = stays && last === undefined;
+    if (!still && (!theirs || !samePlace(place, theirs)))
+      return unchanged(notFollowing);
     if (page.kind === "pending") return unchanged(follow);
   }
   const arrived = { ...follow, opening: [] };

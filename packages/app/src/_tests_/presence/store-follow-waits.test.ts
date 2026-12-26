@@ -81,11 +81,19 @@ test("Follow that starts on an old list keeps Stop in the bar and ends 30 second
   assert.deepEqual(screens(live), []);
 });
 
-test("Follow that starts on an old list while the page loads goes to the person once the list and the page's place are there, in either order", () => {
+test("Follow that starts on an old list while the page loads goes to the person once the list and the page's place are there, in any order", () => {
   const orders: [string, (live: Live) => void][] = [
     [
       "the page first",
       (live) => {
+        live.at("specs/team");
+        live.open(maya("specs/pricing"));
+      },
+    ],
+    [
+      "the page first, while its live screens start",
+      (live) => {
+        live.opens(place("specs/team"));
         live.at("specs/team");
         live.open(maya("specs/pricing"));
       },
