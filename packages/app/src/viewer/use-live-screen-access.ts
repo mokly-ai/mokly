@@ -23,8 +23,8 @@ const granting: LiveScreenAccess = { status: "granting" };
 /**
  * Scope access to this visit to the live stage and this attempt: the live
  * screens of an agent branch, or of a view sandbox. Try again starts a new
- * attempt, which exchanges a new grant. After an attempt that an offline link
- * refused, each later read that finds the link online starts one more.
+ * attempt, which exchanges a new grant. An attempt that an offline link
+ * refused starts again once when a later read finds the link online.
  */
 export function useLiveScreenAccess(
   projectId: string,
@@ -60,6 +60,7 @@ export function useLiveScreenAccess(
   const newest = useRef(link);
   newest.current = link;
   const attempted = useRef(link);
+  const awaitsReturn = useRef(true);
 
   useEffect(() => {
     if (attempt === undefined) return;
@@ -80,14 +81,23 @@ export function useLiveScreenAccess(
       : undefined;
   useEffect(() => watch?.(), [watch]);
 
-  const retry = useCallback(() => setTries((key) => key + 1), []);
-  // The link can come back before a read finds it offline, so any online read
-  // that is newer than the attempt counts as its return.
+  // The link can come back before a read finds it offline, so one online read
+  // that is newer than the attempt counts as its return. After that, only a
+  // read that finds the link offline, or Try again, allows another one.
   const offline = state.status === "refused" && state.offline === true;
   useEffect(() => {
-    if (offline && link?.online && link !== attempted.current) retry();
-  }, [link, offline, retry]);
+    if (!link?.online) {
+      awaitsReturn.current = true;
+    } else if (offline && awaitsReturn.current && link !== attempted.current) {
+      awaitsReturn.current = false;
+      setTries((key) => key + 1);
+    }
+  }, [link, offline]);
 
+  const retry = useCallback(() => {
+    awaitsReturn.current = true;
+    setTries((key) => key + 1);
+  }, []);
   const failSource = useCallback(
     (error: ViewerError) => {
       if (!attempt) return;

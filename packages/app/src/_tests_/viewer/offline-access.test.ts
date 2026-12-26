@@ -3,6 +3,8 @@ import "../dom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { act, fireEvent } from "@testing-library/react";
+
 import type { ViewerEntry } from "../../viewer/entry";
 
 import { publication } from "./fixtures";
@@ -17,6 +19,13 @@ import { liveSession, liveStage } from "./live-session-fixture";
 const liveOrigin = "https://s-session.catalogues.example";
 const storedOrigin = "https://p-stored.catalogues.example";
 const card = "Live screens couldn’t open";
+
+type Stage = Awaited<ReturnType<ReturnType<typeof liveSession>["mount"]>>;
+
+async function tryAgain(stage: Stage) {
+  const button = stage.getByRole("button", { name: "Try again" });
+  await act(async () => fireEvent.click(button));
+}
 
 /** One read of the agent branch, whose link is online or offline. */
 function agentRead(online: boolean): ViewerEntry {
@@ -84,24 +93,28 @@ test("over stored screens, an access check that an offline link refused starts a
   assert.equal(host.grants(), 2);
 });
 
-test("each later read that finds the link online starts one access check, also when no read saw it offline", async (t) => {
-  const host = liveSession(t, { confirmStatuses: [503, 503] });
+test("each return of the link starts one access check, also when no read saw it offline", async (t) => {
+  const host = liveSession(t, { confirmStatuses: [503, 503, 503, 503] });
   const stage = await host.mount(false, agentRead(true));
   assert.equal(host.grants(), 1);
 
-  const back = agentRead(true);
-  await stage.change(back);
+  await stage.change(agentRead(true));
   assert.equal(host.grants(), 2);
-  stage.getByText(card);
-  await stage.change(back);
-  assert.equal(host.grants(), 2, "The same read starts no other check");
+  await stage.change(agentRead(true));
+  assert.equal(host.grants(), 2, "The return started its one check");
 
+  await stage.change(agentRead(false));
   await stage.change(agentRead(true));
   assert.equal(host.grants(), 3);
+
+  await tryAgain(stage);
+  assert.equal(host.grants(), 4);
+  await stage.change(agentRead(true));
+  assert.equal(host.grants(), 5);
   assert.ok(stage.shell());
 });
 
-test("the link's return starts no access check after a refusal that no offline link gave", async (t) => {
+test("the link's return starts no access check after a refusal that no offline link gave, and Try again does", async (t) => {
   for (const refusal of [{ confirmStatuses: [404] }, { refusedGrants: [1] }]) {
     await t.test(JSON.stringify(refusal), async (t) => {
       const host = liveSession(t, refusal);
@@ -110,6 +123,10 @@ test("the link's return starts no access check after a refusal that no offline l
       await stage.change(agentRead(true));
       assert.equal(host.grants(), 1);
       stage.getByText(card);
+
+      await tryAgain(stage);
+      assert.equal(host.grants(), 2);
+      assert.ok(stage.shell());
     });
   }
 });

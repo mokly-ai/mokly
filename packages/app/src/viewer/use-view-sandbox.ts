@@ -142,7 +142,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       started: boolean,
     ) {
       reading = true;
-      queued = false;
+      if (!started) queued = false;
       try {
         const answer = await load();
         if (stopped) return;

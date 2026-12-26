@@ -275,3 +275,21 @@ test("a link that returns while a read runs gets a read of its own", async (t) =
   assert.equal(app.state.reads, 2);
   assert.deepEqual(app.stage(), { kind: "live", sandbox: record(running) });
 });
+
+test("a notice that comes before a refused resume gets a read after it", async (t) => {
+  const app = await open(t, running);
+  await app.connect();
+  const held = Promise.withResolvers<void>();
+  app.state.held = held.promise;
+  app.state.refusal = "unavailable";
+  app.state.sandbox = paused;
+  await app.linkNotice("link");
+  app.state.sandbox = running;
+  await app.linkNotice("link");
+
+  held.resolve();
+  await app.settle();
+  assert.equal(app.state.starts, 2);
+  assert.equal(app.state.reads, 2);
+  assert.equal(app.stage().kind, "live");
+});

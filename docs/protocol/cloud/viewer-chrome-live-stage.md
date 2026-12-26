@@ -49,10 +49,12 @@ and while [the newest commit](#the-newest-commit) gets ready.
   about 90 seconds after a deploy or a resume. A switch to the newest
   publication would flash at each reconnect.
 - When the [session host](./catalogue-session-host.md#answers) answers an
-  access check with 503, each later read that says that the link is online
-  starts one new check. No other refusal does. The same rule holds for a view
-  sandbox, also over stored screens. Until a check passes, the stage shows the
-  failure as [Viewer host](./viewer-host.md#live-screens) says.
+  access check with 503, the app starts one new check when a later read says
+  that the link is online. Another check without **Try again** needs a read
+  that says that the link is offline, and then its return. No other refusal
+  starts a new check. The same rule holds for a view sandbox, also over stored
+  screens. [Viewer host](./viewer-host.md#live-screens) gives the display of a
+  failed check.
 - While the sandbox starts, resumes or starts again and the stage shows the
   start branch's screens, as while the first sandbox of a branch starts, the stage dims
   them under the note "Screens of {start branch} until the live screens
