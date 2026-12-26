@@ -19,7 +19,7 @@ pub trait NativeEvents: Send + Sync {
 /// A batch in which an operation failed.
 #[derive(Debug)]
 pub struct PartialUpdate {
-    /// The additions that have a watch.
+    /// The additions that have a watch, and the removals that still have one.
     pub attached: BTreeSet<PathBuf>,
     /// The first failure.
     pub error: Error,
@@ -58,11 +58,17 @@ struct NotifyWatch {
 #[cfg_attr(test, unimock::unimock(api = PathUpdatesMock))]
 trait PathUpdates: Send {
     fn apply(&mut self, operations: Vec<PathOp>) -> std::result::Result<(), Box<UpdatePathsError>>;
+    /// The path under which each watch reports its events.
+    fn reported(&self) -> notify::Result<BTreeSet<PathBuf>>;
 }
 
 impl PathUpdates for RecommendedWatcher {
     fn apply(&mut self, operations: Vec<PathOp>) -> std::result::Result<(), Box<UpdatePathsError>> {
         Ok(self.update_paths(operations)?)
+    }
+    fn reported(&self) -> notify::Result<BTreeSet<PathBuf>> {
+        let watched = self.watched_paths()?;
+        Ok(watched.iter().map(|watch| watch.path.clone()).collect())
     }
 }
 
@@ -82,16 +88,7 @@ impl WatchFactory for NotifyFactory {
 
 impl DirectoryWatch for NotifyWatch {
     fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment {
-        let mut operations = Vec::new();
-        let shared = self.shared(remove);
-        for path in remove {
-            if let Some(kept) = shared.get(path) {
-                self.attached.remove(path);
-                operations.push(Operation::Add(kept.clone()));
-            } else if self.attached.contains(path) {
-                operations.push(Operation::Remove(path.clone()));
-            }
-        }
+        let mut operations = self.removals(remove);
         let mut outcome = Outcome::default();
         for path in add {
             if self.attached.contains(path) && !remove.contains(path) {
@@ -111,7 +108,10 @@ impl DirectoryWatch for NotifyWatch {
             attached, error, ..
         } = outcome;
         match error {
-            Some(error) => Err(PartialUpdate { attached, error }),
+            Some(error) => Err(PartialUpdate {
+                attached: &attached | &(remove & &self.attached),
+                error,
+            }),
             None => Ok(attached),
         }
     }
@@ -128,43 +128,53 @@ struct Outcome {
 enum Operation {
     Add(PathBuf),
     Remove(PathBuf),
+    /// The watch of the first path reports under the second path again.
+    GiveBack(PathBuf, PathBuf),
 }
 
 impl Operation {
     fn path_op(&self) -> PathOp {
         match self {
-            Self::Add(path) => PathOp::watch_non_recursive(path.clone()),
+            Self::Add(path) | Self::GiveBack(_, path) => PathOp::watch_non_recursive(path.clone()),
             Self::Remove(path) => PathOp::unwatch(path.clone()),
         }
     }
 }
 
 impl NotifyWatch {
-    /// The removals that lead through a link to a directory that stays attached, each with a
-    /// path of that directory. Another addition of that path gives the watch its path back, and a
-    /// removal would end the watch.
-    fn shared(&self, remove: &BTreeSet<PathBuf>) -> BTreeMap<PathBuf, PathBuf> {
-        let mut shared = BTreeMap::new();
-        if !self.one_per_real_path {
-            return shared;
+    /// The operations that end the watches of `remove`. When paths share one watch, a path that
+    /// lost its watch to another path needs none. A link that has the watch of a directory which
+    /// stays attached gives it back to a path of that directory, because a removal would end it.
+    fn removals(&mut self, remove: &BTreeSet<PathBuf>) -> Vec<Operation> {
+        let mut removed = remove & &self.attached;
+        if !self.one_per_real_path || removed.is_empty() {
+            return removed.into_iter().map(Operation::Remove).collect();
+        }
+        if let Ok(reported) = self.watcher.reported() {
+            let lost = &removed - &reported;
+            self.attached.retain(|path| !lost.contains(path));
+            removed.retain(|path| reported.contains(path));
         }
         let real = |path: &Path| Some(self.tree.project(path).ok()??.identity);
-        for path in remove.intersection(&self.attached) {
-            if let Some(identity) = real(path).filter(|identity| identity != path) {
-                shared.insert(path.clone(), identity);
+        let links: BTreeMap<_, _> = removed
+            .iter()
+            .filter_map(|path| Some((path.clone(), real(path)?)))
+            .filter(|(path, identity)| path != identity)
+            .collect();
+        let mut kept = BTreeMap::new();
+        if !links.is_empty() {
+            for path in &self.attached - remove {
+                kept.extend(real(&path).map(|identity| (identity, path)));
             }
         }
-        if shared.is_empty() {
-            return shared;
-        }
-        let kept: BTreeMap<_, _> = self
-            .attached
-            .difference(remove)
-            .filter_map(|path| Some((real(path)?, path.clone())))
-            .collect();
-        shared
+        removed
             .into_iter()
-            .filter_map(|(path, identity)| Some((path, kept.get(&identity)?.clone())))
+            .map(
+                |path| match links.get(&path).and_then(|identity| kept.get(identity)) {
+                    Some(kept) => Operation::GiveBack(path, kept.clone()),
+                    None => Operation::Remove(path),
+                },
+            )
             .collect()
     }
 
@@ -202,7 +212,7 @@ impl NotifyWatch {
                 self.attached.insert(path.clone());
                 outcome.attached.insert(path);
             }
-            Operation::Remove(path) => {
+            Operation::Remove(path) | Operation::GiveBack(path, _) => {
                 self.attached.remove(&path);
             }
         }

@@ -92,7 +92,8 @@ impl State {
     /// before the registration of its parent, which then reports nothing. So another check
     /// below the additions follows each registration, until no directory is new. A link can also
     /// replace a directory in that time, and the registration follows it. A batch of its own then
-    /// removes that watch, also when a later check fails.
+    /// removes that watch, also when a later check fails. A directory that is back by then gets
+    /// one more registration.
     fn attach(
         &mut self,
         tree: &dyn SourceTree,
@@ -114,10 +115,11 @@ impl State {
             }
         }
         let mut tried = BTreeSet::new();
+        let mut rejected = BTreeSet::new();
         loop {
             let added = self.register(plan, &tried, inbox)?;
-            tried.extend(added.iter().cloned());
             let redirected = native_scan::redirected(tree, plan, &added);
+            tried.extend(&added - &(&redirected - &rejected));
             if !redirected.is_empty() {
                 self.root_directories
                     .retain(|path| !redirected.contains(path));
@@ -125,6 +127,7 @@ impl State {
                     registered.retain(|path| !redirected.contains(path));
                 }
                 self.register(plan, &tried, inbox)?;
+                rejected.extend(redirected);
             }
             let mut found = native_scan::extend(tree, plan, &added, &mut self.root_directories)?;
             for (request, registered) in self.registrations.values_mut() {
@@ -174,9 +177,8 @@ impl State {
         }
         let attached =
             native_attachment::update(self.watcher.as_mut(), &add, &remove, &advisory, inbox)?;
-        directories.retain(|path| {
-            attached.contains(path) || self.directories.contains(path) && !add.contains(path)
-        });
+        directories.retain(|path| self.directories.contains(path) && !add.contains(path));
+        directories.extend(attached);
         self.directories = directories;
         self.replaced.clear();
         Ok(add)

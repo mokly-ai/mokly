@@ -195,7 +195,10 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
     assert!(
         matches!(partial.error, Error::Observer { source } if matches!(&source.kind, notify::ErrorKind::Generic(message) if message == "first failure"))
     );
-    assert_eq!(partial.attached, paths(&["/repo/a", "/repo/c"]));
+    assert_eq!(
+        partial.attached,
+        paths(&["/repo/a", "/repo/c", "/repo/old-a"])
+    );
     assert_eq!(
         watcher.attached,
         paths(&["/repo/a", "/repo/c", "/repo/old-a"])
@@ -203,24 +206,39 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
 }
 
 /// `/repo/link` leads to `/repo/real`, and `/repo/alias` to `/repo/other`, which has no watch.
+/// `/outside` took the watch of `/repo/lost`.
 #[test]
-fn a_removed_link_gives_the_watch_of_one_real_path_back_to_the_other_path() {
-    let native = Unimock::new(
+fn a_removed_link_gives_a_shared_watch_back_and_is_tried_again_after_a_failure() {
+    fn give_back(operations: &[PathOp]) -> bool {
+        matches!(operations, [PathOp::Watch(kept, _)] if kept == &PathBuf::from("/repo/real"))
+    }
+    let native = Unimock::new((
+        PathUpdatesMock::reported
+            .each_call(matching!())
+            .answers(&|_| Ok(paths(&["/outside", "/repo/alias", "/repo/link"]))),
         PathUpdatesMock::apply
-            .next_call(matching!(_))
+            .next_call(matching!((operations) if operations.len() == 2))
             .answers(&|_, operations| {
-                assert!(matches!(
-                    &operations[..],
-                    [PathOp::Unwatch(alone), PathOp::Watch(kept, _)]
-                        if alone == &PathBuf::from("/repo/alias") && kept == &PathBuf::from("/repo/real")
-                ));
-                Ok(())
+                assert!(
+                    matches!(&operations[0], PathOp::Unwatch(alone) if alone == &PathBuf::from("/repo/alias"))
+                );
+                assert!(give_back(&operations[1..]));
+                Err(failed(operations, 1, notify::Error::generic("restart")))
             }),
-    );
+        PathUpdatesMock::apply
+            .next_call(matching!((operations) if give_back(operations)))
+            .answers(&|_, _| Ok(())),
+    ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
         one_per_real_path: true,
-        attached: paths(&["/repo/alias", "/repo/link", "/repo/real"]),
+        attached: paths(&[
+            "/outside",
+            "/repo/alias",
+            "/repo/link",
+            "/repo/lost",
+            "/repo/real",
+        ]),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
                 .each_call(matching!(_))
@@ -238,8 +256,9 @@ fn a_removed_link_gives_the_watch_of_one_real_path_back_to_the_other_path() {
                 }),
         )),
     };
-    watcher
-        .update(&BTreeSet::new(), &paths(&["/repo/alias", "/repo/link"]))
-        .unwrap();
-    assert_eq!(watcher.attached, paths(&["/repo/real"]));
+    let remove = paths(&["/repo/alias", "/repo/link", "/repo/lost"]);
+    let partial = watcher.update(&BTreeSet::new(), &remove).unwrap_err();
+    assert_eq!(partial.attached, paths(&["/repo/link"]));
+    watcher.update(&BTreeSet::new(), &partial.attached).unwrap();
+    assert_eq!(watcher.attached, paths(&["/outside", "/repo/real"]));
 }

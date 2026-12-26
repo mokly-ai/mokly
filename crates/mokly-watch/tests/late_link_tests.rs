@@ -3,14 +3,18 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::os::unix::fs::{PermissionsExt, symlink};
+use std::io;
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use mokly_catalogue::working_tree::WorkingTree;
+use mokly_source_interface::error::SourceError;
+use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
 use mokly_watch::native::NativeObserver;
 use mokly_watch::observer::Observer;
+use unimock::{MockFn, Unimock, matching};
 
 use paused::{Step, paused, plan};
 use support::wait;
@@ -77,24 +81,59 @@ async fn a_link_that_replaces_a_directory_during_the_attachment_gets_no_watch() 
 async fn a_failed_look_below_new_watches_still_removes_the_watch_of_a_late_link() {
     let (_root, repository, outside) = repository_beside_a_folder();
     let plan = plan(&repository, &[]);
-    let factory = paused([]);
-    let observer =
-        NativeObserver::with_factory(Arc::new(WorkingTree), &plan, factory.clone()).unwrap();
-    let directory = repository.join("specs/cards");
     let locked = repository.join("specs/other/locked");
+    let unreadable = locked.clone();
+    let tree = Arc::new(Unimock::new((
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers(&|_, path| WorkingTree.project(path)),
+        SourceTreeMock::children
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                if path == unreadable {
+                    return Err(SourceError::Io {
+                        operation: "list",
+                        path: path.into(),
+                        source: io::ErrorKind::PermissionDenied.into(),
+                    });
+                }
+                WorkingTree.children(path)
+            })),
+    )));
+    let factory = paused([]);
+    let observer = NativeObserver::with_factory(tree, &plan, factory.clone()).unwrap();
+    let directory = repository.join("specs/cards");
     fs::create_dir(&directory).unwrap();
     fs::create_dir(locked.parent().unwrap()).unwrap();
     let replace = replace_with_link(directory, outside.clone());
-    let unreadable = locked.clone();
     factory.late.lock().unwrap().push_back(Box::new(move || {
         replace();
-        fs::create_dir(&unreadable).unwrap();
-        fs::set_permissions(unreadable, fs::Permissions::from_mode(0o000)).unwrap();
+        fs::create_dir(locked).unwrap();
     }));
     assert!(observer.rescan(&plan).is_err());
-    fs::set_permissions(locked, fs::Permissions::from_mode(0o755)).unwrap();
     fs::write(outside.join("late.txt"), "late").unwrap();
     assert_no_event_before(&observer, &repository.join("marker"), "late.txt").await;
+    observer.close();
+}
+
+#[tokio::test]
+async fn a_directory_that_returns_in_place_of_a_late_link_is_observed() {
+    let (_root, repository, outside) = repository_beside_a_folder();
+    let directory = repository.join("specs/cards");
+    fs::create_dir_all(&directory).unwrap();
+    let plan = plan(&repository, &[]);
+    let returned = directory.clone();
+    let factory = paused([
+        replace_with_link(directory.clone(), outside),
+        Box::new(move || {
+            fs::remove_file(&returned).unwrap();
+            fs::create_dir(returned).unwrap();
+        }),
+    ]);
+    let observer = NativeObserver::with_factory(Arc::new(WorkingTree), &plan, factory).unwrap();
+    assert!(observer.observes(&directory));
+    fs::write(directory.join("late.txt"), "late").unwrap();
+    wait(&observer, "specs/cards/late.txt").await;
     observer.close();
 }
 
