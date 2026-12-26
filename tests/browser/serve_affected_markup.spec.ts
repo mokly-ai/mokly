@@ -15,7 +15,7 @@ import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import { chooseMode, outcomeLines } from "./comparison_ui.js";
 import { test } from "./serve_comparison_test.js";
 import { awaitSelectedComparison } from "./serve_comparison_ui.js";
-import { openPanelTab } from "./workspace_actions.js";
+import { openChanges } from "./workspace_actions.js";
 
 const STAMPED = "screens/stamped";
 
@@ -43,7 +43,7 @@ test("a component's markup change heads its affected consumer's views", async ({
   await expect(page.locator("[data-workspace-status]")).toHaveText(
     "Unmodified",
   );
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(
     page.getByRole("group", { name: "Comparison mode" }),
   ).toBeVisible();

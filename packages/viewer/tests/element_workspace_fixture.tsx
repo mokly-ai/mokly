@@ -113,6 +113,7 @@ function Workspace({
   });
   seen.picks = picks;
   const views = useWorkspaceSelection({
+    comparing: mode === "compare",
     owner: "entry",
     data,
     frames: plans,
@@ -120,7 +121,7 @@ function Workspace({
     picks,
     edited: NO_EDITS,
     previewViews: [],
-    tab: mode,
+    tab: mode === "compare" ? "browse" : mode,
     wide,
   });
   seen.views = views;

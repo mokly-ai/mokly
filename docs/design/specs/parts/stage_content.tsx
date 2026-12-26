@@ -14,13 +14,14 @@ export function EmptyState({
   code?: string;
   linkLabel?: string;
   title: string;
-  to: DesignDestination;
+  /** The artboard of the action's outcome; without one, it is a picture. */
+  to?: DesignDestination | undefined;
 }) {
   return (
     <emptyState.Component
       moklyInstance={useDesignInstance("empty")}
       title={title}
-      destination={to}
+      {...optional("destination", to)}
       {...optional("body", body)}
       {...optional("actionLabel", linkLabel)}
       {...optional("code", code)}

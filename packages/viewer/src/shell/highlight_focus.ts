@@ -7,7 +7,7 @@
  * whose holding component is nested focuses it on that component and its
  * siblings in the same way. The selected copy, or the copy that holds the
  * element, gives the holding component. Any other selection, the Browse tab,
- * Changes, and every other frame keep the outermost depth. Opening a Layers
+ * a compare mode, and every other frame keep the outermost depth. Opening a Layers
  * row selects nothing, so it focuses nothing.
  */
 

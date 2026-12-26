@@ -218,7 +218,6 @@ export function ComparedHome({
       entryKind="screen"
       frames={frames}
       plans={new Map(PLANS.map((plan) => [plan.key, plan]))}
-      sideKey={undefined}
     >
       <CanvasEntryStage
         fitKey={HOME}

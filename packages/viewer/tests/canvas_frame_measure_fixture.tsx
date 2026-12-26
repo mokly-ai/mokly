@@ -32,6 +32,7 @@ type Place = "covered" | "hidden" | "shown";
 /** A comparison whose state covers the canvas. */
 const COVERED = {
   covered: true,
+  pairs: false,
   fitKey: (live: string) => live,
   frames: <Frames,>(live: Frames) => live,
 };

@@ -151,7 +151,7 @@ export function useSheetPan(
   );
 
   // A panel sheet that opens over a drawn selection, from any opener,
-  // requests its pan. Changes draws no selection, so it takes none.
+  // requests its pan. A compare mode draws no selection, so it takes none.
   const shown = useRef(selected);
   useLayoutEffect(() => {
     shown.current = selected;

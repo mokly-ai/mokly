@@ -1,5 +1,5 @@
 /**
- * An embedded `MoklyViewer` that fills the Changes tab's `changesStart` slot,
+ * An embedded `MoklyViewer` that fills the Changes section's `changesStart` slot,
  * over a copy of the shared comparison output. The helper copies the output
  * into its own directory, adds the host page of `changes_slot_entry.tsx`, and
  * serves that directory on one origin, so the viewer, its frames and the

@@ -52,7 +52,7 @@ side by side, at one zoom.
 - **Comparison** — in a comparison, each frame of a
   [compared row](./mokly-selected-comparisons.md) holds both versions as its
   compare mode draws them, and a frame whose row does not compare keeps its
-  current version. In Side by side, each of the compared frame's two versions
+  current version. In Side by side, each of a compared frame's two versions
   stands in its own frame, whose label starts with a `Before` or a `Current`
   tag. The [comparison panes](./mokly-comparison-panes.md) fix each mode. A
   screen's frame keeps its nominal size. A component's frame takes the larger
@@ -62,8 +62,7 @@ side by side, at one zoom.
   its measurement. Decision: the larger width and height of the two versions,
   not the desktop width with the larger height, which gives a narrow
   component a wide frame, and not each version at its own size, which makes
-  Swipe's divider cross a size edge, because one frame then fits both
-  versions with one measurement.
+  Swipe's divider cross a size edge, because one measurement then fits both.
 - **Loading** — at a switch between two screens or two variants, a frame keeps
   its old page in view until the new page is ready and has painted. The new page
   loads in a second iframe behind the old one, which is then only a picture,
@@ -108,7 +107,8 @@ at **73.75rem (1180px)**:
 ### Compact Layout
 
 Below the layout breakpoint, the shell draws the compact layout, with one
-frame at a time:
+frame at a time, or with a variant set's whole set until a selection picks one
+of its frames:
 
 - The floating panels close. The catalogue and the right panel each open as a
   bottom sheet over the canvas, one at a time, with a grabber and a close
@@ -145,19 +145,18 @@ frame at a time:
   [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 - The dock floats at the bottom centre of the canvas: a group named
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
-  catalogue sheet; the right panel's selected tab, Browse, Inspect, Changes,
-  or a [host tab](./mokly-viewer-api.md#host-tab), which names what a tap on
-  the frame does and opens the panel sheet; Fit; and, on a device with a fine
-  pointer, the
-  [Keyboard shortcuts](./mokly-shell-key-sheet.md#keyboard-shortcuts-button) button. The dock's Browse control
-  draws an open eye. Fit shows only while the canvas holds a section, as the
-  [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So after the
-  selected entry's detail failed, and while a removed entry's previous version
-  loads or failed, the dock holds Catalogue and the selected tab. With nothing selected, the dock holds Catalogue alone. The
-  dock hides while a sheet is open. Decision: the dock names the selected tab
-  alone, not each host tab, so it fits a narrow phone; the sheet lists all.
-  A host tab's label that is longer than the dock's room ends in an ellipsis,
-  so Fit stays on the screen.
+  catalogue sheet; the right panel's selected tab, Browse, Inspect, or a [host
+  tab](./mokly-viewer-api.md#host-tab), which names what a tap on the frame does
+  and opens the panel sheet; Fit; and, on a device with a fine pointer, the
+  [Keyboard shortcuts](./mokly-shell-key-sheet.md#keyboard-shortcuts-button)
+  button. Browse draws an open eye. Fit shows only while the canvas holds a
+  section, as the [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So
+  after the entry's detail failed, and while a removed entry's previous version
+  loads or failed, it holds Catalogue and the selected tab. With nothing
+  selected, it holds Catalogue alone. The dock hides while a sheet is open.
+  Decision: the dock names the selected tab alone, not each host tab, so it fits
+  a narrow phone; the sheet lists all. A host tab's label too long for the dock
+  ends in an ellipsis, so Fit stays on the screen.
 - A tap in the Browse tab acts on the page, and a tap in Inspect selects, under
   the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
   A phone draws no hover in any tab.
@@ -168,10 +167,11 @@ frame at a time:
   fifths of the sheet's body at each sheet height, and less while its open
   rows need less, under the [Layers tree](./mokly-viewer-layers-layout.md#place-and-size)
   rules. The catalogue sheet holds the catalogue alone.
-- While an instance or an element is selected, a pill above the dock names
-  the selection and opens the panel sheet. The pill shows in Inspect only, and
-  in each [host tab](./mokly-viewer-api.md#host-tab) that follows Inspect's
-  rules, and it hides while a sheet is open.
+- While an instance or an element is selected, a pill above the dock names the
+  selection and opens the panel sheet. It shows only in Inspect and in each
+  [host tab](./mokly-viewer-api.md#host-tab) that follows Inspect's rules, and it
+  hides while a sheet is open. While no pill shows, the
+  [change stepper](./mokly-changes-controls.md#change-stepper) stands there.
 - In the Browse tab and in Inspect, when the reader selects in the open panel
   sheet, or opens the panel sheet over a selection, the canvas pans so that
   the selection's box, its tags, and the

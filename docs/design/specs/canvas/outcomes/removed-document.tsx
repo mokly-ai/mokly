@@ -16,17 +16,13 @@ import { PendingArtboard, PreviousArtboard } from "./parts/removed_artboard.js";
 import {
   LIGHT_ONLY_CHANGES,
   handbookRemoved,
-  handbookStep,
 } from "./parts/removed_branches.js";
 import {
   LIGHT_ONLY_RECORD,
   REMOVED_PAGE_RECORDS as P,
   type RemovedRecord,
 } from "./parts/removed_entries.js";
-import {
-  RemovedChanges,
-  RemovedDocumentBrowse,
-} from "./parts/removed_panel.js";
+import { RemovedDocumentBrowse } from "./parts/removed_panel.js";
 import {
   fieldGuideFrames,
   handbookFrames,
@@ -35,9 +31,9 @@ import {
 
 /**
  * A page that the handbook branch removed, selected from the Changes filter
- * on the Changes tab: its previous version as one reading frame, which keeps
- * the page's light document in both appearances. On a phone, the frame takes
- * the canvas width.
+ * on Browse, which holds its head alone: its previous version as one reading
+ * frame, which keeps the page's light document in both appearances. On a
+ * phone, the frame takes the canvas width.
  */
 function Page({
   design,
@@ -56,9 +52,9 @@ function Page({
       compactZoom={FITS.document}
       design={design}
       frames={frames}
-      panel={<RemovedChanges step={handbookStep(record)} />}
+      panel={<RemovedDocumentBrowse record={record} />}
       record={record}
-      tab="changes"
+      tab="browse"
       viewport={viewport}
       zoom={FITS.document}
     />
@@ -68,7 +64,9 @@ function Page({
 /**
  * Printing tips while its previous version loads, and Style notes after its
  * request failed. No artboard shows Style notes loading again, so its Try
- * again is a picture. A reading frame has no frame picker.
+ * again is a picture. A removed page loads its reading frame apart from its
+ * detail, which has arrived in both, so the head shows its description. A
+ * reading frame has no frame picker.
  */
 function PendingPage({
   failed,
@@ -83,10 +81,10 @@ function PendingPage({
       catalogue={handbookRemoved(record)}
       design={failed ? O.removedDocumentUnavailable : O.removedDocumentLoading}
       frames={handbookFrames()}
-      panel={<RemovedChanges step={handbookStep(record)} />}
+      panel={<RemovedDocumentBrowse record={record} />}
       record={record}
       status={failed ? "failed" : "loading"}
-      tab="changes"
+      tab="browse"
       viewport={viewport}
     />
   );
@@ -99,15 +97,15 @@ function PendingPage({
  */
 const PENDING_DETAIL = {
   loading: { status: "loading" },
-  failed: { status: "failed", retry: O.removedDocumentInspectLoading },
+  failed: { status: "failed", retry: O.removedDocumentDetailLoading },
 } as const satisfies Record<PendingDetails["status"], PendingDetails>;
 
 /** The artboard of each state of Payment terms on Browse. */
 function lightOnlyDesign(details: PendingDetails | undefined) {
   if (details === undefined) return O.removedDocumentLightOnly;
   return details.status === "failed"
-    ? O.removedDocumentInspectUnavailable
-    : O.removedDocumentInspectLoading;
+    ? O.removedDocumentDetailUnavailable
+    : O.removedDocumentDetailLoading;
 }
 
 /**
@@ -151,11 +149,11 @@ function LightOnly({
 export const canvasRemovedDocumentScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Getting started, a page of the Handbook folder that a branch removed with the folder, opens its previous version as one reading frame, with the Removed status and Showing previous version in the section head. Its Changes tab offers no compare mode.",
+    "Getting started, a page of the Handbook folder that a branch removed with the folder, opens its previous version as one reading frame, with the Removed status and Showing previous version in the section head. Browse holds the page's record alone, because a removed document has no current version to compare, and the change stepper gives its place among the branch's four changes.",
   ...artboardStates(
     {
-      state: "changes",
-      title: "Changes",
+      state: "browse",
+      title: "Browse",
       desktop: (
         <Page
           design={O.removedDocument}
@@ -206,16 +204,16 @@ export const canvasRemovedDocumentScreen = defineScreen({
         (viewport) => <LightOnly viewport={viewport} />,
       ),
       removedState(
-        "inspect-loading",
-        "Browse loading",
+        "detail-loading",
+        "Detail loading",
         "Payment terms on Browse while its detail loads. A removed document loads its reading frame apart from its detail, so the frame shows the previous version, as in Light only. Browse holds the head alone, which shows the title, status, path, source and folders at once, and Loading description… where the description stands. On a phone, the panel sheet is open.",
         (viewport) => (
           <LightOnly details={PENDING_DETAIL.loading} viewport={viewport} />
         ),
       ),
       removedState(
-        "inspect-unavailable",
-        "Browse unavailable",
+        "detail-unavailable",
+        "Detail unavailable",
         "Payment terms on Browse after its detail could not be loaded. The reading frame still shows the previous version. The head reads Description couldn’t be loaded., and its Try again loads the detail alone again, which shows it loading.",
         (viewport) => (
           <LightOnly details={PENDING_DETAIL.failed} viewport={viewport} />

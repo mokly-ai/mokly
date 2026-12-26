@@ -11,7 +11,7 @@ import type { ShellSheet } from "../src/shell/store_state.js";
 
 import { commandStore, commandView, press } from "./shell_command_fixture.js";
 
-test("b, i and c choose only offered tabs and use the controlled tab callback", (t) => {
+test("b and i choose only offered tabs and use the controlled tab callback", (t) => {
   const show = commandView(t);
   const chosen: PanelStripTab[] = [];
   const sheets: (ShellSheet | undefined)[] = [];
@@ -25,10 +25,7 @@ test("b, i and c choose only offered tabs and use the controlled tab callback", 
   assert.equal(press("b"), false, "an entry has no panel on the home view");
   show(<EntryRightPanel browse="Entry" />, store);
   assert.equal(press("i"), false, "no Inspect tab");
-  assert.equal(press("c"), false, "no Changes tab");
   assert.equal(press("b"), true);
-  show(<EntryRightPanel browse="Entry" changes="Review" />, store);
-  assert.equal(press("c"), true);
 
   const uncontrolled = commandStore({
     choosePanelTab: (tab) => chosen.push(tab),
@@ -37,7 +34,7 @@ test("b, i and c choose only offered tabs and use the controlled tab callback", 
   show(<EntryRightPanel browse="Entry" inspect="Layers" />, uncontrolled);
   assert.equal(press("i"), true);
   assert.equal(press("b", { repeat: true }), false);
-  assert.deepEqual(chosen, ["browse", "changes", "inspect"]);
+  assert.deepEqual(chosen, ["browse", "inspect"]);
   assert.deepEqual(sheets, []);
 });
 

@@ -25,7 +25,7 @@ so the thread opens after Sign in.
 ## The Comments Tab
 
 The comments are a [host tab](../mokly-viewer-api.md#host-tab) of the viewer's
-right panel, named Comments. It stands after Changes and before the [Agent
+right panel, named Comments. It stands after Inspect and before the [Agent
 tab](./viewer-chrome-agent.md#the-agent-tab). The bars hold no control for
 comments, and `sidePanel` stays empty. The tab shows on each ready publication,
 because a thread needs an origin publication.

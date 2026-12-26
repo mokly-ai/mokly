@@ -1,18 +1,19 @@
 /**
- * The right panel's tabs under the inspector design: Browse always, Inspect
- * where the entry has something to inspect, and Changes where the entry has
- * it, in that order. A full page load opens Browse, and Inspect when its
- * route names an instance. The selected tab survives in-shell navigation to
- * an entry that has it, and Browse returns where an entry lacks it. In
- * Changes a click on a frame selects nothing.
+ * The right panel's tabs under the inspector design: Browse always, then
+ * Inspect where the entry has something to inspect. A full page load opens
+ * Browse, and Inspect when its route names an instance. The selected tab
+ * survives in-shell navigation to an entry that has it, and Browse returns
+ * where an entry lacks it. While Browse shows a compare mode a click on a
+ * frame selects nothing.
  */
 
 import { expect, type Page } from "@playwright/test";
 
+import { comparisonFrames, showMode } from "./comparison_ui.js";
 import { revealNavRow } from "./nav_reveal.js";
 import {
   browseTab,
-  changesPanel,
+  changesSection,
   dockButton,
   usageRow,
 } from "./panel_parts.js";
@@ -22,9 +23,10 @@ import {
 } from "./serve_comparison_read_only_test.js";
 import {
   canvasFrame,
-  openUsage,
+  openChanges,
   openPanelSheet,
   openPanelTab,
+  openUsage,
 } from "./workspace_actions.js";
 
 test.afterAll(closeReadOnlyCatalogue);
@@ -54,7 +56,7 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/view/${changes.paths.changed}/`);
-  await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
+  await expectTabs(page, ["Browse", "Inspect"], "Browse");
   // Browse shows the entry, and Inspect the selection.
   const browse = browseTab(page);
   const inspect = page.getByRole("tabpanel", { name: "Inspect" });
@@ -67,28 +69,20 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
     inspect.locator('[data-inspect-section="selection"]'),
   ).toBeVisible();
   await expect(browse).toBeHidden();
-  await openPanelTab(page, "Changes");
-  await expectTabs(page, ["Browse", "Inspect", "Changes"], "Changes");
-  // Changes holds the comparison band and then the comparison details.
-  const tab = changesPanel(page);
-  await expect(
-    tab.getByRole("group", { name: "Comparison mode" }),
-  ).toBeVisible();
-  await expect(tab.locator("[data-workspace-evidence]")).toBeVisible();
-  await expect(browse).toBeHidden();
-
-  // An unchanged screen has no Changes, and the shell then selects Browse.
-  await openRow(page, changes.paths.unchanged);
+  // Browse holds the changed screen's Changes section.
+  await openChanges(page);
   await expectTabs(page, ["Browse", "Inspect"], "Browse");
-  // The strip shows Browse before the entry's details arrive, but the shell
-  // keeps Changes until they show that the entry lacks it. The frames render
-  // from the same details.
+
+  // An unchanged screen has no Changes section. Its frames render from the
+  // same details that decide the section.
+  await openRow(page, changes.paths.unchanged);
   await expect(page.locator(canvasFrame("mobile"))).toHaveAttribute(
     "data-mokly-frame-state",
     "ready",
   );
+  await expect(changesSection(page)).toHaveCount(0);
   await openRow(page, changes.paths.changed);
-  await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
+  await expect(changesSection(page)).toBeVisible();
 
   // Inspect survives the way to another screen, and a document, which has
   // nothing to inspect, shows Browse alone.
@@ -106,13 +100,13 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   await expectTabs(page, ["Browse", "Inspect"], "Browse");
 });
 
-test("a removed screen's previous version has Browse and Changes, and no Inspect", async ({
+test("a removed screen's previous version has Browse alone", async ({
   page,
   changes,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/view/${changes.paths.removedScreen}/`);
-  await expectTabs(page, ["Browse", "Changes"], "Browse");
+  await expectTabs(page, ["Browse"], "Browse");
 });
 
 test("a route that names an instance opens Inspect, at a full page load and on a history step", async ({
@@ -125,8 +119,7 @@ test("a route that names an instance opens Inspect, at a full page load and on a
   await usageRow(usage, "Consumer screen").first().click();
   await expect(page).toHaveURL(/[?&]instance=[a-f0-9]{64}/u);
   const named = page.url();
-  // A changed component renders in the consumer, so it also has Changes.
-  const tabs = ["Browse", "Inspect", "Changes"];
+  const tabs = ["Browse", "Inspect"];
   await expectTabs(page, tabs, "Inspect");
   await openPanelTab(page, "Browse");
   await page.reload();
@@ -142,7 +135,7 @@ test("a route that names an instance opens Inspect, at a full page load and on a
   await expectTabs(page, tabs, "Inspect");
 });
 
-test("in Changes a click on a frame selects nothing, and the canvas draws no selection", async ({
+test("in a compare mode a click on a frame selects nothing, and the canvas draws no selection", async ({
   page,
   changes,
 }) => {
@@ -159,13 +152,17 @@ test("in Changes a click on a frame selects nothing, and the canvas draws no sel
   await openPanelTab(page, "Inspect");
   await card.click();
   await expect(drawn).toHaveCount(1);
-  await openPanelTab(page, "Changes");
+  await showMode(page, "Side by side", 8);
   await expect(drawn).toHaveCount(0);
   await openPanelTab(page, "Inspect");
   await page.keyboard.press("Escape");
   await expect(drawn).toHaveCount(0);
-  await openPanelTab(page, "Changes");
-  await card.click();
+  await openPanelTab(page, "Browse");
+  await comparisonFrames(page)
+    .last()
+    .contentFrame()
+    .getByText("Card content")
+    .click();
   await openPanelTab(page, "Inspect");
   await expect(drawn).toHaveCount(0);
   await expect(
@@ -181,9 +178,9 @@ test("the compact layout's dock names the panel's current tab, Browse first", as
   await page.goto(`/view/${changes.paths.changed}/`);
   await expect(dockButton(page, "Browse")).toBeVisible();
   await openPanelSheet(page);
-  await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
-  await openPanelTab(page, "Changes");
+  await expectTabs(page, ["Browse", "Inspect"], "Browse");
+  await openPanelTab(page, "Inspect");
   await page.getByRole("button", { name: "Close panel", exact: true }).click();
-  await expect(dockButton(page, "Changes")).toBeVisible();
+  await expect(dockButton(page, "Inspect")).toBeVisible();
   await expect(dockButton(page, "Browse")).toHaveCount(0);
 });
