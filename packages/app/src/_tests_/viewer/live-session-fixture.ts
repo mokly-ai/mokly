@@ -263,6 +263,7 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
       return {
         ...view,
         shown: () => catalogue.shown,
+        liveStart: () => catalogue.liveStart,
         installed: () => catalogue.source?.installed?.snapshot,
         viewer: () => view.container.querySelector("[data-mkc-viewer-host]"),
         shell: () => view.container.querySelector("[data-mokly-shell]"),

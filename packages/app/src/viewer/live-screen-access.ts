@@ -1,6 +1,7 @@
 import type { ViewerLiveTransport } from "@mokly/viewer";
 
-import { asApiError, unexpectedError } from "../api/errors";
+import { asApiError, decodeApiError, unexpectedError } from "../api/errors";
+import type { ApiError } from "../api/errors";
 import type { ScreenGrant } from "../api/types";
 import { issueScreenGrant } from "../data/agent-branches";
 import { issueViewSandboxScreenGrant } from "../data/view-sandboxes";
@@ -56,6 +57,20 @@ function refused(caught: unknown): RefusedAccess {
   return { status: "refused", error: asApiError(caught) ?? unexpectedError() };
 }
 
+/** A failed answer of the session host, whose body the app does not read. */
+function hostError(response: Response): ApiError {
+  void response.body?.cancel().catch(() => undefined);
+  return decodeApiError(undefined, response, "");
+}
+
+/**
+ * Whether the access met an offline link: the session host answers 503 while
+ * no link of the running sandbox is online.
+ */
+export function refusedOffline(state: LiveScreenAccess): boolean {
+  return state.status === "refused" && state.error.status === 503;
+}
+
 async function exchange(
   request: LiveScreenRequest,
   reads: LiveScreenReads,
@@ -77,10 +92,7 @@ async function exchange(
     redirect: "error",
     signal,
   });
-  if (!response.ok) {
-    void response.body?.cancel().catch(() => undefined);
-    throw unexpectedError();
-  }
+  if (!response.ok) throw hostError(response);
   return root;
 }
 
@@ -101,7 +113,7 @@ export async function confirmScreenAccess(
     });
     if (response.status === 401)
       return { status: "blocked", origin: root.origin };
-    if (!response.ok) throw unexpectedError();
+    if (!response.ok) throw hostError(response);
     const { renew, watchScreenRenewal } = createScreenRenewal(
       exchangedAt,
       async () => {

@@ -48,6 +48,11 @@ and while [the newest commit](#the-newest-commit) gets ready.
   sandbox is lost. Reason: the link of a running sandbox comes back within
   about 90 seconds after a deploy or a resume. A switch to the newest
   publication would flash at each reconnect.
+- An access check of the [session host](./catalogue-session-host.md#answers)
+  that gets 503 shows "Live screens couldn’t open" with **Try again**. When a
+  later read says that the link is online, the app starts the check again,
+  once for each return of the link. No other refusal starts it again. The same
+  rule holds for a view sandbox, also over stored screens.
 - While the sandbox starts, resumes or starts again and the stage shows the
   start branch's screens, as while the first sandbox of a branch starts, the stage dims
   them under the note "Screens of {start branch} until the live screens
@@ -87,6 +92,9 @@ the agent reads serve's errors through its Mokly MCP server
   still unknown, the pill names no SHA.
 - While the sandbox is paused, the app resumes it through the start route.
   The stage shows the start's card until serve is ready again.
+- A refused resume shows the card of its refusal, as a refused start does.
+  The card stays until **Try again**, or until a read says that the sandbox
+  starts or runs. Until then, the app does not call the start route again.
 - When the sandbox is `lost` after a start, the stage shows "The live screens
   couldn’t start" with **Try again**, which calls the start route again.
 - A start refused with `agent-minutes-spent` shows "Live screens resume on
@@ -131,6 +139,7 @@ the agent reads serve's errors through its Mokly MCP server
   edits and says "Editing could not start." with Try again, which calls the
   start route again. A start refused with `agent-minutes-spent` makes Props
   show the saved props, read-only, with "Live screens resume on {date}".
+  A resume that is refused while the live screens start does the same.
 - While the live screens show, they stay while serve starts again or the
   link is offline. When serve stops or the sandbox stops running, the stage
   shows the stored screens of that commit again, keeps the prop edits, and

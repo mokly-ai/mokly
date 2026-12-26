@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ViewerError } from "@mokly/viewer";
 
-import { confirmScreenAccess } from "./live-screen-access";
+import type { ViewSandbox } from "../data/view-sandboxes";
+
+import { confirmScreenAccess, refusedOffline } from "./live-screen-access";
 import type { LiveScreenAccess, LiveScreenRequest } from "./live-screen-access";
 import type { SourceVersionFailure } from "./source-store";
 
@@ -11,16 +13,22 @@ interface AccessAttempt {
   tries: number;
 }
 
+/** The sandbox on the live stage, with its link as the newest read gives it. */
+export type LiveScreenSandbox = (
+  { branchId: string } | { viewSandboxId: string }
+) & { link: ViewSandbox["sandbox"]["link"] };
+
 const granting: LiveScreenAccess = { status: "granting" };
 
 /**
  * Scope access to this visit to the live stage and this attempt: the live
  * screens of an agent branch, or of a view sandbox. Try again starts a new
- * attempt, which exchanges a new grant.
+ * attempt, which exchanges a new grant. An attempt that an offline link
+ * refused starts again once when a later read finds the link online.
  */
 export function useLiveScreenAccess(
   projectId: string,
-  sandbox: { branchId: string } | { viewSandboxId: string } | undefined,
+  sandbox: LiveScreenSandbox | undefined,
   holdReady: boolean,
 ) {
   const [tries, setTries] = useState(0);
@@ -48,8 +56,15 @@ export function useLiveScreenAccess(
     settled && settled.attempt === attempt ? settled.state : granting;
   const failure = version?.attempt === attempt ? version?.failure : undefined;
 
+  const link = sandbox?.link;
+  const newest = useRef(link);
+  newest.current = link;
+  const attempted = useRef(link);
+  const awaitsReturn = useRef(true);
+
   useEffect(() => {
     if (attempt === undefined) return;
+    attempted.current = newest.current;
     const controller = new AbortController();
     const { signal } = controller;
     void confirmScreenAccess(attempt.request, undefined, signal).then(
@@ -66,7 +81,23 @@ export function useLiveScreenAccess(
       : undefined;
   useEffect(() => watch?.(), [watch]);
 
-  const retry = useCallback(() => setTries((key) => key + 1), []);
+  // No read may see a short time offline, so a read after the attempt's start
+  // counts as one return, and each read that finds the link offline allows one
+  // more.
+  const offline = refusedOffline(state);
+  useEffect(() => {
+    if (!link?.online) {
+      awaitsReturn.current = true;
+    } else if (offline && awaitsReturn.current && link !== attempted.current) {
+      awaitsReturn.current = false;
+      setTries((key) => key + 1);
+    }
+  }, [link, offline]);
+
+  const retry = useCallback(() => {
+    awaitsReturn.current = true;
+    setTries((key) => key + 1);
+  }, []);
   const failSource = useCallback(
     (error: ViewerError) => {
       if (!attempt) return;

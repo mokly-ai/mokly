@@ -19,6 +19,7 @@ import {
   needsResume,
   readIntervalMs,
   refusedStage,
+  startsOrRuns,
   viewSandboxStage,
 } from "./view-sandbox";
 import type { ViewSandboxStage } from "./view-sandbox";
@@ -52,8 +53,10 @@ const starting: ViewSandboxStage = { kind: "starting" };
  * on its live notices, and without a socket every 3 seconds while it starts
  * and every 60 seconds otherwise, from a visible tab. A paused sandbox is
  * resumed through the start route, and a lost one shows the failed card,
- * whose Try again starts it again. A project whose repository is not
- * connected shows the repository card without a start.
+ * whose Try again starts it again. The card of a refused start or resume stays
+ * until Try again, or until a read finds that the sandbox starts or runs. A
+ * project whose repository is not connected shows the repository card without
+ * a start.
  */
 export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
   stage: ViewSandboxStage;
@@ -101,6 +104,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     let headSha: string | undefined;
     let outcome: ViewSandboxPreparation["outcome"] | undefined;
     let id: string | undefined;
+    let refused = false;
     let stopped = false;
     let reading = false;
     let socket = false;
@@ -119,14 +123,16 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
           timer = setTimeout(() => void start(), 60_000);
         return;
       }
-      if (shown.kind === "failed" || (socket && shown.kind === "live")) return;
+      if (shown.kind === "failed" && !refused) return;
+      if (socket && shown.kind === "live") return;
       timer = setTimeout(() => void read(), readIntervalMs(shown));
     }
 
     /**
      * Apply one answer of the start or of a read. A read that finds the
      * sandbox paused resumes it through the start route; a start that
-     * answers paused waits for the next read rather than start again.
+     * answers paused waits for the next read rather than start again. A
+     * refusal of the last start stays over each read that finds no start.
      */
     async function settle(
       load: () => Promise<ViewSandbox | ViewSandboxPreparation>,
@@ -146,10 +152,13 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
         const record = "outcome" in answer ? answer.sandbox : answer;
         id = record.id;
         headSha = record.headSha ?? headSha;
+        refused = refused && !started && !startsOrRuns(record);
+        if (refused) return;
         show(viewSandboxStage(record, shown, stored));
       } catch (caught) {
         if (stopped) return;
-        if (id === undefined) {
+        if (started) {
+          refused = true;
           if (background) outcome = "failed";
           show(refusedStage(caught));
         }
