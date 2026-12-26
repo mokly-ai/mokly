@@ -157,6 +157,7 @@ const readers: Record<string, Reader> = {
         importer,
         nodeFile,
         nodeFile,
+        {},
       ),
   },
 };

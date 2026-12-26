@@ -126,7 +126,9 @@ the direct Storybook renderer lookup's manifest candidates. Each absent preview
 candidate must stay absent and the selected candidate must resolve to the same real file,
 and it reads the digest of the selected preview through that file.
 A Vite stamp also includes the directory that each candidate Storybook folder
-selected, or its absence, and that selection must stay the same. Serve
+selected, or its absence, and that selection must stay the same. The check
+finds the real directory in the source tree, as the sidecar does, and not the
+written name that a projection keeps for a package. Serve
 watches each candidate folder and each link on the way to its directory. It
 uses a record again only while each of these links keeps its written target.
 A stamp keeps the logical name of each installed module. With physical watch

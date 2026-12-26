@@ -1681,7 +1681,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   message of the error always fits its frame.
   [`src/sidecar/missing-imports.ts`](./missing-imports.ts) holds
   `MissingImports`, which lists each path that can give a failed import a target.
-  `resolveRecorded` fills it for the imports of an esbuild bundle.
+  `resolveRecorded` fills it for the imports of an esbuild bundle, and
+  `recordMissingVitePath` in
+  [`src/sidecar/vite-missing-paths.ts`](./vite-missing-paths.ts) for each path
+  that no Vite resolver finds, with the options of that resolver. `missingTarget`
+  there does the same for a file that Vite selects and that does not exist.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
   `postcssLookups`, the files of a failed PostCSS request, and
   [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds

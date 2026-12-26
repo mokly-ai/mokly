@@ -148,6 +148,12 @@ impl Plan {
         })
     }
 
+    /// Whether `path` is a required path or an ancestor of one. The other paths that `classify`
+    /// accepts only match a source root, a lookup directory, or a rule.
+    pub fn requires(&self, path: &Path) -> bool {
+        self.exact.contains_key(path) || self.ancestors.contains_key(path)
+    }
+
     /// Classify a descriptor after the native adapter resolves raw renames.
     pub fn classify(&self, event: &Event) -> Option<Action> {
         if let Some(action) = self.exact.get(&event.path) {
