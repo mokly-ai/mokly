@@ -38,8 +38,8 @@ export function useHistoryRead(input: HistoryInput, enabled = true) {
   const reference = ["viewer-history", projectId, key].join(":");
   const stage = [reference, shownCommit ?? "", publicationId ?? ""].join(":");
   const answers = useMemo(
-    () => reads && keptHistory(reads, stage),
-    [reads, stage],
+    () => reads && keptHistory(reads, stage, publicationId),
+    [reads, stage, publicationId],
   );
   const history = useResource(
     () =>

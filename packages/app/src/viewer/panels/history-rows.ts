@@ -1,4 +1,5 @@
 import type { HistoryEntry } from "../../api/types";
+import { rowPublication } from "../../data/history";
 import type { HistoryPage } from "../../data/history";
 import type { PublicationRef } from "../../data/publications";
 import { buildPath, referencePath } from "../../navigation/paths";
@@ -59,7 +60,7 @@ function currentRow(
 ): HistoryEntry | undefined {
   const ofCommit = entries.filter((entry) => entry.sha === place.shownCommit);
   return (
-    ofCommit.find((entry) => entry.publicationId === place.publicationId) ??
+    ofCommit.find((entry) => rowPublication(entry) === place.publicationId) ??
     ofCommit[0]
   );
 }
@@ -67,7 +68,7 @@ function currentRow(
 /** A row's key, which stays the same across reads of the same list. */
 function rowId(entry: HistoryEntry): string {
   return (
-    entry.publicationId ?? entry.failedBuildId ?? entry.sha + "@" + entry.time
+    rowPublication(entry) ?? entry.failedBuildId ?? entry.sha + "@" + entry.time
   );
 }
 

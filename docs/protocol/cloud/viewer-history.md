@@ -62,6 +62,7 @@ Each item is one row:
 | `author`        | The author name of the commit, or null where `title` is null                                            |
 | `time`          | The commit time, or the admission time of a publication, upload or build without commit metadata        |
 | `publicationId` | The ID of the ready stored render, or null when the row has none                                        |
+| `uploadId`      | The ID of the upload that the row is, whatever its state, or null for a project with a repository link  |
 | `failedBuildId` | The newest `failed` or `timed-out` build of the commit, while the commit has no ready publication       |
 | `uploadFailed`  | True for a failed upload of a project without a repository link                                         |
 
@@ -114,10 +115,14 @@ Each item is one row:
   Current.
 - When the page does not hold the commit on the stage, or holds only other
   uploads of it, History reads its row with `commit` and lists it first,
-  pinned, with its date. If that read fails, History shows its page alone.
-- When no row is the upload on the stage, the first row of its commit says
-  Current. A linked project always needs this for an older render, because its
-  one row of a commit names the newest render.
+  pinned, with its date. It follows the cursor of that read until it finds the
+  upload on the stage or the rows end. If that read fails, History shows its
+  page alone.
+- History finds the upload on the stage by `uploadId`, also when that upload
+  failed. When no row is the upload on the stage, the first row of its commit
+  says Current. A linked project always needs this for an older render, because
+  its one row of a commit names the newest render. A project without a
+  repository link needs it when another reference uploaded the same commit.
 - A reference with no earlier commit offers Choose another branch, which
   opens Branches.
 - The live screens of an agent branch have no commit, so they have no row.
