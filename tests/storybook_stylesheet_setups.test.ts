@@ -7,6 +7,7 @@ import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/Vite
 
 import {
   css,
+  folderColorMain,
   folderStylesheets,
   optional,
   parts,
@@ -27,6 +28,7 @@ import {
   htmlScreen,
 } from "./fixtures/vite_stylesheets.js";
 import { completed, consumer, serve } from "./helpers/mokly_serve.js";
+import { link } from "./helpers/native_resolution.js";
 import { bundleParams } from "./helpers/sidecar.js";
 import { build } from "./helpers/static_changes.js";
 
@@ -224,7 +226,7 @@ for (const [owner, others] of [
     await running.close();
   });
 
-test("Serve changes the setup of an imported stylesheet when the only default folder appears", async (context) => {
+test("Serve changes the setup of an imported stylesheet when the link of the only default folder moves", async (context) => {
   const root = await consumer(context, {
     "mokly.config.json": '{"compiler":"vite","roots":[{"dir":"specs"}]}',
     "specs/home.mockup.tsx": `import React from "react";
@@ -233,7 +235,8 @@ test("Serve changes the setup of an imported stylesheet when the only default fo
         render: () => <p className="theme">Home</p> });`,
     "specs/home.css": css,
     "postcss.config.cjs": postcss("olive"),
-    ".context/new-storybook/main.ts": postcssMain("navy"),
+    ".context/navy/main.ts": folderColorMain,
+    ".context/teal/main.ts": folderColorMain,
   });
   const running = await serve(context, root, process.env, [], true);
   const url = await running.ready();
@@ -245,15 +248,24 @@ test("Serve changes the setup of an imported stylesheet when the only default fo
     const sheets = [...links].map(([, href]) => text(new URL(href!, page)));
     return (await Promise.all(sheets)).join("");
   };
-  const before = await completed(url, running.signal, "home");
+  let { revision } = (await completed(url, running.signal, "home")).index;
   assert.match(await read(), /color:\s*olive/u);
-  await fs.rename(
-    path.join(root, ".context/new-storybook"),
-    path.join(root, ".storybook"),
-  );
-  await completed(url, running.signal, "home", fetch, {
-    afterRevision: before.index.revision,
-  });
-  assert.match(await read(), /color:\s*navy/u);
+  const settles = async (color: RegExp) => {
+    do
+      ({ revision } = (
+        await completed(url, running.signal, "home", fetch, {
+          afterRevision: revision,
+        })
+      ).index);
+    while (!color.test(await read()));
+  };
+  const folder = path.join(root, ".storybook");
+  await link(path.join(root, ".context/navy"), folder);
+  await settles(/color:\s*navy/u);
+  await fs.rm(folder);
+  await link(path.join(root, ".context/teal"), folder);
+  await settles(/color:\s*teal/u);
+  await fs.rm(folder);
+  await settles(/color:\s*olive/u);
   await running.close();
 });
