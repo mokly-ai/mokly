@@ -3,6 +3,7 @@ import type { FileHandle } from "node:fs/promises";
 import {
   delivered,
   readArguments,
+  vectorArguments,
   vectorBytes,
   vectorInputs,
 } from "./postcss-read-arguments.js";
@@ -34,19 +35,15 @@ export function observeHandle(handle: FileHandle): void {
       configurable: true,
       writable: true,
       value: async function (this: FileHandle, ...args: unknown[]) {
+        const vectors = name === "readv" ? vectorInputs(args[0]) : undefined;
         const meta =
           name === "readv"
-            ? {
-                offset: 0,
-                position: typeof args[1] === "number" ? args[1] : null,
-                length: undefined,
-              }
-            : readArguments(args);
+            ? vectorArguments(args[1], vectors)
+            : readArguments(args, true);
         if (!meta) {
           invalidate(this.fd);
           return Reflect.apply(original, this, args);
         }
-        const vectors = name === "readv" ? vectorInputs(args[0]) : undefined;
         const ticket = begin(this.fd, meta.position);
         try {
           const result: {
@@ -58,14 +55,7 @@ export function observeHandle(handle: FileHandle): void {
             name === "readv"
               ? vectorBytes(vectors, result.bytesRead)
               : delivered(result.buffer, meta.offset, result.bytesRead);
-          finish(
-            ticket,
-            bytes,
-            bytes?.length === 0 &&
-              (name === "readv"
-                ? vectors?.some((buffer) => buffer.byteLength > 0) === true
-                : (meta.length ?? 0) > 0),
-          );
+          finish(ticket, bytes, meta.requested);
           return result;
         } catch (error) {
           finish(ticket);
@@ -89,7 +79,7 @@ export function observeHandle(handle: FileHandle): void {
         const bytes: Buffer = await Reflect.apply(readFile, this, [
           selected.raw,
         ]);
-        finish(ticket, bytes, true);
+        finish(ticket, bytes, Infinity);
         return selected.encoding ? bytes.toString(selected.encoding) : bytes;
       } catch (error) {
         finish(ticket);
