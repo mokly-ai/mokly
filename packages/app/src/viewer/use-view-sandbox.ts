@@ -104,9 +104,11 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     let headSha: string | undefined;
     let outcome: ViewSandboxPreparation["outcome"] | undefined;
     let id: string | undefined;
+    let link: ViewSandbox["sandbox"]["link"] = null;
     let refused = false;
     let stopped = false;
     let reading = false;
+    let queued = false;
     let socket = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const visible = () => document.visibilityState === "visible";
@@ -132,13 +134,15 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
      * Apply one answer of the start or of a read. A read that finds the
      * sandbox paused resumes it through the start route; a start that
      * answers paused waits for the next read rather than start again. A
-     * refusal of the last start stays over each read that finds no start.
+     * refusal of the last start stays over each read that finds no start. A
+     * notice that comes meanwhile gets one read after it.
      */
     async function settle(
       load: () => Promise<ViewSandbox | ViewSandboxPreparation>,
       started: boolean,
     ) {
       reading = true;
+      queued = false;
       try {
         const answer = await load();
         if (stopped) return;
@@ -151,6 +155,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
         }
         const record = "outcome" in answer ? answer.sandbox : answer;
         id = record.id;
+        link = record.sandbox.link;
         headSha = record.headSha ?? headSha;
         refused = refused && !started && !startsOrRuns(record);
         if (refused) return;
@@ -166,6 +171,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
         reading = false;
         if (!stopped && !started && !background && needsResume(shown))
           void start();
+        else if (queued) void read();
         else schedule();
       }
     }
@@ -180,7 +186,9 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     }
 
     function read() {
-      if (stopped || reading || id === undefined || !visible()) return;
+      if (stopped || id === undefined || !visible()) return;
+      queued = reading;
+      if (reading) return;
       const viewSandboxId = id;
       return settle(() => getViewSandbox(project, viewSandboxId), false);
     }
@@ -188,10 +196,6 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     notices.current = {
       kinds: ["view-sandbox", "connect-link"],
       onNotice(notice) {
-        const link =
-          shown.kind === "live" || shown.kind === "starting"
-            ? shown.sandbox?.sandbox.link
-            : undefined;
         if (
           (notice.kind === "view-sandbox" && notice.id === id) ||
           (notice.kind === "connect-link" && (!link || notice.id === link.id))

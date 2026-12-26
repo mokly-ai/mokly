@@ -8,6 +8,9 @@ import { act, renderHook } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../api/client";
+import type { LiveNotice } from "../../api/types";
+import { liveClient } from "../../data/live-client";
+import type { LiveSubscription } from "../../data/live-client";
 import type { ViewSandbox } from "../../data/view-sandboxes";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import { carried } from "../error-data-fixtures";
@@ -31,11 +34,20 @@ const spent = carried["agent-minutes-spent"];
 const minutes = { kind: "minutes", spent } as const;
 
 const starting: Sandbox = { state: "starting", step: "cloning", link: null };
-const paused: Sandbox = { state: "paused", step: null, link: null };
+const paused: Sandbox = {
+  state: "paused",
+  step: null,
+  link: { id: "link", online: false, serve: "stopped" },
+};
 const running: Sandbox = {
   state: "running",
   step: null,
   link: { id: "link", online: true, serve: "ready" },
+};
+const offline: Sandbox = {
+  state: "running",
+  step: null,
+  link: { id: "link", online: false, serve: "ready" },
 };
 
 function record(sandbox: Sandbox): ViewSandbox {
@@ -63,14 +75,24 @@ function refused(reason: Refusal): Response {
 /** Open the branch, with or without stored screens, over a scripted sandbox. */
 async function open(t: TestContext, first: Sandbox, stored = false) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
+  let socket: LiveSubscription | undefined;
+  t.mock.method(
+    liveClient,
+    "subscribe",
+    (_project: string, subscription: LiveSubscription) => {
+      socket = subscription;
+      return () => undefined;
+    },
+  );
   const state = {
     sandbox: first,
     refusal: undefined as Refusal | undefined,
     starts: 0,
     reads: 0,
+    held: undefined as Promise<void> | undefined,
   };
   const http: Middleware = {
-    onRequest({ request, schemaPath }) {
+    async onRequest({ request, schemaPath }) {
       if (schemaPath.endsWith("/view-sandboxes")) {
         state.starts += 1;
         return state.refusal
@@ -79,7 +101,9 @@ async function open(t: TestContext, first: Sandbox, stored = false) {
       }
       if (schemaPath.endsWith("/{viewSandboxId}")) {
         state.reads += 1;
-        return Response.json(record(state.sandbox));
+        const answer = Response.json(record(state.sandbox));
+        await state.held;
+        return answer;
       }
       const items = schemaPath.endsWith("/branches")
         ? [
@@ -99,20 +123,22 @@ async function open(t: TestContext, first: Sandbox, stored = false) {
   };
   api.use(http);
   t.after(() => api.eject(http));
-  const { result, unmount } = renderHook(() =>
-    useViewerEntry(
-      {
-        projectId: "proj",
-        ref: reference,
-        publishingAllowed: true,
-        viewSandbox: true,
-      },
-      { kind: "off" },
-      undefined,
-      true,
-      false,
-      true,
-    ),
+  const { result, unmount, rerender } = renderHook(
+    ({ noticed }) =>
+      useViewerEntry(
+        {
+          projectId: "proj",
+          ref: reference,
+          publishingAllowed: true,
+          viewSandbox: true,
+        },
+        { kind: "off" },
+        undefined,
+        true,
+        noticed,
+        true,
+      ),
+    { initialProps: { noticed: false } },
   );
   t.after(unmount);
   const settle = () =>
@@ -122,6 +148,16 @@ async function open(t: TestContext, first: Sandbox, stored = false) {
     state,
     settle,
     viewer: () => result.current,
+    /** The project's socket opens. */
+    async connect() {
+      await act(async () => rerender({ noticed: true }));
+      await act(async () => socket?.onState?.("up"));
+    },
+    async linkNotice(id: string) {
+      const notice = { type: "notice", kind: "connect-link", id, sequence: 0 };
+      await act(async () => socket?.onNotice?.(notice as LiveNotice));
+      await settle();
+    },
     stage() {
       const { entry } = result.current;
       assert.equal(entry.kind, "view-sandbox");
@@ -206,4 +242,36 @@ test("over stored screens, a refused resume makes Props read-only until a read f
 
   await app.read(running, 60_000);
   assert.equal(app.stage().kind, "live");
+});
+
+test("after a refused resume, only the sandbox's own link wakes a read", async (t) => {
+  const app = await open(t, running);
+  await app.connect();
+  app.state.refusal = "agent-minutes-spent";
+  app.state.sandbox = paused;
+  await app.linkNotice("link");
+  assert.deepEqual(app.stage(), minutes);
+  assert.equal(app.state.reads, 1);
+
+  await app.linkNotice("other-link");
+  assert.equal(app.state.reads, 1);
+  await app.linkNotice("link");
+  assert.equal(app.state.reads, 2);
+});
+
+test("a link that returns while a read runs gets a read of its own", async (t) => {
+  const app = await open(t, running);
+  await app.connect();
+  const held = Promise.withResolvers<void>();
+  app.state.held = held.promise;
+  app.state.sandbox = offline;
+  await app.linkNotice("link");
+  app.state.sandbox = running;
+  await app.linkNotice("link");
+  assert.equal(app.state.reads, 1);
+
+  held.resolve();
+  await app.settle();
+  assert.equal(app.state.reads, 2);
+  assert.deepEqual(app.stage(), { kind: "live", sandbox: record(running) });
 });

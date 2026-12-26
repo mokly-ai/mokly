@@ -4,7 +4,7 @@ import type { ViewerError } from "@mokly/viewer";
 
 import type { ViewSandbox } from "../data/view-sandboxes";
 
-import { confirmScreenAccess, refusedOffline } from "./live-screen-access";
+import { confirmScreenAccess } from "./live-screen-access";
 import type { LiveScreenAccess, LiveScreenRequest } from "./live-screen-access";
 import type { SourceVersionFailure } from "./source-store";
 
@@ -23,8 +23,8 @@ const granting: LiveScreenAccess = { status: "granting" };
 /**
  * Scope access to this visit to the live stage and this attempt: the live
  * screens of an agent branch, or of a view sandbox. Try again starts a new
- * attempt, which exchanges a new grant. An attempt that an offline link
- * refused starts again once when a later read finds the link online.
+ * attempt, which exchanges a new grant. After an attempt that an offline link
+ * refused, each later read that finds the link online starts one more.
  */
 export function useLiveScreenAccess(
   projectId: string,
@@ -60,7 +60,6 @@ export function useLiveScreenAccess(
   const newest = useRef(link);
   newest.current = link;
   const attempted = useRef(link);
-  const awaitsReturn = useRef(true);
 
   useEffect(() => {
     if (attempt === undefined) return;
@@ -81,23 +80,14 @@ export function useLiveScreenAccess(
       : undefined;
   useEffect(() => watch?.(), [watch]);
 
-  // No read may see a short time offline, so a read after the attempt's start
-  // counts as one return, and each read that finds the link offline allows one
-  // more.
-  const offline = refusedOffline(state);
+  const retry = useCallback(() => setTries((key) => key + 1), []);
+  // The link can come back before a read finds it offline, so any online read
+  // that is newer than the attempt counts as its return.
+  const offline = state.status === "refused" && state.offline === true;
   useEffect(() => {
-    if (!link?.online) {
-      awaitsReturn.current = true;
-    } else if (offline && awaitsReturn.current && link !== attempted.current) {
-      awaitsReturn.current = false;
-      setTries((key) => key + 1);
-    }
-  }, [link, offline]);
+    if (offline && link?.online && link !== attempted.current) retry();
+  }, [link, offline, retry]);
 
-  const retry = useCallback(() => {
-    awaitsReturn.current = true;
-    setTries((key) => key + 1);
-  }, []);
   const failSource = useCallback(
     (error: ViewerError) => {
       if (!attempt) return;

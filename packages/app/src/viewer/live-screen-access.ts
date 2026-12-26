@@ -1,7 +1,6 @@
 import type { ViewerLiveTransport } from "@mokly/viewer";
 
-import { asApiError, decodeApiError, unexpectedError } from "../api/errors";
-import type { ApiError } from "../api/errors";
+import { asApiError, unexpectedError } from "../api/errors";
 import type { ScreenGrant } from "../api/types";
 import { issueScreenGrant } from "../data/agent-branches";
 import { issueViewSandboxScreenGrant } from "../data/view-sandboxes";
@@ -15,7 +14,10 @@ import {
 import type { CatalogueTransport } from "./catalogue-source.web";
 import { createScreenRenewal } from "./live-screen-renewal";
 
-type RefusedAccess = Extract<AccessState, { status: "refused" }>;
+type RefusedAccess = Extract<AccessState, { status: "refused" }> & {
+  /** The session host has no online link to the running sandbox. */
+  offline?: true;
+};
 
 export type LiveScreenAccess =
   | { status: "granting" }
@@ -57,20 +59,6 @@ function refused(caught: unknown): RefusedAccess {
   return { status: "refused", error: asApiError(caught) ?? unexpectedError() };
 }
 
-/** A failed answer of the session host, whose body the app does not read. */
-function hostError(response: Response): ApiError {
-  void response.body?.cancel().catch(() => undefined);
-  return decodeApiError(undefined, response, "");
-}
-
-/**
- * Whether the access met an offline link: the session host answers 503 while
- * no link of the running sandbox is online.
- */
-export function refusedOffline(state: LiveScreenAccess): boolean {
-  return state.status === "refused" && state.error.status === 503;
-}
-
 async function exchange(
   request: LiveScreenRequest,
   reads: LiveScreenReads,
@@ -92,7 +80,10 @@ async function exchange(
     redirect: "error",
     signal,
   });
-  if (!response.ok) throw hostError(response);
+  if (!response.ok) {
+    void response.body?.cancel().catch(() => undefined);
+    throw unexpectedError();
+  }
   return root;
 }
 
@@ -113,7 +104,9 @@ export async function confirmScreenAccess(
     });
     if (response.status === 401)
       return { status: "blocked", origin: root.origin };
-    if (!response.ok) throw hostError(response);
+    if (response.status === 503)
+      return { status: "refused", error: unexpectedError(), offline: true };
+    if (!response.ok) throw unexpectedError();
     const { renew, watchScreenRenewal } = createScreenRenewal(
       exchangedAt,
       async () => {

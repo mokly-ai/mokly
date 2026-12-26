@@ -133,7 +133,8 @@ interface SessionOptions {
   renewal?: Promise<void>;
   unauthorizedOnce?: string[];
   detailStatus?: number;
-  confirmStatus?: number;
+  /** The answers of the first access confirmations, before 200. */
+  confirmStatuses?: number[];
   refusedGrants?: number[];
   /** Holds the index read of the stored screens until it resolves. */
   storedIndex?: Promise<void>;
@@ -143,7 +144,6 @@ interface SessionOptions {
 export function liveSession(t: TestContext, options: SessionOptions = {}) {
   let grants = 0;
   let cookie = false;
-  let confirming = true;
   const unauthorized = new Set(options.unauthorizedOnce);
   const order: string[] = [];
   const requests: {
@@ -216,11 +216,10 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
       if (!cookie || unauthorized.delete(path))
         return new Response(null, { status: 401 });
       if (path === sessionPaths.index) {
-        if (confirming) {
-          confirming = false;
+        if (method === "HEAD") {
           await options.confirmation;
-          if (options.confirmStatus !== undefined || method === "HEAD")
-            return new Response(null, { status: options.confirmStatus ?? 200 });
+          const status = options.confirmStatuses?.shift() ?? 200;
+          return new Response(null, { status });
         }
         return Response.json(liveIndex);
       }
