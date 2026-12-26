@@ -28,7 +28,8 @@ impl Step {
 /// Run the steps of one suite in order, each command in the workspace.
 ///
 /// A failed command stops the suite unless it keeps going; the suite then
-/// fails with the first failure after its later steps ran. A failed lane
+/// fails with the first failure after its later steps ran. A command that
+/// retries once fails only when its second attempt fails too. A failed lane
 /// group stops the suite.
 pub fn run_steps(runner: &dyn CommandRunner, workspace: &Path, steps: Vec<Step>) -> Result<()> {
     let mut first_failure = None;
@@ -36,7 +37,15 @@ pub fn run_steps(runner: &dyn CommandRunner, workspace: &Path, steps: Vec<Step>)
         match step {
             Step::Run(command) => {
                 let keep_going = command.keeps_going();
-                match runner.run(&command.in_directory(workspace)) {
+                let command = command.in_directory(workspace);
+                let mut result = runner.run(&command);
+                if let Err(error) = &result
+                    && command.retries_once()
+                {
+                    eprintln!("{error}; the second and last attempt follows");
+                    result = runner.run(&command);
+                }
+                match result {
                     Err(error) if keep_going => {
                         first_failure.get_or_insert(error);
                     }
