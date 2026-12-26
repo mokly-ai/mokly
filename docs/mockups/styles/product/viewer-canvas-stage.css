@@ -53,3 +53,19 @@
   white-space: nowrap;
   pointer-events: auto;
 }
+
+/* While the change stepper shows, or on a phone the pill that names the
+   selection, which takes the stepper's place above the dock, the note stands
+   10px above it. In a narrow window the stepper stands above the zoom pill. */
+[data-color-scheme]
+  .mokly-viewer:has(.mbk-change-stepper)
+  .fo-latest-note-place {
+  bottom: 102px;
+}
+@media (width < 56.25rem) {
+  [data-color-scheme]
+    .mokly-viewer:is(:has(.mbk-change-stepper), :has([data-selection-pill]))
+    .fo-latest-note-place {
+    bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+}

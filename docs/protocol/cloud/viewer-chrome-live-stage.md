@@ -161,7 +161,9 @@ the agent reads serve's errors through its Mokly MCP server
 - Beside the pill, the full bar says "{short SHA} getting ready" with a
   turning glyph, as a polite status. The compact bar has no room, so a small
   note says the same above the dock of a phone and above the canvas controls
-  of a narrow window.
+  of a narrow window. It stands above the
+  [change stepper](../mokly-changes-controls.md#change-stepper) and the pill
+  that names the selection, so it covers neither.
 - When the head is ready, because its publication is ready or its view
   sandbox has live screens ready after install, the words become View latest.
   A paused record also offers View latest.
