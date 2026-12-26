@@ -7,8 +7,9 @@ use utoipa::openapi::{OpenApi, RefOr, Schema};
 use utoipa::{Modify, ToSchema};
 
 /// Closes each object variant of every `oneOf` in the component schemas, because utoipa
-/// does not propagate `deny_unknown_fields` to the variants of a tagged enum. The live
-/// messages stay open, because their readers accept unknown fields during a rollout.
+/// does not propagate `deny_unknown_fields` to the variants of a tagged enum. A variant with
+/// its own rule for other fields, such as a map, keeps it. The live messages stay open,
+/// because their readers accept unknown fields during a rollout.
 pub(super) struct ClosedTaggedVariants;
 
 impl Modify for ClosedTaggedVariants {
