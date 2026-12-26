@@ -3,6 +3,7 @@
 import { useLayoutEffect } from "react";
 import type { MutableRefObject } from "react";
 
+import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -52,9 +53,8 @@ export function useDepartedFrames({
       queueMicrotask(() => {
         if (!subscribed || presentation.current !== shown) return;
         if (shown.kind === "pick") return picking.end({ reason: "navigation" });
-        const claim = geometry.release();
-        publish(undefined);
-        if (claim) registry.inspection.release(claim);
+        const { inspection } = registry;
+        dropHighlight({ geometry, inspection, publish });
       });
     });
     return () => {
@@ -62,6 +62,24 @@ export function useDepartedFrames({
       unsubscribe();
     };
   }, [geometry, picking, presentation, publish, registry]);
+}
+
+/**
+ * Clear the shown highlight in every frame. A newer owner of the inspection
+ * keeps its claim, and a host call that waits goes on.
+ */
+export function dropHighlight({
+  geometry,
+  inspection,
+  publish,
+}: Pick<DepartedFramesInput, "geometry" | "publish"> & {
+  inspection: ShellInspectionController;
+}): void {
+  const replaced = geometry.replaced();
+  geometry.release();
+  publish(undefined);
+  // A restore that failed can leave the frames in its mode without a claim.
+  if (!replaced) void inspection.highlightInstances([]).catch(() => undefined);
 }
 
 /**
