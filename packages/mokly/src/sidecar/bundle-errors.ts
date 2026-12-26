@@ -4,6 +4,7 @@ import type { Message } from "esbuild";
 
 import { SidecarError, detail } from "./errors.js";
 import { failedLookups } from "./failed-lookups.js";
+import { pathState } from "./file-states.js";
 import type { ModulePaths } from "./module-paths.js";
 import { logical } from "./path-scope.js";
 import { authoredColumn, type Edit } from "./story-body-edits.js";
@@ -34,10 +35,15 @@ export function bundleFailure(
     bundleDetail(error, root, files),
   );
   if (files.sources)
-    failure.lookups = failedLookups(files.sources, {
-      read: files.reads.keys(),
-      states,
-    });
+    failure.lookups = failedLookups(
+      files.sources,
+      new Map(
+        [...files.reads.keys()].map((file) => [
+          file,
+          states.get(file) ?? pathState(file),
+        ]),
+      ),
+    );
   return failure;
 }
 

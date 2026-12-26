@@ -3,7 +3,7 @@ import path from "node:path";
 import type { PluginBuild, ResolveOptions } from "esbuild";
 
 import { ConfigInputs } from "./config-inputs.js";
-import { fileState } from "./file-states.js";
+import { pathState } from "./file-states.js";
 import { resolveImport } from "./importer-resolution.js";
 import { mappedCandidates } from "./mapped-paths.js";
 import { mappedFiles, resolutionExtensions } from "./mapped-selection.js";
@@ -18,6 +18,12 @@ import {
 import { PhysicalInputs } from "./physical-inputs.js";
 import { resolutionRequest } from "./resolution-request.js";
 import { namedPackage, packageName } from "./specifier.js";
+
+/**
+ * The imports that one request records. A bundle succeeds only after every failed import has a
+ * target, so a repair of the first ones starts the attempt that records the others.
+ */
+const IMPORT_LIMIT = 100;
 
 const requests = new WeakMap<ModulePaths, MissingImports>();
 
@@ -59,7 +65,7 @@ export class MissingImports {
 
   record(name: string, directory: string): void {
     const key = JSON.stringify([name, directory]);
-    if (this.recorded.has(key)) return;
+    if (this.recorded.has(key) || this.recorded.size >= IMPORT_LIMIT) return;
     this.recorded.add(key);
     const { aliases } = this.paths.settings;
     const request = resolutionRequest(
@@ -72,8 +78,7 @@ export class MissingImports {
       return;
     try {
       for (const file of this.places(request.name, request.directory))
-        if (!this.files.has(file))
-          this.files.set(file, fileState(file) ?? null);
+        if (!this.files.has(file)) this.files.set(file, pathState(file));
     } catch {
       // The failed import keeps its own error, with the places found so far.
     }
@@ -132,6 +137,8 @@ export class MissingImports {
       ))
         if (target.startsWith("./"))
           yield* this.module(packageTarget(pkg, target));
+        else if (field === "imports" && namedPackage(target))
+          yield* this.packages(target, pkg);
   }
 
   /** The files of a path and of its folder. esbuild also ignores a suffix that starts with `?` or `#`. */

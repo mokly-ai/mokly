@@ -151,6 +151,13 @@ async fn a_file_that_a_failed_vite_build_reads_publishes_without_another_edit() 
                 ),
                 fix: ("theme/new.css", ".new { color: blue }"),
             },
+            Repair {
+                edit: (
+                    "vite.config.ts",
+                    "import { config } from './tools/config'; export default config;".into(),
+                ),
+                fix: ("tools/config.ts", "export const config = {};"),
+            },
         ],
     )
     .await;

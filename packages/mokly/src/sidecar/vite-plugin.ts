@@ -32,6 +32,7 @@ import {
   delegatedViteResolve,
   viteHookResolver,
 } from "./vite-resolve-dispatch.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 import type { ViteStyles } from "./vite-styles.js";
 import {
   viteDependencyJsx,
@@ -59,6 +60,8 @@ export interface ViteInputs {
   /** The state of each file of `files` when the last compile verified its bytes. */
   states?: Map<string, string>;
   pluginInputs: Map<string, string | null>;
+  /** What the setup of this request read. A request that keeps an earlier setup has none. */
+  setupRecord?: SetupRecord;
   diagnostic: (line: string) => void;
   cssModules: Set<string>;
   jsxSources: ViteJsxSources;

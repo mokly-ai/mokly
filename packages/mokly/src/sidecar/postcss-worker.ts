@@ -2,6 +2,8 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 
+import type { Message } from "postcss";
+
 import type { CssResult } from "../generated/sidecar/CssResult.js";
 import type { ProcessCssParams } from "../generated/sidecar/ProcessCssParams.js";
 
@@ -64,6 +66,33 @@ function dependencyPath(
   }
 }
 
+/** PostCSS keeps the messages of a failed run only in the untyped `result` of its lazy result. */
+function partialMessages(run: object): readonly Message[] {
+  const { result } = run as { result?: { messages?: Message[] } };
+  return result?.messages ?? [];
+}
+
+/** The absolute path of each file and folder that a plugin reported. */
+function reportedFiles(
+  messages: readonly Message[],
+  root: string,
+  stylesheet: string,
+): string[] {
+  const aliases = new Map<string, boolean>();
+  return messages.flatMap(({ type, file, dir }) => {
+    const reported: unknown =
+      type === "dependency" ? file : type === "dir-dependency" ? dir : "";
+    return typeof reported === "string" && reported
+      ? [
+          path.resolve(
+            path.dirname(stylesheet),
+            dependencyPath(root, reported, aliases),
+          ),
+        ]
+      : [];
+  });
+}
+
 guardParentOutput();
 const parent = parentInput();
 const phases = new PostcssPhases(
@@ -96,20 +125,26 @@ process.once("message", (workerData: WorkerData) => {
   process.on(
     "message",
     async ({ id, params }: { id: number; params: ProcessCssParams }) => {
+      let reported: () => string[] = () => [];
       try {
         beginReadEvidenceGeneration(params.context);
         const { processor, modules, paths } = await configuration;
         const result = await phases.run("stylesheet-run", () =>
-          postcssRequest(() =>
-            processor
-              .process(params.text, {
-                from: params.sourcePath,
-                map: false,
-              })
-              .catch((error: unknown) => {
-                throw pluginFailure(error, paths.name(params.sourcePath));
-              }),
-          ),
+          postcssRequest(() => {
+            const run = processor.process(params.text, {
+              from: params.sourcePath,
+              map: false,
+            });
+            reported = () =>
+              reportedFiles(
+                partialMessages(run),
+                paths.sourceRoot,
+                params.sourcePath,
+              );
+            return run.catch((error: unknown) => {
+              throw pluginFailure(error, paths.name(params.sourcePath));
+            });
+          }),
         );
         const nodeLoads = nodeLoadedFiles(
           paths.sourceRoot,
@@ -180,7 +215,7 @@ process.once("message", (workerData: WorkerData) => {
         });
       } catch (error) {
         const lookups = await resolution
-          .then((paths) => postcssLookups(paths, error))
+          .then((paths) => postcssLookups(paths, error, reported()))
           .catch(() => undefined);
         process.send?.({
           id,

@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
+import {
+  digestStates,
+  failedLookups,
+} from "../packages/mokly/src/sidecar/failed-lookups.js";
 import { fileState } from "../packages/mokly/src/sidecar/file-states.js";
+import { missingImports } from "../packages/mokly/src/sidecar/missing-imports.js";
+import { ModulePaths } from "../packages/mokly/src/sidecar/module-paths.js";
 
 import { nativeRoot, write } from "./helpers/native_resolution.js";
 import { bundleParams, cssParams, startSidecar } from "./helpers/sidecar.js";
@@ -96,10 +103,16 @@ for (const [name, specifier, repairs] of [
   ],
   ["the main file of a package", "main", ["node_modules/main/dist/index.js"]],
   ["the target of a package import", "#part", ["lib/part.ts", "package.json"]],
+  [
+    "the package of a package import",
+    "#fresh",
+    ["node_modules/fresh/package.json", "node_modules/fresh/index.js"],
+  ],
 ] as const)
   test(`a failed bundle names ${name}`, async (context) => {
     const { root, bundle } = await project(context, {
-      "package.json": '{"name":"app","imports":{"#part":"./lib/part.ts"}}',
+      "package.json":
+        '{"name":"app","imports":{"#part":"./lib/part.ts","#fresh":"fresh"}}',
       "tsconfig.json":
         '{"compilerOptions":{"paths":{"@lib/*":["./lib/new/*"]}}}',
       "app/entry.ts": 'import "./middle.js";',
@@ -133,21 +146,47 @@ test("a failed bundle names the modules that it read", async (context) => {
   });
 });
 
-test("a failed Vite bundle names the modules that it read", async (context) => {
-  const { root, bundle } = await project(context, {
-    "app/entry.ts": 'export { value } from "../lib/broken";',
-    "lib/broken.ts": "export const value = = 1;",
+for (const [name, config, files] of [
+  ["the modules that it read", "export default {};", ["lib/broken.ts"]],
+  [
+    "the module that its config cannot run",
+    'import "./tools/broken"; export default {};',
+    ["vite.config.ts", "tools/broken.ts"],
+  ],
+  [
+    "the module that its config misses",
+    'import "./tools/gone"; export default {};',
+    ["vite.config.ts", "tools/gone.ts"],
+  ],
+  [
+    "the file that a failed plugin reported",
+    `export default { plugins: [{ name: "rules", transform() {
+      this.addWatchFile(import.meta.dirname + "/rules/bad.txt");
+      throw new Error("rejected");
+    } }] };`,
+    ["rules/bad.txt"],
+  ],
+] as const)
+  test(`a failed Vite bundle names ${name}`, async (context) => {
+    const { root, bundle } = await project(context, {
+      "vite.config.ts": config,
+      "app/entry.ts": 'export { value } from "../lib/broken";',
+      "lib/broken.ts": "export const value = = 1;",
+      "tools/broken.ts": 'throw new Error("broken");',
+      "rules/bad.txt": "bad",
+    });
+    await fs.symlink(
+      path.resolve("node_modules"),
+      path.join(root, "node_modules"),
+    );
+    const { lookups } = await failure(bundle({ vite: true }));
+    for (const file of files)
+      assert.equal(
+        lookups[file],
+        fileState(path.join(root, file)) ?? null,
+        file,
+      );
   });
-  await fs.symlink(
-    path.resolve("node_modules"),
-    path.join(root, "node_modules"),
-  );
-  const { lookups } = await failure(bundle({ vite: true }));
-  assert.equal(
-    lookups["lib/broken.ts"],
-    fileState(path.join(root, "lib/broken.ts")),
-  );
-});
 
 for (const [name, module, repairs] of [
   [
@@ -168,6 +207,36 @@ for (const [name, module, repairs] of [
       }
     }}]};`,
     ["rules/gone.txt"],
+  ],
+  [
+    "a file that a plugin misses below the working directory",
+    `export default {plugins: [{postcssPlugin: "rules", Once() {
+      fs.readFileSync("rules/gone.txt");
+    }}]};`,
+    ["rules/gone.txt"],
+  ],
+  [
+    "a computed module that a plugin misses",
+    `export default {plugins: [{postcssPlugin: "rules", Once() {
+      createRequire(import.meta.url)("../rules/" + ["gone"].join() + ".json");
+    }}]};`,
+    ["rules/gone.json"],
+  ],
+  [
+    "a computed import that a plugin misses",
+    `export default {plugins: [{postcssPlugin: "rules", async Once() {
+      await import(["../rules/gone.mjs"].join());
+    }}]};`,
+    ["rules/gone.mjs"],
+  ],
+  [
+    "the files that a plugin reported before its failure",
+    `export default {plugins: [{postcssPlugin: "rules", Once(_, {result}) {
+      result.messages.push({type: "dependency", file: rules + "gone.txt"});
+      result.messages.push({type: "dir-dependency", dir: rules + "new"});
+      throw new Error("rejected");
+    }}]};`,
+    ["rules/gone.txt", "rules/new"],
   ],
   [
     "a module that the configuration misses",
@@ -191,6 +260,7 @@ for (const [name, module, repairs] of [
       "rules/present.txt": "bad",
       "plugins/broken.mjs": 'throw new Error("broken");',
       "config/postcss.mjs": `import fs from "node:fs";
+        import { createRequire } from "node:module";
         const rules = import.meta.dirname + "/../rules/";
         ${module}`,
     });
@@ -202,3 +272,37 @@ for (const [name, module, repairs] of [
         file,
       );
   });
+
+test("a file that changed after its read has no state", async (context) => {
+  const root = await nativeRoot(context);
+  const file = path.join(root, "read.txt");
+  await write(file, "good");
+  const digest = (text: string) =>
+    createHash("sha256").update(text).digest("hex");
+  const states = async (value: string | null | undefined) =>
+    (await digestStates([[file, value]])).get(file);
+  assert.equal(await states(digest("good")), fileState(file));
+  assert.equal(await states(undefined), fileState(file));
+  assert.equal(await states(digest("bad")), null);
+  assert.equal(await states(null), null);
+});
+
+test("many missing imports record the places of the first ones", async (context) => {
+  const root = await nativeRoot(context);
+  const paths = await ModulePaths.create(bundleParams({ sourceRoot: root }));
+  const missing = missingImports(paths);
+  for (let index = 0; index < 1000; index += 1)
+    missing.record(`./gone${index}`, root);
+  assert.equal(missing.files.get(path.join(root, "gone0.ts")), null);
+  assert.ok(missing.files.size < 5000);
+});
+
+test("the files of a failure leave room for its message", async (context) => {
+  const root = await nativeRoot(context);
+  const paths = await ModulePaths.create(bundleParams({ sourceRoot: root }));
+  const read = new Map<string, null>();
+  for (let index = 0; index < 100_000; index += 1)
+    read.set(path.join(root, `${index}${"x".repeat(200)}`), null);
+  const text = JSON.stringify(failedLookups(paths, read));
+  assert.ok(text.length > 1024 * 1024 && text.length < 16 * 1024 * 1024);
+});

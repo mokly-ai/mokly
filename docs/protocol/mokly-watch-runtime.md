@@ -35,6 +35,8 @@ looked for:
 
 - The JavaScript bundle fails, or its modules fail to evaluate. The files are the
   modules of the bundle and each path that can give a missing import a target.
+  Under the Vite adapter, they are the files that the setup and the modules read
+  and those that a plugin reported.
 - A stylesheet import or asset finds no file, or a stylesheet fails to transform.
   The files are those of the compile of that stylesheet.
 - The PostCSS module fails to load, a plugin fails, or a later step rejects its

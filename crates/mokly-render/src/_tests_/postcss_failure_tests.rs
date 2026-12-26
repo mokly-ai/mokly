@@ -11,7 +11,7 @@ use mokly_css::delivery_record::DeliveryRecord;
 use mokly_css::error::CssError;
 use mokly_css::resolver::ImportResolverMock;
 use mokly_css::types::CssProcessor;
-use mokly_sidecar::error::Error;
+use mokly_sidecar::error::{Error, RemoteCode, RequestCode};
 use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
@@ -62,30 +62,38 @@ fn each_root_of_a_failed_input_gets_the_files_that_can_repair_it() {
         ("rules/gone.txt".into(), None),
         ("postcss.mjs".into(), Some("1:1:2:3".into())),
     ]);
-    let given = files.clone();
-    let pool = Arc::new(Unimock::new((
-        PoolMock::request
-            .next_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _| {
-                Err(Error::Postcss {
-                    source: PostcssFailure::Plugins,
-                    lookups: Some(given.clone()),
-                })
-            })),
-        PoolMock::release_context
-            .each_call(matching!("context"))
-            .returns(()),
-    )));
-    let shared = Arc::new(processor(pool, Arc::new(Unimock::new(()))));
-    for _ in 0..2 {
-        let root = shared.for_root(
-            "postcss.mjs",
-            shared.tree.clone(),
-            Arc::new(Unimock::new(())),
-        );
-        root.process("a.css", ".a {}", &Default::default())
-            .unwrap_err();
-        assert_eq!(root.lookups(), (BTreeSet::new(), files.clone()));
+    let failures: [fn(FailedLookups) -> Error; 2] = [
+        |lookups| Error::Postcss {
+            source: PostcssFailure::Plugins,
+            lookups: Some(lookups),
+        },
+        |lookups| Error::Remote {
+            code: RemoteCode::Request(RequestCode::BundleFailed),
+            message: "postcss.mjs: broken".into(),
+            lookups: Some(lookups),
+        },
+    ];
+    for failure in failures {
+        let given = files.clone();
+        let pool = Arc::new(Unimock::new((
+            PoolMock::request
+                .next_call(matching!(_))
+                .answers_arc(Arc::new(move |_, _| Err(failure(given.clone())))),
+            PoolMock::release_context
+                .each_call(matching!("context"))
+                .returns(()),
+        )));
+        let shared = Arc::new(processor(pool, Arc::new(Unimock::new(()))));
+        for _ in 0..2 {
+            let root = shared.for_root(
+                "postcss.mjs",
+                shared.tree.clone(),
+                Arc::new(Unimock::new(())),
+            );
+            root.process("a.css", ".a {}", &Default::default())
+                .unwrap_err();
+            assert_eq!(root.lookups(), (BTreeSet::new(), files.clone()));
+        }
     }
 }
 

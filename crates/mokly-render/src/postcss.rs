@@ -222,7 +222,11 @@ impl PostCss {
                     },
                 });
             }
-            Err(source) => return Err(RenderError::Sidecar { source }),
+            Err(source) => {
+                let error = RenderError::Sidecar { source };
+                *failed = error.sidecar_lookups().cloned();
+                return Err(error);
+            }
         };
         for directory in result.unmapped_dependency_directories.iter().flatten() {
             self.usage.unmapped(directory);

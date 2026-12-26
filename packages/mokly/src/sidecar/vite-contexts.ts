@@ -10,6 +10,7 @@ import type { GraphCompile } from "./vite-graph-compile.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
+import type { ViteInputs } from "./vite-plugin.js";
 import type { VitePeers } from "./vite-react-peers.js";
 import type { ViteGraphSetup } from "./vite-setups.js";
 import type { ViteWatchEvent } from "./vite-watch-events.js";
@@ -33,7 +34,8 @@ export class ViteContexts {
    * opened before, keyed by the name of the graph. The graph named `react`
    * opens first, so that its setup selects the one React runtime of every
    * graph. With two or more setups, the graphs share the owner aliases of
-   * their Storybook folders.
+   * their Storybook folders. `started` gets the inputs of each graph before
+   * its setup loads.
    */
   async open(
     vite: Awaited<ReturnType<typeof loadVite>>["api"],
@@ -41,6 +43,7 @@ export class ViteContexts {
     params: BundleParams,
     requests: GraphRequest[],
     react?: string,
+    started: ViteInputs[] = [],
   ): Promise<Map<string, OpenViteGraph>> {
     const requested = new Map(
       requests.map((request) => [request.setup.key, request]),
@@ -82,6 +85,7 @@ export class ViteContexts {
           runtimeKey,
           changed: changes.get(setup.key)!,
           events,
+          started,
         },
       );
       const { lookup } = graph.input;
