@@ -47,7 +47,8 @@ looked for:
 
 So a new target starts a fresh attempt also in a folder that did not exist, in an
 unwatched folder, and in a package that was not installed, and so does a repair of
-a file that no good candidate used. The
+a file that no good candidate used. In a folder that only these files bring into the
+watch, another file starts no attempt, because a failed plugin can write there. The
 [watch denial rules](./mokly-watch-denial.md) apply to these files as to every
 exact input. The files of a later failure of this list replace them, another
 failure keeps them, and the next adopted candidate ends their watch. When Vite

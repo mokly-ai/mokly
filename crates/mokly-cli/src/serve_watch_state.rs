@@ -42,6 +42,32 @@ impl State {
         }
         plan
     }
+
+    /// After a failure, each file event in a watched folder starts a rebuild. A folder that only
+    /// `repairs` watch is left out: a failed plugin can write there, and each of its writes would
+    /// start the next failure.
+    pub(super) fn retry(&self) -> Option<Retry> {
+        self.failed.then(|| Retry {
+            adopted: self.plan.clone(),
+            active: self.active_plan(),
+        })
+    }
+}
+
+/// The events that start a rebuild only because the last one failed.
+pub(super) struct Retry {
+    adopted: Plan,
+    active: Plan,
+}
+
+impl Retry {
+    pub(super) fn accepts(&self, event: &Event) -> bool {
+        matches!(event.kind, Kind::File | Kind::Membership)
+            && !self.active.denied(&event.path, false)
+            && event.path.parent().is_none_or(|directory| {
+                self.adopted.covers(directory) || !self.active.covers(directory)
+            })
+    }
 }
 
 /// The watch paths of a failed stylesheet, and the cache locations that no plan admits.
