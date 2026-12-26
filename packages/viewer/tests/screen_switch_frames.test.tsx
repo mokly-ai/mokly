@@ -152,11 +152,14 @@ test("at a second switch before the new page paints, the page that still loads g
   assert.equal(isPicture(painted), true);
 });
 
-test("a screen whose Changes tab shows keeps its old page's element in place at a switch to a screen without changes and back", async (t) => {
+test("a screen with a Changes section keeps its old page's element in place at a switch to a screen without changes and back", async (t) => {
   const shell = await heldShell(t);
-  await shell.press('[data-panel-tab="changes"]');
+  const section = () =>
+    shell.container.querySelector('[data-inspect-section="changes"]');
+  assert.ok(section());
   const home = shell.frame()!;
   await shell.go(`/view/${DETAILS}/`);
+  assert.equal(section(), null);
   assert.equal(home.isConnected && isPicture(home), true);
   assert.equal(shell.documentOf(shell.frame()), desktop(DETAILS));
   await shell.paint(DETAILS);

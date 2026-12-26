@@ -22,8 +22,8 @@ function TabHint({ tab }: { tab: PanelTab }) {
 
 /**
  * The right panel's tab strip: text tabs on the panel head's hairline, which
- * also set what a click on a frame does, Browse, Inspect and Changes first
- * and then a host's tabs. The selected tab is ink at 600 over a 2px signal
+ * also set what a click on a frame does, Browse and Inspect first and
+ * then a host's tabs. The selected tab is ink at 600 over a 2px signal
  * rule, and every label keeps the width of its bold form, so selecting a tab
  * moves nothing. Tabs that pass the strip's width scroll sideways under a
  * fade at the edge that hides them, and the strip opens scrolled to the

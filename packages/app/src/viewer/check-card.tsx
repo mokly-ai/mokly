@@ -6,14 +6,14 @@ import { Icon } from "../components/icons";
 import { SuccessGlyph } from "./glyphs";
 
 /**
- * The Mokly check in the package's Changes tab, as the catalogue's
- * `docs/mockups/src/screens/product/viewer/check-panel.tsx` draws it: one
- * card in its own section of the tab, which says the check succeeded, gives
- * the check's totals line, and links the pull request's checks on GitHub,
- * where the check lives. The reader is already in Changes, so the card has
- * no View Changes link, and the bar already links the pull request itself.
- * The link leaves the app in the same tab, as the bar's GitHub link does;
- * the desktop shell opens it in the system browser.
+ * The Mokly check in the Changes section of the package's Browse tab, as the
+ * catalogue's `docs/mockups/src/screens/product/viewer/check-panel.tsx` draws
+ * it: one card under the section's heading, which says the check succeeded,
+ * gives the check's totals line, and links the pull request's checks on
+ * GitHub, where the check lives. The section already names Changes, so the
+ * card has no heading and no View Changes link, and the bar already links the
+ * pull request itself. The link leaves the app in the same tab, as the bar's
+ * GitHub link does; the desktop shell opens it in the system browser.
  */
 function ChangesCheck({
   pull,
@@ -23,29 +23,27 @@ function ChangesCheck({
   totals: string;
 }) {
   return (
-    <div className="fo-canvas-check-slot">
-      <div className="fo-canvas-check">
-        <div className="fo-canvas-check-result">
-          <span className="fo-canvas-check-glyph">
-            <SuccessGlyph />
-          </span>
-          <p className="fo-canvas-check-text">
-            <span className="fo-canvas-check-name">Mokly</span>{" "}
-            <span className="fo-canvas-check-summary">{totals}</span>
-          </p>
-        </div>
-        <a className="fo-canvas-check-link" href={pull.url + "/checks"}>
-          <span className="fo-canvas-check-link-glyph">
-            <Icon name="pullRequest" size={14} />
-          </span>
-          <span className="fo-canvas-check-link-label">
-            {"#" + pull.number + " · " + pull.title}
-          </span>
-          <span className="fo-canvas-check-link-glyph">
-            <Icon name="external" size={14} />
-          </span>
-        </a>
+    <div className="fo-canvas-check">
+      <div className="fo-canvas-check-result">
+        <span className="fo-canvas-check-glyph">
+          <SuccessGlyph />
+        </span>
+        <p className="fo-canvas-check-text">
+          <span className="fo-canvas-check-name">Mokly</span>{" "}
+          <span className="fo-canvas-check-summary">{totals}</span>
+        </p>
       </div>
+      <a className="fo-canvas-check-link" href={pull.url + "/checks"}>
+        <span className="fo-canvas-check-link-glyph">
+          <Icon name="pullRequest" size={14} />
+        </span>
+        <span className="fo-canvas-check-link-label">
+          {"#" + pull.number + " · " + pull.title}
+        </span>
+        <span className="fo-canvas-check-link-glyph">
+          <Icon name="external" size={14} />
+        </span>
+      </a>
     </div>
   );
 }
@@ -55,7 +53,7 @@ function ChangesCheck({
  * posts for a pull request's publication with a comparison, whose result is
  * a success. Its totals line is the check's own, from the counts that
  * admission stored. A branch's publication and a publication without a
- * comparison get no card, so the Changes tab's slot takes no space. A
+ * comparison get no card, so the Changes section's slot takes no space. A
  * comparison without counts breaks the read model, so it gets no card either,
  * rather than counts that nobody measured.
  */

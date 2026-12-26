@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import type { EntryChangeReason } from "@mokly/model";
+
 import { viewHref } from "../src/navigation/routes.js";
 
 import { registerDom } from "./canvas_frame_fixture.js";
@@ -14,94 +16,94 @@ import {
   type HeldEmbeddedMarkupOptions,
 } from "./presentation_v7_helpers.js";
 
-/** The parts of the routed entry's Changes tab, once its details arrived. */
-function changesTab(options: HeldEmbeddedMarkupOptions) {
+/** The status in the panel and the Changes section, once the details arrived. */
+function browse(options: HeldEmbeddedMarkupOptions) {
   document.body.innerHTML = heldEmbeddedMarkup(options);
-  const tab = document.querySelector(
-    '[role="tabpanel"][id$="mb-panel-body-changes"]',
+  const body = document.querySelector(
+    '[role="tabpanel"][id$="mb-panel-body-browse"]',
   );
-  assert.ok(tab, "the entry has a Changes tab");
-  const text = (selector: string) =>
-    [...tab.querySelectorAll(selector)].map((node) => node.textContent);
+  assert.ok(body);
+  const section = body.querySelector('[data-inspect-section="changes"]');
   return {
-    stepper: text(".mbk-change-stepper-count"),
-    rail: text(".mbk-compared-version, .mbk-compared-note"),
-    modes: text("[data-diff-mode]"),
-    details: text(".mbk-changes-details p"),
-    links: [...tab.querySelectorAll(".mbk-changes-details a")].map((link) =>
-      link.getAttribute("href"),
-    ),
+    changes: section && {
+      folds: section.querySelectorAll("details").length,
+      lines: [...section.querySelectorAll("p")].map((line) => line.textContent),
+      links: [...section.querySelectorAll("a")].map((link) =>
+        link.getAttribute("href"),
+      ),
+      modes: section.querySelectorAll("[data-diff-mode]").length,
+    },
+    status: body.querySelector("[data-status]")?.getAttribute("data-status"),
   };
 }
 
-test("a document that the branch added has the stepper, its current version alone, no modes, and its reason's sentence", (t) => {
+/** The fixture's use case as Changes lists it, with the reasons of its detail. */
+function tour(reasons: EntryChangeReason[]): HeldEmbeddedMarkupOptions {
+  const index = rawIndexFixture();
+  const entry = index.useCases.find(({ path }) => path === "tour");
+  assert.ok(entry);
+  entry.changes = { status: "ready", kind: "changed", included: true };
+  const details = rawDetailFixtures();
+  const held = details.current["tour"]?.entries[0];
+  assert.ok(held);
+  held.reasons = reasons;
+  return {
+    details: detailPairs(undefined, details),
+    index,
+    selection: { screenPath: "tour" },
+  };
+}
+
+test("a use case with changed steps names each by its own title, or else its screen's, linked to the step's screen, open and without compare modes", (t) => {
   registerDom(t);
-  assert.deepEqual(changesTab({ selection: { screenPath: "product" } }), {
-    stepper: ["Change 1 of 5"],
-    rail: [
-      "Current This branch",
-      "Added on this branch, so there is no base to compare.",
-    ],
-    modes: [],
-    details: ["Added to this branch."],
-    links: [],
-  });
+  assert.deepEqual(
+    browse(
+      tour([
+        { kind: "material" },
+        { kind: "screen", screenPath: "product/browse/home" },
+        { kind: "screen", screenPath: "product/browse/details" },
+      ]),
+    ),
+    {
+      changes: {
+        folds: 0,
+        lines: ["Changed step: Start", "Changed step: Details"],
+        links: [
+          viewHref("product/browse/home"),
+          viewHref("product/browse/details"),
+        ],
+        modes: 0,
+      },
+      status: "Changed",
+    },
+  );
 });
 
-test("a removed page has the stepper, its version before alone, no modes, and its removed record's reason", (t) => {
+test("an entry whose reasons only repeat its status has the status and no Changes section", (t) => {
   registerDom(t);
-  const removed = rawIndexFixture().removedEntries.find(
+  assert.deepEqual(browse(tour([{ kind: "material" }])), {
+    changes: null,
+    status: "Changed",
+  });
+  const index = rawIndexFixture();
+  const product = index.documents.find(({ path }) => path === "product");
+  assert.ok(product);
+  product.changes = { status: "ready", kind: "changed", included: true };
+  assert.deepEqual(browse({ index, selection: { screenPath: "product" } }), {
+    changes: null,
+    status: "Changed",
+  });
+  const removed = index.removedEntries.find(
     ({ entry }) => entry.path === "product/removed-page",
   );
   assert.ok(removed);
   assert.deepEqual(
-    changesTab({
+    browse({
       selection: {
         screenPath: "product/removed-page",
         snapshotId: removed.snapshotId,
       },
     }),
-    {
-      stepper: ["Change 5 of 5"],
-      rail: [
-        "Before Branch point on main",
-        "Removed on this branch, so there is no current version to compare.",
-      ],
-      modes: [],
-      details: ["Removed on this branch."],
-      links: [],
-    },
-  );
-});
-
-test("a use case that Changes lists names each changed step by its own title, or else its screen's, linked to the step's screen", (t) => {
-  registerDom(t);
-  const index = rawIndexFixture();
-  const tour = index.useCases.find(({ path }) => path === "tour");
-  assert.ok(tour);
-  tour.changes = { status: "ready", kind: "changed", included: true };
-  const details = rawDetailFixtures();
-  const held = details.current["tour"]?.entries[0];
-  assert.ok(held);
-  held.reasons = [
-    { kind: "screen", screenPath: "product/browse/home" },
-    { kind: "screen", screenPath: "product/browse/details" },
-  ];
-  assert.deepEqual(
-    changesTab({
-      details: detailPairs(undefined, details),
-      index,
-      selection: { screenPath: "tour" },
-    }),
-    {
-      stepper: ["Change 5 of 6"],
-      rail: ["Before Branch point on main", "Current This branch"],
-      modes: [],
-      details: ["Changed step: Start", "Changed step: Details"],
-      links: [
-        viewHref("product/browse/home"),
-        viewHref("product/browse/details"),
-      ],
-    },
+    { changes: null, status: "Removed" },
   );
 });

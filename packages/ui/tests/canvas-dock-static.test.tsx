@@ -17,7 +17,7 @@ test("a static dock draws Catalogue, the current tab and Fit as pictures that ac
       onCatalogue={() => pressed.push("catalogue")}
       onFit={() => pressed.push("fit")}
       onTab={() => pressed.push("tab")}
-      tab="changes"
+      tab="inspect"
     />,
   );
   const group = screen.getByRole("group", { name: "Canvas controls" });
@@ -32,7 +32,7 @@ test("a static dock draws Catalogue, the current tab and Fit as pictures that ac
     ]),
     [
       ["SPAN", "Catalogue", "Catalogue", "catalogue"],
-      ["SPAN", "Changes", "Changes", "changes"],
+      ["SPAN", "Inspect", "Inspect", "inspect"],
       ["SPAN", "Fit", "Fit", "fit"],
     ],
   );

@@ -1,4 +1,4 @@
-import type { CompareModesProps } from "../../library/panels/compare-modes.js";
+import type { CompareModesProps } from "../../library/changes/compare-modes.js";
 import type { ArtboardViewport } from "../../parts/artboards.js";
 import type { DepictedView } from "../../parts/depicted_view.js";
 import { MiniDetails, MiniWelcome } from "../../parts/mini_screens.js";
@@ -13,7 +13,7 @@ import {
 } from "./frames.js";
 import { welcomeFrames } from "./sketches.js";
 
-/** A compare mode of the Changes tab. */
+/** A compare mode of the Changes section. */
 export type CompareMode = CompareModesProps["mode"];
 
 /** The frame that Side by side compares. */
@@ -36,7 +36,7 @@ function welcomeVersion(viewport: ArtboardViewport, version: FrameVersion) {
 
 /**
  * Welcome's frames in each compare mode. Current shows the current version
- * on the four frames, as Inspect does; Overlay, Difference, and Swipe apply
+ * on the four frames, as Inspect does, and its links work; Overlay, Difference, and Swipe apply
  * to every frame; Side by side shows each frame's two versions as a pair.
  */
 export function welcomeChangesFrames(mode: CompareMode): CanvasFrameSpec[] {
@@ -61,8 +61,8 @@ export const COMPARISON_VIEW: DepictedView = { highlight: "comparison" };
 /**
  * Details' four frames: the example's Details in each viewport and scheme.
  * On a Browse artboard of the canonical branch, its links open the
- * artboards of the screens that they name; on Inspect, on the Changes tab,
- * and on a branch of its own, which draws them inert, they stay inert.
+ * artboards of the screens that they name; on Inspect, and on a branch of
+ * its own, which draws them inert, they stay inert.
  */
 export function detailsFrames({ inert = false }: { inert?: boolean } = {}) {
   return screenFrames((viewport) => (

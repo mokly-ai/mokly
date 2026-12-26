@@ -31,7 +31,7 @@ export interface PublishedSubject {
   latest?: boolean;
   /** The cloud machine behind the branch, where one runs, starts or waits. */
   cloud?: BarCloud;
-  /** The pull request whose Mokly check the Changes tab shows. */
+  /** The pull request whose Mokly check the Changes section shows. */
   check?: CheckedPullRequest;
 }
 

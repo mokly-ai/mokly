@@ -14,7 +14,7 @@ export {
 } from "../../../../../tests/browser/panel_actions";
 export {
   browseTab,
-  changesPanel,
+  changesSection,
   dockButton,
   framesToggle,
   variantRow,

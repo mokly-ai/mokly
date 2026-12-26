@@ -8,7 +8,7 @@ Status: The Canvas artboards still copy Browse's head, with its waiting and fail
 
 ## Scope
 
-These twenty-nine components render both Mokly's design artboards and the
+These thirty components render both Mokly's design artboards and the
 independent pages under **Components → Viewer**. Each group folder, such as
 Chrome or Panels, sits directly in that Viewer folder. This is the consumer's
 mockup library. The ten outside the Canvas viewer render the
@@ -153,7 +153,7 @@ surface.
 
 [Canvas viewer parts](./canvas-parts.md) describes the parts of the Canvas
 viewer, the tabs of the right panel and where each part sits, the Changes
-tab, the palette scope of a Canvas root, and the Canvas scaffolds.
+section, the palette scope of a Canvas root, and the Canvas scaffolds.
 
 ## Authoring
 

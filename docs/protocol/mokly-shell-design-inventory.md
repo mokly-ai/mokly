@@ -43,8 +43,9 @@ Runtime transitions reach some Canvas states that no depicted control opens:
 the startup and entry states of `app/viewer/loading`, the loading states
 of Props and Used by and the preparation state of Props, the loading states of
 the document `app/viewer/stage/document` and the use case
-`app/viewer/flows/tour`, and the loading states of the Browse tab on the
-three removed outcomes, each with its failed variant, the pending screen
+`app/viewer/flows/tour`, and the loading states of the
+removed variant and of the removed document's detail, each with its failed
+variant, the pending screen
 inspection on Inspect and on the Browse tab,
 `app/viewer/components/inspection` and
 `app/viewer/components/inspection/browse`, the loading of element details
@@ -72,14 +73,13 @@ each of them. An artboard links to one only as a failure state's retry:
 - Try again in `app/viewer/flows/tour/failed` opens
   `app/viewer/flows/tour/loading`.
 - The Try again of the stage and of the head in
-  `app/viewer/outcomes/removed/inspect-unavailable`
-  and `app/viewer/outcomes/removed-variant/inspect-unavailable` open the
-  `inspect-loading` state of the same screen, which shows the same entry.
-- Try again in `app/viewer/outcomes/removed-document/inspect-unavailable`
-  opens `app/viewer/outcomes/removed-document/inspect-loading`. Its stage
+  `app/viewer/outcomes/removed-variant/unavailable` open
+  `app/viewer/outcomes/removed-variant/loading`.
+- Try again in `app/viewer/outcomes/removed-document/detail-unavailable`
+  opens `app/viewer/outcomes/removed-document/detail-loading`. Its stage
   shows the previous version and holds no Try again.
 
-Try again in `app/viewer/outcomes/removed/unavailable` and in
+Each Try again in `app/viewer/outcomes/removed/unavailable` and in
 `app/viewer/outcomes/removed-document/unavailable` is a picture of
 itself. It requests the same entry's previous version again, and no artboard
 shows Archive or Style notes while their previous version loads again.

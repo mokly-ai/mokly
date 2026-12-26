@@ -5,14 +5,11 @@ import { expect, type Page } from "@playwright/test";
 import { movedFixturePaths as moves } from "../helpers/moved_fixture_sources.js";
 
 import type { test as baseTest } from "./browser_test.js";
+import { openChangesEvidence } from "./comparison_evidence_page.js";
 import { chooseMode, comparisonFrames, modeButton } from "./comparison_ui.js";
 import { INVOICE, PREVIOUS, type MovedHost } from "./moved_rows.js";
 import { loadComparison } from "./serve_comparison_ui.js";
-import {
-  canvasFrame,
-  openPanelTab,
-  revealInPanel,
-} from "./workspace_actions.js";
+import { canvasFrame, openChanges } from "./workspace_actions.js";
 
 /** The comparison panes for one side, named by the document path they show. */
 function panes(
@@ -67,7 +64,7 @@ export function registerMovedScreenComparison(
     await page.setViewportSize({ width: 1280, height: 900 });
     await host.open(page, INVOICE);
     await expect(page.locator("[data-workspace-status]")).toHaveText("Changed");
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
     await expect(modeButton(page, "Current")).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -88,9 +85,8 @@ export function registerMovedScreenComparison(
     }
     await chooseMode(page, "Current");
     await expect(comparisonFrames(page)).toHaveCount(0);
-    // The comparison details stand in the Changes tab.
-    const evidence = page.locator("[data-workspace-evidence]");
-    await revealInPanel(page, evidence);
+    // The comparison details stand in the Changes section.
+    const evidence = await openChangesEvidence(page);
     await expect(evidence).toContainText(
       `The previous version is at ${PREVIOUS}/invoice, where it was before the move.`,
     );

@@ -3,7 +3,8 @@
  * host page adds each reset after the viewer stylesheet: an unlayered element
  * reset, as modern-normalize ships, and a reset in a cascade layer that the
  * host declares after the viewer's rules, as Tailwind's preflight does. The
- * band's mode tiles keep their padding and type, the Scroll together track
+ * band's shown mode keeps the edge that marks it, the chip of the compared
+ * frame its padding and type, the Scroll together track
  * and knob keep the borders that draw them, and Refresh keeps the drawn size
  * of its glyph.
  */
@@ -26,17 +27,19 @@ const RESETS = {
 
 /**
  * The values of the band that a host reset clears when it wins, read through
- * its hooks: the band holds the `Comparison mode` group, whose tiles are
- * buttons, the label of the `Scroll together` switch, which draws its track,
- * and Refresh. The tile of the shown mode stands for every tile.
+ * its hooks: the band holds the `Comparison mode` group, whose modes are
+ * buttons, the chip of the compared frame, the label of the `Scroll together`
+ * switch, which draws its track, and Refresh.
  */
 function band(page: Page) {
   return page
     .getByRole("group", { name: "Comparison mode" })
     .evaluate((modes) => {
       const toolbar = modes.parentElement!;
-      const tile = getComputedStyle(
-        modes.querySelector('[aria-pressed="true"]')!,
+      const pressed = (scope: Element) =>
+        getComputedStyle(scope.querySelector('[aria-pressed="true"]')!);
+      const chip = pressed(
+        toolbar.querySelector('[role="group"][aria-label="Compared frame"]')!,
       );
       const edges = (style: CSSStyleDeclaration) =>
         ["top", "right", "bottom", "left"].map((side) =>
@@ -50,12 +53,8 @@ function band(page: Page) {
         .querySelector("[data-diff-refresh] svg")!
         .getBoundingClientRect();
       return {
-        padding: [
-          tile.paddingTop,
-          tile.paddingRight,
-          tile.paddingBottom,
-          tile.paddingLeft,
-        ],
+        mode: edges(pressed(modes)),
+        padding: [chip.paddingRight, chip.paddingLeft],
         track: {
           style: getComputedStyle(track).borderTopStyle,
           widths: edges(getComputedStyle(track)),
@@ -65,7 +64,7 @@ function band(page: Page) {
           widths: edges(getComputedStyle(track, "::after")),
         },
         refresh: `${glyph.width}x${glyph.height}`,
-        text: tile.fontSize,
+        text: chip.fontSize,
       };
     });
 }
@@ -87,7 +86,7 @@ test.describe("embedded viewer", () => {
         page,
         `${host.url}/viewer.html?adapter=same-origin&entry=${comparisonPaths.changed}`,
         "desktop",
-        "Overlay",
+        "Side by side",
       );
       await expect(scrollTogether(page)).toBeChecked();
       await expect(
@@ -95,6 +94,7 @@ test.describe("embedded viewer", () => {
       ).toBeVisible();
       const drawn = await band(page);
       // Each value differs from the one that a winning reset sets.
+      expect(drawn.mode).not.toContain("0px");
       expect(drawn.padding).not.toContain("0px");
       for (const part of [drawn.track, drawn.knob]) {
         expect(part.style).toBe("solid");

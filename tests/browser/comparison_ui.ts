@@ -11,8 +11,12 @@ import {
 } from "@playwright/test";
 
 import { navRowSelector } from "./nav_reveal.js";
-import { usageSection, variantsSection } from "./panel_parts.js";
-import { openPanelTab } from "./workspace_actions.js";
+import {
+  changesSection,
+  usageSection,
+  variantsSection,
+} from "./panel_parts.js";
+import { openChanges, openPanelTab } from "./workspace_actions.js";
 
 /** The index fields the comparison UI specs compare with the shell. */
 export interface ComparisonIndexEntry {
@@ -172,11 +176,11 @@ export function modeButton(page: Page, name: ModeName): Locator {
 }
 
 /**
- * Choose a comparison mode: open the right panel's Changes tab, which holds
+ * Choose a comparison mode: show the Changes section of Browse, which holds
  * the band, press the mode, and wait until the band marks it pressed.
  */
 export async function chooseMode(page: Page, name: ModeName): Promise<void> {
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await modeButton(page, name).click();
   await expect(modeButton(page, name)).toHaveAttribute("aria-pressed", "true");
 }
@@ -225,52 +229,31 @@ export async function showMode(
 
 /**
  * Expect the routed entry of a page or of one viewer's root to offer no
- * compare mode, as an Unmodified view without a changed component and a
- * removed screen do: its Changes tab, when it has one, shows no band, so the
- * check never passes only because Inspect is the selected tab or the compact
- * layout's panel sheet is closed. Call it once the entry's detail settled,
+ * compare mode, as an Unmodified view without a changed component, an added
+ * screen, and a removed screen do: its Browse tab has no Changes section, so
+ * the check never passes only because Inspect is the selected tab or the
+ * compact layout's panel sheet is closed. Call it once the entry's detail settled,
  * such as after `awaitRoutedDetail`.
  */
 export async function expectNoCompareModes(
   scope: Page | Locator,
 ): Promise<void> {
-  const changes = scope.getByRole("tab", {
-    name: "Changes",
-    exact: true,
-    includeHidden: true,
-  });
-  // The tab stands in the panel's sheet in the compact layout, which
-  // `openPanelTab` opens.
-  if (await changes.count()) await openPanelTab(scope, "Changes");
+  await openPanelTab(scope, "Browse");
+  await expect(changesSection(scope)).toHaveCount(0);
   await expect(
     scope.getByRole("group", { name: "Comparison mode" }),
-  ).toBeHidden();
-}
-
-/**
- * Expect the routed entry of a page or of one viewer's root, whose shown
- * status is Added, to offer Current alone: its Changes tab's `Comparison
- * mode` group holds one tile, Current, which shows. Call it once the
- * entry's detail settled, such as after `awaitRoutedDetail`.
- */
-export async function expectCurrentAlone(scope: Page | Locator): Promise<void> {
-  await openPanelTab(scope, "Changes");
-  const modes = scope.getByRole("group", { name: "Comparison mode" });
-  await expect(modes).toMatchAriaSnapshot(`
-    - group "Comparison mode":
-      - /children: equal
-      - button "Current" [pressed]
-  `);
+  ).toHaveCount(0);
 }
 
 /**
  * The outcome line of each compared frame, which the band lists in a diff
- * mode, such as `Desktop · Light · Screen changed`, in the frames' order.
+ * mode, such as `Desktop · Light · Screen changed`, in the frames' order, also
+ * while the Comparison details that hold them are closed.
  */
 export function outcomeLines(scope: Page | Locator): Locator {
   return scope
-    .getByRole("list", { name: "Compared frames" })
-    .getByRole("listitem");
+    .getByRole("list", { name: "Compared frames", includeHidden: true })
+    .getByRole("listitem", { includeHidden: true });
 }
 
 /**

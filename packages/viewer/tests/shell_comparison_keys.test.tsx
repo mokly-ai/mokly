@@ -29,10 +29,8 @@ function Comparison({
       controller,
       outcomes: [],
     },
-    eligible: true,
-    removedScreen: false,
+    offered: true,
     selected,
-    status: "Changed",
   });
 }
 

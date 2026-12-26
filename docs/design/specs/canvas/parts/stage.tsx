@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
+import type { CompareModesProps } from "../../library/changes/compare-modes.js";
 import { useDesignInstance } from "../../library/composition.js";
 import { changeStatusBadge } from "../../library/controls/change-status.js";
-import type { CompareModesProps } from "../../library/panels/compare-modes.js";
 import { useRenderedAppearance } from "../../parts/appearance.js";
 import {
   DepictedViewScope,
@@ -18,7 +18,7 @@ import { drawnFrame, type DrawnSelection } from "./selection.js";
 import { useSheetPan, type SheetPan } from "./sheet_pan.js";
 import { StageFrame, type FrameActiveState } from "./stage_frame.js";
 
-/** A compare mode of the Changes tab. */
+/** A compare mode of the Changes section. */
 type CompareMode = CompareModesProps["mode"];
 
 /**
@@ -122,7 +122,7 @@ interface CanvasStageProps {
    * bar and that place, it moves until the top of the selection's name tag,
    * or of a selected frame's label, meets the bottom of the entry bar, and
    * the lower part of the marks stays under the sheet. `kept` keeps that pan
-   * with the sheet closed. A desktop render, the Changes tab, and a stage
+   * with the sheet closed. A desktop render, a comparison, and a stage
    * without a drawn selection keep the rest position.
    */
   sheetPan?: SheetPan | undefined;
@@ -139,7 +139,7 @@ interface CanvasStageProps {
    * frame's. An instance's name tag takes the place of the instance's
    * highlight label, so that frame's highlight draws no label for it, while
    * every other frame keeps the label. A tab that keeps a selection without
-   * drawing it, as Browse and Changes do with an instance, passes none, so
+   * drawing it, as Browse does with an instance, passes none, so
    * its highlight keeps every label.
    */
   selection?: DrawnSelection | undefined;
@@ -165,7 +165,7 @@ interface CanvasStageProps {
   /** The depicted view, whose regions the Highlight components switch reveals. */
   view?: DepictedView | undefined;
   /**
-   * The compare mode of the Changes tab. In Side by side, the stage shows
+   * The compare mode of the Changes section. In Side by side, the stage shows
    * the picked frame's two versions, and the compact frame picker picks
    * another frame's pair in place.
    */

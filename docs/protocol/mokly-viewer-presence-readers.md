@@ -51,8 +51,8 @@ tag hides at a small zoom, under
 The outline follows the geometry of the instance, and it hides while the
 instance is not in the ready usage of its frame. Like the reader's own
 selection, it is an image that names its people for assistive technology.
-Changes draws no remote selection, as it draws no selection of the reader's
-own.
+A compare mode draws no remote selection, as it draws no selection of the
+reader's own.
 
 Decision: the outline stands outside the element, not on it, so that the
 reader's own selection of the same element does not hide it.

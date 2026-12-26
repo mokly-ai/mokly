@@ -14,7 +14,7 @@ import {
 } from "./comparison_ui.js";
 import { mainHeading } from "./main_heading.js";
 import { historicalFrame, previousVersionLabel } from "./previous_version.js";
-import { openPanelTab, revealInPanel } from "./workspace_actions.js";
+import { openChanges, revealInPanel } from "./workspace_actions.js";
 
 const PREVIEW = "iframe[data-mokly-preview-frame]";
 const DOCUMENT_ICON = '.mbk-nav-ico path[d="M9 13h6M9 17h4"]';
@@ -129,7 +129,7 @@ for (const changed of [false, true])
       exact: true,
     });
     await expect(gone).toBeVisible();
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
     await expect(
       page.getByRole("group", { name: "Comparison mode" }),
     ).toBeVisible();

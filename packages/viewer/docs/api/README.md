@@ -1,7 +1,5 @@
 # API reference
 
-Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which the follow-up item for the Changes request (`plans/follow-ups/panel-tab-changes-request-shows-browse.md`) fixes.
-
 This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the props, the handle methods, and the package entry points.
 
 ## `<MoklyViewer>`
@@ -19,7 +17,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `selection`                          | Complete host-owned `ViewerSelection`                                                                                                                                       |
 | `onSelectionChange`                  | Receives viewer selection proposals                                                                                                                                         |
 | `slots`                              | Host content for `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`, `railEnd`, `changesStart`, `statusEnd`, `hostTabs`, `sidePanel`, `stageOverlay`, and `emptyState` |
-| `panelTab`                           | Host-owned tab of the right panel: `"browse"`, `"inspect"`, `"changes"`, or the `id` of a host tab                                                                          |
+| `panelTab`                           | Host-owned tab of the right panel: `"browse"`, `"inspect"`, or the `id` of a host tab                                                                                       |
 | `onPanelTabChange`                   | Receives each tab of the right panel that the reader chooses, and without `panelTab` each change of the tab                                                                 |
 | `markers`                            | Host-owned content anchored to component instances or elements                                                                                                              |
 | `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable, and how an element marker matched                                                                                   |
@@ -38,12 +36,13 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
 middle of the bar, and `topBarEnd` at the end of the bar. `changesStart` adds
-content to the right panel's Changes tab. `hostTabs` takes a list of
-`{ id, label, icon, content, width, sheetHeight }` and adds each tab to the
-right panel, after Browse, Inspect and Changes, in the list's order: its body
+content to the Changes section of the right panel's Browse tab, which shows
+only for an entry with something to compare or to name. `hostTabs` takes a list
+of `{ id, label, icon, content, width, sheetHeight }` and adds each tab to the
+right panel, after Browse and Inspect, in the list's order: its body
 holds `content`, and while it is the current tab, the compact layout's dock
 draws `icon` and `label`. Give each tab an `id` of its own. A tab whose `id`
-is `"browse"`, `"inspect"`, `"changes"` or an earlier tab's is left out, and
+is `"browse"`, `"inspect"` or an earlier tab's is left out, and
 the viewer writes one console warning for each such `id`. Tabs that pass the
 strip's width scroll sideways.
 While a host tab is current, the floating panel uses that tab's optional
@@ -56,9 +55,10 @@ opens on the tab, when the tab becomes current in it, and at each change of the
 value, and the reader's drag holds between these. Without it, the sheet opens
 at its compact height. Pass `panelTab` with
 `onPanelTabChange` to choose the shown tab, such as from a control of your
-own. A value that names no tab of the panel shows Inspect. The viewer can
-mount `content` again, for example after a screen change, so keep the tab's
-state, such as a draft or the scroll position of a list, in your own app.
+own. A value that names no tab of the panel shows Inspect, or Browse for an
+entry without Inspect. The viewer can mount `content` again, for example after
+a screen change, so keep the tab's state, such as a draft or the scroll
+position of a list, in your own app.
 `statusEnd` follows the shown entry's change status in the head that names
 the entry: the section's head on a wide canvas, and the entry bar of the
 compact layout.

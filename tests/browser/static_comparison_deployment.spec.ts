@@ -6,7 +6,7 @@ import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import { comparisonPaths } from "./comparison_test.js";
 import { chooseMode, modeButton } from "./comparison_ui.js";
 import { staticRequests } from "./static_delivery_assertions.js";
-import { openPanelTab } from "./workspace_actions.js";
+import { openChanges } from "./workspace_actions.js";
 
 let fixture: Awaited<ReturnType<typeof comparisonDeployments>>;
 let changedGenerationFixture: Awaited<ReturnType<typeof comparisonDeployments>>;
@@ -83,9 +83,9 @@ test("a deployment check reloads before opening a changed comparison", async ({
     html.setAttribute("data-test-old-tab", "true");
   });
   await changedGenerationFixture.replace();
-  // The mode stands in the band of the Changes tab. The deployment check
+  // The mode stands in the Changes section. The deployment check
   // reloads the page before the mode applies.
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   const reloaded = page.waitForEvent("load");
   await modeButton(page, "Side by side").click();
   await reloaded;

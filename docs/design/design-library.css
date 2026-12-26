@@ -154,8 +154,7 @@
   padding: 14px;
 }
 /* A Swipe divider sample stands over a document, as it does over a frame:
-   the host draws the document with room for the tags and the grip. The
-   stepper and the compare modes stand in the right panel's surface. */
+   the host draws the document with room for the tags and the grip. */
 .mbk-library[data-library-component="swipe-divider"] .mbk-library-host {
   background: var(--mbk-screen-bg);
   box-shadow: 0 0 0 1px var(--cv-frame-ring);
@@ -164,7 +163,17 @@
   min-height: 0;
   width: 320px;
 }
-.mbk-library[data-library-component="change-stepper"] .mbk-library-host,
+/* The change stepper stands on the canvas, at its place above the zoom pill,
+   because the sample is as narrow as a narrow canvas. */
+.mbk-library[data-library-component="change-stepper"] .mbk-library-host {
+  background: var(--cv-background);
+  height: 148px;
+  min-height: 0;
+  position: relative;
+}
+/* The compare modes and the Changes section stand in the right panel's
+   surface, at its width. */
+.mbk-library[data-library-component="changes-section"] .mbk-library-host,
 .mbk-library[data-library-component="compare-modes"] .mbk-library-host {
   background: var(--cv-surface);
   max-width: 312px;

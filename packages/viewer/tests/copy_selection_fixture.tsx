@@ -162,6 +162,7 @@ function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
   // The canvas's Escape steps the selection up, as the canvas stage asks.
   useCanvasActiveFrame(false, "components/action", picks.escape);
   seen.views = useWorkspaceSelection({
+    comparing: false,
     owner: "entry",
     data: WORKSPACE,
     frames: [plan],

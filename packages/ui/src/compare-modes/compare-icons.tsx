@@ -55,7 +55,7 @@ const SHAPES: Record<CompareMode, () => ReactNode> = {
   ),
 };
 
-/** The icon of one compare mode, which leads its tile. */
+/** The icon of one compare mode, which its button shows. */
 export function CompareModeIcon({ mode }: { mode: CompareMode }) {
   return (
     <svg

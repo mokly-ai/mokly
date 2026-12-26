@@ -109,7 +109,7 @@ test("a publication rebinds the routed record and keeps interaction state", () =
     ...initial,
     query: "home",
     frames: { ...initial.frames, dark: false },
-    panelTab: "changes" as const,
+    panelTab: "inspect" as const,
     disclosures: {
       ...initial.disclosures,
       "folder:components:components": false,
@@ -132,7 +132,7 @@ test("a publication rebinds the routed record and keeps interaction state", () =
   assert.equal(next.route.view.target.entry, after.catalogue.byPath.get(HOME));
   assert.equal(next.query, "home");
   assert.equal(next.frames.dark, false);
-  assert.equal(next.panelTab, "changes");
+  assert.equal(next.panelTab, "inspect");
   assert.equal(next.disclosures["folder:components:components"], false);
   assert.equal(next.changesStatus, "ready");
 });

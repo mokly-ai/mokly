@@ -57,6 +57,51 @@
     display: none;
   }
 
+  /* The change stepper stands 10px above the dock, with the dock's 44px
+     targets. The package draws this form below the shell's breakpoint of the
+     window; a mobile render draws it at every width. It hides while a sheet
+     is open, and the pill of a selection takes its place. */
+  .mbk-change-stepper-place {
+    bottom: 78px;
+    display: var(--cv-picked-stepper, block);
+    height: 48px;
+    left: 0;
+    right: 0;
+  }
+
+  .cv-work:has(> .cv-pill-place) {
+    --cv-picked-stepper: none;
+  }
+
+  .cv-work:has(> .cv-float[data-sheet]) .mbk-change-stepper-place {
+    display: none;
+  }
+
+  .mbk-change-stepper {
+    border-radius: 12px;
+    bottom: 0;
+    height: 48px;
+    left: 50%;
+    padding: 2px 2px 2px 16px;
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  .mbk-change-stepper-steps > .mbk-change-stepper-step {
+    border-radius: 10px;
+    height: 44px;
+    width: 44px;
+  }
+
+  .mbk-change-stepper-count {
+    font-size: 14px;
+  }
+
+  /* A finger presses the row of compare modes in the sheet. */
+  .mbk-compare-row > .mbk-compare-mode {
+    height: 44px;
+  }
+
   /* While the shell highlights the view, the frame shows the highlight also
      with the panel sheet closed, where no switch is drawn. */
   .cv-view[data-cv-highlight="on"] .ce-highlight-layer {
@@ -161,7 +206,8 @@
      product clears a selection whose frame the stage no longer shows: the
      pill hides, and Inspect shows its cleared copy. While the picker shows
      the selection's frame, the frame's own rule below shows the selected
-     copy and the pill again. */
+     copy and the pill again. While the pill hides, the change stepper
+     returns to its place. */
   .cv-ins-copy[data-cv-copy="selection"] {
     display: var(--cv-picked-selection, none);
   }
@@ -179,6 +225,18 @@
     display: var(--cv-picked-pill, none);
   }
 
+  .cv-work:has(
+    > .cv-pill-place
+      > .cv-pill:is(
+        [data-cv-selection-frame="mobile-light"],
+        [data-cv-selection-frame="mobile-dark"],
+        [data-cv-selection-frame="desktop-light"],
+        [data-cv-selection-frame="desktop-dark"]
+      )
+  ) {
+    --cv-picked-stepper: block;
+  }
+
   .cv-work:has(option[value="mobile-light"]:checked):has(
       [data-cv-selection-frame="mobile-light"]
     ),
@@ -194,6 +252,7 @@
     --cv-picked-selection: contents;
     --cv-picked-cleared: none;
     --cv-picked-pill: flex;
+    --cv-picked-stepper: none;
   }
 
   .cv-frame[data-cv-viewport="mobile"] {

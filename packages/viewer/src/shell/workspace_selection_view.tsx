@@ -6,8 +6,8 @@
  * Inspect's Selection section with the chip that selects a selected
  * element's holding component, Inspect's Layers tree, the variant set's
  * chosen row, the Frames filter's changes, and the pill above the compact
- * layout's dock. The canvas draws, clears, and selects under the
- * rules of the shown tab in `canvas_modes.ts`, and the canvas mode that the
+ * layout's dock. The canvas draws, clears, and selects under the rules of
+ * the shown tab or compare in `canvas_modes.ts`, and the canvas mode that the
  * views give the hover outline is the one that the workspace gives its
  * clicks and its Escape. A highlight label selects its instance and selects
  * Inspect, and in an entry without Inspect it only draws. A selection from
@@ -26,12 +26,7 @@ import { SelectionPill } from "@mokly/ui/selection-pill";
 
 import type { GeneratedComponentView } from "../components/views.js";
 
-import {
-  componentFrameSize,
-  DESKTOP_FRAME_SIZE,
-  MOBILE_FRAME_SIZE,
-  type CanvasFrameSize,
-} from "./canvas_frame_size.js";
+import { nominalFrameSize, type CanvasFrameSize } from "./canvas_frame_size.js";
 import { framesViews, type CanvasFramePlan } from "./canvas_frames.js";
 import type { CanvasHoverTarget } from "./canvas_hover.js";
 import {
@@ -39,7 +34,7 @@ import {
   drawnSelection,
   frameLabelSelects,
   tabCanvasMode,
-  workspaceCanvasMode,
+  type CanvasMode,
 } from "./canvas_modes.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
@@ -64,18 +59,9 @@ import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 import { workspaceLayersInput } from "./workspace_layers_input.js";
 import { useWorkspacePresence } from "./workspace_presence.js";
 
-/** The nominal size of a frame, by its kind and its measured size. */
-function nominalSize(
-  plan: CanvasFramePlan | undefined,
-  measured: Readonly<Record<string, CanvasFrameSize>>,
-): CanvasFrameSize {
-  if (plan?.kind === "desktop") return DESKTOP_FRAME_SIZE;
-  if (plan?.kind === "mobile") return MOBILE_FRAME_SIZE;
-  return (plan && measured[plan.key]) ?? componentFrameSize();
-}
-
 export function useWorkspaceSelection({
   chooseFrame,
+  comparing,
   data,
   edited,
   frames,
@@ -88,6 +74,8 @@ export function useWorkspaceSelection({
 }: {
   /** Choose a frame, by its label, its Layers row, or its variant's row. */
   chooseFrame(frame: CanvasFramePlan): void;
+  /** Whether the canvas shows a compare mode, which selects nothing. */
+  comparing: boolean;
   data: WorkspaceData;
   /** The frames and the components whose props the reader edited. */
   edited: EditedLayers;
@@ -118,10 +106,12 @@ export function useWorkspaceSelection({
   const selected = picks.state.selected;
   const editing = edited.entry || edited.instances.size > 0;
   useEffect(() => picks.followEdits(editing), [editing]);
-  // The one canvas mode of the hover outline and of the canvas's clicks.
-  const mode = workspaceCanvasMode(tab, data.removed === true);
-  // The rules of the shown tab, where the host's tab follows Inspect's.
-  const shown = tabCanvasMode(tab, true);
+  // The rules of the compare or of the shown tab, where a host's tab follows
+  // Inspect's.
+  const shown = comparing ? "compare" : tabCanvasMode(tab, true);
+  // The one canvas mode of the hover outline and of the canvas's clicks. A
+  // removed entry's previous version takes no selection in any tab.
+  const mode: CanvasMode = data.removed ? "compare" : shown;
   const drawn = drawnSelection(shown, selected);
   const set = data.entry.kind === "component";
   const plan = frames.find((frame) => frame.key === selected?.frame);
@@ -162,7 +152,7 @@ export function useWorkspaceSelection({
     data,
     element,
     frameSize: (key) =>
-      nominalSize(
+      nominalFrameSize(
         frames.find((frame) => frame.key === key),
         measured,
       ),
@@ -224,7 +214,7 @@ export function useWorkspaceSelection({
   return {
     canvas,
     details,
-    /** The canvas mode of the shown tab, which the canvas's clicks read. */
+    /** The canvas mode, which the canvas's clicks read. */
     mode,
     frames: useMemo(
       () =>
