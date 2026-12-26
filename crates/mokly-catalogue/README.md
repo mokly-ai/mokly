@@ -349,7 +349,8 @@ The property test of the source maps over the vendored HTML corpus lives in
   load and resolves each configured module.
 - [`src/config_paths.rs`](./src/config_paths.rs) gives
   `ResolvedConfig::repository_path`, the lexical resolver of config-relative
-  paths, and `package_roots` in that form. Its `part_renderer`,
+  paths, `package_roots` in that form, and `package_root_folders`, the same
+  roots as absolute folders. Its `part_renderer`,
   `file_renderers`, and `part_postcss` accessors return the resolved module paths.
   The shared
   `confined_to_repository` predicate checks configured input paths against the

@@ -124,6 +124,35 @@ test("an instance pick ends once with navigation when one of its frames leaves d
   assert.deepEqual(host.heard, ["start", { reason: "navigation" }]);
 });
 
+test("a highlight clears and gives every frame mode off when one of its frames leaves during a restore", async (t) => {
+  const { desktop, host } = await twoFrames(t);
+  await act(() => host.handle().highlightInstances(both));
+  const answer = deferred<void>();
+  desktop.mounted.highlight = async (_keys, mode) => {
+    desktop.record(mode);
+    if (mode === "highlight") await answer.promise;
+  };
+  desktop.calls.length = 0;
+  host.update(readyUpdate());
+  await act(flush);
+  const restoring = [...desktop.calls];
+  host.mountMobile(0);
+  await act(flush);
+  const left = [...desktop.calls];
+  answer.resolve();
+  await settle();
+  assert.deepEqual(
+    { restoring, left },
+    {
+      restoring: ["update", "highlight"],
+      left: ["update", "highlight", "off"],
+    },
+  );
+  assert.deepEqual(desktop.calls, left);
+  assert.equal(host.registry().inspection.getSnapshot().active, undefined);
+  assert.deepEqual(host.heard, []);
+});
+
 test("a newer owner keeps its claim and its measurements when a frame of the highlight before it leaves", async (t) => {
   const { desktop, host } = await twoFrames(t);
   await act(() => host.handle().highlightInstances(both));

@@ -99,7 +99,11 @@ async fn connect_redacts_serve_stderr_and_replaces_long_lines_through_exit() {
 }
 
 fn write_checkout_cli(root: &Path) {
-    fs::write(root.join("mokly.config.json"), "{}").unwrap();
+    fs::write(
+        root.join("mokly.config.json"),
+        r#"{"moduleResolution":{"packageRoots":["tools/cli"]}}"#,
+    )
+    .unwrap();
     fs::create_dir(root.join("specs")).unwrap();
     fs::write(
         root.join("specs/home.screen.html"),
@@ -113,8 +117,10 @@ fn write_checkout_cli(root: &Path) {
             .unwrap()
             .success()
     );
-    let cli = root.join("node_modules/.bin/mokly");
+    let package = root.join("tools/cli");
+    let cli = package.join("node_modules/.bin/mokly");
     fs::create_dir_all(cli.parent().unwrap()).unwrap();
+    fs::write(package.join("package.json"), "{}").unwrap();
     let encoded_code = encoded(CODE);
     let encoded_token = encoded(TOKEN);
     let script = format!(

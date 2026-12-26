@@ -5,13 +5,8 @@
     reason = "Contract stubs describe operations executed by the dispatcher."
 )]
 
-use utoipa::openapi::schema::AdditionalProperties;
-use utoipa::openapi::{self, RefOr, Schema};
-use utoipa::{Modify, OpenApi, ToSchema};
+use utoipa::OpenApi;
 
-use crate::agent_sessions::context::ContextSelection;
-use crate::agent_sessions::view_sandbox::{ViewSandboxPreparation, ViewSandboxReference};
-use crate::comments::anchor::{AnchorPart, ElementOwner};
 use crate::comments::input::{CreateThread, DeleteComment, Reply, ResolveThread, UpdateComment};
 use crate::comments::query::ThreadQuery;
 use crate::comments::views::{Comment, Thread};
@@ -32,35 +27,6 @@ use super::responses::ErrorResponse;
     delete_comment
 ))]
 pub(super) struct Doc;
-
-/// Utoipa does not propagate deny_unknown_fields to tagged variants. The whole document gets
-/// this modifier, because the first area that names a schema gives its merged copy.
-pub(super) struct ClosedTaggedVariants;
-
-impl Modify for ClosedTaggedVariants {
-    fn modify(&self, document: &mut openapi::OpenApi) {
-        let Some(components) = &mut document.components else {
-            return;
-        };
-        for name in [
-            AnchorPart::name(),
-            ElementOwner::name(),
-            ContextSelection::name(),
-            ViewSandboxPreparation::name(),
-            ViewSandboxReference::name(),
-        ] {
-            if let Some(RefOr::T(Schema::OneOf(union))) = components.schemas.get_mut(name.as_ref())
-            {
-                for variant in &mut union.items {
-                    if let RefOr::T(Schema::Object(object)) = variant {
-                        object.additional_properties =
-                            Some(Box::new(AdditionalProperties::FreeForm(false)));
-                    }
-                }
-            }
-        }
-    }
-}
 
 #[utoipa::path(
     get,

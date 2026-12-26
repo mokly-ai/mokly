@@ -70,6 +70,8 @@ async function onBranch(t: { after: (done: () => void) => void }) {
     held,
     presence,
     show: (entry: ViewerEntry) => view.rerender(page(entry)),
+    /** The project's route shows no viewer, as while it reads the project. */
+    leave: () => view.rerender(pages("acme/web", null)),
   };
 }
 
@@ -143,4 +145,40 @@ test("Follow keeps going while the view sandbox of the commit that it opened sta
     ["specs/team"],
   );
   assert.equal(open.mock.callCount(), 1);
+});
+
+test("a move of the followed person while the next page loads opens nothing, whether the viewer resolves the address or its route reads the project", async (t) => {
+  type Page = Awaited<ReturnType<typeof onBranch>>;
+  const cases: [string, (page: Page) => void][] = [
+    ["the viewer resolves", ({ show }) => show({ kind: "loading" })],
+    ["the route reads the project", ({ leave }) => leave()],
+  ];
+  for (const [name, load] of cases)
+    await t.test(name, async (t) => {
+      const page = await onBranch(t);
+      const { go, open, held, presence, show } = page;
+      const home = place(null, commit);
+      act(() => held.socket.open(tab("maya-1", "maya", { location: home })));
+      act(() => presence.startFollowing("maya"));
+      load(page);
+      act(() =>
+        held.socket.hear({
+          type: "location",
+          connection: "maya-1",
+          location: place("specs/pricing", commit),
+        }),
+      );
+      show({ kind: "loading" });
+      assert.equal(presence.bar().following?.id, "maya");
+      show({
+        kind: "publication",
+        publication: publication({
+          projectId: project.id,
+          branch: "other",
+          headSha: otherCommit,
+        }),
+      });
+      assert.equal(presence.bar().following, undefined);
+      assert.deepEqual([go.mock.callCount(), open.mock.callCount()], [0, 0]);
+    });
 });

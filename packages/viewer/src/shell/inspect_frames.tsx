@@ -138,6 +138,18 @@ function useFramesKeyActions(
   return section;
 }
 
+/** Route the highlight key to the switch while the Browse tab shows it. */
+function useHighlightKeyAction(
+  shown: boolean,
+  { onHighlight, state }: FramesHighlightControl,
+): void {
+  useShellKeyAction("highlight", () => {
+    if (!shown || !state?.available || !onHighlight) return false;
+    onHighlight();
+    return true;
+  });
+}
+
 /** The Frames section of a screen or of a variant set. */
 export function InspectFrames({
   browse,
@@ -154,17 +166,7 @@ export function InspectFrames({
   const toggles = useToggles(model);
   const section = useFramesKeyActions(toggles, onToggle);
   const keyHints = useShellKeyHints(FRAMES_KEYS);
-  useShellKeyAction("highlight", () => {
-    if (
-      !section ||
-      !browse ||
-      !highlight.state?.available ||
-      !highlight.onHighlight
-    )
-      return false;
-    highlight.onHighlight();
-    return true;
-  });
+  useHighlightKeyAction(section && browse === true, highlight);
   return (
     <InspectSection count={model.count} label="Frames" name="frames">
       <FramesFilter
@@ -182,16 +184,18 @@ export function InspectFrames({
 
 /** The Frames section of a use case: one viewport and one scheme. */
 export function UseCaseFrames({
+  browse,
   choice,
   count,
   hasDark,
   highlight,
   onChoose,
 }: {
+  browse: boolean;
   choice: UseCaseFramesChoice;
   count: number;
   hasDark: boolean;
-  highlight: FramesHighlight;
+  highlight: FramesHighlightControl;
   onChoose(name: FramesToggleName): void;
 }) {
   const descriptionId = useShellIdentifier(HIGHLIGHT_DESCRIPTION_ID);
@@ -208,14 +212,17 @@ export function UseCaseFrames({
   const onToggle = (name: FramesToggleName, checked: boolean) => {
     if (checked) onChoose(name);
   };
-  useFramesKeyActions(toggles, onToggle, true);
+  const section = useFramesKeyActions(toggles, onToggle, true);
+  useHighlightKeyAction(section && browse, highlight);
   const keyHints = useShellKeyHints(FRAMES_KEYS);
   return (
     <InspectSection count={count} label="Frames" name="frames">
       <FramesFilter
         descriptionId={descriptionId}
-        highlight={highlight}
+        highlight={highlight.state}
+        highlightRef={highlight.ref}
         keyHints={keyHints}
+        onHighlight={highlight.onHighlight}
         onToggle={onToggle}
         single
         toggles={toggles}

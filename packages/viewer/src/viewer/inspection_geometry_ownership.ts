@@ -23,6 +23,11 @@ export class ViewerInspectionGeometryOwnership {
     this.sessions = [...new Set(sessions)];
   }
 
+  /** Follow the new claim of a restore, and keep the shown measurements. */
+  follow(claim: ShellInspectionClaim): void {
+    this.claim = claim;
+  }
+
   owns(session: ShellFrameSession): boolean {
     return this.sessions.includes(session);
   }
