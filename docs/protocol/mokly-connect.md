@@ -124,7 +124,8 @@ command sends a `branch` [status line](./mokly-connect-link.md#status-channel).
 The command starts one serve for the checkout. At each selection it looks
 for the first executable `node_modules/.bin/mokly` in the configuration
 folder and its ancestors up to the checkout root, then in the configured
-`moduleResolution.packageRoots` in order. When that CLI accepts a host origin,
+`moduleResolution.packageRoots` in order. It skips a package root outside the
+checkout, because a cloud install does not reach that folder. When that CLI accepts a host origin,
 the command runs its serve, or else serve from its own binary. Decision: the
 CLI of the checkout serves when it can, to keep its pinned version. The
 fallback lets a checkout with no install show screens.
