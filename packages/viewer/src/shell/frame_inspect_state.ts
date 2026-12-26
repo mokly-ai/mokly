@@ -9,8 +9,10 @@
  * While Inspect shows, a frame's page takes no input, the hold, until the
  * frame's mount is ready and the newest `inspect` call of that mount has
  * applied the state. A mount without the optional `inspect` takes input when
- * it is ready. The hold starts again with each new mount, such as after a
- * replacement, and holds a frame that has no mount, such as one whose mount
+ * it is ready. The hold also keeps a ready frame until it has its usage: while
+ * the entry's detail loads, its usage is pending, and an Inspect click would
+ * find no instance. The hold starts again with each new mount, such as after
+ * a replacement, and holds a frame that has no mount, such as one whose mount
  * a later load ended.
  */
 
@@ -18,6 +20,7 @@ import { useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
 
 import type { MountedFrame } from "@mokly/frame";
 
+import { useEntryOwner } from "./entry_owner.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -48,14 +51,15 @@ export class ShellFrameInspectState {
 
   /**
    * Whether the page of the frame whose current session is `session` takes
-   * no input: while Inspect shows, until the session is ready and the newest
-   * call of its mount has applied the state. A frame without a session, such
-   * as one whose mount a later load ended, is held.
+   * no input: while Inspect shows, until the session is ready, its mount
+   * has applied its newest usage, which is not pending, and the newest call
+   * of its mount has applied the state. A frame without a session, such as
+   * one whose mount a later load ended, is held.
    */
   holds(session: ShellFrameSession | undefined): boolean {
     if (!this.shown()) return false;
     const mounted = session?.status === "ready" ? session.mounted : undefined;
-    if (!mounted) return true;
+    if (!session || !mounted || !usageApplied(session)) return true;
     if (!mounted.inspect) return false;
     const state = this.mounts.get(mounted);
     return !(state?.on === true && state.applied);
@@ -115,6 +119,15 @@ export class ShellFrameInspectState {
   }
 }
 
+/** Whether a session's mount has its usage: applied, and not pending. */
+export function usageApplied(session: ShellFrameSession): boolean {
+  return (
+    session.usage.status !== "pending" &&
+    (session.appliedUsageRevision ?? session.usageRevision) >=
+      session.usageRevision
+  );
+}
+
 /** The subscription of a frame outside a live shell, whose hold never changes. */
 function subscribeToNothing(): () => void {
   return () => undefined;
@@ -125,9 +138,12 @@ function subscribeToNothing(): () => void {
  * page under the rules above. A frame with `onCanvasInput`, whose document
  * forwards canvas input, is also held in every tab while its `status` is
  * `loading`: until its mount is ready, its document forwards no pinch, so
- * the browser would zoom the whole page. `session` holds the frame's current
- * session. A frame that mounts no document, such as one without a source or
- * a render that mounts nothing, is never held.
+ * the browser would zoom the whole page. A canvas frame that `waiting` for
+ * its page, such as during a deployment check, is held in the same way, with
+ * or without a picture of its old page and before it has a source, because
+ * a frame without its page takes no input. `session` holds the frame's
+ * current session. Any other frame that mounts no document, such as one
+ * without a view or a render that mounts nothing, is never held.
  */
 export function useFrameHold(
   registry: ShellFrameRegistry | undefined,
@@ -136,6 +152,7 @@ export function useFrameHold(
     enabled: boolean;
     onCanvasInput?: unknown;
     source: string | undefined;
+    waiting?: boolean | undefined;
   },
   status: ShellFrameStatus,
 ): boolean {
@@ -147,7 +164,8 @@ export function useFrameHold(
     () => false,
   );
   const canvas = frame.onCanvasInput !== undefined;
-  return inspectHeld || (mounts && canvas && status === "loading");
+  const loads = mounts || (frame.enabled && frame.waiting === true);
+  return inspectHeld || (loads && canvas && status === "loading");
 }
 
 /**
@@ -161,7 +179,7 @@ export function useHeldFrameRetry(frame: {
   held: boolean;
   retry(): void;
 }): () => void {
-  const recovery = useRetryFocus();
+  const recovery = useRetryFocus(useEntryOwner());
   useLayoutEffect(() => {
     const element = frame.frameRef.current;
     if (element && !frame.held) recovery.content(element);

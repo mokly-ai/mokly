@@ -1,8 +1,9 @@
 //! Preparation evidence and cheap checks for one provider-owned historical base.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_catalogue::working_tree::WorkingTree;
@@ -10,6 +11,8 @@ use mokly_git::identity::RepoPath;
 use mokly_git::source_key::CheckoutIdentity;
 use mokly_git::tree::Limits;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::material::digest;
+use mokly_source_interface::read_evidence::ReadBaseline;
 
 use crate::base_selection::PinnedBase;
 use crate::base_vite_env::ViteEnvInputs;
@@ -31,6 +34,64 @@ pub struct DependencySelection {
     pub unmapped: Vec<String>,
 }
 
+/// Repository files of the installation that the base read through a link of it. The clones
+/// share one record, so a kept base also holds the reads of its capture and later renders.
+#[derive(Clone, Debug, Default)]
+pub struct LinkedReads {
+    /// Each path of a read, with every distinct version of its bytes that the base read.
+    files: Arc<Mutex<BTreeMap<PathBuf, BTreeSet<ReadBaseline>>>>,
+}
+
+impl LinkedReads {
+    /// Record one read of a file.
+    pub fn insert(&self, file: &Path, read: &ReadBaseline) {
+        let read = match read.whole_digest() {
+            Some(digest) => ReadBaseline::ObservedWholeFile(digest.into()),
+            None => read.clone(),
+        };
+        self.files().entry(file.into()).or_default().insert(read);
+    }
+
+    /// Whether each path still gives the bytes of every read. Plain reads keep an edit fast:
+    /// a torn read differs, which only prepares the base again.
+    fn current(&self) -> bool {
+        self.files().iter().all(|(file, reads)| {
+            fs::metadata(file).is_ok_and(|metadata| metadata.is_file())
+                && fs::read(file).is_ok_and(|bytes| reads.iter().all(|read| gives(&bytes, read)))
+        })
+    }
+
+    fn files(&self) -> MutexGuard<'_, BTreeMap<PathBuf, BTreeSet<ReadBaseline>>> {
+        self.files.lock().unwrap_or_else(|error| error.into_inner())
+    }
+}
+
+/// Whether a file with these bytes gives the result of the read.
+fn gives(bytes: &[u8], read: &ReadBaseline) -> bool {
+    let part = match read {
+        ReadBaseline::ObservedRange {
+            offset,
+            length,
+            eof,
+            ..
+        } => {
+            let start = usize::try_from(*offset).unwrap_or(usize::MAX);
+            let length = usize::try_from(*length).unwrap_or(usize::MAX);
+            let end = start.saturating_add(length);
+            if *eof && bytes.len() > end {
+                return false;
+            }
+            if length == 0 {
+                Some(&[][..])
+            } else {
+                bytes.get(start..end)
+            }
+        }
+        _ => Some(bytes),
+    };
+    part.is_some_and(|part| digest(part) == read.digest())
+}
+
 /// Evidence sampled while the base prepares, never replaced at keep.
 #[derive(Clone, Debug)]
 pub struct PreparationInputs {
@@ -44,6 +105,8 @@ pub struct PreparationInputs {
     pub installed_modules: BTreeMap<String, Option<String>>,
     /// Working dotenv files used by a Vite base.
     pub vite_env: Option<ViteEnvInputs>,
+    /// Working repository files that the PostCSS modules of the base read through a link.
+    pub linked_reads: LinkedReads,
 }
 
 /// Current classification inputs supplied without preparing the base again.
@@ -131,6 +194,7 @@ impl Freshness for FreshnessChecks {
             installations,
             installed_modules,
             vite_env: None,
+            linked_reads: LinkedReads::default(),
         }))
     }
 
@@ -170,6 +234,9 @@ impl Freshness for FreshnessChecks {
             if self.installs.read(root)?.as_ref() != Some(previous) {
                 return Ok(false);
             }
+        }
+        if !inputs.linked_reads.current() {
+            return Ok(false);
         }
         if inputs.installed_modules.is_empty() {
             return Ok(true);

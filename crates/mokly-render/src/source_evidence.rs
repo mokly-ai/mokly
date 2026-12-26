@@ -38,7 +38,10 @@ impl SideTree {
             let mut pinned = BTreeSet::new();
             for baseline in baselines {
                 match self.installed_witness(baseline, &physical) {
-                    Some(file) => self.dependencies.observe_input(file, baseline)?,
+                    Some(file) => {
+                        self.usage.linked_read(file, baseline);
+                        self.dependencies.observe_input(file, baseline)?;
+                    }
                     None => {
                         pinned.insert(baseline.clone());
                     }
@@ -68,6 +71,11 @@ impl SideTree {
                 )?;
             }
             return Ok(());
+        }
+        if self.linked(path).is_some() {
+            for baseline in baselines {
+                self.usage.linked_read(&physical, baseline);
+            }
         }
         tree.observe_inputs(&physical, baselines)
     }

@@ -117,7 +117,9 @@ through a replacement, because no input tells a new mount that Inspect is
 still selected; a first state that the mount and the handshake carry; a new
 mount that starts with the state of the mount that it replaces; and a
 replacement that loads in a second, hidden frame element, which holds two
-documents in each handoff.
+documents in each handoff. A switch between two screens does load the new page
+in a second frame element, behind a picture of the old page, under the
+[loading rule](./mokly-shell-device-chrome.md#canvas-frames).
 
 In every tab, the viewer also keeps the page of each frame on the canvas from
 taking input while the frame's mount loads, also when Try again loads it

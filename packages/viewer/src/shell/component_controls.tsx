@@ -60,6 +60,7 @@ import {
   wantedOverrides,
   type EditOverrides,
 } from "./edit_overrides.js";
+import { useOwnedState, useOwnerChange } from "./entry_owner.js";
 import { useFocusAfter } from "./focus_after.js";
 import { editedLayers, type EditedLayers } from "./layers_edited.js";
 import {
@@ -73,10 +74,7 @@ import type { WorkspaceData } from "./workspace_data.js";
 export interface ComponentControlsResult {
   /** The targets that hold an edit, which their Layers rows mark. */
   edited: EditedLayers;
-  /**
-   * The form of the selected component, or none when Props only lists its
-   * props: outside Serve, and for a component without controls.
-   */
+  /** The selected component's form: none outside Serve or without controls. */
   instancePanel: ReactNode;
   panel: ReactNode;
   /** A render of the edits is in flight; the preview says so. */
@@ -92,6 +90,7 @@ export function useComponentControls({
   contexts,
   data,
   frames,
+  owner,
   recovery,
   selected,
   target,
@@ -106,6 +105,8 @@ export function useComponentControls({
   data: WorkspaceData;
   /** The canvas's frames, on one of which the reader selects a component. */
   frames: readonly CanvasFramePlan[];
+  /** The owner of the entry's state, whose page ids and renders a switch drops. */
+  owner: string;
   /** The Try again of the Props tab, whose recovery ends on the heading. */
   recovery: RetryFocus;
   selected: CanvasSelected | undefined;
@@ -118,21 +119,22 @@ export function useComponentControls({
   const latestPreviews = useRef(previews);
   latestPreviews.current = previews;
   const scope = `${target?.path ?? "none"}/${comparing}`;
-  const [stored, setStored] = useState(() => noEdits(scope));
+  const [stored, setStored] = useOwnedState(owner, () => noEdits(scope));
   const initial = useMemo(() => noEdits(scope), [scope]);
   const edits = stored.scope === scope ? stored : initial;
   // The edits that the next change starts from, also before the next commit.
   const latest = useRef(edits);
   latest.current = edits;
   const [lifecycle] = useState(() => new EditLifecycle());
-  const focus = useFocusAfter<ControlsFocus>("heading");
-  const controlsRetry = useRetryFocus();
+  const focus = useFocusAfter<ControlsFocus>("heading", owner);
+  const controlsRetry = useRetryFocus(owner);
   const named = useNamedRetryContent(
     useNamedRetryContent(focus.ref, "heading", recovery),
     "heading",
     controlsRetry,
   );
   const pageIds = useRef(new Map<string, string>());
+  useOwnerChange(owner, () => (pageIds.current = new Map()));
   const editing = previews ? "ready" : start?.status;
   const current = target !== undefined && !target.removed;
   const editable = current && previews !== undefined;
@@ -215,7 +217,7 @@ export function useComponentControls({
     cancel();
     setStored(initial);
   }, [cancel, initial, scope, stored.scope]);
-  useEffect(() => () => cancel(), [cancel]);
+  useEffect(() => () => cancel(), [cancel, owner]);
   const expire = useCallback(
     () => update((kept) => ({ ...withoutPreviews(kept), notice: "expired" })),
     [update],

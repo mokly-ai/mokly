@@ -36,6 +36,12 @@ export interface MountedFrameInput {
   onReady?: FrameReadyListener | undefined;
   source: string | undefined;
   usage: CatalogueUsage;
+  /**
+   * Whether the frame waits before it loads its next document, such as for
+   * a deployment check, while its element still shows the earlier one. The
+   * frame then reports `loading`, so its page takes no input.
+   */
+  waiting?: boolean | undefined;
 }
 
 /** Hears of a mounted document whose session is ready. */

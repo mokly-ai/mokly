@@ -23,7 +23,7 @@ import { useRetryFocus } from "./retry_focus.js";
 /**
  * The state of the head's text while the route's details have not all
  * arrived. A replaced catalogue brings new details, so the text keeps
- * waiting, as the stage does. A route without details, such as a removed
+ * waiting, as the stage's frames do. A route without details, such as a removed
  * entry that the shell cannot request, has no state: its head shows no line.
  */
 function pendingText(

@@ -70,6 +70,6 @@ export function useShownCopy(
         if (frame && copiesOf(readyFrameRanges(session), key).length > 1)
           dispatch({ type: "scrolled", frame, key });
       }),
-    [registry],
+    [dispatch, registry],
   );
 }

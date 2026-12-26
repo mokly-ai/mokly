@@ -510,7 +510,8 @@ view after the edit and counts real process starts and hello calls.
   the same entry or sets `false` for that package.
 - [`src/dependency_usage.rs`](./src/dependency_usage.rs) defines
   `DependencyUsage`, which records the dependency directories that renders
-  read.
+  read, and the repository files that the base read through a link of the
+  install.
 - [`src/error.rs`](./src/error.rs) defines `RenderError`, which keeps the
   source of each subsystem failure. `RenderError::diagnostic` in
   [`src/failures.rs`](./src/failures.rs) gives the catalogued text of an expected
