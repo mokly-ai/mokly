@@ -80,5 +80,6 @@ export function standbyRequest(
     entryPath: to.path,
     fragment: link.fragment,
     detailId: screenFamily(catalogue, to.path)?.detailId,
+    deploymentId: catalogue.publicModel.deploymentId,
   };
 }

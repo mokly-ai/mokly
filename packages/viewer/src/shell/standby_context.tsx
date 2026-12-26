@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import type { Catalogue } from "./catalogue.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import type { ShellRoute } from "./routes.js";
 import { StandbyOwner, type StandbyScreen } from "./standby_owner.js";
 import { standbyRevision } from "./standby_request.js";
@@ -33,6 +34,8 @@ export function StandbyProvider({
   route: ShellRoute;
 }) {
   const [owner] = useState(() => new StandbyOwner());
+  const registry = useOptionalShellFrameRegistry();
+  useLayoutEffect(() => owner.bind(registry), [owner, registry]);
   const shown =
     route.view.kind === "target" ? route.view.target.entry.path : undefined;
   useLayoutEffect(() => owner.show(shown), [owner, shown]);

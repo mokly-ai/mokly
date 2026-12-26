@@ -64,6 +64,29 @@ test("a revision with another detailId for the family of the screen that waits l
   assert.equal(shell.mountOf(DETAILS).frame, second);
 });
 
+test("a revision with another detailId before the first mount settles loads the standby again, and the end of the cancelled mount leaves the new standby", async (t) => {
+  const shell = await standbyShell(t, { editIndex: live });
+  await shell.press(DETAILS);
+  const cancelled = shell.mountOf(DETAILS);
+  const count = shell.loads(DETAILS);
+
+  // The cancelled mount rejects with `disposed` as its signal aborts.
+  await publish(shell.source, withDetailsId(1, EDITED), [homeDetail(1)]);
+  await shell.step(flush);
+  assert.equal(cancelled.aborted(), true);
+  const replacement = shell.mountOf(DETAILS);
+  assert.notEqual(replacement, cancelled);
+  assert.equal(shell.loads(DETAILS), count + 1);
+  assert.equal(replacement.frame.isConnected, true);
+  assert.equal(replacement.aborted(), false);
+  assert.equal(isStandby(replacement.frame), true);
+
+  await shell.paint(DETAILS);
+  await shell.go(`/view/${DETAILS}/`);
+  assert.equal(shell.frame(), replacement.frame);
+  assert.equal(shell.loads(DETAILS), count + 1);
+});
+
 test("when the detail that arrives after the switch has another detailId than the index had at the standby's load, the frame loads its page again", async (t) => {
   const shell = await standbyShell(t, { editIndex: live, withheld: [DETAILS] });
   await shell.press(DETAILS);
@@ -124,11 +147,54 @@ test("in a static catalogue a ready standby of a screen whose family file arrive
       .resolve({ schemaVersion: 1, deploymentId: INSTALLED_DEPLOYMENT }),
   );
   await shell.step(flush);
+  // The standby has painted, so its page shows at once at the grant.
   assert.equal(shell.frame(), standby);
-  assert.equal(shell.loads(EMPTY), count);
-  await shell.nextFrame();
-  await shell.nextFrame();
   assertSameList(shell.elements(), [standby]);
+  assert.equal(shell.loads(EMPTY), count);
+});
+
+test("in a static catalogue a check that finds another deployment ends the standby that waits for it", async (t) => {
+  const shell = await standbyShell(t, { staticCatalogue: true });
+  await shell.press(EMPTY);
+  const mount = shell.mountOf(EMPTY);
+  await shell.paint(EMPTY);
+  await shell.go(`/view/${EMPTY}/`);
+  assert.equal(mount.frame.isConnected, true);
+
+  await shell.step(() =>
+    shell.source
+      .deployment()
+      .resolve({ schemaVersion: 1, deploymentId: "f".repeat(64) }),
+  );
+  await shell.step(flush);
+  assert.equal(mount.frame.isConnected, false);
+  assert.equal(mount.disposed, true);
+});
+
+test("in a static catalogue a standby that fails while the check holds the click goes, the click loads the page after the check, and a later intent gets a standby", async (t) => {
+  const shell = await standbyShell(t, { staticCatalogue: true });
+  await shell.press(EMPTY);
+  const mount = shell.mountOf(EMPTY);
+  await shell.go(`/view/${EMPTY}/`);
+  await shell.step(() => mount.reject(new Error("failed")));
+  await shell.step(flush);
+  assert.equal(mount.frame.isConnected, false);
+
+  await shell.step(() =>
+    shell.source
+      .deployment()
+      .resolve({ schemaVersion: 1, deploymentId: INSTALLED_DEPLOYMENT }),
+  );
+  await shell.step(flush);
+  const live = shell.frame();
+  assert.ok(live);
+  assert.notEqual(live, mount.frame);
+  assert.equal(shell.mountOf(EMPTY).frame, live);
+  // Once the page has painted, a later intent of the visit gets a standby.
+  await shell.paint(EMPTY);
+  await shell.press(DETAILS);
+  assert.equal(shell.loads(DETAILS), 1);
+  assert.equal(isStandby(shell.mountOf(DETAILS).frame), true);
 });
 
 test("in a static catalogue a ready standby of a screen whose family file the shell does not hold shows at once, while the deployment check runs beside it", async (t) => {

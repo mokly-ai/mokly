@@ -21,6 +21,10 @@ export interface StandbyScreen {
   readonly fragment: string | undefined;
   /** The `detailId` of the screen's family when the standby loaded. */
   readonly detailId: string | undefined;
+  /** The deployment of the index at the intent. */
+  readonly deploymentId: string | undefined;
+  /** The frame registry of the shell at the intent. */
+  readonly registry: object | undefined;
 }
 
 /** The screen that an intent names, with its family's `detailId`. */
@@ -28,6 +32,7 @@ export interface StandbyRequest {
   entryPath: string;
   fragment?: string | undefined;
   detailId: string | undefined;
+  deploymentId: string | undefined;
 }
 
 /** What a revision of the index says of the screen that waits. */
@@ -62,6 +67,7 @@ export class StandbyOwner {
   #shown: string | undefined;
   #frames: string | undefined;
   #deployment: { id: string | undefined } | undefined;
+  #registry: object | undefined;
   readonly #listeners = new Set<() => void>();
 
   constructor(private readonly clock: StandbyClock = windowClock) {}
@@ -92,6 +98,8 @@ export class StandbyOwner {
         entryPath: request.entryPath,
         fragment: request.fragment,
         detailId: request.detailId,
+        deploymentId: request.deploymentId,
+        registry: this.#registry,
       });
     this.clock.clear(this.#timer);
     const id = this.#screen?.id;
@@ -106,6 +114,16 @@ export class StandbyOwner {
   show(entryPath: string | undefined): void {
     if (entryPath === this.#shown) return;
     this.#shown = entryPath;
+    this.end();
+  }
+
+  /**
+   * Hear the frame registry of the shell. Another registry ends the
+   * standby, because its pages belong to the registry of the intent.
+   */
+  bind(registry: object | undefined): void {
+    if (registry === this.#registry) return;
+    this.#registry = registry;
     this.end();
   }
 

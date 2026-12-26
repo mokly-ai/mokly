@@ -24,7 +24,7 @@ export interface FrameGeneration {
  * switch to another screen's `page` while the frame has an element, also
  * when the next source is not known yet, such as during a deployment check.
  * The new page then loads in a new element behind the old one, under
- * `frame_picture.ts`, and its first source keeps that generation. Another
+ * `frame_elements.ts`, and its first source keeps that generation. Another
  * source of the same page, such as a scheme swap, keeps the element and the
  * adapter navigates it.
  */

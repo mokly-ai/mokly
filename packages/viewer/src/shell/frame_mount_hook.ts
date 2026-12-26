@@ -72,6 +72,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   latestSources.current = input.sources;
   const latestIdentity = useRef(input.identity);
   const latestUsage = useRef(input.usage);
+  const latestElement = useRef(input.element);
   const [replacement, replace] = useReducer((value: number) => value + 1, 0);
   const [status, setStatus] = useState<ShellFrameStatus>(() =>
     input.enabled && input.source
@@ -85,6 +86,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   latestReady.current = input.onReady;
   latestIdentity.current = input.identity;
   latestUsage.current = input.usage;
+  latestElement.current = input.element;
 
   // The source and the element whose load `status` reports. Until the mount
   // of a new source or a new element starts, such as at a switch between two
@@ -104,6 +106,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     // A standby that the element loaded before the switch gives its mount,
     // its signal and its receiver to the session.
     const standby = takeStandby(input.standby, element, input.source);
+    // Any other mount is a new load of the element's page.
+    if (!standby && latestElement.current)
+      latestElement.current.state = "loading";
     const controller = standby?.controller ?? new AbortController();
     const watchController = new AbortController();
     const readiness = mountedFrameReadiness();

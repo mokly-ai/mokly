@@ -1,7 +1,7 @@
 /**
  * The owner of a workspace's entry state. Between two screens the workspace
  * and each frame cell stay mounted, so the old `<iframe>` does not move. The
- * handoff to the new page's `<iframe>` is in `frame_picture.ts`. The state that belongs to one
+ * handoff to the new page's `<iframe>` is in `frame_elements.ts`. The state that belongs to one
  * entry, such as the canvas selection or the measured sizes, resets when the
  * owner changes, in the render of the switch, as a remount reset it. The
  * owner is the entry's path, and a component variant's parent path, as

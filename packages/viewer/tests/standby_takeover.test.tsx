@@ -189,3 +189,44 @@ test("on another origin the standby opens with the adapter's opening once, and t
     asked,
   );
 });
+
+test("a second switch right after the switch to a painted standby keeps that page as the picture", async (t) => {
+  const shell = await standbyShell(t, { withheld: [DETAILS] });
+  await shell.press(DETAILS);
+  const standby = shell.elements()[1]!;
+  await shell.paint(DETAILS);
+  await shell.go(`/view/${DETAILS}/`);
+  assert.equal(shell.frame(), standby);
+
+  // No animation frame passes before the next switch.
+  await shell.go("/view/product/browse/home/");
+  const [picture, live, ...rest] = shell.elements();
+  assert.equal(rest.length, 0);
+  assert.equal(picture, standby);
+  assert.ok(picture?.classList.contains("mbk-frag-picture"));
+  assert.equal(shell.frame(), live);
+  assert.notEqual(live, standby);
+});
+
+test("Back to the screen that waits takes its standby with no new load", async (t) => {
+  const shell = await standbyShell(t);
+  await shell.go(`/view/${DETAILS}/`);
+  await shell.paint(DETAILS);
+  const details = shell.frame()!;
+  await shell.press("product/browse/home");
+  const [, standby] = shell.elements();
+  assert.ok(standby);
+  assert.equal(isStandby(standby), true);
+  const mount = shell.mountOf("product/browse/home");
+  assert.equal(mount.frame, standby);
+  await shell.paint("product/browse/home");
+  const count = shell.loads("product/browse/home");
+
+  await shell.back();
+  assert.equal(window.location.pathname, "/view/product/browse/home/");
+  assert.equal(shell.frame(), standby);
+  assertSameList(shell.elements(), [standby]);
+  assert.equal(shell.loads("product/browse/home"), count);
+  assert.equal(mount.aborted(), false);
+  assert.equal(details.isConnected, false);
+});

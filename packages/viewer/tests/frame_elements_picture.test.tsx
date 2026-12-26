@@ -1,5 +1,6 @@
 /**
- * The picture of a canvas frame's earlier page: only a switch to another
+ * The picture of a canvas frame's earlier page, under `frame_elements.ts`:
+ * only a switch to another
  * screen's page keeps the old element as a picture. A load of the shown
  * screen, such as a publication that reloads the page in a new element,
  * keeps none. A new element for the destination of a switch keeps the
@@ -15,12 +16,41 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 
-import {
-  useFramePicture,
-  type FramePictureInput,
-} from "../src/shell/frame_picture.js";
+import { useFrameElements, useLivePaint } from "../src/shell/frame_elements.js";
+import type { ShellFrameStatus } from "../src/shell/frame_session_usage.js";
 
 import { unregisterDom } from "./dom_teardown.js";
+
+/**
+ * What a test gives a frame: `generation` names its element, and a new one
+ * loads the page again in a new element, as a new document key does.
+ */
+interface FramePictureInput {
+  away: boolean;
+  generation: number;
+  page: string | undefined;
+  src: string;
+  status: ShellFrameStatus;
+}
+
+const REGISTRY = {};
+
+/** The elements of a frame and the live element's paint, for one input. */
+function usePicture(input: FramePictureInput) {
+  const elements = useFrameElements({
+    away: input.away,
+    source: input.src,
+    wanted: input.src,
+    documentKey: `key-${input.generation}`,
+    owner: REGISTRY,
+    page: input.page,
+    refused: false,
+    target: undefined,
+    family: undefined,
+  });
+  useLivePaint(elements.live, input.status, elements.changed);
+  return elements.picture;
+}
 
 /** The hook in StrictMode, with animation frames that the test runs. */
 function renderPicture(t: TestContext, initial: FramePictureInput) {
@@ -38,15 +68,12 @@ function renderPicture(t: TestContext, initial: FramePictureInput) {
   t.mock.method(window, "cancelAnimationFrame", (id: number) =>
     frames.delete(id),
   );
-  const hook = renderHook(
-    (input: FramePictureInput) => useFramePicture(input),
-    {
-      initialProps: initial,
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <StrictMode>{children}</StrictMode>
-      ),
-    },
-  );
+  const hook = renderHook((input: FramePictureInput) => usePicture(input), {
+    initialProps: initial,
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <StrictMode>{children}</StrictMode>
+    ),
+  });
   t.after(async () => {
     cleanup();
     await unregisterDom();
@@ -70,7 +97,6 @@ const HOME: FramePictureInput = {
   away: false,
   generation: 0,
   page: "home",
-  sandbox: undefined,
   src: "/home.html",
   status: "loading",
 };

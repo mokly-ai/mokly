@@ -14,7 +14,7 @@
  * button that selects it. A frame whose page is not ready in time is late,
  * under `frame_late.ts`. At a switch between two screens, the old page stays
  * over the new one as a picture until the new page paints, under
- * `frame_picture.ts`. The page of the screen that waits loads behind the
+ * `frame_elements.ts`. The page of the screen that waits loads behind the
  * live page as the frame's standby, under `frame_standby.ts`, and its
  * element becomes the live element at the switch.
  */
@@ -42,7 +42,6 @@ import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { useFrameLate } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import type { FrameReadyListener } from "./frame_mount_hook.js";
-import { useFramePicture } from "./frame_picture.js";
 import { useShellRoot } from "./root_context.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 import { generatedView } from "./stage_sources.js";
@@ -195,15 +194,7 @@ export function CanvasLiveFrame({
     viewport,
   });
   const retry = useHeldFrameRetry(frame);
-  const picture = useFramePicture({
-    away: away !== undefined,
-    generation: frame.generation,
-    page: frame.page,
-    painted: frame.standbyPainted,
-    sandbox: frame.sandbox,
-    src: frame.initialSource,
-    status: frame.status,
-  });
+  const picture = frame.picture;
   const late = useFrameLate(frame, away === undefined, picture !== undefined);
   // The shell root keeps the selected frame's label for the sheet pan.
   const selectedLabel = useShellRoot()?.elements.selectedFrameLabel;

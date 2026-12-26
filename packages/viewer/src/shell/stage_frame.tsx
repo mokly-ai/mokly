@@ -20,7 +20,7 @@ import type { GeneratedComponentView } from "../components/views.js";
 import type { CanvasInputListener } from "./canvas_input.js";
 import { useRouteDelivery } from "./data_context.js";
 import { framesWait } from "./data_requests.js";
-import { useFrameElements } from "./frame_elements.js";
+import { useFrameElements, useLivePaint } from "./frame_elements.js";
 import type { FrameAway } from "./frame_layout_context.js";
 import {
   useMountedShellFrame,
@@ -129,6 +129,7 @@ export function useViewFrame(input: ViewFrameInput) {
   );
   // While the route's delivery holds the frames, the frame keeps its
   // document of the same entry with that document's identity and usage.
+  const delivery = useRouteDelivery();
   const load = useLoadSource(
     {
       documentKey: stageDocumentKey(view, preview),
@@ -138,7 +139,7 @@ export function useViewFrame(input: ViewFrameInput) {
       temporary: temporaryView(preview),
       usage: preview ? generatedUsage(preview) : shellFrameUsage(view?.usage),
     },
-    framesWait(useRouteDelivery()),
+    framesWait(delivery),
     registry,
   );
   const source = load?.source;
@@ -156,14 +157,18 @@ export function useViewFrame(input: ViewFrameInput) {
     catalogue: store.catalogue,
     enabled: Boolean(mounts) && input.standby !== undefined,
     entry,
+    registry,
     scheme: input.standby?.scheme ?? "light",
     viewport,
   });
-  const { generation, standby } = useFrameElements({
+  const { changed, generation, live, picture, standby } = useFrameElements({
+    away: input.away !== undefined,
     source,
+    wanted,
     documentKey: load?.documentKey,
     owner: registry,
     page,
+    refused: delivery?.status === "replaced",
     target,
     family: page ? screenFamily(store.catalogue, page)?.detailId : undefined,
   });
@@ -190,6 +195,7 @@ export function useViewFrame(input: ViewFrameInput) {
   });
   const mounted = useMountedShellFrame({
     ...(temporary ? { adapter: previewAdapter } : {}),
+    element: live,
     enabled: store.interactive,
     generation,
     identity: load?.identity ?? wantedIdentity,
@@ -210,6 +216,11 @@ export function useViewFrame(input: ViewFrameInput) {
     temporary || Boolean(store.interactive && registry),
     generation,
   );
+  useLivePaint(live, mounted.status, changed);
+  if (source) {
+    live.src = opening?.src ?? initialSource;
+    live.sandbox = opening?.sandbox;
+  }
   // A held frame, one that loads or that Inspect holds, takes no focus yet,
   // so it claims the stage's recovery and takes focus once its page takes
   // input.
@@ -219,6 +230,7 @@ export function useViewFrame(input: ViewFrameInput) {
     generation,
     initialSource: opening?.src ?? initialSource,
     page,
+    picture,
     sandbox: opening?.sandbox,
     source,
     standby: shownStandby(
@@ -227,8 +239,6 @@ export function useViewFrame(input: ViewFrameInput) {
       mounts ? registry.adapter : undefined,
       registry?.baseUrl,
     ),
-    /** Whether the live element took a standby that has painted. */
-    standbyPainted: taken?.state === "painted",
     target: wanted,
     waiting,
   };

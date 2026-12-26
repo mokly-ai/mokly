@@ -4,7 +4,8 @@
  * with which it mounted, the usage updates, its listeners and its disposal,
  * and the test can send its events. An `opening` makes the adapter open
  * each frame as an adapter of another origin does, and `updateUsage: false`
- * gives mounts without that method.
+ * gives mounts without that method. As the built-in adapters do, a mount
+ * that still waits rejects with `disposed` when its signal aborts.
  */
 
 import assert from "node:assert/strict";
@@ -18,6 +19,7 @@ import type {
   FrameOpening,
   MountedFrame,
 } from "@mokly/frame";
+import { FrameError } from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
 import { flush } from "./data_fakes.js";
@@ -63,6 +65,11 @@ export function standbyAdapter(
     ...(options.opening ? { opening } : {}),
     mount: (frame, view) =>
       new Promise((resolve, reject) => {
+        view.signal?.addEventListener(
+          "abort",
+          () => reject(new FrameError("disposed")),
+          { once: true },
+        );
         const mount: StandbyMount = {
           frame,
           url: view.url.href,

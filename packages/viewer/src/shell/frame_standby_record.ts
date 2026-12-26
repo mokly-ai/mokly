@@ -1,10 +1,11 @@
 /**
- * The standby of one canvas frame, under the
+ * The elements of one canvas frame and the state of each one's load, and
+ * the standby under the
  * [standby contract](../../../../docs/protocol/mokly-shell-standby.md): the
  * element that loads the next screen's page behind the live page, its mount,
- * and its state. `frame_elements.ts` gives each standby the number of its
- * element, `frame_standby.ts` mounts it, and `frame_mount_hook.ts` takes it
- * at the switch.
+ * and its state. `frame_elements.ts` gives each element its number,
+ * `frame_standby.ts` mounts a standby, and `frame_mount_hook.ts` takes it at
+ * the switch.
  */
 
 import type {
@@ -17,6 +18,39 @@ import { cancelFrameMount } from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
 import { runCleanup } from "./cleanup.js";
+
+/** The state of the current load of an element's page. */
+export type FrameLoadState = "failed" | "loading" | "painted" | "ready";
+
+/**
+ * One element of a frame, keyed by its number, and the state of its current
+ * load. The element keeps its record from standby to live element to
+ * picture, so its paint goes with it.
+ */
+export interface FrameElement {
+  /** The number of the element, its React key. */
+  readonly generation: number;
+  /** The screen whose page the element loads. */
+  page: string | undefined;
+  state: FrameLoadState;
+  /** The attributes that the element opened with, which a picture keeps. */
+  src: string | undefined;
+  sandbox: FrameOpening["sandbox"] | undefined;
+}
+
+/** A new element with the number `generation` that loads `page`. */
+export function newFrameElement(
+  generation: number,
+  page: string | undefined,
+): FrameElement {
+  return {
+    generation,
+    page,
+    state: "loading",
+    src: undefined,
+    sandbox: undefined,
+  };
+}
 
 /** The page that a frame's standby should load. */
 export interface FrameStandbyTarget {
@@ -37,9 +71,8 @@ type CanvasSettings = Required<Pick<FrameMount, "canvasKeys" | "canvasScroll">>;
  * One standby of a frame, which its element and its mount share. Before the
  * switch no session exists, so no listener of the shell hears its mount.
  */
-export interface FrameStandby extends FrameStandbyTarget {
-  /** The number of the standby's element, its React key. */
-  readonly generation: number;
+export interface FrameStandby extends FrameElement, FrameStandbyTarget {
+  page: string;
   /** The attributes of the element, once the frame asked the adapter. */
   opening?: { value: FrameOpening | undefined };
   /** The element, which stays recorded when React detaches the ref. */
@@ -60,7 +93,6 @@ export interface FrameStandby extends FrameStandbyTarget {
   readonly receiver: (event: FrameEvent) => void;
   /** The session's receiver, from the switch on. */
   forward: ((event: FrameEvent) => void) | undefined;
-  state: "failed" | "loading" | "painted" | "ready";
   /** Whether the live element is the standby's element. */
   claimed: boolean;
   /** Whether a session took the mount at the switch. */
@@ -94,6 +126,8 @@ export function newFrameStandby(
     receiver: (event) => standby.forward?.(event),
     forward: undefined,
     state: "loading",
+    src: undefined,
+    sandbox: undefined,
     claimed: false,
     adopted: false,
     holders: 0,
@@ -105,6 +139,15 @@ export function newFrameStandby(
 /** Whether a live element can still take the standby. */
 export function standbyUsable(standby: FrameStandby): boolean {
   return standby.state !== "failed" && !standby.released;
+}
+
+/**
+ * Whether the load of a standby may still report: a released standby
+ * reports nothing, so a late end or paint of its load changes no standby
+ * that replaced it.
+ */
+export function standbyReports(standby: FrameStandby): boolean {
+  return !standby.released;
 }
 
 /**

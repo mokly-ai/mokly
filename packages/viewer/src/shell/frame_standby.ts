@@ -21,6 +21,7 @@ import type { Catalogue } from "./catalogue.js";
 import { isFrameFailure } from "./frame_failure.js";
 import {
   releaseStandby,
+  standbyReports,
   type FrameStandby,
   type FrameStandbyTarget,
 } from "./frame_standby_record.js";
@@ -36,6 +37,8 @@ export interface StandbyFrame {
   /** Whether the frame mounts its pages through its shell's adapter. */
   enabled: boolean;
   entry: ShellCatalogueRoutedEntry;
+  /** The frame registry that mounts the frame's pages. */
+  registry: object | undefined;
   scheme: "dark" | "light";
   viewport: "desktop" | "mobile";
 }
@@ -44,13 +47,19 @@ export interface StandbyFrame {
  * The page that a frame's standby loads for the screen that waits: the
  * page of that screen's view at the frame's viewport and scheme. A frame
  * that the canvas leaves out, a frame of another kind of entry, and a frame
- * that has no match load none.
+ * that has no match load none. Nor does a frame of another deployment or
+ * frame registry than the intent's, also before the owner hears of it.
  */
 export function standbyTarget(
   screen: StandbyScreen | undefined,
   frame: StandbyFrame,
 ): FrameStandbyTarget | undefined {
   if (!screen || frame.away || !frame.enabled) return;
+  if (
+    screen.registry !== frame.registry ||
+    screen.deploymentId !== frame.catalogue.publicModel.deploymentId
+  )
+    return;
   if (frame.entry.kind !== "screen" || frame.entry.path === screen.entryPath)
     return;
   const next = currentScreen(frame.catalogue, screen.entryPath);
@@ -119,7 +128,12 @@ export function useStandbyMount(
         baseUrl ?? element.ownerDocument.baseURI,
       );
       const fail = () => {
-        if (standby.adopted || standby.state === "failed") return;
+        if (
+          !standbyReports(standby) ||
+          standby.adopted ||
+          standby.state === "failed"
+        )
+          return;
         standby.state = "failed";
         onFail(standby.id);
         changed();
@@ -161,7 +175,7 @@ export function useStandbyMount(
           changed();
           requestAnimationFrame(() =>
             requestAnimationFrame(() => {
-              if (standby.state !== "ready") return;
+              if (!standbyReports(standby) || standby.state !== "ready") return;
               standby.state = "painted";
               changed();
             }),

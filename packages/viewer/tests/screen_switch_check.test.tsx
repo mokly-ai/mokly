@@ -10,6 +10,8 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { fireEvent } from "@testing-library/react";
+
 import {
   assertSameElement,
   assertSameList,
@@ -118,12 +120,19 @@ for (const reply of [
     assert.equal(shell.home.isConnected, false);
   });
 
-test("a second switch during a deployment check keeps the first page as the picture until the last page paints", async (t) => {
+test("a second switch during a deployment check keeps the first page as the picture until the last page paints, and an intent meanwhile waits for that paint", async (t) => {
   const shell = await checkedShell(t);
   await shell.go(`/view/${EMPTY}/`);
   await shell.go(`/view/${DETAILS}/`);
   assertSameElement(shell.elements()[0], shell.home);
   assert.equal(isPicture(shell.home), true);
+  assert.ok(shell.elements().length <= 2);
+  // An intent while the switch loads adds no third document.
+  await shell.step(() => {
+    const link = shell.container.querySelector(`a[href="/view/${HOME}/"]`);
+    assert.ok(link);
+    fireEvent.pointerDown(link, { button: 0 });
+  });
   assert.ok(shell.elements().length <= 2);
   while (shell.source.deployments.some((check) => !check.signal.aborted))
     try {
@@ -133,11 +142,19 @@ test("a second switch during a deployment check keeps the first page as the pict
     }
   assert.equal(isPicture(shell.home), true);
 
+  assert.ok(shell.elements().length <= 2);
+
   await shell.paint(DETAILS);
   const details = shell.frame();
   assert.ok(details);
-  assertSameList(shell.elements(), [details]);
   assert.equal(shell.documentOf(details), desktop(DETAILS));
+  // Once the last page has painted, the screen that waits loads its standby.
+  const [shown, standby, ...rest] = shell.elements();
+  assert.equal(shown, details);
+  assert.equal(rest.length, 0);
+  assert.ok(standby);
+  assert.equal(isPicture(standby), true);
+  assert.equal(shell.documentOf(standby), desktop(HOME));
 });
 
 test("a replaced catalogue keeps the old page as the picture, with no page behind it", async (t) => {

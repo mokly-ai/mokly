@@ -51,7 +51,7 @@ const CURRENT_SCREEN = "\u0000screen";
  * The identity that the routed workspace mounts under. Every current
  * screen shares one, so the workspace and each frame cell stay mounted
  * between two screens, and the old `<iframe>` does not move. The handoff to
- * the new page's `<iframe>` is in `frame_picture.ts`. A component keeps its `workspaceKey`, and a removed entry
+ * the new page's `<iframe>` is in `frame_elements.ts`. A component keeps its `workspaceKey`, and a removed entry
  * its own path, so a switch to or from one starts each frame empty. The
  * state of one entry resets by its `workspaceKey`, under `entry_owner.ts`.
  */

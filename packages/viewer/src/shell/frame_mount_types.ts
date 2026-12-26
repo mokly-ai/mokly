@@ -4,10 +4,12 @@ import type { CatalogueUsage } from "@mokly/model";
 import type { CanvasInputListener } from "./canvas_input.js";
 import type { FrameLayout } from "./frame_layout_context.js";
 import type { ShellFrameIdentity } from "./frame_registry.js";
-import type { FrameStandby } from "./frame_standby_record.js";
+import type { FrameElement, FrameStandby } from "./frame_standby_record.js";
 
 export interface MountedFrameInput {
   adapter?: FrameAdapter;
+  /** The record of the frame's element, whose load a new mount starts. */
+  element?: FrameElement | undefined;
   enabled: boolean;
   /** Advances when the frame element is replaced to load changed bytes. */
   generation?: number;

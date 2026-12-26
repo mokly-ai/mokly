@@ -74,7 +74,11 @@ function revision(
 
 test("an intent starts a standby, an intent on the screen that waits keeps it and waits 30 seconds again, and an intent on another screen replaces it", () => {
   const held = heldOwner();
-  held.owner.intend({ entryPath: DETAILS, detailId: "d1" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d1",
+    deploymentId: DEPLOYMENT,
+  });
   const first = held.owner.snapshot();
   assert.deepEqual(first, {
     id: 1,
@@ -82,55 +86,91 @@ test("an intent starts a standby, an intent on the screen that waits keeps it an
     entryPath: DETAILS,
     fragment: undefined,
     detailId: "d1",
+    deploymentId: DEPLOYMENT,
+    registry: undefined,
   });
   assert.deepEqual(held.delays(), [STANDBY_LIFETIME_MS]);
 
-  held.owner.intend({ entryPath: DETAILS, detailId: "d1" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d1",
+    deploymentId: DEPLOYMENT,
+  });
   assert.equal(held.owner.snapshot(), first);
   assert.deepEqual(held.delays(), [STANDBY_LIFETIME_MS]);
   assert.equal(held.changes(), 1);
 
-  held.owner.intend({ entryPath: EMPTY, detailId: "h1" });
+  held.owner.intend({
+    entryPath: EMPTY,
+    detailId: "h1",
+    deploymentId: DEPLOYMENT,
+  });
   assert.deepEqual(held.owner.snapshot(), {
     id: 2,
     load: 0,
     entryPath: EMPTY,
     fragment: undefined,
     detailId: "h1",
+    deploymentId: DEPLOYMENT,
+    registry: undefined,
   });
   assert.deepEqual(held.delays(), [STANDBY_LIFETIME_MS]);
 });
 
 test("an intent on the shown screen starts nothing", () => {
   const held = heldOwner();
-  held.owner.intend({ entryPath: HOME, detailId: "h1" });
+  held.owner.intend({
+    entryPath: HOME,
+    detailId: "h1",
+    deploymentId: DEPLOYMENT,
+  });
   assert.equal(held.owner.snapshot(), undefined);
   assert.deepEqual(held.delays(), []);
 });
 
 test("a standby goes 30 seconds after its last intent with no click", () => {
   const held = heldOwner();
-  held.owner.intend({ entryPath: DETAILS, detailId: "d1" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d1",
+    deploymentId: DEPLOYMENT,
+  });
   held.elapse();
   assert.equal(held.owner.snapshot(), undefined);
-  held.owner.intend({ entryPath: DETAILS, detailId: "d1" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d1",
+    deploymentId: DEPLOYMENT,
+  });
   assert.equal(held.owner.snapshot()?.id, 2);
 });
 
 test("a move to another entry, a change of the shown frames, and an end of an older standby", () => {
   const held = heldOwner();
-  held.owner.intend({ entryPath: DETAILS, detailId: "d1" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d1",
+    deploymentId: DEPLOYMENT,
+  });
   held.owner.show(EMPTY);
   assert.equal(held.owner.snapshot(), undefined);
   assert.deepEqual(held.delays(), []);
 
-  held.owner.intend({ entryPath: DETAILS, detailId: "d1" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d1",
+    deploymentId: DEPLOYMENT,
+  });
   held.owner.frames("desktop-light,mobile-light|live");
   assert.equal(held.owner.snapshot()?.id, 2);
   held.owner.frames("desktop-light|live");
   assert.equal(held.owner.snapshot(), undefined);
 
-  held.owner.intend({ entryPath: DETAILS, detailId: "d1" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d1",
+    deploymentId: DEPLOYMENT,
+  });
   held.owner.end(2);
   assert.equal(held.owner.snapshot()?.id, 3);
   held.owner.end(3);
@@ -140,7 +180,11 @@ test("a move to another entry, a change of the shown frames, and an end of an ol
 test("a revision with another detailId of the family loads the standby again and its 30 seconds go on; another deployment or a revision without the screen ends it", () => {
   const held = heldOwner();
   held.owner.revise(revision({ [DETAILS]: "d1" }));
-  held.owner.intend({ entryPath: DETAILS, detailId: "d1" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d1",
+    deploymentId: DEPLOYMENT,
+  });
   const first = held.owner.snapshot();
   held.owner.revise(revision({ [DETAILS]: "d1" }));
   assert.equal(held.owner.snapshot(), first);
@@ -152,16 +196,26 @@ test("a revision with another detailId of the family loads the standby again and
     entryPath: DETAILS,
     fragment: undefined,
     detailId: "d2",
+    deploymentId: DEPLOYMENT,
+    registry: undefined,
   });
   assert.deepEqual(held.delays(), [STANDBY_LIFETIME_MS]);
   held.elapse();
   assert.equal(held.owner.snapshot(), undefined);
 
-  held.owner.intend({ entryPath: DETAILS, detailId: "d2" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d2",
+    deploymentId: DEPLOYMENT,
+  });
   held.owner.revise(revision({}));
   assert.equal(held.owner.snapshot(), undefined);
 
-  held.owner.intend({ entryPath: DETAILS, detailId: "d2" });
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d2",
+    deploymentId: DEPLOYMENT,
+  });
   held.owner.revise(revision({ [DETAILS]: "d2" }, "f".repeat(64)));
   assert.equal(held.owner.snapshot(), undefined);
 });
@@ -182,7 +236,12 @@ test("only a link from a current screen to another current screen gives a standb
   const home = routeTo(catalogue, HOME);
   assert.deepEqual(
     standbyRequest(catalogue, home, routeTo(catalogue, DETAILS)),
-    { entryPath: DETAILS, fragment: undefined, detailId: DETAILS_DETAIL },
+    {
+      entryPath: DETAILS,
+      fragment: undefined,
+      detailId: DETAILS_DETAIL,
+      deploymentId: catalogue.publicModel.deploymentId,
+    },
   );
   // A variant's family is its parent's.
   assert.deepEqual(
@@ -190,7 +249,12 @@ test("only a link from a current screen to another current screen gives a standb
       ...routeTo(catalogue, EMPTY),
       fragment: "actions",
     }),
-    { entryPath: EMPTY, fragment: "actions", detailId: HOME_DETAIL },
+    {
+      entryPath: EMPTY,
+      fragment: "actions",
+      detailId: HOME_DETAIL,
+      deploymentId: catalogue.publicModel.deploymentId,
+    },
   );
   for (const [name, from, to] of [
     ["the shown screen", home, home],
@@ -210,4 +274,20 @@ test("only a link from a current screen to another current screen gives a standb
     detailId: HOME_DETAIL,
   });
   assert.equal(standbyRevision(catalogue).family("tour"), undefined);
+});
+
+test("a standby records the frame registry of its intent, and another registry ends it", () => {
+  const held = heldOwner();
+  const first = {};
+  held.owner.bind(first);
+  held.owner.intend({
+    entryPath: DETAILS,
+    detailId: "d1",
+    deploymentId: DEPLOYMENT,
+  });
+  assert.equal(held.owner.snapshot()?.registry, first);
+  held.owner.bind(first);
+  assert.equal(held.owner.snapshot()?.registry, first);
+  held.owner.bind({});
+  assert.equal(held.owner.snapshot(), undefined);
 });
