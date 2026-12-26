@@ -1,4 +1,4 @@
-//! Find where an import of a stylesheet starts. As in esbuild, it starts from the real path of
+//! Find where a reference of a stylesheet starts. As in esbuild, it starts from the real path of
 //! the stylesheet.
 
 use std::path::Path;
@@ -38,7 +38,7 @@ impl Starts {
                 .collect(),
         };
         let file = real_name(files, importer);
-        let real = beside_real(files, &file, specifier);
+        let real = beside_real(files, &file, specifier, beside);
         let written = beside(importer, specifier).filter(|path| real.as_ref() != Some(path));
         if written.is_none() && file == importer {
             return Self {
@@ -82,7 +82,7 @@ fn beside(file: &str, specifier: &str) -> Option<String> {
 
 /// The logical name of the real file of a stylesheet. Mokly reads no stylesheet through a link
 /// outside `node_modules`, so another path is the real one.
-fn real_name(files: &FileLookup<'_>, importer: &str) -> String {
+pub(crate) fn real_name(files: &FileLookup<'_>, importer: &str) -> String {
     if importer.split('/').any(|part| part == "node_modules") {
         files.physical(importer)
     } else {
@@ -90,14 +90,20 @@ fn real_name(files: &FileLookup<'_>, importer: &str) -> String {
     }
 }
 
-/// The logical name of the path that an import names beside a real file.
-fn beside_real(files: &FileLookup<'_>, file: &str, specifier: &str) -> Option<String> {
+/// The logical name of the path that a reference names beside a real file. `join` reads the
+/// reference from the path of the file.
+pub(crate) fn beside_real(
+    files: &FileLookup<'_>,
+    file: &str,
+    reference: &str,
+    join: fn(&str, &str) -> Option<String>,
+) -> Option<String> {
     let Some(repository) = lookup_roots::repository_path(file, files.settings) else {
         // A root outside the repository has only its logical name, and nothing above it.
         let root = |path: &str| lookup_roots::root(path, files.settings).cloned();
-        return beside(file, specifier).filter(|path| root(path) == root(file));
+        return join(file, reference).filter(|path| root(path) == root(file));
     };
-    let path = beside(&repository, specifier)?;
+    let path = join(&repository, reference)?;
     Some(lookup_roots::logical_name(&path, files.settings))
 }
 

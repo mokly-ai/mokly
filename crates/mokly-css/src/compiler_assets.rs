@@ -72,7 +72,14 @@ impl Preparation<'_> {
         }
     }
 
-    pub(crate) fn asset(&mut self, stylesheet: &str, url: &str) -> Result<String> {
+    /// Deliver the file of a `url()`, and give its route. `find` gives the path of the file from
+    /// the stylesheet and the path in the URL.
+    pub(crate) fn asset(
+        &mut self,
+        stylesheet: &str,
+        url: &str,
+        find: impl Fn(&str, &str) -> Option<String>,
+    ) -> Result<String> {
         if url.starts_with('/') {
             return Err(CssError::Asset {
                 kind: AssetFailure::Absolute,
@@ -86,7 +93,7 @@ impl Preparation<'_> {
         let (path, suffix) = url
             .find(['?', '#'])
             .map_or((url, ""), |index| (&url[..index], &url[index..]));
-        let target = paths::resolve(stylesheet, path);
+        let target = find(stylesheet, path);
         let failure = || CssError::Asset {
             kind: AssetFailure::File,
             message: MessageText::from(fixed!(

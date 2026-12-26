@@ -10,7 +10,7 @@ use super::stylesheet_watch_alias_tests::{attempt, generation};
 use super::support::{Consumer, link_directory};
 
 /// An application in `app`, whose stylesheet imports the linked package `packages/ui`.
-fn consumer(entry: &str) -> Consumer {
+pub(super) fn consumer(entry: &str) -> Consumer {
     let mut consumer = Consumer::single();
     consumer.runtime = Arc::new((*consumer.runtime).clone().with_stylesheet_watching());
     consumer.without_installation();

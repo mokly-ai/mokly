@@ -12,7 +12,7 @@ use crate::own_package::OwnPackage;
 use crate::package::{Json, Package};
 use crate::package_exports::{self, Selection};
 use crate::resolution::Resolution;
-use crate::{lookup_roots, paths, workspace_sources};
+use crate::{asset_lookup, lookup_roots, paths, workspace_sources};
 
 /// Shared CSS resolution boundary. Sidecar adapters supply consumer settings.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ImportResolverMock))]
@@ -23,6 +23,8 @@ pub trait ImportResolver: Send + Sync {
     fn workspace_source(&self, importer: &str, specifier: &str) -> Result<Option<String>>;
     /// Whether an import used package lookup, not the folder of its importer.
     fn package_import(&self, importer: &str, specifier: &str) -> Result<bool>;
+    /// The repository-relative logical path that a relative `url()` path names.
+    fn asset(&self, stylesheet: &str, path: &str) -> Option<String>;
 }
 
 /// Relative CSS imports and Node-style package stylesheet entrypoints.
@@ -47,6 +49,10 @@ impl ImportResolver for SourceResolver {
 
     fn package_import(&self, importer: &str, specifier: &str) -> Result<bool> {
         Ok(self.select(importer, specifier)?.package)
+    }
+
+    fn asset(&self, stylesheet: &str, path: &str) -> Option<String> {
+        asset_lookup::find(&self.files(None), stylesheet, path)
     }
 }
 

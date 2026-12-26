@@ -2,6 +2,7 @@
 
 mod alias_tests;
 mod ancestor_tests;
+mod asset_url_tests;
 mod base_styles_tests;
 mod base_stylesheet_differential_tests;
 mod base_stylesheet_postcss_tests;
