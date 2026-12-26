@@ -34,6 +34,18 @@ const cases: Record<
     "const unused=Buffer.alloc(3);Object.defineProperty(unused,'byteLength',{get(){throw new Error('unused')}});fs.readvSync(fd,[Buffer.alloc(3),unused],0);",
     [0, "abc", 6],
   ],
+  detached: [
+    "const gone=new Uint8Array(4);structuredClone(gone.buffer,{transfer:[gone.buffer]});fs.readvSync(fd,[Buffer.alloc(3),gone],0);",
+    [0, "abc", 3],
+  ],
+  sized: [
+    "let asked=0;const own=Object.defineProperty(Buffer.alloc(8),'byteLength',{get:()=>++asked>1?8:2});const handle=await fs.promises.open(file);await handle.read(own,0,null,0);await handle.close();",
+    [0, "ab", 2],
+  ],
+  moved: [
+    "let read=0;fs.readFileSync(fd,{get encoding(){read||=fs.readSync(fd,Buffer.alloc(1));return 'utf8'}});",
+    [0, "a", 1],
+  ],
   filled: [
     "fs.readFileSync(fd,{buffer:Buffer.alloc(8)});",
     [0, "abc", 3],

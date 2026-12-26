@@ -4,6 +4,7 @@ import type { PostcssFileIdentity } from "../generated/sidecar/PostcssFileIdenti
 
 import { observeRange } from "./postcss-evidence.js";
 import { fileIdentity } from "./postcss-file-identity.js";
+import { nativeBytes } from "./postcss-read-arguments.js";
 
 type Descriptor = {
   path: string;
@@ -71,12 +72,19 @@ export function closed(fd: number): void {
 
 /**
  * A synchronous whole read asks its descriptor only for the size that the file
- * has. So the end gets an own record when observed reads delivered the bytes.
+ * has. So the end gets an own record when observed reads delivered exactly the
+ * returned bytes.
  */
-export function readToEnd<T>(fd: number, read: () => T): T {
-  const start = descriptors.get(fd)?.offset;
+export function readToEnd(fd: number, read: () => unknown): unknown {
+  const state = descriptors.get(fd);
+  const start = state?.offset;
   const result = read();
-  if (descriptors.get(fd)?.offset !== start)
+  if (
+    start !== undefined &&
+    descriptors.get(fd) === state &&
+    ArrayBuffer.isView(result) &&
+    state?.offset === start + nativeBytes(result).length
+  )
     finish(begin(fd, null), new Uint8Array(), Infinity);
   return result;
 }

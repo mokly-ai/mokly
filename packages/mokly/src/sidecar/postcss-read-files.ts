@@ -47,9 +47,7 @@ export function observeFileReads(): void {
       const selected = options(args[1]);
       if (typeof args[0] === "number" && nativeSyncReaders()) {
         const native = selected ? [args[0], selected.raw] : args;
-        const bytes: unknown = readToEnd(args[0], () =>
-          Reflect.apply(sync, fs, native),
-        );
+        const bytes = readToEnd(args[0], () => Reflect.apply(sync, fs, native));
         return Buffer.isBuffer(bytes) && selected?.encoding
           ? bytes.toString(selected.encoding)
           : bytes;

@@ -53,13 +53,24 @@ export function readArguments(
   const fills =
     (options.length === undefined && defaultLength) ||
     (handle && (options.length === undefined || options.length === null));
+  const size = ArrayBuffer.isView(buffer) ? plainSize(buffer) : 16384;
+  const length = fills && size !== undefined ? size - offset : options.length;
   const requested =
-    typeof options.length === "number" || typeof options.length === "string"
-      ? Number(options.length) | 0
-      : fills
-        ? (ArrayBuffer.isView(buffer) ? buffer.byteLength : 16384) - offset
-        : undefined;
+    typeof length === "number" || typeof length === "string"
+      ? Number(length) | 0
+      : undefined;
   return { offset, position: options.position, requested };
+}
+
+/** The size that Node reads from a view, unless its owner replaced that property. */
+function plainSize(view: ArrayBufferView): number | undefined {
+  const fields = types.isDataView(view) ? DataView.prototype : typedArray;
+  let holder: object | null = view;
+  while (holder && holder !== fields) {
+    if (Object.hasOwn(holder, "byteLength")) return;
+    holder = Object.getPrototypeOf(holder);
+  }
+  return holder ? nativeBytes(view).length : undefined;
 }
 
 export function vectorArguments(
@@ -103,13 +114,18 @@ export function vectorBytes(
 }
 
 /** The bytes that Node fills, without a property that the view's owner defined. */
-function nativeBytes(view: ArrayBufferView): Uint8Array {
+export function nativeBytes(view: ArrayBufferView): Uint8Array {
   const fields = types.isDataView(view) ? DataView.prototype : typedArray;
-  return new Uint8Array(
-    Reflect.get(fields, "buffer", view),
-    Reflect.get(fields, "byteOffset", view),
-    Reflect.get(fields, "byteLength", view),
-  );
+  try {
+    return new Uint8Array(
+      Reflect.get(fields, "buffer", view),
+      Reflect.get(fields, "byteOffset", view),
+      Reflect.get(fields, "byteLength", view),
+    );
+  } catch {
+    /* Node fills no byte of a view whose memory moved or shrank. */
+    return new Uint8Array();
+  }
 }
 
 /** Retain actual submitted buffers when callers later replace array elements. */
