@@ -16,9 +16,8 @@ import type { DirectoryEntries } from "./resolution-lookups.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
 import { sameEntries } from "./vite-lookup-listings.js";
 import type { viteMetadata } from "./vite-metadata.js";
-import type { VitePluginReports } from "./vite-plugin-inputs.js";
+import { currentViteReportDigest } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
-import { currentViteReportDigest } from "./vite-report-files.js";
 import type { SetupSnapshot } from "./vite-setup-snapshot.js";
 import { viteFile } from "./vite-urls.js";
 import type { ViteWatchEvent } from "./vite-watch-events.js";
@@ -39,8 +38,6 @@ export function snapshotViteInputs(
   input: ViteInputs,
   metadata: Awaited<ReturnType<typeof viteMetadata>>,
   setup: SetupSnapshot,
-  kept: ReadonlyMap<string, Uint8Array>,
-  previous: ViteSnapshot | undefined,
 ): ViteSnapshot {
   const { paths } = input;
   const ownerAliasManifests = new Map(paths.lookups.manifests);
@@ -49,18 +46,15 @@ export function snapshotViteInputs(
     ...setup.settings.keys(),
     ...setup.probes.keys(),
   ]);
-  const inputs = { ...metadata.inputs };
-  for (const file of kept.keys()) inputs[file] ??= previous!.metadata[file]!;
   return {
-    files: new Map([...input.files, ...kept]),
+    files: new Map(input.files),
     reports: new Set(input.pluginInputs.keys()),
     ownerAliasManifests,
     layouts: paths.lookups.layouts,
     layoutFiles: new Set(metadata.layouts.keys()),
     metadata: Object.fromEntries(
-      Object.entries(inputs).filter(
+      Object.entries(metadata.inputs).filter(
         ([file]) =>
-          kept.has(file) ||
           ownerAliasManifests.has(file) ||
           (!setupFiles.has(file) &&
             ((!inside(paths.sourceRoot, file) &&
@@ -204,28 +198,21 @@ export function invalidateViteModules(
   snapshot: ViteSnapshot | undefined,
   changed: Awaited<ReturnType<typeof changedViteInputs>>,
   events: ReadonlyMap<string, ViteWatchEvent>,
-  reports: VitePluginReports,
 ) {
   for (const environment of Object.values(server.environments)) {
     const graph = environment.moduleGraph;
     if (!snapshot || changed.directories.size || changed.layouts) {
       graph.invalidateAll();
-      reports.forget(environment, graph.idToModuleMap.keys());
       continue;
     }
-    const edited: string[] = [];
     for (const [id, module] of graph.idToModuleMap) {
       const file = viteFile(id);
-      const files = reports.nestedFiles(environment, id);
-      if (file) files.add(file);
-      const changed = [...files].some(
-        (file) => events.has(file) || !snapshot.files.has(file),
-      );
-      if (changed) edited.push(id);
-      if (changed || id.startsWith("\0")) invalidateViteModule(graph, module);
+      if (
+        id.startsWith("\0") ||
+        (file && (events.has(file) || !snapshot.files.has(file)))
+      )
+        invalidateViteModule(graph, module);
     }
-    // Each caller of such a module is in the list too, because it has the same files.
-    reports.forget(environment, edited);
   }
 }
 

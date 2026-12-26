@@ -111,7 +111,6 @@ export class ViteContext {
       entry: entry ?? "",
       entryImports: new Map(),
       files: new Map(),
-      kept: new Set(),
       pluginInputs: new Map(),
       diagnostic: this.diagnostic,
       cssModules: new Set(),
@@ -176,6 +175,10 @@ export class ViteContext {
       !previous ||
       changed.metadata ||
       removedPublicFile(previous) ||
+      previous.pluginReports.nested.include(
+        events,
+        previous.stylesheetValues,
+      ) ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -242,7 +245,6 @@ export class ViteContext {
           compileChanged ? undefined : setup.snapshot,
           changed,
           events,
-          setup.pluginReports,
         );
       }
       for (const [directory, names] of changed.directories)
@@ -252,23 +254,15 @@ export class ViteContext {
         for (const kept of [setup.snapshot, ...setup.stylesheets.values()])
           if (kept) kept.layouts = new Map();
     } else if (entry !== undefined) {
-      invalidateViteModules(
-        setup.server,
-        undefined,
-        changed,
-        events,
-        setup.pluginReports,
-      );
+      invalidateViteModules(setup.server, undefined, changed, events);
     }
     if (entry !== undefined) {
       for (const [file, bytes] of setup.snapshot?.files ?? [])
         if (
           setup.snapshot?.metadata[file] !== undefined &&
           !setup.snapshot.reports.has(file)
-        ) {
+        )
           input.files.set(file, bytes);
-          input.kept.add(file);
-        }
     }
     return { setup, input };
   }

@@ -80,18 +80,12 @@ export function createViteFetch(
   const environment = server.environments.ssr!;
   const virtualImporters = new ViteVirtualImporters();
   const retain = (file: string) => {
-    input.kept.delete(file);
     if (input.files.has(file)) return;
     const bytes = retainedFiles.get(file);
     if (!bytes) throw new Error("Vite transform has no consumed source bytes");
     input.files.set(file, bytes);
   };
   const keepReports = (id: string, reads: readonly string[] = []) => {
-    for (const file of reports.nestedFiles(environment, id)) {
-      input.kept.delete(file);
-      const bytes = retainedFiles.get(file);
-      if (bytes && !input.files.has(file)) input.files.set(file, bytes);
-    }
     for (const [file, digest] of reports.forModule(environment, id))
       if (!reads.includes(file) && !input.pluginInputs.has(file))
         input.pluginInputs.set(file, digest);

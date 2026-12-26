@@ -16,7 +16,6 @@ export async function recordViteInput(
       `${input.paths.name(file)} changed during Vite compilation`,
     );
   input.files.set(file, bytes);
-  input.kept.delete(file);
 }
 
 /**

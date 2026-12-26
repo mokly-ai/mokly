@@ -65,7 +65,6 @@ export async function compileViteGraph(
   for (const { result } of recipe.modules) {
     const file = "code" in result && viteFile(result.id);
     const source = file && mocks?.codeSources.get(file);
-    if (source) input.kept.delete(source);
     if (!source || input.files.has(source)) continue;
     const bytes = setup.snapshot?.files.get(source);
     if (!bytes)
@@ -90,12 +89,6 @@ export async function compileViteGraph(
   );
   excludeRebuildFiles(setup, new Set([...physical.keys(), ...pluginSources]));
   const graphFiles = new Set(physical.values());
-  // The snapshot keeps such a file, because Vite keeps its transform.
-  const kept = new Map<string, Uint8Array>();
-  for (const file of setup.pluginReports.unused(input.kept)) {
-    kept.set(file, input.files.get(file)!);
-    input.files.delete(file);
-  }
   const metadata = await viteMetadata(
     input,
     setup.state,
@@ -103,14 +96,8 @@ export async function compileViteGraph(
     storybookInputs,
     entry.previewProbe,
   );
-  const { snapshot } = setup;
-  setup.snapshot = snapshotViteInputs(
-    input,
-    metadata,
-    setup.state,
-    kept,
-    snapshot,
-  );
+  const kept = setup.snapshot?.directories;
+  setup.snapshot = snapshotViteInputs(input, metadata, setup.state);
   const mockModes = [...(mocks?.targets ?? [])]
     .filter(([file, mock]) => graphFiles.has(file) && !mock.redirect)
     .map(([file, { spy }]) => [paths.name(file), spy])
@@ -125,7 +112,7 @@ export async function compileViteGraph(
     recipe,
     renderers,
     modules,
-    metadata: { ...metadata, kept: snapshot?.directories },
+    metadata: { ...metadata, kept },
     declaredExports: viteDeclaringExports(recipe, input),
     importResolutions: resolutions(input, graphFiles),
     setup: setup.state,
