@@ -4,7 +4,7 @@ use std::fmt;
 use std::iter;
 
 use serde::Deserialize;
-use serde::de::{Deserializer, MapAccess, SeqAccess, Visitor};
+use serde::de::{DeserializeOwned, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::value::RawValue;
 
 use crate::resolution::Resolution;
@@ -34,8 +34,7 @@ impl Package {
         self.text("name")
     }
 
-    /// The root files that the main fields name, in the order of the lookup. Each path starts
-    /// at the package folder, so empty segments do not count and `./` names the folder.
+    /// The paths that the main fields name in the folder of the manifest, in the lookup order.
     pub(crate) fn mains(&self, settings: &Resolution) -> Vec<String> {
         let fields = if settings.main_fields.is_empty() {
             vec!["style", "main", "module"]
@@ -47,13 +46,6 @@ impl Package {
         fields
             .into_iter()
             .filter_map(|field| self.text(field))
-            .map(|path| {
-                let segments = path.split('/').filter(|segment| !segment.is_empty());
-                iter::once(".")
-                    .chain(segments)
-                    .collect::<Vec<_>>()
-                    .join("/")
-            })
             .collect()
     }
 
@@ -65,14 +57,12 @@ impl Package {
 
     /// The text of a field. An empty text counts as absent.
     fn text(&self, field: &str) -> Option<String> {
-        match self.field(field)? {
-            Json::Text(text) if !text.is_empty() => Some(text),
-            _ => None,
-        }
+        let Text(text) = self.field(field)?;
+        (!text.is_empty()).then_some(text)
     }
 
     /// The first value of a repeated field counts.
-    fn field(&self, field: &str) -> Option<Json> {
+    fn field<V: DeserializeOwned>(&self, field: &str) -> Option<V> {
         let (_, value) = self.0.iter().find(|(name, _)| name == field)?;
         serde_json::from_str(value.get()).ok()
     }
@@ -155,36 +145,40 @@ fn ordered<'de, A: MapAccess<'de>, V: Deserialize<'de>>(
     mut entries: A,
 ) -> Result<Vec<(String, V)>, A::Error> {
     let mut map = Vec::new();
-    while let Some((Key(key), value)) = entries.next_entry()? {
+    while let Some((Text(key), value)) = entries.next_entry()? {
         map.push((key, value));
     }
     Ok(map)
 }
 
-/// A key of an object. JSON allows an escape of half a character, such as `\ud800`, which no
-/// `String` holds. Such a key must not reject the manifest, and it names nothing that a
-/// stylesheet can request. It ends in a NUL, which the text of a stylesheet cannot hold.
-struct Key(String);
+/// A key of an object or the text of a field. JSON allows an escape of half a character, such
+/// as `\ud800`, which no `String` holds. Such a text must not reject the manifest, so NULs
+/// take the place of that half. The text of a stylesheet and a file name cannot hold a NUL.
+struct Text(String);
 
-impl<'de> Deserialize<'de> for Key {
+impl<'de> Deserialize<'de> for Text {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_bytes(KeyVisitor)
+        deserializer.deserialize_bytes(TextVisitor)
     }
 }
 
-struct KeyVisitor;
+struct TextVisitor;
 
-impl Visitor<'_> for KeyVisitor {
-    type Value = Key;
+impl Visitor<'_> for TextVisitor {
+    type Value = Text;
 
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("an object key")
+        formatter.write_str("a text")
     }
 
-    fn visit_bytes<E>(self, bytes: &[u8]) -> Result<Key, E> {
-        Ok(Key(match str::from_utf8(bytes) {
-            Ok(key) => key.into(),
-            Err(_) => String::from_utf8_lossy(bytes).into_owned() + "\0",
-        }))
+    fn visit_bytes<E>(self, bytes: &[u8]) -> Result<Text, E> {
+        let mut text = String::new();
+        for chunk in bytes.utf8_chunks() {
+            text.push_str(chunk.valid());
+            if !chunk.invalid().is_empty() {
+                text.push('\0');
+            }
+        }
+        Ok(Text(text))
     }
 }

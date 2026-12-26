@@ -19,6 +19,7 @@ pub mod vite;
 pub mod watch_inputs;
 
 mod delivery;
+mod file_lookup;
 mod module_checks;
 mod module_integrity;
 mod package;

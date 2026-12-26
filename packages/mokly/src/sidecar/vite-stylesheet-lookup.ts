@@ -9,6 +9,8 @@ import {
   viteKeepsResult,
   viteLookupImporter,
 } from "./vite-lookup-paths.js";
+import { recordMissingVitePath } from "./vite-missing-paths.js";
+import type { VitePathOptions } from "./vite-missing-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -24,6 +26,7 @@ export async function resolveViteStylesheet(
   importer: string | undefined,
   preferRelative: StylesheetResolve,
   resolvePackage: StylesheetResolve,
+  options: VitePathOptions,
 ): Promise<string | undefined> {
   const { paths } = lookup;
   source = await lookup.withOwnerAlias(source, importer);
@@ -57,4 +60,5 @@ export async function resolveViteStylesheet(
     await paths.dependencyUsage.resolved(source, path.dirname(from), confined);
     return confined + resolved.slice(file.length);
   }
+  recordMissingVitePath(lookup, target, from, options, true);
 }

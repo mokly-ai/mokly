@@ -15,15 +15,28 @@ pub(crate) struct ViteRootCompiler {
     pub(crate) transform: Arc<ViteStylesheets>,
 }
 
-impl RootCompiler for ViteRootCompiler {
-    fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
-        let transform = self.transform.for_root(root.vite_folder.as_ref());
-        let transformed = || self.transform.inputs(root);
+impl ViteRootCompiler {
+    /// Compile a root once, and say whether all its transforms used the same Storybook folders.
+    fn transform(&self, root: &StylesheetRoot, fresh: bool) -> Result<(Compilation, bool)> {
+        let transform = self.transform.for_root(root.vite_folder.as_ref(), fresh);
+        let transformed = || transform.inputs();
         let mut compilation = self
             .base
             .compile_with(root, Some(&transform), &transformed)?;
-        self.transform.record_inputs(root, &mut compilation);
-        Ok(compilation)
+        let same_folders = transform.record_inputs(&mut compilation);
+        Ok((compilation, same_folders))
+    }
+}
+
+impl RootCompiler for ViteRootCompiler {
+    /// A Storybook folder can change between two transforms of a root. The root then compiles
+    /// once more, so that one stylesheet does not mix two setups.
+    fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
+        let (compilation, same_folders) = self.transform(root, false)?;
+        if same_folders {
+            return Ok(compilation);
+        }
+        Ok(self.transform(root, true)?.0)
     }
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
@@ -37,3 +50,7 @@ impl RootCompiler for ViteRootCompiler {
         self.base.watch_directories(directories)
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/vite_root_compiler_tests.rs"]
+mod vite_root_compiler_tests;
