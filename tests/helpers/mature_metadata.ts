@@ -14,7 +14,7 @@ const SECOND = 1_000_000_000n;
 export function matureMetadata(
   context: TestContext,
 ): (...files: string[]) => void {
-  const first = captureRuntime.now();
+  const first = 1_000n * SECOND;
   const old = first - 3n * SECOND - 1n;
   const changes = new Map<string, bigint>();
   let latest: bigint | undefined;
