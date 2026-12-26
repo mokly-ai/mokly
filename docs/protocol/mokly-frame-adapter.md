@@ -155,11 +155,11 @@ Every adapter follows the hover rule of the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use):
 `hover` names the instance that a `click` at the same point would report.
 While the latest `highlight` call holds mode `highlight` or `pick`, hover and
-click report only its keys; in mode `off`, they report any instance. Of nested
-reportable instances under the pointer, the innermost wins. A click without a
-pointer position, such as Enter or Space on a focused control, reports its
-target, not the point at the frame's top-left corner. A right-button
-`auxclick` is not a click. Subscriptions share one installation and return
+click report only its keys; in mode `off`, they report any instance. A click that cannot
+measure runs its default action, and the mode stays. A `highlight` call that rejects sets
+mode `off`. Of nested reportable instances under the pointer, the innermost wins. A click
+without a pointer position, such as Enter or Space on a focused control, reports its target,
+not the point at the frame's top-left corner. A right-button `auxclick` is not a click. Subscriptions share one installation and return
 idempotent cleanup. Disposal removes listeners, observers and scheduled work,
 rejects pending operations, and is idempotent. Host-side errors use the codes
 above; diagnostics are not extracted from consumer text.
