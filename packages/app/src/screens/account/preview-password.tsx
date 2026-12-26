@@ -10,6 +10,8 @@ import { validateReturnTo } from "../../navigation/return-to";
 import { useSession } from "../../session/context";
 import { nothingToDo, useWrite } from "../../settings/write";
 
+import type { EntryPresses } from "./entry-presses";
+
 /**
  * What sign in adds under the email form where the configuration answer names
  * a shared account: a second `or` rule, the Password field and one action
@@ -22,13 +24,18 @@ import { nothingToDo, useWrite } from "../../settings/write";
  * back. Nothing about it reaches the email form. Success adopts the session
  * and replaces the route with the answer's destination, as the email and
  * desktop landings do, so the control stays busy until the page has changed.
+ * Each press goes through the entry screen's `press`, as its other sign-in
+ * controls do: after a newer press, the session is adopted at once and the
+ * route waits until that press ends without leaving.
  */
 export function PasswordSection({
   account,
   returnTo,
+  press,
 }: {
   account: string;
   returnTo: string;
+  press: EntryPresses["press"];
 }) {
   const router = useRouter();
   const { adopt } = useSession();
@@ -38,18 +45,21 @@ export function PasswordSection({
   const typed = password.trim();
   const signIn = useWrite(nothingToDo, typed.length > 0);
 
-  const submit = useCallback(
-    () =>
-      signIn.run(async () => {
+  const submit = useCallback(() => {
+    const mine = press(signIn.callOff);
+    void signIn.run(() =>
+      mine.send(async () => {
         const issued = await exchangePreviewPassword({
           password: typed,
           returnTo,
         });
         adopt(issued.session);
-        replaceAddress(router, validateReturnTo(issued.returnTo));
+        mine.opens(() =>
+          replaceAddress(router, validateReturnTo(issued.returnTo)),
+        );
       }),
-    [signIn, typed, returnTo, adopt, router],
-  );
+    );
+  }, [press, signIn, typed, returnTo, adopt, router]);
 
   const failure = formFailure(signIn, { "magic-link-invalid": "password" });
   return (
@@ -77,7 +87,7 @@ export function PasswordSection({
           block
           write={signIn}
           operation="Signing you in"
-          onPress={() => void submit()}
+          onPress={submit}
           testID="password-entry"
         />,
       )}

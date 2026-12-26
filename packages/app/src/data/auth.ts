@@ -7,6 +7,8 @@ import {
 } from "../api/client";
 import type {
   Connection,
+  GoogleCallback,
+  GoogleConnection,
   MagicLinkResult,
   PreviewSignIn,
   Session,
@@ -73,6 +75,34 @@ export function startGitHubSignIn(returnTo: string): Promise<Connection> {
       params: { header: originHeader() },
       headers: correlationHeader(id),
       body: { returnTo },
+    }),
+  );
+}
+
+/**
+ * Start Google sign-in, which needs no Mokly session and no CSRF token. The
+ * caller keeps the answer's state and verifier in its tab, then leaves for its
+ * `authorizeUrl`.
+ */
+export function startGoogleSignIn(returnTo: string): Promise<GoogleConnection> {
+  return expectBody((id) =>
+    api.POST("/v1/auth/google", {
+      params: { header: originHeader() },
+      headers: correlationHeader(id),
+      body: { returnTo },
+    }),
+  );
+}
+
+/** Complete Google sign-in with Origin only, issuing a new session. */
+export function verifyGoogleSignIn(
+  input: GoogleCallback,
+): Promise<SessionIssued> {
+  return expectBody((id) =>
+    api.POST("/v1/auth/google/callback", {
+      params: { header: originHeader() },
+      headers: correlationHeader(id),
+      body: input,
     }),
   );
 }

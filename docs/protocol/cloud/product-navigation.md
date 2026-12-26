@@ -8,8 +8,7 @@ around the hosted viewer. Accounts, onboarding, roles and settings are in
 gives the comments; approvals stay the draft contract of a later phase.
 Product uses the Canvas palette, Geist and
 [shared controls](./shared-controls.md). The Mokly mark, the Geist wordmark
-and the signal green are the brand, as [Shell brand](../mokly-shell-brand.md)
-defines.
+and the signal green are the brand. See [Shell brand](../mokly-shell-brand.md).
 
 ## Routes And Entry
 
@@ -27,6 +26,7 @@ reserved against workspace slugs. See [Marketing site](./marketing-site.md).
 | `/auth/email/callback`                                    | Consume a one-use email link; restore the stored return destination                   |
 | `/workspaces/:uuid/invitations/:uuid/accept`              | Accept a pending invitation for the signed-in address                                 |
 | `/auth/github/callback`, `/auth/github/install`           | Complete GitHub authorization or installation                                         |
+| `/auth/google/callback`                                   | Complete Google sign-in; restore the stored return destination                        |
 | `/oauth/authorize`                                        | Approve a known client, such as the CLI or the desktop app, for the signed-in account |
 | `/oauth/code`                                             | Show a one-use code to paste into a CLI on another computer                           |
 | `/auth/desktop/callback`                                  | Exchange the desktop app's code in the app; restore the stored destination            |
@@ -122,7 +122,7 @@ opaque after validating their escapes and controls. Accepted output preserves
 escaped query bytes, escape case, literal `+`, Unicode, repeated keys and their
 order; encoded `%26`, `%2B` and `%23` remain value data. An absent or rejected
 value becomes `/dashboard`. Store the accepted value unchanged through email,
-GitHub and desktop sign-in. Every API request after navigation rechecks
+GitHub, Google and desktop sign-in. Every API request after navigation rechecks
 authorization without disclosing a private resource. Provider landings are
 defined in [Authentication callbacks](./auth-callbacks.md).
 

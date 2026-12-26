@@ -71,7 +71,7 @@ export function GitHubInstallScreen() {
   const taken = useRef(false);
   const started = useRef(false);
   const sessionMissing = state.status === "signed-out";
-  const leave = useLeavePage(() => setAttempt({ status: "invalid" }));
+  const { leave } = useLeavePage(() => setAttempt({ status: "invalid" }));
 
   useEffect(() => {
     if (taken.current) return;

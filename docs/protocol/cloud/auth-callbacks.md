@@ -1,10 +1,11 @@
 # Authentication Callback Landings
 
-Email, the desktop app's OAuth code, GitHub identity authorization and GitHub App setup
-return to separate application routes. A
+Email, the desktop app's OAuth code, GitHub identity authorization, GitHub App
+setup and Google sign-in return to separate application routes. A
 landing never guesses its provider from a shared query,
 and `/auth/callback` is not a route. The API is the only authority that
-consumes credentials, binds a GitHub flow or chooses the stored `returnTo`.
+consumes credentials, binds a GitHub or Google flow or chooses the stored
+`returnTo`.
 
 ## Routes
 
@@ -14,6 +15,7 @@ consumes credentials, binds a GitHub flow or chooses the stored `returnTo`.
 | `/auth/desktop/callback` | One `code` or one `error` in the query; the verifier and `returnTo` in tab storage           | `POST /v1/oauth/token` with the code and the verifier                                               | Give the tokens to the shell and replace with the stored `returnTo`                            |
 | `/auth/github/callback`  | One `code` and `state` in the query                                                          | `POST /v1/auth/github/callback` with Origin, plus session CSRF for a connected or installation flow | Adopt the rotated session and replace with the returned `returnTo`                             |
 | `/auth/github/install`   | `installation_id` with `state`, `installation_id` without `state`, or `setup_action=request` | Callback POST for the stateful arrival; no API call for the other arrivals                          | Continue authorization, replace with `/install?installationId=<id>`, or draw the request state |
+| `/auth/google/callback`  | One `code` and `state`, or an `error` and `state`, in the query                              | `POST /v1/auth/google/callback` with Origin                                                         | Adopt the session and replace with the returned `returnTo`                                     |
 
 Every landing is an account-shell screen with a pending state and the exact
 provider-specific recovery below.
@@ -24,9 +26,9 @@ A landing's provider input leaves the address before the app router starts.
 The cleanup removes the whole GitHub query, except that a stateless
 `installation_id` arrival replaces the address with
 `/install?installationId=<id>`. It removes the email fragment while keeping
-any query, and it removes the whole query of the desktop landing. It creates no history entry, never copies a
+any query, and it removes the whole query of the desktop and Google landings. It creates no history entry, never copies a
 credential into a path or query, and sets a `no-referrer` policy on the GitHub
-landings. No address a landing's document takes after it loads carries its
+and Google landings. No address a landing's document takes after it loads carries its
 credential.
 
 Each landing takes its input exactly once. A landing reached any other way,
@@ -47,8 +49,11 @@ window. Each record has one purpose:
 | Installation setup         | `/install`                           | `/auth/github/install`  |
 | Installation authorization | `/install` or `/auth/github/install` | `/auth/github/callback` |
 
-Starting a new GitHub trip replaces every GitHub flow record in that tab. The
-desktop shell starts no GitHub trip: its GitHub actions open the web, as
+Starting a new GitHub trip replaces every GitHub flow record in that tab. A
+Google trip keeps its own record of one purpose, sign-in, which
+[Google sign-in](./google-sign-in.md#landing) defines, and the two providers
+never read or replace each other's records. The desktop shell starts no
+Google trip. It starts no GitHub trip either: its GitHub actions open the web, as
 [Desktop application](./desktop-app.md#web-setup) defines. The installation
 landing consumes the setup record, posts the installation callback, then
 stores the returned state and verifier as the installation authorization
@@ -182,6 +187,14 @@ that workspace first." The `permission-denied` state shows no line.
 
 API failures expose their request reference; a local validation failure has no
 invented reference.
+
+## Google Callback
+
+The Google landing has one purpose, sign-in, so it sends Origin only and
+always recovers at `/sign-in`. [Google sign-in](./google-sign-in.md#landing)
+defines its input checks, its session states and its recovery copy. For
+`sign-ups-closed`, it shows the same title and **Back to sign in** action as
+the GitHub landing.
 
 ## GitHub Installation Setup
 

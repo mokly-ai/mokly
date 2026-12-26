@@ -34,6 +34,8 @@ impl Operation {
             | Self::VerifyPreviewSignIn
             | Self::StartGitHubSignIn
             | Self::VerifyGitHubSignIn
+            | Self::StartGoogleSignIn
+            | Self::VerifyGoogleSignIn
             | Self::ExchangeConnectCode
             | Self::ReceiveGitHubWebhook
             | Self::ReceiveBillingWebhook => ScopeRequirement::Anonymous,

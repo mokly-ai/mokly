@@ -25,7 +25,7 @@ export interface LegalDocument {
 
 /** The Terms of Service. */
 export const TERMS: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-24",
   file: "legal/terms.md",
   introduction:
     "These Terms of Service govern your access to and use of Mokly Cloud.",
@@ -43,9 +43,9 @@ export const TERMS: LegalDocument = {
     {
       body: (
         <p>
-          Keep your email account, GitHub account, sessions, invitations, API
-          keys and signed-in apps secure, and review access when a team member
-          changes role or leaves.
+          Keep your email account, each account that you use to sign in,
+          sessions, invitations, API keys and signed-in apps secure, and review
+          access when a team member changes role or leaves.
         </p>
       ),
       title: "2. Accounts and security",
@@ -66,7 +66,7 @@ export const TERMS: LegalDocument = {
 
 /** The Privacy Policy. */
 export const PRIVACY: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-24",
   file: "legal/privacy.md",
   introduction: "This Privacy Policy explains how Mokly handles personal data.",
   sections: [
@@ -83,9 +83,9 @@ export const PRIVACY: LegalDocument = {
     {
       body: (
         <p>
-          Mokly processes account, workspace, project, GitHub, publication,
-          agent session, agent login, support and technical data where needed to
-          provide and protect the service.
+          Mokly processes account, workspace, project, GitHub, Google sign-in,
+          publication, agent session, agent login, support and technical data
+          where needed to provide and protect the service.
         </p>
       ),
       title: "2. Data we collect",
@@ -142,7 +142,7 @@ export const COMPLAINTS: LegalDocument = {
 
 /** The security summary. */
 export const SECURITY: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-24",
   file: "legal/security.md",
   introduction:
     "This page summarises how Mokly protects account, project, repository and publication data.",
@@ -159,10 +159,11 @@ export const SECURITY: LegalDocument = {
     {
       body: (
         <p>
-          One-use magic links and GitHub OAuth create revocable, server-side
-          sessions. Mokly stores magic links and session credentials as digests.
-          Where Mokly offers agent sessions or agent logins, it can also keep a
-          member's GitHub user token, encrypted.
+          One-use magic links, GitHub OAuth and Google sign-in create revocable,
+          server-side sessions. Mokly stores magic links and session credentials
+          as digests. Where Mokly offers agent sessions or agent logins, it can
+          also keep a member's GitHub user token, encrypted. Mokly keeps no
+          Google token.
         </p>
       ),
       title: "2. Authentication and sessions",

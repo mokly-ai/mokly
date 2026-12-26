@@ -59,6 +59,7 @@ test("the landings the entry captures are the ones the API links to", async () =
     email: "EMAIL_CALLBACK",
     "github-callback": "GITHUB_CALLBACK",
     "github-install": "GITHUB_INSTALL",
+    "google-callback": "GOOGLE_CALLBACK",
   };
   for (const [landing, constant] of Object.entries(constants)) {
     const { route } = callbackLandings[landing as CallbackLanding];

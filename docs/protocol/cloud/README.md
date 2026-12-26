@@ -71,6 +71,8 @@ The private repository holds the other cloud protocol pages and their index
   owns the commit author of agent branches and the pull request that
   **Open pull request** opens.
 - [GitHub sign-in](./github-sign-in.md) — PKCE, verified identity linking and sessions.
+- [Google sign-in](./google-sign-in.md) — the Google round trip, identity
+  linking by the `sub` claim, the landing and its recovery.
 - [REST API](./rest-api.md) — the Rust contract source and the reason
   catalogue; the [API surface](./rest-api-surface.md) owns the operations and
   their responses, [transport](./rest-transport.md) the request and response

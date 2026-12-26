@@ -54,8 +54,14 @@ it carries only the identity and the two legal links.
   field** whose last choice, Custom path, adds a text field beneath it. A row
   of `sm` offers under a text field was rejected, because many long paths wrap
   into a stack of controls that crowds the form. Entry
-  stacks the GitHub action in the `secondary` tone with its mark, the `or`
-  rule, the email field, then the one `primary` submit. Where the
+  stacks the GitHub action in the `secondary` tone with its mark, the Google
+  action 12px under it in the same tone with Google's "G", the `or` rule, the
+  email field, then the one `primary` submit. What the two provider actions
+  are told instead of leaving is said in the toast at the bottom centre, as
+  the [provider message exception](./folio-chrome.md#compositions) defines,
+  so nothing is inserted between them. When the
+  [operator closes new accounts](./operator-switches.md#the-app), sign up
+  draws a notice in place of the whole form. Where the
   configuration answer names a shared account, sign in adds a second `or`
   rule, the **Password** field and a `secondary` action named for that
   account, as [Preview sign-in](./preview-sign-in.md#sign-in-section)

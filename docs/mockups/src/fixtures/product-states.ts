@@ -125,14 +125,22 @@ export const causes = {
 } as const;
 
 /**
- * What a screen says about a control when nothing was refused. A notice offers
- * no way back and discloses no reference, so it is not a cause and never draws
- * the refusal fragment.
+ * What the entry screens' toast says about a provider's way in: the title of
+ * a start that Mokly refused, whose description is the refusal's own cause,
+ * and the title of a way in that is not open yet, whose description is
+ * `emailInstead`. Neither offers a way back or discloses a reference, so
+ * neither draws the refusal fragment.
  */
-export const notices = {
-  githubOpensSoon:
-    "GitHub sign-in opens soon. Continue with your email address.",
-  signUpsClosed: "New accounts are closed for now.",
+export const providerMessages = {
+  github: {
+    refused: "GitHub sign-in didn’t start",
+    opensSoon: "GitHub sign-in opens soon",
+  },
+  google: {
+    refused: "Google sign-in didn’t start",
+    opensSoon: "Google sign-in opens soon",
+  },
+  emailInstead: "Continue with your email address.",
 } as const;
 
 /**

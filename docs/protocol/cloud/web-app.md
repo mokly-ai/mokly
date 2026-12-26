@@ -56,6 +56,17 @@ stylesheets and the application's, so no rule is settled by the linking
 order. A control's appearance is asked for through its props and the theme
 mapping; layout CSS never restyles a control.
 
+A referrer policy of `strict-origin` is in force before the document loads
+any stylesheet or script, so every request that the document starts before the
+application runs sends at most its origin, never the path or the query of the
+address that it loaded with. The GitHub and Google landings then change this
+policy to `no-referrer`, as
+[Address cleanup](./auth-callbacks.md#address-cleanup) defines. Decision:
+`strict-origin`, because it keeps a same-origin referrer, which
+[Signed-in readers](./marketing-site.md#signed-in-readers) reads. Rejected:
+`no-referrer` for every document, because a link from the app to the site's
+home would then count as an arrival from outside.
+
 Token custom properties are emitted into the document at runtime and carry
 the desktop type ramp with the mobile ramp under the shared breakpoint,
 because a running window resizes and a generated document does not. The
@@ -138,6 +149,7 @@ matching wins before either dynamic segment.
 | `/auth/email/callback`                                | Consume `#token=`, then resume the stored destination |
 | `/workspaces/:uuid/invitations/:uuid/accept`          | Accept the signed-in reader's invitation              |
 | `/auth/github/callback`, `/auth/github/install`       | Complete GitHub authorization or setup                |
+| `/auth/google/callback`                               | Complete Google sign-in                               |
 | `/dashboard`                                          | Resolver: viewer, or the next setup step              |
 | `/new`, `/new?installationId=:id`                     | Workspace onboarding, with an optional candidate      |
 | `/install`, `/install?workspaceId=:uuid`              | Install the GitHub App for a workspace                |

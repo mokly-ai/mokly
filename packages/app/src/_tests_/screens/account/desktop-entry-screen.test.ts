@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { ToastProvider } from "@firna/ui/toast";
 import { createElement } from "react";
 
 import { everyScope } from "../../../api/scopes";
@@ -34,16 +35,20 @@ approval.search = new URLSearchParams({
 const popup = [approval.href, "_blank", "noopener,noreferrer"];
 
 /**
- * The entry screen, loaded through the doubles, under the page's configuration
- * answer, which browser sign-in reads. A server render never settles that
+ * The entry screen, loaded through the doubles, under the app's toast stack
+ * and the page's configuration answer, which browser sign-in reads. A server render never settles that
  * answer, so browser sign-in draws its waiting form here.
  */
 async function entry(mode: "sign-in" | "sign-up") {
   const { EntryScreen } = await import("../../../screens/account/entry-screen");
   return createElement(
-    ConfigurationProvider,
+    ToastProvider,
     null,
-    createElement(EntryScreen, { mode, returnTo: "/acme/website" }),
+    createElement(
+      ConfigurationProvider,
+      null,
+      createElement(EntryScreen, { mode, returnTo: "/acme/website" }),
+    ),
   );
 }
 
@@ -68,7 +73,7 @@ test("the window's entry draws one action that opens the browser", async () => {
     const browser = draw(recordingPage(tabAt()).page, screen);
     assert.deepEqual(
       browser.buttons.map((button) => button.label),
-      ["Continue with GitHub", "Continue with email"],
+      ["Continue with GitHub", "Continue with Google", "Continue with email"],
       mode,
     );
   }
@@ -147,6 +152,6 @@ test("in the window, the session guard's sign-in wait is the window's entry", as
   const browser = draw(recordingPage(tabAt()).page, await signInWait());
   assert.deepEqual(
     browser.buttons.map((button) => button.label),
-    ["Continue with GitHub", "Continue with email"],
+    ["Continue with GitHub", "Continue with Google", "Continue with email"],
   );
 });

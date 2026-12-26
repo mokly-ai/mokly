@@ -55,6 +55,14 @@ export interface Write {
    * in the same step.
    */
   leave: (...trip: PageTrip) => boolean;
+  /**
+   * Call off the attempt in flight, as a newer choice of the reader does: its
+   * refusal is never set, `done` does not run for it, and the control is at
+   * rest at once. A page that already leaves stops leaving, with the stop of
+   * `leave`, which also ends the page's other loads, so call it before the
+   * newer choice sends anything.
+   */
+  callOff: () => void;
   /** Forget a refusal after the input that produced it changes. */
   clearError: () => void;
   /**
@@ -179,20 +187,25 @@ export function useWrite(
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | undefined>(failed);
   const inFlight = useRef(false);
+  // Each attempt takes the next number, and so does a call-off, so an attempt
+  // that was called off changes nothing when its work returns.
+  const attempt = useRef(0);
   // Whether the attempt in flight handed the tab to another site.
   const leaving = useRef(false);
   const finish = useRef(done);
   finish.current = done;
-  // The browser brought the page back from its back-forward cache, so the
-  // page never went: the write is over, and its control is at rest again.
-  const leavePage = useLeavePage(() => {
+  const atRest = useCallback(() => {
     leaving.current = false;
     inFlight.current = false;
     setPending(false);
-  });
+  }, []);
+  // The browser brought the page back from its back-forward cache, so the
+  // page never went: the write is over, and its control is at rest again.
+  const page = useLeavePage(atRest);
 
   const run = useCallback(async (work: () => Promise<unknown>) => {
     if (inFlight.current) return;
+    const mine = ++attempt.current;
     inFlight.current = true;
     setPending(true);
     setError(undefined);
@@ -203,27 +216,33 @@ export function useWrite(
     } catch (caught) {
       // An unrecognised failure is still a failure: reporting nothing would
       // leave the control looking as though nothing had happened.
-      setError(asApiError(caught) ?? unexpectedError());
+      if (mine === attempt.current)
+        setError(asApiError(caught) ?? unexpectedError());
     } finally {
       // A write that left the page is done when the page goes, so it stays in
       // flight, and its control busy, until then.
-      if (!leaving.current) {
+      if (mine === attempt.current && !leaving.current) {
         inFlight.current = false;
         setPending(false);
       }
     }
     // Outside the attempt, so a pane catching up cannot be reported as a
     // write that failed.
-    if (wrote && !leaving.current) finish.current();
+    if (wrote && mine === attempt.current && !leaving.current) finish.current();
   }, []);
   const leave = useCallback(
     (...trip: PageTrip) => {
-      const left = leavePage(...trip);
+      const left = page.leave(...trip);
       if (left) leaving.current = true;
       return left;
     },
-    [leavePage],
+    [page],
   );
+  const callOff = useCallback(() => {
+    attempt.current += 1;
+    page.callOff();
+    atRest();
+  }, [page, atRest]);
   const clearError = useCallback(() => setError(undefined), []);
 
   useLayoutEffect(() => {
@@ -249,10 +268,11 @@ export function useWrite(
       working: pending,
       run,
       leave,
+      callOff,
       clearError,
       label,
       around,
     }),
-    [pending, error, sendable, run, leave, clearError, label, around],
+    [pending, error, sendable, run, leave, callOff, clearError, label, around],
   );
 }

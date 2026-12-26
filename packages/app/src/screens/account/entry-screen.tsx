@@ -4,19 +4,21 @@ import { useCallback, useState } from "react";
 import { Action } from "../../components/action";
 import { Field } from "../../components/field";
 import { formFailure } from "../../components/form-failure";
-import { sendMagicLink, startGitHubSignIn } from "../../data/auth";
+import { sendMagicLink } from "../../data/auth";
 import {
   useConfigurationRead,
   useHeldConfiguration,
 } from "../../data/configuration-provider";
 import { signUpsClosed } from "../../data/operator-switches";
 import { isDesktopShell } from "../../navigation/desktop-shell";
-import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
+import { nothingToDo, useWrite } from "../../settings/write";
 
 import { DesktopEntryScreen, DesktopSignInWait } from "./desktop-entry-screen";
 import { entryClosedCopy } from "./entry-copy";
 import type { EntryMode } from "./entry-copy";
 import { EntryLayout, signInWaitPanel } from "./entry-layout";
+import { useEntryPresses } from "./entry-presses";
+import { ProviderActions } from "./entry-providers";
 import { PasswordSection } from "./preview-password";
 
 /**
@@ -90,14 +92,18 @@ function BrowserSignUp({ returnTo }: { returnTo: string }) {
 
 /**
  * Sign in and sign up share one composition and one process: an address, a
- * one-use link, and the same GitHub action beside it.
+ * one-use link, and the same GitHub and Google actions above it.
  *
- * Both actions write, so each holds its own write: a refused GitHub connect is
- * reported beside Continue with GitHub and never relabels Continue with email,
- * marks the Email field or hangs a disclosure under the email form. While a
- * write runs, its own control is busy with its working word and the form
- * inserts nothing; Continue with GitHub stays busy until the page leaves for
- * GitHub.
+ * Each action holds its own write. While a write runs, its own control is
+ * busy with its working word and the form inserts nothing; a provider's
+ * control stays busy until the page leaves for the provider. What a provider
+ * answers instead is said in the app's toast, never beside a control: it
+ * never relabels Continue with email, marks the Email field or hangs a
+ * disclosure under the email form. A press of any sign-in control removes
+ * that toast, and so does every state that draws no provider control. A
+ * refused link is reported beside Continue with email. A link that the API
+ * sent after a newer press opens its page once that press ends without
+ * leaving.
  *
  * While `waiting`, sign in draws its wait, which is the same `EntryLayout`
  * element as the panel that replaces it. Where its configuration answer names
@@ -121,37 +127,24 @@ function BrowserEntry({
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const link = useWrite(nothingToDo, email.trim().length > 0);
+  const entry = useEntryPresses();
 
-  const sent = useCallback(() => {
-    router.push(
-      `/auth/email?email=${encodeURIComponent(email.trim())}&returnTo=${encodeURIComponent(returnTo)}`,
-    );
-  }, [email, returnTo, router]);
-  const link = useWrite(sent, email.trim().length > 0);
-  const github = useWrite(nothingToDo, alwaysSendable);
-
-  const submit = useCallback(
-    () => link.run(() => sendMagicLink({ email: email.trim(), returnTo })),
-    [link, email, returnTo],
-  );
-  const authorize = useCallback(
-    () =>
-      github.run(async () => {
-        const connection = await startGitHubSignIn(returnTo);
-        github.leave("sign-in", connection);
+  const submit = useCallback(() => {
+    const address = email.trim();
+    const mine = entry.press(link.callOff);
+    void link.run(() =>
+      mine.send(async () => {
+        await sendMagicLink({ email: address, returnTo });
+        mine.opens(() =>
+          router.push(
+            `/auth/email?email=${encodeURIComponent(address)}&returnTo=${encodeURIComponent(returnTo)}`,
+          ),
+        );
       }),
-    [github, returnTo],
-  );
+    );
+  }, [entry, link, email, returnTo, router]);
 
-  // GitHub sign-in is not open yet, and that answer is a notice rather than a
-  // refused write: there is no request to send again, so the fragment is never
-  // handed it and the control keeps its own label. It is still reported beside
-  // Continue with GitHub, as every other refusal of that control is.
-  const opensSoon = github.error?.reason === "operation-unavailable";
-  const connection = formFailure(
-    { pending: github.pending, error: opensSoon ? undefined : github.error },
-    {},
-  );
   // Only an address the API refused belongs on the Email field, and what it
   // says there is the sentence the registered input's invalid variant draws.
   // Everything else about sending the link — a rate limit, a service that is
@@ -168,8 +161,6 @@ function BrowserEntry({
       <EntryLayout
         mode={mode}
         notice={
-          // In the place where a notice about Continue with GitHub stands,
-          // polite, with no way back: nothing failed.
           <section className="fo-notice" role="status">
             {entryClosedCopy}
           </section>
@@ -180,33 +171,7 @@ function BrowserEntry({
   return (
     <EntryLayout
       mode={mode}
-      notice={
-        opensSoon && (
-          // Everything said about a control is said beside it, so this sits
-          // where a cause for Continue with GitHub would. It is its own flush
-          // composition and it is polite: nothing failed, there is no request
-          // to send again, and no reference worth reporting.
-          <section className="fo-notice" role="status">
-            GitHub sign-in opens soon. Continue with your email address.
-          </section>
-        )
-      }
-      github={connection.around(
-        <Action
-          label={connection.label(
-            "Continue with GitHub",
-            "Connecting…",
-            "Try again",
-          )}
-          tone="secondary"
-          icon="github"
-          block
-          write={github}
-          operation="Connecting to GitHub"
-          onPress={() => void authorize()}
-          testID="github-entry"
-        />,
-      )}
+      providers={<ProviderActions returnTo={returnTo} entry={entry} />}
       email={
         <Field
           label="Email"
@@ -225,13 +190,17 @@ function BrowserEntry({
           block
           write={link}
           operation="Sending sign-in link"
-          onPress={() => void submit()}
+          onPress={submit}
           testID="email-entry"
         />,
       )}
       password={
         account !== undefined && (
-          <PasswordSection account={account} returnTo={returnTo} />
+          <PasswordSection
+            account={account}
+            returnTo={returnTo}
+            press={entry.press}
+          />
         )
       }
     />

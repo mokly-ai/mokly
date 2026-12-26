@@ -5,7 +5,7 @@ import { SignUpClosedScreen } from "../../../../screens/product/account/sign-up-
 export default defineScreen({
   title: "Sign up · Closed",
   description:
-    "Sign up — the operator closed new accounts, so the page says so in place of the form before the reader tries, and keeps the way to sign in for a reader who has an account. A sign-in link or a GitHub sign-in that would make a new account lands on its refusal.",
+    "Sign up — the operator closed new accounts, so the page shows a notice instead of the email form and the GitHub and Google buttons. Readers who have an account can still go to sign in. An email link, GitHub or Google sign-in that would make a new account lands on its refusal.",
 
   tags: ["product", "folio", "account", "closed"],
   render: (_props, { viewport }) => <SignUpClosedScreen viewport={viewport} />,

@@ -53,11 +53,21 @@ test("each legal route has a Markdown source without MDX", () => {
   }
 });
 
-test("every checked-in legal document parses with an effective date", () => {
+test("every checked-in legal document parses with its approved effective date", () => {
+  const approved = {
+    complaints: "2026-12-23",
+    privacy: "2026-12-24",
+    security: "2026-12-24",
+    terms: "2026-12-24",
+  };
   for (const id of POLICY_IDS) {
     const parsed = legalSchema.parse(document(id).frontmatter);
     assert.equal(parsed.title.length > 0, true, id);
-    assert.equal(parsed.effective.toISOString(), "2026-12-23T00:00:00.000Z");
+    assert.equal(
+      parsed.effective.toISOString(),
+      `${approved[id]}T00:00:00.000Z`,
+      id,
+    );
   }
 });
 

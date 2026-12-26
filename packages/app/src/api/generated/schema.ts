@@ -529,6 +529,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Google sign-in. */
+        post: operations["startGoogleSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Google sign-in and issue a session cookie. */
+        post: operations["verifyGoogleSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces": {
         parameters: {
             query?: never;
@@ -2612,6 +2646,7 @@ export interface components {
          */
         Configuration: {
             github: boolean;
+            google: boolean;
             billing: boolean;
             agentLogins: boolean;
             branchSandboxes: boolean;
@@ -3005,7 +3040,7 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "agent-messages-paused" | "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "sign-ups-closed" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
+                reason: "agent-messages-paused" | "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "google-auth-invalid" | "google-email-unverified" | "google-identity-conflict" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "sign-ups-closed" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -3025,6 +3060,20 @@ export interface components {
          * @enum {string}
          */
         FrameViewport: "mobile" | "desktop";
+        GoogleCallback: {
+            code: string;
+            state: string;
+            codeVerifier: string;
+        };
+        GoogleConnection: {
+            /** Format: uri */
+            authorizeUrl: string;
+            state: string;
+            codeVerifier: string;
+        };
+        GoogleStart: {
+            returnTo?: string;
+        };
         /** @description A commit or, for a project without a repository link, one upload. */
         HistoryEntry: {
             /** @description The full commit ID. */
@@ -5534,6 +5583,84 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    startGoogleSignIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleStart"];
+            };
+        };
+        responses: {
+            /** @description Successful operation. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleConnection"];
+                };
+            };
+            /** @description Persistent peer admission limit reached. */
+            429: {
+                headers: {
+                    /** @description Seconds until another request can be admitted. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    verifyGoogleSignIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleCallback"];
+            };
+        };
+        responses: {
+            /** @description Successful operation. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    "Set-Cookie": components["headers"]["SessionCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionIssued"];
+                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

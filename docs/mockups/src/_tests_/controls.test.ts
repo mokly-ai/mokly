@@ -7,6 +7,7 @@ import { Badge } from "@firna/ui/badge";
 import { Button } from "@firna/ui/button";
 import { Input } from "@firna/ui/input";
 import { StatusDot } from "@firna/ui/status-dot";
+import { Toast } from "@firna/ui/toast";
 import { createElement, isValidElement } from "react";
 import type { ElementType, ReactNode } from "react";
 
@@ -15,6 +16,7 @@ import { badgeInput } from "../components/badge";
 import { buttonInput } from "../components/button";
 import { inputInput } from "../components/input";
 import { statusDotInput } from "../components/status-dot";
+import { toastInput } from "../components/toast";
 
 const context = { viewport: "desktop", colorScheme: "light" } as const;
 
@@ -75,6 +77,7 @@ test("registered control renderers contain actual Firna components", () => {
     [badgeInput.render({ label: "Approved", tone: "success" }, context), Badge],
     [avatarInput.render({ label: "Sam", tone: "soft" }, context), Avatar],
     [statusDotInput.render({ tone: "success" }, context), StatusDot],
+    [toastInput.render({ tone: "info", title: "Link copied" }, context), Toast],
   ];
   for (const [node, component] of cases) {
     assert.ok(containsComponent(node, component));
@@ -205,6 +208,7 @@ test("the adoption preserves existing registration schemas, controls and saved v
     "hasPopup",
     "expanded",
     "pressed",
+    "brand",
   ]) {
     assert.ok(button.propSchema.properties[added].optional, added);
     delete button.propSchema.properties[added];

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { signUpsClosedNotice } from "../fixtures/operator-switches";
 import {
   causes,
   fieldRefusals,
-  notices,
   placeholders,
+  providerMessages,
 } from "../fixtures/product-states";
 
 import { appSource } from "./app-parity-reads";
@@ -29,20 +30,11 @@ const causeHomes: Record<
 };
 
 /**
- * Where each sentence a screen says beside a control, and is not a refusal, is
- * written. A notice offers no way back, so it is never the fragment's cause;
- * it still has to be the product's own words.
+ * Where the entry screens write what their toast says about a provider's way
+ * in: the one table of their providers. A refused start's description is the
+ * refusal's own cause, which `causeHomes` places.
  */
-const noticeHomes: Record<
-  keyof typeof notices,
-  { file: string; quoted: boolean }
-> = {
-  githubOpensSoon: {
-    file: "screens/account/entry-screen.tsx",
-    quoted: false,
-  },
-  signUpsClosed: { file: "screens/account/entry-copy.ts", quoted: true },
-};
+const providerMessagesHome = "screens/account/entry-providers.tsx";
 
 /**
  * Where each sentence a field draws is written. A form declares its own beside
@@ -72,15 +64,23 @@ test("fixture copy is the application's own copy", () => {
       '"' + placeholders.name + '"',
     ),
   );
-  for (const [name, sentence] of Object.entries(notices)) {
-    const home = noticeHomes[name as keyof typeof notices];
+  for (const sentence of [
+    providerMessages.github.refused,
+    providerMessages.github.opensSoon,
+    providerMessages.google.refused,
+    providerMessages.google.opensSoon,
+    providerMessages.emailInstead,
+  ])
     assert.ok(
-      appSource(home.file).includes(
-        home.quoted ? '"' + sentence + '"' : sentence,
-      ),
-      name + " belongs to " + home.file,
+      appSource(providerMessagesHome).includes('"' + sentence + '"'),
+      sentence + " belongs to " + providerMessagesHome,
     );
-  }
+  assert.ok(
+    appSource("screens/account/entry-copy.ts").includes(
+      '"' + signUpsClosedNotice + '"',
+    ),
+    "signUpsClosed belongs to screens/account/entry-copy.ts",
+  );
   for (const [name, sentence] of Object.entries(fieldRefusals)) {
     const home = fieldHomes[name as keyof typeof fieldRefusals];
     assert.ok(

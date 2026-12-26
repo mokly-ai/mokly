@@ -89,6 +89,7 @@ test("Canvas screens have permanent ids and folders, with all registered control
       "status/badge",
       "status/skeleton",
       "status/status-dot",
+      "status/toast",
       "status/write-failure",
     ],
   );

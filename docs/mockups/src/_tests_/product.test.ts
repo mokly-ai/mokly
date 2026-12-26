@@ -9,7 +9,12 @@ import { catalogueEntries } from "./catalogue-index";
 import { screenFile } from "./catalogue-paths";
 import { drawnPalette, viewPalette } from "./catalogue-reads";
 import { variantParent } from "./catalogue-variants";
-import { attribute, byClass, label } from "./design-site-test-helpers";
+import {
+  attribute,
+  byClass,
+  elements,
+  label,
+} from "./design-site-test-helpers";
 import {
   actions,
   controlStates,
@@ -99,7 +104,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
   );
 });
 
-test("all 579 inventory pages render both widths and schemes with their stable identity", () => {
+test("all 585 inventory pages render both widths and schemes with their stable identity", () => {
   let rendered = 0;
   for (const { path: id, state } of inventoryPages())
     for (const view of ["mobile", "desktop"] as const)
@@ -140,7 +145,7 @@ test("all 579 inventory pages render both widths and schemes with their stable i
         );
         rendered += 1;
       }
-  assert.equal(rendered / 4, 579);
+  assert.equal(rendered / 4, 585);
 });
 
 test("a state child that repeats its canonical drawing says why", () => {
@@ -213,6 +218,27 @@ function linksBeneathBody(page: DrawnPage): [string, string | undefined][] {
     .flatMap(linksIn)
     .map((link) => [label(link), attribute(link, "href")]);
 }
+
+test("closed sign-up draws a notice instead of the form and keeps the sign-in link", () => {
+  for (const viewport of ["desktop", "mobile"] as const) {
+    const page = drawnPage("app/account/sign-up/closed", viewport);
+    const form = only(page.main, "fo-account-form");
+    const notice = only(form, "fo-notice");
+    assert.equal(attribute(notice, "role"), "status", viewport);
+    assert.equal(label(notice), "New accounts are closed for now.", viewport);
+    assert.deepEqual(actions(page), [], viewport);
+    assert.deepEqual(
+      elements(form, (node) => node.tagName === "input"),
+      [],
+      viewport,
+    );
+    assert.deepEqual(
+      links(page, "Sign in").map(destination),
+      ["app/account/sign-in"],
+      viewport,
+    );
+  }
+});
 
 test("a new project with nothing publishing leads with Open project and shows no command", () => {
   for (const viewport of ["desktop", "mobile"] as const) {

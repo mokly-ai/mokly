@@ -37,7 +37,7 @@ location protocol, account entry signs in through the browser instead, and
 `POST /v1/oauth/token`, as [Desktop sign-in](./desktop-sign-in.md) defines. `returnTo` is validated exactly as
 [Navigation](./product-navigation.md#routes-and-entry) requires: an accepted
 destination keeps its path and query bytes and their order through email,
-GitHub, desktop and preview password sign-in, and an absent or
+GitHub, Google, desktop and preview password sign-in, and an absent or
 rejected value becomes `/dashboard`.
 
 A session state is `loading`, `signed-in`, `signed-out` or `error`. Only
@@ -137,12 +137,13 @@ supply only the viewer's plain diagnostics. This markup stays aligned with the
 shared mockup component. These values are the developer's half of the message
 and never the headline.
 
-GitHub sign-in, the account pane's GitHub connect, App installation and
-provider-backed repository selection are registered operations. The screens
-call them for real and render the documented recovery when a provider
-operation is unavailable: email sign-in beside GitHub sign-in, and on the
+GitHub sign-in, Google sign-in, the account pane's GitHub connect, App
+installation and provider-backed repository selection are registered
+operations. The screens call them for real and render the documented recovery
+when a provider operation is unavailable: on sign in and sign up, the toast
+that points to email sign-in, and on the
 install and repository steps the refusal itself with Try again, because a
 project is a repository the App can read and there is no path around it. In
-the desktop shell, GitHub sign-in happens on the browser page of
+the desktop shell, GitHub and Google sign-in happen on the browser page of
 [Desktop sign-in](./desktop-sign-in.md), and connection and installation open
 on the web, as [web setup](./desktop-app.md#web-setup) defines.

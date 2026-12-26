@@ -31,7 +31,7 @@ pub enum SignInError {
         message = "Request a new sign-in link."
     )]
     MagicLinkUsed,
-    /// The sign-in would make a new account, and the operator closed new accounts.
+    /// An email, GitHub or Google sign-in would make a new account while new accounts are closed.
     #[error("[mkc-api-contract/sign_in_error] sign-ups closed")]
     #[rpc_error(
         code = "failed-precondition",

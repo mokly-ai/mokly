@@ -111,7 +111,7 @@ tree with `slug`.
 - [slug.rs](./src/slug.rs) — `WorkspaceSlug` and `ProjectSlug`, the validated address segments; the reserved first-segment lists shared with the site and the app, with `site_first_segments`; `is_reserved`, `slugify` and `with_numeric_suffix`, the deterministic candidate derivation.
 - [data/site-first-segments.json](./data/site-first-segments.json) — the site's first segments, which the site's route generator writes from its route declaration. `slug::site_first_segments`, the origin router, the app and the desktop shell read it.
 - [data/github-reserved-names.txt](./data/github-reserved-names.txt) — the attributed GitHub reserved-name list that `slug::github_reserved_slugs` reads; [data/README.md](./data/README.md) records its source and license.
-- [app_paths.rs](./src/app_paths.rs) — the root-relative account and callback landing paths the API issues and the app routes, and the slug-based workspace, project and publication addresses.
+- [app_paths.rs](./src/app_paths.rs) — the root-relative account and callback paths, including `GITHUB_CALLBACK` and `GOOGLE_CALLBACK`, and the slug-based workspace, project and publication addresses.
 - [oauth_clients.rs](./src/oauth_clients.rs) — `OAUTH_CLIENTS_JSON`, the text of the registered OAuth client list, which `mkc-auth` parses.
 - [data/oauth-clients.json](./data/oauth-clients.json) — each registered OAuth client with its name, its redirects and its scopes. `mkc-auth` and the app read it.
 - [client_origins.rs](./src/client_origins.rs) — `AdmittedOrigins`, which classifies an exact `Origin` as the app or the desktop shell and lists the same origins for CORS and framing, and `DESKTOP_ORIGIN`.

@@ -18,6 +18,9 @@ export type EntrySituation =
   | "github-connecting"
   | "github-refused"
   | "github-opens-soon"
+  | "google-connecting"
+  | "google-refused"
+  | "google-opens-soon"
   | "address-refused"
   | "closed";
 

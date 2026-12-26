@@ -90,6 +90,7 @@ function tabState(error: ApiError | undefined): AgentTabState {
       working: false,
       run: async () => undefined,
       leave: () => false,
+      callOff: nothing,
       clearError: nothing,
       label: (resting) => resting,
       around: (control) => control,

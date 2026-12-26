@@ -27,6 +27,8 @@ gets 403 `permission-denied` on these routes when it holds the required scope.
 | `POST /v1/auth/preview`                       | Anonymous; the preview password in the body     |
 | `POST /v1/auth/github`                        | Anonymous                                       |
 | `POST /v1/auth/github/callback`               | Anonymous; the GitHub flow in the body          |
+| `POST /v1/auth/google`                        | Anonymous                                       |
+| `POST /v1/auth/google/callback`               | Anonymous; the Google flow in the body          |
 | `POST /v1/connect/exchange`                   | Anonymous; the connect code in the body         |
 | `GET /v1/connect/link`                        | Credential-only; the link token                 |
 | `POST /v1/github/webhooks`                    | Anonymous; the signature of the delivery        |

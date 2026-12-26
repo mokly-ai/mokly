@@ -6,6 +6,7 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
+import { ToastProvider } from "@firna/ui/toast";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
@@ -20,8 +21,8 @@ import type { EntryMode } from "../../../screens/account/entry-copy";
 import { apiFailure } from "../../api-responses";
 
 /*
- * Sign in and sign up in a DOM, under the configuration provider and the
- * session that the app's root mounts, with the API's answers: a server render
+ * Sign in and sign up in a DOM, under the toast stack, the configuration
+ * provider and the session that the app's root mounts, with the API's answers: a server render
  * never settles the provider's read. The API client's middleware answers the
  * session read as signed out and each configuration read with the next answer
  * that the test gives, which can be held. A read starts as its surface mounts,
@@ -49,6 +50,7 @@ function configuration(
 ): Response {
   const answer: Configuration = {
     github: true,
+    google: false,
     billing: false,
     agentLogins: false,
     branchSandboxes: false,
@@ -107,19 +109,22 @@ async function page(first: EntryMode) {
   const tree = (mode: EntryMode) =>
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
-      children: createElement(
-        ConfigurationProvider,
-        null,
-        createElement(
-          SessionProvider,
+      children: createElement(ToastProvider, {
+        placement: "bottom-center",
+        children: createElement(
+          ConfigurationProvider,
           null,
-          createElement(EntryScreen, {
-            key: mode,
-            mode,
-            returnTo: "/acme/website",
-          }),
+          createElement(
+            SessionProvider,
+            null,
+            createElement(EntryScreen, {
+              key: mode,
+              mode,
+              returnTo: "/acme/website",
+            }),
+          ),
         ),
-      ),
+      }),
     });
   const view = render(tree(first));
   return {
@@ -140,8 +145,12 @@ function drawn() {
   };
 }
 
-/** The two actions of every browser entry, without the password section. */
-const emailAndGitHub = ["Continue with GitHub", "Continue with email"];
+/** The three actions of every browser entry, without the password section. */
+const browserActions = [
+  "Continue with GitHub",
+  "Continue with Google",
+  "Continue with email",
+];
 
 /** Wait until the entry screen no longer waits. */
 async function settled(): Promise<void> {
@@ -160,7 +169,7 @@ test("sign in draws the password section where the configuration answer names an
   const signIn = drawn();
   assert.deepEqual(
     { labels: signIn.labels, waits: signIn.waits, rules: signIn.rules },
-    { labels: [...emailAndGitHub, continueAs], waits: false, rules: 2 },
+    { labels: [...browserActions, continueAs], waits: false, rules: 2 },
   );
   // Masked, filled by a password manager, and never rewritten by the keyboard.
   const field = signIn.password;
@@ -178,12 +187,12 @@ test("sign in draws the password section where the configuration answer names an
   const signUp = drawn();
   assert.deepEqual(
     { labels: signUp.labels, password: signUp.password, rules: signUp.rules },
-    { labels: emailAndGitHub, password: null, rules: 1 },
+    { labels: browserActions, password: null, rules: 1 },
   );
   assert.equal(reads.length, 1);
 });
 
-test("an answer that names no account, and a failed read, draw email and GitHub sign-in only", async (t) => {
+test("an answer that names no account, and a failed read, draw email, GitHub and Google sign-in only", async (t) => {
   const answers = {
     "no account": configuration(null),
     "failed read": refusal("unavailable"),
@@ -195,7 +204,7 @@ test("an answer that names no account, and a failed read, draw email and GitHub 
     const signIn = drawn();
     assert.deepEqual(
       { labels: signIn.labels, password: signIn.password, rules: signIn.rules },
-      { labels: emailAndGitHub, password: null, rules: 1 },
+      { labels: browserActions, password: null, rules: 1 },
       name,
     );
     shown.unmount();
@@ -210,14 +219,14 @@ test("while the configuration answer is read, sign in waits in its form without 
   const reading = await page("sign-up");
   assert.deepEqual(
     { labels: drawn().labels, waits: drawn().waits },
-    { labels: emailAndGitHub, waits: false },
+    { labels: browserActions, waits: false },
   );
 
   reading.show("sign-in");
   const signIn = drawn();
   assert.deepEqual(
     { labels: signIn.labels, waits: signIn.waits, password: signIn.password },
-    { labels: emailAndGitHub, waits: true, password: null },
+    { labels: browserActions, waits: true, password: null },
   );
   await act(async () => held.resolve(configuration({ account })));
   await sectionShows();
@@ -240,12 +249,12 @@ test("after a failed read, sign in that mounts later reads the answer again and 
   const signIn = drawn();
   assert.deepEqual(
     { labels: signIn.labels, waits: signIn.waits, password: signIn.password },
-    { labels: emailAndGitHub, waits: true, password: null },
+    { labels: browserActions, waits: true, password: null },
   );
   await act(async () => held.resolve(configuration({ account })));
   await sectionShows();
   assert.deepEqual(
     { labels: drawn().labels, waits: drawn().waits },
-    { labels: [...emailAndGitHub, continueAs], waits: false },
+    { labels: [...browserActions, continueAs], waits: false },
   );
 });

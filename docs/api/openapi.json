@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Mokly Cloud product API",
-    "description": "Platform API with explicit 503 responses for deferred approval operations. Browser credentials land at /auth/email/callback, /auth/desktop/callback, /auth/github/callback or /auth/github/install. The /v1 callback operations below remain on the API origin. See the REST and authentication protocols. Screen selections use entry paths with the Mokly segment grammar.",
+    "description": "Platform API with explicit 503 responses for deferred approval operations. Browser credentials land at /auth/email/callback, /auth/desktop/callback, /auth/github/callback, /auth/github/install or /auth/google/callback. The /v1 callback operations below remain on the API origin. See the REST and authentication protocols. Screen selections use entry paths with the Mokly segment grammar.",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -2562,6 +2562,168 @@
           "payload-too-large",
           "validation-failed",
           "webhook-signature-invalid"
+        ]
+      }
+    },
+    "/v1/auth/google": {
+      "post": {
+        "tags": [
+          "Google"
+        ],
+        "summary": "Start Google sign-in.",
+        "operationId": "startGoogleSignIn",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleConnection"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Persistent peer admission limit reached.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until another request can be admitted."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [],
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "rate-limited",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/auth/google/callback": {
+      "post": {
+        "tags": [
+          "Google"
+        ],
+        "summary": "Complete Google sign-in and issue a session cookie.",
+        "operationId": "verifyGoogleSignIn",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleCallback"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SessionCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionIssued"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [],
+        "x-reasons": [
+          "csrf-rejected",
+          "google-auth-invalid",
+          "google-email-unverified",
+          "google-identity-conflict",
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "sign-ups-closed",
+          "unavailable",
+          "validation-failed"
         ]
       }
     },
@@ -12468,6 +12630,7 @@
         "description": "The public configuration of optional API operations, and the switches and\nthe notice that the operator sets while the service runs.",
         "required": [
           "github",
+          "google",
           "billing",
           "agentLogins",
           "branchSandboxes",
@@ -12478,6 +12641,9 @@
         ],
         "properties": {
           "github": {
+            "type": "boolean"
+          },
+          "google": {
             "type": "boolean"
           },
           "billing": {
@@ -13868,6 +14034,9 @@
                       "github-identity-conflict",
                       "github-installation-conflict",
                       "github-sign-in-required",
+                      "google-auth-invalid",
+                      "google-email-unverified",
+                      "google-identity-conflict",
                       "head-changed",
                       "internal-error",
                       "invalid-anchor",
@@ -13948,6 +14117,9 @@
           "github-identity-conflict",
           "github-installation-conflict",
           "github-sign-in-required",
+          "google-auth-invalid",
+          "google-email-unverified",
+          "google-identity-conflict",
           "head-changed",
           "internal-error",
           "invalid-anchor",
@@ -14023,6 +14195,62 @@
           "mobile",
           "desktop"
         ]
+      },
+      "GoogleCallback": {
+        "type": "object",
+        "required": [
+          "code",
+          "state",
+          "codeVerifier"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "codeVerifier": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GoogleConnection": {
+        "type": "object",
+        "required": [
+          "authorizeUrl",
+          "state",
+          "codeVerifier"
+        ],
+        "properties": {
+          "authorizeUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "codeVerifier": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GoogleStart": {
+        "type": "object",
+        "properties": {
+          "returnTo": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "HistoryEntry": {
         "type": "object",

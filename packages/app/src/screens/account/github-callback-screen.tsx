@@ -1,30 +1,22 @@
-import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
-
-import { asApiError, unexpectedError } from "../../api/errors";
 import type { ApiError } from "../../api/errors";
-import { Action } from "../../components/action";
-import { ErrorDetails } from "../../components/error-details";
-import { Pending, StateMessage } from "../../components/page-parts";
-import { StatePlaceholder } from "../../components/placeholders";
+import { Pending } from "../../components/page-parts";
 import { verifyGitHubCallback } from "../../data/auth";
-import { replaceAddress } from "../../navigation/address";
 import { takeCallbackInput } from "../../navigation/callback-input";
 import { consumeGitHubCallback } from "../../navigation/github-flow";
 import type { GitHubCallbackAttempt } from "../../navigation/github-flow";
-import { validateReturnTo } from "../../navigation/return-to";
 import { useSession } from "../../session/context";
 
 import { AccountShell } from "./account-shell";
-
-export interface Recovery {
-  title: string;
-  /** The one line beneath the title, where the title is not the whole message. */
-  line?: string;
-  action: string;
-  href: string;
-}
+import {
+  namedCard,
+  RecoveryState,
+  SessionReadFailed,
+  sessionReadFailedTitle,
+  signUpsClosedRecovery,
+  useCallbackAttempt,
+  useCallbackExchange,
+} from "./provider-callback";
+import type { CallbackRecovery } from "./provider-callback";
 
 /**
  * Where a refused attempt is recovered from. The account pane is the one place
@@ -37,7 +29,7 @@ function recoveryHref(attempt: GitHubCallbackAttempt): string {
   return attempt.purpose === "connect" ? "/settings/account" : "/install";
 }
 
-function localRecovery(attempt: GitHubCallbackAttempt): Recovery {
+function localRecovery(attempt: GitHubCallbackAttempt): CallbackRecovery {
   if (attempt.status !== "invalid" && attempt.purpose === "install-authorize") {
     return {
       title: "Installation wasn’t completed",
@@ -61,7 +53,7 @@ function localRecovery(attempt: GitHubCallbackAttempt): Recovery {
 function installationRefused(
   attempt: GitHubCallbackAttempt,
   error: ApiError,
-): Recovery {
+): CallbackRecovery {
   if (error.reason === "github-installation-conflict") {
     return {
       title: "This GitHub account is connected to another workspace",
@@ -84,7 +76,7 @@ function installationRefused(
 export function refused(
   attempt: GitHubCallbackAttempt,
   error: ApiError,
-): Recovery {
+): CallbackRecovery {
   if (attempt.status !== "invalid" && attempt.purpose === "install-authorize") {
     return installationRefused(attempt, error);
   }
@@ -100,13 +92,7 @@ export function refused(
       href: recoveryHref(attempt),
     };
   }
-  if (error.reason === "sign-ups-closed") {
-    return {
-      title: "New accounts are closed for now",
-      action: "Back to sign in",
-      href: recoveryHref(attempt),
-    };
-  }
+  if (error.reason === "sign-ups-closed") return signUpsClosedRecovery;
   if (error.reason === "operation-unavailable") {
     return {
       title: "GitHub sign-in opens soon",
@@ -121,60 +107,31 @@ export function refused(
   };
 }
 
-/**
- * The landing's wait: success replaces the route, so it waits as one state
- * card in its placeholder form, and its title, which does not name the
- * operation, leaves the card's title to name it.
- */
-function namedCard(name: ReactNode) {
-  return <StatePlaceholder title={name} />;
-}
-
 /** Complete GitHub sign-in, account connection or installation authorization. */
 export function GitHubCallbackScreen() {
-  const router = useRouter();
-  const { state, reload, adopt } = useSession();
-  const [attempt, setAttempt] = useState<GitHubCallbackAttempt | undefined>();
-  const [error, setError] = useState<ApiError | undefined>(undefined);
-  const taken = useRef(false);
-  const started = useRef(false);
+  const { state, reload } = useSession();
+  const attempt = useCallbackAttempt(() =>
+    consumeGitHubCallback(takeCallbackInput("github-callback")),
+  );
   const sessionBound =
     attempt?.status === "valid" && attempt.purpose !== "sign-in";
   const sessionMissing = sessionBound && state.status === "signed-out";
-
-  useEffect(() => {
-    if (taken.current) return;
-    taken.current = true;
-    setAttempt(consumeGitHubCallback(takeCallbackInput("github-callback")));
-  }, []);
-
-  useEffect(() => {
-    if (
-      started.current ||
-      attempt?.status !== "valid" ||
-      state.status === "loading" ||
-      state.status === "error" ||
-      sessionMissing
-    ) {
-      return;
-    }
-    started.current = true;
-    verifyGitHubCallback(
-      {
-        code: attempt.code,
-        state: attempt.state,
-        codeVerifier: attempt.codeVerifier,
-      },
-      sessionBound,
-    )
-      .then((issued) => {
-        adopt(issued.session);
-        replaceAddress(router, validateReturnTo(issued.returnTo));
-      })
-      .catch((caught: unknown) => {
-        setError(asApiError(caught) ?? unexpectedError());
-      });
-  }, [adopt, attempt, router, sessionBound, sessionMissing, state.status]);
+  const error = useCallbackExchange(
+    attempt?.status === "valid" &&
+      state.status !== "loading" &&
+      state.status !== "error" &&
+      !sessionMissing
+      ? () =>
+          verifyGitHubCallback(
+            {
+              code: attempt.code,
+              state: attempt.state,
+              codeVerifier: attempt.codeVerifier,
+            },
+            sessionBound,
+          )
+      : undefined,
+  );
 
   if (attempt === undefined) return null;
 
@@ -192,7 +149,7 @@ export function GitHubCallbackScreen() {
     attempt.status !== "invalid" && attempt.purpose === "install-authorize";
   const title =
     sessionError !== undefined
-      ? "Mokly couldn’t load"
+      ? sessionReadFailedTitle
       : (recovery?.title ??
         (installation ? "GitHub installation" : "GitHub sign-in"));
   // While the session read runs, a flow that needs a session draws the
@@ -211,49 +168,9 @@ export function GitHubCallbackScreen() {
       identity={identity}
     >
       {sessionError ? (
-        <StateMessage
-          error
-          announcement={title}
-          details={<ErrorDetails reference={sessionError.requestId} />}
-          action={
-            <Action
-              label="Try again"
-              tone="primary"
-              icon="retry"
-              onPress={reload}
-            />
-          }
-        />
+        <SessionReadFailed error={sessionError} reload={reload} />
       ) : recovery ? (
-        <>
-          {recovery.line ? (
-            <StateMessage
-              error
-              details={
-                error ? <ErrorDetails reference={error.requestId} /> : undefined
-              }
-            >
-              {recovery.line}
-            </StateMessage>
-          ) : (
-            <StateMessage
-              error
-              announcement={title}
-              details={
-                error ? <ErrorDetails reference={error.requestId} /> : undefined
-              }
-            />
-          )}
-          <div className="fo-account-actions">
-            <Action
-              label={recovery.action}
-              tone="primary"
-              icon="retry"
-              block
-              href={recovery.href}
-            />
-          </div>
-        </>
+        <RecoveryState recovery={recovery} error={error} />
       ) : installation ? (
         <Pending label="Completing installation">{namedCard}</Pending>
       ) : (

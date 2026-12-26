@@ -26,6 +26,7 @@ mod enum_values;
 pub(crate) mod error;
 mod feedback;
 mod github;
+mod google;
 mod grants;
 mod health;
 mod live;
@@ -99,3 +100,7 @@ mod request_tests;
 #[cfg(test)]
 #[path = "_tests_/build_tests.rs"]
 mod build_tests;
+
+#[cfg(test)]
+#[path = "_tests_/google_tests.rs"]
+mod google_tests;

@@ -36,6 +36,25 @@ test("a catalogued reason names what failed in the product's own words", () => {
   );
 });
 
+test("Google sign-in refusals offer the correct recovery", () => {
+  for (const [reason, message] of [
+    ["google-auth-invalid", "Start Google sign-in again."],
+    [
+      "google-email-unverified",
+      "Verify your email address with Google or sign in by email.",
+    ],
+    [
+      "google-identity-conflict",
+      "Use the Google account linked to your email.",
+    ],
+  ]) {
+    assert.deepEqual(formError(failure(reason), {}), {
+      field: undefined,
+      message,
+    });
+  }
+});
+
 test("a rate limit reports the server's own delay", () => {
   assert.equal(
     formError(failure("rate-limited", { retryAfterSeconds: 42 }), {}).message,

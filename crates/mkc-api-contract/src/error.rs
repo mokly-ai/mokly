@@ -10,6 +10,7 @@ use crate::build_error::BuildError;
 use crate::connect_error::ConnectError;
 use crate::error_data::{DuplicateProject, PlanRequired, SlugConflict, VersionConflict};
 use crate::github_error::GitHubError;
+use crate::google_error::GoogleError;
 use crate::sign_in_error::SignInError;
 use crate::upload_error::UploadError;
 
@@ -35,6 +36,10 @@ pub enum ApiError {
     #[error("[mkc-api-contract/error] github: {0}")]
     #[delegate]
     GitHub(GitHubError),
+    /// Google sign-in reasons.
+    #[error("[mkc-api-contract/error] google: {0}")]
+    #[delegate]
+    Google(GoogleError),
     /// Email sign-in link reasons.
     #[error("[mkc-api-contract/error] sign-in: {0}")]
     #[delegate]

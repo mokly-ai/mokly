@@ -1,6 +1,6 @@
 ---
 title: Terms of Service
-effective: 2026-12-23
+effective: 2026-12-24
 ---
 
 These Terms of Service govern your access to and use of Mokly Cloud.
@@ -44,10 +44,11 @@ keep it up to date.
 
 ## 3. Accounts and security
 
-Mokly supports email magic links and GitHub sign-in. You are responsible for
-protecting your email account, GitHub account, devices, sessions, invitations,
-API keys and signed-in apps, and for activity carried out through access you
-grant.
+You sign in to Mokly with your email address or with an account of another
+service that Mokly supports. Our [Security page](/security/) describes the
+current ways to sign in. You are responsible for protecting your email account,
+each account that you use to sign in, your devices, sessions, invitations, API
+keys and signed-in apps, and for activity carried out through access you grant.
 
 Invite only people who are authorized to see the relevant workspace,
 project and catalogue content. Review access when a team member changes role or
@@ -99,8 +100,8 @@ service, a third party or the law.
 ## 6. GitHub and other services
 
 Mokly can connect to GitHub for authentication, repository access, pull request
-information, checks and related workflows. It also depends on providers for
-hosting, storage, content delivery and service email.
+information, checks and related workflows. It also depends on providers, for
+example for sign-in, hosting, storage, content delivery and service email.
 
 Third-party services have their own terms and privacy notices. We are not
 responsible for a third-party service outside our control, but we use reasonable
@@ -128,7 +129,8 @@ customer data. Our [Security page](/security/) describes the current controls
 and how to report a concern.
 
 No online service can guarantee perfect security. You must keep your devices,
-email and GitHub accounts, sessions, invitations, tokens and team access secure.
+your email account, each account that you use to sign in, sessions, invitations,
+tokens and team access secure.
 
 If you discover a security issue, contact
 [hello@mokly.ai](mailto:hello@mokly.ai). Do not exploit the issue, access other

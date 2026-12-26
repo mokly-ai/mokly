@@ -9,19 +9,20 @@ import { AccountShell } from "./account-shell";
 import type { ShellWait } from "./account-shell";
 import { entryCopy } from "./entry-copy";
 import type { EntryMode } from "./entry-copy";
+import { ProviderPlaceholders } from "./entry-providers";
 
 /**
  * The panel that sign in and sign up draw, loaded or waiting: the title, the
- * GitHub action, the `or` rule, the Email field and the email action, sign
- * in's password section where it has one, then the line under the body that
- * switches to the other entry screen. Sign up while new accounts are closed
- * draws only its notice in the form's place. The screen passes its live
- * controls, and its wait passes their waiting forms.
+ * GitHub and Google actions, the `or` rule, the Email field and the email
+ * action, sign in's password section where it has one, then the line under
+ * the body that switches to the other entry screen. Sign up while new
+ * accounts are closed draws only its notice in the form's place. The screen
+ * passes its live controls, and its wait passes their waiting forms.
  */
 export function EntryLayout({
   mode,
   notice,
-  github,
+  providers,
   email,
   submit,
   password,
@@ -30,7 +31,7 @@ export function EntryLayout({
   mode: EntryMode;
   notice?: ReactNode;
   /** The form's parts, which a sign up that takes no new account leaves out. */
-  github?: ReactNode;
+  providers?: ReactNode;
   email?: ReactNode;
   submit?: ReactNode;
   password?: ReactNode;
@@ -53,8 +54,8 @@ export function EntryLayout({
     >
       <div className="fo-account-form">
         {notice}
-        {github}
-        {github && email && (
+        {providers}
+        {providers && email && (
           <div className="or-divider">
             <span>or</span>
           </div>
@@ -86,15 +87,7 @@ export function signInWaitPanel(): ReactElement {
           {panel(undefined)}
         </Pending>
       )}
-      github={
-        <Action
-          label="Continue with GitHub"
-          tone="secondary"
-          icon="github"
-          block
-          disabled
-        />
-      }
+      providers={<ProviderPlaceholders />}
       email={<Field label="Email" name="sign-in-email" type="email" waiting />}
       submit={
         <Action label="Continue with email" tone="primary" block disabled />

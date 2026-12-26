@@ -111,8 +111,8 @@ unpackaged shell runs against the local stack.
 ## Navigation
 
 Top-level navigation inside the window is allowed only to the desktop
-origin. No third-party page loads in the window, GitHub's and Stripe's
-included, because the window cannot use the browser's sign-ins, as
+origin. No third-party page loads in the window, GitHub's, Google's and
+Stripe's included, because the window cannot use the browser's sign-ins, as
 [Sign-in](#sign-in) and [Billing](#billing) explain.
 
 A navigation or redirect whose target is on the public app origin is
@@ -142,13 +142,16 @@ session, saved passwords, passkeys and password-manager extensions. GitHub's
 **Continue with Google** and **Continue with Apple** also leave the window, so
 those sign-ins never return to it. Relaying GitHub's return into the window
 was rejected, because a reader already signed in on the web would still pass
-GitHub, and an installation would need two returns.
+GitHub, and an installation would need two returns. Mokly's own
+[Google sign-in](./google-sign-in.md) also runs only in the browser, because
+Google's OAuth policies forbid an authorization request in an embedded browser
+that the developer controls.
 
 Inside the shell, `/sign-in` and `/sign-up` show the entry screen of
-[Desktop sign-in](./desktop-sign-in.md), with no email form and no GitHub
-action. Its action keeps a verifier in the window and opens the approval page
+[Desktop sign-in](./desktop-sign-in.md), with no email form, no GitHub
+action and no Google action. Its action keeps a verifier in the window and opens the approval page
 for the known client `mokly-desktop` in the browser. That page signs the
-browser in with any method, and after **Allow** it issues a one-use code
+browser in with any method, Google included, and after **Allow** it issues a one-use code
 bound to the verifier's challenge. The code returns through the
 [sign-in handoff](./desktop-sign-in.md#sign-in-handoff), and the
 [desktop landing](./auth-callbacks.md#desktop-callback) exchanges it with the

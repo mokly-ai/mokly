@@ -44,8 +44,8 @@ both call it, so both print the same bytes. `openapi::operations::operations`
 visits every operation of a path item; the route contract of `mkc-api` uses it
 to check the routes against the document before it registers them.
 
-`error::ApiError` holds the generic reasons and delegates six areas to
-`AgentSessionError`, `BuildError`, `ConnectError`, `GitHubError`,
+`error::ApiError` holds the generic reasons and delegates seven areas to
+`AgentSessionError`, `BuildError`, `ConnectError`, `GitHubError`, `GoogleError`,
 `SignInError` and `UploadError`. `error_data` holds the typed `data` of the
 conflict and precondition reasons. A refused domain value converts into the
 validation reason. Each other translation of a server error into `ApiError`,
@@ -63,8 +63,9 @@ authorization check of `mkc-api` both read it.
 The answer types live beside the area that they describe: `views` for the
 account, workspace, project, grant, API key, OAuth and publish-target
 resources, and the `builds`, `viewer`, `comments`, `agent_sessions`,
-`agent_logins`, `billing`, `github` and `connect` modules for their areas. `input` and
-`project_input` hold the account, workspace and project inputs.
+`agent_logins`, `billing`, `github`, `google` and `connect` modules for
+their areas. `input` and `project_input` hold the account, workspace and
+project inputs.
 `payload::Page` is the envelope for common cursor-paged lists.
 Read the query parameters and response schema for each operation in the
 [OpenAPI document](../../docs/api/openapi.json) or through `ApiDoc::openapi()`.
@@ -134,6 +135,7 @@ response rendering or its server values.
 - [openapi/session_cookie.rs](./src/openapi/session_cookie.rs) — `SessionCookie`, which points every declared `Set-Cookie` answer header at one shared component for the cookie attributes.
 - [openapi/tagged.rs](./src/openapi/tagged.rs) — `ClosedTaggedVariants`, which closes each object variant without a rule for other fields, and names the live messages that stay open.
 - [openapi/account.rs](./src/openapi/account.rs) — the browser session, sign-in and account contracts.
+- [openapi/google.rs](./src/openapi/google.rs) — the Google sign-in start and callback contracts.
 - [openapi/api_keys.rs](./src/openapi/api_keys.rs) and [openapi/publish_targets.rs](./src/openapi/publish_targets.rs) — key creation, listing, revocation and publish-target lookup.
 - [openapi/oauth.rs](./src/openapi/oauth.rs) — OAuth discovery, browser approval, form exchange and revocation, and Signed-in apps.
 - [openapi/builds.rs](./src/openapi/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
@@ -150,7 +152,7 @@ response rendering or its server values.
 - [openapi/error.rs](./src/openapi/error.rs), [openapi/reason_data.rs](./src/openapi/reason_data.rs) and [openapi/reasons.rs](./src/openapi/reasons.rs) — the error envelope as one closed variant per data type, keyed by `reason`, the pairs of each data type with its reasons, and the reason spellings of the operation contracts.
 - [operation.rs](./src/operation.rs) and [operation_policy.rs](./src/operation_policy.rs) — `Operation`, the typed operation IDs, and their classification; `anonymous_read()` names the reads that need no session.
 - [route_scope.rs](./src/route_scope.rs) — `Operation::require_scope` applies the exhaustive route scope mapping to a verified credential; `accepts_api_key` and `accepts_oauth_access` give the bearer credentials of each operation.
-- [error.rs](./src/error.rs) — `ApiError` and `Result`, with the delegated [agent_session_error.rs](./src/agent_session_error.rs), [build_error.rs](./src/build_error.rs), [connect_error.rs](./src/connect_error.rs), [github_error.rs](./src/github_error.rs), [sign_in_error.rs](./src/sign_in_error.rs) and [upload_error.rs](./src/upload_error.rs) reason catalogues; `UploadError::UnsupportedVersion` carries the fixed 426 message.
+- [error.rs](./src/error.rs) — `ApiError` and `Result`, with the delegated [agent_session_error.rs](./src/agent_session_error.rs), [build_error.rs](./src/build_error.rs), [connect_error.rs](./src/connect_error.rs), [github_error.rs](./src/github_error.rs), [google_error.rs](./src/google_error.rs), [sign_in_error.rs](./src/sign_in_error.rs) and [upload_error.rs](./src/upload_error.rs) reason catalogues; `UploadError::UnsupportedVersion` carries the fixed 426 message.
 - [error_data.rs](./src/error_data.rs) — the typed `data` of the conflict and precondition reasons.
 - [value_error.rs](./src/value_error.rs) — a refused domain value as the `validation-failed` reason.
 - [payload.rs](./src/payload.rs) — `Page`, the envelope for common cursor-paged lists with its required, nullable `nextCursor`.
@@ -160,12 +162,14 @@ response rendering or its server values.
 - [comments/](./src/comments/) — screen comment requests, responses and filters. Its validators check the request form before the server checks the anchor against a publication.
 - [agent_sessions/](./src/agent_sessions/) — the agent branch, session, event, credit, screen grant and file diff answers, and the session inputs.
 - [agent_logins/](./src/agent_logins/), [billing/](./src/billing/) and [github/](./src/github/) — the login, billing and GitHub inputs and answers.
+- [google/](./src/google/) — the Google sign-in requests and the start answer.
 - [test_support/](./src/test_support/) — the helpers of the `test-support` feature.
 
 ### Related Docs
 
 - [API contract guide](../../docs/api/README.md)
 - [REST API](../../docs/protocol/cloud/rest-api.md), with the reason catalogue
+- [Google sign-in](../../docs/protocol/cloud/google-sign-in.md)
 - [Screen comment routes](../../docs/protocol/cloud/screen-comments-routes.md)
 - [Repository layout](../../docs/protocol/repository-layout.md)
 - [Architecture: Public Components](../../docs/architecture/cloud-public-components.md#public-crates)

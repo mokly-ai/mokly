@@ -53,8 +53,8 @@ answer `null`. The field holds nothing secret.
 
 Sign in draws the password section only when the configuration answer names
 an account. While the answer is read, Sign in draws its waiting form, which
-has no section. When the read fails, Sign in draws email and GitHub sign-in
-only. Sign up and the desktop app's window never draw the section, because
+has no section. When the read fails, Sign in draws email, GitHub and Google
+sign-in only. Sign up and the desktop app's window never draw the section, because
 the password signs in an account that already exists and the window signs in
 through the browser. A build flag in the app build was rejected, because it
 can disagree with the API.

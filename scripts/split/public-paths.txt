@@ -156,6 +156,7 @@ docs/protocol/cloud/folio-viewer.md
 docs/protocol/cloud/github-app.md
 docs/protocol/cloud/github-app-requests.md
 docs/protocol/cloud/github-sign-in.md
+docs/protocol/cloud/google-sign-in.md
 docs/protocol/cloud/live-channel.md
 docs/protocol/cloud/live-presence.md
 docs/protocol/cloud/marketing-site.md

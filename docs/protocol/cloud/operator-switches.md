@@ -40,10 +40,10 @@ is neutral. Only an explicit `dismissible: false` removes Close.
 
 ## Refusals
 
-| Reason                  | HTTP | Operations                                                                    |
-| ----------------------- | ---- | ----------------------------------------------------------------------------- |
-| `sign-ups-closed`       | 400  | `verifyMagicLink` and `verifyGitHubSignIn`, for a person without an account   |
-| `agent-messages-paused` | 400  | `createAgentBranch`, `createAgentBranchSession` and `sendAgentSessionMessage` |
+| Reason                  | HTTP | Operations                                                                                        |
+| ----------------------- | ---- | ------------------------------------------------------------------------------------------------- |
+| `sign-ups-closed`       | 400  | `verifyMagicLink`, `verifyGitHubSignIn` and `verifyGoogleSignIn`, for a person without an account |
+| `agent-messages-paused` | 400  | `createAgentBranch`, `createAgentBranchSession` and `sendAgentSessionMessage`                     |
 
 Both reasons have the code `failed-precondition` and no `data`, as their
 nearest neighbours in the [reason catalogue](./rest-api.md#reason-catalogue),
@@ -53,8 +53,8 @@ A person who has an account can always sign in. `sendMagicLink` does not
 refuse while new accounts are closed: it follows the same path for every
 address and never says whether an address has an account, as
 [Magic links](./auth-sessions.md#magic-links) requires. The exchange of the
-link refuses a person without an account, and so does the GitHub callback.
-Only the person who holds the mailbox or the GitHub account reads that
+link and the GitHub and Google callbacks refuse a person without an account.
+Only the person who holds the mailbox or the provider account reads that
 answer. Decision: the refusal comes at the exchange. Rejected: a refusal of
 `sendMagicLink`, because its answer would tell a stranger whether an address
 has an account.
@@ -93,9 +93,10 @@ refusal of the API is the only word on a switch that the page could not read.
 - **New accounts closed.** Sign up keeps its title and shows "New accounts
   are closed for now." in the place of its form, with "Already have an
   account? Sign in" under the panel, as `app/account/sign-up/closed` draws
-  it. A sign-up page that was open when the switch changed shows the same
-  once it reads the answer again, and the typed address stays. An email or
-  GitHub landing that the API refuses with `sign-ups-closed` says "New
+  it. It shows no email form and neither provider button. A sign-up page
+  that was open when the switch changed shows the same once it reads the
+  answer again, and the typed address stays. An email or provider landing
+  that the API refuses with `sign-ups-closed` says "New
   accounts are closed for now", with Back to sign in.
 - **Agent messages paused.** The quiet warning line over the reader's
   composer says "Agent messages are paused for now", with no action, and

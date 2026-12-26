@@ -1,7 +1,9 @@
 # Authentication And Sessions
 
 Email sign-in and sign-up share one flow. [GitHub sign-in](./github-sign-in.md)
-links by verified primary email and uses the same session policy. Previews add
+links by verified primary email, and [Google sign-in](./google-sign-in.md)
+links by an address that Google marks as verified. Both use the same session
+policy. Previews add
 one [shared password](./preview-sign-in.md). The web app keeps the session
 cookie. The desktop app and the CLI sign in through the
 [OAuth server](./oauth-server.md) and send
@@ -88,8 +90,8 @@ a bearer with `validation-failed`. The answer of `GET /v1/session` and every
 auth/token response use `Cache-Control: no-store`.
 `POST /v1/session` rotates the credential and CSRF token, preserving the
 absolute deadline, invalidating the old credential atomically. A successful
-magic-link, preview or GitHub exchange also revokes a supplied existing session
-before issue.
+magic-link, preview, GitHub or Google exchange also revokes a supplied existing
+session before issue.
 `DELETE /v1/session` revokes it and clears the cookie using the same attributes.
 Invalid credentials never create a replacement session.
 
@@ -100,7 +102,8 @@ equal to the configured app origin (scheme, host and port), or to the desktop
 origin when the deployment admits the desktop app, and `X-CSRF-Token` equal
 to the session's CSRF token. Missing/mismatched values
 return `csrf-rejected` (403). Public magic-link issue and callback require Origin
-but cannot require a session CSRF token. The API's CORS admits only those
+but cannot require a session CSRF token, and so do the Google sign-in start
+and callback. The API's CORS admits only those
 explicit origins, echoing the matching one with `Vary: Origin`, with the
 supported methods and the CSRF, content-type and authorization headers. It
 permits credentials for the app origin only. The desktop origin gets CORS
@@ -127,8 +130,9 @@ and credential query keys (`token`, `secret`, `code`, `session`) after strict
 form decoding of each key. Query values are not decoded or serialized for
 storage, so accepted query text survives the issue and exchange round trip
 byte for byte. Invalid, absent or rejected values become `/dashboard`. The
-normalized destination is stored with the magic link or the GitHub flow and
-returned by the exchange; no caller-supplied callback redirect overrides it.
+normalized destination is stored with the magic link, the GitHub flow or the
+Google flow and returned by the exchange; no caller-supplied callback redirect
+overrides it.
 API authorization still applies after navigation. The site and app share one
 public origin in production; main-preview uses a separate app host. The API
 has its own configured origin.

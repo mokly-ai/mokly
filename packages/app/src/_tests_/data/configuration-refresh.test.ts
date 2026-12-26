@@ -71,6 +71,7 @@ function openTab(t: TestContext, ...answers: Response[]) {
 
 const first = configuration();
 const noticed: Configuration = configuration({
+  google: true,
   notice: {
     id: "slow-builds",
     text: "Builds are slow today.",

@@ -42,7 +42,9 @@ if GitHub email or login changes. Update only the displayed GitHub login and
 the GitHub display name.
 For an unlinked identity signing in without an authenticated actor, match the
 verified primary normalized email to the existing magic-link user or create
-that user. Concurrent first sign-ins of one email yield one account.
+that user. If the [operator closed new accounts](./operator-switches.md#refusals),
+return `sign-ups-closed` instead of creating a user. Concurrent first sign-ins
+of one email yield one account.
 Never move an identity between accounts because of an email change.
 
 `POST /v1/github/connection` starts the same flow for a signed-in user, with
@@ -86,6 +88,18 @@ before its router starts or any third-party resource loads. Referrer policy is
 Storage purposes, signed-in header selection, installation-flow handoff and
 recovery copy are defined in
 [Authentication callbacks](./auth-callbacks.md).
+
+On sign in and sign up, the latest press of a sign-in control decides where
+the tab goes: a GitHub trip that leaves drops an accepted email or password
+page that waits for it, and a refused start opens that page. A refused start
+shows in the app's toast. The
+[provider message exception](./folio-chrome.md#compositions) defines both
+rules. `operation-unavailable` shows as the notice "GitHub sign-in opens soon"
+with "Continue with your email address.". A start that got no answer shows as
+the alert "GitHub sign-in didn’t start" with "Can’t reach Mokly. Check your
+connection and try again.". Every other reason shows as that alert with the
+reason's own sentence. **Continue with GitHub** returns to rest with its own
+label, and no **Details** disclosure is drawn.
 
 Use normal sign-in recovery for expired/invalid flow or provider outage;
 offer email sign-in when GitHub cannot verify the primary address. There is no

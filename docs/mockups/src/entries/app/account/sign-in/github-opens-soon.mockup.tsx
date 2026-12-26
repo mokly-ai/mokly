@@ -5,7 +5,7 @@ import { SignInGitHubOpensSoonScreen } from "../../../../screens/product/account
 export default defineScreen({
   title: "Sign in · GitHub opens soon",
   description:
-    "Sign in — the notice beside Continue with GitHub before that way in is open, with the control at rest and the email form ready. Static controls depict the documented action; no live writes occur.",
+    "Sign in — the toast at the bottom centre that says GitHub sign-in opens soon, with Continue with GitHub at rest, Continue with Google at rest and the email form ready. Static controls depict the documented action; no live writes occur.",
 
   tags: ["product", "folio", "account", "github-opens-soon"],
   render: (_props, { viewport }) => (

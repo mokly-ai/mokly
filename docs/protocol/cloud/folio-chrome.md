@@ -172,6 +172,43 @@ overcome. The fragment still places the cause above the control and Details
 below it.
 `app/viewer/branch/build/refused/cancel` draws this exception.
 
+**Named exception: provider messages on account entry.** On sign in and sign
+up, what **Continue with GitHub** and **Continue with Google** are told
+instead of leaving for the provider is said in the app's toast, never beside
+the control: the white card at the bottom centre, with its tone icon and its
+close control. A refused start is an alert titled for the provider, such as
+"Google sign-in didn’t start", whose description is the refusal's own cause,
+such as "Mokly is busy. Try again in a moment." or a rate limit's retry
+sentence. A start that got no answer from Mokly says "Can’t reach Mokly.
+Check your connection and try again." The alert stays until the reader closes
+it, presses any sign-in control of the screen, or the provider controls go. A
+way in that is not open yet is a polite notice, such as "Google sign-in opens
+soon", with "Continue with your email address.", which closes after five
+seconds. The control returns to rest with its own label, never **Try again**,
+and keeps the focus; no disclosure is drawn. A press of a sign-in control
+removes the earlier provider message, so two never stack. The message of
+either kind goes with the provider controls: when the reader leaves the
+screen, or when the screen draws no provider control, such as the closed
+notice of sign up. That removal calls no request off. Decision: the toast,
+because a message beside the control stood between the two provider controls
+and pushed the second one down. Rejected: the message beside the control, a
+toast at the top, and the filled toast. The email form's own refusals stay
+beside its control and on its field.
+
+The latest press of a sign-in control decides where the tab goes and what the
+toast says. A newer press returns the earlier control to rest, gives that
+control's refusal and a provider start's late answer no effect, and stops a
+page that already leaves for a provider before the newer press sends
+anything; each provider control stays enabled while the other one waits. An
+email link or a password sign-in that the API accepted after a newer press is
+held. The password's session is adopted at once, and only its route change
+waits. When the latest press ends without leaving, such as a refused start,
+a notice that the way in opens soon, or a failure, the screen opens the held
+page: Check your email or the password's destination. A trip that leaves
+drops the held page. Decision: hold the accepted answer, because the API
+already sent the link or set the session, and it refuses a second link to the
+same address for 60 seconds. Rejected: dropping the accepted answer.
+
 **Control with guide** (`.fo-control-guide`). One shared fragment holds a
 write control and its optional secondary guide in a wrapping row with a
 12px gap; without a guide the fragment is the control alone. The build card

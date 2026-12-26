@@ -1,14 +1,33 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 
 import { unexpectedError } from "../api/errors";
-import type { Connection } from "../api/types";
+import type { Connection, GoogleConnection } from "../api/types";
 
 import { storeGitHubFlow } from "./github-flow";
 import type { GitHubFlowPurpose } from "./github-flow";
+import { storeGoogleFlow } from "./google-flow";
 
-/** A hosted page's URL, or the purpose and API answer for one GitHub trip. */
+/**
+ * A hosted page's URL, the purpose and API answer for one GitHub trip, or the
+ * API answer for one Google sign-in.
+ */
 export type PageTrip =
-  [url: string] | [purpose: GitHubFlowPurpose, connection: Connection];
+  | [url: string]
+  | [purpose: GitHubFlowPurpose, connection: Connection]
+  | [provider: "google", connection: GoogleConnection];
+
+/** Keep a provider trip's record in the tab; a hosted page keeps none. */
+function storeTrip(trip: PageTrip): boolean {
+  if (trip.length === 1) return true;
+  if (trip[0] === "google") return storeGoogleFlow(trip[1]);
+  return storeGitHubFlow(trip[0], trip[1]);
+}
 
 /**
  * How a screen hands this tab to another site at the end of a write, as
@@ -27,12 +46,17 @@ export type PageTrip =
  * unloaded: it returns with the state it had when it left, so `restored` runs
  * and the screen returns to rest.
  *
- * A GitHub trip stores its record after the shown check, in the same step as
- * leaving. An abandoned screen's late answer cannot replace a newer record.
+ * A GitHub or Google trip stores its record after the shown check, in the same
+ * step as leaving. An abandoned screen's late answer cannot replace a newer
+ * record.
+ *
+ * `callOff` is the same call-off for a screen that stays: a newer choice of
+ * the reader stops a trip that is under way, and the page stays here.
  */
-export function useLeavePage(
-  restored: () => void,
-): (...trip: PageTrip) => boolean {
+export function useLeavePage(restored: () => void): {
+  leave: (...trip: PageTrip) => boolean;
+  callOff: () => void;
+} {
   const shown = useRef(false);
   // Whether a trip that this screen started is under way: the page is leaving
   // and has not come back from the back-forward cache.
@@ -58,25 +82,25 @@ export function useLeavePage(
     };
   }, [stopListening]);
 
-  // A screen that goes while its page is leaving calls the trip off, so the
-  // reader stays where they went. The stop also ends the page's other loads,
-  // so it runs in a layout cleanup: React runs it before it inserts the next
-  // screen, and no load of the next screen has started yet.
-  useLayoutEffect(
-    () => () => {
-      if (!leaving.current) return;
-      leaving.current = false;
-      window.stop();
-    },
-    [],
-  );
+  // The stop also ends the page's other loads, so a caller calls it before it
+  // starts its own.
+  const callOff = useCallback(() => {
+    if (!leaving.current) return;
+    leaving.current = false;
+    stopListening();
+    window.stop();
+  }, [stopListening]);
 
-  return useCallback(
+  // A screen that goes while its page is leaving calls the trip off, so the
+  // reader stays where they went. It runs in a layout cleanup: React runs it
+  // before it inserts the next screen, and no load of the next screen has
+  // started yet.
+  useLayoutEffect(() => callOff, [callOff]);
+
+  const leave = useCallback(
     (...trip: PageTrip) => {
       if (!shown.current) return false;
-      if (trip.length === 2 && !storeGitHubFlow(trip[0], trip[1])) {
-        throw unexpectedError();
-      }
+      if (!storeTrip(trip)) throw unexpectedError();
       const url = trip.length === 1 ? trip[0] : trip[1].authorizeUrl;
       window.location.assign(url);
       leaving.current = true;
@@ -93,4 +117,5 @@ export function useLeavePage(
     },
     [stopListening],
   );
+  return useMemo(() => ({ leave, callOff }), [leave, callOff]);
 }

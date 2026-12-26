@@ -114,6 +114,7 @@ function tabState(): AgentTabState {
       working: false,
       run: async () => undefined,
       leave: () => false,
+      callOff: () => undefined,
       clearError: nothing,
       label: (resting) => resting,
       around: (control) => control,

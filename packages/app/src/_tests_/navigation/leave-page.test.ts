@@ -10,6 +10,10 @@ import {
   consumeGitHubCallback,
   githubFlowKeys,
 } from "../../navigation/github-flow";
+import {
+  consumeGoogleCallback,
+  googleFlowKey,
+} from "../../navigation/google-flow";
 import { useLeavePage } from "../../navigation/leave-page";
 import {
   memoryStorage,
@@ -48,9 +52,9 @@ function screen() {
     textContent: "",
     firstChild: null,
   });
-  let leave: ReturnType<typeof useLeavePage> = () => false;
+  let leave: ReturnType<typeof useLeavePage>["leave"] = () => false;
   function Screen() {
-    leave = useLeavePage(() => void seen.push("restored"));
+    leave = useLeavePage(() => void seen.push("restored")).leave;
     return null;
   }
   const root = createRoot(fragment as unknown as DocumentFragment);
@@ -66,7 +70,7 @@ function screen() {
     mount,
     unmount,
     /** Draw the screen, run `steps` while it is shown, then unmount it. */
-    run(steps: (leave: ReturnType<typeof useLeavePage>) => void) {
+    run(steps: (leave: ReturnType<typeof useLeavePage>["leave"]) => void) {
       withWindow(page, () => {
         try {
           steps(mount());
@@ -157,6 +161,48 @@ test("a late GitHub answer preserves the newer screen's flow and callback", asyn
   });
 });
 
+test("a Google trip keeps its record beside GitHub's and leaves for Google", () => {
+  const { seen, page, run } = screen();
+  const google = "https://accounts.google.com/o/oauth2/v2/auth?state=e";
+  run((leave) => {
+    assert.equal(
+      leave("sign-in", {
+        authorizeUrl: trip,
+        state: "a".repeat(64),
+        codeVerifier: "b".repeat(64),
+      }),
+      true,
+    );
+    const github = page.sessionStorage.getItem(githubFlowKeys["sign-in"]);
+    assert.equal(
+      leave("google", {
+        authorizeUrl: google,
+        state: "e".repeat(64),
+        codeVerifier: "f".repeat(64),
+      }),
+      true,
+    );
+    assert.equal(
+      page.sessionStorage.getItem(githubFlowKeys["sign-in"]),
+      github,
+    );
+    assert.ok(page.sessionStorage.getItem(googleFlowKey));
+    assert.deepEqual(
+      consumeGoogleCallback(
+        new URLSearchParams(`code=provider-code&state=${"e".repeat(64)}`),
+      ),
+      {
+        status: "valid",
+        purpose: "sign-in",
+        code: "provider-code",
+        state: "e".repeat(64),
+        codeVerifier: "f".repeat(64),
+      },
+    );
+  });
+  assert.deepEqual(seen, ["leave " + trip, "leave " + google, "stop"]);
+});
+
 test("a GitHub trip with unavailable tab storage fails before leaving", () => {
   const { seen, page, run } = screen();
   page.sessionStorage = memoryStorage(true);
@@ -164,6 +210,23 @@ test("a GitHub trip with unavailable tab storage fails before leaving", () => {
     assert.throws(
       () =>
         leave("sign-in", {
+          authorizeUrl: trip,
+          state: "a".repeat(64),
+          codeVerifier: "b".repeat(64),
+        }),
+      unexpectedError(),
+    );
+  });
+  assert.deepEqual(seen, []);
+});
+
+test("a Google trip with unavailable tab storage fails before leaving", () => {
+  const { seen, page, run } = screen();
+  page.sessionStorage = memoryStorage(true);
+  run((leave) => {
+    assert.throws(
+      () =>
+        leave("google", {
           authorizeUrl: trip,
           state: "a".repeat(64),
           codeVerifier: "b".repeat(64),

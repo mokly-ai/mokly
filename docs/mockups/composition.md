@@ -81,7 +81,8 @@ Every standard owning screen in the account, recovery, settings and viewer
 families draws its canonical state, with Empty, Loading and Error as its
 variants. A situation none of those four describes is a further variant while
 the screen stays within four, and otherwise a screen beside it in its folder:
-the entry screens' `github-refused`, `github-opens-soon` and
+the entry screens' `github-refused`, `github-opens-soon`,
+`google-connecting`, `google-refused`, `google-opens-soon` and
 `address-refused`, and the desktop app's window entry, `desktop`, with its
 `waiting` variant, each drawn on both sign in and sign up, sign in's password
 section, `preview-password`, with its empty state, its refused password and
@@ -221,6 +222,11 @@ a failure of its own; a failure raised in the browser passes no reference,
 draws no disclosure and keeps its own control's label, and a refusal the
 reader's own text produced is said on the field instead, so the fragment passes
 no cause and keeps the control's label with the reference still beneath it.
+`status/toast` is the one drawing of what sign in's and sign up's GitHub and
+Google actions are told instead of leaving: Firna's own `Toast` card in its
+settled form, fixed at the bottom centre of the surface, outside the account
+panel, because the live stack portals to the document. Its saved variants are
+a refused start and a way in that opens soon.
 `ErrorDetails` in `src/components/error-details.tsx` draws one closed disclosure
 for a state’s optional diagnostics and reference. `ErrorReference` uses that
 same component. Supplying both values never creates a second disclosure.

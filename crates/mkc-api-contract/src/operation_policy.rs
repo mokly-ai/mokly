@@ -1,6 +1,38 @@
 //! Runtime capabilities for the typed operation inventory.
 
-use crate::operation::{Operation, OptionalConfiguration};
+use crate::operation::Operation;
+
+/// Declare the gate and its complete inventory from one list.
+macro_rules! optional_configurations {
+    ($($(#[$doc:meta])* $kind:ident),+ $(,)?) => {
+        /// Runtime configuration required by groups of optional operations.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum OptionalConfiguration {
+            $($(#[$doc])* $kind),+
+        }
+
+        impl OptionalConfiguration {
+            /// Every configuration that the public answer must cover.
+            pub const ALL: &[Self] = &[$(Self::$kind),+];
+        }
+    };
+}
+
+optional_configurations!(
+    /// Configured shared preview account.
+    PreviewSignIn,
+    /// Configured GitHub integration.
+    GitHub,
+    /// Configured Google sign-in integration.
+    Google,
+    /// Configured billing service.
+    Billing,
+    /// Configured key ring for agent logins.
+    AgentLogins,
+    /// Configured branch sandboxes, which agent session starts and messages and view
+    /// sandboxes need.
+    BranchSandboxes,
+);
 
 #[expect(missing_docs, reason = "each method name says what it selects")]
 impl Operation {
@@ -29,6 +61,11 @@ impl Operation {
 
     pub fn github(self) -> bool {
         self.optional_configuration() == Some(OptionalConfiguration::GitHub)
+    }
+
+    /// Whether the operation needs Google sign-in configuration.
+    pub fn google(self) -> bool {
+        self.optional_configuration() == Some(OptionalConfiguration::Google)
     }
 
     pub fn agent_sessions(self) -> bool {
@@ -73,6 +110,9 @@ impl Operation {
             | Self::InstallGitHubApp
             | Self::ListRepositories
             | Self::ListConfigPaths => Some(OptionalConfiguration::GitHub),
+            Self::StartGoogleSignIn | Self::VerifyGoogleSignIn => {
+                Some(OptionalConfiguration::Google)
+            }
             Self::GetBilling
             | Self::SetAgentOverageLimit
             | Self::StartCheckout

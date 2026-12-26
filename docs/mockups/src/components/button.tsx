@@ -5,6 +5,7 @@ import { agentIcons } from "../screens/product/agent-icons";
 import { commentIcons } from "../screens/product/comment-icons";
 import { Icon, icons } from "../screens/product/icons";
 
+import { BrandImage, buttonBrands } from "./brand-image";
 import { LeadLabel, TooltipHolder } from "./button-parts";
 import { componentInput, componentMetadata } from "./metadata";
 import { staticNoop } from "./static-controls";
@@ -68,6 +69,12 @@ export const buttonInput = componentInput({
       singleLine: { type: "boolean" },
       size: { enum: ["sm", "md", "lg"] },
       icon: { enum: buttonIcons },
+      /**
+       * A brand's own image before the label, in the brand's fixed colours,
+       * such as the Google "G". It takes the place of the icon, and a busy
+       * Button draws its spinner there instead.
+       */
+      brand: { enum: buttonBrands },
       accessibilityLabel: { type: "string" },
       /**
        * A muted lead the Button draws before its label, with a slash between
@@ -150,6 +157,10 @@ export const buttonInput = componentInput({
       kind: "select",
       options: buttonIcons.map((value) => ({ label: value, value })),
     },
+    brand: {
+      kind: "select",
+      options: buttonBrands.map((value) => ({ label: value, value })),
+    },
     lead: { kind: "text", label: "Lead" },
     iconOnly: { kind: "boolean" },
     largeIcon: { kind: "boolean" },
@@ -167,6 +178,7 @@ export const buttonInput = componentInput({
       singleLine,
       size = "lg",
       icon,
+      brand,
       accessibilityLabel,
       lead,
       iconOnly,
@@ -214,6 +226,11 @@ export const buttonInput = componentInput({
         block={block}
         numberOfLines={singleLine ? 1 : undefined}
         icon={icon ? buttonGlyphs[icon] : pressed ? icons.check : undefined}
+        iconNode={
+          brand === undefined || glyph ? undefined : (
+            <BrandImage brand={brand} />
+          )
+        }
         shape={glyph ? "square" : undefined}
         minTouchTarget={minTarget}
         hitSlop={viewport === "mobile" ? undefined : 8}

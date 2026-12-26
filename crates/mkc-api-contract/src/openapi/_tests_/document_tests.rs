@@ -232,6 +232,7 @@ fn every_session_response_references_the_shared_cookie_header() {
             "rotateSession",
             "signOut",
             "verifyGitHubSignIn",
+            "verifyGoogleSignIn",
             "verifyMagicLink",
             "verifyPreviewSignIn",
         ])
