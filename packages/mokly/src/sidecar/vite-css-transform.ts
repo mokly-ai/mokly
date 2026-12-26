@@ -9,6 +9,7 @@ import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
+import { settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
@@ -23,7 +24,7 @@ export interface ViteStylesheetSnapshot {
   digest: string;
   dependencies: Map<string, string | null>;
   ownerAliasManifests: ReadonlyMap<string, string | null>;
-  layouts: readonly LayoutFact[];
+  layouts: ReadonlyMap<string, LayoutFact>;
 }
 
 class InlineStylesheet {
@@ -231,13 +232,14 @@ export class ViteCssTransform {
         this.changedDirectories.get(stylesheet),
       );
       this.changedDirectories.set(stylesheet, changed);
+      settleLayouts(metadata);
       return {
         snapshot: {
           file,
           digest: sourceDigest,
           dependencies: dependencyDigests,
           ownerAliasManifests: input.paths.lookups.manifests,
-          layouts: [...input.paths.lookups.layouts.values()],
+          layouts: input.paths.lookups.layouts,
         },
         result: {
           text: active.text,

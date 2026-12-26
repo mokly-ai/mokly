@@ -27,11 +27,12 @@ type LocatedFile =
 
 type Located<Kind> = Extract<LocatedFile, { kind: Kind }>;
 
-/** Where a path leads, and whether a regular file is there. Unreadable gives `undefined`. */
+/** What one check of a path of this side found. */
 export type FileProbe =
-  | { kind: "file"; real: string; regular: true }
-  | { kind: "absent"; regular: false }
-  | { kind: "unavailable"; real: string | undefined; regular?: boolean };
+  | { kind: "file"; real: string }
+  | { kind: "absent" }
+  /** `vacant` is a place of this side that holds no regular file, such as a folder. */
+  | { kind: "unavailable"; real: string | undefined; vacant?: boolean };
 
 interface InstalledRead {
   layout?: LayoutFile;

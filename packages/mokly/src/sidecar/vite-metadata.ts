@@ -1,13 +1,12 @@
 import fs from "node:fs/promises";
 
 import { metadataDigest } from "./file-digests.js";
-import { lookupPlace, recordLookupPlace } from "./lookup-places.js";
-import type { ModulePaths } from "./module-paths.js";
 import { resolutionDirectories } from "./resolution-inputs.js";
 import { recordPreviewInputs } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { recordStorybookInputs } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
+import { layoutInputs } from "./vite-layout-inputs.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { SetupSnapshot } from "./vite-setup-snapshot.js";
@@ -22,7 +21,6 @@ export async function viteMetadata(
 ) {
   const { params, paths, peers } = input;
   keepViteLookups(paths, input.lookup.setupLookups);
-  recordLayoutInputs(paths);
   const inputs: Record<string, string | null> = {};
   const metadataInputs: Record<string, string | null> = {};
   const record = async (file: string, bytes?: Uint8Array) => {
@@ -79,20 +77,13 @@ export async function viteMetadata(
     a.localeCompare(b),
   ))
     metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
-  return { inputs, metadataInputs, paths, ...directories };
-}
-
-/**
- * Report each file that decided a workspace layout, also when no layout matched.
- * A link has no digest, so only the snapshot of the worker holds it.
- */
-function recordLayoutInputs(paths: ModulePaths): void {
-  for (const fact of paths.lookups.layouts.values()) {
-    if (fact.kind === "link") continue;
-    const found = fact.kind === "presence" ? fact.present : fact.digest;
-    if (found === undefined) continue;
-    const place = found ? undefined : lookupPlace(paths, fact.file);
-    if (place) paths.lookups.vacancy(place.file);
-    if (found) recordLookupPlace(paths, fact.file);
-  }
+  const layouts = layoutInputs(input, setup);
+  return {
+    inputs,
+    metadataInputs,
+    paths,
+    layouts,
+    modules: input.files,
+    ...directories,
+  };
 }

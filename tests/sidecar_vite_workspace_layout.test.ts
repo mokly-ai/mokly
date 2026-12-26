@@ -22,6 +22,8 @@ interface LayoutEdit {
   links?: Record<string, string>;
   edit: (root: string) => Promise<void>;
   modules: [before: string, after: string];
+  /** Vite keeps the settings of a `tsconfig.json` on the path of a module. */
+  restarts?: true;
 }
 
 const edits: LayoutEdit[] = [
@@ -75,6 +77,25 @@ const edits: LayoutEdit[] = [
       await link(
         path.join(root, "../out/registry.cjs"),
         path.join(root, registry),
+        "file",
+      );
+    },
+    modules: [built, source],
+  },
+  {
+    name: "a linked folder of the base file enters the allowed roots",
+    extends: "./config/base.json",
+    files: { [`${pkg}/actual.json`]: folders("compiled"), "../out/a.txt": "" },
+    links: {
+      "../out/base.json": `${pkg}/actual.json`,
+      [`${pkg}/inside/base.json`]: `${pkg}/actual.json`,
+      [`${pkg}/config`]: "../out",
+    },
+    edit: async (root) => {
+      await fs.rm(path.join(root, pkg, "config"));
+      await link(
+        path.join(root, pkg, "inside"),
+        path.join(root, pkg, "config"),
       );
     },
     modules: [built, source],
@@ -114,10 +135,19 @@ const edits: LayoutEdit[] = [
     edit: (root) =>
       write(path.join(root, pkg, "tsconfig.json"), folders("compiled")),
     modules: [built, source],
+    restarts: true,
   },
 ];
 
-for (const { name, extends: base, files, links, edit, modules } of edits)
+for (const {
+  name,
+  extends: base,
+  files,
+  links,
+  edit,
+  modules,
+  restarts,
+} of edits)
   test(`a Vite worker gives the module of a new worker after ${name}`, async (context) => {
     const { head, worker, bundle, editImporter } = await layoutWorker(
       context,
@@ -131,7 +161,11 @@ for (const { name, extends: base, files, links, edit, modules } of edits)
     await editImporter();
     assert.deepEqual(selected(await bundle()), [before]);
     await edit(head);
-    await assert.rejects(bundle(), { code: "fresh-worker-required" });
+    if (restarts) {
+      await assert.rejects(bundle(), { code: "fresh-worker-required" });
+      await worker.replaceWorker();
+    }
+    assert.deepEqual(selected(await bundle()), [after]);
     await worker.replaceWorker();
     assert.deepEqual(selected(await bundle()), [after]);
     await worker.sidecar.call("shutdown");
@@ -161,8 +195,38 @@ test("a Vite worker without a bundle follows the layout that a stylesheet used",
   assert.match((await transform()).text, /red/u);
   assert.match((await transform()).text, /red/u);
   await write(path.join(head, pkg, "layout.json"), folders("compiled"));
-  await assert.rejects(transform(), { code: "fresh-worker-required" });
-  await worker.replaceWorker();
   assert.match((await transform()).text, /teal/u);
+  await worker.sidecar.call("shutdown");
+});
+
+test("a Vite worker follows the layout that the setup of another part loaded", async (context) => {
+  const { head, worker, transform } = await layoutWorker(
+    context,
+    "head",
+    "@acme/layout",
+    {
+      [`${shared}/tsconfig.json`]: folders("compiled"),
+      [`${registry}/notes.txt`]: "",
+      [built]: 'export const value = "red";',
+      [source]: 'export const value = "teal";',
+      "first/site.css": ".site { color: navy }",
+      "second/site.css": ".site { color: COLOR }",
+      "second/vite.config.mjs": `import { value } from "local";
+        export default { plugins: [{
+          name: "color",
+          enforce: "pre",
+          transform: (code) => code.replace("COLOR", value),
+        }] };`,
+    },
+  );
+  const parts = [{ dir: "first" }, { dir: "second" }];
+  const second = async () =>
+    (await transform("second/site.css", parts, 1)).text;
+  assert.match((await transform("first/site.css", parts)).text, /navy/u);
+  await fs.rm(path.join(head, registry), { recursive: true });
+  await write(path.join(head, registry), "");
+  await assert.rejects(second(), { code: "fresh-worker-required" });
+  await worker.replaceWorker();
+  assert.match(await second(), /red/u);
   await worker.sidecar.call("shutdown");
 });

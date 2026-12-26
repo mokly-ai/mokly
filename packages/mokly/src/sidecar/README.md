@@ -1196,14 +1196,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   adds `ViteLookup.setupLookups`, the lookups of the config modules, to each
   request, because Node keeps those modules. Its `lookupDirectories` leave out
   the directories that only hold a consumed file.
-  It also reports each file of the `LayoutFacts` of a lookup. A link gives no
-  digest, so a request does not report it. A Yarn PnP file that it cannot read
-  still decides the layout, but is no input.
+  [`vite-layout-inputs.ts`](./vite-layout-inputs.ts) holds `layoutInputs`, the
+  files of the `LayoutFacts` that the lookups of a request gave, and
+  `settleLayouts`, which reports each of them with its state at the end of the
+  request. A link gives no digest, so a request does not report it. A Yarn PnP
+  file that it cannot read still decides the layout, but is no input.
   [`vite-invalidation.ts`](./vite-invalidation.ts) compares the last input snapshot
   with the disk. It invalidates virtual, changed, and unsnapshotted modules, or
   all modules when a directory list changes.
   It checks each of the `LayoutFacts` of the last bundle and of the last request
-  for each stylesheet, links included. A changed one needs a fresh worker.
+  for each stylesheet, links included. A changed one invalidates all modules. A
+  changed one of the setup needs a fresh worker.
   [`vite-lookup-listings.ts`](./vite-lookup-listings.ts) holds
   `settleDirectories`, which reads the directories one time at the end of a
   stylesheet request, or of a bundle after its last graph. A lookup directory

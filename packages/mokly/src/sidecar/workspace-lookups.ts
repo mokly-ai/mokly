@@ -64,22 +64,23 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     }
     const result = this.observeFile(located.file);
     if (result.kind === "absent") facts.content(located.file, null);
-    else facts.link(located.file, result.real);
+    else facts.reached(located.file, result.real);
     if (result.kind !== "file") return undefined;
+    let digest: string | undefined;
     try {
-      return {
-        directory: path.dirname(result.real),
-        text: this.read(result.real),
-      };
+      const text = this.read(result.real);
+      digest = this.digests.get(result.real);
+      return { directory: path.dirname(result.real), text };
     } finally {
-      facts.content(located.file, this.digests.get(result.real));
+      facts.content(located.file, digest);
     }
   }
 
   present(file: string, facts: LayoutFacts): boolean {
     const result = this.observe(file);
-    if (result.kind !== "absent") facts.link(file, result.real);
-    facts.presence(file, result.regular);
+    if (result.kind !== "absent") facts.reached(file, result.real);
+    if (result.kind !== "unavailable" || result.vacant)
+      facts.presence(file, result.kind === "file");
     return result.kind === "file";
   }
 
@@ -113,13 +114,14 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     try {
       real = fs.realpathSync.native(file);
       const regular = fs.statSync(real).isFile();
-      return confined && regular && this.paths.repositoryOwned(real)
-        ? { kind: "file", real, regular }
-        : { kind: "unavailable", real, regular };
+      const own = confined && this.paths.repositoryOwned(real);
+      return own && regular
+        ? { kind: "file", real }
+        : { kind: "unavailable", real, vacant: own && !regular };
     } catch (error) {
-      if (!missingFile(error)) return { kind: "unavailable", real };
-      if (confined) return { kind: "absent", regular: false };
-      return { kind: "unavailable", real, regular: false };
+      return confined && missingFile(error)
+        ? { kind: "absent" }
+        : { kind: "unavailable", real };
     }
   }
 

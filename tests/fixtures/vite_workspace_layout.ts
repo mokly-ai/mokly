@@ -50,21 +50,28 @@ export async function layoutWorker(
     await link(
       path.resolve(head, target),
       path.join(file.startsWith(pkg) ? fixture.roots[side] : head, file),
+      path.extname(target) ? "file" : "junction",
     );
   const worker = await viteFixtureWorker(context, fixture.roots[side]);
   return {
     head,
+    side: fixture.roots[side],
     worker,
     bundle: (file = entry) =>
       worker.sidecar.call<BundleResult>("bundle", {
         ...fixture.params(side),
         entryFiles: [file],
       }),
-    transform: () =>
+    transform: (file = stylesheet, parts?: Array<{ dir: string }>, index = 0) =>
       worker.sidecar.call<ViteCssResult>("transformViteCss", {
-        setup: { ...fixture.params(side), entryFiles: [] },
-        stylesheet,
-        file: path.join(fixture.roots[side], stylesheet),
+        setup: {
+          ...fixture.params(side),
+          entryFiles: [],
+          ...(parts && { parts, fileParts: {} }),
+        },
+        stylesheet: file,
+        file: path.join(fixture.roots[side], file),
+        ...(parts && { owner: { kind: "part", index } }),
       }),
     editImporter: () =>
       fixture.write(side, entry, 'export { value as edited } from "./kept";'),

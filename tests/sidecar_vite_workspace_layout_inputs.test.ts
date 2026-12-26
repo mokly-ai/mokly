@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -14,6 +15,7 @@ import {
   selected,
   shared,
 } from "./fixtures/vite_workspace_layout.js";
+import { link, write } from "./helpers/native_resolution.js";
 
 const inputs = ({ compiled }: BundleResult) => compiled.metadataInputs;
 
@@ -112,3 +114,75 @@ test(
     await worker.sidecar.call("shutdown");
   },
 );
+
+test("a base Vite bundle does not report a file that a Yarn PnP link to the head names", async (context) => {
+  const unrelated = "packages/unrelated.cjs";
+  const { head, side, worker, bundle } = await layoutWorker(
+    context,
+    "base",
+    "@acme/layout",
+    { [`${shared}/tsconfig.json`]: folders("other"), [unrelated]: "" },
+  );
+  await write(path.join(side, unrelated), "");
+  await link(path.join(head, unrelated), path.join(side, registry), "file");
+  assert.ok(!(unrelated in inputs(await bundle())));
+  await worker.sidecar.call("shutdown");
+});
+
+test("a Vite worker settles when a plugin writes a layout file in each transform", async (context) => {
+  const layout = `${pkg}/layout.json`;
+  const { head, worker, bundle } = await layoutWorker(
+    context,
+    "head",
+    "./layout.json",
+    {
+      "vite.config.mjs": `import fs from "node:fs";
+        const layout = new URL(${JSON.stringify(`./${layout}`)}, import.meta.url);
+        export default { plugins: [{
+          name: "writer",
+          enforce: "pre",
+          async transform(code, id) {
+            if (!id.endsWith("/kept.ts")) return;
+            fs.rmSync(layout, { force: true });
+            const { id: local } = await this.resolve("local", id);
+            fs.writeFileSync(layout, ${JSON.stringify(folders("compiled"))});
+            return code.replace('"local"', JSON.stringify(local));
+          },
+        }] };`,
+    },
+  );
+  await bundle();
+  const { compiled } = await bundle();
+  const digest = createHash("sha256")
+    .update(await fs.readFile(path.join(head, layout)))
+    .digest("hex");
+  assert.equal(compiled.metadataInputs[layout], digest);
+  assert.ok(compiled.metadataDirectories?.[pkg]?.includes("layout.json"));
+  await worker.sidecar.call("shutdown");
+});
+
+test("a kept module keeps the file that its plugin transformed", async (context) => {
+  const helper = "data/helper.js";
+  const { worker, bundle, editImporter } = await layoutWorker(
+    context,
+    "head",
+    "./layout.json",
+    {
+      [helper]: "export default 1;",
+      "vite.config.mjs": `import { resolve } from "node:path";
+        const helper = resolve(import.meta.dirname, "${helper}");
+        export default { plugins: [{
+          name: "nested",
+          async transform(_code, id) {
+            if (id.endsWith("/kept.ts"))
+              await this.environment.transformRequest("/@fs/" + helper);
+          },
+        }] };`,
+    },
+  );
+  const first = inputs(await bundle())[helper];
+  assert.ok(first);
+  await editImporter();
+  assert.equal(inputs(await bundle())[helper], first);
+  await worker.sidecar.call("shutdown");
+});
