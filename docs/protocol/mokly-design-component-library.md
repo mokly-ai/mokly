@@ -135,8 +135,8 @@ below use text, boolean, number and primitive enum selections only.
     of the current frame; an optional flag that this frame is selected; an
     optional flag that the compact canvas shows it alone; the optional frames
     of a phone's frame picker; the state of the current frame's tree; a
-    separator flag; and an optional share of the panel's height, from 20 to
-    80 percent. The state is waiting, unavailable, or a list with its status
+    separator flag; and an optional share of the panel's greatest
+    height, from 20 to 80 percent. The state is waiting, unavailable, or a list with its status
     `elements/components/loading` and the rows. A row has a kind `component/element/slot`, a depth from 0 to 64, a
     name, an optional detail, an optional disclosure `open/closed`, an
     optional state `selected/hover`, and an optional destination. Control:
@@ -151,8 +151,8 @@ below use text, boolean, number and primitive enum selections only.
     [Layers tree layout](./mokly-viewer-layers-layout.md#indent-and-width)
     says. A row links to the artboard that shows its frame, component, or
     element selected, or is a picture of itself. The separator is a picture of its
-    grip under the tree. With a share, the tree takes up to that share of the
-    panel's height. Its samples render light only, in the Canvas palette of
+    grip under the tree. With a share, the tree takes that share of the
+    panel's greatest height. Its samples render light only, in the Canvas palette of
     `@mokly/ui`, as the
     [Canvas viewer parts](./mokly-design-component-library-canvas.md) do.
 

@@ -1,9 +1,11 @@
 /**
  * Inspect's split: the Layers tree at the top, and under its separator the
- * details, which scroll apart from the tree. The split fills the panel's
- * body, and in the phone's Inspect sheet the sheet's body. The tree takes
- * its share of the split, whatever the number of its open rows. In the
- * sheet, which draws no separator, the tree takes the height of its open
+ * details, which scroll apart from the tree. In the right panel, the split
+ * is as high as its parts, up to the panel's room, and in the phone's
+ * Inspect sheet it fills the sheet's body. The tree takes the height of its
+ * open rows, up to one half of the room, and once the reader moved the
+ * separator its share of the room, whatever the number of its open rows. In
+ * the sheet, which draws no separator, the tree takes the height of its open
  * rows, up to two fifths.
  */
 

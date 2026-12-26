@@ -1,5 +1,6 @@
-/* A panel that floats over the canvas, 8px from the top, the bottom and its
-   outer edge of the area that holds it: the surface with a 12px radius, a
+/* A panel that floats over the canvas, 8px from the top and its outer edge
+   of the area that holds it. The catalogue ends 8px from the bottom, and the
+   right panel ends with its content, or there when its content is taller: the surface with a 12px radius, a
    hairline ring and the Canvas design's second shadow, which follows the
    colour scheme that the shell root states for its appearance. The catalogue
    takes the reader's width. The right panel takes the width from the resize
@@ -62,7 +63,9 @@
 
 .mbk-float[data-floating-panel="right"] {
   right: 8px;
+  bottom: auto;
   width: var(--mbk-resized-panel-width, 312px);
+  max-height: calc(100% - 16px);
 }
 
 .mbk-float-head {
@@ -86,6 +89,19 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 12px;
+}
+
+/* The body starts from its content's height, so the right panel can fit it,
+   and shrinks to the panel's full height. */
+.mbk-float[data-floating-panel="right"] > .mbk-float-body {
+  flex: 1 1 auto;
+}
+
+/* While the panel's height moves, its content is cut or has room to spare
+   for a moment, so the body, and each part that fills it, shows no scroll
+   bar. */
+.mbk-float[data-float-moving] > .mbk-float-body {
+  overflow-y: hidden;
 }
 
 /* The grabber and the close control belong to the sheet alone. */
@@ -175,6 +191,7 @@
     left: 0;
     width: auto;
     height: 64%;
+    max-height: none;
     padding-top: 12px;
     padding-bottom: env(safe-area-inset-bottom);
     border-radius: 18px 18px 0 0;

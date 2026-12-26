@@ -42,7 +42,7 @@ export {
 } from "./layers-records.js";
 export type { LayersRowActions } from "./layers-rows.js";
 
-/** The share that the split's stylesheet reads, as a CSS percentage. */
+/** The share that the split's stylesheet reads, a number from 0 to 1. */
 type ShareStyle = CSSProperties & Record<"--mbk-layers-share", string>;
 
 export function LayersTree({
@@ -81,12 +81,13 @@ export function LayersTree({
   // The tree always writes its share, the host's or the starting share, so
   // the stylesheet holds no copy of the starting share.
   const style: ShareStyle = {
-    "--mbk-layers-share": `${(separator?.share ?? STARTING_SHARE) * 100}%`,
+    "--mbk-layers-share": `${separator?.share ?? STARTING_SHARE}`,
   };
   return (
     <section
       aria-label="Layers"
       className="mbk-layers mbk-reset"
+      data-layers-fit={separator?.share === undefined ? "" : undefined}
       ref={tree}
       style={style}
     >

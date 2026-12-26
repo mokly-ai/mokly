@@ -356,17 +356,20 @@ in a closed sheet that opens. The tree leaves the region where the reader
 scrolled it away from the row, and where a disclosure that the reader made
 moved the rows, and with the same rows and size it scrolls nothing.
 
-`InspectSplit` sets the tree above the details, such as Selection, which scroll apart from the tree in a region that `detailsRef` receives. The
-split fills the panel's body. The tree takes its share of the split,
-whatever the number of its open rows. `separator` draws the separator on the
+`InspectSplit` sets the tree above the details, such as Selection, which scroll apart from the tree in a region that `detailsRef` receives. In
+the right panel, the split is as high as its parts, up to the panel's full
+height. The tree takes the height of its open rows, up to one half of the
+split's greatest height, and with a `share` that share of it, whatever the
+number of its open rows. `separator` draws the separator on the
 tree's lower hairline, which a drag, Up and Down by 16px, Home and End, and a
-double click move. Its share is a fraction of the split's height, one half
-(`STARTING_SHARE`) by default, and each share that it reports to `onShare`
-and `onShareCommit` keeps the tree's head and three rows above it and the
+double click move. Its share is a fraction of the split's greatest height, at
+most one half (`STARTING_SHARE`) by default, and each share that it reports to `onShare`
+and `onShareCommit` keeps the tree's head and three rows above it, or the drawn tree while it is shorter, and the
 Selection head below it. The tree writes its share at each render, the
-host's or the starting share, as the percentage `--mbk-layers-share`, which
-the split's stylesheet reads. The separator measures its bounds at its first
-render and at each size change of the split and the head, and announces them
+host's or the starting share, as the number `--mbk-layers-share`, which
+the split's stylesheet multiplies with the height that the split can take.
+The right panel gives that height as `--mbk-panel-room`. The separator measures its bounds at its first
+render and at each size change of the split, the tree, and the head, and announces them
 as its range in whole percent, rounded inward, with its value clamped into
 the range. Home, End, and a drag stop at the same bounds. The host keeps the
 share. Below the layout
@@ -650,7 +653,10 @@ compact or expanded height, with a grabber, the size toggle that a press or a
 drag switches, and a close control, which `noun` names, such as `Close
 catalogue`. A `label` makes the panel a region, and `scroll` makes its body
 scroll its content. A `head`, such as the right panel's tabs, stands above
-the body and stays while the body scrolls. With `resize`, the right panel
+the body and stays while the body scrolls. The right panel is as high as its
+head and its content, up to its full height, and animates each change of that
+height in 200ms, except a change that the reader makes by hand and each change
+under reduced motion. The sheet and the catalogue keep their heights. With `resize`, the right panel
 draws a separator on its left edge with the drag, the keys, and the double
 click of the catalogue's separator, and the host states the width as
 `--mbk-resized-panel-width`. The sheet draws no separator. The separator names the

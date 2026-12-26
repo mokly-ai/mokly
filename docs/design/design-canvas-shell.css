@@ -30,8 +30,9 @@
 }
 
 /* The work area fills the main region and holds the canvas and the floating
-   parts. */
+   parts, which take their greatest height from it. */
 .cv-work {
+  container-type: size;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -85,7 +86,7 @@
 }
 
 /* A Markdown document stands fixed: its section runs from the top of the
-   floating panels to their bottom, because no zoom pill needs the room, and
+   catalogue to its bottom, because no zoom pill needs the room, and
    its frame fills the section up to its reading width. */
 @container cv (width >= 56.25rem) {
   .cv-view[data-cv-fixed] {
@@ -120,7 +121,8 @@
   display: block;
 }
 
-/* The floating panels, 8px from the work area's edges. */
+/* The floating panels, 8px from the work area's edges. The right panel ends
+   with its content, or there when its content is taller. */
 .cv-work > .cv-float {
   bottom: 8px;
   position: absolute;
@@ -133,6 +135,8 @@
 }
 
 .cv-work > .cv-float[data-side="right"] {
+  bottom: auto;
+  max-height: calc(100% - 16px);
   right: 8px;
 }
 

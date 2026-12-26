@@ -1,6 +1,6 @@
 # Layers Tree Layout
 
-Status: A new selection can miss its scroll of the details to Selection after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. A kept share can draw the split outside the separator's bounds after the split or the tree's head changes height, which the follow-up item for the split's bounds (`plans/follow-ups/inspect-split-draws-outside-its-bounds.md`) fixes.
+Status: A new selection can miss its scroll of the details to Selection after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. A kept share can draw the tree shorter than its head and three rows after the split or the tree's head changes height, which the follow-up item for the split's bounds (`plans/follow-ups/inspect-split-draws-outside-its-bounds.md`) fixes.
 
 This continues the [Layers tree](./mokly-viewer-layers.md). It defines the
 place and the size of the tree in Inspect, the separator that splits
@@ -15,18 +15,23 @@ selected. The Browse tab does not show it. The catalogue stays in
 view at the left. The tree takes the panel's full width: 312px, or 284px below
 1180px.
 
-A separator that the reader drags splits Inspect's height between the tree and
-the details below it, which Selection fills. The details scroll apart from the
+A separator that the reader drags splits Inspect between the tree and the
+details below it, which Selection fills. The split's height is the height of
+the panel's body at the panel's
+[full height](./mokly-shell-right-panel-size.md#height). The details scroll apart from the
 tree, so a new selection scrolls them to the Selection section.
 
-- The split starts with one half of the panel's body for the tree's region.
-- The tree's region takes its share of the height, whatever the number of its
-  open rows, so the reader can move the separator below the last row.
-- The separator keeps the tree's head and three rows above it, and the
+- Until the reader moves the separator, the tree's region takes the height of
+  its head and its open rows, up to one half of the split's height.
+- Once the reader moved the separator, the tree's region takes the reader's
+  share of the split's height, whatever the number of its open rows, so the
+  reader can move the separator below the last row.
+- The separator keeps the tree's head and three rows above it, or the drawn
+  tree while it is shorter, and the
   [strip](./mokly-component-inspector-design.md#selection) of the Selection
   section, 36px high, below it.
 - Up and Down move the separator by 16px, Home and End move it to its bounds,
-  and a double-click restores the starting share of one half.
+  and a double-click restores the starting height.
 - The separator's grip turns accent-colored while it is hovered,
   keyboard-focused, or dragged, as the grip of the
   [catalogue's separator](./mokly-shell-design-navigation.md#catalogue-panel)
@@ -34,13 +39,13 @@ tree, so a new selection scrolls them to the Selection section.
   accent grip for every split separator.
 - The separator is named `Resize Layers`, and its value is the tree's share
   of the split in percent. Its range is its bounds, measured at each change
-  of the split's height or the head's height, in whole percent rounded
+  of the split's height, the tree's height, or the head's height, in whole percent rounded
   inward, and its value stays inside that range.
 - The shell keeps the reader's split as the
   [shell state](./mokly-viewer-shell-state.md#shell-tree-and-state) keeps
   each width and split, as it keeps the
   [catalogue's width](./mokly-shell-design-navigation.md#catalogue-panel).
-  It keeps the split as a share of the panel's body, so the split follows
+  It keeps the split as a share of the split's height, so the split follows
   the window's height.
 
 In the [compact layout](./mokly-shell-device-chrome.md#compact-layout), the
@@ -62,10 +67,11 @@ the shell keeps a share, not a height in pixels, because the split starts as
 a share, and a height can pass a shorter window. Decision of the element
 inspection orchestrator on 2026-12-09: the range names the bounds that Home
 and End reach, as the catalogue's separator does. A range of 0 to 100 was
-rejected, because the moves never reach it. Decision by Cal on 2026-12-17:
-the tree's region takes its whole share, and the split starts at one half,
-because a region that shrank to its open rows held the separator there, and
-the reader could not move it down until more rows opened.
+rejected, because the moves never reach it. Decision by Cal on 2026-12-24: the
+tree starts at the height of its open rows, not at one half, because the panel
+fits its content. Decision by Cal on 2026-12-17: a share that the reader chose
+holds past the last row, because a region that shrank to its open rows held the separator there,
+and the reader could not move it down until more rows opened.
 
 ## Indent And Width
 
