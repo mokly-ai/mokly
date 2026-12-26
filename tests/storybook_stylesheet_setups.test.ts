@@ -181,41 +181,45 @@ test("a fresh or warm stylesheet request uses the same Storybook setup", async (
   assert.equal((await transform()).text, fresh.text);
 });
 
-test("Serve changes the setup of a standalone stylesheet when the default folder of its owner part appears", async (context) => {
-  const stylesheet = "loose/site.css";
-  const root = await consumer(context, {
-    ...folderStylesheets(),
-    "mokly.config.json": JSON.stringify({
-      compiler: "vite",
-      parts: [...parts, { roots: [{ dir: "loose" }] }].map((part) => ({
-        ...part,
-        stylesheets: [{ match: "**", stylesheets: [stylesheet] }],
-      })),
-    }),
-    "loose/home.screen.html": htmlScreen,
-    [stylesheet]: css,
-    "postcss.config.cjs": postcss("olive"),
-    ".context/new-storybook/main.ts": postcssMain("navy"),
-  });
-  const running = await serve(context, root, process.env, [], true);
-  const url = await running.ready();
-  const read = async () => {
-    const response = await fetch(
-      `${url}/static/mokly-generated/styles/${stylesheet}`,
-      { signal: running.signal },
+for (const [owner, others] of [
+  ["its owner part", parts],
+  ["the only part", []],
+] as const)
+  test(`Serve changes the setup of a standalone stylesheet when the default folder of ${owner} appears`, async (context) => {
+    const stylesheet = "loose/site.css";
+    const root = await consumer(context, {
+      ...folderStylesheets(),
+      "mokly.config.json": JSON.stringify({
+        compiler: "vite",
+        parts: [...others, { roots: [{ dir: "loose" }] }].map((part) => ({
+          ...part,
+          stylesheets: [{ match: "**", stylesheets: [stylesheet] }],
+        })),
+      }),
+      "loose/home.screen.html": htmlScreen,
+      [stylesheet]: css,
+      "postcss.config.cjs": postcss("olive"),
+      ".context/new-storybook/main.ts": postcssMain("navy"),
+    });
+    const running = await serve(context, root, process.env, [], true);
+    const url = await running.ready();
+    const read = async () => {
+      const response = await fetch(
+        `${url}/static/mokly-generated/styles/${stylesheet}`,
+        { signal: running.signal },
+      );
+      assert.equal(response.status, 200);
+      return response.text();
+    };
+    const before = await completed(url, running.signal, "home");
+    assert.match(await read(), /color:\s*olive/u);
+    await fs.rename(
+      path.join(root, ".context/new-storybook"),
+      path.join(root, ".storybook"),
     );
-    assert.equal(response.status, 200);
-    return response.text();
-  };
-  const before = await completed(url, running.signal, "home");
-  assert.match(await read(), /color:\s*olive/u);
-  await fs.rename(
-    path.join(root, ".context/new-storybook"),
-    path.join(root, ".storybook"),
-  );
-  await completed(url, running.signal, "home", fetch, {
-    afterRevision: before.index.revision,
+    await completed(url, running.signal, "home", fetch, {
+      afterRevision: before.index.revision,
+    });
+    assert.match(await read(), /color:\s*navy/u);
+    await running.close();
   });
-  assert.match(await read(), /color:\s*navy/u);
-  await running.close();
-});
