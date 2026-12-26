@@ -149,13 +149,14 @@ releases it. One test sends two signals with delivery times one second apart.
 It checks that the second signal starts the force stop while the graceful stop
 waits, and that the command returns only after the test releases the force
 stop. It also checks that the force stop ends the agent while the run folder
-still exists, and that the folder is gone after the command returns. Another
-test puts a file in the place of the run folder, so the deletion fails. It
-checks the warning with the cause, and that the command keeps the exit status
-of a refused exchange. A third test gives the lifecycle a signal source that
-cannot open. It checks the `server-failed` line and status 1. It also checks
-that the command sends no exchange and starts no serve, and that the run folder
-is gone.
+still exists, and that the folder is gone after the command returns. The host
+must see the link end without a close code. It sees the end of the stream, or a
+reset when the command left a host frame unread. Another test puts a file in
+the place of the run folder, so the deletion fails. It checks the warning with
+the cause, and that the command keeps the exit status of a refused exchange. A
+third test gives the lifecycle a signal source that cannot open. It checks the
+`server-failed` line and status 1. It also checks that the command sends no
+exchange and starts no serve, and that the run folder is gone.
 
 [`connect/signal_tests.rs`](./connect/signal_tests.rs) runs the same lifecycle
 fixture with the helpers of

@@ -5,6 +5,13 @@ import { ComponentHead, SET_FILTER } from "../../parts/inspect_sets.js";
 import { InspectVariants } from "../../parts/inspect_variants.js";
 
 import { CHANGED_DEFAULT, REMOVED_COMPACT } from "./branch.js";
+import {
+  DefaultChanges,
+  RemovedChanges,
+  type CompactMode,
+  type DefaultMode,
+  type SetComparison,
+} from "./changes.js";
 import { EXPLORER_PAGES as E } from "./destinations.js";
 import type { InspectionState } from "./inspect_states.js";
 import {
@@ -15,15 +22,26 @@ import {
 } from "./used_by.js";
 
 /**
- * Browse for the Action's saved variant Default on the Action branch, with
- * its Light frame selected: the Action's head with Default's path and its
- * Changed status, the Action itself and its saved variants, each with its
- * changed mark, Default checked, the eight frames, and the Action's
- * consumers. The Action renders no registered component, so Highlight
- * components is unavailable. While the family file loads, or after its load
- * failed, the head and Used by say so.
+ * Browse for the Action's saved variant Default on the Action branch: the
+ * Action's head with Default's path and its Changed status, its Changes
+ * section in Current unless the artboard shows another mode, the Action
+ * itself and its saved variants, each with its changed mark, Default checked,
+ * the eight frames, and the Action's consumers, which the panel opens
+ * scrolled to where they are the artboard's subject. The Action renders no
+ * registered component, so Highlight components is unavailable. While the
+ * family file loads, or after its load failed, the head and Used by say so,
+ * and the Changes section waits.
  */
-export function DefaultBrowse({ state }: { state: DefaultUsedByState }) {
+export function DefaultBrowse({
+  comparison = { mode: "current" },
+  initial,
+  state = "usage",
+}: {
+  comparison?: SetComparison<DefaultMode> | undefined;
+  /** The panel opens scrolled to Used by. */
+  initial?: "usage" | undefined;
+  state?: DefaultUsedByState | undefined;
+}) {
   const details =
     state === "failed" || state === "loading"
       ? PENDING_DETAILS[state]
@@ -35,6 +53,7 @@ export function DefaultBrowse({ state }: { state: DefaultUsedByState }) {
         details={details}
         entry={CHANGED_DEFAULT}
       />
+      {details === undefined ? <DefaultChanges {...comparison} /> : null}
       <InspectVariants
         variants={[
           { label: COMPONENT_IDENTITIES.action.title, changed: true },
@@ -52,10 +71,15 @@ export function DefaultBrowse({ state }: { state: DefaultUsedByState }) {
         count={8}
         filter={{
           ...SET_FILTER,
-          unavailable: details === undefined ? "empty" : "loading",
+          unavailable:
+            details !== undefined
+              ? "loading"
+              : comparison.mode === "current"
+                ? "empty"
+                : "comparison",
         }}
       />
-      <div className="cv-initial">
+      <div className={initial === "usage" ? "cv-initial" : undefined}>
         <DefaultUsedBy state={state} />
       </div>
     </>
@@ -63,18 +87,19 @@ export function DefaultBrowse({ state }: { state: DefaultUsedByState }) {
 }
 
 /**
- * Browse for the removed Compact on its parent's variant set, with its frame
- * selected: the Action's head with Compact's path and its Removed status,
- * the Action itself and its current variants with Compact checked after
- * them, the ten frames, and the consumers that Compact keeps.
+ * Browse for the removed Compact on its parent's variant set: the Action's
+ * head with Compact's path and its Removed status, its Changes section in
+ * the shown mode, the Action itself and its current variants with Compact
+ * checked after them, the ten frames, and the consumers that Compact keeps.
  */
-export function RemovedBrowse() {
+export function RemovedBrowse(comparison: SetComparison<CompactMode>) {
   return (
     <>
       <ComponentHead
         component={COMPONENT_IDENTITIES.action}
         entry={REMOVED_COMPACT}
       />
+      <RemovedChanges {...comparison} />
       <InspectVariants
         variants={[
           { label: COMPONENT_IDENTITIES.action.title },
@@ -90,7 +115,10 @@ export function RemovedBrowse() {
       />
       <InspectFrames
         count={10}
-        filter={{ ...SET_FILTER, unavailable: "empty" }}
+        filter={{
+          ...SET_FILTER,
+          unavailable: comparison.mode === "current" ? "empty" : "comparison",
+        }}
       />
       <RemovedUsedBy />
     </>

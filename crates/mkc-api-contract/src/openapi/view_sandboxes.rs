@@ -8,7 +8,9 @@
 use utoipa::OpenApi;
 
 use crate::agent_sessions::screen_grant::ScreenGrantView;
-use crate::agent_sessions::view_sandbox::{StartViewSandbox, ViewSandboxView};
+use crate::agent_sessions::view_sandbox::{
+    StartViewSandbox, StartViewSandboxAnswer, StartViewSandboxMode, ViewSandboxView,
+};
 
 use super::parameters::{Csrf, Origin};
 use super::reasons;
@@ -23,12 +25,16 @@ pub(super) struct Doc;
     path = "/v1/projects/{projectId}/view-sandboxes",
     operation_id = "startViewSandbox",
     tag = "Workspace",
-    summary = "Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.",
-    description = "Needs project read access. A reader with no credential may start the view sandbox of a public project.",
-    params(("projectId" = String, Path, format = "uuid"), Csrf, Origin),
+    summary = "Start a view sandbox or prepare the observed head of a reference.",
+    description = "Needs project read access. A reader with no credential can call it for a public project. Without a mode, the route starts, resumes or returns the view sandbox. Background mode requires the exact observed head and never resumes a sandbox. Its answer names no build or build details.",
+    params(
+        ("projectId" = String, Path, format = "uuid"),
+        ("mode" = inline(Option<StartViewSandboxMode>), Query, nullable = false),
+        Csrf, Origin,
+    ),
     request_body(content = StartViewSandbox, content_type = "application/json"),
     responses(
-        (status = 200, description = "The view sandbox, as it starts or runs.", body = ViewSandboxView, content_type = "application/json"),
+        (status = 200, description = "The view sandbox, or the outcome of background preparation.", body = StartViewSandboxAnswer, content_type = "application/json"),
         (status = "4XX", response = ErrorResponse),
         (status = "5XX", response = ErrorResponse),
     ),

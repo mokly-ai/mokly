@@ -36,10 +36,12 @@ export function viewerShellEnvironment(
   onNavigation: () => void,
   live = false,
   retained?: LiveViewerResume,
+  defaults?: Partial<ViewerSelection>,
 ): EmbeddedShellEnvironment {
   return {
     baseUrl: loaded.root,
     controlled,
+    defaults,
     events,
     ...(live ? { live: true, retained } : {}),
     onNavigation,

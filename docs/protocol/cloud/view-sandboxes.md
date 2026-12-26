@@ -2,10 +2,11 @@
 
 A view sandbox shows the live screens of a branch or a pull request that has
 no ready publication, or of one commit of it that has none, so that a project
-reader sees its screens without a publish first. It is a branch sandbox that
-runs `mokly connect` with serve on the head of the reference, or on its pinned
-commit, as the sandbox of an agent branch does, but it runs no agent session
-and makes no branch.
+reader sees its screens without a publish first. It also shows the stored
+commit of a [prop edit](./viewer-chrome-live-stage.md#live-screens-over-stored-screens)
+live, and gets [the newest commit](./viewer-chrome-live-stage.md#the-newest-commit)
+of a reference ready. It is a branch sandbox that runs `mokly connect` with
+Serve, but it runs no agent session and makes no branch.
 [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md) owns the
 sandbox of an agent branch. [Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
 owns the order in which the stage chooses a view sandbox, and
@@ -17,14 +18,18 @@ owns what the stage shows of it.
 - A view sandbox belongs to one project and one reference: a branch of the
   project, or an open pull request from the project's repository. A pull
   request from a fork, and a closed or merged pull request, get none.
-- A view sandbox has a **pinned commit** when the address of a reference at
-  one commit opens it, as
-  [Viewer address state](./viewer-address-state.md#entry-and-resolution)
-  defines that address. Without one, it follows the head of the reference.
+- The viewer starts a view sandbox with a **pinned commit**: the commit in
+  the address, the commit of a prop edit, or the observed head of the
+  reference that the address resolves to. Background preparation also pins
+  the observed head. The pin does not change the viewer address.
+- In the rare case that the viewer has no observed head and no commit to
+  pin, it starts with null. Once the sandbox reports its first checkout,
+  the visit uses that reported commit for its screens. Only a sandbox
+  started with null follows the reference, including later checkouts.
 - A project has at most one view sandbox that has not ended for each
-  reference and pinned commit, and one for each reference and its head. Every
-  project reader who opens the same address shares it. Its ID stays the same
-  while its sandbox pauses and resumes. A view sandbox that ended gets a new
+  reference and pinned commit, and one for each reference with a null pin.
+  Readers who start with the same reference and pin share it. Its ID stays
+  the same while its sandbox pauses and resumes. A view sandbox that ended gets a new
   ID at its next start. Decision: the ID of the record, as the server keeps
   one record for each sandbox that has not ended.
 - The sandbox clones the project's repository and checks out the newest head
@@ -33,11 +38,16 @@ owns what the stage shows of it.
 - Each start and each resume of a view sandbox that follows the head checks
   out the newest head again. While it runs, a push to the reference makes the
   sandbox fetch and check out the new head, and serve rebuilds from the
-  files. A view sandbox with a pinned commit checks out nothing again and
-  follows no push.
+  files. A view sandbox with a pinned commit resumes that commit and follows
+  no push. The viewer can prepare and offer a new head without changing the
+  live screens in view.
 - The server does not check that a pinned commit belongs to the reference.
   The address names both, and the sandbox shows the commit. A commit that
-  GitHub does not give ends the start with `start-failed`.
+  GitHub does not give ends the start with `clone-failed`.
+- A start for a commit with no ready publication also schedules one cloud
+  build of that commit, under the `open` trigger of
+  [Cloud builds](./cloud-builds.md#triggers), so that its next open needs no
+  sandbox.
 - The sandbox has the states and the setup steps of an agent sandbox, as
   [States](./agent-sessions-sandbox.md#states) defines them: `starting`,
   `running`, `paused` or `lost`, the step `cloning`, `installing` or
@@ -59,7 +69,9 @@ owns what the stage shows of it.
   while it shows them, and only from a visible tab, as
   [Pause And Resume](./agent-sessions-sandbox.md#pause-and-resume) says.
 - The app starts or resumes the view sandbox when a project reader opens the
-  reference, or the reference at its pinned commit. Decision: opening the
+  reference, or the reference at its pinned commit, with no ready
+  publication, and at the first prop edit on stored screens. Preparing the
+  newest commit in the background does not resume a sandbox. Decision: opening the
   address resumes a view sandbox, unlike an agent sandbox, which only a
   message resumes. That rule kept a reader from pausing another member's
   sandbox at the limit of two, which view sandboxes do not use.
@@ -79,8 +91,8 @@ owns what the stage shows of it.
 ## Routes
 
 Every route of this section follows [REST transport](./rest-transport.md) for
-bodies, cursors, CSRF, cache headers and error envelopes. Each route needs
-the branch sandbox settings, and without them answers
+bodies, cursors, CSRF, cache headers and error envelopes. Except for background
+preparation, each route needs the branch sandbox settings and without them answers
 `operation-unavailable` before the other checks, as the agent starts do in
 [Agent sessions: routes](./agent-sessions-routes.md). The API checks the
 credential and its [scope](./scope-routes.md#agents). For a private
@@ -93,15 +105,15 @@ member access, so that every reader of the project sees the live screens
 (Cal, 2026-12-21). The workspace pays the session minutes of every reader's
 visit.
 
-- `POST /v1/projects/{projectId}/view-sandboxes` starts the view sandbox of
+- Without a mode, `POST /v1/projects/{projectId}/view-sandboxes` starts the view sandbox of
   a reference, resumes it while it is paused, starts a new sandbox for it
   while it is lost, or returns it while it starts or runs. Its body is
   `{"reference": {"kind": "branch", "name": "..."}, "commit": null}` or
   `{"reference": {"kind": "pull-request", "number": 12}, "commit": "{SHA}"}`.
   A null `commit` names the head, and a full lowercase SHA of 40 or 64
-  hexadecimal characters names the pinned commit. Any other `commit` gets
-  `validation-failed`. It answers 200 with the [view sandbox read](#the-read).
-- The start checks, in this order: the credential, any required CSRF and
+  hexadecimal characters names the pinned commit, also one with a ready
+  publication. Any other `commit` gets `validation-failed`. It answers 200 with the [view sandbox read](#the-read).
+- The foreground start checks, in this order: the credential, any required CSRF and
   scope, the body, project read access, the reference, its eligibility, the Free
   rule, the project's repository and the
   [pool](./agent-usage.md#the-minutes-refusal). A branch name follows the
@@ -119,6 +131,21 @@ visit.
   `agent-minutes-spent`.
 - The start needs no connected GitHub account of the reader and no Claude
   login, because the sandbox pushes nothing and runs no turn.
+- `POST /v1/projects/{projectId}/view-sandboxes?mode=background` prepares an
+  observed head. It takes the same body with the full `commit` SHA, and the
+  same project read access. It answers 200 with one `outcome`:
+  - `stale`: the reference no longer has that head.
+  - `sandbox`: `sandbox` is the [view sandbox read](#the-read) for this
+    reference and commit. It returns an existing record even if it is paused
+    or lost. It never resumes or replaces that record.
+  - `ready`: a ready publication already shows the commit.
+  - `waiting`: a queued or running build of this project and commit gets it
+    ready. The route starts no sandbox.
+  - `failed`: a retained build of this project and commit failed or timed out,
+    or no sandbox can start. The route starts no sandbox.
+    The route can give these outcomes even when the deployment cannot start
+    sandboxes. It gives no build ID, trigger, exact state or log. Only a new
+    sandbox needs the start checks for the reference, plan, repository and pool.
 - `GET /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}` reads a view
   sandbox. An unknown ID gets `not-found`.
 - `POST /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader`
@@ -181,9 +208,10 @@ otherwise, from a visible tab.
 - An address of a reference at one commit with no ready publication gets a
   view sandbox of that commit, rather than the reference's current stage with
   a note (Cal, 2026-12-21, decision 4.2).
-- A project reader sees an unpublished reference through a live view sandbox, rather
-  than an automatic cloud build when a builder opens it, or automatic builds
-  on by default (Cal, 2026-12-21).
+- A project reader sees an unpublished commit through a live view sandbox at
+  its first open, with a cloud build of it behind the sandbox, rather than a
+  view sandbox at each open, or automatic builds on by default (Cal,
+  2026-12-23).
 - View sandboxes have no limit and use the session minutes (Cal,
   2026-12-21).
 - Branches and open pull requests from the project's repository get a view

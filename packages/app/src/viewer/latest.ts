@@ -1,15 +1,23 @@
 import { useEffect, useState } from "react";
 
 import type { Project } from "../api/types";
-import { readReferenceRow } from "../data/publications";
+import {
+  getPublication,
+  readReferenceRow,
+  readyPublicationAt,
+} from "../data/publications";
 import type { PublicationRef } from "../data/publications";
 import { referencePath } from "../navigation/paths";
 
 import type { ViewerAddress, ViewerEntry } from "./entry";
+import { useHeadSandbox } from "./latest-head";
+import type { HeadSandbox } from "./latest-head";
+import type { ReferenceRow } from "./reference-stage";
 import { refOf } from "./resolution";
+import { stageCommit } from "./stage-commit";
 
 /**
- * How often the viewer asks whether this reference has published again. One
+ * How often the viewer asks whether this reference has a newer commit. One
  * minute is often enough that a reviewer watching a branch sees the offer
  * without refreshing, and rare enough that an open tab is not a load on the
  * API. The tab is asked only while it is visible, so a backgrounded reader
@@ -22,40 +30,96 @@ function visible(): boolean {
   return document.visibilityState === "visible";
 }
 
-/** Read the latest offer without changing the publication the reader opened. */
-export async function readLatestPublication(
+/** The commit to prepare, or a ready commit and whether its alias shows it. */
+export type NewestCommit =
+  | { sha: string; readiness: "ready"; atAlias: boolean }
+  | { sha: string; readiness: "prepare" };
+
+/** The reads of the newest commit, which a test replaces. */
+export interface LatestReads {
+  readReferenceRow: (
+    projectId: string,
+    ref: PublicationRef,
+  ) => Promise<ReferenceRow | undefined>;
+  readyPublicationAt: typeof readyPublicationAt;
+  getPublication: typeof getPublication;
+}
+
+const apiReads: LatestReads = {
+  readReferenceRow: (projectId, ref) => readReferenceRow(projectId, ref),
+  readyPublicationAt,
+  getPublication,
+};
+
+/**
+ * The commit of the ready target of a reference whose head no provider
+ * observed, such as a branch of a project with no GitHub link.
+ */
+async function readyTargetCommit(
   projectId: string,
-  ref: PublicationRef,
-  currentId: string,
-): Promise<string | undefined> {
-  const row = await readReferenceRow(projectId, ref);
-  const target = row?.latestPublicationId;
-  return target != null && target !== currentId ? target : undefined;
+  row: ReferenceRow,
+  reads: LatestReads,
+): Promise<string | null> {
+  const id = row.latestPublicationId;
+  if (id === null) return null;
+  const newest = row.newestPublication;
+  if (newest?.id === id && newest.headSha !== null) return newest.headSha;
+  return (await reads.getPublication(projectId, id)).headSha;
 }
 
 /**
- * The ready target of the reference the reader is inside, when it is not the
- * publication they are reading. The reader is never moved: this only decides
- * whether the chrome offers the way there, because taking a reader off the
- * publication they are studying loses their place in it.
- *
- * The reference is passed as the two values that identify it rather than as an
- * object, so a caller rebuilding that object on every render cannot restart the
+ * Read the newest commit of `ref`, when it is not `shown`. The newest commit
+ * is the observed head, `headSha` of the reference's row, and the commit of
+ * its ready target while no head is observed.
+ */
+export async function readNewestCommit(
+  projectId: string,
+  ref: PublicationRef,
+  shown: string,
+  reads: LatestReads = apiReads,
+): Promise<NewestCommit | undefined> {
+  const row = await reads.readReferenceRow(projectId, ref);
+  if (row === undefined) return undefined;
+  if (row.headSha === null) {
+    const sha = await readyTargetCommit(projectId, row, reads);
+    return sha === null || sha === shown
+      ? undefined
+      : { sha, readiness: "ready", atAlias: true };
+  }
+  const sha = row.headSha;
+  if (sha === shown) return undefined;
+  const publication = await reads.readyPublicationAt(projectId, sha);
+  if (publication === undefined) return { sha, readiness: "prepare" };
+  const aliasCommit =
+    publication.id === row.latestPublicationId
+      ? sha
+      : await readyTargetCommit(projectId, row, reads).catch(() => null);
+  return { sha, readiness: "ready", atAlias: aliasCommit === sha };
+}
+
+/**
+ * The newest commit of the reference the reader is inside, when the stage
+ * does not show it. The reader is never moved: this only decides what the
+ * chrome offers, because taking a reader off the commit they are studying
+ * loses their place in it. The reference is passed as the two values that
+ * identify it, so a caller rebuilding it on every render cannot restart the
  * poll on every render.
  */
-export function useLatestPublication(input: {
+export function useNewestCommit(input: {
   projectId: string;
-  currentId?: string;
+  /** The commit of the shown screens. */
+  shown?: string;
   branch?: string;
   pullRequest?: number;
-  enabled: boolean;
-}): string | undefined {
-  const [latest, setLatest] = useState<string | undefined>(undefined);
-  const { projectId, currentId, branch, pullRequest, enabled } = input;
-
-  useEffect(() => {
-    setLatest(undefined);
-  }, [currentId, branch, pullRequest]);
+  reads?: LatestReads;
+}): NewestCommit | undefined {
+  const [newest, setNewest] = useState<{
+    key: string;
+    commit: NewestCommit | undefined;
+  }>();
+  const { projectId, shown, branch, pullRequest } = input;
+  const reads = input.reads ?? apiReads;
+  const key = JSON.stringify([projectId, shown, branch, pullRequest]);
 
   useEffect(() => {
     const ref: PublicationRef | undefined =
@@ -64,13 +128,15 @@ export function useLatestPublication(input: {
         : branch !== undefined
           ? { kind: "branch", name: branch }
           : undefined;
-    if (!enabled || currentId === undefined || ref === undefined) return;
+    if (shown === undefined || ref === undefined) return;
     let live = true;
+    let latest = 0;
     const ask = () => {
       if (!visible()) return;
-      readLatestPublication(projectId, ref, currentId)
-        .then((publicationId) => {
-          if (live) setLatest(publicationId);
+      const read = ++latest;
+      readNewestCommit(projectId, ref, shown, reads)
+        .then((commit) => {
+          if (live && read === latest) setNewest({ key, commit });
         })
         .catch(() => undefined);
     };
@@ -82,39 +148,84 @@ export function useLatestPublication(input: {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [projectId, currentId, branch, pullRequest, enabled]);
+  }, [key, projectId, shown, branch, pullRequest, reads]);
 
-  return latest;
+  return newest?.key === key ? newest.commit : undefined;
 }
 
 /**
- * What View latest does while a newer publication of the reader's reference
- * has arrived. `address` holds the reference that the viewer shows, which a
- * project address does not name itself. At the project's or the reference's
- * own address it resolves that address again, which keeps the selection. An address at one commit leaves the commit: it
- * opens the reference's own address. A pull request's address polls its pull
- * request, a branch's address its branch, and any other address the branch
- * that produced the publication.
+ * What the bar and the phone's note offer of a newer commit: its short SHA
+ * where it is known, its state, and View latest, which a commit that gets
+ * ready does not offer yet.
  */
+export interface LatestOffer {
+  sha?: string;
+  state: "waiting" | "ready" | "failed";
+  open?: () => void;
+}
+
+/**
+ * The commit that the offer compares with the head: that of the screens on
+ * the stage, stored or of a pinned view sandbox. A visit without a pin and a
+ * stage with no screens offer nothing.
+ */
+function comparedCommit(entry: ViewerEntry): string | undefined {
+  if (entry.kind === "view-sandbox" && entry.commit === null) return undefined;
+  if (entry.kind === "publication" && entry.publication.state !== "ready")
+    return undefined;
+  if (entry.kind !== "publication" && entry.kind !== "view-sandbox")
+    return undefined;
+  return stageCommit(entry, undefined);
+}
+
+/** The offer of the newest commit and the view sandbox that gets it ready. */
+export interface ViewLatest {
+  offer?: LatestOffer;
+  /** The head's view sandbox behind the stage, once it started. */
+  head?: HeadSandbox;
+}
+
+/** Offer the exact head, and keep the current stage until the reader opens it. */
 export function useViewLatest(
   project: Pick<Project, "id" | "workspaceSlug" | "slug">,
   entry: ViewerEntry,
-  address: Pick<ViewerAddress, "ref" | "commit">,
-  actions: { follow: (href: string) => void; reload: () => void },
-): (() => void) | undefined {
-  const { ref: publicationRef, commit } = address;
+  address: Pick<ViewerAddress, "ref" | "commit" | "viewSandbox">,
+  actions: { follow: (href: string) => void; reload: (sha: string) => void },
+  noticed: boolean,
+): ViewLatest {
+  const { ref: shownRef, commit } = address;
   const publication =
     entry.kind === "publication" ? entry.publication : undefined;
-  const ref = publicationRef ?? (publication ? refOf(publication) : undefined);
-  const latest = useLatestPublication({
+  const ref = shownRef ?? (publication ? refOf(publication) : undefined);
+  const newest = useNewestCommit({
     projectId: project.id,
-    currentId: publication?.id,
+    shown: comparedCommit(entry),
     branch: ref?.kind === "branch" ? ref.name : undefined,
     pullRequest: ref?.kind === "pull-request" ? ref.number : undefined,
-    enabled: entry.kind === "publication",
   });
-  if (!latest || !ref) return undefined;
-  if (publicationRef && commit === undefined) return actions.reload;
-  return () =>
-    actions.follow(referencePath(project.workspaceSlug, project.slug, ref));
+  const { outcome, head } = useHeadSandbox({
+    projectId: project.id,
+    reference: ref,
+    sha: newest?.readiness === "prepare" ? newest.sha : undefined,
+    noticed,
+  });
+  if (!newest || !ref) return {};
+  const { workspaceSlug, slug } = project;
+  const sha = newest.sha.slice(0, 7);
+  const openCommit = () =>
+    actions.follow(referencePath(workspaceSlug, slug, ref, newest.sha));
+  if (newest.readiness === "ready") {
+    const open = !newest.atAlias
+      ? openCommit
+      : commit === undefined
+        ? () => actions.reload(newest.sha)
+        : () => actions.follow(referencePath(workspaceSlug, slug, ref));
+    return { offer: { sha, state: "ready", open } };
+  }
+  if (outcome === "stale") return {};
+  if (outcome === "ready" || head?.ready)
+    return { offer: { sha, state: "ready", open: openCommit }, head };
+  if (outcome === "failed" || head?.stage.kind === "failed")
+    return { offer: { sha, state: "failed", open: openCommit }, head };
+  return { offer: { sha, state: "waiting" }, head };
 }

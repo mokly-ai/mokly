@@ -30,7 +30,10 @@ export interface PendingQuery {
   selection: ViewerSelection;
 }
 
-/** Install controlled props and judge each new live selection against the shell's index. */
+/**
+ * Install controlled props, and the changed defaults of a new source, and judge
+ * each new live selection against the shell's index.
+ */
 export function useHostSelection({
   catalogue,
   commit,
@@ -56,6 +59,7 @@ export function useHostSelection({
   state: RefObject<ShellState>;
 }): void {
   const observed = useRef<ViewerSelection>(undefined);
+  const defaults = useRef(environment?.defaults);
 
   useLayoutEffect(() => {
     if (!environment || !interactive) return;
@@ -98,7 +102,14 @@ export function useHostSelection({
           message: "The requested catalogue selection is unavailable.",
         });
     }
-    if (!environment.controlled) return;
+    if (!environment.controlled) {
+      if (defaults.current === environment.defaults) return;
+      defaults.current = environment.defaults;
+      pendingNavigation.current = undefined;
+      pendingQuery.current = undefined;
+      commit(requested);
+      return;
+    }
     if (sameSelection(current, selection) && request === undefined) {
       const rejected = pendingQuery.current;
       if (rejected && !sameSelection(rejected.selection, current)) {

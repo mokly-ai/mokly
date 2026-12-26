@@ -11,40 +11,39 @@ variants.
 Canvas links stay inside the Canvas family: a control opens the Canvas
 artboard that shows its outcome, and a control without one is a depiction.
 
-| Control/context                                                                         | Destination or behavior                                                                                                                                                          |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Brand, missing-route recovery                                                           | `app/viewer/stage/home`                                                                                                                                                          |
-| Home: Open the first screen                                                             | `app/viewer/overview`                                                                                                                                                            |
-| All catalogue: Welcome / Details / Profile                                              | `app/viewer/overview` / `app/viewer/outcomes/added` / `app/viewer/inspect/unchanged`                                                                                             |
-| All catalogue: Action / Toolbar / Payment terms                                         | `app/viewer/stage/component-set` / `app/viewer/stage/component-set/toolbar` / `app/viewer/stage/document`                                                                        |
-| All catalogue: Example tour / Getting started                                           | `app/viewer/flows/tour` / `app/viewer/browse/page`                                                                                                                               |
-| All catalogue on Inspect: Welcome / Details                                             | `app/viewer/layers/default` / `app/viewer/outcomes/added/inspect`                                                                                                                |
-| All catalogue on Inspect: Action / Toolbar                                              | `app/viewer/stage/component-set/inspect` / `app/viewer/stage/component-set/toolbar-inspect`                                                                                      |
-| Changed catalogue on Browse or Inspect: Welcome / Invoice / Payment terms               | `app/viewer/stage/catalogue` / `app/viewer/outcomes/moved/inspect` / `app/viewer/stage/document`                                                                                 |
-| Changed catalogue: Details, on Browse / on Inspect                                      | `app/viewer/outcomes/added` / `app/viewer/outcomes/added/inspect`                                                                                                                |
-| Changed catalogue on Changes: Welcome / Details / Invoice                               | `app/viewer/changes/current` / `app/viewer/outcomes/added/changes` / `app/viewer/outcomes/moved`                                                                                 |
-| Changed catalogue: Example tour, on Changes / on Browse or Inspect                      | `app/viewer/flows/tour/changes` / `app/viewer/flows/tour`                                                                                                                        |
-| Changed catalogue: Farewell, on Changes / on Browse or Inspect                          | `app/viewer/outcomes/removed` / `app/viewer/outcomes/removed/inspect`                                                                                                            |
-| Changed catalogue: Survey / Invite / Archive / Timeline                                 | `app/viewer/outcomes/removed/long` / `…/loading` / `…/unavailable` / `…/no-view`                                                                                                 |
-| Welcome Changes filter / catalogue All filter                                           | `app/viewer/stage/catalogue` / `app/viewer/overview`                                                                                                                             |
-| Dock Catalogue / catalogue sheet close, except on an open search                        | `app/viewer/stage/catalogue` / `app/viewer/overview`                                                                                                                             |
-| The overview's dock Catalogue                                                           | `app/viewer/search/field/closed`, the sheet in All                                                                                                                               |
-| Search toggle / Close search of an open search                                          | `app/viewer/search/field` / `app/viewer/search/field/closed`, which a second press on the toggle also opens                                                                      |
-| Right panel: Browse / Inspect / Changes tab                                             | The artboard of the same entry on that tab, such as `app/viewer/overview` / `app/viewer/layers/default` / `app/viewer/changes/current` for Welcome                               |
-| Zoom pill: Zoom in                                                                      | `app/viewer/stage/zoomed` from Welcome                                                                                                                                           |
-| Zoom pill: Fit                                                                          | The fitted artboard of the same state: the artboard itself, or `app/viewer/overview` from `app/viewer/stage/zoomed`, `app/viewer/browse/link`, and `app/viewer/browse/highlight` |
-| Zoom pill: Fit on an open tag picker                                                    | The destination of the Close picker row of the [tag states](./mokly-design-links-comparisons.md#scheme-comparison-and-tag-states)                                                |
-| Zoom pill: Fit where a selection, or the highlight on Inspect, holds a screen at 100%   | A depiction, because no artboard shows that state at another zoom                                                                                                                |
-| Layers row, highlight label                                                             | The artboard that selects that component or element, such as `app/viewer/inspect/selection`                                                                                      |
-| Dock's current tab, selection pill                                                      | The artboard with the panel sheet open, such as `app/viewer/inspect/sections` from `app/viewer/inspect/selection`                                                                |
-| Selection head, Used by row                                                             | The artboard of that component or consumer, such as `app/viewer/stage/component-set`                                                                                             |
-| A screen's Used by row of the Example tour                                              | `app/viewer/flows/tour`                                                                                                                                                          |
-| Sketch links on the Browse tab: Open the details screen / View details / Browse details | `app/viewer/outcomes/added`                                                                                                                                                      |
-| Sketch links on the Browse tab: Return to welcome / Browse welcome / Open Welcome       | `app/viewer/overview`                                                                                                                                                            |
-| Use-case step title                                                                     | Welcome: `app/viewer/overview`; Details: `app/viewer/outcomes/added`                                                                                                             |
-| Handbook removal: Getting started / Field guide / Printing tips / Style notes           | `app/viewer/outcomes/removed-document` / `…/long` / `…/loading` / `…/unavailable`                                                                                                |
-| Removal branch: Farewell in Compact's affected list, or its row on Browse or Inspect    | `app/viewer/components/removed/consumer`                                                                                                                                         |
-| Removal branch: Farewell's row on Changes, or Compact's Previous change                 | `app/viewer/components/removed/consumer-changes`                                                                                                                                 |
+| Control/context                                                                            | Destination or behavior                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brand, missing-route recovery                                                              | `app/viewer/stage/home`                                                                                                                                                          |
+| Home: Open the first screen                                                                | `app/viewer/overview`                                                                                                                                                            |
+| All catalogue: Welcome / Details / Profile                                                 | `app/viewer/overview` / `app/viewer/outcomes/added` / `app/viewer/inspect/unchanged`                                                                                             |
+| All catalogue: Action / Toolbar / Payment terms                                            | `app/viewer/stage/component-set` / `app/viewer/stage/component-set/toolbar` / `app/viewer/stage/document`                                                                        |
+| All catalogue: Example tour / Getting started                                              | `app/viewer/flows/tour` / `app/viewer/browse/page`                                                                                                                               |
+| All catalogue on Inspect: Welcome / Details                                                | `app/viewer/layers/default` / `app/viewer/outcomes/added/inspect`                                                                                                                |
+| All catalogue on Inspect: Action / Toolbar                                                 | `app/viewer/stage/component-set/inspect` / `app/viewer/stage/component-set/toolbar-inspect`                                                                                      |
+| Changed catalogue: Welcome / Invoice / Payment terms                                       | `app/viewer/changes/current` / `app/viewer/outcomes/moved/current` / `app/viewer/stage/document`                                                                                 |
+| Changed catalogue: Details, on Browse / on Inspect                                         | `app/viewer/outcomes/added` / `app/viewer/outcomes/added/inspect`                                                                                                                |
+| Changed catalogue: Example tour / Farewell                                                 | `app/viewer/flows/tour` / `app/viewer/outcomes/removed`                                                                                                                          |
+| Changed catalogue: Survey / Invite / Archive / Timeline                                    | `app/viewer/outcomes/removed/long` / `…/loading` / `…/unavailable` / `…/no-view`                                                                                                 |
+| Welcome Changes filter / catalogue All filter                                              | `app/viewer/stage/catalogue` / `app/viewer/overview`                                                                                                                             |
+| Dock Catalogue / catalogue sheet close, except on an open search                           | `app/viewer/stage/catalogue` / `app/viewer/overview`                                                                                                                             |
+| The overview's dock Catalogue                                                              | `app/viewer/search/field/closed`, the sheet in All                                                                                                                               |
+| Search toggle / Close search of an open search                                             | `app/viewer/search/field` / `app/viewer/search/field/closed`, which a second press on the toggle also opens                                                                      |
+| Right panel: Browse / Inspect tab                                                          | The artboard of the same entry on that tab, such as `app/viewer/overview` / `app/viewer/layers/default` for Welcome                                                              |
+| Change stepper: Previous change / Next change                                              | The artboard that the row of the neighbouring change opens, on the shown tab where it has one                                                                                    |
+| Zoom pill: Zoom in                                                                         | `app/viewer/stage/zoomed` from Welcome                                                                                                                                           |
+| Zoom pill: Fit                                                                             | The fitted artboard of the same state: the artboard itself, or `app/viewer/overview` from `app/viewer/stage/zoomed`, `app/viewer/browse/link`, and `app/viewer/browse/highlight` |
+| Zoom pill: Fit on an open tag picker                                                       | The destination of the Close picker row of the [tag states](./mokly-design-links-comparisons.md#scheme-comparison-and-tag-states)                                                |
+| Zoom pill: Fit where a selection, or the highlight on Inspect, holds a screen at 100%      | A depiction, because no artboard shows that state at another zoom                                                                                                                |
+| Layers row, highlight label                                                                | The artboard that selects that component or element, such as `app/viewer/inspect/selection`                                                                                      |
+| Dock's current tab, selection pill                                                         | The artboard with the panel sheet open, such as `app/viewer/inspect/sections` from `app/viewer/inspect/selection`                                                                |
+| Selection head, Used by row                                                                | The artboard of that component or consumer, such as `app/viewer/stage/component-set`                                                                                             |
+| A screen's Used by row of the Example tour                                                 | `app/viewer/flows/tour`                                                                                                                                                          |
+| Sketch links on the Browse tab: Open the details screen / View details / Browse details    | `app/viewer/outcomes/added`                                                                                                                                                      |
+| Sketch links on the Browse tab: Return to welcome / Browse welcome / Open Welcome          | `app/viewer/overview`                                                                                                                                                            |
+| Use-case step title                                                                        | Welcome: `app/viewer/overview`; Details: `app/viewer/outcomes/added`                                                                                                             |
+| Handbook removal: Getting started / Field guide / Printing tips / Style notes              | `app/viewer/outcomes/removed-document` / `…/long` / `…/loading` / `…/unavailable`                                                                                                |
+| Removal branch: Farewell in Compact's affected list, its row, or Compact's Previous change | `app/viewer/components/removed/consumer`                                                                                                                                         |
+| Removal branch: Compact's row, or Farewell's Next change                                   | `app/viewer/components/removed/browse`                                                                                                                                           |
 
 A catalogue row opens the link that the tab strip of its destination draws
 for the current tab, so the row keeps the right panel's tab where its entry
@@ -83,9 +82,7 @@ The Browse tab of Welcome's other states on Inspect opens
 `app/viewer/browse/highlight`. The Browse tab of each state of the
 `editing`, `states`, and `preparing` screens of `app/viewer/props` opens
 `app/viewer/stage/component-set/default`. The Inspect tab of
-`app/viewer/inspect/frames` opens `app/viewer/layers/default`, and the
-Inspect tab of `app/viewer/outcomes/added/changes` opens
-`app/viewer/outcomes/added/inspect`.
+`app/viewer/inspect/frames` opens `app/viewer/layers/default`.
 
 On `app/viewer/layers/default/highlight`, the Action · primary row opens
 `app/viewer/layers/default/highlight-nested`, which keeps Highlight
@@ -95,8 +92,8 @@ components on. While element details load, as on
 highlight label of an entry without an Inspect tab, such as
 the Example tour, is a depiction. The links inside a page sketch
 follow only on an artboard of the Browse tab: the sketches of Welcome and
-Details, the Toolbar's set, and the Getting started page. On Inspect, on the
-Changes tab, in a library sample, and on a branch of its own, these links are
+Details, the Toolbar's set, and the Getting started page. On Inspect, in a
+comparison, in a library sample, and on a branch of its own, these links are
 depictions. The dock of `app/viewer/layers/default/closed` opens
 `app/viewer/layers/default`, and the dock of
 `app/viewer/outcomes/added/inspect` opens
@@ -150,11 +147,10 @@ depiction.
 `Save failed`, under its surviving parent, on a branch of its own. Its parent
 row is a depiction: the deletion is a later state of the same group, so it
 must not open another scenario. Its All filter is a depiction too, because no
-artboard shows that branch in All. Its Browse tab,
-`app/viewer/outcomes/removed-variant/inspect`, lists `Save failed · Removed`
+artboard shows that branch in All. Its Browse tab lists `Save failed · Removed`
 after Welcome's current variants, whose rows are depictions. The removed
 variant has no live product destination and no compare mode; its canvas shows
-the variant's inert previous version, and its two tabs open each other.
+the variant's inert previous version.
 
 ## Related Docs
 

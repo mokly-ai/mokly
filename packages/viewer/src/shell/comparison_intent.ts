@@ -28,7 +28,7 @@ export function comparisonEligibilityKnown(
 /**
  * Apply the route's comparison intent once per route installation. When the
  * routed view's eligibility is first known, `select` opens Side by side for
- * an eligible view, and the right panel selects Changes, because only Changes
+ * an eligible view, and the right panel selects Browse, because only Browse
  * shows a compare mode on the canvas. The store settles the intent either
  * way, so neither an update nor a later eligibility change applies it again,
  * and an intent for an ineligible view leaves the selected tab as it is. The
@@ -51,6 +51,6 @@ export function useComparisonIntent(
     current.store.settleComparisonIntent(intent);
     if (!current.eligible) return;
     current.select(current.store.state.resumedComparison ?? "side");
-    current.store.setPanelTab("changes");
+    current.store.setPanelTab("browse");
   }, [eligibilityKnown, intent]);
 }

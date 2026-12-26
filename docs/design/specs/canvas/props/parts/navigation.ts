@@ -24,7 +24,7 @@ const { published, serve } = CHOSEN_PAIRS;
  * `../../parts/navigation_states.ts` spreads them into the family's states.
  * A static build's chosen variant opens the same variant of a static build
  * on its other tab, so its links never reach an editable form. Details, the
- * screen without props, opens its Browse and Changes tabs, and
+ * screen without props, opens its Browse tab, and
  * its panel sheet closes onto Details' Inspect with the sheet closed. While the
  * route's details load, Fit refits the set; after their load failed, the
  * canvas holds no section, so it has no Fit. No artboard shows the set on
@@ -66,7 +66,6 @@ export const PROPS_NAVIGATION_STATES = {
   [P.propsNoProps]: {
     canvas: {
       browseTab: C.added,
-      changesTab: C.addedChanges,
       fit: P.propsNoProps,
     },
   },

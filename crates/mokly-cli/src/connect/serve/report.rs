@@ -16,6 +16,8 @@ const REPORT_BYTES: usize = 1024;
 pub(super) struct JsonReport {
     address: Option<SocketAddr>,
     reporter: Arc<Reporter>,
+    line: Vec<u8>,
+    too_long: bool,
 }
 
 impl JsonReport {
@@ -24,6 +26,8 @@ impl JsonReport {
         Self {
             address: None,
             reporter,
+            line: Vec::with_capacity(REPORT_BYTES),
+            too_long: false,
         }
     }
 
@@ -32,8 +36,6 @@ impl JsonReport {
         &mut self,
         stdout: &mut (dyn AsyncBufRead + Send + Unpin),
     ) -> Option<SocketAddr> {
-        let mut line = Vec::with_capacity(REPORT_BYTES);
-        let mut too_long = false;
         loop {
             let input = stdout.fill_buf().await.ok()?;
             if input.is_empty() {
@@ -41,25 +43,29 @@ impl JsonReport {
             }
             let newline = input.iter().position(|byte| *byte == b'\n');
             let count = newline.map_or(input.len(), |index| index + 1);
-            too_long |= line.len().saturating_add(count) > REPORT_BYTES;
-            let retained = count.min(REPORT_BYTES.saturating_sub(line.len()));
-            line.extend_from_slice(&input[..retained]);
+            self.too_long |= self.line.len().saturating_add(count) > REPORT_BYTES;
+            let retained = count.min(REPORT_BYTES.saturating_sub(self.line.len()));
+            self.line.extend_from_slice(&input[..retained]);
             stdout.consume(count);
             if newline.is_some() {
-                if too_long {
+                let address = if self.too_long {
                     self.reporter.warning(ConnectWarning::ReportLineTooLong);
-                } else if let Some(address) = self.ready(&line) {
-                    return Some(address);
+                    None
+                } else {
+                    self.ready()
+                };
+                self.line.clear();
+                self.too_long = false;
+                if address.is_some() {
+                    return address;
                 }
-                line.clear();
-                too_long = false;
             }
         }
     }
 
     /// Release the loopback address after a valid listening and ready pair.
-    fn ready(&mut self, line: &[u8]) -> Option<SocketAddr> {
-        let report: Value = serde_json::from_slice(line).ok()?;
+    fn ready(&mut self) -> Option<SocketAddr> {
+        let report: Value = serde_json::from_slice(&self.line).ok()?;
         match report.get("state")?.as_str()? {
             "listening" => {
                 let url = report.get("url")?.as_str()?;

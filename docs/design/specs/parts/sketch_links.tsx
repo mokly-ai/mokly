@@ -49,8 +49,8 @@ export function useDepictedTab(): PanelTab | undefined {
 /**
  * The artboards that a page sketch's links open. On a Browse artboard a
  * click follows a link, so each link opens its screen's artboard in the
- * navigation table. On Inspect, on the Changes tab, in a library sample, and
- * in a sketch that draws itself inert, such as a sketch on a branch of its
+ * navigation table. On Inspect, in a library sample, and in a sketch that
+ * draws itself inert, such as a sketch in a comparison or on a branch of its
  * own, the links stay inert.
  */
 export function useSketchTargets(inert: boolean | undefined): SketchTargets {

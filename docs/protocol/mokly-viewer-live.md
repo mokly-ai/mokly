@@ -44,9 +44,12 @@ stop updates after a proxy close, a Serve restart, or a credential renewal.
 A stream message, index refresh, or detail fence can show that another
 Serve deployment answers. The viewer then reads the index again and mounts
 the new catalogue with the same bound record and route fragment or instance.
-It restores a comparison mode when the entry still supports it. It reports
-no catalogue error for the replacement.
+It restores a comparison mode when the entry still supports it. A successful
+replacement reports no catalogue error.
 [Selection rules](./mokly-viewer-selection.md#selection-events-and-imperative-use)
+
+The [source change rules](./mokly-viewer-shell-state.md#shell-tree-and-state)
+also cover a revision or deployment change before the source installs.
 
 Decision: the viewer mounts the replacement deployment itself. Requiring the
 host to replace `index` was rejected because the URL keeps its address.
@@ -54,8 +57,38 @@ host to replace `index` was rejected because the URL keeps its address.
 ## Without Live Delivery
 
 An embedded viewer opens the stream only when it has a live source and the
-index advertises live delivery. Otherwise it reads pinned comparisons and
-shows read-only Props controls.
+index advertises live delivery. Otherwise it reads pinned comparisons. The
+[rendering boundary](./mokly-component-controls.md#rendering-boundary) defines
+when Props is editable.
+
+## Live Start Over A Stored Source
+
+A host that can start a Serve of the shown catalogue passes the optional
+`liveStart` prop. The viewer then
+offers the Props form of the entry and of its
+[instances](./mokly-component-instance-edits.md) over the stored frames:
+
+| `state`       | Props                                                                               |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `idle`        | The form. The first edit calls `start()` once and waits                             |
+| `starting`    | The form. Each edit waits, and the stage shows `Updating preview…`                  |
+| `failed`      | The form keeps each edit, disabled, with `Editing could not start.` and `Try again` |
+| `unavailable` | The saved props, read-only, with `reason` as the note; waiting edits go             |
+
+`Try again` calls `start()` again. While an edit waits, the stage keeps the
+stored frames. The host keeps `liveStart` at `starting` when it supplies
+the live source. The viewer installs that source only when the index and
+the details of the current route agree and are ready. It keeps its
+[state](./mokly-viewer-shell-state.md#shell-tree-and-state) and renders the
+waiting edits together under the
+[rendering boundary](./mokly-component-controls.md#rendering-boundary).
+
+On a `failed` event from `onSourceChange`, the host supplies the stored
+source and sets `liveStart` to `failed`. This applies to a failed switch and
+to a failed reload or detail version check after the live source installs.
+Decision: the host starts Serve and the
+viewer holds the edit, because only the host can start a Serve, and only the
+viewer holds the edit.
 
 ## Live Transport Types
 
@@ -84,4 +117,10 @@ interface ViewerLiveRead extends Omit<ViewerRead, "kind"> {
   body?: BodyInit | null;
 }
 type ViewerLiveTransport = (read: ViewerLiveRead) => Promise<Response>;
+interface ViewerLiveStart {
+  state: "idle" | "starting" | "failed" | "unavailable";
+  /** The note of read-only Props while `state` is `unavailable`. */
+  reason?: string;
+  start(): void;
+}
 ```

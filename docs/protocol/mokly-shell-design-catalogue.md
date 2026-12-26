@@ -78,20 +78,20 @@ any catalogue arrives.
 The Canvas states of the canonical branch depict these entries:
 
 - Welcome, which the branch changed, stands on the overview as four frames,
-  with its Changes tab and the five compare modes. It is also the subject of
+  with its Changes section and the five compare modes. It is also the subject of
   the selection, the element selection, the Layers states, the Browse states
   of a link, a highlight and a kept selection, the tag search, the entry
   loading states and the Presence states.
-- Details, which the branch added, depicts an added entry, whose Changes tab
-  offers Current alone. It is also the subject of screen inspection.
+- Details, which the branch added, depicts an added entry, which has the change
+  stepper and no Changes section. It is also the subject of screen inspection.
 - Profile, which the branch did not modify and which renders in Light only,
-  depicts an entry without Changes: its panel has the Browse tab and Inspect,
-  and its canvas shows the Light frames alone.
-- Payment terms, which moved unchanged, opens as one reading frame, and its
-  right panel also has Changes.
+  depicts an entry outside Changes: its Browse has no Changes section, and its
+  canvas shows the Light frames alone, with no change stepper.
+- Payment terms, which moved unchanged, opens as one reading frame with the change
+  stepper. A document has no Changes section.
 - The `Getting started` page opens as one reading frame. A page has no
   Inspect tab, and the branch did not modify this page, so it has no Changes
-  tab. Its panel shows the Browse tab alone.
+  section. Its panel shows the Browse tab alone.
 - Invoice, which moved with edits, compares in Overlay on its Light frames
   with the version at its previous path. It is an HTML screen without
   components, so an element selected on it shows Invoice's source file
@@ -99,13 +99,11 @@ The Canvas states of the canonical branch depict these entries:
 - The Action and the Toolbar, two unmodified components, open as their variant
   sets, and the Props states edit and show the Action's saved variants.
 - The Example tour, a use case whose steps are Welcome and Details, opens as
-  one section of step frames with the Changed status. Its Changes tab holds
-  the stepper, Compared and the comparison details, with one
-  `Changed step:` line for each changed step, and no compare mode.
-- The five removed screens open their previous versions: Farewell on its
-  Changes tab and on the Browse tab, the Survey as a long screen, Invite while
+  one section of step frames with the Changed status. Its Changes section holds
+  one `Changed step:` line for each changed step, and no compare mode.
+- The five removed screens open their previous versions: Farewell, the Survey as a long screen, Invite while
   its previous version loads, Archive after the request failed, and Timeline,
-  which has no mobile view, on the Browse tab.
+  which has no mobile view. None has a Changes section.
 
 ## Transitions
 
@@ -128,44 +126,32 @@ itself:
   `app/viewer/stage/component-set/toolbar-inspect`. The
   [navigation controls](./mokly-design-links-navigation.md#navigation-controls)
   give the tab that each catalogue row keeps.
-- In Changes, `Example tour` opens `app/viewer/flows/tour/changes`, or
-  `app/viewer/flows/tour` from an artboard on the Browse tab or on Inspect.
-  `Invoice · Moved` opens `app/viewer/outcomes/moved`, or
-  `app/viewer/outcomes/moved/inspect` from an artboard on the Browse tab or
-  on Inspect, and `Payment terms · Moved` opens `app/viewer/stage/document`.
-  `Farewell · Removed` opens `app/viewer/outcomes/removed`, or
-  `app/viewer/outcomes/removed/inspect` from an artboard on the Browse tab
-  or on Inspect. The rows of Survey, Invite, Archive and Timeline open the
-  `long`, `loading`, `unavailable` and `no-view` states of
+- In Changes, Welcome opens `app/viewer/changes/current`, `Example tour`
+  `app/viewer/flows/tour`, `Invoice · Moved`
+  `app/viewer/outcomes/moved/current`, `Payment terms · Moved`
+  `app/viewer/stage/document` and `Farewell · Removed`
+  `app/viewer/outcomes/removed`. The rows of Survey, Invite, Archive and
+  Timeline open the `long`, `loading`, `unavailable` and `no-view` states of
   `app/viewer/outcomes/removed`.
-- The stepper's Previous change and Next change open the Changes artboards of
-  Welcome, Details, the Example tour, Invoice, Farewell, Survey, Invite and
-  Archive in the order of the Changes filter. A control whose neighbour has no
-  Changes artboard, such as Payment terms before Farewell or Timeline after
-  Archive, is a picture.
+- The change stepper's Previous change and Next change open the artboards that
+  the rows of the Changes filter open, in the order of that filter, and keep
+  the right panel's tab as the rows do. A control whose neighbour has no
+  artboard, such as Invoice's Overdue variant, is a picture.
 - The brand opens `app/viewer/stage/home`. The dock's Catalogue opens
   `app/viewer/stage/catalogue`, whose All filter returns to
   `app/viewer/overview`. The overview's dock opens
   `app/viewer/search/field/closed`, the same sheet in All. The top bar draws no menu. On the canonical branch, the All filter of a
   removed screen's artboard opens `app/viewer/stage/home`, because the
   removed entry is not in All.
-- Welcome's Changes tab opens `app/viewer/changes/current`, each compare
-  mode opens the Welcome artboard of that mode, and the Browse tab there
-  returns to the overview. Welcome's Inspect tab opens
-  `app/viewer/layers/default`, whose Browse tab returns to the overview.
-  Details' tabs move between `app/viewer/outcomes/added`,
-  `app/viewer/outcomes/added/inspect` and
-  `app/viewer/outcomes/added/changes`, so Details' Inspect tab opens
-  `app/viewer/outcomes/added/inspect`. Farewell's tabs move between
-  `app/viewer/outcomes/removed` and
-  `app/viewer/outcomes/removed/inspect`. The Changes tab of each Browse
-  state of the Example tour opens `app/viewer/flows/tour/changes`, whose
-  Browse tab returns to `app/viewer/flows/tour`.
+- Each compare mode of Welcome opens the Welcome artboard of that mode.
+  Welcome's Inspect tab opens `app/viewer/layers/default`, whose Browse tab
+  opens the overview. Details' tabs move between `app/viewer/outcomes/added`
+  and `app/viewer/outcomes/added/inspect`.
 - In the use case, a step's title opens the artboard of its screen: Welcome
   opens `app/viewer/overview` and Details `app/viewer/outcomes/added`.
-  On its Changes tab, the title in a `Changed step:` line opens that screen's
-  Changes: Welcome `app/viewer/changes/current` and Details
-  `app/viewer/outcomes/added/changes`. The Used by rows of Welcome and
+  In its Changes section, the title in a `Changed step:` line opens that
+  screen: Welcome `app/viewer/changes/current` and Details
+  `app/viewer/outcomes/added`. The Used by rows of Welcome and
   Details open `app/viewer/flows/tour`.
 - Zoom in on the overview opens `app/viewer/stage/zoomed`, whose Fit
   returns to the overview. Every other Fit follows the Fit rows of the
@@ -179,7 +165,6 @@ itself:
   `app/viewer/layers/default/highlight`, the Action · details row while
   element details load, and the highlight labels of the Example tour. A
   sheet's close opens the artboard that shows the sheet closed.
-- Payment terms has no Changes artboard, so its Changes tab is a picture.
 - On a branch of its own, a row or a control opens an artboard of that branch,
   and every other row or control is a picture.
 

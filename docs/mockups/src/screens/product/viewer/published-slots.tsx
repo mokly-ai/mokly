@@ -7,6 +7,8 @@ import type { CheckedPullRequest } from "./check-panel";
 import { CloudTrigger } from "./cloud-trigger";
 import type { BarCloud } from "./cloud-trigger";
 import { PickPrompt } from "./comments-pick";
+import { LatestInBar } from "./latest-offer";
+import type { LatestCommit } from "./latest-offer";
 import { JoinedPill } from "./new-branch-trigger";
 import type { PillMeta, ReferenceKind } from "./pill";
 import { FollowChip } from "./presence-follow";
@@ -28,10 +30,11 @@ export interface PublishedSubject {
   /** The kind of reference the label names, which the pill's glyph shows. */
   kind: ReferenceKind;
   github?: boolean;
-  latest?: boolean;
+  /** The newest commit, where the stage shows an earlier one. */
+  latest?: LatestCommit;
   /** The cloud machine behind the branch, where one runs, starts or waits. */
   cloud?: BarCloud;
-  /** The pull request whose Mokly check the Changes tab shows. */
+  /** The pull request whose Mokly check the Changes section shows. */
   check?: CheckedPullRequest;
 }
 
@@ -109,8 +112,9 @@ export function PublishedSlotStart({
  * and right after the mark on the compact bar, with New branch's + joined to
  * its end where the reader can start a branch. The published viewer shows a
  * ready publication, or an agent branch's live screens. The full bar draws
- * the publication's GitHub and View latest beside the pill, and then whom the
- * reader follows. While a pick of a part runs on the Comments tab, its
+ * the publication's GitHub and the offer of the newest commit beside the
+ * pill, and then whom the reader follows; the compact bar's offer is a note
+ * over the canvas. While a pick of a part runs on the Comments tab, its
  * prompt takes the place of all of them, in both compositions, until the
  * pick ends; `pickCancelTo` is the drawing that its Cancel leads to.
  */
@@ -150,12 +154,8 @@ export function PublishedSlotCenter({
           {!bar.compact && subject.github && (
             <SlotButton instance="viewer-github" label="GitHub" />
           )}
-          {!bar.compact && subject.latest && (
-            <SlotButton
-              instance="viewer-view-latest"
-              label="View latest"
-              tone="secondary"
-            />
+          {!bar.compact && subject.latest !== undefined && (
+            <LatestInBar latest={subject.latest} />
           )}
           {!bar.compact && presence?.following !== undefined && (
             <FollowChip person={presence.following} />

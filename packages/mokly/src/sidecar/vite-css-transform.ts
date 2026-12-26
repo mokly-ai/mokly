@@ -9,7 +9,7 @@ import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
-import { settleLayouts } from "./vite-layout-inputs.js";
+import { endStates, settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
@@ -238,7 +238,7 @@ export class ViteCssTransform {
         this.changedDirectories.get(stylesheet),
       );
       this.changedDirectories.set(stylesheet, changed);
-      settleLayouts(metadata);
+      const changedLayouts = settleLayouts([metadata]);
       return {
         snapshot: {
           file,
@@ -254,6 +254,9 @@ export class ViteCssTransform {
           dependencies,
           importedBy,
           metadataInputs: metadata.metadataInputs,
+          ...(changedLayouts.length && {
+            changedLayouts: endStates(changedLayouts),
+          }),
           metadataDirectories: Object.fromEntries(
             [...metadata.lookups].map((directory) => [
               input.paths.metadataName(directory),
@@ -274,11 +277,16 @@ export class ViteCssTransform {
 }
 
 function inlineText(code: string): string {
-  const value = /^export default ("(?:[^"\\]|\\[\s\S])*")\s*;?$/.exec(
-    code.trim(),
-  )?.[1];
-  if (!value) throw new Error("Vite did not return an inline stylesheet");
-  const text: unknown = JSON.parse(value);
+  const module = code.trim();
+  const start = "export default ";
+  const end = module.endsWith(";") ? -1 : undefined;
+  let text: unknown;
+  try {
+    if (module.startsWith(start))
+      text = JSON.parse(module.slice(start.length, end));
+  } catch {
+    // The text of a module that holds other code is no JSON.
+  }
   if (typeof text !== "string")
     throw new Error("Vite did not return an inline stylesheet");
   return text;

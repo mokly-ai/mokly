@@ -11,7 +11,6 @@ export const productFamilies = {
     "pull-request",
     "menus/projects",
     "menus/switcher",
-    "menus/history",
     "menus/share",
     "menus/command-palette",
   ],

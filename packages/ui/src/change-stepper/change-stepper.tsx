@@ -1,17 +1,14 @@
 /**
- * The change stepper of the Changes tab: a row under the right panel's tabs
- * that reads where the shown entry stands among the entries that the Changes
- * filter lists, then Previous change and Next change, which open the entry
- * before and after it. The host gives the place, the count, and the address
- * of each step. A step with a key names it in `aria-keyshortcuts` and in its
- * key tooltip.
+ * The change stepper on the canvas: a raised group named Changes, left of
+ * the zoom pill, that reads where the shown entry stands among the entries
+ * that the Changes filter lists, then Previous change and Next change, which
+ * open the entry before and after it. The host gives the place, the count,
+ * and the address of each step. Hovering a step shows its name. In the
+ * compact layout the stepper stands above the dock.
  */
 
 import { CanvasIcon } from "../icons/canvas-icons.js";
-import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
-
-/** The stepper's controls that a host can give keys. */
-export type ChangeStepperControl = "next" | "previous";
+import { useKeyTooltip } from "../key-tooltip/key-tooltip.js";
 
 /** The direction of a step, which its stylesheet reads to turn the glyph. */
 type StepDirection = "next" | "previous";
@@ -27,18 +24,16 @@ function Step({
   direction,
   end,
   href,
-  keyHints,
   label,
 }: {
   direction: StepDirection;
   end: boolean;
   href: string | undefined;
-  keyHints: KeyHints<ChangeStepperControl> | undefined;
   label: string;
 }) {
   const hint = useKeyTooltip({
     control: direction,
-    keyHints,
+    keyHints: undefined,
     label,
   });
   const icon = <CanvasIcon name="chevron" size={15} />;
@@ -47,7 +42,6 @@ function Step({
       <>
         <button
           {...hint.anchor}
-          aria-keyshortcuts={hint.keyShortcuts}
           aria-label={label}
           className="mbk-change-stepper-step mbk-reset"
           data-change-step={direction}
@@ -74,7 +68,6 @@ function Step({
     <>
       <a
         {...hint.anchor}
-        aria-keyshortcuts={hint.keyShortcuts}
         aria-label={label}
         className="mbk-change-stepper-step mbk-reset"
         data-change-step={direction}
@@ -88,14 +81,11 @@ function Step({
 }
 
 export function ChangeStepper({
-  keyHints,
   nextHref,
   position,
   previousHref,
   total,
 }: {
-  /** The keys of Previous change and Next change, which their tooltips name. */
-  keyHints?: KeyHints<ChangeStepperControl> | undefined;
   /** The shown entry's place among the entries that the Changes filter lists, from 1. */
   position: number;
   /** How many entries the Changes filter lists. */
@@ -106,26 +96,31 @@ export function ChangeStepper({
   nextHref?: string | undefined;
 }) {
   return (
-    <div className="mbk-change-stepper mbk-reset">
-      <span className="mbk-change-stepper-count mbk-reset">
-        {`Change ${position} of ${total}`}
-      </span>
-      <span className="mbk-change-stepper-steps mbk-reset">
-        <Step
-          direction="previous"
-          end={position <= 1}
-          href={previousHref}
-          keyHints={keyHints}
-          label="Previous change"
-        />
-        <Step
-          direction="next"
-          end={position >= total}
-          href={nextHref}
-          keyHints={keyHints}
-          label="Next change"
-        />
-      </span>
+    <div className="mbk-change-stepper-place mbk-reset">
+      <div
+        aria-label="Changes"
+        className="mbk-change-stepper mbk-reset"
+        data-change-stepper=""
+        role="group"
+      >
+        <span className="mbk-change-stepper-count mbk-reset">
+          {`Change ${position} of ${total}`}
+        </span>
+        <span className="mbk-change-stepper-steps mbk-reset">
+          <Step
+            direction="previous"
+            end={position <= 1}
+            href={previousHref}
+            label="Previous change"
+          />
+          <Step
+            direction="next"
+            end={position >= total}
+            href={nextHref}
+            label="Next change"
+          />
+        </span>
+      </div>
     </div>
   );
 }

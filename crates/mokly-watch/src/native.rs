@@ -167,14 +167,8 @@ impl State {
             .cloned()
             .collect();
         let mut remove: BTreeSet<_> = self.directories.difference(&directories).cloned().collect();
-        if cfg!(any(
-            target_os = "linux",
-            target_os = "android",
-            target_os = "windows"
-        )) {
-            add.extend(self.replaced.intersection(&directories).cloned());
-            remove.extend(self.replaced.iter().cloned());
-        }
+        add.extend(self.replaced.intersection(&directories).cloned());
+        remove.extend(self.replaced.iter().cloned());
         let attached =
             native_attachment::update(self.watcher.as_mut(), &add, &remove, &advisory, inbox)?;
         directories.retain(|path| self.directories.contains(path) && !add.contains(path));

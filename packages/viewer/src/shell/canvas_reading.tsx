@@ -30,7 +30,7 @@ import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { useFrameLate } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
-import { pageComparisonEvidence } from "./page_evidence_data.js";
+import { publicEntryStatus } from "./public_workspace.js";
 import { documentLightOnly } from "./scheme_fallback.js";
 
 /** The key of the one reading frame of a section. */
@@ -107,10 +107,6 @@ export function CanvasReadingStage({
   const selection = useContext(DisplaySelection);
   const scheme = documentScheme(entry, selection.colorScheme);
   const head = targetHead(catalogue, { kind: "entry", entry });
-  const status =
-    entry.kind === "page"
-      ? pageComparisonEvidence(catalogue, entry.path)?.status
-      : undefined;
   // Under Dark, a document of a catalogue with a dark axis that has no dark
   // render shows its light document, and its label says so.
   const lightOnly =
@@ -141,7 +137,7 @@ export function CanvasReadingStage({
       ]}
       kind="document"
       path={head.path}
-      status={status}
+      status={publicEntryStatus(entry)}
       title={head.title}
     />
   );

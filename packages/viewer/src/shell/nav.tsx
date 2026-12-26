@@ -88,7 +88,6 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
     [context, navSelection.view],
   );
   const step = (direction: 1 | -1): boolean => {
-    if (latest.current.state.panelShown === "changes") return false;
     const entry = navEntryStep(
       entries,
       direction,

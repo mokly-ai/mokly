@@ -155,6 +155,45 @@ for (const [name, transform, expected, text = source] of [
     column("<Other"),
   ],
   [
+    "an edit whose source map has one entry for two tags",
+    (code: string) => edited(code, (text) => text.replace("uses", "all")),
+    { first: [2, 22], last: [2, 46] },
+    inline.replace("/>]", '/>, <Card label="last" />]'),
+  ],
+  [
+    "a swap of two equal lines that keeps the text",
+    (code: string) =>
+      edited(
+        code,
+        (text) => {
+          const line = "  <Card\n";
+          const start = code.indexOf(line);
+          const other = code.lastIndexOf(line);
+          text.move(start, start + line.length, other + line.length);
+          text.move(other, other + line.length, start + line.length);
+        },
+        { hires: true },
+      ),
+    { first: [5, 3], last: [3, 3] },
+    source.replaceAll("<Card ", "<Card\n"),
+  ],
+  [
+    "a swap of two equal lines whose source map has no entry for the other tags",
+    (code: string) => ({
+      code,
+      map: {
+        version: 3,
+        sources: ["use.tsx"],
+        names: [],
+        mappings: ";;EAIE;;EAFA",
+      },
+    }),
+    { ...unknown, added: undefined },
+    source
+      .replaceAll("<Card ", "<Card\n")
+      .replace("];", `${added.repeat(3)}];`),
+  ],
+  [
     "an edit whose source map holds other code",
     (code: string) =>
       edited(`/* Added */\n${code}`, () => undefined, {
@@ -218,6 +257,15 @@ for (const [name, transform, expected, text = source] of [
       return { ...result, code: moved };
     },
     authored,
+  ],
+  [
+    "when it calls the factory through a variable",
+    async (code: string, id: string) => {
+      const result = await compile.transform(`/* Added */\n${code}`, id);
+      const calls = result.code.replaceAll("_jsxDEV(", "create(");
+      return { ...result, code: `${calls}\nvar create = _jsxDEV;` };
+    },
+    unknown,
   ],
   [
     "after it changes the type of one use",

@@ -1,10 +1,11 @@
 /**
- * The rules of the canvas selection in each tab of the right panel, under
- * the canvas selection contract's "Clicks By Tab". In Inspect a click on a
+ * The rules of the canvas selection for what the canvas shows, under the
+ * canvas selection contract's "Clicks By Tab". In Inspect a click on a
  * frame selects, and the canvas draws every selection. The Browse tab acts
  * as the page: a click selects nothing, and the canvas draws only a selected
  * frame, so a component or an element selection that Inspect made stays
- * without a drawing. Changes selects nothing and draws no selection. Escape
+ * without a drawing. A compare mode, which shows in the Browse tab only,
+ * selects nothing and draws no selection. Escape
  * and a click on the empty canvas act only on the selection that the canvas
  * draws: a click on the empty canvas clears it, and Escape steps it up one
  * level, so in the Browse tab both clear only a selected frame. On a variant
@@ -18,8 +19,11 @@ import type { PanelStripTab, PanelTab } from "@mokly/ui/panel-tabs";
 import type { CanvasSelected } from "./canvas_selection.js";
 import { isShellTab } from "./host_tab.js";
 
-/** The tab whose rules the canvas follows. */
-export type CanvasMode = PanelTab;
+/**
+ * The rules that the canvas follows: those of a tab, or `compare` while it
+ * shows a compare mode or a removed entry's previous version.
+ */
+export type CanvasMode = PanelTab | "compare";
 
 /**
  * The mode of a shown tab: its own, and for a host tab Inspect's where the
@@ -28,21 +32,9 @@ export type CanvasMode = PanelTab;
 export function tabCanvasMode(
   tab: PanelStripTab,
   inspectable: boolean,
-): CanvasMode {
+): PanelTab {
   if (isShellTab(tab)) return tab;
   return inspectable ? "inspect" : "browse";
-}
-
-/**
- * The mode of a workspace's canvas: the shown tab's. A removed entry's
- * previous version takes no selection in any tab, so its canvas follows the
- * rules of Changes, which selects nothing.
- */
-export function workspaceCanvasMode(
-  tab: PanelStripTab,
-  removed: boolean,
-): CanvasMode {
-  return removed ? "changes" : tabCanvasMode(tab, true);
 }
 
 /** Whether a click on a frame selects: only in Inspect. */
@@ -72,5 +64,5 @@ export function canvasClears(
 
 /** Whether a frame's label selects its frame of a variant set. */
 export function frameLabelSelects(mode: CanvasMode): boolean {
-  return mode !== "changes";
+  return mode !== "compare";
 }

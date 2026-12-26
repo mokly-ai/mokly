@@ -200,31 +200,23 @@ export function readReferenceRow(
   );
 }
 
-/** Find the first ready catalogue of a filter in its newest-first history. */
-function firstReady(
+/** One page of publications, newest admission first, optionally at a commit. */
+export function listPublications(
   projectId: string,
-  filter: { branch: string } | { commit: string },
-  accepts: (row: Publication) => boolean = () => true,
-): Promise<Publication | undefined> {
-  return findRow(
-    (cursor) =>
-      expectBody((id) =>
-        api.GET("/v1/projects/{projectId}/publications", {
-          params: { path: { projectId }, query: { ...filter, cursor } },
-          headers: correlationHeader(id),
-        }),
-      ),
-    (row) => row.state === "ready" && row.catalogueUrl !== null && accepts(row),
-    Infinity,
+  cursor?: string,
+  commit?: string,
+): Promise<Page<Publication>> {
+  return expectBody((id) =>
+    api.GET("/v1/projects/{projectId}/publications", {
+      params: { path: { projectId }, query: { commit, cursor } },
+      headers: correlationHeader(id),
+    }),
   );
 }
 
-/** Find the first ready catalogue in the branch's newest-first history. */
-export function newestReadyPublication(
-  projectId: string,
-  branch: string,
-): Promise<Publication | undefined> {
-  return firstReady(projectId, { branch });
+/** Whether a publication can supply a catalogue. */
+export function hasCatalogue(row: Publication): boolean {
+  return row.state === "ready" && row.catalogueUrl !== null;
 }
 
 /**
@@ -236,7 +228,11 @@ export function readyPublicationAt(
   projectId: string,
   commit: string,
 ): Promise<Publication | undefined> {
-  return firstReady(projectId, { commit }, (row) => row.headSha === commit);
+  return findRow(
+    (cursor) => listPublications(projectId, cursor, commit),
+    (row) => hasCatalogue(row) && row.headSha === commit,
+    Infinity,
+  );
 }
 
 /** One immutable publication, scoped to the project that owns it. */

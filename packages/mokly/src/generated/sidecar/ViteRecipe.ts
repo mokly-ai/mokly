@@ -23,6 +23,11 @@ envInputs?: Array<ViteEnvInput>,
  */
 storybookSetups?: { [key in string]: string | null },
 /**
+ * The state at the end of the request of each workspace layout file that changed after a
+ * lookup read it. The metadata inputs hold the state that the lookup read.
+ */
+changedLayouts?: { [key in string]: string | null },
+/**
  * The links that each setup candidate passes, with their written targets, and the first
  * missing path of a broken one, with none. A candidate without links has no entry.
  */

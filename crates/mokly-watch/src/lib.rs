@@ -11,6 +11,7 @@ pub mod observer;
 mod pattern;
 pub mod plan;
 mod resolution_inputs;
+mod shared_watch;
 
 #[cfg(test)]
 #[path = "_tests_/observer_tests.rs"]

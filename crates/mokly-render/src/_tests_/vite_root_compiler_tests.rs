@@ -57,6 +57,7 @@ impl Folder {
             Rejected => ("url(./missing.png)", Some("store/rejected".into())),
         };
         Ok(ViteCss {
+            changed_layouts: BTreeMap::new(),
             text: format!(".theme {{ color: {color} }}\n"),
             class_map: BTreeMap::new(),
             named_exports: BTreeMap::new(),

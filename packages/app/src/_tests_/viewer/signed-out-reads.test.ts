@@ -91,6 +91,7 @@ test("a signed-out reader starts and follows a branch's view sandbox with no age
         undefined,
         true,
         provesAccess(undefined, directReviewer),
+        false,
       );
     },
     { wrapper },
