@@ -1,4 +1,4 @@
-import { originReader, type CodeChange } from "./change-maps.js";
+import { entryReader, type CodeChange, type MapEntry } from "./change-maps.js";
 
 /** The start and the length of a JSX tag, up to the end of its name. */
 export interface Tag {
@@ -36,24 +36,29 @@ export function originalTags(
 type Places = Map<number, number>;
 
 function mapped(change: CodeChange, file: string): Places | undefined {
-  const origin = originReader(change, file);
-  if (!origin) return;
+  const entryAt = entryReader(change, file);
+  if (!entryAt) return;
   const { before, after } = change;
   const authored = tagTexts(before);
   const exact = new Map<number, number>();
   const near = new Map<number, number[]>();
   const tags = tagTexts(after);
-  for (const [start, text] of tags) {
-    const entry = origin(start);
+  const addNear = (offset: number, tag: number) =>
+    near.set(offset, [...(near.get(offset) ?? []), tag]);
+  for (const [tag, text] of tags) {
+    const entry = entryAt(tag);
     if (!entry) continue;
-    const { offset, gap } = entry;
-    const behind = offset + gap.length;
-    if (before.startsWith(gap, offset) && authored.get(behind) === text) {
-      if (gap) near.set(behind, [...(near.get(behind) ?? []), start]);
-      else exact.set(start, behind);
-    } else if (!gap.includes("<") && authored.get(offset) === text)
+    const { start } = entry;
+    const offset = entry.authored + tag - start;
+    if (tag === start) {
+      if (authored.get(offset) === text) exact.set(tag, offset);
+    } else if (equalTag(entry, tag, after, entryAt)) addNear(offset, tag);
+    else if (
+      after.indexOf("<", start) === tag &&
+      authored.get(entry.authored) === text
+    )
       // A printer adds no second entry for one place, such as for the tag in `t1 = <Card />`.
-      near.set(offset, [...(near.get(offset) ?? []), start]);
+      addNear(entry.authored, tag);
   }
   // A tag that a plugin added has no entry. The entry in front of it can lead to the place of another tag.
   const places = new Map(exact);
@@ -63,6 +68,26 @@ function mapped(change: CodeChange, file: string): Places | undefined {
   return enoughFound([...places.values()], Math.min(tags.size, authored.size))
     ? places
     : undefined;
+}
+
+/**
+ * Without its own entry, a tag must be part of the text that is equal in both
+ * codes. The text can end at the next tag, at the next entry, or with the line.
+ * When it ends in the tag, a plugin can have put another tag in its place.
+ */
+function equalTag(
+  { equalEnd, start }: MapEntry,
+  tag: number,
+  after: string,
+  entryAt: (offset: number) => MapEntry | undefined,
+): boolean {
+  const end = equalEnd();
+  if (end <= tag) return false;
+  return (
+    after.slice(tag + 1, end + 1).includes("<") ||
+    /^(?:\n|$)/u.test(after.slice(end, end + 1)) ||
+    entryAt(end)?.start !== start
+  );
 }
 
 function tagTexts(code: string): Map<number, string> {

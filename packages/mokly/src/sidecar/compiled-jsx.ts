@@ -1,7 +1,7 @@
 import traverseModule from "@babel/traverse";
 import type { Node } from "@babel/types";
 
-import { originReader, type CodeChange } from "./change-maps.js";
+import { entryReader, type CodeChange } from "./change-maps.js";
 import { parseModule, uniqueName, type ModuleForm } from "./module-edits.js";
 import { enoughFound, jsxTags, type Tag } from "./moved-positions.js";
 import type { StorySite } from "./story-body-edits.js";
@@ -24,13 +24,15 @@ interface DevelopmentCall {
 }
 
 /**
- * The tags of the development calls that a change compiled. A plugin can move
- * the JSX before it compiles it in the same hook, so a named position counts
- * only with a proof. It gives nothing for a change that compiled no JSX.
+ * The tags of the development calls that a change compiled. The own compiler of
+ * Vite names positions in its input. Another plugin can move the JSX before it
+ * compiles it in the same hook, so only its source map leads a call to its tag.
+ * It gives nothing for a change that compiled no JSX.
  */
 export function compiledTags(
   change: CodeChange,
   form: ModuleForm,
+  viteCompiler: boolean,
 ): { tags: CompiledTag[]; moved: boolean } | undefined {
   const { before, after } = change;
   if (!after.includes("jsxDEV")) return;
@@ -40,28 +42,35 @@ export function compiledTags(
   const tags = new Map(jsxTags(before).map((tag) => [tag.offset, tag]));
   const namedTag = ({ line, column }: { line: number; column: number }) =>
     tags.get(lines.offset(line - 1, column - 1));
-  const sites = named.map((site) => ({ ...site, tag: namedTag(site) }));
-  if (namesEveryTag(before, tags, sites)) return { tags: sites, moved: false };
+  if (viteCompiler)
+    return {
+      tags: named.map((site) => ({ ...site, tag: namedTag(site) })),
+      moved: false,
+    };
 
   const calls = developmentCalls(after, form);
   if (!calls?.length) return;
-  const origin = originReader(change, form.file);
-  const typed = (call: DevelopmentCall, tag: Tag | undefined) =>
-    tag && hasType(before.slice(tag.offset + 1, tag.offset + tag.length), call)
-      ? tag
-      : undefined;
+  const entryAt = entryReader(change, form.file);
   const mapped = calls.map((call) => {
-    const entry = origin?.(call.start);
-    if (entry && /^(?:\s|\/\*[^]*?\*\/|\()*$/u.test(entry.gap))
-      return typed(call, tags.get(entry.offset));
+    const entry = entryAt?.(call.start);
+    const tag = entry && tags.get(entry.authored);
+    if (
+      tag &&
+      /^(?:\s|\/\*[^]*?\*\/|\()*$/u.test(
+        after.slice(entry.start, call.start),
+      ) &&
+      hasType(before.slice(tag.offset + 1, tag.offset + tag.length), call)
+    )
+      return tag;
   });
-  const literal = calls.map((call) => typed(call, namedTag(call)));
-  let known: readonly (Tag | undefined)[] = [];
-  if (enoughFound(mapped, Math.min(calls.length, tags.size))) known = mapped;
-  else if (literal.every((tag) => tag)) known = literal;
+  const known = enoughFound(mapped, Math.min(calls.length, tags.size))
+    ? mapped
+    : [];
   return {
     tags: calls.map((call, index) => ({ ...call, tag: known[index] })),
-    moved: literal.some((tag, index) => !tag || tag !== known[index]),
+    moved: calls.some(
+      (call, index) => !known[index] || known[index] !== namedTag(call),
+    ),
   };
 }
 
@@ -69,25 +78,6 @@ function namedPositions(code: string) {
   return Array.from(
     code.matchAll(/lineNumber:\s*(\d+),\s*columnNumber:\s*(\d+)/gu),
     ([, line, column]) => ({ line: Number(line), column: Number(column) }),
-  );
-}
-
-/** Moved tags cannot name exactly the tags of the code, because the first or the last one stays without a name. */
-function namesEveryTag(
-  code: string,
-  tags: ReadonlyMap<number, Tag>,
-  sites: readonly CompiledTag[],
-): boolean {
-  const named = new Set(sites.map(({ tag }) => tag?.offset));
-  return (
-    !named.has(undefined) &&
-    [...tags.keys()].every(
-      (offset) =>
-        named.has(offset) ||
-        code[offset + 1] === ">" ||
-        // A type argument, such as in `useState<Row>`, looks like a tag.
-        /[\p{ID_Continue}$]/u.test(code[offset - 1] ?? ""),
-    )
   );
 }
 

@@ -20,8 +20,9 @@ const form: ModuleForm = {
 type Hook = (this: object, code: string, id: string) => unknown;
 type HookResult = string | { code: string; map?: unknown } | undefined;
 
+/** The JSX compiler of Vite. */
 export const compile = {
-  name: "compile",
+  name: "vite:oxc",
   async transform(
     code: string,
     id: string,

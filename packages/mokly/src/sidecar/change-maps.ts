@@ -13,21 +13,24 @@ export interface CodeChange {
   map?: unknown;
 }
 
-/** The place in the old code that a map gives for the text in front of a position. */
-interface Origin {
-  offset: number;
-  /** The new text from the start of the map entry to the position. */
-  gap: string;
+/** The map entry in front of a position in the new code. */
+export interface MapEntry {
+  /** The offset of the entry in the old code. */
+  authored: number;
+  /** The offset of the entry in the new code. */
+  start: number;
+  /** The end in the new code of the text from the entry that is equal in both codes, on its line. */
+  equalEnd: () => number;
 }
 
 /**
  * Read the source map of a change of `file`. It gives nothing when no source of
  * the map is the old code.
  */
-export function originReader(
+export function entryReader(
   { before, after, map }: CodeChange,
   file: string,
-): ((offset: number) => Origin | undefined) | undefined {
+): ((offset: number) => MapEntry | undefined) | undefined {
   const value = mapObject(map);
   if (!value?.mappings) return;
   const { mappings, sources = [], sourcesContent = [], sourceRoot } = value;
@@ -49,18 +52,42 @@ export function originReader(
     mappings,
     sourceRoot: "",
   });
-  const authored = new TextLines(before);
-  const generated = new TextLines(after);
+  const old = new TextLines(before);
+  const now = new TextLines(after);
+  const found = new Map<number, MapEntry>();
   return (offset) => {
-    const [line, column] = generated.position(offset);
+    const [line, column] = now.position(offset);
     const entry = entries.findEntry(line, column);
     if (!("originalLine" in entry) || entry.generatedLine !== line) return;
     if (!read[Number(entry.originalSource)]) return;
-    return {
-      offset: authored.offset(entry.originalLine, entry.originalColumn),
-      gap: after.slice(offset - column + entry.generatedColumn, offset),
-    };
+    const start = offset - column + entry.generatedColumn;
+    let result = found.get(start);
+    if (!result) {
+      const authored = old.offset(entry.originalLine, entry.originalColumn);
+      let end: number | undefined;
+      const equalEnd = () =>
+        (end ??= start + equalLength(before, authored, after, start));
+      result = { authored, start, equalEnd };
+      found.set(start, result);
+    }
+    return result;
   };
+}
+
+function equalLength(
+  before: string,
+  from: number,
+  after: string,
+  start: number,
+): number {
+  let length = 0;
+  while (
+    start + length < after.length &&
+    before[from + length] === after[start + length] &&
+    after[start + length] !== "\n"
+  )
+    length++;
+  return length;
 }
 
 /** Move the entries of a source map behind text that was inserted at a position, without a line break. */
@@ -100,17 +127,14 @@ function mapObject(
   }
 }
 
-/** A map without a source text can name the file from its folder or from another root. */
+/** Without a source root, a map can name the file from its folder or from another folder above it. */
 function namesFile(name: unknown, root: unknown, file: string): boolean {
-  if (typeof name !== "string" || !name) return true;
+  if (typeof name !== "string" || !name) return !root;
   const [source = ""] = name.replace(/^file:\/\//u, "").split(/[?#]/u);
-  const folder = path.resolve(
-    path.dirname(file),
-    typeof root === "string" ? root : "",
-  );
+  const base = typeof root === "string" ? root.replace(/^file:\/\//u, "") : "";
   return (
-    path.resolve(folder, source) === path.resolve(file) ||
-    file.endsWith(`/${path.posix.normalize(source)}`)
+    path.resolve(path.dirname(file), base, source) === path.resolve(file) ||
+    (!base && file.endsWith(`/${path.posix.normalize(source)}`))
   );
 }
 

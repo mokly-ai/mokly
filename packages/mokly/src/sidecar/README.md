@@ -1788,23 +1788,25 @@ and its location in development JSX.
   because Vite skips a plugin that returns no map, and the later entries then
   lead to wrong lines. When a plugin compiles JSX that moved, the wrapper
   registers the new positions in front of the first statement, where they win
-  over those of the source transform. A wrapped hook keeps its metadata, and a
-  hook that returns its result at once still does.
+  over those of the source transform. A wrapped hook stays on its own object,
+  and a hook that returns its result at once still does. A read-only hook stays
+  as it is, and its change then counts as one without a map.
 - [`src/sidecar/compiled-jsx.ts`](./compiled-jsx.ts) holds `compiledTags`,
-  which finds the JSX tag of each development call that a plugin compiled. A
-  plugin can move the JSX and compile it in one hook, so the position that a
-  call names counts only when the calls name every tag of the input, when the
-  source map leads the call to its tag, or when each call names a tag of its
-  own type. `siteRegistration` gives the statement for the new positions.
+  which finds the JSX tag of each development call that a plugin compiled. The
+  compiler of Vite, `vite:oxc`, names positions in its input. Another plugin can
+  move the JSX and compile it in one hook, as `@vitejs/plugin-react` does with
+  its `compiler` option, so there only the source map leads a call to its tag.
+  `siteRegistration` gives the statement for the new positions.
 - [`src/sidecar/moved-positions.ts`](./moved-positions.ts) holds `originalTags`,
-  which leads the JSX tags of a module through one change of its code. A
-  position from a source map counts only when the tag has the same name at both
-  ends and no other tag has a better claim to the place. When a map finds no
-  more than half of the tags, it belongs to other code. Without a usable map,
-  the tags on the lines before the first change and after the last one keep
-  their place, but only when the changed lines hold no tag.
+  which leads the JSX tags of a module through one change of its code. A tag
+  takes the position of its own map entry. Without an own entry, it must be part
+  of unchanged text behind an entry, or be the first tag of a printed statement,
+  and no other tag can have the same place. When a map finds no more than half
+  of the tags, it belongs to other code. Without a usable map, the tags on the
+  lines before the first change and after the last one keep their place, but
+  only when the changed lines hold no tag.
 - [`src/sidecar/change-maps.ts`](./change-maps.ts) reads the source map of one
-  change with `originReader`, which skips each source that is not the input of
+  change with `entryReader`, which skips each source that is not the input of
   the change. `insertedMap` moves the entries of a map behind inserted text.
   [`src/sidecar/text-lines.ts`](./text-lines.ts) holds `TextLines`, which
   changes offsets into lines and columns.
