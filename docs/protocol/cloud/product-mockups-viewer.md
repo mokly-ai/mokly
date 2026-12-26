@@ -13,13 +13,13 @@ renders the same chrome, so the family reads as one application. Every viewer
 drawing draws the cloud's own chrome, panels and cards in the Canvas palette
 with Geist, and its `@mokly/ui` parts with the package's own stylesheet.
 
-| Path                        | Canonical content and action                                                     | Empty / missing data                     | Error recovery                                 |
-| --------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------- |
-| `app/viewer/branch`         | A branch's ready publication on the stage                                        | No branch sandboxes: Nothing to show yet | Publication unavailable; choose another branch |
-| `app/viewer/pull-request`   | A pull request entry with Changes preselected                                    | No branch sandboxes: Nothing to show yet | Publication unavailable; choose another branch |
-| `app/viewer/menus/projects` | Workspaces, their projects, Create project, Create workspace, Workspace settings | No projects in this workspace; create    | Projects couldn't load; retry                  |
-| `app/viewer/menus/switcher` | Branches then pull requests, each with the short SHA the stage shows             | No ref matches the search; clear it      | Branches couldn't load; retry                  |
-| `app/viewer/menus/share`    | The branch's own link, its access sentence, the screen and Copy link             | A view sandbox: no screens to choose     | Screens couldn't load; retry                   |
+| Path                        | Canonical content and action                                                                          | Empty / missing data                                                        | Error recovery                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
+| `app/viewer/branch`         | A branch's ready publication on the stage                                                             | No branch sandboxes: Nothing to show yet                                    | Publication unavailable; choose another branch |
+| `app/viewer/pull-request`   | A pull request entry with Changes preselected                                                         | No branch sandboxes: Nothing to show yet                                    | Publication unavailable; choose another branch |
+| `app/viewer/menus/projects` | A search over the workspaces and their projects, Create project, Create workspace, Workspace settings | No projects in this workspace; create. No project matches; clear the search | Projects couldn't load; retry                  |
+| `app/viewer/menus/switcher` | Branches then pull requests, each with the short SHA the stage shows                                  | No ref matches the search; clear it                                         | Branches couldn't load; retry                  |
+| `app/viewer/menus/share`    | The branch's own link, its access sentence, the screen and Copy link                                  | A view sandbox: no screens to choose                                        | Screens couldn't load; retry                   |
 
 `app/viewer/branch` and `app/viewer/pull-request` carry the chrome and the stage,
 and their document heading is visually hidden in the top bar, which already
@@ -226,7 +226,7 @@ The drawing and the app use the same version-failure card.
 
 ## Keyboard Shortcuts
 
-`app/viewer/branch/keys` draws the [key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready viewer, as a screen beside `app/viewer/branch`. The sheet lists every key of the embedded viewer by group, with the Single-key shortcuts switch on, as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end the sheet in the Project group: Comments (`c`), Agent (`a`), Switch branch (Shift+B) and History (Shift+H). Shift+B and Shift+H open the Branches and History tabs of the [command palette](./viewer-chrome-palette.md#opening). The account menu sets the theme, so the sheet omits the Appearance row. A phone draws the sheet as a bottom sheet with one column. `app/viewer/branch/history-hint`, another screen beside `app/viewer/branch`, draws the pointer on History, whose key tooltip names History and Shift+H. A phone has no hover, so its drawing is the bar at rest.
+`app/viewer/branch/keys` draws the [key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready viewer, as a screen beside `app/viewer/branch`. The sheet lists every key of the embedded viewer by group, with the Single-key shortcuts switch on, as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end the sheet in the Project group: Comments (`c`), Agent (`a`), Switch branch (Shift+B), Switch project (Shift+P) and History (Shift+H). Shift+B and Shift+H open the Branches and History tabs of the [command palette](./viewer-chrome-palette.md#opening), and Shift+P opens the [Projects panel](./viewer-chrome-projects.md#search-and-keys). The account menu sets the theme, so the sheet omits the Appearance row. A phone draws the sheet as a bottom sheet with one column. `app/viewer/branch/history-hint`, another screen beside `app/viewer/branch`, draws the pointer on History, whose key tooltip names History and Shift+H. A phone has no hover, so its drawing is the bar at rest.
 
 ## Builds
 

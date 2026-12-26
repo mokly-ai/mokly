@@ -1,8 +1,5 @@
-import { InputFrame } from "@firna/ui/input";
-
 import type { Viewport } from "@mokly/mokly";
 
-import { staticNoop } from "../../../components/static-controls";
 import { agentBranches } from "../../../fixtures/agent-session";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference } from "../../../fixtures/product-states";
@@ -12,10 +9,10 @@ import {
   publication,
   pullRequests,
 } from "../../../fixtures/publications";
-import { icons } from "../icons";
 import { Action, Pending, StateMessage } from "../page-parts";
 
 import { ViewerPanelScreen } from "./panel-screen";
+import { PanelSearch } from "./panel-search";
 import { RefGroup } from "./rows";
 
 const title = "Branches and pull requests";
@@ -29,44 +26,6 @@ const listedBranches = listBranches([...branches, ...agentBranches]);
 
 /** What the search finds, which names the field. */
 const searchLabel = "Find a branch or pull request";
-
-/**
- * The search that leads the switcher, in the bar in place of the visible
- * title: the package's plain field with the search glyph, which the field's
- * own name labels for assistive technology and shows as its placeholder.
- * While the references load or fail it keeps its place, disabled until there
- * is something to search. It draws no ring of its own: the active row draws
- * the focus, and the caret marks it while no row is listed.
- */
-function SwitcherSearch({
-  value,
-  disabled,
-  viewport,
-}: {
-  value: string;
-  disabled: boolean;
-  viewport: Viewport;
-}) {
-  return (
-    <div className={disabled ? "fo-canvas-search-off" : undefined}>
-      <InputFrame
-        nativeID="publication-search"
-        accessibilityLabel={searchLabel}
-        placeholder={searchLabel}
-        prefixIcon={icons.search}
-        variant="plain"
-        focusIndicator="none"
-        size={viewport === "mobile" ? "lg" : "md"}
-        value={value}
-        onChangeText={staticNoop}
-        autoComplete="off"
-        editable={!disabled}
-        aria-disabled={disabled}
-        tabIndex={disabled ? -1 : 0}
-      />
-    </div>
-  );
-}
 
 /**
  * A project Mokly has not observed yet has no branches and no pull requests,
@@ -122,7 +81,8 @@ function SwitcherPage({
       close="app/viewer/branch"
       screen={screen}
       search={
-        <SwitcherSearch
+        <PanelSearch
+          label={searchLabel}
           value={state === "empty" ? "settings" : ""}
           disabled={state === "loading" || state === "error"}
           viewport={viewport}

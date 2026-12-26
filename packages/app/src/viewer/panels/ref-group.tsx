@@ -118,14 +118,17 @@ function cssLength(length: unknown): number | string | undefined {
  * role of their own. Each option's id comes from `listId`, the listbox's own
  * id, and the key of its row; the option of the row with the key `active` is
  * selected and draws the focus. `before` counts the options of the groups
- * above this one.
+ * above this one. Under a head that stands outside the listbox, the list is
+ * itself the listbox's group, with the element id and the name of `group`.
  */
-function RefOptions({
+export function RefOptions({
+  group,
   rows,
   listId,
   before,
   active,
 }: {
+  group?: { id: string; label: string };
   rows: readonly PanelRow[];
   listId: string;
   before: number;
@@ -142,7 +145,14 @@ function RefOptions({
     paddingBottom: along,
   };
   return (
-    <div className="fo-canvas-rows">
+    <div
+      className="fo-canvas-rows"
+      {...(group && {
+        role: "group",
+        id: group.id,
+        "aria-label": group.label,
+      })}
+    >
       <ul role="none" style={{ ...listReset, width: cssLength(list.width) }}>
         {rows.map((row, index) => (
           <OptionRow

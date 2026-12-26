@@ -71,7 +71,7 @@ globalThis.fetch = async (input: RequestInfo | URL) => {
   const { listed, held } = api;
   await held;
   if (pathname === "/v1/workspaces")
-    return Response.json({ items: listed.map(workspace) });
+    return Response.json({ items: listed.map(workspace), nextCursor: null });
   assert.ok(
     ["/v1/workspaces/by-slug/acme", "/v1/workspaces/" + ids.acme].includes(
       pathname,

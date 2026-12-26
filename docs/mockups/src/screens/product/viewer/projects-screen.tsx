@@ -12,8 +12,12 @@ import { MenuTriggerPlaceholder } from "../settings/row-placeholders";
 
 import { PanelList } from "./panel-rows";
 import { ViewerPanelScreen } from "./panel-screen";
+import { PanelSearch } from "./panel-search";
 
 const title = "Projects";
+
+/** What the search finds, which names the field. */
+const searchLabel = "Find a project";
 
 /**
  * One workspace group: its line, with its name, the GitHub accounts it
@@ -50,7 +54,14 @@ function WorkspaceGroup({
   );
 }
 
-function Workspaces({ state }: { state: ScreenState }) {
+function Workspaces({
+  state,
+  active,
+}: {
+  state: ScreenState;
+  /** The project that the search's keys are on, which draws the row focus. */
+  active?: string;
+}) {
   return (
     <>
       {workspaces.map((workspace) => (
@@ -71,6 +82,7 @@ function Workspaces({ state }: { state: ScreenState }) {
                 rows={workspace.projects.map((project) => ({
                   id: workspace.id + "-" + project.id,
                   title: project.name,
+                  active: project.name === active,
                   detail:
                     addresses.root + "/" + workspace.slug + "/" + project.slug,
                   ...(project.name === sample.project
@@ -164,10 +176,21 @@ function ProjectsFoot({ waiting = false }: { waiting?: boolean }) {
 function ProjectsPage({
   state,
   viewport,
+  screen,
+  query = "",
 }: {
   state: ScreenState;
   viewport: Viewport;
+  screen?: string;
+  /** What the search holds, which no project's name matches. */
+  query?: string;
 }) {
+  const unmatched = query !== "";
+  // The desktop search takes the focus as the loaded panel opens, so the
+  // Current row is active. A phone's sheet leaves the search unfocused. The
+  // empty state's first workspace still lists its projects.
+  const listed = (state === "default" || state === "empty") && !unmatched;
+  const active = listed && viewport === "desktop" ? sample.project : undefined;
   return (
     <ViewerPanelScreen
       id="app/viewer/menus/projects"
@@ -175,6 +198,16 @@ function ProjectsPage({
       viewport={viewport}
       title={title}
       close="app/viewer/branch"
+      screen={screen}
+      search={
+        <PanelSearch
+          label={searchLabel}
+          value={query}
+          disabled={state === "loading" || state === "error"}
+          viewport={viewport}
+        />
+      }
+      keys={{ rowActive: active !== undefined }}
     >
       <div className="fo-panel-stack">
         {state === "loading" ? (
@@ -203,7 +236,13 @@ function ProjectsPage({
           />
         ) : (
           <>
-            <Workspaces state={state} />
+            {unmatched ? (
+              <StateMessage title="No project matches">
+                Clear the search to see every project.
+              </StateMessage>
+            ) : (
+              <Workspaces state={state} active={active} />
+            )}
             <ProjectsFoot />
           </>
         )}
@@ -238,4 +277,20 @@ export function ViewerProjectsErrorScreen({
   viewport: Viewport;
 }) {
   return <ProjectsPage viewport={viewport} state="error" />;
+}
+
+/** The panel whose search matches no project. */
+export function ViewerProjectsNoMatchScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <ProjectsPage
+      viewport={viewport}
+      state="default"
+      screen="app/viewer/menus/projects/no-match"
+      query="billing"
+    />
+  );
 }

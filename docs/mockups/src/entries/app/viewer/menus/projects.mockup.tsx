@@ -4,6 +4,7 @@ import {
   ViewerProjectsEmptyScreen,
   ViewerProjectsErrorScreen,
   ViewerProjectsLoadingScreen,
+  ViewerProjectsNoMatchScreen,
   ViewerProjectsScreen,
 } from "../../../../screens/product/viewer/projects-screen";
 
@@ -13,19 +14,21 @@ const screens = {
   empty: ViewerProjectsEmptyScreen,
   loading: ViewerProjectsLoadingScreen,
   error: ViewerProjectsErrorScreen,
+  "no-match": ViewerProjectsNoMatchScreen,
 };
 
 export default defineScreen({
   title: "Projects",
   description:
-    "Projects — workspaces, their projects, Create project and Create workspace. The project the reader is in says Current.",
-
+    "Projects — a search over the workspaces and their projects, with Create project and Create workspace. The project the reader is in says Current, and the arrows and Enter of the search start on it.",
   tags: ["product", "canvas", "viewer", "default"],
   propSchema: {
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "empty", "loading", "error"] } },
+    properties: {
+      state: { enum: ["default", "empty", "loading", "error", "no-match"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -54,6 +57,14 @@ export default defineScreen({
       description: "Projects — the list could not load and offers one retry.",
       tags: ["product", "canvas", "viewer", "error"],
       props: { state: "error" },
+    },
+    {
+      slug: "no-match",
+      title: "Projects · No match",
+      description:
+        "Projects — the search matches no project, and Create project and Create workspace stay.",
+      tags: ["product", "canvas", "viewer", "default"],
+      props: { state: "no-match" },
     },
   ],
 });
