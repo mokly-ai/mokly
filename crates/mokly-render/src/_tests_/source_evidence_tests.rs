@@ -75,17 +75,29 @@ fn a_base_witness_of_an_installed_link_is_observed_at_the_file_that_it_read() {
 #[test]
 fn a_base_read_through_a_link_is_recorded_at_the_path_of_the_read() {
     let file = Path::new("/head/node_modules/ui/data.txt");
-    let dependencies = Unimock::new(
-        SourceTreeMock::observe_inputs
-            .next_call(matching!((path, _) if *path == Path::new("/head/node_modules/ui/data.txt")))
-            .returns(Ok(())),
-    );
-    observe_on_base(
-        dependencies,
-        linked_read("/head/node_modules/ui/data.txt"),
-        &source_paths::linked_name(&["/head".into()], file).unwrap(),
-        witness("/head/packages/ui/data.txt", "installed-object"),
-    );
+    let whole = witness("/head/packages/ui/data.txt", "installed-object");
+    let range = ReadBaseline::ObservedRange {
+        offset: 0,
+        length: 1,
+        eof: false,
+        digest: "pinned".into(),
+        identity: whole.identity().cloned(),
+    };
+    for read in [whole, range] {
+        let dependencies = Unimock::new(
+            SourceTreeMock::observe_inputs
+                .next_call(
+                    matching!((path, _) if *path == Path::new("/head/node_modules/ui/data.txt")),
+                )
+                .returns(Ok(())),
+        );
+        observe_on_base(
+            dependencies,
+            linked_read("/head/node_modules/ui/data.txt"),
+            &source_paths::linked_name(&["/head".into()], file).unwrap(),
+            read,
+        );
+    }
 }
 
 #[test]
@@ -142,7 +154,9 @@ fn source_input(name: &str) -> String {
 fn linked_read(file: &'static str) -> Unimock {
     Unimock::new(
         DependencyUsageMock::linked_read
-            .next_call(matching!((path, "pinned") if *path == Path::new(file)))
+            .next_call(
+                matching!((path, read) if *path == Path::new(file) && read.digest() == "pinned"),
+            )
             .returns(()),
     )
 }

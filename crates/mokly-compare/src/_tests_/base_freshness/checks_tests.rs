@@ -6,10 +6,11 @@ use std::sync::Arc;
 
 use mokly_git::identity::ObjectId;
 use mokly_model::material::digest;
+use mokly_source_interface::read_evidence::ReadBaseline;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::base_freshness::{
-    Freshness, FreshnessChecks, FreshnessRequest, InstallInputsMock, PreparationInputs,
+    Freshness, FreshnessChecks, FreshnessRequest, InstallInputsMock, LinkedReads, PreparationInputs,
 };
 use crate::base_selection::PinnedBase;
 use crate::working_inputs::WorkingInputsMock;
@@ -135,8 +136,7 @@ fn a_base_that_read_repository_files_through_links_is_current_until_a_path_gives
         checks.current(recorded, &request).unwrap()
     };
     fs::write(&file, "first").unwrap();
-    recorded.linked_reads.insert(&file, &digest(b"first"));
-    recorded.linked_reads.insert(&file, &digest(b"first"));
+    recorded.linked_reads.insert(&file, &whole(b"first"));
     assert!(current(&recorded));
     fs::write(&file, "second").unwrap();
     assert!(!current(&recorded));
@@ -144,8 +144,38 @@ fn a_base_that_read_repository_files_through_links_is_current_until_a_path_gives
     assert!(!current(&recorded));
 
     fs::write(&file, "second").unwrap();
-    recorded.linked_reads.insert(&file, &digest(b"second"));
-    assert!(!current(&recorded), "two reads that disagreed");
+    recorded.linked_reads = LinkedReads::default();
+    let capture = recorded.linked_reads.clone();
+    capture.insert(&file, &range(1, b"eco", false));
+    assert!(current(&recorded), "a read after the record");
+    fs::write(&file, "-eco-").unwrap();
+    assert!(current(&recorded), "a change outside the range");
+    fs::write(&file, "-ecc-").unwrap();
+    assert!(!current(&recorded), "a change in the range");
+    fs::write(&file, "-e").unwrap();
+    assert!(!current(&recorded), "a shorter file");
+
+    fs::write(&file, "-eco-").unwrap();
+    capture.insert(&file, &range(5, b"", true));
+    assert!(current(&recorded), "the same end");
+    fs::write(&file, "-eco-more").unwrap();
+    assert!(!current(&recorded), "a later end");
+    capture.insert(&file, &whole(b"-eco-more"));
+    assert!(!current(&recorded), "reads that disagreed");
+}
+
+fn whole(bytes: &[u8]) -> ReadBaseline {
+    ReadBaseline::Late(digest(bytes))
+}
+
+fn range(offset: u64, bytes: &[u8], eof: bool) -> ReadBaseline {
+    ReadBaseline::ObservedRange {
+        offset,
+        length: bytes.len() as u64,
+        eof,
+        digest: digest(bytes),
+        identity: None,
+    }
 }
 
 #[test]

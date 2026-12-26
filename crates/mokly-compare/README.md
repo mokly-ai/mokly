@@ -453,9 +453,11 @@ not available.
 
 The provider adds what only its side trees know: the `ViteEnvInputs` of a Vite
 base, and the `LinkedReads`. `LinkedReads` holds each repository file that a
-PostCSS configuration of the base read through a link of the install, at the
-path of the read, with the digest of its bytes. `current` reads these files
-again with plain reads, which cost less than `SourceTree` reads.
+`postcss` module of the base read through a link of the install, at the path
+of the read, with each whole-file or range witness. Its clones share one
+record, so the evidence also gets the reads of the capture and of later base
+renders. `current` reads these files again with plain reads, which cost less
+than `SourceTree` reads.
 
 A provider must not keep a base without evidence. `PreparedBase` and
 `KeptBase` carry the evidence of the preparation unchanged.
