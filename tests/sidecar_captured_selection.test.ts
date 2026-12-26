@@ -253,7 +253,11 @@ async function fixture(context: TestContext, lookup: Lookup) {
   }))
     await write(path.join(root, file), contents);
   for (const [file, target] of Object.entries(lookup.links ?? {}))
-    await link(path.join(root, target), path.join(root, file));
+    await link(
+      path.join(root, target),
+      path.join(root, file),
+      path.extname(target) ? "file" : "junction",
+    );
   return { root, params: nativeParams(root, {}, lookup.resolution) };
 }
 

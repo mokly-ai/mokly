@@ -98,9 +98,13 @@ export async function packageAt(
   return directory;
 }
 
-export async function link(target: string, file: string): Promise<void> {
+export async function link(
+  target: string,
+  file: string,
+  type: "junction" | "file" = "junction",
+): Promise<void> {
   await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.symlink(target, file, "junction");
+  await fs.symlink(target, file, type);
 }
 
 /** Bundle parameters for one entry with this side's selected roots. */

@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
 import { build } from "esbuild";
 
 import type { BundleParams } from "../packages/mokly/src/generated/sidecar/BundleParams.js";
-import type { PhysicalEntry } from "../packages/mokly/src/generated/sidecar/PhysicalEntry.js";
 import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { CapturedFiles } from "../packages/mokly/src/sidecar/captured-files.js";
 import { reuse } from "../packages/mokly/src/sidecar/compiled.js";
+import { PathSpellings } from "../packages/mokly/src/sidecar/path-spellings.js";
+import { PhysicalInputs } from "../packages/mokly/src/sidecar/physical-inputs.js";
 
 import {
   link,
@@ -76,6 +78,17 @@ const projects: Project[] = [
     passed: "first.ts",
   },
   {
+    name: "a wildcard paths target without a baseUrl that an absolute path fills",
+    files: (root) => ({
+      "entry.mjs": `import ${JSON.stringify(`${root.replaceAll("\\", "/")}/original.js`)};`,
+      "tsconfig.json": paths({
+        "*/original.js": ["*/original.js", "./override.js"],
+      }),
+    }),
+    selected: "override.js",
+    passed: "original.js",
+  },
+  {
     name: "a folder path below an absolute paths target",
     files: () => ({
       "entry.mjs": 'import "@/area/";',
@@ -106,7 +119,7 @@ for (const project of projects)
     for (const [file, contents] of Object.entries(files))
       await write(path.join(root, file), contents);
     for (const [file, target] of Object.entries(project.links ?? {}))
-      await link(path.join(root, target), path.join(root, file));
+      await link(path.join(root, target), path.join(root, file), "file");
     const params = nativeParams(root, {}, project.resolution);
     const { generation, result } = await bundle(params, build);
     const modules = result.modules.map((module) => module.path);
@@ -116,21 +129,24 @@ for (const project of projects)
     assert.equal((await reuse([generation], params))?.id, generation.id);
   });
 
-test("two entries of one name in another letter case prove no file", () => {
-  const directory = path.resolve("project");
-  const file = path.join(directory, "value.ts");
-  const entry = { name: "value.ts", kind: "file", target: null } as const;
-  const files = (...entries: PhysicalEntry[]) =>
-    new CapturedFiles({
-      directories: new Map(),
-      inputs: new Map(),
-      walkedKind: () => "file",
-      walkedEntries: () => ({ directory, entries }),
-    }).file(file);
-  assert.deepEqual(files(entry), { entry: file, target: file });
-  assert.equal(files({ ...entry, name: "Value.ts" }), undefined);
-  assert.equal(
-    files(entry, { ...entry, name: "Value.ts", kind: "directory" }),
-    undefined,
-  );
+test("an entry in another letter case proves no file", async (context) => {
+  const root = await nativeRoot(context);
+  const captured = (file: string) => {
+    const inputs = new PhysicalInputs(
+      undefined,
+      undefined,
+      new PathSpellings(),
+    );
+    inputs.exactFile(file);
+    return new CapturedFiles(inputs).file(file);
+  };
+  const plain = path.join(root, "plain.ts");
+  await write(plain, "");
+  assert.deepEqual(captured(plain), { entry: plain, target: plain });
+  const file = path.join(root, "value.ts");
+  await write(path.join(root, "Value.ts/other.ts"), "");
+  assert.equal(captured(file), undefined);
+  // Only a file system that separates letter case holds both entries.
+  if (!existsSync(file)) await write(file, "");
+  assert.equal(captured(file), undefined);
 });

@@ -72,16 +72,19 @@ and keeps the evidence, for these lookups:
   source file is the selected module
 - a lookup without an earlier recorded file before its first unknown path, or
   one that never reaches the selected module
-- without configured main fields, an index file that esbuild selected in a
-  folder whose `package.json` has `module` and no `main`
 
-A `serveEdit` compile records no evidence, so the check does not run for it.
+Without configured main fields, esbuild can select the index file of a folder
+whose `package.json` has `module` and no `main`, although the `module` file is
+present. So that `module` file alone does not make the evidence incomplete.
+Another earlier recorded file still does.
+
+A `serveEdit` compile makes no `full` capture, so the check does not run for it.
 
 Decision: the check uses the recorded files, and it ends the reuse only for a
 contradiction. A rule that also ends the reuse for a lookup without a known
 order was rejected, because it takes the reuse from correct compilations. Change
 stamps were rejected, because a change that leaves the recorded entries equal
-would end the reuse. The index file of a `module` folder keeps the evidence,
+would end the reuse. A `module` file does not count against the index file,
 because esbuild also selects it when another import loads it, and the result of
 the compile does not always show that import. A second resolve by esbuild was
 rejected, because it adds an esbuild run to each compile and has its own window.

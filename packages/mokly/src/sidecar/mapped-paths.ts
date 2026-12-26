@@ -26,8 +26,8 @@ export function* mappedPaths(
 ): Generator<string> {
   if (!config.paths) return;
   const base = config.baseUrl ?? config.paths.directory;
-  for (const target of writtenPaths(config, name, mode))
-    yield path.resolve(base, target);
+  for (const [, filled] of filledPaths(config, name, mode))
+    yield path.resolve(base, filled);
 }
 
 /**
@@ -42,15 +42,16 @@ export function* usedPaths(
 ): Generator<string | undefined> {
   if (!config.paths) return;
   const base = config.baseUrl ?? config.paths.directory;
-  for (const target of writtenPaths(config, name, "selected")) {
-    if (/\.d\.ts$/i.test(target)) continue;
-    if (path.isAbsolute(target)) yield cleanPath(target);
-    else if (
-      config.baseUrl !== undefined ||
-      /^(?:\.{1,2}$|\.{0,2}[\\/])/.test(target)
+  for (const [written, filled] of filledPaths(config, name, "selected"))
+    if (
+      !/\.d\.ts$/i.test(filled) &&
+      (config.baseUrl !== undefined ||
+        path.isAbsolute(written) ||
+        /^(?:\.{1,2}$|\.{0,2}[\\/])/.test(written))
     )
-      yield path.resolve(base, target);
-  }
+      yield path.isAbsolute(filled)
+        ? cleanPath(filled)
+        : path.resolve(base, filled);
 }
 
 /** An absolute path without a dot segment or a trailing slash, else `undefined`. */
@@ -59,11 +60,12 @@ export function cleanPath(file: string): string | undefined {
   return clean === file.replaceAll("/", path.sep) ? clean : undefined;
 }
 
-function* writtenPaths(
+/** Each target as written, and with the part of the name that `*` matches. */
+function* filledPaths(
   config: PathSettings,
   name: string,
   mode: "all" | "selected",
-): Generator<string> {
+): Generator<[written: string, filled: string]> {
   if (!config.paths) return;
   let entries = Object.entries(config.paths.targets);
   if (mode === "selected") {
@@ -87,7 +89,7 @@ function* writtenPaths(
   for (const [pattern, targets] of entries) {
     for (const target of targets) {
       const filled = substituteTarget(pattern, target, name, "first");
-      if (filled !== undefined) yield filled;
+      if (filled !== undefined) yield [target, filled];
     }
   }
 }
