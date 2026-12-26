@@ -1,7 +1,5 @@
 # App Package
 
-Status: On the live stage, a return to the tab during a running read of the build state starts no read, and a read that never answers stops all later reads, until the follow-up item for the build state's reads (`plans/follow-ups/build-state-return-waits-for-a-running-read.md`) decides how the next read starts.
-
 `@mokly-cloud/app` is the Mokly Cloud application: account entry, onboarding,
 settings and the hosted viewer that is the product, built with Expo Router
 against the real platform API. It targets the web; native surfaces on iOS and
@@ -37,9 +35,8 @@ It serves no marketing content or documentation (that is `apps/site`), it never
 serves publication files (that is the catalogue server on its own origin), and
 it imports no Mokly internals: only the workspace `@mokly/viewer` entry, its
 public index and detail readers, stylesheet, frame adapter and Serve source,
-the Agent tab parts of the workspace `@mokly/ui`, whose rules the viewer's
-stylesheet carries, and the build state's generated types of the workspace
-`@mokly/model`, which it imports as types only.
+and public components and hooks of the workspace `@mokly/ui`, whose rules the
+viewer's stylesheet carries.
 
 ## What This Package Does
 

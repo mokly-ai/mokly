@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import { fireEvent, act } from "@testing-library/react";
 
+import { assertSameList } from "../../../tests/helpers/dom_assertions.js";
+
 import { environment } from "./appearance_fixture.js";
 
 test("startup assigns each preview's browser context before its first source", async (t) => {
@@ -52,7 +54,7 @@ test("a dark start mounts the dark sources once and repeated mounting is inert",
   assert.ok(sources.length > 0);
   for (const source of sources) assert.match(source, /\.dark\.html/);
   await world.start();
-  assert.deepEqual(world.frames(), frames);
+  assertSameList(world.frames(), frames);
   assert.deepEqual(
     world.frames().map((frame) => frame.src),
     sources,
@@ -65,7 +67,7 @@ test("restoration keeps frames whose sources already match", async (t) => {
   const frames = world.frames();
   const sources = frames.map((frame) => frame.getAttribute("src"));
   await world.restore();
-  assert.deepEqual(world.frames(), frames);
+  assertSameList(world.frames(), frames);
   assert.deepEqual(
     world.frames().map((frame) => frame.getAttribute("src")),
     sources,
@@ -277,7 +279,7 @@ test("on the canvas each frame mounts its own scheme's document once, whatever t
   const sources = frames.map((frame) => frame.src);
   await world.choose("light");
   assert.equal(world.scheme(), "light");
-  assert.deepEqual(world.frames(), frames);
+  assertSameList(world.frames(), frames);
   assert.deepEqual(
     world.frames().map((frame) => frame.src),
     sources,

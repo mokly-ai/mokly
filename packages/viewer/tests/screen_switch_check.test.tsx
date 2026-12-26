@@ -10,7 +10,10 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
-import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+import {
+  assertSameElement,
+  assertSameList,
+} from "../../../tests/helpers/dom_assertions.js";
 
 import { flush } from "./data_fakes.js";
 import {
@@ -105,13 +108,13 @@ for (const reply of [
     const empty = shell.frame();
     assert.ok(empty);
     assert.equal(shell.documentOf(empty), desktop(EMPTY));
-    assert.deepEqual(shell.elements(), [shell.home, empty]);
+    assertSameList(shell.elements(), [shell.home, empty]);
     await shell.nextFrame();
     await shell.nextFrame();
     assert.equal(isPicture(shell.home), true);
 
     await shell.paint(EMPTY);
-    assert.deepEqual(shell.elements(), [empty]);
+    assertSameList(shell.elements(), [empty]);
     assert.equal(shell.home.isConnected, false);
   });
 
@@ -119,7 +122,7 @@ test("a second switch during a deployment check keeps the first page as the pict
   const shell = await checkedShell(t);
   await shell.go(`/view/${EMPTY}/`);
   await shell.go(`/view/${DETAILS}/`);
-  assert.equal(shell.elements()[0], shell.home);
+  assertSameElement(shell.elements()[0], shell.home);
   assert.equal(isPicture(shell.home), true);
   assert.ok(shell.elements().length <= 2);
   while (shell.source.deployments.some((check) => !check.signal.aborted))
@@ -133,7 +136,7 @@ test("a second switch during a deployment check keeps the first page as the pict
   await shell.paint(DETAILS);
   const details = shell.frame();
   assert.ok(details);
-  assert.deepEqual(shell.elements(), [details]);
+  assertSameList(shell.elements(), [details]);
   assert.equal(shell.documentOf(details), desktop(DETAILS));
 });
 
