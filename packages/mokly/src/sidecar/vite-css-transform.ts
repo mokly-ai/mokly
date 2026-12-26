@@ -268,11 +268,16 @@ export class ViteCssTransform {
 }
 
 function inlineText(code: string): string {
-  const value = /^export default ("(?:[^"\\]|\\[\s\S])*")\s*;?$/.exec(
-    code.trim(),
-  )?.[1];
-  if (!value) throw new Error("Vite did not return an inline stylesheet");
-  const text: unknown = JSON.parse(value);
+  const module = code.trim();
+  const start = "export default ";
+  const end = module.endsWith(";") ? -1 : undefined;
+  let text: unknown;
+  try {
+    if (module.startsWith(start))
+      text = JSON.parse(module.slice(start.length, end));
+  } catch {
+    // The text of a module that holds other code is no JSON.
+  }
   if (typeof text !== "string")
     throw new Error("Vite did not return an inline stylesheet");
   return text;
