@@ -8,7 +8,7 @@ export type LayoutFact =
   | { kind: "link"; file: string; real: string | undefined }
   /** The digest, or `null` for a path without a file, such as a folder. */
   | { kind: "content"; file: string; digest: string | null | undefined }
-  | { kind: "presence"; file: string; present: boolean };
+  | { kind: "presence"; file: string; present: boolean | undefined };
 
 /** Every fact that decided the layout of one workspace package. */
 export class LayoutFacts {
@@ -18,19 +18,11 @@ export class LayoutFacts {
     this.add({ kind: "link", file, real });
   }
 
-  /** Record where a path leads now, also when its target cannot be used. */
-  target(file: string): void {
-    this.link(
-      file,
-      unlessUnreadable(() => realPath(file)),
-    );
-  }
-
   content(file: string, digest: string | null | undefined): void {
     this.add({ kind: "content", file, digest });
   }
 
-  presence(file: string, present: boolean): void {
+  presence(file: string, present: boolean | undefined): void {
     this.add({ kind: "presence", file, present });
   }
 
@@ -49,16 +41,14 @@ export class LayoutFacts {
 export function layoutFactCurrent(fact: LayoutFact): boolean {
   switch (fact.kind) {
     case "link":
-      return unlessUnreadable(() => realPath(fact.file)) === fact.real;
+      return (
+        unlessUnreadable(() => fs.realpathSync.native(fact.file)) === fact.real
+      );
     case "content":
       return unlessUnreadable(() => contentDigest(fact.file)) === fact.digest;
     case "presence":
       return unlessUnreadable(() => regularFile(fact.file)) === fact.present;
   }
-}
-
-function realPath(file: string): string {
-  return fs.realpathSync.native(file);
 }
 
 function contentDigest(file: string): string | null {

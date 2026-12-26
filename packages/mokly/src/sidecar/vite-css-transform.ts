@@ -3,6 +3,7 @@ import type { Plugin, ResolvedConfig } from "vite";
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import { fileDigest, metadataDigest } from "./file-digests.js";
+import type { LayoutFact } from "./layout-facts.js";
 import { metadataPath } from "./resolution-inputs.js";
 import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
@@ -22,6 +23,7 @@ export interface ViteStylesheetSnapshot {
   digest: string;
   dependencies: Map<string, string | null>;
   ownerAliasManifests: ReadonlyMap<string, string | null>;
+  layouts: readonly LayoutFact[];
 }
 
 class InlineStylesheet {
@@ -235,6 +237,7 @@ export class ViteCssTransform {
           digest: sourceDigest,
           dependencies: dependencyDigests,
           ownerAliasManifests: input.paths.lookups.manifests,
+          layouts: [...input.paths.lookups.layouts.values()],
         },
         result: {
           text: active.text,

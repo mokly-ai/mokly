@@ -243,14 +243,6 @@ export class ViteContext {
     } else if (entry !== undefined) {
       invalidateViteModules(setup.server, undefined, changed, events);
     }
-    if (entry !== undefined) {
-      for (const [file, bytes] of setup.snapshot?.files ?? [])
-        if (
-          setup.snapshot?.metadata[file] !== undefined &&
-          !setup.snapshot.reports.has(file)
-        )
-          input.files.set(file, bytes);
-    }
     return { setup, input };
   }
 

@@ -78,6 +78,7 @@ export async function changedViteInputs(
   const sources = new Map<string, string>();
   const stylesheetDependencies = new Map<string, string | null>();
   const stylesheetManifests = new Set<string>();
+  const layouts = [...(snapshot?.layouts ?? [])];
   for (const [file, bytes] of snapshot?.files ?? [])
     sources.set(file, createHash("sha256").update(bytes).digest("hex"));
   for (const {
@@ -85,7 +86,9 @@ export async function changedViteInputs(
     digest,
     dependencies,
     ownerAliasManifests,
+    layouts: stylesheetLayouts,
   } of stylesheets) {
+    layouts.push(...stylesheetLayouts);
     sources.set(file, digest);
     for (const [dependency, digest] of dependencies)
       stylesheetDependencies.set(dependency, digest);
@@ -118,7 +121,7 @@ export async function changedViteInputs(
         events.set(file, fileEvent(dependencyBefore, after));
     }
   }
-  let metadata = false;
+  let metadata = !layouts.every(layoutFactCurrent);
   if (snapshot) {
     for (const [file, digest] of Object.entries(snapshot.metadata)) {
       const current =
@@ -132,7 +135,6 @@ export async function changedViteInputs(
             });
       if (current !== digest) metadata = true;
     }
-    if (!snapshot.layouts.every(layoutFactCurrent)) metadata = true;
     for (const [directory, before] of snapshot.directories) {
       const after = directoryEntries(directory);
       if (sameEntries(after, before)) continue;

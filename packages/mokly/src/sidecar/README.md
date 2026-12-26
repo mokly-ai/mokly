@@ -707,9 +707,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Node loads gives no conditions, so all declared targets must agree.
 - [`src/sidecar/resolution-lookups.ts`](./resolution-lookups.ts) holds
   `LookupRecord`, the files, directories, absent candidates, manifest digests,
-  and workspace layout facts that module lookups probed. `ModulePaths.lookups` is the record of
-  one request. `recordLookups` also gives each lookup of a callback to a
-  second record, which can outlive the request.
+  and workspace layout facts that module lookups probed. `ModulePaths.lookups`
+  is the record of one request. `recordLookups` also gives each lookup of a
+  callback to a second record, which can outlive the request.
 
 - [`src/sidecar/nearer-packages.ts`](./nearer-packages.ts) records where a
   nearer copy of a package can win its next lookup. `recordNearerPackages` adds
@@ -1196,12 +1196,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   request, because Node keeps those modules. Its `lookupDirectories` leave out
   the directories that only hold a consumed file.
   It also reports each file of the `LayoutFacts` of a lookup. A link gives no
-  digest, so a request does not report it.
+  digest, so a request does not report it. A Yarn PnP file that it cannot read
+  still decides the layout, but is no input.
   [`vite-invalidation.ts`](./vite-invalidation.ts) compares the last input snapshot
   with the disk. It invalidates virtual, changed, and unsnapshotted modules, or
   all modules when a directory list changes.
-  It checks each of the `LayoutFacts`, links included, and a changed one needs a
-  fresh worker.
+  It checks each of the `LayoutFacts` of the last bundle and of the last request
+  for each stylesheet, links included. A changed one needs a fresh worker.
   [`vite-lookup-listings.ts`](./vite-lookup-listings.ts) holds
   `settleDirectories`, which reads the directories one time at the end of a
   stylesheet request, or of a bundle after its last graph. A lookup directory

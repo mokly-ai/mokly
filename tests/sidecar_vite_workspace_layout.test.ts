@@ -2,25 +2,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import type { TestContext } from "node:test";
 
-import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
-
-import { viteFixtureWorker } from "./fixtures/vite/support.js";
-import { entry, pkg, workspace } from "./fixtures/vite_workspace.js";
-import type { Side } from "./fixtures/vite_workspace.js";
-import { link, moduleNames, write } from "./helpers/native_resolution.js";
-
-const shared = "node_modules/@acme/layout";
-const built = `${pkg}/compiled/value.js`;
-const source = `${pkg}/source/value.ts`;
-const folders = (outDir: string) =>
-  JSON.stringify({
-    compilerOptions: {
-      rootDir: "${configDir}/source",
-      outDir: "${configDir}/" + outDir,
-    },
-  });
+import { pkg, stylesheet } from "./fixtures/vite_workspace.js";
+import {
+  built,
+  folders,
+  layoutWorker,
+  registry,
+  selected,
+  shared,
+  source,
+} from "./fixtures/vite_workspace_layout.js";
+import { link, write } from "./helpers/native_resolution.js";
 
 interface LayoutEdit {
   name: string;
@@ -52,8 +45,39 @@ const edits: LayoutEdit[] = [
     name: "a Yarn PnP file appears above the package",
     extends: "@acme/layout",
     files: { [`${shared}/tsconfig.json`]: folders("compiled") },
-    edit: (root) => write(path.join(root, "packages/.pnp.cjs"), ""),
+    edit: (root) => write(path.join(root, registry), ""),
     modules: [source, built],
+  },
+  {
+    name: "a folder becomes a Yarn PnP file",
+    extends: "@acme/layout",
+    files: {
+      [`${shared}/tsconfig.json`]: folders("compiled"),
+      [`${registry}/notes.txt`]: "",
+    },
+    edit: async (root) => {
+      await fs.rm(path.join(root, registry), { recursive: true });
+      await write(path.join(root, registry), "");
+    },
+    modules: [source, built],
+  },
+  {
+    name: "the link of a Yarn PnP file leaves the allowed roots",
+    extends: "@acme/layout",
+    files: {
+      [`${shared}/tsconfig.json`]: folders("compiled"),
+      "packages/registry.cjs": "",
+      "../out/registry.cjs": "",
+    },
+    links: { [registry]: "packages/registry.cjs" },
+    edit: async (root) => {
+      await fs.rm(path.join(root, registry));
+      await link(
+        path.join(root, "../out/registry.cjs"),
+        path.join(root, registry),
+      );
+    },
+    modules: [built, source],
   },
   {
     name: "a folder becomes the base file",
@@ -93,50 +117,6 @@ const edits: LayoutEdit[] = [
   },
 ];
 
-const kept = "src/kept.ts";
-
-/** Compile a kept module that imports the workspace package, and edit only its importer. */
-async function layoutWorker(
-  context: TestContext,
-  side: Side,
-  base: string,
-  files: Record<string, string>,
-  links: Record<string, string> = {},
-) {
-  const fixture = await workspace(context, {
-    specifier: "local",
-    build: "compiled/value.js",
-    source: "source/value.ts",
-    keepBaseBuild: true,
-  });
-  const { head } = fixture.roots;
-  for (const [file, text] of Object.entries({
-    [`${pkg}/tsconfig.json`]: JSON.stringify({ extends: base }),
-    [kept]: 'export { value } from "local";',
-    [entry]: 'export { value } from "./kept";',
-  }))
-    await fixture.write(side, file, text);
-  for (const [file, text] of Object.entries(files))
-    await fixture.write("head", file, text);
-  for (const [file, target] of Object.entries(links))
-    await link(
-      path.resolve(head, target),
-      path.join(file.startsWith(pkg) ? fixture.roots[side] : head, file),
-    );
-  const worker = await viteFixtureWorker(context, fixture.roots[side]);
-  return {
-    head,
-    worker,
-    bundle: () =>
-      worker.sidecar.call<BundleResult>("bundle", fixture.params(side)),
-    editImporter: () =>
-      fixture.write(side, entry, 'export { value as edited } from "./kept";'),
-  };
-}
-
-const selected = (result: BundleResult) =>
-  moduleNames(result).filter((file) => file !== entry && file !== kept);
-
 for (const { name, extends: base, files, links, edit, modules } of edits)
   test(`a Vite worker gives the module of a new worker after ${name}`, async (context) => {
     const { head, worker, bundle, editImporter } = await layoutWorker(
@@ -157,60 +137,32 @@ for (const { name, extends: base, files, links, edit, modules } of edits)
     await worker.sidecar.call("shutdown");
   });
 
-for (const [side, name, base, files, links, reported] of [
-  [
+test("a Vite worker without a bundle follows the layout that a stylesheet used", async (context) => {
+  const { head, worker, transform } = await layoutWorker(
+    context,
     "head",
-    "an installed configuration",
-    "@acme/layout",
-    { [`${shared}/tsconfig.json`]: folders("other") },
-    {},
-    1,
-  ],
-  [
-    "base",
-    "an installed configuration",
-    "@acme/layout",
-    { [`${shared}/tsconfig.json`]: folders("other") },
-    {},
-    1,
-  ],
-  [
-    "head",
-    "a configuration package outside the allowed roots",
-    "@acme/layout",
-    { "../out/tsconfig.json": folders("other") },
-    { [shared]: "../out" },
-    0,
-  ],
-  [
-    "head",
-    "a local folder outside the allowed roots",
-    "./config/tsconfig.json",
-    { "../out/tsconfig.json": folders("other") },
-    { [`${pkg}/config`]: "../out" },
-    0,
-  ],
-] as const)
-  test(`a ${side} Vite worker stays, and reports the same inputs as a new worker, with ${name} that gives no layout`, async (context) => {
-    const { worker, bundle, editImporter } = await layoutWorker(
-      context,
-      side,
-      base,
-      files,
-      links,
-    );
-    await bundle();
-    await editImporter();
-    const inputs = ({ compiled }: BundleResult) => compiled.metadataInputs;
-    const reused = inputs(await bundle());
-    await worker.replaceWorker();
-    assert.deepEqual(reused, inputs(await bundle()));
-    assert.equal(
-      Object.entries(reused).filter(
-        ([file, digest]) =>
-          digest !== null && /(?:layout|config)\/tsconfig\.json$/.test(file),
-      ).length,
-      reported,
-    );
-    await worker.sidecar.call("shutdown");
-  });
+    "./layout.json",
+    {
+      [`${pkg}/layout.json`]: folders("other"),
+      "vite.config.mjs": `export default { plugins: [{
+        name: "color",
+        enforce: "pre",
+        async transform(code, id) {
+          if (!id.endsWith("/workspace.css?inline")) return;
+          const module = await this.resolve("./kept.ts", id);
+          await this.load({ id: module.id });
+          const { code: kept } = await this.environment.transformRequest(module.id);
+          return code.replace("COLOR", kept.includes("source") ? "teal" : "red");
+        },
+      }] };`,
+      [stylesheet]: ".site { color: COLOR }",
+    },
+  );
+  assert.match((await transform()).text, /red/u);
+  assert.match((await transform()).text, /red/u);
+  await write(path.join(head, pkg, "layout.json"), folders("compiled"));
+  await assert.rejects(transform(), { code: "fresh-worker-required" });
+  await worker.replaceWorker();
+  assert.match((await transform()).text, /teal/u);
+  await worker.sidecar.call("shutdown");
+});

@@ -10,16 +10,14 @@ import type { ModulePaths } from "./module-paths.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { mergedEvidence } from "./workspace-evidence.js";
 import { recordFolder, WorkspaceFiles } from "./workspace-files.js";
+import type { FileProbe } from "./workspace-files.js";
 import type { LayoutFile } from "./workspace-layouts.js";
 import type { WorkspaceSourceFiles } from "./workspace-sources.js";
-
-type Probe =
-  { kind: "file"; real: string } | { kind: "absent" } | { kind: "unavailable" };
 
 /** Keep file probes on the selected side and observe them before resolving. */
 export class WorkspaceLookups implements WorkspaceSourceFiles {
   private capture = new PhysicalInputs();
-  private readonly probed = new Map<string, Probe>();
+  private readonly probed = new Map<string, FileProbe>();
   private readonly directories = new Map<string, boolean>();
   private readonly digests = new Map<string, string>();
   private readonly observed = new Set<string>();
@@ -66,9 +64,8 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     }
     const result = this.observeFile(located.file);
     if (result.kind === "absent") facts.content(located.file, null);
-    if (result.kind === "unavailable") facts.target(located.file);
+    else facts.link(located.file, result.real);
     if (result.kind !== "file") return undefined;
-    facts.link(located.file, result.real);
     try {
       return {
         directory: path.dirname(result.real),
@@ -80,10 +77,10 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
   }
 
   present(file: string, facts: LayoutFacts): boolean {
-    const { kind } = this.observe(file);
-    if (kind === "unavailable") facts.target(file);
-    else facts.presence(file, kind === "file");
-    return kind === "file";
+    const result = this.observe(file);
+    if (result.kind !== "absent") facts.link(file, result.real);
+    facts.presence(file, result.regular);
+    return result.kind === "file";
   }
 
   layout(facts: LayoutFacts): void {
@@ -102,7 +99,7 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     }
   }
 
-  private probe(file: string): Probe {
+  private probe(file: string): FileProbe {
     const previous = this.probed.get(file);
     if (previous !== undefined) return previous;
     const result = this.check(file);
@@ -110,19 +107,23 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     return result;
   }
 
-  private check(file: string): Probe {
-    if (!this.confined(path.dirname(file))) return { kind: "unavailable" };
+  private check(file: string): FileProbe {
+    const confined = this.confined(path.dirname(file));
+    let real: string | undefined;
     try {
-      const real = fs.realpathSync.native(file);
-      return this.paths.repositoryOwned(real) && fs.statSync(real).isFile()
-        ? { kind: "file", real }
-        : { kind: "unavailable" };
+      real = fs.realpathSync.native(file);
+      const regular = fs.statSync(real).isFile();
+      return confined && regular && this.paths.repositoryOwned(real)
+        ? { kind: "file", real, regular }
+        : { kind: "unavailable", real, regular };
     } catch (error) {
-      return { kind: missingFile(error) ? "absent" : "unavailable" };
+      if (!missingFile(error)) return { kind: "unavailable", real };
+      if (confined) return { kind: "absent", regular: false };
+      return { kind: "unavailable", real, regular: false };
     }
   }
 
-  private observe(file: string): Probe {
+  private observe(file: string): FileProbe {
     const result = this.probe(file);
     if (result.kind === "unavailable") {
       this.capture.complete = false;
@@ -163,7 +164,7 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     return true;
   }
 
-  private observeFile(file: string): Probe {
+  private observeFile(file: string): FileProbe {
     const result = this.observe(file);
     if (result.kind === "unavailable") return result;
     if (result.kind === "absent") {
@@ -224,7 +225,7 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     }
   }
 
-  private observeCandidate(file: string): Probe {
+  private observeCandidate(file: string): FileProbe {
     const result = this.observe(file);
     if (result.kind !== "unavailable")
       this.paths.lookups.directory(path.dirname(file));

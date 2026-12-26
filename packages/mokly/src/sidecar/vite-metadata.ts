@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 
 import { metadataDigest } from "./file-digests.js";
-import { lookupPlace } from "./lookup-places.js";
+import { lookupPlace, recordLookupPlace } from "./lookup-places.js";
 import type { ModulePaths } from "./module-paths.js";
 import { resolutionDirectories } from "./resolution-inputs.js";
 import { recordPreviewInputs } from "./storybook-folders.js";
@@ -89,12 +89,10 @@ export async function viteMetadata(
 function recordLayoutInputs(paths: ModulePaths): void {
   for (const fact of paths.lookups.layouts.values()) {
     if (fact.kind === "link") continue;
-    const absent =
-      fact.kind === "presence" ? !fact.present : fact.digest === null;
-    if (fact.kind === "content" && fact.digest === undefined) continue;
-    const place = lookupPlace(paths, fact.file);
-    if (!place) continue;
-    if (absent) paths.lookups.vacancy(place.file);
-    else paths.lookups.file(place.file);
+    const found = fact.kind === "presence" ? fact.present : fact.digest;
+    if (found === undefined) continue;
+    const place = found ? undefined : lookupPlace(paths, fact.file);
+    if (place) paths.lookups.vacancy(place.file);
+    if (found) recordLookupPlace(paths, fact.file);
   }
 }
