@@ -7,7 +7,7 @@ import type {
   ViteDevServer,
 } from "vite";
 
-import { fileDigest } from "./file-digests.js";
+import { fileDigest, skippedMetadata } from "./file-digests.js";
 import { layoutFactCurrent } from "./layout-facts.js";
 import type { LayoutFact } from "./layout-facts.js";
 import { directoryEntries } from "./lookup-places.js";
@@ -112,7 +112,11 @@ export async function changedViteInputs(
     const dependencyBefore = stylesheetDependencies.get(file);
     const after =
       dependencyBefore === undefined || stylesheetManifests.has(file)
-        ? await fileDigest(file)
+        ? await fileDigest(file).catch((error: unknown) => {
+            if (stylesheetManifests.has(file) && skippedMetadata(error))
+              return null;
+            throw error;
+          })
         : await currentViteReportDigest(file);
     if (before !== undefined && after !== before) {
       files.set(file, after ?? null);
@@ -132,8 +136,9 @@ export async function changedViteInputs(
         (snapshot.reports.has(file) || stylesheetDependencies.has(file))
           ? await currentViteReportDigest(file)
           : await fileDigest(file).catch((error: unknown) => {
-              // Only a chosen file must be readable, not a candidate or a layout file.
-              if (digest === null) return null;
+              // Only a chosen file must be readable, not a candidate or a layout file. A link
+              // that leads back to itself now takes the place of the chosen file.
+              if (digest === null || skippedMetadata(error)) return null;
               if (snapshot.layoutFiles.has(file)) return undefined;
               throw error;
             });

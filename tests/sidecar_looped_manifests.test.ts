@@ -12,6 +12,7 @@ import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/Vite
 import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { reuse } from "../packages/mokly/src/sidecar/compiled.js";
 
+import { ownerAliasSidecar } from "./fixtures/storybook_owner_aliases.js";
 import { testViteVersions } from "./fixtures/vite/support.js";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import { matureMetadata } from "./helpers/mature_metadata.js";
@@ -167,6 +168,13 @@ testViteVersions(
       await fs.unlink(file);
       assert.equal(await serveEdit(), "serveEdit", name);
     }
+    const manifest = path.join(fixture.root, "src/package.json");
+    await fixture.write("src/package.json", "{}");
+    await fixture.replaceWorker();
+    assert.equal(await serveEdit(), "serveEdit");
+    await fs.unlink(manifest);
+    await fs.symlink("package.json", manifest);
+    await assert.rejects(serveEdit(), { code: "fresh-worker-required" });
     await fixture.sidecar.call("shutdown");
   },
 );
@@ -195,5 +203,65 @@ test(
       /<body>function<\/body>/,
     );
     await fixture.sidecar.call("shutdown");
+  },
+);
+
+test(
+  "Vite takes no other manifest for an aliased React whose manifest links to itself",
+  { skip },
+  async (context) => {
+    const fixture = await reviewFixture(context);
+    const manifest = path.join(fixture.root, "react-copy/package.json");
+    await fixture.write("package.json", '{"name":"app"}');
+    await fixture.write("react-copy/index.js", "module.exports = {};");
+    await fs.symlink("package.json", manifest);
+    await fixture.write(
+      "vite.config.mjs",
+      `export default { resolve: { alias: [
+        { find: /^react$/, replacement: import.meta.dirname + "/react-copy/index.js" },
+      ] } };`,
+    );
+    await fixture.write("src/review.mockup.ts", reviewPage('"built"'));
+    const { peers, reuseEvidence, metadataInputs } = (
+      await fixture.sidecar.call<BundleResult>("bundle", {
+        ...fixture.params,
+        capture: "serveEdit",
+      })
+    ).compiled;
+    assert.equal(peers["react/package.json"], null);
+    assert.equal(peers["react/jsx-runtime"], null);
+    assert.equal(metadataInputs["react-copy/package.json"], null);
+    assert.equal(reuseEvidence.uncaptured, undefined);
+
+    await fs.unlink(manifest);
+    await fixture.write("react-copy/package.json", '{"name":"react"}');
+    await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
+test(
+  "a kept worker transforms a stylesheet again beside an owner alias manifest that links to itself",
+  { skip },
+  async (context) => {
+    const fixture = await ownerAliasSidecar(
+      context,
+      "export { default as value } from '@/Button';",
+    );
+    const manifest =
+      "packages/ui/src/node_modules/fixture-palette/package.json";
+    const link = path.join(fixture.root, manifest);
+    const stylesheet = "packages/ui/src/button.css";
+    await write(
+      path.join(fixture.root, stylesheet),
+      '@import "fixture-palette";',
+    );
+    await fs.mkdir(path.dirname(link), { recursive: true });
+    await fs.symlink("package.json", link);
+    for (let request = 0; request < 2; request += 1) {
+      const result = await fixture.transformStylesheet(stylesheet);
+      assert.equal(result.text, ".ui { color: teal }");
+      assert.equal(result.metadataInputs[manifest], null);
+    }
   },
 );

@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { skippedMetadata } from "./file-digests.js";
+import { missingFile, skippedMetadata } from "./file-digests.js";
+import type { ModulePaths } from "./module-paths.js";
 import { viteExternal } from "./vite-external.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import {
@@ -43,8 +44,17 @@ export async function captureReactPeers(
       continue;
     }
     peers[name] = lookup.resolveFileSync(file, root.source);
-    const selectedManifest = await packageManifest(file);
-    if (!selectedManifest) continue;
+    const selectedManifest = await packageManifest(lookup.paths, file);
+    if (selectedManifest === undefined) continue;
+    const known =
+      name === "react"
+        ? ["react/jsx-runtime", "react/jsx-dev-runtime"]
+        : ["react-dom/server"];
+    if (selectedManifest === null) {
+      for (const specifier of [`${name}/package.json`, ...known])
+        peers[specifier] = null;
+      continue;
+    }
     const manifestFile = await lookup.paths.resolve(selectedManifest);
     peers[`${name}/package.json`] = manifestFile;
     const manifest: unknown = JSON.parse(
@@ -54,12 +64,7 @@ export async function captureReactPeers(
       manifest && typeof manifest === "object" && "exports" in manifest
         ? manifest.exports
         : undefined;
-    const names = new Set([
-      `${name}/package.json`,
-      ...(name === "react"
-        ? ["react/jsx-runtime", "react/jsx-dev-runtime"]
-        : ["react-dom/server"]),
-    ]);
+    const names = new Set([`${name}/package.json`, ...known]);
     if (exports && typeof exports === "object" && !Array.isArray(exports))
       for (const key of Object.keys(exports))
         if (key.startsWith("./")) names.add(name + key.slice(1));
@@ -81,7 +86,14 @@ function missingPeer(name: string): Error {
   );
 }
 
-async function packageManifest(file: string): Promise<string | undefined> {
+/**
+ * The manifest that holds a file. `null` stands for a link that leads back to itself. Node
+ * refuses each file of such a package, so no manifest above it stands in.
+ */
+async function packageManifest(
+  paths: ModulePaths,
+  file: string,
+): Promise<string | null | undefined> {
   let directory = path.dirname(file);
   for (;;) {
     const candidate = path.join(directory, "package.json");
@@ -89,7 +101,11 @@ async function packageManifest(file: string): Promise<string | undefined> {
       await fs.access(candidate);
       return candidate;
     } catch (error) {
-      if (!skippedMetadata(error)) throw error;
+      if (!missingFile(error)) {
+        if (!skippedMetadata(error)) throw error;
+        paths.lookups.file(candidate);
+        return null;
+      }
     }
     const parent = path.dirname(directory);
     if (directory === parent) return;

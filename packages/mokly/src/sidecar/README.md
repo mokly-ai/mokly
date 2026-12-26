@@ -656,7 +656,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each `tsconfig.json` or `jsconfig.json` and its `extends` chain.
   `ConfigChain` merges the chain, once for each possible base file, and
   `ExtendsBases` in [`src/sidecar/config-extends.ts`](./config-extends.ts)
-  finds and records those files. Its `extendsCandidates` lists what esbuild
+  finds and records those files. It lists the members of a folder in the place of
+  such a file, but not for a Vite config import, where only the folder counts.
+  Its `extendsCandidates` lists what esbuild
   can select for an `extends` value and needs only a manifest reader. The
   workspace layout reader uses it too. Its
   `located` forms each name as esbuild does, and it throws for a form that
@@ -1166,7 +1168,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   fails the request with "changed during Vite compilation". The snapshots of
   the last bundle and of each stylesheet keep the records. At the start of
   each later request, `changedViteInputs` reads each recorded path again. So
-  these checks see the removal of a package link also when its target stays.
+  these checks see the removal of a package link also when its target stays. A
+  manifest or a configuration that now links to itself counts as no file there.
 - [`vite-peers.ts`](./vite-peers.ts) runs one esbuild peer lookup for Vite and
   peers other than React, then loads Vite and finds its real package path.
   The lookup itself loads no `main.*`, so the reuse probe and the stylesheet
@@ -1177,7 +1180,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   and directory membership of recorded inputs that the repository ownership rule
   treats as unowned. A conflict returns `fresh-worker-required` before evaluation.
   [`vite-react-peers.ts`](./vite-react-peers.ts) builds that table after setup
-  using the setup's aliases. Mokly's first resolver claims React imports and
+  using the setup's aliases. A selected copy whose manifest links to itself gives
+  `null` for the manifest and the known subpaths. Mokly's first resolver claims React imports and
   uses the table to serve them and the JSX development shim.
 - [`vite-external.ts`](./vite-external.ts) uses `ViteLookup` to choose the package
   file Node loads, also for setup aliases. It uses the extension or nearest

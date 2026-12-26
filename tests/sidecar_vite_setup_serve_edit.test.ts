@@ -35,7 +35,11 @@ for (const kind of kinds)
           ...fixture.params,
           capture: "serveEdit",
         });
+      // A member that Mokly cannot read must not hide the folder.
+      if (kind === "link")
+        await fs.symlink("loop", path.join(root, "bases/base/loop"));
       const { compiled } = await edit();
+      assert.deepEqual(fixture.sidecar.diagnostics, []);
       const base = path.join(root, "bases/base");
       // The core compares this entry without a request, also through a link.
       assert.deepEqual(compiled.reuseEvidence.inputs[base], { kind: "noFile" });

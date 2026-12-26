@@ -118,8 +118,9 @@ compiles again, in two cases:
 
 esbuild also skips a link that leads back to itself, and the compile goes on
 without it. Mokly does the same for each manifest and configuration that it
-records, the React manifest and the inputs of a Vite stylesheet included. The operating system gives the same error for a chain with too many
-links, but esbuild can follow such a chain to a `tsconfig.json` or a
+records, the React manifest and the inputs of a Vite stylesheet included. No
+manifest above it takes the place of a React manifest. The operating system
+gives the same error for a chain with too many links, but esbuild can follow such a chain to a `tsconfig.json` or a
 `jsconfig.json`. The sidecar cannot tell the two apart, so it cannot see an edit
 behind the link. The evidence of such a compile is incomplete and carries no
 marker, so no request uses the compile again. A Vite stylesheet records such a

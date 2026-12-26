@@ -82,7 +82,7 @@ export class ConfigImportProbes {
     private readonly record: SetupRecord,
     private readonly paths: ModulePaths,
   ) {
-    this.configs = new ConfigInputs(this.physical, paths, false);
+    this.configs = new ConfigInputs(this.physical, paths, false, false);
   }
 
   relative(specifier: string, directory: string): void {

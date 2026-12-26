@@ -50,8 +50,9 @@ export class ConfigInputs {
     private readonly inputs: PhysicalInputs,
     private readonly paths: ModulePaths,
     private readonly strict = true,
+    listed = true,
   ) {
-    this.bases = new ExtendsBases(inputs, paths.configurationDirectory);
+    this.bases = new ExtendsBases(inputs, paths.configurationDirectory, listed);
   }
 
   /** Every mapping that esbuild can use for imports of a folder. */
