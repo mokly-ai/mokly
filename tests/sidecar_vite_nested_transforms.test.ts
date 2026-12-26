@@ -70,36 +70,32 @@ for (const [name, hook] of [
     await shutdown();
   });
 
-test("a kept module keeps a transformed file that another module of the last request loaded", async (context) => {
-  const { bundle, write, shutdown } = await nestedTransformFixture(
-    context,
-    `async transform(_code, id) {
-       if (id.endsWith("/kept.js")) return "export default " + (await nested(this));
-       if (id.endsWith("/later.js")) await this.load({ id: helper.slice(5) });
-     }`,
-  );
-  const imports = (...modules: string[]) =>
-    write(
-      "src/review.mockup.ts",
-      reviewPage(
-        "text",
-        modules
-          .map(
-            (module, index) =>
-              `import ${index ? "" : "text from "}"./${module}.js";`,
-          )
-          .join(""),
-      ),
+for (const [name, module, load] of [
+  ["another module of the last request loaded", "./later.js", true],
+  ["the entry of the last request imported", `../${helper}`, false],
+] as const)
+  test(`a kept module keeps a transformed file that ${name}`, async (context) => {
+    const { bundle, write, shutdown } = await nestedTransformFixture(
+      context,
+      `async transform(_code, id) {
+         if (id.endsWith("/kept.js")) return "export default " + (await nested(this));
+         if (${load} && id.endsWith("/later.js")) await this.load({ id: helper.slice(5) });
+       }`,
     );
-  await imports("kept", "later");
-  await bundle("review");
-  await imports("kept");
-  const { compiled } = await bundle("review");
-  assert.ok(helper in compiled.metadataInputs);
-  await write(helper, 'export default "second";');
-  await assert.rejects(bundle("review"), { code: "fresh-worker-required" });
-  await shutdown();
-});
+    const imports = (extra: string) =>
+      write(
+        "src/review.mockup.ts",
+        reviewPage("text", `import text from "./kept.js"; ${extra}`),
+      );
+    await imports(`import "${module}";`);
+    await bundle("review");
+    await imports("");
+    const { compiled } = await bundle("review");
+    assert.ok(helper in compiled.metadataInputs);
+    await write(helper, 'export default "second";');
+    await assert.rejects(bundle("review"), { code: "fresh-worker-required" });
+    await shutdown();
+  });
 
 test("a request reports a file whose text a plugin kept from an earlier request", async (context) => {
   const { bundle, write, shutdown } = await nestedTransformFixture(

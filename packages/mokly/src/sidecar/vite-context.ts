@@ -259,8 +259,9 @@ export class ViteContext {
       const nested = setup.pluginReports.nested.files(setup.stylesheetValues);
       for (const [file, bytes] of setup.snapshot?.files ?? [])
         if (
-          setup.snapshot?.metadata[file] !== undefined &&
-          (nested.has(file) || !setup.snapshot.reports.has(file))
+          nested.has(file) ||
+          (setup.snapshot?.metadata[file] !== undefined &&
+            !setup.snapshot.reports.has(file))
         )
           input.files.set(file, bytes);
     }
