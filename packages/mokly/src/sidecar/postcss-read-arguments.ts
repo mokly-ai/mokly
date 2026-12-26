@@ -27,16 +27,18 @@ function fields(value: unknown): Record<string, unknown> | undefined {
 /**
  * Normalize only observation metadata; Node still receives and validates original arguments.
  * Node reads a length as a signed 32-bit integer. A `FileHandle` read fills the buffer when
- * a length is null or missing.
+ * a length is null or missing. `readSync` takes a null offset as empty options and ignores
+ * the arguments after it, and the other reads take it as offset 0.
  */
 export function readArguments(
   args: unknown[],
-  handle = false,
+  api: "sync" | "callback" | "handle",
 ): ReadArguments | undefined {
   let options: Record<string, unknown> | undefined;
   let defaultLength = true;
   if (ArrayBuffer.isView(args[0])) {
-    const absent = args[1] === null || args[1] === undefined;
+    const absent =
+      args[1] === undefined || (args[1] === null && api !== "sync");
     if (typeof args[1] === "number" || (absent && args.length > 2)) {
       options = { offset: args[1], length: args[2], position: args[3] };
       defaultLength = false;
@@ -49,7 +51,8 @@ export function readArguments(
   const buffer = ArrayBuffer.isView(args[0]) ? args[0] : options.buffer;
   const fills =
     (options.length === undefined && defaultLength) ||
-    (handle && (options.length === undefined || options.length === null));
+    (api === "handle" &&
+      (options.length === undefined || options.length === null));
   const size = ArrayBuffer.isView(buffer) ? plainSize(buffer) : 16384;
   const length = fills && size !== undefined ? size - offset : options.length;
   const requested =

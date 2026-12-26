@@ -26,13 +26,19 @@ const cases: Record<
   fraction: ["fs.readSync(fd,Buffer.alloc(8),0,2.5,0);", [0, "ab", 2]],
   wrapped: ["fs.readSync(fd,Buffer.alloc(8),0,2**32+2,0);", [0, "ab", 2]],
   text: ["fs.readSync(fd,Buffer.alloc(8),0,'8',0);", [0, "abc", 8]],
-  nullSync: ["fs.readSync(fd,Buffer.alloc(2),null,2,0);", [0, "ab", 2]],
+  nullSync: [
+    "fs.readSync(fd,Buffer.alloc(1));fs.readSync(fd,Buffer.alloc(8),null,2,0);",
+    [0, "a", 1],
+    [1, "bc", 8],
+  ],
   nullCallback: [
-    "await promisify(fs.read)(fd,Buffer.alloc(2),null,2,0);",
+    "fs.readSync(fd,Buffer.alloc(1));await promisify(fs.read)(fd,Buffer.alloc(8),null,2,0);",
+    [0, "a", 1],
     [0, "ab", 2],
   ],
   nullHandle: [
-    "const handle=await fs.promises.open(file);await handle.read(Buffer.alloc(2),null,2,0);await handle.close();",
+    "const handle=await fs.promises.open(file);await handle.read(Buffer.alloc(1));await handle.read(Buffer.alloc(8),null,2,0);await handle.close();",
+    [0, "a", 1],
     [0, "ab", 2],
   ],
   vector: [
