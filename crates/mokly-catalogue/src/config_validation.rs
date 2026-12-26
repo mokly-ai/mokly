@@ -1,6 +1,7 @@
 //! Configuration schema and semantic validation shared with the editor schema.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 
 use jsonschema::error::ValidationErrorKind;
 use mokly_model::axes::ColorScheme;
@@ -224,6 +225,11 @@ fn json_error(path: &str, error: &serde_json::Error, message: MessageText) -> Ca
 /// values.
 pub(crate) fn invalid(message: impl Into<MessageText>) -> CatalogueError {
     CatalogueError::Config(Issue::new(Code::ConfigInvalid, message))
+}
+
+/// A configuration error of a setting that names `path`, which does not exist.
+pub(crate) fn missing(message: impl Into<MessageText>, path: PathBuf) -> CatalogueError {
+    CatalogueError::Config(Issue::new(Code::ConfigInvalid, message).missing(path))
 }
 
 /// The setting at a JSON pointer of the configuration, such as `roots[0].dir`,

@@ -44,6 +44,8 @@ looked for:
   plugins read or reported, and the missing file that a failed read names. A file
   that something wrote after the attempt started is not one of them, unless a
   plugin whose result was good reported it.
+- A setting names a file, a package root, or its `package.json`, and nothing exists
+  at that path. The file is that path, and its real path behind a linked folder.
 
 So a new target starts a fresh attempt also in a folder that did not exist, in an
 unwatched folder, and in a package that was not installed, and so does a repair of
@@ -56,6 +58,17 @@ finds no target for an import, Serve does not watch the paths that Vite tried.
 Decision: a file that a failed plugin run also writes gets no watch, because the
 write of each attempt would start the next one. So Serve can miss a correction
 that a person saves while the failing attempt runs.
+
+A failed attempt can also write files itself, in a plugin or a module. An input of
+the last good candidate always starts the next attempt, and so does a file that
+changes after the failure. Another file or folder that changed during the failed attempt
+starts one attempt. It starts no second one while the text of the failure stays the same and
+no other change starts an attempt. So Serve stops after the same failure twice. When
+the attempt creates a file with a new name each time, Serve stops after the third
+failure.
+Decision: a file that a person saves during a failed attempt starts an attempt too,
+because Serve cannot tell it from a file that the project writes. The other choice,
+to ignore each such file, misses the repair.
 Decision: the watch ends with the next good candidate, because the inputs of
 that candidate name each file that its imports use. A permanent watch was
 rejected, because it would grow with every misspelled import.
