@@ -49,6 +49,8 @@ const VIEWS: InspectedView[] = [
 ];
 const NO_VIEWS: InspectedView[] = [];
 
+type FrameListener = Parameters<ShellFrameRegistry["subscribeEvents"]>[0];
+
 /** What the test reads of the hook after each render. */
 interface Seen {
   elements?: ShellElements;
@@ -108,34 +110,60 @@ async function hosted(t: TestContext, views: InspectedView[]) {
   return { elements, registry, seen, session, show };
 }
 
-test("without views the highlight does not render at a frame change, measures no geometry, and leaves Escape alone", async (t) => {
+test("without views the highlight hears no frame and no pick, measures no geometry, and leaves Escape alone, also after its views went", async (t) => {
   const { elements, registry, seen, show } = await hosted(t, NO_VIEWS);
   let cycles = 0;
   t.after(registry.geometry.subscribe(() => (cycles += 1)));
-  const work = async () => {
-    const before = { cycles, renders: seen.renders };
+  let listeners = 0;
+  const subscribe = registry.subscribeEvents.bind(registry);
+  t.mock.method(registry, "subscribeEvents", (listener: FrameListener) => {
+    const stop = subscribe(listener);
+    listeners += 1;
+    return () => {
+      listeners -= 1;
+      stop();
+    };
+  });
+  const rendersAt = async (change: () => void) => {
+    const before = seen.renders;
     await act(async () => {
-      registry.changed();
-      registry.refreshGeometry();
+      change();
       await flush();
     });
+    return seen.renders > before;
+  };
+  const work = async () => {
+    const before = cycles;
     return {
+      frame: await rendersAt(() => registry.changed()),
+      geometry: await rendersAt(() => registry.refreshGeometry()).then(
+        () => cycles > before,
+      ),
+      pick: await rendersAt(() =>
+        registry.inspection.release(registry.inspection.claim("pick")),
+      ),
       escape: elements.keyActions.endHighlight !== undefined,
-      measured: cycles > before.cycles,
-      rendered: seen.renders > before.renders,
+      listeners,
     };
   };
-  assert.deepEqual(await work(), {
+  const idle = {
+    frame: false,
+    geometry: false,
+    pick: false,
     escape: false,
-    measured: false,
-    rendered: false,
-  });
+    listeners: 0,
+  };
+  assert.deepEqual(await work(), idle);
   await show(VIEWS);
   assert.deepEqual(await work(), {
+    frame: true,
+    geometry: true,
+    pick: true,
     escape: true,
-    measured: true,
-    rendered: true,
+    listeners: 1,
   });
+  await show(NO_VIEWS);
+  assert.deepEqual(await work(), idle);
 });
 
 test("a highlight ends and releases its frames when the entry's last view goes", async (t) => {
