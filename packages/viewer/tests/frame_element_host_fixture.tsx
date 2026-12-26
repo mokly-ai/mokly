@@ -247,7 +247,7 @@ export const visibleBox: Box = { x: 20, y: 30, width: 40, height: 20 };
  * high, as the package's stylesheet draws a label, because the label rule
  * places a label by its drawn height.
  */
-function fakeLayout(t: TestContext): void {
+export function fakeLayout(t: TestContext): void {
   const rect = new DOMRect(0, 0, 320, 240);
   const label = new DOMRect(0, 0, 320, 19);
   document.documentElement.style.visibility = "visible";

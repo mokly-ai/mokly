@@ -9,6 +9,8 @@ import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 
+import type { PanelRow } from "../../../viewer/panels/panel-rows";
+
 /**
  * The searched list of the palette's tabs, mounted in a DOM: the row that the
  * search's keys are on stays in view when a read updates the rows above it.
@@ -60,40 +62,56 @@ test("the active row scrolls into view again when rows arrive above it", async (
   }
 });
 
-test("an option says its row's failed build, which stays a link of its own", async () => {
+/** The palette's History tab with the day group Today, which lists `rows`. */
+async function today(rows: PanelRow[]) {
   const { SearchList } = await import("../../../viewer/panels/search-list");
   const { ViewerPanel } = await import("../../../viewer/panel");
-  const flag = { label: "Build failed", href: "/builds/1" };
-  const view = render(
-    createElement(SharedUiThemeProvider, {
-      theme: paletteUiTheme("light"),
-      children: createElement(ViewerPanel, {
-        id: "history",
-        title: "History",
-        onClose: () => undefined,
-        children: createElement(SearchList, {
-          query: "",
-          onQuery: () => undefined,
-          groups: [
-            {
-              label: "Today",
-              rows: [
-                { ...row("Change the form"), href: "/commits/1", flag },
-                { ...row("Add the table"), href: "/commits/2" },
-              ],
-            },
-          ],
-          listName: "History",
-          children: ({ listbox }) => listbox,
-        }),
+  return createElement(SharedUiThemeProvider, {
+    theme: paletteUiTheme("light"),
+    children: createElement(ViewerPanel, {
+      id: "history",
+      title: "History",
+      onClose: () => undefined,
+      children: createElement(SearchList, {
+        query: "",
+        onQuery: () => undefined,
+        groups: [{ label: "Today", rows }],
+        listName: "History",
+        children: ({ listbox }) => listbox,
       }),
     }),
+  });
+}
+
+test("an option says its row's failed build, which stays a link of its own", async () => {
+  const flag = { label: "Build failed", href: "/builds/1" };
+  const view = render(
+    await today([
+      { ...row("Change the form"), href: "/commits/1", flag },
+      { ...row("Add the table"), href: "/commits/2" },
+    ]),
   );
   try {
     const options = ["Change the form Build failed", "Add the table"];
     for (const name of options) screen.getByRole("option", { name });
     const build = screen.getByRole("link", { name: "Build failed" });
     assert.equal(build.getAttribute("href"), flag.href);
+  } finally {
+    view.unmount();
+  }
+});
+
+test("an option says that its row is Current, with and without a link", async () => {
+  const current = { current: true, mark: "Current" };
+  const view = render(
+    await today([
+      { ...row("Change the form"), href: "/commits/1", ...current },
+      { ...row("Add the table"), ...current },
+    ]),
+  );
+  try {
+    for (const name of ["Change the form Current", "Add the table Current"])
+      screen.getByRole("option", { name });
   } finally {
     view.unmount();
   }

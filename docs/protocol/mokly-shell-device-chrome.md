@@ -1,6 +1,6 @@
 # Shell Canvas Frames And Compact Layout
 
-Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds. After a page scroll, the pan can still measure the labels at their places from before the scroll, until the sheet pan labels item (`plans/follow-ups/sheet-pan-labels-before-page-scroll.md`) waits for them.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which the follow-up item for caused selections (`plans/follow-ups/sheet-pan-for-caused-selections.md`) adds.
 
 ## Canvas Frames
 

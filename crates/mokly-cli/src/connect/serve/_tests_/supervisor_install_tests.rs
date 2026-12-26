@@ -192,10 +192,10 @@ impl InstallProbe {
 
 #[async_trait]
 impl CliProbe for InstallProbe {
-    fn candidate(&self, directory: &Path, _: &Path) -> Option<PathBuf> {
+    fn candidate(&self) -> Option<PathBuf> {
         self.selections.fetch_add(1, Ordering::SeqCst);
         self.version()
-            .map(|_| directory.join("node_modules/.bin/mokly"))
+            .map(|_| "/site/node_modules/.bin/mokly".into())
     }
 
     async fn compatible(&self, _: &Path, _: &Path, _: Arc<Reporter>) -> Option<CliVersion> {

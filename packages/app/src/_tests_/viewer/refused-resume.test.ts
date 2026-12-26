@@ -2,21 +2,18 @@ import "../dom";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 
-import { act, renderHook } from "@testing-library/react";
-import type { Middleware } from "openapi-fetch";
+import { act } from "@testing-library/react";
 
-import { api } from "../../api/client";
-import type { LiveNotice } from "../../api/types";
-import { liveClient } from "../../data/live-client";
-import type { LiveSubscription } from "../../data/live-client";
-import type { ViewSandbox } from "../../data/view-sandboxes";
-import { useViewerEntry } from "../../viewer/use-viewer-entry";
-import { carried } from "../error-data-fixtures";
-
-import { branchRow } from "./build-fixtures";
-import { publication } from "./fixtures";
+import {
+  minutes,
+  offline,
+  openViewSandbox,
+  paused,
+  record,
+  running,
+  starting,
+} from "./view-sandbox-visit-fixture";
 
 /*
  * A paused view sandbox whose resume the API refuses, as
@@ -24,158 +21,8 @@ import { publication } from "./fixtures";
  * sandbox and where it shows the stored screens of the commit.
  */
 
-type Sandbox = ViewSandbox["sandbox"];
-type Refusal = "agent-minutes-spent" | "unavailable";
-
-const row = publication({ id: "p1", branch: "topic" });
-const commit = row.headSha ?? "";
-const reference = { kind: "branch", name: "topic" } as const;
-const spent = carried["agent-minutes-spent"];
-const minutes = { kind: "minutes", spent } as const;
-
-const starting: Sandbox = { state: "starting", step: "cloning", link: null };
-const paused: Sandbox = {
-  state: "paused",
-  step: null,
-  link: { id: "link", online: false, serve: "stopped" },
-};
-const running: Sandbox = {
-  state: "running",
-  step: null,
-  link: { id: "link", online: true, serve: "ready" },
-};
-const offline: Sandbox = {
-  state: "running",
-  step: null,
-  link: { id: "link", online: false, serve: "ready" },
-};
-
-function record(sandbox: Sandbox): ViewSandbox {
-  return {
-    id: "view",
-    projectId: "proj",
-    reference,
-    commit,
-    headSha: commit,
-    sandbox,
-  };
-}
-
-function refused(reason: Refusal): Response {
-  const error = {
-    code: "failed-precondition",
-    reason,
-    message: "No.",
-    request_id: "ref",
-    ...(reason === "agent-minutes-spent" ? { data: spent } : {}),
-  };
-  return Response.json({ error }, { status: 409 });
-}
-
-/** Open the branch, with or without stored screens, over a scripted sandbox. */
-async function open(t: TestContext, first: Sandbox, stored = false) {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  let socket: LiveSubscription | undefined;
-  t.mock.method(
-    liveClient,
-    "subscribe",
-    (_project: string, subscription: LiveSubscription) => {
-      socket = subscription;
-      return () => undefined;
-    },
-  );
-  const state = {
-    sandbox: first,
-    refusal: undefined as Refusal | undefined,
-    starts: 0,
-    reads: 0,
-    held: undefined as Promise<void> | undefined,
-  };
-  const http: Middleware = {
-    async onRequest({ request, schemaPath }) {
-      if (schemaPath.endsWith("/view-sandboxes")) {
-        state.starts += 1;
-        return state.refusal
-          ? refused(state.refusal)
-          : Response.json(record(state.sandbox));
-      }
-      if (schemaPath.endsWith("/{viewSandboxId}")) {
-        state.reads += 1;
-        const answer = Response.json(record(state.sandbox));
-        await state.held;
-        return answer;
-      }
-      const items = schemaPath.endsWith("/branches")
-        ? [
-            branchRow("topic", {
-              headSha: commit,
-              latestPublicationId: stored ? row.id : null,
-            }),
-          ]
-        : schemaPath.endsWith("/publications") && stored
-          ? [row]
-          : [];
-      assert.equal(request.method, "GET");
-      return schemaPath.endsWith("/{publicationId}")
-        ? Response.json(row)
-        : Response.json({ items, nextCursor: null });
-    },
-  };
-  api.use(http);
-  t.after(() => api.eject(http));
-  const { result, unmount, rerender } = renderHook(
-    ({ noticed }) =>
-      useViewerEntry(
-        {
-          projectId: "proj",
-          ref: reference,
-          publishingAllowed: true,
-          viewSandbox: true,
-        },
-        { kind: "off" },
-        undefined,
-        true,
-        noticed,
-        true,
-      ),
-    { initialProps: { noticed: false } },
-  );
-  t.after(unmount);
-  const settle = () =>
-    act(async () => new Promise((done) => setImmediate(done)));
-  await settle();
-  return {
-    state,
-    settle,
-    viewer: () => result.current,
-    /** The project's socket opens. */
-    async connect() {
-      await act(async () => rerender({ noticed: true }));
-      await act(async () => socket?.onState?.("up"));
-    },
-    async linkNotice(id: string) {
-      const notice = { type: "notice", kind: "connect-link", id, sequence: 0 };
-      await act(async () => socket?.onNotice?.(notice as LiveNotice));
-      await settle();
-    },
-    stage() {
-      const { entry } = result.current;
-      assert.equal(entry.kind, "view-sandbox");
-      return entry.sandbox;
-    },
-    /** The next read of the sandbox finds this state. */
-    async read(sandbox: Sandbox, afterMs: number) {
-      state.sandbox = sandbox;
-      const { reads } = state;
-      await act(async () => t.mock.timers.tick(afterMs));
-      await settle();
-      assert.equal(state.reads, reads + 1);
-    },
-  };
-}
-
 test("a refused resume shows its card until a read finds the sandbox running, and starts nothing meanwhile", async (t) => {
-  const app = await open(t, running);
+  const app = await openViewSandbox(t, running);
   assert.equal(app.stage().kind, "live");
   assert.equal(app.state.starts, 1);
 
@@ -205,7 +52,7 @@ test("a refused resume shows its card until a read finds the sandbox running, an
 });
 
 test("Try again on the card of a refused resume calls the start route again", async (t) => {
-  const app = await open(t, running);
+  const app = await openViewSandbox(t, running);
   app.state.refusal = "unavailable";
   await app.read(paused, 60_000);
   assert.equal(app.stage().kind, "failed");
@@ -224,7 +71,7 @@ test("Try again on the card of a refused resume calls the start route again", as
 });
 
 test("over stored screens, a refused resume makes Props read-only until a read finds the sandbox running", async (t) => {
-  const app = await open(t, starting, true);
+  const app = await openViewSandbox(t, starting, true);
   await act(async () => app.viewer().liveStart?.start());
   await app.settle();
   assert.equal(app.viewer().liveStart?.state, "starting");
@@ -245,7 +92,7 @@ test("over stored screens, a refused resume makes Props read-only until a read f
 });
 
 test("after a refused resume, only the sandbox's own link wakes a read", async (t) => {
-  const app = await open(t, running);
+  const app = await openViewSandbox(t, running);
   await app.connect();
   app.state.refusal = "agent-minutes-spent";
   app.state.sandbox = paused;
@@ -260,7 +107,7 @@ test("after a refused resume, only the sandbox's own link wakes a read", async (
 });
 
 test("a link that returns while a read runs gets a read of its own", async (t) => {
-  const app = await open(t, running);
+  const app = await openViewSandbox(t, running);
   await app.connect();
   const held = Promise.withResolvers<void>();
   app.state.held = held.promise;
@@ -277,7 +124,7 @@ test("a link that returns while a read runs gets a read of its own", async (t) =
 });
 
 test("a notice that comes before a refused resume gets a read after it", async (t) => {
-  const app = await open(t, running);
+  const app = await openViewSandbox(t, running);
   await app.connect();
   const held = Promise.withResolvers<void>();
   app.state.held = held.promise;

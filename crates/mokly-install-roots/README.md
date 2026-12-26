@@ -4,7 +4,8 @@
 folders that an install of its locked dependencies considers. Mokly selects
 its base install roots with it. Mokly Cloud selects the folders of its build
 and branch sandbox installs with it, so both install the same folders for one
-configuration. Keep `serde` and `serde_json` as its only dependencies, because
+configuration. `mokly connect` searches the package roots for the CLI of the
+checkout. Keep `serde` and `serde_json` as its only dependencies, because
 Mokly Cloud links this crate.
 
 ## Responsibilities

@@ -37,6 +37,7 @@ use {
     mokly_cli::connect::serve::launch::SystemLauncher,
     mokly_cli::connect::serve::select::{
         INSTALL_DONE_VARIABLE, SelectedCli, SystemProbe, WAIT_FOR_INSTALL_VARIABLE,
+        candidate_folders,
     },
     mokly_cli::connect::settings::{Settings, SystemHostName},
     mokly_cli::connect::signals::SystemSignals,
@@ -117,7 +118,7 @@ pub(super) fn run(
         ));
         return ExitCode::FAILURE;
     };
-    let Some((prepared, package_roots)) = prepare(
+    let Some((prepared, package_root_folders)) = prepare(
         options,
         settings,
         platform,
@@ -135,7 +136,7 @@ pub(super) fn run(
         launcher: &SystemLauncher::new(groups.clone()),
         probe: &SystemProbe {
             groups,
-            package_roots,
+            folders: candidate_folders(&prepared.checkout, package_root_folders),
             install_done: env::var_os(INSTALL_DONE_VARIABLE).map(PathBuf::from),
             wait_for_install: env::var_os(WAIT_FOR_INSTALL_VARIABLE)
                 .is_some_and(|value| value == "1"),
@@ -167,7 +168,7 @@ fn prepare(
     style: &Style,
     redactor: &Redactor,
     output: &dyn Output,
-) -> Option<(Prepared, Vec<String>)> {
+) -> Option<(Prepared, Vec<PathBuf>)> {
     let Ok(cwd) = env::current_dir() else {
         output.stderr(&style.error(Code::GitFailed, CheckoutError::WorkTree.detail(), redactor));
         return None;
@@ -250,7 +251,7 @@ fn prepare(
             checkout_id,
             runner,
         },
-        config.package_roots(),
+        config.package_root_folders(),
     ))
 }
 
