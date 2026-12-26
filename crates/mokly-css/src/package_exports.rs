@@ -14,8 +14,12 @@ enum Match<'a> {
 
 /// The outcome of one export lookup under the active conditions.
 pub(crate) enum Selection {
-    /// The package-relative path of the active target, also when the file is absent.
-    File(String),
+    /// The package-relative path of the active target, also when the file is absent. Below a
+    /// key that ends with a slash, it can name a folder.
+    File {
+        path: String,
+        folder: bool,
+    },
     /// An active target is `null` or no package path, so only an array tries its next entry.
     Blocked,
     /// The map, or the path that an active target gives, is not valid, so it gives no file.
@@ -103,7 +107,7 @@ fn target(value: &Json, matched: &Match<'_>, settings: &Resolution) -> Selection
             .filter(|(condition, _)| active(condition, settings))
             .map(|(condition, value)| {
                 let selection = target(value, matched, settings);
-                if matches!(selection, Selection::File(_)) || blocks(condition, settings) {
+                if matches!(selection, Selection::File { .. }) || blocks(condition, settings) {
                     selection
                 } else {
                     Selection::Unmatched
@@ -130,7 +134,8 @@ fn mapped(path: &str, matched: &Match<'_>) -> Selection {
         Match::Pattern(capture) if inside_package(capture) => decoded(&path.replace('*', capture)),
         Match::Folder(_) | Match::Pattern(_) => None,
     };
-    path.map_or(Selection::Invalid, Selection::File)
+    let folder = matches!(matched, Match::Folder(_));
+    path.map_or(Selection::Invalid, |path| Selection::File { path, folder })
 }
 
 /// esbuild checks every segment after the first one, in a target and in a request.

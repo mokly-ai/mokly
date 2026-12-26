@@ -125,6 +125,12 @@ fn a_folder_reads_its_index_file_with_the_configured_extensions() {
             None,
         ),
         (
+            vec![".web.css", ".css"],
+            r#"{"exports":{"./prefix/":"./"}}"#,
+            "theme/prefix/both",
+            Some("both/index.web.css"),
+        ),
+        (
             vec![".web.css"],
             r#"{"style":"./","main":"./web.css"}"#,
             "theme",

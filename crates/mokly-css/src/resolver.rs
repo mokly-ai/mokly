@@ -130,10 +130,10 @@ impl SourceResolver {
             if let Some(package) = package {
                 if let Some(exports) = package.exports() {
                     match package_exports::select(&exports, &subpath, &self.settings) {
-                        Selection::File(target) => {
+                        Selection::File { path, folder } => {
                             if let Some(path) =
-                                paths::resolve(&format!("{base}/package.json"), &target)
-                                && let Some(selected) = file(&[path], false)
+                                paths::resolve(&format!("{base}/package.json"), &path)
+                                && let Some(selected) = file(&[path], folder)
                             {
                                 return Ok(selected);
                             }
@@ -187,7 +187,7 @@ impl SourceResolver {
 
     /// Select the first of `paths` that names a file, or with `folders` a folder with an index
     /// file, with the extensions that esbuild tries. When no path does, `index.css` of each
-    /// path still counts for a package export and for settings that leave out `.css`.
+    /// path still counts for an exact export target and for settings that leave out `.css`.
     fn file(
         &self,
         paths: &[String],
