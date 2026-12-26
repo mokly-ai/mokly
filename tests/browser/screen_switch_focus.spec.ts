@@ -10,7 +10,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { openWelcome } from "./canvas_selection_actions.js";
-import { hold } from "./page_clock.js";
+import { hold, letThrough } from "./page_clock.js";
 import {
   expectShown,
   frameElement,
@@ -47,8 +47,6 @@ test("at a switch from a link in a frame, focus goes to the main region, and the
     ).toBe(false);
   }
 
-  for (const route of held.splice(0)) await route.continue();
-  await page.unroute(DETAILS_PAGE);
-  for (const route of held.splice(0)) await route.continue();
+  await letThrough(page, DETAILS_PAGE, held);
   await expectShown(frame, "Example catalogue details");
 });

@@ -5,6 +5,11 @@
 
 import { parse, type DefaultTreeAdapterMap } from "parse5";
 
+import { pageDocument } from "../src/dom_methods.js";
+import type { PageDocument, PageRange } from "../src/page_types.js";
+
+import { documentDouble } from "./document_members.js";
+
 type HtmlNode = DefaultTreeAdapterMap["node"];
 type CommentNode = DefaultTreeAdapterMap["commentNode"];
 
@@ -46,7 +51,7 @@ function text(node: HtmlNode): string {
 }
 
 /** The text that a range covers, with runs of white space collapsed. */
-export function rangeText(range: Range): string {
+export function rangeText(range: PageRange): string {
   const recorded = range as unknown as RecordedRange;
   let covered: HtmlNode[] = recorded.contents ? [recorded.contents] : [];
   if (recorded.start && recorded.end) {
@@ -60,7 +65,7 @@ export function rangeText(range: Range): string {
 }
 
 /** Parse one body into a document whose walker yields its comments in order. */
-export function markerDocument(body: string): Document {
+export function markerDocument(body: string): PageDocument {
   const tree = parse(
     `<!doctype html><html><head></head><body>${body}</body></html>`,
   );
@@ -68,12 +73,14 @@ export function markerDocument(body: string): Document {
   const comments: MarkerComment[] = all
     .filter((node): node is CommentNode => node.nodeName === "#comment")
     .map((node) => ({ data: node.data, textContent: node.data, node }));
-  return {
+  const doc = documentDouble({
     body: all.find((node) => node.nodeName === "body"),
     createRange: () => new RecordedRange(),
     createTreeWalker: () => {
       let index = 0;
       return { nextNode: () => comments[index++] ?? null };
     },
-  } as unknown as Document;
+    getRootNode: () => doc,
+  });
+  return pageDocument(doc);
 }

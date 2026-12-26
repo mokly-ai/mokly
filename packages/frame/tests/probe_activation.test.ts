@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { withMembers } from "./document_members.js";
 import {
   inner,
   innerBox,
@@ -15,11 +16,12 @@ test("a click without a pointer position reports the activated instance", (t) =>
   runtime.__subscribe(["click"]);
   const button = doc.querySelector('[data-box="inner"]')!;
 
-  button.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  const comment = button.appendChild(doc.createComment("note"));
+  for (const target of [button, comment])
+    target.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
 
-  assert.deepEqual(events, [
-    { type: "click", key: inner, boxes: [innerBox, repeatedBox] },
-  ]);
+  const click = { type: "click", key: inner, boxes: [innerBox, repeatedBox] };
+  assert.deepEqual(events, [click, click]);
 });
 
 test("a right-button auxclick emits no instance click and keeps its default action", (t) => {
@@ -195,7 +197,7 @@ test("a failed list ends the highlight and keeps the element pick", (t) => {
   const fixture = failingBoxes(t, true);
   const { doc, runtime } = fixture;
   const button = doc.querySelector('[data-box="inner"]')!;
-  doc.elementFromPoint = () => button;
+  withMembers(doc, { elementFromPoint: () => button });
   runtime.__listLayers();
   runtime.__highlight([], "highlight");
   runtime.__pickElements(true);
@@ -210,7 +212,9 @@ test("a failed list ends the highlight and keeps the element pick", (t) => {
 test("a click outside the keys of a suspended highlight sends no click", (t) => {
   const fixture = failingBoxes(t, true);
   const { doc, runtime } = fixture;
-  doc.elementFromPoint = () => doc.querySelector('[data-box="inner"]');
+  withMembers(doc, {
+    elementFromPoint: () => doc.querySelector('[data-box="inner"]'),
+  });
   runtime.__listLayers();
   runtime.__highlight([], "highlight");
   fixture.failList();

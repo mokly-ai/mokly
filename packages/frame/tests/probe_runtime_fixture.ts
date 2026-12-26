@@ -2,6 +2,7 @@ import type { TestContext } from "node:test";
 
 import { Window as BrowserWindow } from "happy-dom";
 
+import { pageDocument } from "../src/dom_methods.js";
 import { elementInspection } from "../src/probe/elements.js";
 import type { ProbeMetadata } from "../src/probe/metadata.js";
 import { probeRuntime } from "../src/probe/runtime.js";
@@ -11,6 +12,7 @@ import type {
   ProbeRuntimeEvent,
 } from "../src/probe/runtime_types.js";
 
+import { withMembers } from "./document_members.js";
 import { followOwnMethods } from "./own_methods.js";
 
 export const outer = "a".repeat(64),
@@ -59,19 +61,25 @@ export function runtimeFixture(
   const win = dom as unknown as Window & typeof globalThis;
   const doc = win.document;
   followOwnMethods(win);
-  Object.defineProperties(doc.scrollingElement!, {
-    clientWidth: { get: () => win.innerWidth, configurable: true },
-    clientHeight: { get: () => win.innerHeight, configurable: true },
+  withMembers(doc.scrollingElement!, {
+    get clientWidth() {
+      return win.innerWidth;
+    },
+    get clientHeight() {
+      return win.innerHeight;
+    },
   });
   doc.body.innerHTML = body;
   const style = doc.createElement("style");
   style.textContent = "* { visibility: visible; opacity: 1; }";
   doc.head.append(style);
-  Object.defineProperty(doc, "fonts", { value: new win.EventTarget() });
-  doc.elementsFromPoint = (x, y) => {
-    const hit = doc.elementFromPoint(x, y);
-    return hit ? [hit] : [];
-  };
+  withMembers(doc, {
+    fonts: new win.EventTarget(),
+    elementsFromPoint(x: number, y: number) {
+      const hit = doc.elementFromPoint(x, y);
+      return hit ? [hit] : [];
+    },
+  });
   for (const [name, box] of Object.entries({
     outer: outerBox,
     inner: innerBox,
@@ -166,7 +174,9 @@ export function runtimeFixture(
       onEvent(event);
     },
     {
-      ...(inspectElements ? { elements: elementInspection(doc) } : {}),
+      ...(inspectElements
+        ? { elements: elementInspection(pageDocument(doc)) }
+        : {}),
       onDispose: () => {
         disposed++;
       },
