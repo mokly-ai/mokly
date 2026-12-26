@@ -73,28 +73,33 @@ pub(crate) fn directories(tree: &dyn SourceTree, plan: &Plan) -> Result<BTreeSet
 }
 
 /// Add the directories that appeared below the `added` ones of an inventory, and each root that
-/// appeared. The result says whether one did. The inventory also holds the ancestors of the
-/// roots, and the walk does not enter their other children.
+/// appeared below one. The result says whether one did. The inventory also holds the ancestors
+/// of the roots, and the walk does not enter their other children. A failed walk adds nothing.
 pub(crate) fn extend(
     tree: &dyn SourceTree,
     plan: &Plan,
     added: &BTreeSet<PathBuf>,
     inventory: &mut BTreeSet<PathBuf>,
 ) -> Result<bool> {
-    let within = |path: &&PathBuf| plan.roots.iter().any(|root| path.starts_with(root));
-    let mut pending: Vec<_> = added
+    let below =
+        |path: &Path, tops: &BTreeSet<PathBuf>| path.ancestors().any(|top| tops.contains(top));
+    let known = added
         .intersection(inventory)
-        .filter(within)
-        .cloned()
-        .collect();
+        .filter(|path| below(path, &plan.roots));
+    let absent = plan
+        .roots
+        .difference(inventory)
+        .filter(|root| below(root, added));
+    let pending: Vec<_> = known.chain(absent).cloned().collect();
     let mut visited = inventory.clone();
     for path in &pending {
         visited.remove(path);
     }
-    pending.extend(plan.roots.difference(inventory).cloned());
-    let known = inventory.clone();
-    walk(tree, plan, pending, visited, inventory)?;
-    Ok(!inventory.is_subset(&known))
+    let mut extended = inventory.clone();
+    walk(tree, plan, pending, visited, &mut extended)?;
+    let appeared = !extended.is_subset(inventory);
+    *inventory = extended;
+    Ok(appeared)
 }
 
 /// Add the `pending` directories and the ones below them, without the `visited` ones.

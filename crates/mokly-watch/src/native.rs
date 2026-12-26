@@ -266,3 +266,7 @@ mod native_coverage_tests;
 #[cfg(test)]
 #[path = "_tests_/native_dependency_tests.rs"]
 mod native_dependency_tests;
+
+#[cfg(test)]
+#[path = "_tests_/native_late_scan_tests.rs"]
+mod native_late_scan_tests;
