@@ -1451,9 +1451,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the one graph of a single setup, takes the setup of the first part. With
   several setups, the request opens every graph, so the owner aliases also
   apply on a fresh worker, and the result adds the setup and env inputs of the
-  other graphs. When the request names no graph and two or more folders are
-  candidates, the result carries the folder probes as `storybookSetups`, and a
-  probe that changed during the transform sends `fresh-worker-required`.
+  other graphs. When the request names no graph, the result carries the folder
+  probes as `storybookSetups`, and a probe that changed during the transform
+  sends `fresh-worker-required`.
   [`vite-css-transform.ts`](./vite-css-transform.ts) defines
   `ViteCssTransform`, whose `run` method runs that request. It returns the CSS,
   the class map of a CSS Module, and the digests of the inputs of the
