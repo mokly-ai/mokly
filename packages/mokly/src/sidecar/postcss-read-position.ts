@@ -121,11 +121,16 @@ export function begin(fd: number, position: unknown): Ticket | undefined {
   return ticket;
 }
 
-/** Completion hashes delivered bytes before the callback or promise returns them. */
+/**
+ * Completion hashes delivered bytes before the callback or promise returns
+ * them. `requested` is infinite for a read of the rest of the file. A read
+ * counts as complete without it, or when a platform fills more vector buffers
+ * than it counts.
+ */
 export function finish(
   ticket: Ticket | undefined,
   bytes?: Uint8Array,
-  eof = false,
+  requested?: number,
 ): void {
   if (!ticket) return;
   const state = ticket.descriptor;
@@ -135,7 +140,9 @@ export function finish(
     return;
   }
   if (!ticket.valid || ticket.offset === undefined) return;
-  if (!ticket.suppressed)
-    observeRange(state.path, ticket.offset, bytes, eof, ticket.identity);
+  if (!ticket.suppressed) {
+    const asked = Math.max(requested ?? 0, bytes.length);
+    observeRange(state.path, ticket.offset, bytes, asked, ticket.identity);
+  }
   if (ticket.sequential) state.offset = ticket.offset + bytes.length;
 }

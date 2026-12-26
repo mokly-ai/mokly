@@ -185,14 +185,14 @@ pub(crate) fn collect(
                 digest,
                 offset,
                 length,
-                eof,
+                requested,
                 identity,
             } => (
                 path,
                 ReadBaseline::ObservedRange {
                     offset: *offset,
                     length: *length,
-                    eof: *eof,
+                    requested: *requested,
                     digest: digest.clone(),
                     identity: identity.as_ref().map(file_identity),
                 },

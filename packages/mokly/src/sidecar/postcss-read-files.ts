@@ -33,7 +33,11 @@ function deliver(
   return encoding ? value.toString(encoding) : value;
 }
 
-/** Observe path-based whole-file APIs before delivery; descriptor offsets stay opaque. */
+/**
+ * Observe path-based whole-file APIs before delivery; descriptor offsets stay opaque.
+ * A synchronous whole read of a descriptor asks only for the size that the file
+ * has, so its end gets an own record.
+ */
 export function observeFileReads(): void {
   if (installed) return;
   installed = true;
@@ -46,6 +50,7 @@ export function observeFileReads(): void {
       const selected = options(args[1]);
       if (typeof args[0] === "number" && selected && nativeSyncReaders()) {
         const bytes: unknown = Reflect.apply(sync, fs, [args[0], selected.raw]);
+        finish(begin(args[0], null), new Uint8Array(), Infinity);
         return Buffer.isBuffer(bytes) && selected.encoding
           ? bytes.toString(selected.encoding)
           : bytes;
@@ -102,7 +107,7 @@ export function observeFileReads(): void {
               finish(
                 ticket,
                 !error && Buffer.isBuffer(bytes) ? bytes : undefined,
-                true,
+                Infinity,
               );
             return Reflect.apply(
               done,
@@ -152,7 +157,7 @@ export function observeFileReads(): void {
           selected.raw,
         ]);
         if (fd !== undefined)
-          finish(ticket, Buffer.isBuffer(bytes) ? bytes : undefined, true);
+          finish(ticket, Buffer.isBuffer(bytes) ? bytes : undefined, Infinity);
         return file
           ? deliver(file, bytes, selected.encoding)
           : Buffer.isBuffer(bytes) && selected.encoding

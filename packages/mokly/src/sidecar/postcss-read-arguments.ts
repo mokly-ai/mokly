@@ -3,8 +3,12 @@ import { types } from "node:util";
 type ReadArguments = {
   offset: number;
   position: unknown;
-  length: number | undefined;
+  /** The number of bytes that the read asks for, when the arguments give it. */
+  requested: number | undefined;
 };
+
+/** One native vector read fills at most this many buffers of a longer list. */
+const vectorLimit = 1024;
 
 /** Accessors and proxies retain native evaluation and supply no guessed offsets. */
 function fields(value: unknown): Record<string, unknown> | undefined {
@@ -19,8 +23,14 @@ function fields(value: unknown): Record<string, unknown> | undefined {
   );
 }
 
-/** Normalize only observation metadata; Node still receives and validates original arguments. */
-export function readArguments(args: unknown[]): ReadArguments | undefined {
+/**
+ * Normalize only observation metadata; Node still receives and validates original arguments.
+ * A `FileHandle` read fills the buffer when a length is null or missing.
+ */
+export function readArguments(
+  args: unknown[],
+  handle = false,
+): ReadArguments | undefined {
   let options: Record<string, unknown> | undefined;
   let defaultLength = true;
   if (ArrayBuffer.isView(args[0])) {
@@ -38,13 +48,29 @@ export function readArguments(args: unknown[]): ReadArguments | undefined {
   if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0)
     return;
   const buffer = ArrayBuffer.isView(args[0]) ? args[0] : options.buffer;
-  const length =
+  const fills =
+    (options.length === undefined && defaultLength) ||
+    (handle && (options.length === undefined || options.length === null));
+  const requested =
     typeof options.length === "number"
-      ? options.length
-      : options.length === undefined && defaultLength
+      ? Math.trunc(options.length)
+      : fills
         ? (ArrayBuffer.isView(buffer) ? buffer.byteLength : 16384) - offset
         : undefined;
-  return { offset, position: options.position, length };
+  return { offset, position: options.position, requested };
+}
+
+export function vectorArguments(
+  position: unknown,
+  buffers: ArrayBufferView[] | undefined,
+): ReadArguments {
+  return {
+    offset: 0,
+    position: typeof position === "number" ? position : null,
+    requested: buffers
+      ?.slice(0, vectorLimit)
+      .reduce((total, buffer) => total + buffer.byteLength, 0),
+  };
 }
 
 export function delivered(
