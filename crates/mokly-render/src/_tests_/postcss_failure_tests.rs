@@ -12,6 +12,7 @@ use mokly_css::error::CssError;
 use mokly_css::resolver::ImportResolverMock;
 use mokly_css::types::CssProcessor;
 use mokly_sidecar::error::Error;
+use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::postcss_failure::PostcssFailure;
@@ -32,6 +33,7 @@ fn a_failed_input_fails_again_for_its_context_without_another_request() {
                     stylesheet: "a.css".into(),
                     detail: "broken".into(),
                 },
+                lookups: None,
             })
         }),
         PoolMock::release_context
@@ -52,6 +54,39 @@ fn a_failed_input_fails_again_for_its_context_without_another_request() {
         .unwrap_err();
     assert!(matches!(first, CssError::Runtime { .. }));
     assert_eq!(first.to_string(), second.to_string());
+}
+
+#[test]
+fn each_root_of_a_failed_input_gets_the_files_that_can_repair_it() {
+    let files = FailedLookups::from([
+        ("rules/gone.txt".into(), None),
+        ("postcss.mjs".into(), Some("1:1:2:3".into())),
+    ]);
+    let given = files.clone();
+    let pool = Arc::new(Unimock::new((
+        PoolMock::request
+            .next_call(matching!(_))
+            .answers_arc(Arc::new(move |_, _| {
+                Err(Error::Postcss {
+                    source: PostcssFailure::Plugins,
+                    lookups: Some(given.clone()),
+                })
+            })),
+        PoolMock::release_context
+            .each_call(matching!("context"))
+            .returns(()),
+    )));
+    let shared = Arc::new(processor(pool, Arc::new(Unimock::new(()))));
+    for _ in 0..2 {
+        let root = shared.for_root(
+            "postcss.mjs",
+            shared.tree.clone(),
+            Arc::new(Unimock::new(())),
+        );
+        root.process("a.css", ".a {}", &Default::default())
+            .unwrap_err();
+        assert_eq!(root.lookups(), (BTreeSet::new(), files.clone()));
+    }
 }
 
 #[test]

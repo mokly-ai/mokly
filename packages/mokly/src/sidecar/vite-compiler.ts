@@ -9,9 +9,12 @@ import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import type { Bundled } from "./bundle.js";
 import { bundleResult, restore } from "./compiled.js";
+import { failedLookups } from "./failed-lookups.js";
+import type { FailedLookups } from "./failed-lookups.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { viteModulePaths } from "./vite-context.js";
 import { ViteContexts } from "./vite-contexts.js";
+import type { OpenViteGraph } from "./vite-contexts.js";
 import { viteEntries } from "./vite-entries.js";
 import {
   FreshViteWorker,
@@ -72,6 +75,7 @@ export class ViteCompiler {
     const paths = await viteModulePaths(params);
     params = { ...params, sourceRoot: paths.sourceRoot };
     let version: string | undefined;
+    let failed: OpenViteGraph[] = [];
     try {
       const peerParams = { ...params, storybook: "deferred" as const };
       return await withVitePeers(peerParams, compile, async (require) => {
@@ -86,6 +90,7 @@ export class ViteCompiler {
           graphs.map(({ setup, entry }) => ({ setup, entry: entry.contents })),
           reactSetup(params, setups),
         );
+        failed = [...opened.values()];
         const main = new Map(
           [...opened.values()].flatMap(({ setup }) => [...setup.main]),
         );
@@ -130,12 +135,18 @@ export class ViteCompiler {
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
+      const lookups = failed.map(({ input }) =>
+        failedLookups(input.paths, { read: input.files.keys() }),
+      );
       await this.dispose();
-      throw viteFailure(
-        error,
-        paths,
-        path.resolve(paths.sourceRoot, params.configurationDirectory),
-        version,
+      throw Object.assign(
+        viteFailure(
+          error,
+          paths,
+          path.resolve(paths.sourceRoot, params.configurationDirectory),
+          version,
+        ),
+        { lookups: Object.assign({}, ...lookups) as FailedLookups },
       );
     }
   }

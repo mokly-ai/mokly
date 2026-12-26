@@ -16,10 +16,9 @@ use crate::runtime::Runtime;
 use crate::side::{SideInputs, dependency_roots};
 use crate::sources;
 use crate::stylesheet_cache::CachedStylesheets;
-use crate::stylesheet_compiler::{
-    CapturingCompiler, RootCompiler, StylesheetPreparation, ViteRootCompiler,
-};
+use crate::stylesheet_compiler::{CapturingCompiler, RootCompiler, StylesheetPreparation};
 use crate::stylesheet_resolution::resolution;
+use crate::vite_root_compiler::ViteRootCompiler;
 use crate::vite_stylesheets::ViteStylesheets;
 
 /// Stylesheet services and context ownership for one attempt.

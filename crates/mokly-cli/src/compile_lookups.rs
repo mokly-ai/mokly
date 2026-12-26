@@ -7,6 +7,7 @@ use mokly_cli::build::BuildError;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
+use mokly_render::error::RenderError;
 
 /// The lookups of the first failed stylesheet, or none when another problem failed the build.
 pub(crate) fn of(error: &BuildError) -> Option<&CompileLookups> {
@@ -17,6 +18,9 @@ pub(crate) fn of(error: &BuildError) -> Option<&CompileLookups> {
 fn find<'e>(error: &'e (dyn Error + 'static)) -> Option<&'e CompileLookups> {
     if let Some(error) = error.downcast_ref::<CssError>() {
         return error.lookups();
+    }
+    if let Some(RenderError::Repairable { lookups, .. }) = error.downcast_ref() {
+        return Some(lookups);
     }
     if let Some(error) = error.downcast_ref::<Box<GraphError>>() {
         return find(error.as_ref());

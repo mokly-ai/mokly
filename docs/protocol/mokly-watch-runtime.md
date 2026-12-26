@@ -30,15 +30,24 @@ attempt, a regular-file event in any watched, non-denied directory starts a
 fresh attempt. This includes a newly created import target that the accepted
 inventory does not name.
 
-When a stylesheet import or asset finds no file, or a stylesheet or its PostCSS
-plugin fails to transform, Serve also watches each file that the compile of that
-stylesheet read or looked for. So a new target starts a fresh attempt also in a
-folder that did not exist, in an unwatched folder, and in a package that was not
-installed, and so does a repair of a file that no good candidate used. The
+After these failures, Serve also watches the files that the failed step read or
+looked for:
+
+- The JavaScript bundle fails, or its modules fail to evaluate. The files are the
+  modules of the bundle and each path that can give a missing import a target.
+- A stylesheet import or asset finds no file, or a stylesheet fails to transform.
+  The files are those of the compile of that stylesheet.
+- The PostCSS module fails to load, a plugin fails, or a later step rejects its
+  result. The files are the repository modules of the plugins, the files that the
+  plugins read or reported, and the missing file that a failed read names.
+
+So a new target starts a fresh attempt also in a folder that did not exist, in an
+unwatched folder, and in a package that was not installed, and so does a repair of
+a file that no good candidate used. The
 [watch denial rules](./mokly-watch-denial.md) apply to these files as to every
-exact input. The files of a later failed stylesheet replace them, another failure
-keeps them, and the next adopted candidate ends their watch. An import that Vite
-resolves and a file that only a PostCSS plugin reads add no such files.
+exact input. The files of a later failure of this list replace them, another
+failure keeps them, and the next adopted candidate ends their watch. When Vite
+finds no target for an import, Serve does not watch the paths that Vite tried.
 Decision: the watch ends with the next good candidate, because the inputs of
 that candidate name each file that its imports use. A permanent watch was
 rejected, because it would grow with every misspelled import.

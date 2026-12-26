@@ -5,7 +5,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build, transformSync } from "esbuild";
 
 import { detail } from "./errors.js";
-import { importPath, resolveImport } from "./importer-resolution.js";
+import { importPath } from "./importer-resolution.js";
+import { resolveRecorded } from "./missing-imports.js";
 import { ModulePaths } from "./module-paths.js";
 import type { ModuleSources } from "./module-paths.js";
 import { moduleBytes } from "./postcss-evidence.js";
@@ -55,7 +56,7 @@ export async function resolvePlugin(
         setup(builder) {
           builder.onResolve({ filter: /.*/ }, async (args) => {
             if (args.pluginData === "resolved") return;
-            const resolved = await resolveImport(sources, builder, args.path, {
+            const resolved = await resolveRecorded(sources, builder, args.path, {
               resolveDir: args.resolveDir,
               kind: "import-statement",
               pluginData: "resolved",
@@ -217,7 +218,8 @@ export function nodeLoadedFiles(
 
 const runtime = path.resolve(import.meta.dirname, "../..");
 
-function repositoryModule(root: string, file: string): boolean {
+/** Whether a loaded file is a module of the repository, not of a package or of Mokly. */
+export function repositoryModule(root: string, file: string): boolean {
   const relative = path.relative(root, file);
   return (
     relative !== ".." &&

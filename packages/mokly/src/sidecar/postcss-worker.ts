@@ -19,6 +19,7 @@ import {
   readEvidence,
 } from "./postcss-evidence.js";
 import { loadPostcss } from "./postcss-loader.js";
+import { postcssLookups } from "./postcss-lookups.js";
 import { bundledPostcssSource } from "./postcss-module.js";
 import { observeModulePaths, postcssRequest } from "./postcss-path-hooks.js";
 import { PostcssPhases } from "./postcss-phases.js";
@@ -82,7 +83,8 @@ process.once("message", (workerData: WorkerData) => {
     observeModulePaths();
   }
   observeModuleLoads((url) => phases.moduleUrl(url));
-  const configuration = configureResolution(workerData).then((paths) =>
+  const resolution = configureResolution(workerData);
+  const configuration = resolution.then((paths) =>
     postcssRequest(() => loadPostcss(workerData.postcss, paths, phases)).then(
       (loaded) => ({
         ...loaded,
@@ -177,10 +179,14 @@ process.once("message", (workerData: WorkerData) => {
           },
         });
       } catch (error) {
+        const lookups = await resolution
+          .then((paths) => postcssLookups(paths, error))
+          .catch(() => undefined);
         process.send?.({
           id,
           error: detail(error),
           ...(error instanceof PostcssError ? { postcss: error.failure } : {}),
+          ...(lookups ? { lookups } : {}),
         });
       }
     },

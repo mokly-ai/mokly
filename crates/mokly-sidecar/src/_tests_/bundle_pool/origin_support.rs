@@ -173,6 +173,7 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
                             code: RemoteCode::Request(RequestCode::BundleFailed),
                             message: "source failed".into(),
                             postcss: None,
+                            lookups: None,
                         },
                     }),
                     (Call::Bundle(_), _) => response(json!({

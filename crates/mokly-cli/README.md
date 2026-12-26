@@ -717,7 +717,7 @@ changed.
   [`src/serve_rebuild_action.rs`](./src/serve_rebuild_action.rs) runs one
   rebuild and returns its `Outcome`.
 - [`src/serve_watch_state.rs`](./src/serve_watch_state.rs) holds the `State` of
-  the active watch. After a failed stylesheet, `Repairs` adds the paths
+  the active watch. After a failed bundle or stylesheet, `Repairs` adds the paths
   that [`src/compile_lookups.rs`](./src/compile_lookups.rs) finds in the
   `BuildError`, until the next adopted candidate.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one

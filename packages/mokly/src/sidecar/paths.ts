@@ -12,6 +12,7 @@ import {
   sideRequire,
 } from "./importer-resolution.js";
 import type { MainSide } from "./load-storybook-main.js";
+import { missingImports } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import { directStorybookInputs } from "./storybook-inputs.js";
@@ -145,7 +146,12 @@ export async function consumerRequire(
     storybook: () => storybook,
     async resolvePeer(name: string) {
       if (!peers.has(name)) await load([name]);
-      return resolve(name);
+      try {
+        return resolve(name);
+      } catch (error) {
+        missingImports(paths).record(name, paths.configurationDirectory);
+        throw error;
+      }
     },
   });
   return require;
