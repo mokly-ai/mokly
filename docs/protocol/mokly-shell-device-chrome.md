@@ -65,14 +65,13 @@ side by side, at one zoom.
   Swipe's divider cross a size edge, because one frame then fits both
   versions with one measurement.
 - **Loading** — at a switch between two screens or two variants, a frame keeps
-  its old page in view until the new page is ready and has painted. The new
-  page loads in a second iframe behind the old one, which then shows only a
-  picture, takes no input or focus, and is hidden from assistive technology.
-  A frame matches the previous screen's frame of its viewport and scheme.
-  Every other frame starts empty, as at a first page load or a switch to or
-  from a component, a use case, a page or a document. A second switch before
-  the new page paints drops that page. A failed page shows its error, with no
-  picture. The old page's highlights, markers and selection clear at once.
+  its old page in view until the new page is ready and has painted. The new page
+  loads in a second iframe behind the old one, which is then only a picture,
+  with no input or focus, hidden from assistive technology. Frames match by
+  viewport and scheme. Every other frame starts empty, as at a first load or a
+  switch to or from a component, a use case, a page or a document. A second
+  switch before the new page paints drops that page. A failed page shows only
+  its error. The old page's highlights, markers and selection clear at once.
 - **Late frame** — a canvas frame is late when its page is not ready one second
   after the switch, or after a later load of it starts. A wait before the load,
   such as a deployment check, counts. In every layout and while active, a late
@@ -84,16 +83,15 @@ side by side, at one zoom.
   [Page Without Input](./mokly-shell-canvas-active-frame.md#page-without-input) says.
 
 Decision by Cal on 2026-12-25: the new page loads in a second iframe behind the
-old one, because one iframe paints blank until the new page's stylesheets
-arrive. Rejected: one reused iframe, the stylesheets inside each page, and a
-browser snapshot, which stayed blank in Firefox. Decision by Cal on 2026-12-24:
-a late frame dims under a note, so the reader does not take the old page for the
-new screen. Rejected: `Loading…` in the label, which leaves the old page clear
-and does not fit beside a mobile frame's name; a moving placeholder, which
-changes the frame twice; `Loading…` in the section head, which does not name the
-late frame; and the note over a clear old page, which reads more like the new
-screen. The limit is one second, because a shorter one brings back a flash on a
-normal connection. One status, so that four frames do not repeat it.
+old one, because one iframe is blank until the new page's stylesheets arrive.
+Rejected: one reused iframe, stylesheets inside each page, and a browser
+snapshot, which stayed blank in Firefox. Decision by Cal on 2026-12-24: a late
+frame dims under a note, so the reader does not take the old page for the new
+one. Rejected: `Loading…` in the label, which leaves the old page clear and has
+no room on mobile; a moving placeholder, which changes the frame twice;
+`Loading…` in the section head, which does not name the late frame; and the note
+over a clear old page, which looks new. One second, because a shorter limit
+flashes on a normal connection. One status, so four frames do not repeat it.
 
 ## Responsive Behavior
 
