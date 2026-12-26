@@ -1,19 +1,14 @@
 import type {
   CatalogueReader,
-  FrameRef,
   RemoteCursor,
   RemoteSelection,
   ViewerPerson,
 } from "@mokly/viewer";
 
-import type {
-  Participant,
-  PresenceFrame,
-  PresenceLocation,
-  PresenceView,
-} from "../api/types";
+import type { Participant, PresenceLocation, PresenceView } from "../api/types";
 
 import { personColor } from "./colors";
+import { frameRef, sameScreens } from "./place";
 import type { Roster } from "./roster";
 
 /**
@@ -23,7 +18,7 @@ import type { Roster } from "./roster";
 export interface Person extends ViewerPerson {
   /** The connection of their most recently active tab. */
   connection: string;
-  /** Where that tab reads, or null while its page shows no publication. */
+  /** Where that tab reads, or null while its page shows no screens. */
   location: PresenceLocation | null;
   /** That tab's zoom and the frame point under its stage's centre. */
   view: PresenceView | null;
@@ -92,32 +87,20 @@ export function peopleOf(roster: Roster, reader: string): Person[] {
   });
 }
 
-/** A frame anchor without its publication: the frame as the viewer names it. */
-export function frameRef(frame: PresenceFrame): FrameRef {
-  return {
-    screenPath: frame.screenPath,
-    colorScheme: frame.colorScheme,
-    ...(frame.viewport === undefined ? {} : { viewport: frame.viewport }),
-    ...(frame.stepIndex === undefined ? {} : { stepIndex: frame.stepIndex }),
-  };
-}
-
 function viewerPerson({ id, name, kind, color }: Person): ViewerPerson {
   return { id, name, kind, color };
 }
 
 /**
- * The pointers and the selections of each other tab whose frame anchor names
- * the reader's publication, and each person on the row of the screen of
- * their place while that place names it. Without a publication of the
- * reader's, the canvas draws none of them.
+ * The pointers and selections on the same screens as the reader, and the
+ * people on the catalogue rows of their places on those screens.
  */
 export function canvasOf(
   roster: Roster,
   people: readonly Person[],
-  publication: string | undefined,
+  reader: PresenceLocation | null | undefined,
 ): CanvasPresence {
-  if (publication === undefined) return emptyCanvas;
+  if (!reader) return emptyCanvas;
   const shown = new Map(people.map((person) => [person.id, person]));
   const drawn = new Map(
     people.map((person) => [person.id, viewerPerson(person)]),
@@ -128,7 +111,7 @@ export function canvasOf(
     const person = drawn.get(tab.user);
     if (!person) continue;
     const cursor = roster.cursors.get(tab.connection);
-    if (cursor?.frame.publication === publication) {
+    if (cursor && sameScreens(cursor.frame, reader)) {
       const { x, y, dx, dy } = cursor;
       cursors.push({
         id: tab.connection,
@@ -137,7 +120,7 @@ export function canvasOf(
       });
     }
     const selected = tab.selection;
-    if (selected?.frame.publication === publication) {
+    if (selected && sameScreens(selected.frame, reader)) {
       const frame = frameRef(selected.frame);
       selections.push({
         id: tab.connection,
@@ -149,7 +132,7 @@ export function canvasOf(
   }
   const readers = [...drawn].flatMap(([id, person]) => {
     const place = shown.get(id)?.location;
-    return place?.publication === publication && place.screenPath !== null
+    return place && place.screenPath !== null && sameScreens(place, reader)
       ? [{ person, screenPath: place.screenPath }]
       : [];
   });

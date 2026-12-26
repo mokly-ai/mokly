@@ -123,6 +123,7 @@ export function useViewFrame(input: ViewFrameInput) {
       usage: preview ? generatedUsage(preview) : shellFrameUsage(view?.usage),
     },
     framesWait(useRouteDelivery()),
+    registry,
   );
   const source = load?.source;
   const temporary = load?.temporary ?? false;
@@ -132,7 +133,12 @@ export function useViewFrame(input: ViewFrameInput) {
     entry.kind === "screen"
       ? (load?.identity.entryPath ?? entry.path)
       : undefined;
-  const generation = useFrameGeneration(source, load?.documentKey, page);
+  const generation = useFrameGeneration(
+    source,
+    load?.documentKey,
+    registry,
+    page,
+  );
   const mounts = store.interactive && registry;
   const opening = useFrameOpening(
     mounts ? (temporary ? previewAdapter : registry.adapter) : undefined,

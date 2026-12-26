@@ -94,6 +94,9 @@ export function ViewerStage({
       onMarkerChange={comments.onMarkerChange}
       onPickStart={comments.onPickStart}
       onPickEnd={comments.onPickEnd}
+      sourceTag={catalogue.source?.tag}
+      onSourceChange={catalogue.source?.onSourceChange}
+      onSourceClear={catalogue.source?.clear}
       onStageView={onStageView}
       onStageSelection={agent.context.onStageSelection}
       panel={panel.panel}
@@ -101,6 +104,7 @@ export function ViewerStage({
       hostKeys={hostKeys}
       presence={presence}
       onSearchKey={() => slots.onPanel("search")}
+      liveStart={catalogue.liveStart}
     />
   );
 }

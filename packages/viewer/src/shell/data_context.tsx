@@ -8,6 +8,7 @@ import type {
   ComponentRenderSuccess,
 } from "../components/render_types.js";
 
+import type { ShellDataSnapshot } from "./data_commit.js";
 import type { DetailDelivery } from "./data_requests.js";
 import type { ExtraDetails, ShellDataStore } from "./data_store.js";
 
@@ -40,6 +41,7 @@ export type LiveEditingStart =
 interface RenderContextValue {
   capabilities?: ViewerCapabilities;
   editingStart?: LiveEditingStart;
+  liveDeployment: string | undefined;
 }
 
 interface RouteDeliveryContextValue {
@@ -48,8 +50,13 @@ interface RouteDeliveryContextValue {
 }
 
 const ExtraDetailsContext = createContext<ExtraDetails | undefined>(undefined);
-const RenderContext = createContext<RenderContextValue>({});
+const RenderContext = createContext<RenderContextValue>({
+  liveDeployment: undefined,
+});
 const RouteDeliveryContext = createContext<RouteDeliveryContextValue>({});
+const InstalledCatalogue = createContext<ShellDataSnapshot | undefined>(
+  undefined,
+);
 
 /** Provide one shell root's detail delivery and live capability. */
 export function ShellDataBoundary({
@@ -88,10 +95,11 @@ export function ShellDataBoundary({
   );
   const renderValue = useMemo(
     () => ({
+      liveDeployment: source ? index.deploymentId : undefined,
       ...(capabilities ? { capabilities } : {}),
       ...(editingStart ? { editingStart } : {}),
     }),
-    [capabilities, editingStart],
+    [capabilities, editingStart, index.deploymentId, source],
   );
   const routeValue = useMemo(
     () => ({
@@ -104,11 +112,22 @@ export function ShellDataBoundary({
     <RenderContext value={renderValue}>
       <RouteDeliveryContext value={routeValue}>
         <ExtraDetailsContext value={store.extra}>
-          {children}
+          <InstalledCatalogue value={store.snapshot}>
+            {children}
+          </InstalledCatalogue>
         </ExtraDetailsContext>
       </RouteDeliveryContext>
     </RenderContext>
   );
+}
+
+export function useInstalledCatalogue(): ShellDataSnapshot | undefined {
+  return useContext(InstalledCatalogue);
+}
+
+/** The installed Serve deployment, even while its descriptor loads. */
+export function useLiveDeployment(): string | undefined {
+  return useContext(RenderContext).liveDeployment;
 }
 
 /** The render capability of a viewer that follows Serve. */

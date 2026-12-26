@@ -141,6 +141,39 @@ test("a view sandbox starts, also while its resume runs, and then runs", () => {
   });
 });
 
+test("a view sandbox behind stored screens starts, runs under them, and has no machine while paused", () => {
+  const behind = (stage: ViewSandboxStage) =>
+    cloudMachine(ready, repository, published, stage);
+  const sandbox = (state: "starting" | "running" | "paused") =>
+    ({
+      id: "view",
+      projectId: "project",
+      reference: { kind: "branch", name: "topic" },
+      commit: headSha,
+      headSha,
+      sandbox: {
+        state,
+        step: state === "starting" ? "installing" : null,
+        link,
+      },
+    }) as const;
+  const starting = behind({ kind: "starting", sandbox: sandbox("starting") });
+  assert.ok(starting?.state === "starting");
+  assert.deepEqual(
+    starting.steps.map(({ state }) => state),
+    ["done", "running", "waiting"],
+  );
+  assert.deepEqual(behind({ kind: "live", sandbox: sandbox("running") }), {
+    state: "running",
+    showing: "published",
+  });
+  assert.equal(
+    behind({ kind: "starting", sandbox: sandbox("paused") }),
+    undefined,
+  );
+  assert.equal(behind({ kind: "failed" }), undefined);
+});
+
 test("a reference that shows its publication has no machine", () => {
   const entries: ViewerEntry[] = [ready, { kind: "loading" }];
   for (const entry of entries)

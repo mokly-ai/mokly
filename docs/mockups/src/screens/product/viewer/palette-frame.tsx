@@ -15,11 +15,14 @@ import {
   paletteTabs,
   phonePlaceholders,
 } from "../../../fixtures/command-palette";
+import { publication } from "../../../fixtures/publications";
 import { icons } from "../icons";
 import { Action } from "../page-parts";
 
 import { ViewerChrome } from "./chrome";
 import { KeyStrip } from "./panel-screen";
+import type { PublishedSubject } from "./published-slots";
+import type { AgentAccess } from "./published-viewer-types";
 
 /** The palette's name, which its dialog and its heading carry. */
 const title = "Search";
@@ -83,6 +86,30 @@ function PaletteTabs({ tab }: { tab: PaletteTab }) {
 }
 
 /**
+ * The viewer beneath the palette, as one value: its subject, which the pill
+ * names with any newer commit that the bar offers, what its reader has of
+ * the agents panel and of Comments, and the drawing of that viewer, which
+ * Close returns to, or none where no drawing shows it.
+ */
+export interface PaletteViewer {
+  subject: PublishedSubject;
+  access: AgentAccess;
+  commentsTab?: boolean;
+  close: string | undefined;
+}
+
+/** The ready viewer of Cal's branch, which the palette opens over. */
+const readyViewer: PaletteViewer = {
+  subject: {
+    label: publication.branch,
+    meta: { sha: publication.sha },
+    kind: "branch",
+  },
+  access: "start",
+  close: "app/viewer/branch",
+};
+
+/**
  * The command palette over the ready viewer: one search over the branches
  * and pull requests, the history of the open branch, the screens of its
  * catalogue and the viewer's actions. A desktop draws it as a dialog near the
@@ -92,6 +119,7 @@ function PaletteTabs({ tab }: { tab: PaletteTab }) {
  *
  * `screen` names the drawing, and `rowActive` says whether a row is active
  * for the keys, which decides whether the strip names Move and Open.
+ * `beneath` is the viewer under the palette, by default Cal's branch.
  */
 export function PaletteScreen({
   screen,
@@ -99,6 +127,7 @@ export function PaletteScreen({
   query = "",
   viewport,
   rowActive,
+  beneath = readyViewer,
   children,
 }: {
   screen: string;
@@ -106,12 +135,22 @@ export function PaletteScreen({
   query?: string;
   viewport: Viewport;
   rowActive: boolean;
+  beneath?: PaletteViewer;
   children: ReactNode;
 }) {
   return (
     <div className="folio-root fo-viewer-screen" data-mkc-screen={screen}>
       <LayerBeneath className="fo-viewer-backdrop">
-        <ViewerChrome viewport={viewport} published layered />
+        <ViewerChrome
+          viewport={viewport}
+          published
+          layered
+          publishedSubject={beneath.subject}
+          access={beneath.access}
+          {...(beneath.commentsTab === undefined
+            ? {}
+            : { commentsTab: beneath.commentsTab })}
+        />
       </LayerBeneath>
       <div
         id="main"
@@ -135,7 +174,7 @@ export function PaletteScreen({
               label="Close"
               tone="quiet"
               size="sm"
-              to="app/viewer/branch"
+              to={beneath.close}
             />
           }
           {...(viewport === "mobile"

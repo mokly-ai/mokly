@@ -179,15 +179,6 @@ export function detailSource(reads: DetailReads): DetailRead {
 }
 
 /**
- * An entry's detail file decoded as the viewer decodes it: each view's usage
- * with the keys that the viewer gives each instance.
- */
-export async function decodedDetail(file: EntryDetailV6) {
-  const { decodeEntryDetail } = await viewer();
-  return decodeEntryDetail(file);
-}
-
-/**
  * Carry one request with the host's cookie, and repeat it once after a
  * renewal when it answers 401.
  */
