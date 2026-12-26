@@ -85,7 +85,7 @@ toggles and their rules.
 
 ## Panel
 
-- **Browse, Inspect and Changes:** `b`, `i` and `c` make that tab of the
+- **Browse, Inspect and Changes:** `b`, `i` and `g` make that tab of the
   [right panel](./mokly-component-inspector-design.md#right-panel) current, as
   the reader's choice of the tab in the strip does. They act only while the
   right panel shows and offers that tab. So a controlled host receives the
