@@ -719,7 +719,10 @@ changed.
 - [`src/serve_watch_state.rs`](./src/serve_watch_state.rs) holds the `State` of
   the active watch. After a failed bundle or stylesheet, `Repairs` adds the paths
   that [`src/compile_lookups.rs`](./src/compile_lookups.rs) finds in the
-  `BuildError`, until the next adopted candidate.
+  `BuildError`, until the next adopted candidate. A configuration error gives the
+  path that it misses.
+  [`src/serve_watch_attempts.rs`](./src/serve_watch_attempts.rs) defines
+  `Attempts`, which stops a failed rebuild whose own writes start the next one.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the

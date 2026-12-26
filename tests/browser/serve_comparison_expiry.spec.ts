@@ -36,11 +36,7 @@ import {
 } from "./serve_comparison_ui.js";
 import { removeGeneration } from "./serve_generation_removal.js";
 import { responseFailure } from "./shell_error_allowances.js";
-import {
-  chooseViewport,
-  openPanelTab,
-  setFrames,
-} from "./workspace_actions.js";
+import { chooseViewport, openChanges, setFrames } from "./workspace_actions.js";
 
 test.afterAll(closeReadOnlyCatalogue);
 
@@ -98,7 +94,7 @@ for (const change of ["theme", "viewport"] as const)
 
     if (change === "theme") await setFrames(page, { dark: true, light: false });
     else await chooseViewport(page, "mobile");
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
 
     const shown =
       change === "theme"
@@ -142,29 +138,39 @@ test("snapshot recovery keeps the selected saved variant", async ({
   const failed = failedSnapshots(page);
   await page.goto(`/view/${variant}/`);
   await loadComparison(page, "Side by side");
-  await expectCardPane(page, "after", "Featured After");
-  const light = paneFrame(comparisonSection(page, "component"), "after");
+  await expectCardPane(page, "after", "Featured After", "light", "Featured");
+  const light = paneFrame(
+    comparisonSection(page, "component", "light", "Featured"),
+    "after",
+  );
   const expired = generationOf((await light.getAttribute(PANE_SOURCE))!);
   allowBrowserError(
     responseFailure(changes.url, new URL(expired).pathname, 404),
   );
   const removal = await removeGeneration(page, expired, comparisonFrames(page));
-  // Side by side compares the first shown frame, so hiding the Light frames
-  // compares the variant's Dark frame, whose documents are new.
+  // Hiding the Light frames changes the row's shown frames, so its generation
+  // renews.
   await setFrames(page, { dark: true, light: false });
-  await openPanelTab(page, "Changes");
-  const dark = paneFrame(comparisonSection(page, "component", "dark"), "after");
+  await openChanges(page);
+  const dark = paneFrame(
+    comparisonSection(page, "component", "dark", "Featured"),
+    "after",
+  );
   await expect(dark).toHaveAttribute(PANE_SOURCE, /\.desktop\.dark\.html$/u);
-  await expectCardPane(page, "before", "Featured Before", "dark");
-  await expectCardPane(page, "after", "Featured After", "dark");
+  await expectCardPane(page, "before", "Featured Before", "dark", "Featured");
+  await expectCardPane(page, "after", "Featured After", "dark", "Featured");
   expect(generationOf((await dark.getAttribute(PANE_SOURCE))!)).not.toBe(
     expired,
   );
   expect(removal.renewed()).toBe(true);
   expect(removal.refused()).toEqual([]);
-  expect(requests).toHaveLength(2);
-  expect(requests[1]!.searchParams.get("path")).toBe(variant);
-  expect(requests[1]!.searchParams.size).toBe(1);
+  // Each compared row of the set asks once, and only the expired one again.
+  expect(requests.map((url) => url.searchParams.get("path"))).toEqual([
+    changes.paths.component,
+    variant,
+    variant,
+  ]);
+  expect(requests[2]!.searchParams.size).toBe(1);
   expect(failed).toEqual([]);
 });
 

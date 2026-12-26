@@ -14,8 +14,9 @@ not even Current, and no Refresh. No Props editing, current inspector
 bindings, or current usage or comment markers appear. The right panel stays,
 and its [Browse tab](./mokly-component-inspector-design.md#browse) holds the
 base commit's record. A removed screen's Highlight components switch is
-unavailable, and its reason reads `This preview is unavailable.` The
-[Changes tab](./mokly-changes-controls.md#changes-tab) gives its Compared rail.
+unavailable, and its reason reads `This preview is unavailable.` The Browse tab
+of a removed screen, page or document has no
+[Changes section](./mokly-changes-controls.md#changes-section).
 
 A removed screen's section holds one canvas frame for each historical view,
 as a current screen's section does, light-only views included: Desktop beside

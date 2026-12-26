@@ -137,7 +137,9 @@ test("an excluded component rule explains nothing", () => {
   });
   assert.ok(!markup.includes(SHARED), markup);
   assert.ok(
-    markup.endsWith(`<p class="mbk-reset">${NO_CHANGES}</p></section>`),
+    markup.endsWith(
+      `<p class="mbk-reset">${NO_CHANGES}</p></section></details>`,
+    ),
     markup,
   );
 });
@@ -159,7 +161,9 @@ test("an unaffected unchanged screen keeps its no-changes line", () => {
   const markup = details({});
   assert.ok(!markup.includes(SHARED), markup);
   assert.ok(
-    markup.endsWith(`<p class="mbk-reset">${NO_CHANGES}</p></section>`),
+    markup.endsWith(
+      `<p class="mbk-reset">${NO_CHANGES}</p></section></details>`,
+    ),
     markup,
   );
 });

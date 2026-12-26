@@ -1,10 +1,10 @@
 import traverseModule from "@babel/traverse";
-import type { Node } from "@babel/types";
+import type { File, Node } from "@babel/types";
 
 import { entryReader, type CodeChange } from "./change-maps.js";
 import { parseModule, uniqueName, type ModuleForm } from "./module-edits.js";
 import { enoughFound, jsxTags, type Tag } from "./moved-positions.js";
-import type { StorySite } from "./story-body-edits.js";
+import type { Edit, StorySite } from "./story-body-edits.js";
 import { TextLines } from "./text-lines.js";
 
 const traverse = traverseModule.default;
@@ -21,6 +21,10 @@ interface DevelopmentCall {
   column: number;
   start: number;
   type: string;
+  /** The file name in the call, when the code shows it. */
+  fileName: string | undefined;
+  /** The start of the properties of the call site. */
+  site: number;
 }
 
 /**
@@ -48,8 +52,11 @@ export function compiledTags(
       moved: false,
     };
 
-  const calls = developmentCalls(after, form);
-  if (!calls?.length) return;
+  const ast = parseModule(after, form);
+  if (!ast) return;
+  const names = moduleNames(ast);
+  if (!names.runtime) return;
+  const calls = developmentCalls(after, ast, names);
   const entryAt = entryReader(change, form.file);
   const mapped = calls.map((call) => {
     const entry = entryAt?.(call.start);
@@ -68,15 +75,20 @@ export function compiledTags(
     : [];
   return {
     tags: calls.map((call, index) => ({ ...call, tag: known[index] })),
-    moved: calls.some(
-      (call, index) => !known[index] || known[index] !== namedTag(call),
-    ),
+    moved:
+      !calls.length ||
+      calls.some(
+        (call, index) =>
+          !known[index] ||
+          known[index] !== namedTag(call) ||
+          call.fileName !== form.siteName,
+      ),
   };
 }
 
 function namedPositions(code: string) {
   return Array.from(
-    code.matchAll(/lineNumber:\s*(\d+),\s*columnNumber:\s*(\d+)/gu),
+    code.matchAll(/lineNumber:\s*([\de]+),\s*columnNumber:\s*([\de]+)/gu),
     ([, line, column]) => ({ line: Number(line), column: Number(column) }),
   );
 }
@@ -85,35 +97,49 @@ function hasType(name: string, { type }: DevelopmentCall): boolean {
   return name === type || (name === ">" && /(?:^|\W|_)Fragment$/u.test(type));
 }
 
+/** The calls of the imported development factories, also as `(0, jsxDEV)(…)`. */
 function developmentCalls(
   code: string,
-  form: ModuleForm,
-): DevelopmentCall[] | undefined {
-  const ast = parseModule(code, form);
-  if (!ast) return;
+  ast: File,
+  { factories, strings }: ModuleNames,
+): DevelopmentCall[] {
   const calls: DevelopmentCall[] = [];
   traverse(ast, {
-    noScope: true,
-    CallExpression({ node }) {
+    CallExpression({ node, scope }) {
       const [type, , , , source] = node.arguments;
       if (!type || source?.type !== "ObjectExpression") return;
-      if (!/jsxDEV\w*\)?$/u.test(textOf(code, node.callee))) return;
-      const [line, column] = ["lineNumber", "columnNumber"].map((name) => {
+      const callee =
+        node.callee.type === "SequenceExpression"
+          ? node.callee.expressions.at(-1)!
+          : node.callee;
+      const factory = textOf(code, callee);
+      if (!factories.has(factory)) return;
+      if (scope.getBinding(factory.split(".")[0]!)?.kind !== "module") return;
+      const [name, line, column] = [
+        "fileName",
+        "lineNumber",
+        "columnNumber",
+      ].map((name) => {
         const property = source.properties.find(
           (property) =>
             property.type === "ObjectProperty" &&
             property.key.type === "Identifier" &&
             property.key.name === name,
         );
-        return property?.type === "ObjectProperty" &&
-          property.value.type === "NumericLiteral"
-          ? property.value.value
-          : undefined;
+        return property?.type === "ObjectProperty" ? property.value : undefined;
       });
-      if (line === undefined || column === undefined) return;
+      if (line?.type !== "NumericLiteral" || column?.type !== "NumericLiteral")
+        return;
       calls.push({
-        line,
-        column,
+        line: line.value,
+        column: column.value,
+        fileName:
+          name?.type === "Identifier"
+            ? strings.get(name.name)
+            : name?.type === "StringLiteral"
+              ? name.value
+              : undefined,
+        site: source.start! + 1,
         start: node.start!,
         type: type.type === "StringLiteral" ? type.value : textOf(code, type),
       });
@@ -126,26 +152,76 @@ function textOf(code: string, { start, end }: Node): string {
   return code.slice(start!, end!);
 }
 
-/** Text that a compiled module needs before its first statement. */
-export interface Registration {
-  start: number;
-  text: string;
+interface ModuleNames {
+  /** The import specifier of the JSX runtime whose development factory the module uses. */
+  runtime?: string;
+  /** The names of the development factory. */
+  factories: Set<string>;
+  /** The strings that variables hold, such as `_jsxFileName`. */
+  strings: Map<string, string>;
 }
 
-/** The statement that gives the runtime the authored positions of a compiled module. */
-export function siteRegistration(
+function moduleNames({ program }: File): ModuleNames {
+  const factories = new Set<string>();
+  const strings = new Map<string, string>();
+  let runtime: string | undefined;
+  for (const node of program.body) {
+    if (
+      node.type === "ImportDeclaration" &&
+      node.source.value.endsWith("/jsx-dev-runtime")
+    )
+      for (const specifier of node.specifiers) {
+        const { name } = specifier.local;
+        if (specifier.type !== "ImportSpecifier")
+          factories.add(`${name}.jsxDEV`);
+        else if (
+          (specifier.imported.type === "Identifier"
+            ? specifier.imported.name
+            : specifier.imported.value) === "jsxDEV"
+        )
+          factories.add(name);
+        else continue;
+        runtime ??= node.source.value;
+      }
+    if (node.type === "VariableDeclaration")
+      for (const { id, init } of node.declarations)
+        if (id.type === "Identifier" && init?.type === "StringLiteral")
+          strings.set(id.name, init.value);
+  }
+  return { ...(runtime && { runtime }), factories, strings };
+}
+
+/**
+ * The insertions that give the runtime the authored positions of a compiled
+ * module. A call that names another file, such as the file without the query of
+ * its variant, gets the full id of the module. Without a position, it then has
+ * no source.
+ */
+export function siteInsertions(
   code: string,
   form: ModuleForm,
   sites: readonly StorySite[],
-): Registration | undefined {
-  const start = parseModule(code, form)?.program.body[0]?.start;
-  if (typeof start !== "number") return;
+  /** Each call names the full id already, as those of the compiler of Vite do. */
+  namesModule: boolean,
+): Edit[] | undefined {
+  const ast = parseModule(code, form);
+  const start = ast?.program.body[0]?.start;
+  if (!ast || typeof start !== "number") return;
+  const names = moduleNames(ast);
+  // The JSX runtime of the project gives no `moklyStory` when Mokly does not wrap it.
+  if (!names.runtime) return;
+  const id = JSON.stringify(form.siteName);
   const helper = uniqueName(code, "__moklyMoved");
-  const args = [form.siteName, sites, form.file].map((value) =>
-    JSON.stringify(value),
-  );
-  return {
-    start,
-    text: `;import {moklyStory as ${helper}} from "react/jsx-dev-runtime";${helper}.jsxSites.add(${args.join(",")});`,
-  };
+  const add = [id, JSON.stringify(sites), JSON.stringify(form.file)].join(",");
+  const insertions = [
+    {
+      start,
+      text: `;import * as ${helper} from ${JSON.stringify(names.runtime)};${helper}.moklyStory?.jsxSites.add(${add});`,
+    },
+  ];
+  if (!namesModule)
+    for (const { fileName, site } of developmentCalls(code, ast, names))
+      if (fileName !== form.siteName)
+        insertions.push({ start: site, text: `moklyModule:${id},` });
+  return insertions.map(({ start, text }) => ({ start, end: start, text }));
 }

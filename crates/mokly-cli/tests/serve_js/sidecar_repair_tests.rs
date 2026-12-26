@@ -149,6 +149,10 @@ async fn a_file_that_a_failed_vite_build_reads_publishes_without_another_edit() 
                 fix: ("lib/syntax.ts", "export const label = 'fixed';"),
             },
             Repair {
+                edit: (SCREEN, labelled("../lib/new/gone")),
+                fix: ("lib/new/gone.ts", "export const label = 'fixed';"),
+            },
+            Repair {
                 edit: (
                     "specs/view.module.css",
                     "@import '../theme/new.css'; .card { color: red }".into(),
@@ -162,6 +166,33 @@ async fn a_file_that_a_failed_vite_build_reads_publishes_without_another_edit() 
                 ),
                 fix: ("tools/config.ts", "export const config = {};"),
             },
+        ],
+    )
+    .await;
+    serve.stop().await;
+}
+
+#[tokio::test]
+async fn a_file_that_the_configuration_misses_publishes_without_another_edit() {
+    let mut serve = Serve::start(&source("Home")).await;
+    serve.ready(0, "Home").await;
+    let repair = |config: &str, file, text| Repair {
+        edit: ("mokly.config.json", config.into()),
+        fix: (file, text),
+    };
+    assert_repairs(
+        &serve,
+        &[
+            repair(
+                r#"{"stylesheets":[{"match":"**","stylesheets":["theme/new.css"]}]}"#,
+                "theme/new.css",
+                ".new { color: red }",
+            ),
+            repair(
+                r#"{"postcss":"tools/postcss.mjs"}"#,
+                "tools/postcss.mjs",
+                "export default { plugins: [] };",
+            ),
         ],
     )
     .await;

@@ -92,6 +92,14 @@ pub trait SourceTree: Send + Sync {
     fn physical(&self, path: &Path) -> Result<Option<PathBuf>> {
         Ok(self.project(path)?.map(|node| node.identity))
     }
+    /// Return the real directory that a path selects, or none for another entry. An adapter
+    /// whose projections keep the written names of packages overrides it.
+    fn directory(&self, path: &Path) -> Result<Option<PathBuf>> {
+        let node = self.project(path)?;
+        Ok(node
+            .filter(|node| node.kind == FileKind::Directory)
+            .map(|node| node.identity))
+    }
     /// List direct children of a projected directory identity without following links.
     /// Omit names the host cannot hold as one native path component and list
     /// affected regular files through [`Self::non_native_paths`].

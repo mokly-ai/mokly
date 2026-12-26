@@ -107,7 +107,7 @@ export async function elementHost(
     page = { usage, list: fixtureLayers },
     mounted = hostMount(page.list),
     mobileMounted = hostMount(page.list),
-    tab = "Changes",
+    tab = "Browse",
     viewport = "desktop",
     onStageViewChange,
     detailGate,
@@ -116,7 +116,7 @@ export async function elementHost(
     page?: { usage: MountedUsage; list: ElementLayers };
     mounted?: MountedFrame;
     mobileMounted?: MountedFrame;
-    tab?: "Changes" | "Inspect";
+    tab?: "Browse" | "Inspect";
     viewport?: "desktop" | "both";
     onStageViewChange?: (event: StageViewEvent) => void;
     /** Holds each detail until it settles. */
@@ -198,8 +198,7 @@ export async function elementHost(
   unmount = rendered.unmount;
   await act(flush);
   // A checked viewer reads its index first.
-  if (checked) await rendered.findByRole("tab", { name: "Changes" });
-  fireEvent.click(rendered.getByRole("tab", { name: "Changes" }));
+  if (checked) await rendered.findByRole("tab", { name: "Browse" });
   act(() => ref.current?.select({ viewport }));
   await act(flush);
   if (tab === "Inspect") {

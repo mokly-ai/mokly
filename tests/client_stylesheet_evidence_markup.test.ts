@@ -194,7 +194,7 @@ test("a consuming component shows its live view evidence before any comparison l
   );
   assert.ok(
     markup.endsWith(
-      `<p class="mbk-reset">Changed components that this variant uses affect its preview.</p></section>`,
+      `<p class="mbk-reset">Changed components that this variant uses affect its preview.</p></section></details>`,
     ),
     markup,
   );
