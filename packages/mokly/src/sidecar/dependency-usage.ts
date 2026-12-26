@@ -3,9 +3,8 @@ import path from "node:path";
 
 import type { ModuleResolution } from "../generated/sidecar/ModuleResolution.js";
 
-import { suffixStart } from "./module-files.js";
 import { inside, logical } from "./path-scope.js";
-import { bareSpecifier, packageName } from "./specifier.js";
+import { bareSpecifier, packageName, suffixStart } from "./specifier.js";
 
 type Candidate = { directory: string; package: string };
 
@@ -52,16 +51,19 @@ export class DependencyUsage {
       directory = this.configuration;
     }
     if (!bareSpecifier(specifier)) return;
-    const name = packageName(specifier.slice(0, suffixStart(specifier)));
-    const key = JSON.stringify([directory, name]);
-    let candidates = this.candidates.get(key);
-    if (!candidates) {
-      candidates = this.lookup(directory, name);
-      this.candidates.set(key, candidates);
+    const bare = specifier.slice(0, suffixStart(specifier));
+    let name = "";
+    let used: Candidate | undefined;
+    for (name of new Set([packageName(specifier), packageName(bare)])) {
+      const key = JSON.stringify([directory, name]);
+      let candidates = this.candidates.get(key);
+      if (!candidates) {
+        candidates = this.lookup(directory, name);
+        this.candidates.set(key, candidates);
+      }
+      used = (await candidates).find(({ package: pkg }) => inside(pkg, file));
+      if (used) break;
     }
-    const used = (await candidates).find((candidate) =>
-      inside(candidate.package, file),
-    );
     if (!used) return;
     const realDirectory = await realpath(used.directory);
     const index = this.selected.indexOf(realDirectory ?? used.directory);

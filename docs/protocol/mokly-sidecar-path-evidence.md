@@ -107,9 +107,8 @@ The check covers relative, absolute, and aliased imports, `paths` and
 folders with their `exports`, entry fields, and index files. It proves nothing,
 and keeps the evidence, for these lookups:
 
-- an import with `?`, `#`, `%`, or `*`, where a
-  [dropped suffix](./mokly-sidecar-modules.md#source-and-dependency-files) does
-  not count as a part of the import
+- an import with `?`, `#`, `%`, or `*`, except for a
+  [dropped suffix](./mokly-sidecar-modules.md#source-and-dependency-files)
 - an absolute import or `paths` target with a dot segment or a slash at its end
 - a package under Yarn PnP
 - a package import from a file that the
@@ -124,6 +123,9 @@ Without configured main fields, esbuild can select the index file of a folder
 whose `package.json` has `module` and no `main`, although the `module` file is
 present. So that `module` file alone does not make the evidence incomplete.
 Another earlier recorded file still does.
+
+For an import with a dropped suffix, the evidence is also incomplete when a
+recorded file has the whole name, because esbuild tries that name first.
 
 A `serveEdit` compile makes no `full` capture, so the check does not run for it.
 

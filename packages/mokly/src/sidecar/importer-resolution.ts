@@ -10,12 +10,12 @@ import {
   importerDirectory,
   packageDirectory,
   resolveInPackage,
+  sourceModule,
 } from "./package-directory.js";
 import { bundleSelection } from "./package-export-target.js";
 import { requireRoots } from "./package-lookup.js";
-import { PackageScope } from "./package-scope.js";
 import { inside, logical } from "./path-scope.js";
-import { bareSpecifier } from "./specifier.js";
+import { bareSpecifier, suffixStart, withoutSuffix } from "./specifier.js";
 import {
   workspaceImport,
   workspaceImportRequest,
@@ -41,8 +41,25 @@ interface RequireLookup {
   reportTarget?: boolean;
 }
 
-/** Keep source-side tsconfig paths, then resolve packages at the matching tier position. */
+/**
+ * Resolve an import. esbuild gives no suffix for an import that it cannot find,
+ * so a package without its build is found again by the name without the suffix.
+ */
 export async function resolveImport(
+  paths: ModulePaths,
+  build: PluginBuild,
+  name: string,
+  options: ResolveOptions,
+): Promise<ImportResult> {
+  const resolved = await resolveName(paths, build, name, options);
+  const start = suffixStart(name);
+  if (!resolved.errors.length || start === name.length) return resolved;
+  const file = await resolveName(paths, build, name.slice(0, start), options);
+  return file.errors.length ? resolved : { ...file, suffix: name.slice(start) };
+}
+
+/** Keep source-side tsconfig paths, then resolve packages at the matching tier position. */
+async function resolveName(
   paths: ModulePaths,
   build: PluginBuild,
   name: string,
@@ -74,7 +91,7 @@ export async function resolveImport(
 
   const request = workspaceImportRequest(
     paths,
-    name.slice(0, name.length - resolved.suffix.length),
+    withoutSuffix(name, resolved.suffix),
     directory,
     build.initialOptions,
     resolved.errors.length ? undefined : resolved.path,
@@ -110,18 +127,10 @@ export async function resolveImport(
   );
   if (original.errors.length) resolved = original;
   if (source === undefined) return resolved;
-  const scope = new PackageScope();
-  const effects = await Promise.all(
-    source.targets.map((target) => scope.sideEffects(target).catch(() => true)),
-  );
   return {
     ...resolved,
-    errors: [],
-    path: source.file,
-    namespace: "file",
+    ...(await sourceModule(source)),
     suffix: original.suffix,
-    sideEffects: effects.some(Boolean),
-    workspaceSource: true,
   };
 }
 

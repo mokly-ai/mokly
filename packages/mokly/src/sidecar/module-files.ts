@@ -6,7 +6,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { Module } from "../generated/sidecar/Module.js";
 
 import type { ResolutionEvidence } from "./resolution-evidence.js";
-import { bareSpecifier } from "./specifier.js";
+import { bareSpecifier, suffixStart, withoutSuffix } from "./specifier.js";
 
 type Input = Metafile["inputs"][string];
 type Import = Input["imports"][number] & {
@@ -15,31 +15,23 @@ type Import = Input["imports"][number] & {
 };
 
 /** A metafile that names each module by its file. */
-export interface FileMetafile {
+export interface FileMetafile extends Omit<Metafile, "inputs"> {
   inputs: Record<string, Omit<Input, "imports"> & { imports: Import[] }>;
 }
 
-/** The start of the suffix that esbuild drops from a specifier without a file of the whole name. */
-export function suffixStart(specifier: string): number {
-  const start = specifier.search(/[?#]/);
-  return start > 0 ? start : specifier.length;
-}
-
 /**
- * The file of a module. esbuild adds the suffix of the import to the name, and
- * the import attributes when they tell two modules apart. A loaded file whose
- * own name holds such a text keeps its name.
+ * The file of a module without its import. esbuild adds the suffix of the import
+ * to the name, and the import attributes when they tell two modules apart. The
+ * longest name of a loaded file wins, because a file name can hold such a text.
  */
 export function moduleFile(
   name: string,
   loaded: Pick<ReadonlySet<string>, "has">,
 ): string {
   if (loaded.has(name)) return name;
-  for (const { index } of name.matchAll(/[?#]| with \{/gu)) {
-    const file = name.slice(0, index);
-    if (loaded.has(file)) return file;
-  }
-  return name;
+  const ends = [...name.matchAll(/[?#]| with \{/gu)].map(({ index }) => index);
+  const end = ends.findLast((index) => loaded.has(name.slice(0, index)));
+  return name.slice(0, end);
 }
 
 /** Lead the modules, the imports, and the messages of a compile to the loaded files. */
@@ -127,40 +119,48 @@ function nameInputs(
   metafile: FileMetafile,
   loaded: ReadonlyMap<string, Uint8Array>,
 ): void {
-  const files = new Map<string, string>();
-  for (const name of Object.keys(metafile.inputs)) {
-    const file = moduleFile(name, loaded);
-    if (file !== name) files.set(name, file);
-  }
+  const files = new Map<string, Set<string>>();
+  for (const input of Object.values(metafile.inputs))
+    input.imports = input.imports.map((edge) => {
+      const named = fileImport(edge, loaded);
+      if (named !== edge)
+        files.set(
+          edge.path,
+          (files.get(edge.path) ?? new Set()).add(named.path),
+        );
+      return named;
+    });
   if (!files.size) return;
   const inputs: FileMetafile["inputs"] = {};
-  for (const [name, input] of Object.entries(metafile.inputs)) {
-    const file = files.get(name) ?? name;
-    const imports = input.imports.map((edge) => fileImport(edge, files));
-    const known = inputs[file]?.imports ?? [];
-    const texts = new Set(known.map((edge) => JSON.stringify(edge)));
-    inputs[file] = {
-      ...input,
-      imports: [
-        ...known,
-        ...imports.filter((edge) => !texts.has(JSON.stringify(edge))),
-      ],
-    };
-  }
+  for (const [name, input] of Object.entries(metafile.inputs))
+    for (const file of files.get(name) ?? [name]) {
+      const known = inputs[file]?.imports ?? [];
+      const texts = new Set(known.map((edge) => JSON.stringify(edge)));
+      const added = input.imports.filter(
+        (edge) => !texts.has(JSON.stringify(edge)),
+      );
+      inputs[file] = { ...input, imports: [...known, ...added] };
+    }
   metafile.inputs = inputs;
 }
 
-function fileImport(edge: Import, files: ReadonlyMap<string, string>): Import {
-  const file = files.get(edge.path);
-  if (file === undefined || edge.external) return edge;
-  const written = edge.original;
-  if (written === undefined) return { ...edge, path: file };
-  const start = suffixStart(written);
-  const dropped = edge.path.startsWith(written.slice(start), file.length);
-  return {
-    ...edge,
-    path: file,
-    original: dropped ? written.slice(0, start) : written,
-    written,
-  };
+/** Lead an import to its file. The specifier gives the exact suffix that esbuild dropped. */
+function fileImport(
+  edge: Import,
+  loaded: ReadonlyMap<string, Uint8Array>,
+): Import {
+  if (edge.external || loaded.has(edge.path)) return edge;
+  const written = edge.original ?? "";
+  const suffix = written.slice(suffixStart(written));
+  const name = edge.path.replace(/ with \{.*\}$/su, "");
+  const file = withoutSuffix(name, suffix);
+  if (file !== name && loaded.has(file))
+    return {
+      ...edge,
+      path: file,
+      original: withoutSuffix(written, suffix),
+      written,
+    };
+  const found = moduleFile(edge.path, loaded);
+  return found === edge.path ? edge : { ...edge, path: found, written };
 }

@@ -18,6 +18,13 @@ import type { PnpLocations } from "./pnp-locations.js";
 import type { LookupRequest } from "./resolution-request.js";
 import { bareSpecifier } from "./specifier.js";
 
+/** The edge of the metafile, with the specifier as written when esbuild dropped its suffix. */
+interface Edge {
+  kind: ImportKind;
+  original?: string;
+  written?: string;
+}
+
 /** The next path of a lookup, or `undefined` where the capture gives no order. */
 type Candidates = Generator<string | undefined, void>;
 
@@ -54,17 +61,30 @@ export class CapturedSelection {
   /** Whether a captured file precedes the selected module in the same lookup. */
   contradicts(
     request: LookupRequest,
-    kind: ImportKind,
+    { kind, original = "", written = original }: Edge,
     selected: string,
   ): boolean {
     const { name, directory } = request;
-    const lookup = [name, directory, kind, selected].join("\0");
+    const suffix = written.slice(original.length);
+    const lookup = [name, directory, kind, selected, suffix].join("\0");
     if (this.compared.has(lookup)) return false;
     this.compared.add(lookup);
+    if (suffix && this.present({ name: name + suffix, directory }, kind))
+      return true;
     return (
       this.preceded(request, { kind, first: "module" }, selected) &&
       this.preceded(request, { kind, first: "index" }, selected)
     );
+  }
+
+  /** Whether a captured file has the whole name, which esbuild tries before it drops a suffix. */
+  private present(request: Omit<LookupRequest, "kind">, kind: ImportKind) {
+    const lookup = { ...request, kind: "lookup" } as const;
+    for (const file of this.ordered(lookup, { kind, first: "module" })) {
+      const found = file === undefined ? undefined : this.files.file(file);
+      if (found !== null) return found !== undefined;
+    }
+    return false;
   }
 
   private preceded(
@@ -108,8 +128,12 @@ export class CapturedSelection {
     request: LookupRequest,
     selection: Selection,
   ): Candidates {
+    if (!/[?#]/.test(request.name)) yield* this.ordered(request, selection);
+  }
+
+  private *ordered(request: LookupRequest, selection: Selection): Candidates {
     const { name, directory } = request;
-    if (/[?#%*]/.test(name)) return;
+    if (/[%*]/.test(name)) return;
     const relative = /^\.\.?(?:\/|$)/.test(name);
     if (relative && name.includes("\\")) return;
     if (

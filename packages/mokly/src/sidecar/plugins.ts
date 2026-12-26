@@ -182,7 +182,7 @@ export function consumerPlugins(
           loader: "js",
         }));
         build.onResolve(
-          { filter: /^(react|react-dom)(\/.*)?$/ },
+          { filter: /^(react|react-dom)([/?#].*)?$/ },
           async (args) => {
             if (args.pluginData === "consumer-peer") return;
             try {

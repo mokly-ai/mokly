@@ -4,8 +4,9 @@ import path from "node:path";
 import type { PluginBuild, ResolveOptions, ResolveResult } from "esbuild";
 
 import type { ModulePaths } from "./module-paths.js";
+import { PackageScope } from "./package-scope.js";
 import { inside, logical } from "./path-scope.js";
-import { bareSpecifier, packageName } from "./specifier.js";
+import { bareSpecifier, packageName, suffixStart } from "./specifier.js";
 
 const caches = new WeakMap<ModulePaths, Map<string, Promise<string>>>();
 
@@ -73,19 +74,25 @@ export function importerDirectory(
   );
 }
 
-/** Resolve from a package scope so a working-tree tsconfig cannot remap a base import. */
+/**
+ * Resolve from a package scope so a working-tree tsconfig cannot remap a base
+ * import. As in esbuild, the whole name comes before the name without a suffix.
+ */
 export function packageDirectory(
   paths: ModulePaths,
   directory: string,
   specifier: string,
 ): Promise<string> {
-  const name = packageName(specifier);
+  const names = new Set([
+    packageName(specifier),
+    packageName(specifier.slice(0, suffixStart(specifier))),
+  ]);
   let cache = caches.get(paths);
   if (!cache) caches.set(paths, (cache = new Map()));
-  const key = JSON.stringify([directory, name]);
+  const key = JSON.stringify([directory, ...names]);
   let selected = cache.get(key);
   if (!selected) {
-    selected = lookup(paths, directory, name);
+    selected = lookup(paths, directory, names);
     cache.set(key, selected);
   }
   return selected;
@@ -94,7 +101,7 @@ export function packageDirectory(
 async function lookup(
   paths: ModulePaths,
   directory: string,
-  name: string,
+  names: ReadonlySet<string>,
 ): Promise<string> {
   const roots: string[] = [];
   while (paths.dependencyRoot && inside(paths.dependencyRoot, directory)) {
@@ -107,17 +114,18 @@ async function lookup(
   const extensions = paths.settings.resolveExtensions.length
     ? paths.settings.resolveExtensions
     : [".tsx", ".ts", ".jsx", ".js", ".css", ".json"];
-  for (const root of new Set(roots)) {
-    const pkg = path.join(root, name);
-    paths.lookups.file(path.join(pkg, "package.json"));
-    paths.lookups.directory(root);
-    paths.lookups.directory(pkg);
-    const information = await stat(pkg);
-    if (information?.isDirectory()) return pkg;
-    if (information?.isFile()) return root;
-    for (const extension of extensions)
-      if ((await stat(pkg + extension))?.isFile()) return root;
-  }
+  for (const name of names)
+    for (const root of new Set(roots)) {
+      const pkg = path.join(root, name);
+      paths.lookups.file(path.join(pkg, "package.json"));
+      paths.lookups.directory(root);
+      paths.lookups.directory(pkg);
+      const information = await stat(pkg);
+      if (information?.isDirectory()) return pkg;
+      if (information?.isFile()) return root;
+      for (const extension of extensions)
+        if ((await stat(pkg + extension))?.isFile()) return root;
+    }
   return path.join(paths.dependencyRoot!, "node_modules");
 }
 
@@ -134,4 +142,22 @@ async function stat(file: string) {
       return undefined;
     throw error;
   }
+}
+
+/** The module of a source file that replaces the build of its package. */
+export async function sourceModule(source: {
+  file: string;
+  targets: readonly string[];
+}) {
+  const scope = new PackageScope();
+  const effects = await Promise.all(
+    source.targets.map((target) => scope.sideEffects(target).catch(() => true)),
+  );
+  return {
+    errors: [],
+    path: source.file,
+    namespace: "file",
+    sideEffects: effects.some(Boolean),
+    workspaceSource: true as const,
+  };
 }

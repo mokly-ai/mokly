@@ -504,7 +504,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   request for both goes to `ServeEditPaths` first. From the first folder
   request that can depend on a configuration scope, such as a `#` request,
   the folder pass waits until `ServeEditPaths.finish` succeeds. A failure of
-  either recorder withholds the marker. `moduleGraph` in
+  either recorder withholds the marker, and so does an import with a dropped
+  suffix. `moduleGraph` in
   [`src/sidecar/bundle-graph.ts`](./bundle-graph.ts) also uses `MetafileEdges`,
   which follows a style wrapper to its first import, the wrapped module. Mokly's own
   authoring, JSX, and entry modules need no lookup. For each authored bare
@@ -619,7 +620,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `CapturedSelection`, which follows the
   [selected module rules](../../../../docs/protocol/mokly-sidecar-path-evidence.md#selected-module).
   Its `candidates` gives the paths of one lookup in the order of esbuild
-  0.28.2, or `undefined` where the capture gives no order.
+  0.28.2, or `undefined` where the capture gives no order. Its `present` looks
+  for the whole name of an import with a dropped suffix.
   [`src/sidecar/import-places.ts`](./import-places.ts) holds `ImportPlaces`,
   which gives the places of one import in that order to the capture and to this
   check. It gets the `paths` targets that esbuild uses from `usedPaths` in
@@ -671,8 +673,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/module-files.ts`](./module-files.ts) names each module of an
   esbuild compile by its file. esbuild adds the suffix of an import, such as
   `?a`, and the import attributes to the module name. The `moduleFiles` plugin
-  rewrites the metafile and the message locations with `moduleFile`, and merges
-  the modules of one file into one input. An edge keeps the authored specifier
+  takes the file of each edge from its specifier, and rewrites the metafile. It
+  merges the modules of one file into one input. A message location and a JSX
+  call site have no specifier, so `moduleFile` takes the longest name of a
+  loaded file. An edge keeps the authored specifier
   in `written`, because the callbacks of esbuild receive that text. The plugin
   also records the lookup without the suffix in the reuse evidence.
   `callSiteFiles` gives the evaluator the file of a JSX call site.
