@@ -15,7 +15,7 @@ export const Icon = ({ label }) => <i>{label}</i>;
 export const Twice = ({ children }) => <>{children}{children}</>;
 export const Pass = ({ children }) => <Row>{children}</Row>;
 export const Double = ({ children }) => <><Row key="a">{children}</Row><Row key="b">{children}</Row></>;
-export const Slots = ({ left, right }) => <Box><div>{[left, right].map((slot, index) => <Box key={index}><Row>{slot}</Row></Box>)}</div></Box>;
+export const Slots = ({ left, right }) => <Box><div>{Object.entries({ left, right, again: left }).map(([name, slot]) => <Box key={name}><Row>{slot}</Row></Box>)}</div></Box>;
 `;
 
 const wrapper = `import { defineComponent } from "@mokly/mokly";
@@ -32,7 +32,7 @@ export default defineComponent({
   title: "Panels", description: "", slots: ["left", "right"],
   propSchema: { type: "object", additionalProperties: false, properties: {} },
   render: ({ left, right }) =>
-    <Panel>{[left, right].map((slot, index) => <Panel key={index}><Panel>{slot}</Panel></Panel>)}</Panel>,
+    <Panel>{Object.entries({ none: undefined, left, right, again: left }).map(([name, slot]) => <Panel key={name}><Panel {...(slot && { children: slot })} /></Panel>)}</Panel>,
 });`;
 
 /** The body of each screen, and the id and the label of each use in it. */
@@ -86,17 +86,31 @@ const screens: Record<string, [body: string, uses: string[]]> = {
     `<Box><div>{[[1, 2], [1, 1]].map((labels, row) => <Row key={row}>{createElement("b", null, ...labels.map((label) => <Icon label={label} />))}</Row>)}</div></Box>`,
     ["Box", "Row-0", "Icon 1", "Icon-2 2", "Row-1", "Icon-3 1"],
   ],
+  changedAfterItsUse: [
+    `(() => { const rows = [{ size: 1 }, { size: 1 }]; const Change = () => { rows[0].size = 2; return null; };
+  return <Box><div>{rows.map((row, index) => <Row key={index}><Icon data={row} />{index === 0 && <Change />}</Row>)}</div></Box>; })()`,
+    ["Box", "Row-0", "Icon", "Row-1"],
+  ],
   equalFromTwoTags: [
     `<Box><div><Row key="a"><Icon label={1} /></Row><Row key="b"><Icon label={1} /></Row></div></Box>`,
     ["Box", "Row-a", "Icon 1", "Row-b", "Icon-2 1"],
   ],
   sources: [
     "<Slots left={<b>a</b>} right={<b>a</b>} />",
-    ["Slots", "Box", "Box-0", "Row", "Box-1", "Row-2"],
+    ["Slots", "Box", "Box-left", "Row", "Box-right", "Row-2", "Box-again"],
   ],
   wrapperSources: [
     "<Panels left={<b>a</b>} right={<b>a</b>} />",
-    ["Panels", "Panel", "Panel-0", "Panel", "Panel-1", "Panel-2"],
+    [
+      "Panels",
+      "Panel",
+      "Panel-none",
+      "Panel",
+      "Panel-left",
+      "Panel-right",
+      "Panel-2",
+      "Panel-again",
+    ],
   ],
 };
 

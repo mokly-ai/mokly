@@ -22,7 +22,7 @@ import {
   instanceProps,
   invocationSource,
   renderInstance,
-  useInputs,
+  useRecord,
 } from "./usage.js";
 
 /** Render an adapter under instance ownership, while slots retain input ownership. */
@@ -59,21 +59,31 @@ export function componentWrapper(definition: object, data: DefinitionData) {
           session.dependencyRoots,
           session.sourcePaths,
         );
-      const placement = instancePlacement(session, parent, local, () => {
-        const saved = entries.filter(([name]) => !names.includes(name));
-        return useInputs(
-          registered.path!,
-          instanceProps(
-            copyData(Object.fromEntries(saved)) as Record<string, unknown>,
-          ).propsKey,
-          readSource(),
-          new Map(
-            entries
-              .filter(([name]) => names.includes(name))
-              .map(([name, value]) => [name, rememberedSlot(value)?.draft.key]),
-          ),
-        );
-      });
+      const { placement, remember } = instancePlacement(
+        session,
+        parent,
+        local,
+        () => {
+          const saved = entries.filter(([name]) => !names.includes(name));
+          return {
+            record: useRecord(
+              registered.path!,
+              instanceProps(
+                copyData(Object.fromEntries(saved)) as Record<string, unknown>,
+              ).propsKey,
+              readSource(),
+            ),
+            sources: new Map(
+              entries
+                .filter(([name]) => names.includes(name))
+                .map(([name, value]) => [
+                  name,
+                  rememberedSlot(value)?.draft.key,
+                ]),
+            ),
+          };
+        },
+      );
       const props: Record<string, unknown> = {};
       const slotProps: Record<string, ReactNode> = {};
       for (const [name, value] of entries) {
@@ -90,6 +100,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
       }
       const normalized = copyData(props) as Record<string, unknown>;
       const edit = instanceEdit(session, placement.key, registered.path);
+      const suppliedKey = edit && instanceProps(normalized).propsKey;
       if (edit) {
         for (const name of edit.unset) delete normalized[name];
         Object.assign(normalized, editedValues(edit));
@@ -113,6 +124,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
         ...instanceProps(normalized),
         ...(source ? { source } : {}),
       };
+      remember(draft, suppliedKey ?? draft.propsKey);
       const render = data.input.render as (
         props: Record<string, unknown>,
         context: unknown,

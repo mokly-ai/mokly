@@ -10,6 +10,7 @@ import { digest, encodeProps } from "./data.js";
 import { firstFreeId, type InstanceId } from "./instance-names.js";
 import type {
   AuthoringRuntime,
+  HeldId,
   InputIds,
   Owner,
   RenderSession,
@@ -31,22 +32,21 @@ export function inputScope(owner: InputOwner, slotKey: string | undefined) {
   ];
 }
 
-export function useInputs(
+export function useRecord(
   componentPath: string,
   propsKey: string,
   source: InvocationSource | undefined,
-  sources: UseInputs["sources"],
-): UseInputs {
+): string {
   const site = source && [source.path, source.line, source.column];
-  return { record: JSON.stringify([componentPath, propsKey, site]), sources };
+  return JSON.stringify([componentPath, propsKey, site]);
 }
 
-function oneInstance(left: UseInputs, right: UseInputs): boolean {
+function oneInstance(held: HeldId, use: UseInputs): boolean {
   return (
-    left.record === right.record &&
-    [...left.sources].every(
+    held.record === use.record &&
+    [...use.sources].every(
       ([name, source]) =>
-        !right.sources.has(name) || right.sources.get(name) === source,
+        !held.sources.has(name) || held.sources.get(name) === source,
     )
   );
 }
@@ -68,24 +68,30 @@ function scopeId(
   if (!ids) sites.set(site, (ids = new Map<string, string>()));
   const placed = ids.get(local);
   if (placed !== undefined) return placed;
-  const own = new Set(ids.values());
-  let result: UseInputs | undefined;
-  const inputs = () => (result ??= read());
+  let inputs: UseInputs | undefined;
   const taken = {
     has(id: string) {
-      const holder = held.get(id);
+      const use = held.get(id);
       return (
-        holder !== undefined &&
-        (own.has(id) || !oneInstance(holder.inputs(), inputs()))
+        use !== undefined &&
+        (use.sites.has(site) || !oneInstance(use, (inputs ??= read())))
       );
     },
   };
   const id = taken.has(local) ? firstFreeId(base, taken) : local;
   ids.set(local, id);
-  if (!held.has(id)) held.set(id, { order: held.size, inputs });
+  const use = held.get(id);
+  if (use) use.sites.add(site);
+  else
+    held.set(id, {
+      order: held.size,
+      sites: new Set([site]),
+      sources: new Map(),
+    });
   return id;
 }
 
+/** Place a use, whose caller remembers its draft before React renders another use. */
 export function instancePlacement(
   session: RenderSession,
   parent: Owner,
@@ -103,14 +109,24 @@ export function instancePlacement(
   }
   const base = local.numbered ? local.id.replace(/-\d+$/u, "") : local.id;
   const id = scopeId(ids, parent.site, local.id, base, read);
+  const use = ids.held.get(id)!;
+  const firstSlot = session.slots.length;
   return {
-    regionId: session.nextRegion(),
-    key: digest(["mokly-instance-v1", ...scope, id]),
-    id,
-    owner,
-    ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
-    order: ids.held.get(id)!.order,
-    ...(id === base ? {} : { numbered: true }),
+    placement: {
+      regionId: session.nextRegion(),
+      key: digest(["mokly-instance-v1", ...scope, id]),
+      id,
+      owner,
+      ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
+      order: use.order,
+      ...(id === base ? {} : { numbered: true }),
+    },
+    /** `propsKey` names the props of the use before a temporary edit. */
+    remember(draft: InstanceDraft, propsKey: string) {
+      use.record ??= useRecord(draft.componentPath, propsKey, draft.source);
+      for (const { name, sourceSlotKey } of session.slots.slice(firstSlot))
+        if (!use.sources.has(name)) use.sources.set(name, sourceSlotKey);
+    },
   };
 }
 

@@ -9,7 +9,7 @@ import {
   instanceProps,
   instanceRegion,
   invocationSource,
-  useInputs,
+  useRecord,
 } from "../authoring/usage.js";
 import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 
@@ -82,16 +82,16 @@ export function prepareStoryUse(
           generation.storyComponents.declaredName(folder, type),
         ),
       );
-    let recorded: ReturnType<typeof record> | undefined;
-    const placement = instancePlacement(session, parent, local, () =>
-      useInputs(
-        componentPath,
-        (recorded ??= record(clean)).propsKey,
-        source,
-        component.contentSlots
+    const { placement, remember } = instancePlacement(
+      session,
+      parent,
+      local,
+      () => ({
+        record: useRecord(componentPath, record(clean).propsKey, source),
+        sources: component.contentSlots
           ? forwardedSlots(React.isValidElement, clean, readInvocation)
           : new Map(),
-      ),
+      }),
     );
     const edit = instanceEdit(session, placement.key, componentPath);
     // The element that React made keeps its other props, so an unset prop is
@@ -118,9 +118,10 @@ export function prepareStoryUse(
     draft = {
       ...placement,
       componentPath,
-      ...(edit ? record(effective) : (recorded ??= record(clean))),
+      ...record(effective),
       ...(source ? { source } : {}),
     };
+    remember(draft, edit ? record(clean).propsKey : draft.propsKey);
   }
 
   const styleOwner =
