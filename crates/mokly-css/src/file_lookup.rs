@@ -174,13 +174,16 @@ impl FileLookup<'_> {
 /// The node of a regular file in the repository or a dependency. No link of the repository
 /// itself is on its path.
 pub(crate) fn confined_file(tree: &dyn SourceTree, repo_root: &Path, path: &str) -> Option<Node> {
-    let mut cursor = repo_root.to_owned();
+    let mut end = 0;
     let mut file = None;
     for part in path.split('/') {
         if matches!(part, "" | "." | "..") || part.contains(['\\', '\0']) {
             return None;
         }
-        cursor.push(part);
+        end += part.len();
+        // A pushed part such as `a:b` would replace the whole path on Windows.
+        let cursor = repo_root.join(&path[..end]);
+        end += 1;
         let node = tree.project(&cursor).ok()??;
         if (node.lexical_kind == FileKind::Symlink
             && !cursor
