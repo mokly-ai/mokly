@@ -24,6 +24,10 @@ import type {
   ViewerError,
 } from "../src/host/types.js";
 import { FrameStageContext } from "../src/shell/frame_layout_context.js";
+import {
+  useOptionalShellFrameRegistry,
+  type ShellFrameRegistry,
+} from "../src/shell/frame_registry.js";
 import { ViewerHostBridge } from "../src/viewer/host_bridge.js";
 
 import { ORIGIN, registerDom, renderInShell } from "./canvas_frame_fixture.js";
@@ -141,7 +145,10 @@ export async function usageUpdateHost(
     setUsage?: (viewport: HarnessViewport, next: CatalogueUsage) => void;
   } = {};
 
+  let registry: ShellFrameRegistry | undefined;
+
   function Runtime() {
+    registry = useOptionalShellFrameRegistry();
     const root = useRef<HTMLDivElement>(null);
     const stage = useRef<HTMLDivElement>(null);
     const [shown, setShown] = useState<Record<HarnessViewport, CatalogueUsage>>(
@@ -218,6 +225,10 @@ export async function usageUpdateHost(
     /** The `main` of the Mobile frame's document, session id 1. */
     mobileElement: mainElement("mobile"),
     errors,
+    registry: () => {
+      assert.ok(registry);
+      return registry;
+    },
     /** Mount the Mobile frame again as `next`, or remove it with 0. */
     mountMobile: (next: number) => {
       assert.ok(controls.setMobileMount);

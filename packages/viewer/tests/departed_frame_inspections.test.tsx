@@ -1,8 +1,8 @@
 /**
  * A frame that leaves during an instance highlight or an instance pick: the
  * highlight clears in every frame without an error, and the pick ends once
- * with `navigation`. A frame outside the inspection, a call that is still
- * pending, and a frame that a usage update replaces keep their own rules.
+ * with `navigation`. A frame outside the inspection changes nothing, and a
+ * newer owner and a host call that still waits go on.
  */
 
 import assert from "node:assert/strict";
@@ -30,7 +30,10 @@ const desktopInstance: InstanceRef = {
   colorScheme: "light",
   key,
 };
-const both = [desktopInstance, { ...desktopInstance, viewport: "mobile" }];
+const both: InstanceRef[] = [
+  desktopInstance,
+  { ...desktopInstance, viewport: "mobile" },
+];
 
 function listingMount() {
   const mount = recordingMount();
@@ -105,3 +108,99 @@ test("a new highlight that is still pending shows after a frame of the old one l
   assert.deepEqual(desktop.calls, ["highlight"]);
   assert.deepEqual(host.heard, []);
 });
+
+test("an instance pick ends once with navigation when one of its frames leaves during a restore", async (t) => {
+  const { desktop, host } = await twoFrames(t);
+  await act(() => host.handle().startPick());
+  const answer = deferred<void>();
+  desktop.mounted.highlight = async (_keys, mode) => {
+    if (mode === "pick") await answer.promise;
+  };
+  host.update(readyUpdate());
+  await act(flush);
+  host.mountMobile(0);
+  answer.resolve();
+  await settle();
+  assert.deepEqual(host.heard, ["start", { reason: "navigation" }]);
+});
+
+test("a newer owner keeps its claim when a frame of the highlight before it leaves", async (t) => {
+  const { desktop, host } = await twoFrames(t);
+  await act(() => host.handle().highlightInstances(both));
+  const { inspection } = host.registry();
+  const claim = inspection.claim("workspace");
+  desktop.calls.length = 0;
+  host.mountMobile(0);
+  await settle();
+  assert.equal(inspection.current(claim), true);
+  assert.deepEqual(desktop.calls, []);
+});
+
+test("a highlight call that still measures rejects with disposed when one of its frames leaves", async (t) => {
+  const { desktop, host } = await twoFrames(t);
+  const { mounted } = desktop;
+  const list = mounted.listInstanceBoundaries.bind(mounted);
+  const answer = deferred<void>();
+  mounted.listInstanceBoundaries = async () => {
+    await answer.promise;
+    return list();
+  };
+  let pending!: Promise<void>;
+  await act(async () => {
+    pending = host.handle().highlightInstances(both);
+    pending.catch(() => undefined);
+    await flush();
+  });
+  await settle();
+  host.mountMobile(0);
+  await act(() => assert.rejects(pending, { code: "disposed" }));
+  answer.resolve();
+  await settle();
+  assert.equal(desktop.calls.at(-1), "off");
+  assert.deepEqual(host.heard, []);
+});
+
+for (const [target, before, after] of [
+  ["highlight", [], []],
+  ["pick", ["start"], ["start", { reason: "navigation" }]],
+] as const)
+  test(`an element highlight that is still pending shows after a frame of the instance ${target} leaves`, async (t) => {
+    const { desktop, host } = await twoFrames(t);
+    await act(() =>
+      target === "pick"
+        ? host.handle().startPick()
+        : host.handle().highlightInstances(both),
+    );
+    const answer = deferred<void>();
+    const { mounted } = desktop;
+    const list = mounted.listElementBoundaries.bind(mounted);
+    mounted.listElementBoundaries = async (elements) => {
+      await answer.promise;
+      return list(elements);
+    };
+    desktop.calls.length = 0;
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = host.handle().highlightElements([host.element]);
+      await flush();
+    });
+    const state = () => ({
+      cleared: desktop.calls.includes("off"),
+      heard: [...host.heard],
+    });
+    const waiting = state();
+    host.mountMobile(0);
+    await act(flush);
+    const left = state();
+    answer.resolve();
+    await act(() => pending);
+    // The old inspection ends at once, also in the frame that stays.
+    assert.deepEqual(
+      { waiting, left },
+      {
+        waiting: { cleared: false, heard: before },
+        left: { cleared: true, heard: after },
+      },
+    );
+    assert.deepEqual(host.heard, after);
+  });
