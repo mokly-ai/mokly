@@ -74,7 +74,7 @@ document keeps its position and scrolls with the wheel.
 | Keys         | Command                                         | Where                              |
 | ------------ | ----------------------------------------------- | ---------------------------------- |
 | `n`, Shift+N | Open the next or the previous entry of the tree | Every tab                          |
-| `c`          | Switch the tree between All and Changes         | While the catalogue offers Changes |
+| `g`          | Switch the tree between All and Changes         | While the catalogue offers Changes |
 
 ### Changes
 
@@ -90,11 +90,12 @@ Previous change and Next change on the canvas have no key.
 
 In Mokly Cloud, the key sheet adds a Project group:
 
-| Keys    | Command                              | Where                                        |
-| ------- | ------------------------------------ | -------------------------------------------- |
-| `a`     | Open the Agent tab                   | While the right panel offers the Agent tab   |
-| Shift+B | Open Branches in the command palette | While the publication pill names a reference |
-| Shift+H | Open History in the command palette  | Everywhere                                   |
+| Keys    | Command                              | Where                                         |
+| ------- | ------------------------------------ | --------------------------------------------- |
+| `c`     | Open the Comments tab                | While the right panel offers the Comments tab |
+| `a`     | Open the Agent tab                   | While the right panel offers the Agent tab    |
+| Shift+B | Open Branches in the command palette | While the publication pill names a reference  |
+| Shift+H | Open History in the command palette  | Everywhere                                    |
 
 An application that embeds the Mokly viewer can add its own keys to this
 group. Its keys never replace a key of the catalogue. While focus is in a frame

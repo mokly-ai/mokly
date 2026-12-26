@@ -64,7 +64,7 @@ const catalogue: KeySheetGroup = {
   rows: [
     { id: "next-entry", label: "Next entry", keys: ["n"] },
     { id: "previous-entry", label: "Previous entry", keys: ["Shift+n"] },
-    { id: "filter", label: "All or Changes", keys: ["c"] },
+    { id: "filter", label: "All or Changes", keys: ["g"] },
   ],
 };
 
@@ -98,6 +98,7 @@ export const viewerHostKeyGroups: readonly KeySheetGroup[] = [
     id: "project",
     title: "Project",
     rows: [
+      { id: "comments", label: "Comments", keys: ["c"] },
       { id: "agent", label: "Agent", keys: ["a"] },
       { id: "branch", label: "Switch branch", keys: ["Shift+b"] },
       { id: "history", label: "History", keys: ["Shift+h"] },

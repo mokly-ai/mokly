@@ -181,7 +181,7 @@ export const SHELL_KEY_COMMANDS: readonly ShellKeyCommand[] = [
     character("Shift+n"),
     true,
   ),
-  shellCommand("filter", "All or Changes", "Catalogue", character("c")),
+  shellCommand("filter", "All or Changes", "Catalogue", character("g")),
   shellCommand("scrollTogether", "Scroll together", "Changes", character("s")),
   shellCommand("refresh", "Refresh comparison", "Changes", character("r")),
   ...COMPARE_MODES.map(([mode, label], index): ShellKeyCommand => ({

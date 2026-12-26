@@ -112,17 +112,17 @@ test("n and Shift+N follow the filtered tree, start at its ends, and do not wrap
   ]);
 });
 
-test("c switches All and Changes only if the catalogue offers Changes", (t) => {
+test("g switches All and Changes only if the catalogue offers Changes", (t) => {
   const show = commandView(t);
   const views: string[] = [];
   for (const view of ["all", "changes"] as const) {
     const store = treeStore(undefined, () => {}, view);
     const setView: ShellStore["setView"] = (next) => views.push(next);
     show(<CatalogueNav context={store.context} />, { ...store, setView });
-    assert.equal(press("c"), true);
-    assert.equal(press("c", { repeat: true }), false);
+    assert.equal(press("g"), true);
+    assert.equal(press("g", { repeat: true }), false);
     show(<CatalogueNav context={{ base: "" }} />, { ...store, setView });
-    assert.equal(press("c"), false);
+    assert.equal(press("g"), false);
   }
   assert.deepEqual(views, ["changes", "all"]);
 });

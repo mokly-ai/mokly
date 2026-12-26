@@ -37,7 +37,7 @@ same.
 
 Two filters sit above the tree. All is the whole catalogue. Changes is the
 entries that changed or moved since the branch point your configuration names.
-Press `c` to switch between them.
+Press `g` to switch between them.
 
 Changes is calculated in the background. Until it is ready, the filter shows a
 spinner rather than a count, and selecting it shows a loading tree without

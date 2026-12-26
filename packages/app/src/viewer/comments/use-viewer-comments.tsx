@@ -36,16 +36,16 @@ import { commentPerson } from "./parts";
 import { PickPrompt, useCommentPick } from "./pick";
 import { commentMarkers } from "./pins";
 import { originalHref, placeNote } from "./place-note";
+import { commentsTabId } from "./tab-id";
 import { useCommentStage } from "./use-comment-stage";
 import { useCommentsReads, useReadOnlyState } from "./use-comments-reads";
-
-/** The Comments tab's name in the right panel's strip. */
-export const commentsTabId = "comments";
 
 /** What the viewer screen passes on of the comments. */
 export interface ViewerComments {
   /** The Comments tab, for a reader who sees comments. */
   hostTab: ViewerHostTab | undefined;
+  /** Make the Comments tab current, for a reader who has it, as its `c` key does. */
+  showTab: (() => void) | undefined;
   /** Whether the Comments tab is the right panel's current tab. */
   current: boolean;
   /** The tab that the address's thread names to the package for one render. */
@@ -237,6 +237,7 @@ export function useViewerComments(input: {
 
   return {
     hostTab,
+    showTab: hostTab === undefined ? undefined : opening.show,
     current: current && hostTab !== undefined,
     named: opening.named ?? question.named,
     thread: thread?.id,
