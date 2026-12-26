@@ -620,6 +620,7 @@ elements of each step frame, which lists the layers of its own page, so
 on the step frame under the pointer. A use case has no Inspect, so its canvas
 draws no selection. `use_case_inspection.ts` runs Highlight components of
 `workspace_inspection.tsx` on the shown step frames, without a label handler.
+A page has no view to highlight, so the highlight hears no frame there.
 
 `layout_breakpoint.ts` holds the layout breakpoint of the
 [canvas frames contract](../../../../docs/protocol/mokly-shell-device-chrome.md#responsive-behavior)

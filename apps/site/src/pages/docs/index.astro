@@ -37,7 +37,7 @@ const headings: readonly DocsHeading[] = [
     through it in order.
   </p>
   <h2 id="what-is-here">What is here</h2>
-  <ul>
+  <ul role="list">
     {DOCS_SECTIONS.map((section) => (
       <li>
         <a href={section.pages[0]?.route}>{section.title}</a> —{" "}

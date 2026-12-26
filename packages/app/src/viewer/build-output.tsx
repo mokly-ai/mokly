@@ -1,5 +1,7 @@
 import { useId, useMemo } from "react";
 
+import { PlainList } from "@mokly/ui/plain-list";
+
 import type { Build } from "../api/types";
 import { StateDot } from "../components/controls";
 
@@ -11,7 +13,7 @@ import { stepProgress, stepTones } from "./build-state";
 /** The steps band: Check out, Install and Publish, each with how far it got. */
 export function BuildSteps({ build }: { build: Build }) {
   return (
-    <ol className="fo-build-steps" aria-label="Steps">
+    <PlainList as="ol" className="fo-build-steps" label="Steps">
       {buildSteps.map((step) => {
         const progress = stepProgress(build, step.id);
         const current =
@@ -31,7 +33,7 @@ export function BuildSteps({ build }: { build: Build }) {
           </li>
         );
       })}
-    </ol>
+    </PlainList>
   );
 }
 

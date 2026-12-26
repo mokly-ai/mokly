@@ -57,7 +57,8 @@ reader's reduced motion, resets links and text blocks, and gives a focusable
 element the focus glow. Safari exposes a list without markers as a group, so
 each list that a component draws without markers is a `PlainList`, which states
 the list role. A list inside a navigation landmark does not need it, because
-Safari keeps it a list.
+Safari keeps it a list. `@mokly/ui/plain-list` exports it for the lists of a
+host, such as the cloud app, whose styles load after the package's.
 No rule reaches the host page or host slot content. A
 host that renders a component outside a viewer root puts it inside an element
 with the viewer root class, or declares the tokens itself, as `design.css` of
@@ -1041,8 +1042,7 @@ override the desktop layout rules.
   the focus glow with its baseline focus rule and forced-colours outline
 - [`src/plain-list/plain-list.tsx`](./src/plain-list/plain-list.tsx) —
   `PlainList`: a list without markers and without an indent, which keeps its
-  list role in every browser; each list gives the class of its own layout.
-  It is internal to the package
+  list role in every browser; each list gives the class of its own layout
 - [`src/palette/palette.ts`](./src/palette/palette.ts) — `palettes`, the named
   palettes, with the `PaletteColors`, `PaletteFonts`, and `Palette` types;
   `canvas` is the only palette and the source of the generated stylesheets
