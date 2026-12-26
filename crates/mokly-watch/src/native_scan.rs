@@ -102,6 +102,41 @@ pub(crate) fn extend(
     Ok(appeared)
 }
 
+/// The `added` directories that a scan would not admit, because a path now leads through a
+/// link, each with its real path. A root and the directories below it keep a link above the root.
+pub(crate) fn redirected(
+    tree: &dyn SourceTree,
+    plan: &Plan,
+    added: &BTreeSet<PathBuf>,
+) -> Vec<(PathBuf, PathBuf)> {
+    let mut moved = Vec::new();
+    for path in added {
+        if let Ok(Some(node)) = tree.project(path)
+            && node.identity != *path
+        {
+            moved.push((path.clone(), node.identity));
+        }
+    }
+    if moved.is_empty() {
+        return moved;
+    }
+    let mut roots = Vec::new();
+    for root in &plan.roots {
+        if let Ok(Some(node)) = tree.project(root)
+            && node.lexical_kind == FileKind::Directory
+        {
+            roots.push((root, node.identity));
+        }
+    }
+    moved.retain(|(path, identity)| {
+        !roots.iter().any(|(root, real)| {
+            path.strip_prefix(root)
+                .is_ok_and(|suffix| *identity == real.join(suffix))
+        })
+    });
+    moved
+}
+
 /// Add the `pending` directories and the ones below them, without the `visited` ones.
 fn walk(
     tree: &dyn SourceTree,
