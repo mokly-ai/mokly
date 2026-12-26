@@ -65,7 +65,7 @@ function Highlight({
   seen,
   views,
 }: {
-  committed?: () => void;
+  committed: (() => void) | undefined;
   seen: Seen;
   views: InspectedView[];
 }) {

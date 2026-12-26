@@ -41,7 +41,7 @@ test("each list without markers states its list role, which Safari drops", async
     "the build steps": createElement(BuildSteps, { build: build() }),
     "the threads": createElement(ThreadList, {
       threads: [thread()],
-      places: () => "exact",
+      places: () => "exact" as const,
       row: { href: (id) => "/viewer?thread=" + id, open: nothing },
       now,
     }),
