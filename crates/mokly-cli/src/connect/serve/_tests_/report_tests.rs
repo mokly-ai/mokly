@@ -1,9 +1,12 @@
 //! Recognize readiness after a valid listening line and report dropped lines.
 
 use std::net::SocketAddr;
+use std::pin::pin;
 use std::sync::{Arc, Mutex};
+use std::task::Poll;
 
-use tokio::io::BufReader;
+use futures_util::poll;
+use tokio::io::{AsyncWriteExt, BufReader, duplex};
 
 use crate::connect::lines::{Output, Reporter};
 use crate::output::{Mode, Style};
@@ -91,6 +94,30 @@ async fn connect_json_report_waits_for_ready_after_listening() {
         )
         .await,
         None
+    );
+}
+
+#[tokio::test]
+async fn connect_json_report_resumes_a_partial_ready_line() {
+    let mut report = report(Arc::new(Recorded::default()));
+    let (mut serve, output) = duplex(128);
+    let mut output = BufReader::new(output);
+    serve
+        .write_all(
+            b"{\"state\":\"listening\",\"url\":\"http://127.0.0.1:43127\"}\n{\"state\":\"rea",
+        )
+        .await
+        .unwrap();
+    {
+        let reading = pin!(report.read_ready(&mut output));
+        assert_eq!(poll!(reading), Poll::Pending);
+    }
+
+    serve.write_all(b"dy\"}\n").await.unwrap();
+    serve.shutdown().await.unwrap();
+    assert_eq!(
+        report.read_ready(&mut output).await,
+        Some("127.0.0.1:43127".parse().unwrap())
     );
 }
 

@@ -30,7 +30,6 @@ export const viewerCommentsOwners = {
   "app/viewer/branch/comments/place": commentsPanel,
   "app/viewer/branch/comments/place/guess": commentsPanel,
   "app/viewer/branch/comments/place/not-here": commentsPanel,
-  "app/viewer/branch/comments/place/expired": commentsPanel,
   "app/viewer/branch/comments/new": commentsPanel,
   "app/viewer/branch/comments/new/pick": commentsPanel,
   "app/viewer/branch/comments/new/part": commentsPanel,

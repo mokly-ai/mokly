@@ -29,7 +29,7 @@ export type DetailOutcome =
   | { kind: "accepted"; detail: HeldDetailFile; index: CatalogueReadModel }
   | { kind: "deployment" }
   | { kind: "version"; error: MoklyVersionError }
-  | { kind: "failed" };
+  | { kind: "failed"; detailTransport?: true };
 
 /** Start one optional static deployment check for a page change. */
 export function startDeploymentCheck(
@@ -82,6 +82,8 @@ async function loadDetailPair(
   const loaded = await loadTransport(() =>
     source.loadDetail(request, index, signal),
   );
+  if (loaded.kind === "failed")
+    return { kind: "failed", detailTransport: true };
   if (loaded.kind !== "loaded") return loaded;
   const detail = loaded.value;
   let fence = fenceDetail(index, request, detail);

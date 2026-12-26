@@ -473,7 +473,13 @@ the route whose refresh failed. `held_details.ts` in `../catalogue` holds each
 accepted file with its decoded entries by path.
 `data_commit.ts` adopts a new index and its details as one snapshot and
 rebinds the route and the disclosures to it;
-`data_store.ts` binds the controller to the store, and `data_context.tsx`
+`data_store.ts` binds the controller to the store. A new `source` of
+`ShellStoreProvider` gets its own controller over the new index and the
+details that `sourceDetails` gives, and `shellStateForSource` of
+`data_commit.ts` rebinds the kept state to its catalogue, so the shell keeps
+its tree and its state across a change of source. Only the controller of the
+installed source changes the shell: `data_store_host.ts` drops what an older
+controller answers. `data_context.tsx`
 exposes the routed delivery, the route-detail reload action, and the live render
 capability. A failed live removed-preview renewal
 uses that action to discard the held detail and request it under the same
@@ -493,7 +499,8 @@ arrived with another entry, and the `replaced` delivery holds them too.
 no new load. A frame keeps the page of the same entry that it loads or shows,
 with that page's identity and usage. It drops a page of another entry at the
 switch, so that page's session ends at the click, as at a switch with no
-wait, and the frame has no page until the wait ends. A host pick that starts
+wait, and the frame has no page until the wait ends. It drops a page of
+another source in the same way. A host pick that starts
 during the check waits for the destination's frames, under its claim. A
 detail that only loads holds no frame. `useMountedShellFrame`
 reports a frame's status only for the element whose mount started, by its
@@ -538,6 +545,8 @@ the screen whose page it loads, changes while the frame has an element, also
 during a deployment check, when the next source is not known yet. The new
 element then loads the new page behind the old one, under the
 [loading rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames).
+It advances too when the frame registry of another source replaces the
+frame's registry, so the frame opens a new element on that source's origin.
 `useFramePicture` of `frame_picture.ts` keeps the old element as a picture,
 which `canvas_live_frame.tsx` renders with the `picture` prop of
 `@mokly/ui/preview-frame`, until the new page is ready and two animation

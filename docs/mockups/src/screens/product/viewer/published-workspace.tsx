@@ -10,11 +10,13 @@ import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
 
 import { staticNoop } from "../../../components/static-controls";
 import { currentScreen } from "../../../fixtures/viewer-catalogue";
+import type { SampleChange } from "../../../fixtures/viewer-catalogue";
 
 import { PublishedBrowse } from "./published-browse";
 import { canvasView } from "./published-canvas";
 import { sectionFrames } from "./published-frame";
 import {
+  addressedFrames,
   pickedFrame,
   pickerFrames,
   screenFrames,
@@ -44,41 +46,49 @@ import type { SampleSelection } from "./sample-screen";
  * draws the dock over the canvas's bottom, as the app's does, so the
  * workspace draws none. `overlay` covers the preview pane under the right
  * panel and the dock, such as the note over the start branch's dimmed
- * screens while an agent branch's sandbox starts.
+ * screens while an agent branch's sandbox starts. `previewNote` stands over the
+ * preview without covering it, such as the status of a prop edit's render
+ * or the compact bar's note of a newer commit.
  *
  * `hostPanel` is the right panel on one of the cloud's host tabs, the
  * Comments tab or the Agent tab, which takes the panel's place while that
  * tab shows, at the panel's width, and `commentsTab` and `agentTab` say
- * whether the strip lists those tabs for a reader on Browse. `edited` draws
- * the screens as an agent session changed them. The stage's tag row adds
+ * whether the strip lists those tabs for a reader on Browse. `change` draws
+ * the screens as the scenario's recorded change left them. The stage's tag row adds
  * nothing after the change status. A host tab floats over the canvas as
  * Inspect does, and the canvas keeps the view that clears it.
  *
  * `view` is the canvas's view where the drawing gives one, such as the frame
  * of an open thread, which the host moved the stage to, and `frames` the
  * frames that the reader's Frames filter or frame picker shows, where they
- * are not the drawing's own.
+ * are not the drawing's own. `addressedView` is the view that the address
+ * names, whose frames the stage shows and whose viewport the filter shows.
  */
 export function PublishedWorkspace({
   viewport,
   colorScheme,
+  commit,
   overlay,
+  previewNote,
   changesStart,
-  edited = false,
+  change,
   selected,
   hostPanel,
   commentsTab,
   agentTab,
   view,
   frames: shownFrames,
+  addressedView,
 }: {
   viewport: Viewport;
   /** The scheme that the reader asked for, the document's own. */
   colorScheme: ColorScheme;
+  commit: string | undefined;
   overlay?: ReactNode;
+  previewNote?: ReactNode;
   /** What the Changes section draws first, such as the cloud's check. */
   changesStart?: ReactNode;
-  edited?: boolean;
+  change?: SampleChange | undefined;
   /** The part of the first frame that the reader selected. */
   selected?: SampleSelection | undefined;
   hostPanel?: ReactNode;
@@ -86,10 +96,17 @@ export function PublishedWorkspace({
   agentTab: boolean;
   view?: CanvasView;
   frames?: readonly ScreenFrame[];
+  addressedView?: string | undefined;
 }) {
   const compact = viewport === "mobile";
+  const addressed =
+    addressedView === undefined
+      ? undefined
+      : addressedFrames(addressedView, compact);
   const frames =
-    shownFrames ?? (compact ? [pickedFrame(colorScheme)] : screenFrames);
+    shownFrames ??
+    addressed ??
+    (compact ? [pickedFrame(colorScheme)] : screenFrames);
   const picked = frames[0] ?? pickedFrame(colorScheme);
   const status = shownStatus(frames);
   return (
@@ -115,7 +132,11 @@ export function PublishedWorkspace({
       panel={
         hostPanel ?? (
           <RightPanel agent={agentTab} comments={commentsTab} shown="browse">
-            <PublishedBrowse changesStart={changesStart} status={status} />
+            <PublishedBrowse
+              changesStart={changesStart}
+              status={status}
+              viewport={addressed?.[0]?.viewport}
+            />
           </RightPanel>
         )
       }
@@ -125,7 +146,7 @@ export function PublishedWorkspace({
           routed
           section={{
             compact,
-            frames: sectionFrames(frames, edited, selected),
+            frames: sectionFrames(frames, commit, change, selected),
             interactive: false,
             kind: "screen",
             path: currentScreen.path,
@@ -136,10 +157,18 @@ export function PublishedWorkspace({
         />
       }
       previewStatus={
-        overlay === undefined ? undefined : (
-          <div className="fo-stage-overlay-static" data-mkc-stage-overlay="">
-            {overlay}
-          </div>
+        overlay === undefined && previewNote === undefined ? undefined : (
+          <>
+            {overlay !== undefined && (
+              <div
+                className="fo-stage-overlay-static"
+                data-mkc-stage-overlay=""
+              >
+                {overlay}
+              </div>
+            )}
+            {previewNote}
+          </>
         )
       }
     />

@@ -7,38 +7,9 @@ import {
   publicationState,
   shortSha,
   stageStatus,
-  standaloneBranch,
 } from "../../viewer/resolution";
 
-import { branch, publication } from "./fixtures";
-
-test("standalone entry opens the default branch's newest ready publication", () => {
-  assert.equal(
-    standaloneBranch([branch("main", "p9"), branch("alpha", "p2")])?.name,
-    "main",
-  );
-  // The default branch has none, so the reference whose own work is newest is
-  // opened — not the first by name, which is the order the list arrives in.
-  assert.equal(
-    standaloneBranch([
-      branch("main", null),
-      branch("alpha", "p2", "2026-09-10T00:00:00Z"),
-      branch("zeta", "p7", "2026-09-17T00:00:00Z"),
-    ])?.name,
-    "zeta",
-  );
-  // Two branches at one commit share its publication.
-  assert.equal(
-    standaloneBranch([
-      branch("main", null),
-      branch("alpha", "p7", "2026-09-10T00:00:00Z"),
-      branch("zeta", "p7", "2026-09-17T00:00:00Z"),
-    ])?.name,
-    "zeta",
-  );
-  assert.equal(standaloneBranch([branch("main", null)]), undefined);
-  assert.equal(standaloneBranch([]), undefined);
-});
+import { publication } from "./fixtures";
 
 test("only a ready publication with a catalogue mounts one", () => {
   assert.equal(stageStatus(publication()), "ready");

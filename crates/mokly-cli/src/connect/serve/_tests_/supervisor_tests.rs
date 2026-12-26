@@ -147,7 +147,7 @@ async fn connect_supervisor_warns_before_publishing_failed_serve_retry() {
     assert_eq!(poll!(&mut run), Poll::Ready(()));
 }
 
-fn host_origin() -> HostOrigin {
+pub(super) fn host_origin() -> HostOrigin {
     "https://host.example".parse().unwrap()
 }
 
@@ -159,7 +159,7 @@ fn no_checkout_cli() -> Unimock {
     )
 }
 
-fn plain_reporter(output: Arc<dyn Output>) -> Arc<Reporter> {
+pub(super) fn plain_reporter(output: Arc<dyn Output>) -> Arc<Reporter> {
     Arc::new(Reporter::new(
         output,
         Style {
@@ -172,7 +172,7 @@ fn plain_reporter(output: Arc<dyn Output>) -> Arc<Reporter> {
     ))
 }
 
-fn bundled() -> SelectedCli {
+pub(super) fn bundled() -> SelectedCli {
     SelectedCli {
         executable: "/binary/mokly".into(),
         source: ServeSource::Bundled,
@@ -180,7 +180,7 @@ fn bundled() -> SelectedCli {
     }
 }
 
-fn checkout() -> Checkout {
+pub(super) fn checkout() -> Checkout {
     Checkout {
         root: "/site".into(),
         config: "/site/mokly.config.json".into(),
@@ -198,13 +198,13 @@ fn checkout() -> Checkout {
 }
 
 #[derive(Default)]
-struct FakeLauncher {
+pub(super) struct FakeLauncher {
     current: Mutex<Option<mpsc::UnboundedSender<ServeEvent>>>,
-    terminated: std::sync::Arc<AtomicUsize>,
+    pub(super) terminated: std::sync::Arc<AtomicUsize>,
 }
 
 impl FakeLauncher {
-    fn event(&self, event: ServeEvent) {
+    pub(super) fn event(&self, event: ServeEvent) {
         self.current
             .lock()
             .unwrap()
@@ -248,13 +248,13 @@ impl ServeProcess for FakeProcess {
     }
 }
 
-struct Waiting {
-    durations: Mutex<Vec<Duration>>,
+pub(super) struct Waiting {
+    pub(super) durations: Mutex<Vec<Duration>>,
     release: Semaphore,
 }
 
 impl Waiting {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             durations: Mutex::new(Vec::new()),
             release: Semaphore::new(0),
@@ -271,14 +271,14 @@ impl Pause for Waiting {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-enum Observed {
+pub(super) enum Observed {
     Stdout(String),
     Stderr(String),
     Status(ServeState),
 }
 
 #[derive(Default)]
-struct Capture(Mutex<Vec<Observed>>);
+pub(super) struct Capture(pub(super) Mutex<Vec<Observed>>);
 
 impl Output for Capture {
     fn stdout(&self, text: &SafeText) {

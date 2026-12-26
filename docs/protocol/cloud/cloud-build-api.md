@@ -16,7 +16,7 @@ role. A personal key or OAuth token needs the same access and `builds:read`.
 A project key with `builds:read` can read its own project's build data.
 Anonymous readers of a public project can read its publications.
 
-Without build read access, history omits build entries before pagination.
+Without build read access, every history row has `failedBuildId: null`.
 Branch and pull request rows carry `newestBuild: null`. A bearer without
 `builds:read` gets `scope-missing` on `getBuild` and `listBuildLog`. A caller
 without access to the project's builds gets `not-found` on those routes.
@@ -29,13 +29,13 @@ Changing Automatic builds requires project administration.
 
 ## Operations
 
-| Operation      | Method and path                                         | Success          |
-| -------------- | ------------------------------------------------------- | ---------------- |
-| `listHistory`  | `GET /v1/projects/{projectId}/history`                  | 200 history page |
-| `getBuild`     | `GET /v1/projects/{projectId}/builds/{buildId}`         | 200 `Build`      |
-| `listBuildLog` | `GET /v1/projects/{projectId}/builds/{buildId}/log`     | 200 log window   |
-| `requestBuild` | `POST /v1/projects/{projectId}/builds`                  | 201 `Build`      |
-| `cancelBuild`  | `POST /v1/projects/{projectId}/builds/{buildId}/cancel` | 200 `Build`      |
+| Operation      | Method and path                                         | Success         |
+| -------------- | ------------------------------------------------------- | --------------- |
+| `listHistory`  | `GET /v1/projects/{projectId}/history`                  | 200 commit page |
+| `getBuild`     | `GET /v1/projects/{projectId}/builds/{buildId}`         | 200 `Build`     |
+| `listBuildLog` | `GET /v1/projects/{projectId}/builds/{buildId}/log`     | 200 log window  |
+| `requestBuild` | `POST /v1/projects/{projectId}/builds`                  | 201 `Build`     |
+| `cancelBuild`  | `POST /v1/projects/{projectId}/builds/{buildId}/cancel` | 200 `Build`     |
 
 `getProject` and its slug lookup, `updateProject`, `listBranches`,
 `listPullRequests` and the publication reads gain the fields under
@@ -45,7 +45,7 @@ A build ID from another project is `not-found`.
 ## Build Shapes
 
 `Build`: `id`, `projectId`, `state` (the seven lifecycle states), `trigger`
-(`push`, `pull-request`, `setup`, `request`, `rerun`), `branch`, `headSha`,
+(`push`, `pull-request`, `setup`, `request`, `rerun`, `open`), `branch`, `headSha`,
 nullable `pullRequest` (the publication read model's `{number, title, author,
 url}` context), nullable `baseRef`, nullable `step` (the running step, or
 the step a failure stopped in), `createdAt`, nullable `startedAt` and
@@ -64,27 +64,14 @@ stale-output failure.
 
 ## listHistory
 
-Publications and builds of one reference, newest first, for the viewer's
-history panel. It accepts `branch`, `pullRequest`, `cursor` and `limit` with
-the `listPublications` rules; both filters together mean intersection.
-Items are `{kind: "publication", publication}` or `{kind: "build", build}`.
-Publication entries are every publication the filters match except an
-unfinished or failed attempt with a build association, because its build stands
-for it; this rule holds for every reader, members or not.
-`listHistory` omits replay attempts for every reader. A replay attempt is a
-failed upload with `failureCode` `superseded` when another publication has
-already published its identity (`docs/protocol/cloud/publication-ingest.md#idempotency-and-concurrent-uploads`).
-Other failures, such as an invalid bundle, stay in history.
-The CLI reports a replay as already published, so history and
-`newestPublication` omit it instead of adding a neutral entry. Replay attempts
-remain stored to preserve the upload exchange.
-Build entries are the matching builds in `queued`, `running`, `failed`
-or `timed-out` without a publication association; a build whose upload committed is
-represented by its publication, and a superseded or cancelled build is not
-history. Entries order by
-`(time DESC, id DESC)`, where time is a publication's admission time or a
-build's `createdAt`. Pagination uses one consistent view of both kinds. The opaque cursor
-binds the operation, project, filters and last key.
+[Viewer history](./viewer-history.md#listhistory) owns `listHistory`, the
+commits of one reference. History and `newestPublication` omit replay
+attempts for every reader. A replay attempt is a failed upload with
+`failureCode` `superseded` when another publication has already published its
+identity (`docs/protocol/cloud/publication-ingest.md#idempotency-and-concurrent-uploads`).
+Other failures, such as an invalid bundle, stay. The CLI reports a replay as
+already published, so history omits it instead of adding a neutral entry.
+Replay attempts remain stored to preserve the upload exchange.
 
 ## Project And Rows
 

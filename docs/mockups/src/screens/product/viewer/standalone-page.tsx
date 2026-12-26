@@ -8,6 +8,7 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
+import type { LatestCommit } from "./latest-offer";
 import type { BarPresence } from "./presence-person";
 import type { AgentAccess, CommentsView } from "./published-viewer-types";
 import { ViewerScreen, isPublishedPath } from "./screen";
@@ -37,7 +38,7 @@ export function StandalonePage({
   screen,
   unpublished = <StageNothingToShow reference="branch" />,
   stage,
-  latest = false,
+  latest,
   publicationMeta,
   account,
   workspace,
@@ -50,6 +51,7 @@ export function StandalonePage({
   access,
   comments,
   commentsTab,
+  addressedView,
   cloud,
 }: {
   state: ScreenState;
@@ -59,10 +61,10 @@ export function StandalonePage({
   /** A card the stage owns for a situation the four states do not describe. */
   stage?: ReactNode;
   /**
-   * Whether a newer publication has arrived, so that the chrome offers View
-   * latest beside the publication it is already showing.
+   * The branch's newest commit, where the stage shows an earlier one, which
+   * the chrome offers beside the commit it is already showing.
    */
-  latest?: boolean;
+  latest?: LatestCommit;
   /** What the chrome says about a publication no state above describes. */
   publicationMeta?: SlotMeta;
   /** Who the bar calls the reader, when it is not their own display name. */
@@ -98,6 +100,8 @@ export function StandalonePage({
   comments?: CommentsView;
   /** Whether the reader has the Comments tab, a reader with member access. */
   commentsTab?: boolean;
+  /** The view that the address names, such as `desktop-light`. */
+  addressedView?: string;
   /** What the cloud machine behind the reference does, where it has one. */
   cloud?: CloudState;
 }) {
@@ -124,12 +128,13 @@ export function StandalonePage({
         {...(access === undefined ? {} : { access })}
         {...(comments === undefined ? {} : { comments })}
         {...(commentsTab === undefined ? {} : { commentsTab })}
+        {...(addressedView === undefined ? {} : { addressedView })}
         publishedSubject={{
           ...(cloud === undefined ? {} : { cloud: { state: cloud } }),
           label: name,
           meta: current,
           kind: "branch",
-          latest,
+          ...(latest === undefined ? {} : { latest }),
         }}
       />
     );

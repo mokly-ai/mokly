@@ -3,7 +3,11 @@
 use std::process::ExitCode;
 use std::sync::Arc;
 #[cfg(unix)]
-use std::{env, path::Path, time::Duration};
+use std::{
+    env,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use mokly_cli::codes::Code;
 use mokly_cli::grammar::Connect;
@@ -31,7 +35,9 @@ use {
     mokly_cli::connect::runner::settings::{ClaudeLookup, PathClaude, RunnerInputs},
     mokly_cli::connect::runner::supervisor::ComposedRunner,
     mokly_cli::connect::serve::launch::SystemLauncher,
-    mokly_cli::connect::serve::select::{SelectedCli, SystemProbe},
+    mokly_cli::connect::serve::select::{
+        INSTALL_DONE_VARIABLE, SelectedCli, SystemProbe, WAIT_FOR_INSTALL_VARIABLE,
+    },
     mokly_cli::connect::settings::{Settings, SystemHostName},
     mokly_cli::connect::signals::SystemSignals,
     mokly_cli::connect::state::{self, MachineIds, StateFolder},
@@ -111,7 +117,7 @@ pub(super) fn run(
         ));
         return ExitCode::FAILURE;
     };
-    let Some(prepared) = prepare(
+    let Some((prepared, package_roots)) = prepare(
         options,
         settings,
         platform,
@@ -127,7 +133,13 @@ pub(super) fn run(
         machine: &LinkMachine,
         origin: &LoopbackOrigin,
         launcher: &SystemLauncher::new(groups.clone()),
-        probe: &SystemProbe { groups },
+        probe: &SystemProbe {
+            groups,
+            package_roots,
+            install_done: env::var_os(INSTALL_DONE_VARIABLE).map(PathBuf::from),
+            wait_for_install: env::var_os(WAIT_FOR_INSTALL_VARIABLE)
+                .is_some_and(|value| value == "1"),
+        },
         runner: &ComposedRunner::default(),
         mcp: &SystemMcpFile,
         checkout_reader,
@@ -155,7 +167,7 @@ fn prepare(
     style: &Style,
     redactor: &Redactor,
     output: &dyn Output,
-) -> Option<Prepared> {
+) -> Option<(Prepared, Vec<String>)> {
     let Ok(cwd) = env::current_dir() else {
         output.stderr(&style.error(Code::GitFailed, CheckoutError::WorkTree.detail(), redactor));
         return None;
@@ -229,14 +241,17 @@ fn prepare(
             None
         }
     };
-    Some(Prepared {
-        settings,
-        checkout,
-        platform,
-        bundled,
-        checkout_id,
-        runner,
-    })
+    Some((
+        Prepared {
+            settings,
+            checkout,
+            platform,
+            bundled,
+            checkout_id,
+            runner,
+        },
+        config.package_roots(),
+    ))
 }
 
 fn unsupported(style: &Style, redactor: &Redactor, terminal: &dyn Terminal) -> ExitCode {

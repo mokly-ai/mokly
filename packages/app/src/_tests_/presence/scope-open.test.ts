@@ -1,0 +1,146 @@
+import "../dom";
+
+import assert from "node:assert/strict";
+import { mock, test } from "node:test";
+
+import { act, render } from "@testing-library/react";
+import type { DetachedWindowAPI } from "happy-dom";
+
+import type { ClientEvent } from "../../api/types";
+import type { ViewSandbox } from "../../data/view-sandboxes";
+import { referencePath } from "../../navigation/paths";
+import type { ViewerEntry } from "../../viewer/entry";
+import type { ViewerUrlState } from "../../viewer/selection";
+import { publication } from "../viewer/fixtures";
+
+import { commit, otherCommit, place, tab } from "./fixture";
+import { loaded, project } from "./scope-fixture";
+
+declare const happyDOM: DetachedWindowAPI;
+
+const branch = place().branch;
+const reference = { kind: "branch", name: branch } as const;
+
+/** The stored screens of the branch's head, at the commit of the fixture. */
+const stored: ViewerEntry = {
+  kind: "publication",
+  publication: publication({ projectId: project.id, branch, headSha: commit }),
+};
+
+function sandbox(headSha: string): ViewSandbox {
+  return {
+    id: "view-sandbox",
+    projectId: project.id,
+    reference,
+    commit: headSha,
+    headSha,
+    sandbox: { state: "running", step: null, link: null },
+  };
+}
+
+function places(events: readonly ClientEvent[]) {
+  return events.flatMap((event) =>
+    event.type === "location" ? [event.location] : [],
+  );
+}
+
+/** The project's viewer page at the branch's own address, with no commit. */
+async function onBranch(t: { after: (done: () => void) => void }) {
+  const { clock, madeOf, pages, presenceOf, stagePage } = await loaded;
+  const go = mock.fn<(next: ViewerUrlState, push: boolean) => void>();
+  const open = mock.fn<(href: string) => void>();
+  const previous = window.location.href;
+  t.after(() => happyDOM.setURL(previous));
+  happyDOM.setURL(
+    "https://app.example" + referencePath("acme", "web", reference),
+  );
+  const page = (entry: ViewerEntry) =>
+    pages("acme/web", stagePage(entry, { go, open }));
+  const view = render(page(stored));
+  t.after(() => {
+    view.unmount();
+    act(() => clock.tick(10_000));
+  });
+  const held = madeOf(project.id).at(-1);
+  const presence = presenceOf(project.id);
+  if (!held || !presence) throw new Error("the page holds no presence");
+  return {
+    go,
+    open,
+    held,
+    presence,
+    show: (entry: ViewerEntry) => view.rerender(page(entry)),
+  };
+}
+
+test("Go to opens a place in place, with no commit in the address, when the stage shows the same screens on the same reference", async (t) => {
+  const { go, open, held, presence } = await onBranch(t);
+  act(() =>
+    held.socket.open(
+      tab("maya-1", "maya", { location: place("specs/pricing", commit) }),
+    ),
+  );
+  act(() => presence.goTo("maya"));
+  assert.equal(open.mock.callCount(), 0);
+  assert.deepEqual(
+    go.mock.calls.map((call) => call.arguments),
+    [
+      [
+        {
+          selection: {
+            view: "all",
+            screen: "specs/pricing",
+            viewport: "both",
+            scheme: "light",
+            search: "",
+            tags: [],
+          },
+          panel: undefined,
+        },
+        false,
+      ],
+    ],
+  );
+});
+
+test("Follow keeps going while the view sandbox of the commit that it opened starts, and the page sends no place until the live screens show", async (t) => {
+  const { go, open, held, presence, show } = await onBranch(t);
+  const target = place("specs/pricing", otherCommit);
+  act(() => held.socket.open(tab("maya-1", "maya", { location: target })));
+  act(() => presence.startFollowing("maya"));
+  const href = open.mock.calls[0]?.arguments[0];
+  if (href === undefined) throw new Error("Follow opened no address");
+  show({ kind: "loading" });
+  act(() => window.history.pushState(null, "", href));
+  show({
+    kind: "view-sandbox",
+    reference,
+    commit: otherCommit,
+    sandbox: { kind: "starting" },
+  });
+  assert.equal(presence.bar().following?.id, "maya");
+  assert.equal(places(held.socket.sent).at(-1), null);
+
+  show({
+    kind: "view-sandbox",
+    reference,
+    commit: otherCommit,
+    sandbox: { kind: "live", sandbox: sandbox(otherCommit) },
+  });
+  assert.equal(presence.bar().following?.id, "maya");
+  assert.deepEqual(places(held.socket.sent).at(-1), target);
+
+  const next = place("specs/team", otherCommit);
+  act(() =>
+    held.socket.hear({
+      type: "location",
+      connection: "maya-1",
+      location: next,
+    }),
+  );
+  assert.deepEqual(
+    go.mock.calls.map((call) => call.arguments[0].selection.screen),
+    ["specs/team"],
+  );
+  assert.equal(open.mock.callCount(), 1);
+});

@@ -17,6 +17,9 @@ use super::publication_state::PublicationFailureView;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Branch {
     pub name: String,
+    /// Observed head commit, or null without a provider observation.
+    #[schema(required, pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$")]
+    pub head_sha: Option<String>,
     #[schema(required, value_type = Option<Uuid>)]
     pub latest_publication_id: Option<PublicationId>,
     /// Newest admitted attempt in any lifecycle state, or null without publication
@@ -41,6 +44,9 @@ pub struct PullRequest {
     #[schema(required)]
     pub author: Option<String>,
     pub branch: String,
+    /// Observed head commit, or null when the observation has no head.
+    #[schema(required, pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$")]
+    pub head_sha: Option<String>,
     /// True when the stored head or base GitHub repository ID differs from the project's bound repository ID, including a missing head or base repository. Independent of reader role, plan, build availability and pull request state.
     pub fork: bool,
     #[schema(inline)]
@@ -158,10 +164,6 @@ pub struct Publication {
     #[schema(required, format = Uuid)]
     pub review_id: Option<String>,
     pub changes: Changes,
-    /// True when the caller has member access and the publication is ready and unexpired.
-    /// The stored pull request state must be neither closed nor merged.
-    /// A bearer also needs `reviews:write`.
-    pub can_comment: bool,
     /// Observed PR matching the admitted PR number and bound repository; null without
     /// either identity or observation.
     #[schema(required)]

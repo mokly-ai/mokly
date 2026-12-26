@@ -134,7 +134,7 @@ export async function elementHost(
   t.after(() => unmount());
   registerDom(t);
   fakeLayout(t);
-  const index = rawIndexFixture();
+  let index = rawIndexFixture();
   const decoded = decodedDetailFixtures();
   for (const path of checked
     ? [screenPath, `${screenPath}/empty`]
@@ -232,6 +232,11 @@ export async function elementHost(
     },
     update: (markers?: readonly ViewerMarker[], listens = false) =>
       rendered.rerender(viewer(markers, listens)),
+    /** Give the viewer a new `index` object of the same catalogue. */
+    changeSource: () => {
+      index = structuredClone(index);
+      rendered.rerender(viewer());
+    },
   };
 }
 
