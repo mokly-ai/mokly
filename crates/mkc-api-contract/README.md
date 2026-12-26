@@ -24,13 +24,19 @@ licence is MIT.
 ## What This Crate Does
 
 `openapi::document::ApiDoc` merges the operation contracts of each area in a
-stable order. Then it closes each variant of every tagged schema, marks each
-operation that `Operation::implemented()` refuses as `x-deferred`, adds the
-security schemes and the licence, and points every `Set-Cookie` answer header
-at one shared header component. The variants of `ServerSignal`,
-`PresenceSignal` and `PresenceEvent` stay open, because the readers of the
+stable order. Then it closes the tagged schemas, marks each operation that
+`Operation::implemented()` refuses as `x-deferred`, adds the security schemes
+and the licence, and points every `Set-Cookie` answer header at one shared
+header component.
+
+`utoipa` does not close the variants of a tagged enum that says
+`deny_unknown_fields`. So `ApiDoc` closes each object variant of every `oneOf`
+in the component schemas. The variants of `ServerSignal`, `PresenceSignal` and
+`PresenceEvent` stay open, because the readers of the
 [live channel](../../docs/protocol/cloud/live-channel.md) accept unknown fields
-during a rollout.
+during a rollout. A variant that wraps another schema also stays open, because
+`utoipa` writes it as an `allOf`.
+
 `openapi::writer::write` writes the document as pretty JSON with one final
 newline. The `mkc-api-contract` binary and the `openapi` command of `mkc-api`
 both call it, so both print the same bytes. `openapi::operations::operations`
