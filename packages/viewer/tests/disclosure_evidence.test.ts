@@ -33,6 +33,7 @@ function persistedStore(catalogue: Catalogue, initial: ShellState) {
     navigation: {
       navigateFrame() {},
       navigateLink() {},
+      linkRoute: () => undefined,
       onShellClick() {},
       openFrame() {},
       openExternal() {},

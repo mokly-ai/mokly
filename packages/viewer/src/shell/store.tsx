@@ -34,6 +34,7 @@ import { ShellRootProvider } from "./root_context.js";
 import type { ShellRoute } from "./routes.js";
 import { SearchKeyHostContext } from "./search_key_host.js";
 import { ShellKeysProvider } from "./shell_key_sheet.js";
+import { StandbyProvider } from "./standby_context.js";
 import { shellStore } from "./store_actions.js";
 import { useShellBrowser } from "./store_browser.js";
 import { ShellStoreBoundary, type ShellStore } from "./store_context.js";
@@ -241,7 +242,12 @@ function ShellStoreContents({
                 {...(embeddedHost ? { modeRef: comparisonMode } : {})}
               >
                 <SearchKeyHostContext.Provider value={searchKeyHost}>
-                  <WorkspaceProvider>{children}</WorkspaceProvider>
+                  <StandbyProvider
+                    catalogue={activeCatalogue}
+                    route={state.route}
+                  >
+                    <WorkspaceProvider>{children}</WorkspaceProvider>
+                  </StandbyProvider>
                 </SearchKeyHostContext.Provider>
               </ComparisonModeProvider>
             </DisplaySelection.Provider>

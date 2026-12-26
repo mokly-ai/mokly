@@ -27,6 +27,7 @@ import {
   committedHostRoute,
   frameMissState,
   hostClick,
+  hostLink,
   proposeHostSelection,
   requestHostLink,
   type PendingNavigation,
@@ -274,6 +275,8 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       );
       requestHostLink(route, environment, requestRoute);
     },
+    linkRoute: (event) =>
+      hostLink(event, input.catalogue, environmentRef.current, elements)?.route,
     onShellClick(event) {
       hostClick(
         event,

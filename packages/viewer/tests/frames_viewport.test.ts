@@ -37,6 +37,7 @@ function harness(embedded: boolean, route = "/view/product/browse/home") {
     navigation: {
       navigateFrame() {},
       navigateLink() {},
+      linkRoute: () => undefined,
       onShellClick() {},
       openFrame() {},
       openExternal() {},

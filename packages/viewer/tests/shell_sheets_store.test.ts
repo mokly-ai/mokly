@@ -31,6 +31,7 @@ function harness(route: string, embedded = false) {
     navigation: {
       navigateFrame() {},
       navigateLink() {},
+      linkRoute: () => undefined,
       onShellClick() {},
       openFrame() {},
       openExternal() {},
