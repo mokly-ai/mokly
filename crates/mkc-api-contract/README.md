@@ -24,9 +24,13 @@ licence is MIT.
 ## What This Crate Does
 
 `openapi::document::ApiDoc` merges the operation contracts of each area in a
-stable order. Then it marks each operation that `Operation::implemented()`
-refuses as `x-deferred`, adds the security schemes and the licence, and points
-every `Set-Cookie` answer header at one shared header component.
+stable order. Then it closes each variant of every tagged schema, marks each
+operation that `Operation::implemented()` refuses as `x-deferred`, adds the
+security schemes and the licence, and points every `Set-Cookie` answer header
+at one shared header component. The variants of `ServerSignal`,
+`PresenceSignal` and `PresenceEvent` stay open, because the readers of the
+[live channel](../../docs/protocol/cloud/live-channel.md) accept unknown fields
+during a rollout.
 `openapi::writer::write` writes the document as pretty JSON with one final
 newline. The `mkc-api-contract` binary and the `openapi` command of `mkc-api`
 both call it, so both print the same bytes. `openapi::operations::operations`
@@ -121,6 +125,7 @@ response rendering or its server values.
 - [openapi/parameters.rs](./src/openapi/parameters.rs) — shared header and pagination parameters for the operation contracts.
 - [openapi/responses.rs](./src/openapi/responses.rs) — the shared `ErrorResponse` component for standard operation failures.
 - [openapi/session_cookie.rs](./src/openapi/session_cookie.rs) — `SessionCookie`, which points every declared `Set-Cookie` answer header at one shared component for the cookie attributes.
+- [openapi/tagged.rs](./src/openapi/tagged.rs) — `ClosedTaggedVariants`, which closes each object variant of every `oneOf` in the component schemas, and names the live messages that stay open.
 - [openapi/account.rs](./src/openapi/account.rs) — the browser session, sign-in and account contracts.
 - [openapi/api_keys.rs](./src/openapi/api_keys.rs) and [openapi/publish_targets.rs](./src/openapi/publish_targets.rs) — key creation, listing, revocation and publish-target lookup.
 - [openapi/oauth.rs](./src/openapi/oauth.rs) — OAuth discovery, browser approval, form exchange and revocation, and Signed-in apps.
