@@ -69,6 +69,14 @@ test("a workspace without its held detail derives no cross-route Usage or false 
     />,
   );
   assert.equal(replaced, loading);
+  const checking = renderToStaticMarkup(
+    <WorkspaceUsage
+      data={data}
+      delivery={{ status: "checking" }}
+      useCases={[]}
+    />,
+  );
+  assert.equal(checking, loading);
 
   let retries = 0;
   const failed = renderToStaticMarkup(

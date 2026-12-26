@@ -5,8 +5,10 @@ import type { Metafile, Plugin } from "esbuild";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import type { CaptureDurability } from "./capture-durability.js";
+import { CapturedSelection } from "./captured-selection.js";
 import { ConfigInputs } from "./config-inputs.js";
 import { mappedPaths } from "./mapped-paths.js";
+import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
 import type { PackageJson } from "./package-json.js";
 import { nearestPackage, packageDirectories } from "./package-lookup.js";
@@ -225,22 +227,44 @@ export class ResolutionEvidence {
   finish(metafile: Metafile) {
     this.candidates.metafile(metafile);
     this.pnp.finish(metafile, this.aliases);
+    this.selections(metafile);
+    return this.physical.finish();
+  }
+
+  /** The evidence must describe the files from which esbuild selected each module. */
+  private selections(metafile: Metafile): void {
+    const edges = new MetafileEdges(metafile, this.paths.sourceRoot);
+    const captured = new CapturedSelection(
+      this.physical,
+      this.paths,
+      this.configs,
+      this.pnp.locations,
+    );
     for (const [file, input] of Object.entries(metafile.inputs)) {
       if (!path.isAbsolute(file)) continue;
+      const own = edges.own(file);
       for (const edge of input.imports) {
+        if (edge.external) continue;
+        const request =
+          edge.original === undefined
+            ? undefined
+            : resolutionRequest(
+                edge.original,
+                path.dirname(file),
+                this.aliases,
+                this.aliasDirectory,
+              );
+        if (!request || request.kind === "builtin")
+          this.physical.complete = false;
+        if (!this.physical.complete) return;
+        if (own || request?.kind !== "lookup") continue;
+        const selection = edges.selection(edge.path);
         if (
-          !edge.external &&
-          (edge.original === undefined ||
-            resolutionRequest(
-              edge.original,
-              path.dirname(file),
-              this.aliases,
-              this.aliasDirectory,
-            ).kind === "builtin")
+          selection.kind === "physical" &&
+          captured.contradicts(request, edge.kind, selection.file)
         )
           this.physical.complete = false;
       }
     }
-    return this.physical.finish();
   }
 }
