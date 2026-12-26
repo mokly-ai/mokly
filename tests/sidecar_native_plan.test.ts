@@ -15,6 +15,7 @@ import { PlanLookup } from "../packages/mokly/src/sidecar/resolution-plan.js";
 import {
   assertFullPathResult,
   countedCompile,
+  linkedIndex,
   nativeParams,
   nativeRoot,
   packageAt,
@@ -140,6 +141,38 @@ const rows: Array<{
           (module) => module.path === "node_modules/dual/esm.js",
         ),
       );
+    },
+  })),
+  ...[
+    { from: "node_modules/user", folder: "node_modules/dual", dual: "dual" },
+    { from: "local", folder: "local/dual", dual: "./dual" },
+  ].map(({ from, folder, dual }) => ({
+    name: `a module-only folder whose index file is a link: ${dual}`,
+    async setup(head: string) {
+      await linkedIndex(path.join(head, folder));
+      await write(
+        path.join(head, from, "import.mjs"),
+        `export { default } from ${JSON.stringify(dual)};`,
+      );
+      await write(
+        path.join(head, from, "require.cjs"),
+        `module.exports = require(${JSON.stringify(dual)});`,
+      );
+      await write(
+        path.join(head, "entry.mjs"),
+        ["import.mjs", "require.cjs"]
+          .map(
+            (file, index) =>
+              `export { default as v${index} } from "./${from}/${file}";`,
+          )
+          .join("\n"),
+      );
+      return nativeParams(head);
+    },
+    check({ result }: Bundled) {
+      const names = result.modules.map((module) => module.path);
+      assert.ok(names.includes(`${folder}/module.mjs`), names.join());
+      assert.ok(names.includes(`${folder}/main.cjs`), names.join());
     },
   })),
   {

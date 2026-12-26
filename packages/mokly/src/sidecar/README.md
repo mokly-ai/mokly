@@ -660,6 +660,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   which gives the package `type`, the side-effect flag, and the parse options
   that esbuild applies to a file. It reads them with `parsePackageJson` and
   `parseEsbuildConfig`, so the first value of a repeated key counts.
+  Its `moduleFallback` finds a selected index file by its own name and folder.
+  [`src/sidecar/module-fallback.ts`](./module-fallback.ts) holds
+  `ModuleFallback`, which also finds an index file that is a link. It follows
+  an import through `ImportPlaces` and the `imports` of the own package, and
+  compares the selected file with the real index files of each folder there. A
+  lookup that it cannot follow counts as a fallback. The native plan uses it.
+  The planned relative check also gives the files that it read to
+  `MetadataProof`.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup

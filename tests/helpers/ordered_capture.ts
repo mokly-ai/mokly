@@ -27,8 +27,6 @@ export interface Lookup {
   unrelated: string[];
   /** The file that esbuild selects when it is present. */
   earlier: string;
-  /** The file that esbuild selects instead of `earlier` when `earlier` is present. */
-  fresh?: string;
   links?: Record<string, string>;
   resolution?: Partial<BundleParams["moduleResolution"]>;
 }
@@ -67,7 +65,7 @@ export function testReuse(lookup: Lookup): void {
     await write(path.join(root, lookup.earlier), "");
     assert.equal(await reused(), undefined);
     const fresh = moduleNames((await bundle(params, build)).result);
-    assert.ok(fresh.includes(lookup.fresh ?? lookup.earlier), fresh.join());
+    assert.ok(fresh.includes(lookup.earlier), fresh.join());
   });
 }
 
