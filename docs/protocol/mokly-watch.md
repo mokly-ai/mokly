@@ -167,7 +167,8 @@ consumed-module directory invalidate compilation reuse. The other [reuse
 evidence](./mokly-sidecar-recipes.md#reuse-and-identity) of a compilation, such
 as `jsconfig.json` candidates, `extends` targets, and peer manifests, also
 invalidates compilation reuse. It is not a watch input and moves no render input
-key, so a change to it takes effect at the next bundle. A Serve edit compilation
+key, so a change to it takes effect at the next bundle. A Vite compile [reports
+some](./mokly-vite-adapter-inputs.md#inputs-and-serve). A Serve edit compilation
 records of this other evidence only its private lookup files, such as the [base
 files](./mokly-sidecar-extends.md#serve-edit-checks) of its configurations. Of
 these inputs, only those files, its consumed files, its resolution metadata, and
