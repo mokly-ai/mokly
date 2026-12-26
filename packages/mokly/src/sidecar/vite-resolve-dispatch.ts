@@ -14,6 +14,12 @@ export type ViteResolve = (
   request: ResolveRequest,
 ) => Promise<Rollup.PartialResolvedId | null>;
 
+export interface ViteResolution {
+  resolved: Rollup.PartialResolvedId;
+  importer: string;
+  source: string;
+}
+
 interface DelegatedRequest extends ResolveRequest {
   kind: NonNullable<ResolveOptions>["kind"];
 }

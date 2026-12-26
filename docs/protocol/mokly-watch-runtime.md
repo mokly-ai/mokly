@@ -53,8 +53,13 @@ a file that no good candidate used. In a folder that only these files bring into
 watch, another file starts no attempt, because a failed plugin can write there. The
 [watch denial rules](./mokly-watch-denial.md) apply to these files as to every
 exact input. The files of a later failure of this list replace them, another
-failure keeps them, and the next adopted candidate ends their watch. When Vite
-finds no target for an import, Serve does not watch the paths that Vite tried.
+failure keeps them, and the next adopted candidate ends their watch. When a
+Vite bundle finds no file for an import of a path, Serve watches the paths that
+Vite can use for it, with the extensions and the aliases of the Vite setup. The
+same rule holds for a file that Vite selects and that does not exist, such as the
+target of a package export. Serve does not watch the paths for a package that is not
+installed, a `#` import, or a target of a project plugin. A stylesheet transform
+that fails gives no paths.
 Decision: a file that a failed plugin run also writes gets no watch, because the
 write of each attempt would start the next one. So Serve can miss a correction
 that a person saves while the failing attempt runs.
