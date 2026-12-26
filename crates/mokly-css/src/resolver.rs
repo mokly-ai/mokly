@@ -6,8 +6,9 @@ use std::sync::Arc;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::error::{CssError, Result};
-use crate::file_lookup::{FileLookup, Names, Selected};
-use crate::package::Package;
+use crate::file_lookup::{FileLookup, Names, Selected, join};
+use crate::own_package::OwnPackage;
+use crate::package::{Json, Package};
 use crate::package_exports::{self, Selection};
 use crate::resolution::Resolution;
 use crate::{lookup_roots, paths, workspace_sources};
@@ -54,8 +55,35 @@ struct Import {
     package: bool,
 }
 
+/// A folder where package lookup can find the package, with its `exports` when they are read.
+struct Candidate {
+    base: String,
+    lookup_root: String,
+    exports: Option<Json>,
+}
+
 impl SourceResolver {
     fn select(&self, importer: &str, specifier: &str) -> Result<Import> {
+        let (request, aliased) = self.alias(specifier);
+        let found = self.lookup(importer, specifier, &request, aliased);
+        // esbuild drops an end slash that is the whole rest of an aliased import.
+        let target = specifier
+            .strip_suffix('/')
+            .and_then(|name| self.settings.aliases.get(name));
+        match target {
+            Some(target) if found.is_err() => self.lookup(importer, specifier, target, true),
+            _ => found,
+        }
+    }
+
+    /// Resolve the `request` that the aliases give for `specifier`.
+    fn lookup(
+        &self,
+        importer: &str,
+        specifier: &str,
+        request: &str,
+        aliased: bool,
+    ) -> Result<Import> {
         let failure = |package| match package {
             Some(package) => CssError::WorkspaceImport {
                 stylesheet: importer.into(),
@@ -67,7 +95,6 @@ impl SourceResolver {
                 specifier: specifier.into(),
             },
         };
-        let (specifier, aliased) = self.alias(specifier);
         let relative_source = if aliased {
             format!("{}/package.json", self.settings.config_directory)
                 .trim_start_matches('/')
@@ -76,7 +103,7 @@ impl SourceResolver {
             importer.into()
         };
         let mut last = None;
-        if !aliased && let Some((path, names)) = beside(&relative_source, &specifier) {
+        if !aliased && let Some((path, names)) = beside(&relative_source, request) {
             let files = self.files(None);
             let import = |file| Import {
                 file,
@@ -87,11 +114,11 @@ impl SourceResolver {
             }
             last = files.last_choice(&path).map(import);
         }
-        if specifier.starts_with('.') || specifier.starts_with('/') {
+        if request.starts_with('.') || request.starts_with('/') {
             return last.ok_or_else(|| failure(None));
         }
-        let parts: Vec<_> = specifier.split('/').collect();
-        let package_segments = if specifier.starts_with('@') { 2 } else { 1 };
+        let parts: Vec<_> = request.split('/').collect();
+        let package_segments = if request.starts_with('@') { 2 } else { 1 };
         if parts.len() < package_segments {
             return last.ok_or_else(|| failure(None));
         }
@@ -101,9 +128,50 @@ impl SourceResolver {
         } else {
             format!("./{}", parts[package_segments..].join("/"))
         };
+        let own = OwnPackage {
+            tree: self.tree.as_ref(),
+            repo_root: &self.repo_root,
+            settings: &self.settings,
+        };
+        let owner = own.owner(&relative_source, aliased, &package);
+        // As in esbuild, only the owner decides an import of its own name. Mokly does not read the
+        // mappings that esbuild tries before the owner, so with one an installed file stays first.
+        if owner.as_ref().is_none_or(|owner| owner.mapped) {
+            let installed = lookup_roots::roots(&relative_source, &self.settings)
+                .into_iter()
+                .map(|root| Candidate {
+                    base: format!("{root}/{package}"),
+                    lookup_root: root,
+                    exports: None,
+                });
+            let found = self.package(installed, &subpath, last.take());
+            if found.is_ok() || owner.is_none() {
+                return found.map_err(failure);
+            }
+        }
+        let owner = owner.map(|owner| Candidate {
+            base: owner.folder.clone(),
+            lookup_root: owner.folder,
+            exports: Some(owner.exports),
+        });
+        self.package(owner, &subpath, last).map_err(failure)
+    }
+
+    /// The file of the first folder that gives one, or `last`. The error holds the workspace
+    /// package whose build is absent.
+    fn package(
+        &self,
+        folders: impl IntoIterator<Item = Candidate>,
+        subpath: &str,
+        mut last: Option<Import>,
+    ) -> std::result::Result<Import, Option<String>> {
         let mut missing_package = None;
-        for lookup_root in lookup_roots::roots(&relative_source, &self.settings) {
-            let base = format!("{lookup_root}/{package}");
+        for Candidate {
+            base,
+            lookup_root,
+            exports,
+        } in folders
+        {
             let workspace_root = self.workspace(&base);
             let manifest_root = workspace_root
                 .clone()
@@ -125,13 +193,12 @@ impl SourceResolver {
                 }
                 None
             };
-            let exports = self
-                .tree
-                .read(&manifest_root.join("package.json"))
-                .ok()
-                .and_then(|bytes| Package::parse(&bytes)?.exports());
+            let exports = exports.or_else(|| {
+                let bytes = self.tree.read(&manifest_root.join("package.json")).ok()?;
+                Package::parse(&bytes)?.exports()
+            });
             let Some(exports) = exports else {
-                if let Some(path) = paths::inside(&base, &subpath)
+                if let Some(path) = paths::inside(&base, subpath)
                     && self.reaches(&lookup_root, &path)
                     && let Some(selected) = select(&path, Names::FileOrFolder)
                 {
@@ -139,14 +206,14 @@ impl SourceResolver {
                 }
                 continue;
             };
-            match package_exports::select(&exports, &subpath, &self.settings) {
+            match package_exports::select(&exports, subpath, &self.settings) {
                 Selection::File { path, folder } => {
                     let names = if folder {
                         Names::FileOrFolder
                     } else {
                         Names::ExportTarget
                     };
-                    if let Some(path) = paths::resolve(&format!("{base}/package.json"), &path)
+                    if let Some(path) = paths::resolve(&join(&base, "package.json"), &path)
                         && let Some(selected) = select(&path, names)
                     {
                         return Ok(selected);
@@ -156,7 +223,7 @@ impl SourceResolver {
                 Selection::Invalid | Selection::Unmatched => {}
             }
         }
-        last.ok_or_else(|| failure(missing_package))
+        last.ok_or(missing_package)
     }
 
     fn files<'a>(&'a self, workspace: Option<(&'a str, &'a Path)>) -> FileLookup<'a> {
@@ -201,20 +268,21 @@ impl SourceResolver {
     }
 }
 
-/// The path that an import names beside its importer. As in esbuild, a bare path can hold empty
-/// segments, and with a slash at its end it names only a folder.
+/// The path that an import names beside its importer. As in esbuild, the path can hold empty
+/// segments, and with a slash at its end it names only a folder. A relative path also does with a
+/// dot segment at its end.
 fn beside(importer: &str, specifier: &str) -> Option<(String, Names)> {
-    if let Some(path) = paths::resolve(importer, specifier) {
-        return Some((path, Names::FileOrFolder));
+    if specifier.is_empty() {
+        return Some((importer.into(), Names::FileOrFolder));
     }
-    if specifier.starts_with(['.', '/']) || specifier.contains([':', '\0']) {
+    if specifier.starts_with('/') || specifier.contains([':', '\0']) {
         return None;
     }
     let folder = importer.rsplit_once('/').map_or("", |(folder, _)| folder);
-    let names = if specifier.ends_with('/') {
-        Names::Folder
-    } else {
-        Names::FileOrFolder
+    let names = match specifier.rsplit('/').next() {
+        Some("") => Names::Folder,
+        Some("." | "..") if specifier.starts_with('.') => Names::Folder,
+        _ => Names::FileOrFolder,
     };
     Some((paths::inside(folder, specifier)?, names))
 }

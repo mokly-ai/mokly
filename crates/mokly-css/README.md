@@ -257,6 +257,10 @@ also fails when that exception no longer differs.
   selects the file that a resolved path names: the file, the file with an
   extension, or, for a folder, the entry files of its `package.json` and then its
   index files.
+- [`src/own_package.rs`](./src/own_package.rs) defines `OwnPackage`, which finds
+  the package that holds a stylesheet, for an import of that package by its own
+  name. It also tells whether a TypeScript configuration can map the import,
+  because an installed file then stays first.
 - [`src/package.rs`](./src/package.rs) defines `Package`, the reader of a
   package's `name`, main fields, and `exports`. Only the `extends` lookup in
   `workspace_extends.rs` reads a manifest without it, because it follows the
