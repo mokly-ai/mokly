@@ -254,9 +254,9 @@ exercise retained recovery bytes through debug-only fault adapters.
   package module requests against the browser inventory at package input. It
   also provides `preview_calls_mock`, which parses the text of a Storybook
   preview file without running it and tells whether the file has an
-  `sb.mock()` call with a literal module path. `mokly-cli` passes it to
-  `mokly-catalogue`, which has no JavaScript parser, for the
-  `storybook-mock-without-vite` warning.
+  `sb.mock()` call with a literal module path, also when `+` joins the path
+  from string literals. `mokly-cli` passes it to `mokly-catalogue`, which has
+  no JavaScript parser, for the `storybook-mock-without-vite` warning.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed static-output
   failure with its retained recovery paths.
   [`src/error_text.rs`](./src/error_text.rs) gives `Error::text` and the text
