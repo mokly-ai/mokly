@@ -1,5 +1,7 @@
 //! Stable source-attributed catalogue diagnostics.
 
+use std::path::PathBuf;
+
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
@@ -152,6 +154,9 @@ pub struct Issue {
     pub entry_path: Option<String>,
     /// The owning contract includes source attribution in the exact text.
     pub message_has_location: bool,
+    /// The absolute path that a setting names and that holds nothing. A file there can repair the
+    /// issue. No text prints it.
+    pub missing: Option<PathBuf>,
 }
 
 impl Issue {
@@ -165,7 +170,14 @@ impl Issue {
             location: None,
             entry_path: None,
             message_has_location: false,
+            missing: None,
         }
+    }
+
+    /// Name the absent path that can repair the issue.
+    pub fn missing(mut self, path: PathBuf) -> Self {
+        self.missing = Some(path);
+        self
     }
 
     /// Attach a source coordinate without changing the normative message.
@@ -190,6 +202,7 @@ pub(crate) fn invalid_source_path(path: &str) -> Issue {
         }),
         entry_path: None,
         message_has_location: true,
+        missing: None,
     }
 }
 

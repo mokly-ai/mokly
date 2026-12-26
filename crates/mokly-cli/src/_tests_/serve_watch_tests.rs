@@ -23,6 +23,7 @@ use crate::serve_rebuild::RebuildReporterMock;
 use crate::warning_support::record;
 
 use super::{CandidateWatch, State, WatchInputs, WatchedInputs};
+use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_files::ObserversMock;
 
 fn config(dir: &str) -> ResolvedConfig {
@@ -81,7 +82,7 @@ pub(super) fn prepared(dir: &str, generation: Unimock) -> PreparedServe {
         },
     }
 }
-pub(super) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<WatchedInputs> {
+pub(crate) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<WatchedInputs> {
     Arc::new(WatchedInputs {
         factory: Arc::new(factory),
         ready: Arc::new(Notify::new()),
@@ -92,6 +93,7 @@ pub(super) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<Watche
             pending: BTreeSet::new(),
             refresh: false,
             failed: false,
+            attempts: Attempts::default(),
             attach_reported: false,
             closed: false,
             started: SystemTime::UNIX_EPOCH,
@@ -252,11 +254,20 @@ async fn failed_attempts_accept_repaired_imports_and_directory_events_rescan_onc
             .returns(vec![Ok(event("specs/new", Kind::Directory))]),
         ObserverMock::rescan.next_call(matching!(_)).returns(Ok(())),
     ));
-    let watch = watch(Arc::new(observer.clone()), Unimock::new(()));
+    let files = Unimock::new((
+        ObserversMock::now
+            .each_call(matching!())
+            .returns(SystemTime::UNIX_EPOCH),
+        ObserversMock::modified
+            .each_call(matching!(_))
+            .returns(None),
+        ObserversMock::touched.each_call(matching!(_)).returns(None),
+    ));
+    let watch = watch(Arc::new(observer.clone()), files);
     let reporter = Arc::new(Unimock::new(()));
     let mut batch = Batch::default();
     assert!(!watch.drain(&mut batch, reporter.clone()).await);
-    watch.failed(None);
+    watch.failed(None, &[]);
     assert!(watch.drain(&mut batch, reporter.clone()).await);
     assert_eq!(batch.events.len(), 1);
     assert_eq!(batch.action, Some(Action::Rebuild));

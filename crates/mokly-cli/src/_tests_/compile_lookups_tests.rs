@@ -1,14 +1,17 @@
 //! The lookups of a failed import reach Serve through each adapter that can report it.
 
 use std::collections::BTreeSet;
+use std::fs;
 use std::sync::Arc;
 
+use mokly_catalogue::diagnostic::{Code, Issue};
 use mokly_catalogue::error::{CatalogueError, InternalError};
 use mokly_cli::build::BuildError;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::error::CssError;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::error::{self, GraphError};
+use mokly_model::fixed;
 use mokly_render::error::RenderError;
 use mokly_sidecar::error::Error;
 use mokly_source_interface::read_states::ReadStates;
@@ -113,4 +116,26 @@ fn a_failed_import_keeps_its_lookups_in_every_preparation_failure() {
             "{case}"
         );
     }
+}
+
+#[test]
+fn a_configured_path_without_a_file_is_the_lookup_of_its_failure() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("x.css");
+    let issue = Issue::new(Code::ConfigInvalid, fixed!("x.css does not exist"));
+    let of_issue = |issue| {
+        let error = BuildError::Catalogue {
+            source: CatalogueError::Config(issue),
+        };
+        of(&error).map(|lookups| lookups.into_owned())
+    };
+    assert!(of_issue(issue.clone()).is_none());
+    let lookups = of_issue(issue.missing(path.clone())).unwrap();
+    assert_eq!(
+        lookups.inputs.files,
+        BTreeSet::from([path.to_string_lossy().into_owned()])
+    );
+    assert!(!lookups.reads.changed(&path));
+    fs::write(&path, "").unwrap();
+    assert!(lookups.reads.changed(&path));
 }
