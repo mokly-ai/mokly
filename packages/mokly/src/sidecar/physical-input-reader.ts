@@ -225,6 +225,8 @@ export class PhysicalInputReader {
             } catch (error) {
               return missingFile(error);
             }
+          case "noFile":
+            return noFile(file);
           case "file": {
             if (this.realPath(file) !== file) return false;
             const actual = this.readMetadata(file).input;
@@ -263,7 +265,11 @@ export class PhysicalInputReader {
 
 /** A link that esbuild does not select as a file, because it reaches a folder or nothing. */
 export function skippedLink(file: string): boolean {
-  if (!fs.lstatSync(file).isSymbolicLink()) return false;
+  return fs.lstatSync(file).isSymbolicLink() && noFile(file);
+}
+
+/** A path that esbuild does not select as a file, because it reaches a folder or nothing. */
+function noFile(file: string): boolean {
   try {
     return fs.statSync(file).isDirectory();
   } catch (error) {

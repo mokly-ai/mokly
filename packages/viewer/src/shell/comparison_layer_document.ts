@@ -1,12 +1,16 @@
 /** Read and scroll the presented document inside one comparison layer. */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import {
   scrollInstantly,
   type ScrollOffset,
 } from "./comparison_scroll_mirror.js";
 
 function scroller(doc: Document): Element | null {
-  return doc.scrollingElement ?? doc.documentElement;
+  return (
+    propertyOf(doc, "scrollingElement") ?? propertyOf(doc, "documentElement")
+  );
 }
 
 /** How far a document scrolls beyond its frame on each axis. */
@@ -51,10 +55,12 @@ function transparent(colour: string): boolean {
  * propagation does. An empty string means the document paints none.
  */
 export function canvasColour(doc: Document): string {
-  const view = doc.defaultView;
-  if (!view || !doc.documentElement) return "";
-  const root = view.getComputedStyle(doc.documentElement).backgroundColor;
-  if (!transparent(root)) return root;
-  const body = doc.body ? view.getComputedStyle(doc.body).backgroundColor : "";
-  return transparent(body) ? "" : body;
+  const view = propertyOf(doc, "defaultView");
+  const root = propertyOf(doc, "documentElement");
+  if (!view || !root) return "";
+  const colour = view.getComputedStyle(root).backgroundColor;
+  if (!transparent(colour)) return colour;
+  const body = propertyOf(doc, "body");
+  const behind = body ? view.getComputedStyle(body).backgroundColor : "";
+  return transparent(behind) ? "" : behind;
 }

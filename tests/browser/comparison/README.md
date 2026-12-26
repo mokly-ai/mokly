@@ -117,6 +117,7 @@ The shared alignment, input, and Scroll together cases also run on Serve, as
 listed in [Viewer journeys on Serve](../README.md#viewer-journeys-on-serve).
 The browser cases live in the `comparison_alignment*.spec.ts` and
 `comparison_regions*.spec.ts` specs, `comparison_form_names.spec.ts`,
+`comparison_document_names.spec.ts`,
 `removed_previews.spec.ts`, and
 `serve_changes_comparison.spec.ts`, which runs on the smaller Serve Changes
 fixture. `comparison_frames.ts` checks every pane frame attribute against the

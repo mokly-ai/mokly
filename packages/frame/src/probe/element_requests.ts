@@ -1,4 +1,5 @@
 import type { ElementBoundary } from "../frame_adapter.js";
+import type { PageDocument, PageElement } from "../page_types.js";
 
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
@@ -11,8 +12,8 @@ import { rectsOf } from "./reference_boxes.js";
  * `find` throws `missing-instance` for an element it does not hold.
  */
 export const elementRequests = (
-  doc: Document,
-  find: (element: number) => Element,
+  doc: PageDocument,
+  find: (element: number) => PageElement,
 ) => ({
   list(requested: readonly number[]): readonly ElementBoundary[] {
     if (requested.length > 1024) throw "limit";

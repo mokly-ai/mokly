@@ -30,6 +30,7 @@ pub(crate) struct ContextEvidence {
 }
 
 /// One stylesheet root's bundle with the stamp of its own inputs.
+#[derive(Clone)]
 pub(crate) struct Record {
     pub(crate) stamp: InputStamp,
     /// The bundle without the private read evidence of its context.

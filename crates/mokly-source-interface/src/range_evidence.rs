@@ -1,4 +1,4 @@
-//! Verify all observed ranges with one streamed pass and bounded payload memory.
+//! Repeat all observed range requests in one streamed pass with bounded payload memory.
 
 use std::collections::{BTreeSet, VecDeque};
 use std::io::{self, Write};
@@ -11,7 +11,7 @@ use crate::tree::SourceTree;
 
 struct Range {
     offset: u64,
-    length: u64,
+    requested: u64,
     digest: String,
     seen: u64,
     hash: Sha256,
@@ -21,7 +21,6 @@ struct Checker {
     pending: VecDeque<Range>,
     active: Vec<Range>,
     cursor: u64,
-    eof: u64,
     valid: bool,
 }
 
@@ -33,25 +32,17 @@ pub fn verify(
     whole_digest: &str,
 ) -> bool {
     let mut ranges = Vec::new();
-    let mut eof = u64::MAX;
     for version in versions {
         if let ReadBaseline::ObservedRange {
             offset,
-            length,
-            eof: observed_eof,
+            requested,
             digest,
             ..
         } = version
         {
-            let Some(end) = offset.checked_add(*length) else {
-                return false;
-            };
-            if *observed_eof {
-                eof = eof.min(end);
-            }
             ranges.push(Range {
                 offset: *offset,
-                length: *length,
+                requested: requested.unwrap_or(u64::MAX),
                 digest: digest.clone(),
                 seen: 0,
                 hash: Sha256::new(),
@@ -66,7 +57,6 @@ pub fn verify(
         pending: ranges.into(),
         active: Vec::new(),
         cursor: 0,
-        eof,
         valid: true,
     };
     let Ok(mut stream) = tree.open_stream(path) else {
@@ -89,7 +79,7 @@ impl Checker {
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect();
-        self.valid &= range.seen == range.length && actual == range.digest;
+        self.valid &= actual == range.digest;
     }
 
     fn finish(mut self) -> bool {
@@ -99,7 +89,7 @@ impl Checker {
         for range in std::mem::take(&mut self.active) {
             self.complete(range);
         }
-        self.valid && self.cursor <= self.eof
+        self.valid
     }
 }
 
@@ -114,14 +104,14 @@ impl Write for Checker {
         let mut remaining = Vec::new();
         for mut range in std::mem::take(&mut self.active) {
             let first = self.cursor.max(range.offset);
-            let last = end.min(range.offset.saturating_add(range.length));
+            let last = end.min(range.offset.saturating_add(range.requested));
             if first < last {
                 range
                     .hash
                     .update(&bytes[(first - self.cursor) as usize..(last - self.cursor) as usize]);
                 range.seen += last - first;
             }
-            if range.seen == range.length {
+            if range.seen == range.requested {
                 self.complete(range);
             } else {
                 remaining.push(range);

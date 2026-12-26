@@ -107,3 +107,31 @@ test("Serve publishes a new public stylesheet that wins over a source file", asy
     assert.match(await read(stylesheet), /color:\s*maroon/u);
   });
 });
+
+for (const transformer of ["postcss", "lightningcss"])
+  test(`Serve publishes each change of a public stylesheet with ${transformer}`, async (context) => {
+    const file = "public/assets/colors.css";
+    const root = await consumer(context, {
+      "mokly.config.json": stylesheetConfig(["styles/site.css"]),
+      "vite.config.ts": `export default { css: { transformer: "${transformer}" } };`,
+      "assets/colors.css": ".source { color: teal }",
+      [file]: ".public { color: maroon }",
+      "styles/site.css": '@import "/assets/colors.css";',
+      "src/home.screen.html": htmlScreen,
+    });
+    await withSetupWatch(context, root, async (watch) => {
+      const { publish, read, remove, write } = watch;
+      assert.match(await read(stylesheet), /color:\s*maroon/u);
+      await publish(() => write(file, ".public { color: purple }"));
+      assert.match(await read(stylesheet), /color:\s*purple/u);
+      await publish(() => remove(file));
+      assert.match(await read(stylesheet), /color:\s*teal/u);
+      await publish(() =>
+        write(
+          "styles/site.css",
+          '@import "/assets/colors.css"; .site { color: navy }',
+        ),
+      );
+      assert.match(await read(stylesheet), /color:\s*navy/u);
+    });
+  });

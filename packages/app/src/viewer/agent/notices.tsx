@@ -1,5 +1,3 @@
-import { useEffect } from "react";
-
 import { AgentAside, AgentLine, AgentNotice } from "@mokly/ui/agent-notices";
 import type { AgentNoticeFrame } from "@mokly/ui/agent-notices";
 
@@ -9,7 +7,6 @@ import { ContentList } from "../../components/controls";
 import { Icon } from "../../components/icons";
 import type { AgentBranch } from "../../data/agent-branches";
 import type { AgentSession } from "../../data/agent-sessions";
-import { useConfigurationRefreshNow } from "../../data/configuration-provider";
 
 import { agentCopy, noticeCopy } from "./copy";
 import type { CreditWords } from "./credit-line";
@@ -190,15 +187,9 @@ export function SkippedLoginLine({
 
 /**
  * The line over the reader's composer while the operator pauses agent
- * messages, with no action. A turn that runs still finishes. After a send
- * that the API refused as paused before the page's configuration answer said
- * so, the line reads the answer again, which then holds Send.
+ * messages, with no action. A turn that runs still finishes.
  */
-export function PausedLine({ held }: { held: boolean }) {
-  const refresh = useConfigurationRefreshNow();
-  useEffect(() => {
-    if (!held) refresh();
-  }, [held, refresh]);
+export function PausedLine() {
   return (
     <AgentLine glyph={<Icon name="problem" size={14} />} tone="warning">
       {noticeCopy.paused}

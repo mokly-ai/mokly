@@ -10,7 +10,10 @@ import type { Page, Route } from "@playwright/test";
 
 import { LATE_FRAME_DELAY_MS } from "../../packages/viewer/src/shell/frame_late.js";
 
-/** Hold each read of `pattern` until the test lets it through. */
+/**
+ * Hold each read of `pattern` until the test lets it through: one read with
+ * its own `continue`, or every read with `letThrough`.
+ */
 export async function hold(
   page: Page,
   pattern: string | RegExp,
@@ -20,6 +23,40 @@ export async function hold(
     held.push(route);
   });
   return held;
+}
+
+/**
+ * Let the held reads of `pattern` through, and each later read of it. The
+ * page keeps a route, because Chromium can lose a request that starts while
+ * the last route goes. A page whose stylesheet request is lost never loads,
+ * so its frame stays `loading`.
+ * See https://issues.chromium.org/issues/546131822.
+ */
+export async function letThrough(
+  page: Page,
+  pattern: string | RegExp,
+  held: Route[],
+): Promise<void> {
+  await page.route(pattern, (route) => route.continue());
+  for (const route of held.splice(0)) await route.continue();
+}
+
+/**
+ * Give the first read of `pattern` to `answer`, and let each later one
+ * through. The page keeps the route, for the reason that `letThrough` gives,
+ * so use this in place of a route with `times: 1`.
+ */
+export async function answerFirst(
+  page: Page,
+  pattern: string | RegExp,
+  answer: (route: Route) => Promise<void>,
+): Promise<void> {
+  let answered = false;
+  await page.route(pattern, (route) => {
+    if (answered) return route.continue();
+    answered = true;
+    return answer(route);
+  });
 }
 
 /** Install the page's clock, paused, so only the test moves its timers. */

@@ -18,9 +18,11 @@ import {
   viteFailure,
   viteStylesheetFailure,
 } from "./vite-errors.js";
+import { viteLookups } from "./vite-failed-lookups.js";
 import { compileViteGraph } from "./vite-graph-compile.js";
 import { verifyOwnerAliasManifests } from "./vite-owner-aliases.js";
 import { loadVite, withVitePeers } from "./vite-peers.js";
+import type { ViteInputs } from "./vite-plugin.js";
 import {
   probeStorybookSetups,
   storybookSetupsCurrent,
@@ -72,6 +74,7 @@ export class ViteCompiler {
     const paths = await viteModulePaths(params);
     params = { ...params, sourceRoot: paths.sourceRoot };
     let version: string | undefined;
+    const started: ViteInputs[] = [];
     try {
       const peerParams = { ...params, storybook: "deferred" as const };
       return await withVitePeers(peerParams, compile, async (require) => {
@@ -85,6 +88,7 @@ export class ViteCompiler {
           params,
           graphs.map(({ setup, entry }) => ({ setup, entry: entry.contents })),
           reactSetup(params, setups),
+          started,
         );
         const main = new Map(
           [...opened.values()].flatMap(({ setup }) => [...setup.main]),
@@ -110,6 +114,7 @@ export class ViteCompiler {
         const { compiled, modules } = viteRecipe(
           params,
           compiledGraphs,
+          await this.contexts.settle(compiledGraphs),
           probe,
           require,
           capture,
@@ -129,12 +134,16 @@ export class ViteCompiler {
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
+      const lookups = await viteLookups(started);
       await this.dispose();
-      throw viteFailure(
-        error,
-        paths,
-        path.resolve(paths.sourceRoot, params.configurationDirectory),
-        version,
+      throw Object.assign(
+        viteFailure(
+          error,
+          paths,
+          path.resolve(paths.sourceRoot, params.configurationDirectory),
+          version,
+        ),
+        { lookups },
       );
     }
   }
@@ -154,9 +163,7 @@ export class ViteCompiler {
         const distinct = graphSetups(setups);
         const graphSetup = stylesheetSetup(request, setups);
         const storybookSetups =
-          request.owner?.kind !== "graph" && Object.keys(probes).length > 1
-            ? probes
-            : undefined;
+          request.owner?.kind === "graph" ? undefined : probes;
         const requested =
           distinct.length > 1 ? [...distinct, graphSetup] : [graphSetup];
         const opened = await this.contexts.open(

@@ -79,7 +79,7 @@ fn a_base_read_through_a_link_is_recorded_at_the_path_of_the_read() {
     let range = ReadBaseline::ObservedRange {
         offset: 0,
         length: 1,
-        eof: false,
+        requested: Some(1),
         digest: "pinned".into(),
         identity: whole.identity().cloned(),
     };

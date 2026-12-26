@@ -1,25 +1,22 @@
-import { elementMethods, propertyOf } from "../dom_methods.js";
+import { elementMethods, propertyOf, windowOf } from "../dom_methods.js";
+import type { PageElement, PageNode } from "../page_types.js";
 
 import { inlineBox } from "./containing_blocks.js";
 import { edges, type Edges } from "./edges.js";
 
 export type BoxScale = readonly [x: number, y: number];
 
-export const boundsOf = (element: Element): DOMRect =>
-  elementMethods(
-    propertyOf(element, "ownerDocument"),
-  ).getBoundingClientRect.call(element);
+export const boundsOf = (element: PageElement): DOMRect =>
+  elementMethods(windowOf(element)).getBoundingClientRect.call(element);
 
-export const rectsOf = (element: Element): DOMRectList =>
-  elementMethods(propertyOf(element, "ownerDocument")).getClientRects.call(
-    element,
-  );
+export const rectsOf = (element: PageElement): DOMRectList =>
+  elementMethods(windowOf(element)).getClientRects.call(element);
 
 /** The factors from an element's own pixels to viewport pixels. */
-export function boxScale(element: Element, rect: DOMRect): BoxScale {
+export function boxScale(element: PageElement, rect: DOMRect): BoxScale {
   const factor = (size: number, own: unknown) =>
     typeof own === "number" && own > 0 ? size / own : 1;
-  const own = element as HTMLElement;
+  const own = element as PageNode<HTMLElement>;
   return [
     factor(rect.width, propertyOf(own, "offsetWidth")),
     factor(rect.height, propertyOf(own, "offsetHeight")),
@@ -28,7 +25,7 @@ export function boxScale(element: Element, rect: DOMRect): BoxScale {
 
 /** The viewport edges of the box that CSS names, or of the border box. */
 export function boxEdges(
-  element: Element,
+  element: PageElement,
   style: CSSStyleDeclaration,
   name = "border-box",
 ): Edges {

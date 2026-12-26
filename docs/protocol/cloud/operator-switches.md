@@ -102,8 +102,12 @@ refusal of the API is the only word on a switch that the page could not read.
   composer says "Agent messages are paused for now", with no action, and
   Send is off, as `app/viewer/branch/agent/messages-paused` draws it. The
   first message of the New branch dialog shows the same line, and Create is
-  off. A send that the API refuses with `agent-messages-paused` keeps the
-  draft, shows the line and reads the answer again.
+  off. Enter sends nothing while its button is off. A send that the API
+  refuses with `agent-messages-paused` keeps the draft and reads the answer
+  again. That refusal is newer than the answer that the page holds, so the
+  line shows and both buttons are off at once, in both places. They stay so
+  until a read that started after the refusal succeeds, and its answer then
+  decides.
 
 Related: [REST API](./rest-api.md),
 [Authentication and sessions](./auth-sessions.md),

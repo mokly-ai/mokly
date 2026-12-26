@@ -254,7 +254,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   candidates. A required read returns `mainError` when the selected configuration
   cannot supply valid entries. An optional read can use empty entries in
   that case. [`src/sidecar/storybook-main-candidate.ts`](./storybook-main-candidate.ts)
-  reads each candidate and records whether it is readable, absent, or unreadable.
+  reads each candidate and records whether it is readable, a folder, absent, or
+  unreadable. `evaluatedMain` gives the file that Storybook evaluates, which is
+  the entry file for a folder, the files that decide it, and the paths that Node
+  skips before it and Serve can watch. For a folder without an entry file, it gives
+  the folder, so that the load fails with Storybook's own message.
 - [`src/sidecar/storybook-inputs.ts`](./storybook-inputs.ts) holds
   `recordStorybookInputs`, which `bundleRecipe` and `viteMetadata` call. It
   records the fallback's reads and the direct lookup's `package.json`
@@ -320,7 +324,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/plugins.ts`](./plugins.ts) applies the resolution
   mode of
   [`src/sidecar/native-resolution.ts`](./native-resolution.ts). Its load
-  callback sends each resolved `.css` file to `stylesheetLoader` in
+  callback takes the esbuild loader of a file from
+  [`src/sidecar/source-loaders.ts`](./source-loaders.ts), and sends each
+  resolved `.css` file to `stylesheetLoader` in
   [`src/sidecar/stylesheet-loader.ts`](./stylesheet-loader.ts), so the file and
   not the written name makes an import a stylesheet import. The loader marks
   the code that it generates with a private `pluginData` value, and
@@ -500,7 +506,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   request for both goes to `ServeEditPaths` first. From the first folder
   request that can depend on a configuration scope, such as a `#` request,
   the folder pass waits until `ServeEditPaths.finish` succeeds. A failure of
-  either recorder withholds the marker. `moduleGraph` in
+  either recorder withholds the marker, and so does an import with a dropped
+  suffix. `moduleGraph` in
   [`src/sidecar/bundle-graph.ts`](./bundle-graph.ts) also uses `MetafileEdges`,
   which follows a style wrapper to its first import, the wrapped module. Mokly's own
   authoring, JSX, and entry modules need no lookup. For each authored bare
@@ -604,7 +611,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   package-map targets of the own, PnP, installed, linked, and configured
   packages through the shared package-map description below. Each folder
   target of an `exports` map also marks candidate narrowing unproved, and an
-  exact key keeps its priority over a folder key. With a PnP data file, its
+  exact key keeps its priority over a folder key. For the
+  [single paths](../../../../docs/protocol/mokly-sidecar-path-evidence.md#single-paths),
+  it calls `OrderedInputs`, but only for a style import that is written like a
+  package, for each package import with a PnP state file, or when a named folder
+  has a manifest. With a PnP state file, its
   `finish` lets `PnpInputs` check each native bare selection. Its
   `selections` step then compares each import of the metafile with
   `CapturedSelection`, and a contradiction makes the evidence incomplete.
@@ -612,9 +623,24 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `CapturedSelection`, which follows the
   [selected module rules](../../../../docs/protocol/mokly-sidecar-path-evidence.md#selected-module).
   Its `candidates` gives the paths of one lookup in the order of esbuild
-  0.28.2, or `undefined` where the capture gives no order. It gets the `paths`
-  targets that esbuild uses from `usedPaths` in
-  [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts).
+  0.28.2, or `undefined` where the capture gives no order. Its `possible` tells
+  whether the whole name of an import with a dropped suffix can find a file.
+  [`src/sidecar/import-places.ts`](./import-places.ts) holds `ImportPlaces`,
+  which gives the places of one import in that order to the capture and to this
+  check. It gets the `paths` targets that esbuild uses from `usedPaths` in
+  [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts). Its `of` gives no package
+  place with a PnP state file.
+  [`src/sidecar/pnp-places.ts`](./pnp-places.ts) holds `PnpPlaces`, which then
+  gives the places of each reachable PnP root with a folder on disk as one
+  lookup each. It reads the folder of a virtual package from its location.
+  When a named folder has a manifest, it adds one lookup of the `node_modules`
+  packages. Only the capture uses it.
+  [`src/sidecar/ordered-inputs.ts`](./ordered-inputs.ts) holds
+  `OrderedInputs`. Its `record` follows the places of one import through the paths of
+  `folder-candidate-order.ts` to the file that esbuild takes. It observes each
+  path whose folder has no whole listing, and gives the name of every path to
+  `PlanCandidates`. An absent path becomes a `noFile` input, which stays current
+  when a folder appears there.
   [`src/sidecar/captured-files.ts`](./captured-files.ts) holds
   `CapturedFiles`, which reads the presence of a path from the recorded
   listings, the entries of `PathSpellings`, and the walked paths, not from the
@@ -645,6 +671,25 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   which gives the package `type`, the side-effect flag, and the parse options
   that esbuild applies to a file. It reads them with `parsePackageJson` and
   `parseEsbuildConfig`, so the first value of a repeated key counts.
+  Its `moduleFallback` finds a selected index file by its own name and folder.
+  [`src/sidecar/module-fallback.ts`](./module-fallback.ts) holds
+  `ModuleFallback`, which also finds an index file that is a link. It follows
+  an import through `ImportPlaces` and the `imports` of the own package, and
+  compares the selected file with the real index files of each folder there. A
+  lookup that it cannot follow counts as a fallback. The native plan uses it.
+  The planned relative check also gives the files that it read to
+  `MetadataProof`.
+- [`src/sidecar/module-files.ts`](./module-files.ts) names each module of an
+  esbuild compile by its file. esbuild adds the suffix of an import, such as
+  `?a`, and the import attributes to the module name. The `moduleFiles` plugin
+  takes the file of each edge from its specifier, and rewrites the metafile. It
+  merges the modules of one file into one input. A message location and a JSX
+  call site have no specifier, so `moduleFile` takes the longest name of a
+  loaded file. An edge keeps the authored specifier in `written`, because the
+  callbacks of esbuild receive that text. The plugin also records the lookup
+  without the suffix in the reuse evidence, and leads `react?a` to the React
+  peer.
+  `callSiteFiles` gives the evaluator the file of a JSX call site.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup
@@ -668,10 +713,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [workspace package source rule](../../../../docs/protocol/mokly-comparison-packages.md#workspace-package-sources).
   It takes the `sourcePackages` maps of the request in layout order. It tries
   the entry of each map for the package `name`, and then the detected layouts.
+  The first value of a repeated `name` counts.
   `WorkspaceLayouts` in [`src/sidecar/workspace-layouts.ts`](./workspace-layouts.ts)
   reads `rootDir` and `outDir` for them with `ConfigChain` and
   `extendsCandidates`. It gives a second layout, without the shared
   configurations, for a chain that has some.
+  [`src/sidecar/layout-facts.ts`](./layout-facts.ts) holds `LayoutFacts`, which
+  `WorkspaceLayouts` returns with the layouts: each configuration file that it
+  tried, each Yarn PnP file that it looked for, and the target of each link that
+  led there. `WorkspaceSources` gives them to `LookupRecord` for each lookup,
+  also when no layout matches. A native bundle reports the configuration files
+  only when a layout or the convention matches.
   [`src/sidecar/workspace-files.ts`](./workspace-files.ts) holds
   `WorkspaceFiles`, which locates each configuration file on the side: in the
   sources, in the selected installation, or behind a link to a workspace
@@ -683,7 +735,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `WorkspaceSources` uses to find the package root, including misses. It
   answers a repeated probe from memory, but records it for each lookup. Its
   `buildTarget` records the build target of each entry that `WorkspaceSources`
-  tries. `marked` keeps the captured kind of each entry. Presence checks keep
+  tries. `marked` keeps the captured kind of each entry, which `mergedEvidence`
+  in [`src/sidecar/workspace-evidence.ts`](./workspace-evidence.ts) adds to the
+  evidence of the bundle. Presence checks keep
   paths. Manifests, layout files, and workspace files loaded by the restored
   Node require through resolved peers keep digests. Recorded workspace builds
   also keep digests when the emitted bundle leaves a `require` target unresolved,
@@ -698,10 +752,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `bundleSelection` holds the conditions of an esbuild import. A require that
   Node loads gives no conditions, so all declared targets must agree.
 - [`src/sidecar/resolution-lookups.ts`](./resolution-lookups.ts) holds
-  `LookupRecord`, the files, directories, absent candidates, and manifest
-  digests that module lookups probed. `ModulePaths.lookups` is the record of
-  one request. `recordLookups` also gives each lookup of a callback to a
-  second record, which can outlive the request.
+  `LookupRecord`, the files, directories, absent candidates, manifest digests,
+  and workspace layout facts that module lookups probed. `ModulePaths.lookups`
+  is the record of one request. `recordLookups` also gives each lookup of a
+  callback to a second record, which can outlive the request.
 
 - [`src/sidecar/nearer-packages.ts`](./nearer-packages.ts) records where a
   nearer copy of a package can win its next lookup. `recordNearerPackages` adds
@@ -725,7 +779,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   folder. [`src/sidecar/package-json.ts`](./package-json.ts) holds
   `parsePackageJson`, which validates a manifest and returns a `PackageJson`.
   It keeps the order and every repeated key of the fields that resolution
-  reads, because esbuild uses the first repeated key. Its lazy
+  reads, because esbuild uses the first repeated key. Its `first` gives that
+  value also when the first value of an entry field is no string. Its lazy
   `folderExportsPossible` tells conservatively whether the `exports` of a
   manifest can hold a folder key, by the shared `packageFolderKey` test.
   `PhysicalInputs.packageJson` parses each manifest of the package walkers
@@ -1187,9 +1242,26 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   adds `ViteLookup.setupLookups`, the lookups of the config modules, to each
   request, because Node keeps those modules. Its `lookupDirectories` leave out
   the directories that only hold a consumed file.
+  [`vite-layout-inputs.ts`](./vite-layout-inputs.ts) holds `layoutInputs`, the
+  files of the `LayoutFacts` that the lookups of a request gave, and
+  `settleLayouts`, which reports each of them with its state at the end of the
+  request. A link gives no digest, so a request does not report it. A Yarn PnP
+  file that it cannot read still decides the layout, but is no input.
   [`vite-invalidation.ts`](./vite-invalidation.ts) compares the last input snapshot
   with the disk. It invalidates virtual, changed, and unsnapshotted modules, or
   all modules when a directory list changes.
+  It checks each of the `LayoutFacts` of the last bundle and of the last request
+  for each stylesheet, links included. A changed one invalidates all modules. A
+  changed one of the setup needs a fresh worker.
+  [`vite-lookup-listings.ts`](./vite-lookup-listings.ts) holds
+  `settleDirectories`, which reads the directories one time at the end of a
+  stylesheet request, or of a bundle after its last graph. A lookup directory
+  that changed during the request gets its first entries, in the reply and in the
+  snapshot: those at the start for a kept transform, or those that
+  `listLookupDirectory` read before the lookup. A directory that also changed
+  during the last request gets its last entries, so a plugin that writes into it
+  starts no rebuild loop. `ViteContexts` and `ViteCssTransform` hold the
+  directories that changed, because they outlive a setup.
   [`vite-configured-targets.ts`](./vite-configured-targets.ts) records whether
   each workspace target of an importer was a configured file. `compileViteGraph`
   transforms an importer again when that answer changes for the request.
@@ -1401,9 +1473,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the one graph of a single setup, takes the setup of the first part. With
   several setups, the request opens every graph, so the owner aliases also
   apply on a fresh worker, and the result adds the setup and env inputs of the
-  other graphs. When the request names no graph and two or more folders are
-  candidates, the result carries the folder probes as `storybookSetups`, and a
-  probe that changed during the transform sends `fresh-worker-required`.
+  other graphs. When the request names no graph, the result carries the folder
+  probes as `storybookSetups`, and a probe that changed during the transform
+  sends `fresh-worker-required`.
   [`vite-css-transform.ts`](./vite-css-transform.ts) defines
   `ViteCssTransform`, whose `run` method runs that request. It returns the CSS,
   the class map of a CSS Module, and the digests of the inputs of the
@@ -1429,7 +1501,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   public file of a path from the root. Vite asks this resolver only for a path
   that its list of public files lacks. So when the file exists in a kept setup,
   the hook sets `ViteCssTransform.stalePublicFiles`, and `ViteCompiler` sends
-  `fresh-worker-required`, also when the transform fails.
+  `fresh-worker-required`, also when the transform fails. `ViteContext` sends
+  it when a public file that a request of the setup read is gone.
+  [`vite-public-imports.ts`](./vite-public-imports.ts) reports the public files
+  that the lightningcss transformer reads, because Vite reports them only with
+  PostCSS. It observes `fs.readFileSync` while the native transform runs.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
   class map and the inline CSS. A late `@import` that Vite drops is a failure.
@@ -1574,6 +1650,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
   [`ignored-module` warning](../../../../docs/protocol/mokly-comparison-packages.md#ignored-modules).
+- [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
+  `failedLookups`, the files that a failed request puts into the `lookups` of its
+  error, so that Serve can watch them. `digestStates` gives the state of a file
+  whose read left only a digest. The names stay below a byte limit, so that the
+  message of the error always fits its frame.
+  [`src/sidecar/missing-imports.ts`](./missing-imports.ts) holds
+  `MissingImports`, which lists each path that can give a failed import a target.
+  `resolveRecorded` fills it for the imports of an esbuild bundle.
+  [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
+  `postcssLookups`, the files of a failed PostCSS request, and
+  [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
+  `viteLookups`, the files of a failed Vite bundle.
 - [`src/generated/sidecar`](../generated/sidecar) holds the request and
   result types that `cargo xtask generate-types` writes from the Rust types.
   `BundleReply`, the reply of `bundle`, is the full `BundleResult` or the short

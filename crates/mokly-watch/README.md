@@ -31,6 +31,11 @@ remain observable.
 
 `NativeObserver` implements `dyn Observer` over the platform `notify`
 backend. It attaches nonrecursive directory watches after a confined walk.
+A directory can appear after the walk and before the registration of its
+parent, and then no event names it. So the observer looks again below each
+directory that it registered, for the roots and for each exact input, until
+nothing is new. An exact input whose parent directory existed needs no second
+look.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that
 the roots of a plan need. Serve uses it to decide whether a candidate with

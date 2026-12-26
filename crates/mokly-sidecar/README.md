@@ -739,16 +739,15 @@ spawn the built sidecar and render a component, screen, story, and page. The
   the owner part of a stylesheet that no graph imports, by its position in the
   parts of the request. A stylesheet of the one graph of a single setup names
   no owner. Its result is `results::ViteCss`: the CSS, the class map of a
-  CSS Module, and the digests of the inputs. When the request names no graph
-  and two or more Storybook folders are candidates, its
-  `storybook_setups` holds each candidate folder with the directory that it
-  selects, or `None` when the folder is absent. The generated types name them
-  `TransformViteCssParams` and `ViteCssResult`. The `imported_by` field,
-  `ViteCssResult.importedBy` on the wire, maps each input that the stylesheet
-  resolver resolved without a plugin report to the logical path of its direct
-  importer. `ViteCssModuleMaps` holds the class maps and the named bindings of
-  one graph, and the `folder_graphs` of `CssModules` install them for each
-  folder.
+  CSS Module, and the digests of the inputs. When the request names no graph,
+  its `storybook_setups` holds each candidate Storybook folder with the
+  directory that it selects, or `None` when the folder is absent. The
+  generated types name them `TransformViteCssParams` and `ViteCssResult`. The
+  `imported_by` field, `ViteCssResult.importedBy` on the wire, maps each input
+  that the stylesheet resolver resolved without a plugin report to the logical
+  path of its direct importer. `ViteCssModuleMaps` holds the class maps and
+  the named bindings of one graph, and the `folder_graphs` of `CssModules`
+  install them for each folder.
 - [`src/storybook.rs`](./src/storybook.rs) defines `ReadStorybookParams` and
   `ReadStorybookResult`, the params and the result of a `readStorybook` call,
   which reads the `stories` entries of one folder before discovery.
@@ -775,7 +774,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   the pool puts into the `String` field `part` of `Error::Unavailable` when
   a request waits for a retired context worker. `Display` prints the joined
   text. `Error::sentence` holds each sentence that an error and its runtime
-  diagnostic share.
+  diagnostic share. `Error::Remote` and `Error::Postcss` carry the
+  `FailedLookups` of [`src/failed_lookups.rs`](./src/failed_lookups.rs): the
+  files whose change can repair the failed request. No text names them.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate`, which
   returns the Node declaration modules of the wire types.
 

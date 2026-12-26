@@ -1,21 +1,29 @@
-//! A stylesheet import that is saved before its target publishes when the target appears.
+//! A failed stylesheet publishes when a file that it reads or misses changes.
 
 use std::fs;
 
 use super::support::{Serve, get, source, write};
 
-const FAILURE: &str = "The last good catalogue is still being served.";
+pub(super) const FAILURE: &str = "The last good catalogue is still being served.";
 
 /// The revision that Serve publishes now.
-async fn revision(serve: &Serve) -> u64 {
+pub(super) async fn revision(serve: &Serve) -> u64 {
     serve.index().await["revision"].as_u64().unwrap()
 }
 
 /// Save `import` in the stylesheet that the screen imports, and wait for the failed rebuild.
 async fn save_import(serve: &Serve, import: &str) {
+    save(
+        serve,
+        &format!("@import '{import}'; .card {{ color: red }}"),
+    )
+    .await;
+}
+
+/// Save the stylesheet that the screen imports, and wait for the failed rebuild.
+async fn save(serve: &Serve, css: &str) {
     let start = serve.log_count();
-    let css = format!("@import '{import}'; .card {{ color: red }}");
-    write(&serve.path("specs/view.module.css"), &css);
+    write(&serve.path("specs/view.module.css"), css);
     serve.wait_line(start, FAILURE).await;
 }
 
@@ -42,6 +50,38 @@ async fn a_target_in_a_new_folder_publishes_without_another_edit() {
         let route = "/static/mokly-generated/styles/specs/home.mockup.tsx.css";
         let css = get(&serve.host, route).await;
         assert!(css.contains(file), "{css}");
+    }
+    serve.stop().await;
+}
+
+#[tokio::test]
+async fn a_file_that_a_failed_stylesheet_reads_publishes_without_another_edit() {
+    let mut serve = Serve::start(&source("Home")).await;
+    serve.ready(0, "Home").await;
+    let route = "/static/mokly-generated/styles/specs/home.mockup.tsx.css";
+    fs::create_dir(serve.path("theme")).unwrap();
+    write(&serve.path("theme/broken.css"), ".a { color: red }}} {{{");
+    for (css, file, repair, expected) in [
+        (
+            "@import '../theme/broken.css'; .card { color: red }",
+            "theme/broken.css",
+            ".repaired { color: blue }",
+            ".repaired",
+        ),
+        (
+            ".card { background: url('../media/new.svg') }",
+            "media/new.svg",
+            "<svg xmlns='http://www.w3.org/2000/svg'/>",
+            "media/new.svg",
+        ),
+    ] {
+        let before = revision(&serve).await;
+        save(&serve, css).await;
+        fs::create_dir_all(serve.path(file).parent().unwrap()).unwrap();
+        write(&serve.path(file), repair);
+        serve.ready(before - 1, "Home").await;
+        let css = get(&serve.host, route).await;
+        assert!(css.contains(expected), "{css}");
     }
     serve.stop().await;
 }

@@ -92,7 +92,7 @@ async function createCrossOriginFixture(options: BrowserSourceOptions) {
     await build({
       stdin: {
         contents:
-          'export * from "./packages/frame/dist/adapters/post_message_adapter.js"; export * from "./packages/frame/dist/adapters/same_origin_adapter.js"; export { frameUsage } from "./packages/frame/dist/adapters/frame_usage.js"; export { inspection } from "./packages/frame/dist/probe/inspection.js";',
+          'export * from "./packages/frame/dist/adapters/post_message_adapter.js"; export * from "./packages/frame/dist/adapters/same_origin_adapter.js"; export { frameUsage } from "./packages/frame/dist/adapters/frame_usage.js"; export { inspection } from "./packages/frame/dist/probe/inspection.js"; export { pageDocument } from "./packages/frame/dist/dom_methods.js";',
         resolveDir: repositoryRoot,
         sourcefile: "browser-adapters.ts",
       },
