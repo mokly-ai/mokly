@@ -7,7 +7,9 @@
  * gives mounts without that method. Each mount records the canvas input
  * that it asked for and the canvas settings that result from its later
  * `canvasScroll` and `canvasKeys` calls. As the built-in adapters do, a
- * mount that still waits rejects with `disposed` when its signal aborts.
+ * mount that still waits rejects with `disposed` when its signal aborts,
+ * unless `lateResults` lets it settle later, as an adapter that does not
+ * hear the signal does.
  */
 
 import assert from "node:assert/strict";
@@ -56,7 +58,11 @@ export interface StandbyMount {
 
 /** An adapter whose mounts wait for the test. */
 export function standbyAdapter(
-  options: { opening?: boolean; updateUsage?: boolean } = {},
+  options: {
+    lateResults?: boolean;
+    opening?: boolean;
+    updateUsage?: boolean;
+  } = {},
 ) {
   const mounts: StandbyMount[] = [];
   const openings: string[] = [];
@@ -71,11 +77,12 @@ export function standbyAdapter(
     ...(options.opening ? { opening } : {}),
     mount: (frame, view) =>
       new Promise((resolve, reject) => {
-        view.signal?.addEventListener(
-          "abort",
-          () => reject(new FrameError("disposed")),
-          { once: true },
-        );
+        if (!options.lateResults)
+          view.signal?.addEventListener(
+            "abort",
+            () => reject(new FrameError("disposed")),
+            { once: true },
+          );
         const mount: StandbyMount = {
           frame,
           url: view.url.href,
@@ -155,15 +162,25 @@ export function isStandby(element: HTMLIFrameElement): boolean {
 
 /**
  * The switch shell on home with the standby adapter, whose home page has
- * painted. `withheld` names the entries whose details load at the click.
+ * painted, unless `painted` is false. `withheld` names the entries whose
+ * details load at the click.
  */
 export async function standbyShell(
   t: TestContext,
-  options: Parameters<typeof standbyAdapter>[0] &
-    Omit<Parameters<typeof renderSwitchShell>[1] & object, "adapter"> = {},
+  options: Parameters<typeof standbyAdapter>[0] & { painted?: boolean } & Omit<
+      Parameters<typeof renderSwitchShell>[1] & object,
+      "adapter"
+    > = {},
 ) {
-  const { opening, updateUsage, ...shellOptions } = options;
+  const {
+    lateResults,
+    opening,
+    painted = true,
+    updateUsage,
+    ...shellOptions
+  } = options;
   const { adapter, mounts, openings } = standbyAdapter({
+    ...(lateResults === undefined ? {} : { lateResults }),
     ...(opening === undefined ? {} : { opening }),
     ...(updateUsage === undefined ? {} : { updateUsage }),
   });
@@ -191,7 +208,7 @@ export async function standbyShell(
     await shell.nextFrame();
     await shell.nextFrame();
   };
-  await paint("product/browse/home");
+  if (painted) await paint("product/browse/home");
   return {
     ...shell,
     mounts,

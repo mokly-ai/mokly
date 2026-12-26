@@ -108,7 +108,8 @@ function heldAnimationFrames(t: TestContext) {
 }
 
 /**
- * Render the shell on `path` at the desktop viewport. Without `comparisons`
+ * Render the shell on `path` at the desktop viewport, or at both viewports
+ * when `viewport` is `both`. Without `comparisons`
  * the catalogue has no comparison address. An `adapter` mounts the frames
  * in place of the recording adapter. `fakeTimers` puts `setTimeout` on the
  * test's mock timers before the shell renders. `animationFrames` holds the
@@ -131,6 +132,7 @@ export async function renderSwitchShell(
     onCommit,
     path = HOME,
     staticCatalogue = false,
+    viewport = "desktop",
     withheld = [],
   }: {
     adapter?: FrameAdapter;
@@ -141,10 +143,14 @@ export async function renderSwitchShell(
     onCommit?: () => void;
     path?: string;
     staticCatalogue?: boolean;
+    viewport?: "both" | "desktop";
     withheld?: readonly string[];
   } = {},
 ) {
-  registerShellDocument(t, `/view/${path}/?viewport=desktop`);
+  registerShellDocument(
+    t,
+    `/view/${path}/${viewport === "both" ? "" : "?viewport=desktop"}`,
+  );
   if (fakeTimers) t.mock.timers.enable({ apis: ["setTimeout"] });
   const runFrames = animationFrames ? heldAnimationFrames(t) : () => {};
   const index = indexFixture((raw) => {

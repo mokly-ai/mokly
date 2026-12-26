@@ -20,7 +20,8 @@
  * it. Each other new element takes a number above every number that the
  * frame gave. A frame holds at most two documents: while a picture lies over
  * a page that loads, the frame starts no standby, and a standby that the
- * switch did not take goes.
+ * switch did not take goes. A standby that failed ends in this frame only,
+ * and the frame starts no new one for its key.
  */
 
 import { useEffect, useReducer, useRef } from "react";
@@ -51,6 +52,8 @@ interface FrameElements {
   live: FrameElement;
   picture: FramePicture | undefined;
   standby: FrameStandby | undefined;
+  /** The key of the frame's standby that failed: the frame loads it no more. */
+  failed: string | undefined;
   /**
    * The `detailId` with which the standby that the live element took
    * loaded, until the document key of its view is known.
@@ -91,6 +94,7 @@ function firstFrameElements(input: FrameElementsInput): FrameElements {
     live: newFrameElement(0, input.page),
     picture: undefined,
     standby: undefined,
+    failed: undefined,
     check: undefined,
   };
 }
@@ -195,17 +199,15 @@ function nextFrameElements(
   if (live === state.live && live !== held && live.page !== input.page)
     live.page = input.page;
   const picture = nextPicture(state, live, input);
-  // A standby that failed starts no new one for the same target.
-  const failed =
-    held !== undefined &&
-    held.key === input.target?.key &&
-    !standbyUsable(held);
+  // A standby that failed ends in its frame only, and the frame starts no
+  // new one for its key.
+  const failed = held?.state === "failed" ? held.key : state.failed;
   // A route load goes before an intent: no third document.
   const room = !picture || kept?.generation === generation;
   const standby = !room
     ? undefined
     : (kept ??
-      (input.target && !failed
+      (input.target && input.target.key !== failed
         ? newFrameStandby(input.target, fresh())
         : undefined));
   return {
@@ -215,6 +217,7 @@ function nextFrameElements(
     live,
     picture,
     standby,
+    failed,
     check,
   };
 }

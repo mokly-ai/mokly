@@ -101,8 +101,7 @@ export interface FrameStandby extends FrameElement, FrameStandbyTarget {
   mounted: MountedFrame | undefined;
   /** The usage with which the adapter mounted the page: pending. */
   readonly usage: CatalogueUsage;
-  /** Whether the mount forwards canvas input, and its settings at the mount. */
-  canvasInput: boolean;
+  /** The canvas settings at the mount, when the mount forwards canvas input. */
   settings: CanvasSettings | undefined;
   /** The mount's receiver, which drops each event until the switch. */
   readonly receiver: (event: FrameEvent) => void;
@@ -136,7 +135,6 @@ export function newFrameStandby(
     mount: undefined,
     mounted: undefined,
     usage: pendingUsage,
-    canvasInput: false,
     settings: undefined,
     receiver: (event) => standby.forward?.(event),
     forward: undefined,

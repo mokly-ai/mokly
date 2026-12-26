@@ -6,7 +6,8 @@
  * behind its live page. The adapter mounts the page at once, with pending
  * usage, and no session of the shell holds it, so nothing of the shell sees
  * it until the switch. A mount that fails, that a later load ends, or that
- * reports a failure ends the standby with no message. The standby is ready
+ * reports a failure ends the standby of its frame only, with no message,
+ * and the frame loads no new one for that load. The standby is ready
  * when its mount is, and it has painted two animation frames later.
  */
 
@@ -103,8 +104,6 @@ export interface StandbyMountInput {
   baseUrl: string | URL | undefined;
   /** Whether the mount asks for canvas input, with its settings. */
   canvas: Required<Pick<FrameMount, "canvasKeys" | "canvasScroll">> | undefined;
-  /** Hears of the standby `id` that failed. */
-  onFail(id: number): void;
 }
 
 /**
@@ -117,7 +116,7 @@ export function useStandbyMount(
   input: StandbyMountInput,
 ): void {
   const [, changed] = useReducer((value: number) => value + 1, 0);
-  const { adapter, baseUrl, canvas, onFail } = input;
+  const { adapter, baseUrl, canvas } = input;
   useLayoutEffect(() => {
     if (!standby) return;
     standby.holders += 1;
@@ -135,10 +134,8 @@ export function useStandbyMount(
         )
           return;
         standby.state = "failed";
-        onFail(standby.id);
         changed();
       };
-      standby.canvasInput = canvas !== undefined;
       standby.settings = canvas;
       standby.forward = (event) => {
         if (

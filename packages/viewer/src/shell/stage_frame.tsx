@@ -5,7 +5,7 @@
  * frame of `canvas_use_case_frame.tsx` mount through it.
  */
 
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import type { RefObject } from "react";
 
 import type { FrameAdapter } from "@mokly/frame";
@@ -52,7 +52,7 @@ import {
   stageDocumentKey,
   temporaryView,
 } from "./stage_sources.js";
-import { useStandbyOwner, useStandbyScreen } from "./standby_context.js";
+import { useStandbyScreen } from "./standby_context.js";
 import { screenFamily } from "./standby_request.js";
 import { useShellStore } from "./store_context.js";
 
@@ -151,7 +151,6 @@ export function useViewFrame(input: ViewFrameInput) {
       ? (load?.identity.entryPath ?? entry.path)
       : undefined;
   const mounts = store.interactive && registry;
-  const owner = useStandbyOwner();
   const target = standbyTarget(useStandbyScreen(), {
     away: input.away !== undefined,
     catalogue: store.catalogue,
@@ -184,14 +183,20 @@ export function useViewFrame(input: ViewFrameInput) {
     generation,
     standby,
   );
+  const behind = shownStandby(
+    standby,
+    { generation, page, source },
+    mounts ? registry.adapter : undefined,
+    registry?.baseUrl,
+  );
   const canvasKeys = useCanvasKeys();
-  useStandbyMount(standby, {
+  // The mount lives while the frame renders the standby or takes it.
+  useStandbyMount(behind || taken ? standby : undefined, {
     adapter: mounts ? registry.adapter : undefined,
     baseUrl: registry?.baseUrl,
     canvas: input.onCanvasInput
       ? { canvasKeys, canvasScroll: input.forwardScroll ?? false }
       : undefined,
-    onFail: useCallback((id: number) => owner?.end(id), [owner]),
   });
   const mounted = useMountedShellFrame({
     ...(temporary ? { adapter: previewAdapter } : {}),
@@ -233,12 +238,7 @@ export function useViewFrame(input: ViewFrameInput) {
     picture,
     sandbox: opening?.sandbox,
     source,
-    standby: shownStandby(
-      standby,
-      { generation, page, source },
-      mounts ? registry.adapter : undefined,
-      registry?.baseUrl,
-    ),
+    standby: behind,
     target: wanted,
     waiting,
   };
