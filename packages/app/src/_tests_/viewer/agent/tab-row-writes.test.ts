@@ -20,6 +20,7 @@ import { agentView } from "../../../viewer/agent/state";
 import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import type { AgentPanelProps } from "../../../viewer/agent-panel";
 import { agentBranch, agentSession } from "../../data/agent-fixtures";
+import { ConfiguredPage } from "../../data/configured-page";
 import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
@@ -148,7 +149,6 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
       readerId: reader.id,
       choice: tab.choice,
       refusal: undefined,
-      paused: false,
     }),
     follow,
     apply: () => undefined,
@@ -166,7 +166,11 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
   render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
-      children: createElement(AgentPanel, props),
+      children: createElement(
+        ConfiguredPage,
+        null,
+        createElement(AgentPanel, props),
+      ),
     }),
   );
 }

@@ -15,6 +15,7 @@ import {
   agentSession,
   agentStart,
 } from "../../data/agent-fixtures";
+import { ConfiguredPage } from "../../data/configured-page";
 import { heldUploads } from "../../data/upload-double";
 
 import { noContext } from "./context-fixture";
@@ -55,7 +56,7 @@ function agentTab(t: TestContext, ...answers: Response[]) {
         onSpent: (fact) => facts.push(fact),
         context: noContext,
       }),
-    { initialProps: "jo/one" },
+    { initialProps: "jo/one", wrapper: ConfiguredPage },
   );
   return { ...hook, facts, requests };
 }

@@ -17,7 +17,7 @@ import { withAttachments, withContext } from "./message-context";
 import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
-import { forgetSettled, noteSpent, sendRefusal } from "./refusals";
+import { forgetSettled, sendRefusal, useNotedSend } from "./refusals";
 import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
@@ -84,7 +84,8 @@ export function useAgentTab(input: {
   context: MessageContextState;
 }): AgentTabState {
   const { projectId, branchId, apply, context } = input;
-  const { onStarted, onSpent } = input;
+  const { onStarted } = input;
+  const noted = useNotedSend(input.onSpent);
   const scope = JSON.stringify([projectId, input.branchName ?? null]);
   const [stored, setStored] = useState(() => cleanTab(scope));
   const held = stored.scope === scope ? stored : cleanTab(scope);
@@ -146,7 +147,7 @@ export function useAgentTab(input: {
     ) => {
       for (const [index, message] of bodies.entries()) {
         const { body, context: given, attachments = [] } = message;
-        const event = await noteSpent(
+        const event = await noted(
           sendAgentSessionMessage(projectId, sessionId, {
             body,
             ...withContext(given),
@@ -154,13 +155,12 @@ export function useAgentTab(input: {
             model: model.model,
             effort: model.effort,
           }),
-          onSpent,
         );
         apply({ kind: "message", sessionId, event });
         sent?.(bodies.slice(index + 1));
       }
     },
-    [projectId, model, onSpent, apply],
+    [projectId, model, noted, apply],
   );
 
   const texts = held.texts;
@@ -184,14 +184,13 @@ export function useAgentTab(input: {
           ]);
         } else if (place.kind === "draft") {
           if (branchId === undefined) return;
-          const session = await noteSpent(
+          const session = await noted(
             createAgentBranchSession(projectId, branchId, {
               message,
               ...given,
               model: chosen,
               effort,
             }),
-            onSpent,
           );
           apply({ kind: "session", session });
           change(scope, () => ({
@@ -199,7 +198,7 @@ export function useAgentTab(input: {
           }));
         } else {
           onStarted(
-            await noteSpent(
+            await noted(
               createAgentBranch(projectId, {
                 ...(place.adopt
                   ? { branch: place.branch }
@@ -209,7 +208,6 @@ export function useAgentTab(input: {
                 model: chosen,
                 effort,
               }),
-              onSpent,
             ),
           );
         }
@@ -230,7 +228,7 @@ export function useAgentTab(input: {
       branchId,
       apply,
       onStarted,
-      onSpent,
+      noted,
       shown,
       contextSent,
     ],
