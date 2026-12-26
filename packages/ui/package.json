@@ -244,6 +244,10 @@
       "types": "./dist/person-avatar/person-avatar.d.ts",
       "import": "./dist/person-avatar/person-avatar.js"
     },
+    "./plain-list": {
+      "types": "./dist/plain-list/plain-list.d.ts",
+      "import": "./dist/plain-list/plain-list.js"
+    },
     "./preview-frame": {
       "types": "./dist/preview-frame/preview-frame.d.ts",
       "import": "./dist/preview-frame/preview-frame.js"

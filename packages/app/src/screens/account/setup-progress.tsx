@@ -1,3 +1,5 @@
+import { PlainList } from "@mokly/ui/plain-list";
+
 import { stepWords } from "../../viewer/build-copy";
 
 /** The three setup steps, named once so every step screen agrees on the order. */
@@ -61,7 +63,7 @@ export function SetupProgress({
           ))}
         </div>
       </div>
-      <ol className="fo-steps" aria-label="Setup progress">
+      <PlainList as="ol" className="fo-steps" label="Setup progress">
         {setupSteps.map((label, index) => (
           <li
             key={label}
@@ -79,7 +81,7 @@ export function SetupProgress({
             </span>
           </li>
         ))}
-      </ol>
+      </PlainList>
     </div>
   );
 }

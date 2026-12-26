@@ -21,7 +21,7 @@ interface Props {
 const { class: className, items } = Astro.props;
 ---
 
-<ul class={className}>
+<ul class={className} role="list">
   {items.map((item) => (
     <li>
       <span class="site-release-note-text">
