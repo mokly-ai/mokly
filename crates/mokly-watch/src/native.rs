@@ -35,14 +35,6 @@ struct State {
     replaced: BTreeSet<PathBuf>,
 }
 
-fn registered(
-    registrations: &BTreeMap<PathBuf, (Request, BTreeSet<PathBuf>)>,
-) -> impl Iterator<Item = PathBuf> {
-    registrations
-        .values()
-        .flat_map(|(_, directories)| directories.iter().cloned())
-}
-
 impl NativeObserver {
     /// Attach synchronously before consumer JavaScript evaluates.
     pub fn new(tree: Arc<dyn SourceTree>, plan: &Plan) -> Result<Self> {
@@ -71,103 +63,112 @@ impl NativeObserver {
         if self.closed.load(Ordering::SeqCst) {
             return Ok(());
         }
-        let targets = plan.targets();
-        let replace = state.as_ref().is_none_or(|state| state.roots != plan.roots);
-        if replace {
-            let root_directories = native_scan::directories(self.tree.as_ref(), plan)?;
-            let registrations: BTreeMap<_, _> = targets
-                .into_iter()
-                .map(|path| {
-                    let request = Request::of(&path, plan);
-                    let registered = request.directories(self.tree.as_ref(), plan);
-                    (path, (request, registered))
-                })
-                .collect();
-            let mut directories = root_directories.clone();
-            directories.extend(registered(&registrations));
-            let mut watcher = self.factory.create(Arc::new(Receiver {
-                repository: plan.repository.clone(),
-                inbox: self.inbox.clone(),
-                warned: AtomicBool::new(false),
-            }))?;
-            let advisory = directories
-                .difference(&root_directories)
-                .filter(|path| !path.starts_with(&plan.repository))
-                .cloned()
-                .collect();
-            let directories = native_attachment::update(
-                watcher.as_mut(),
-                &directories,
-                &BTreeSet::new(),
-                &advisory,
-                &self.inbox,
-            )?;
-            *state = Some(State {
-                watcher,
-                roots: plan.roots.clone(),
-                root_directories,
-                registrations,
-                directories,
-                replaced: BTreeSet::new(),
-            });
-        } else if let Some(state) = state.as_mut() {
-            let mut advisory: BTreeSet<_> = state
-                .directories
-                .difference(&state.root_directories)
-                .filter(|path| !path.starts_with(&plan.repository))
-                .cloned()
-                .collect();
-            if scan {
-                state.root_directories = native_scan::directories(self.tree.as_ref(), plan)?;
+        match state.as_mut().filter(|state| state.roots == plan.roots) {
+            Some(state) => state.attach(self.tree.as_ref(), plan, scan, &self.inbox),
+            None => {
+                let watcher = self.factory.create(Arc::new(Receiver {
+                    repository: plan.repository.clone(),
+                    inbox: self.inbox.clone(),
+                    warned: AtomicBool::new(false),
+                }))?;
+                let mut replacement = State {
+                    watcher,
+                    roots: plan.roots.clone(),
+                    root_directories: BTreeSet::new(),
+                    registrations: BTreeMap::new(),
+                    directories: BTreeSet::new(),
+                    replaced: BTreeSet::new(),
+                };
+                replacement.attach(self.tree.as_ref(), plan, true, &self.inbox)?;
+                *state = Some(replacement);
+                Ok(())
             }
-            state.registrations.retain(|path, _| targets.contains(path));
-            for path in targets {
-                let request = Request::of(&path, plan);
-                let known = state.registrations.get(&path);
-                if scan || known.is_none_or(|(known, _)| *known != request) {
-                    let registered = request.directories(self.tree.as_ref(), plan);
-                    state.registrations.insert(path, (request, registered));
+        }
+    }
+}
+
+impl State {
+    /// Register the directories that the plan needs. A directory can appear after its check and
+    /// before the registration of its parent, which then reports nothing. So another check
+    /// below the additions follows each registration, until no directory is new.
+    fn attach(
+        &mut self,
+        tree: &dyn SourceTree,
+        plan: &Plan,
+        scan: bool,
+        inbox: &Inbox,
+    ) -> Result<()> {
+        if scan {
+            self.root_directories = native_scan::directories(tree, plan)?;
+        }
+        let targets = plan.targets();
+        self.registrations.retain(|path, _| targets.contains(path));
+        for path in targets {
+            let request = Request::of(&path, plan);
+            let known = self.registrations.get(&path);
+            if scan || known.is_none_or(|(known, _)| *known != request) {
+                let registered = request.directories(tree, plan);
+                self.registrations.insert(path, (request, registered));
+            }
+        }
+        let mut tried = BTreeSet::new();
+        loop {
+            let added = self.register(plan, &tried, inbox)?;
+            let mut found = native_scan::extend(tree, plan, &added, &mut self.root_directories)?;
+            for (request, registered) in self.registrations.values_mut() {
+                if request.unsettled(registered, &added) {
+                    let current = request.directories(tree, plan);
+                    found |= current != *registered;
+                    *registered = current;
                 }
             }
-            let mut directories = state.root_directories.clone();
-            directories.extend(registered(&state.registrations));
-            advisory.extend(
-                directories
-                    .difference(&state.root_directories)
-                    .filter(|path| !path.starts_with(&plan.repository))
-                    .cloned(),
-            );
-            let mut add: BTreeSet<_> = directories
-                .difference(&state.directories)
-                .cloned()
-                .collect();
-            let mut remove: BTreeSet<_> = state
-                .directories
-                .difference(&directories)
-                .cloned()
-                .collect();
-            if cfg!(any(
-                target_os = "linux",
-                target_os = "android",
-                target_os = "windows"
-            )) {
-                add.extend(state.replaced.intersection(&directories).cloned());
-                remove.extend(state.replaced.iter().cloned());
+            if !found {
+                return Ok(());
             }
-            if !add.is_empty() || !remove.is_empty() {
-                let attached = native_attachment::update(
-                    state.watcher.as_mut(),
-                    &add,
-                    &remove,
-                    &advisory,
-                    &self.inbox,
-                )?;
-                directories.retain(|path| !add.contains(path) || attached.contains(path));
-            }
-            state.directories = directories;
-            state.replaced.clear();
+            tried.extend(added);
         }
-        Ok(())
+    }
+
+    /// Update the watcher one time. Return the additions, without the directories in `tried`.
+    fn register(
+        &mut self,
+        plan: &Plan,
+        tried: &BTreeSet<PathBuf>,
+        inbox: &Inbox,
+    ) -> Result<BTreeSet<PathBuf>> {
+        let mut directories = self.root_directories.clone();
+        for (_, registered) in self.registrations.values() {
+            directories.extend(registered.iter().cloned());
+        }
+        let advisory = self
+            .directories
+            .union(&directories)
+            .filter(|path| !self.root_directories.contains(*path))
+            .filter(|path| !path.starts_with(&plan.repository))
+            .cloned()
+            .collect();
+        let mut add: BTreeSet<_> = directories
+            .difference(&self.directories)
+            .filter(|path| !tried.contains(*path))
+            .cloned()
+            .collect();
+        let mut remove: BTreeSet<_> = self.directories.difference(&directories).cloned().collect();
+        if cfg!(any(
+            target_os = "linux",
+            target_os = "android",
+            target_os = "windows"
+        )) {
+            add.extend(self.replaced.intersection(&directories).cloned());
+            remove.extend(self.replaced.iter().cloned());
+        }
+        let attached =
+            native_attachment::update(self.watcher.as_mut(), &add, &remove, &advisory, inbox)?;
+        directories.retain(|path| {
+            attached.contains(path) || self.directories.contains(path) && !add.contains(path)
+        });
+        self.directories = directories;
+        self.replaced.clear();
+        Ok(add)
     }
 }
 
@@ -265,3 +266,7 @@ mod native_coverage_tests;
 #[cfg(test)]
 #[path = "_tests_/native_dependency_tests.rs"]
 mod native_dependency_tests;
+
+#[cfg(test)]
+#[path = "_tests_/native_late_scan_tests.rs"]
+mod native_late_scan_tests;

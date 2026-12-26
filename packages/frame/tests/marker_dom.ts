@@ -5,10 +5,9 @@
 
 import { parse, type DefaultTreeAdapterMap } from "parse5";
 
+import { documentDouble } from "../../../tests/helpers/document_members.js";
 import { pageDocument } from "../src/dom_methods.js";
 import type { PageDocument, PageRange } from "../src/page_types.js";
-
-import { documentDouble } from "./document_members.js";
 
 type HtmlNode = DefaultTreeAdapterMap["node"];
 type CommentNode = DefaultTreeAdapterMap["commentNode"];

@@ -26,6 +26,7 @@ mod imported_assets;
 mod input_stamp;
 mod leases;
 mod listed_projections;
+mod lookup_settlement;
 mod module_styles;
 mod persistent_identity;
 mod physical_entries;

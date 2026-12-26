@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { documentDouble } from "../../../tests/helpers/document_members.js";
 import { probeRuntime } from "../src/probe/runtime.js";
 import type { ProbeEnvironment } from "../src/probe/runtime_types.js";
-
-import { documentDouble } from "./document_members.js";
 
 /**
  * A frame's document whose window turns cross-origin when the frame

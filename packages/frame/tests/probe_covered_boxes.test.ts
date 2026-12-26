@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
-import { withMembers } from "./document_members.js";
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
 import { outer, runtimeFixture } from "./probe_runtime_fixture.js";
 
 type Rect = readonly [x: number, y: number, width: number, height: number];

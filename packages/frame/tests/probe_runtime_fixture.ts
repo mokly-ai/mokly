@@ -2,6 +2,7 @@ import type { TestContext } from "node:test";
 
 import { Window as BrowserWindow } from "happy-dom";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import { pageDocument } from "../src/dom_methods.js";
 import { elementInspection } from "../src/probe/elements.js";
 import type { ProbeMetadata } from "../src/probe/metadata.js";
@@ -12,7 +13,6 @@ import type {
   ProbeRuntimeEvent,
 } from "../src/probe/runtime_types.js";
 
-import { withMembers } from "./document_members.js";
 import { followOwnMethods } from "./own_methods.js";
 
 export const outer = "a".repeat(64),

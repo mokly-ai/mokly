@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { withMembers } from "./document_members.js";
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
 import { end, layerFixture, start } from "./probe_layer_fixture.js";
 import {
   inner,

@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { documentDouble } from "../../../tests/helpers/document_members.js";
 import { ownFrame } from "../dist/adapters/frame_mount.js";
 import { watchSameOriginRemount } from "../dist/internal.js";
-
-import { documentDouble } from "./document_members.js";
 
 test("remount recovery requires an unowned readable document of the assigned resource", () => {
   const url = new URL("https://app.test/static/screen.html?revision=2#start");

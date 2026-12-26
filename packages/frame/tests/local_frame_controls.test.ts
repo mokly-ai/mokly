@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import { localFrameAccess } from "../src/adapters/same_origin_access.js";
 import { sameOriginAdapter } from "../src/adapters/same_origin_adapter.js";
 import { createMountAuthentication } from "../src/adapters/same_origin_identity.js";
 import type { FrameEvent } from "../src/frame_adapter.js";
 
-import { withMembers } from "./document_members.js";
 import { runtimeFixture } from "./probe_runtime_fixture.js";
 
 test("local inspection stays unavailable when the immediate document cannot authenticate", () => {

@@ -611,7 +611,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   exact key keeps its priority over a folder key. For the
   [single paths](../../../../docs/protocol/mokly-sidecar-path-evidence.md#single-paths),
   it calls `OrderedInputs`, but only for a style import that is written like a
-  package, or when a named folder has a manifest. With a PnP data file, its
+  package, for each package import with a PnP state file, or when a named folder
+  has a manifest. With a PnP state file, its
   `finish` lets `PnpInputs` check each native bare selection. Its
   `selections` step then compares each import of the metafile with
   `CapturedSelection`, and a contradiction makes the evidence incomplete.
@@ -623,9 +624,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/import-places.ts`](./import-places.ts) holds `ImportPlaces`,
   which gives the places of one import in that order to the capture and to this
   check. It gets the `paths` targets that esbuild uses from `usedPaths` in
-  [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts).
+  [`src/sidecar/mapped-paths.ts`](./mapped-paths.ts). Its `of` gives no package
+  place with a PnP state file.
+  [`src/sidecar/pnp-places.ts`](./pnp-places.ts) holds `PnpPlaces`, which then
+  gives the places of each reachable PnP root with a folder on disk as one
+  lookup each. It reads the folder of a virtual package from its location.
+  When a named folder has a manifest, it adds one lookup of the `node_modules`
+  packages. Only the capture uses it.
   [`src/sidecar/ordered-inputs.ts`](./ordered-inputs.ts) holds
-  `OrderedInputs`. Its `record` follows these places through the paths of
+  `OrderedInputs`. Its `record` follows the places of one import through the paths of
   `folder-candidate-order.ts` to the file that esbuild takes. It observes each
   path whose folder has no whole listing, and gives the name of every path to
   `PlanCandidates`. An absent path becomes a `noFile` input, which stays current

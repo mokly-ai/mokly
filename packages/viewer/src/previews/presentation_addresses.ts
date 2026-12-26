@@ -24,7 +24,7 @@ export function rewriteDocumentAddresses(
   walk: AddressWalk,
 ): boolean {
   let changed = false;
-  for (const element of root.querySelectorAll("*")) {
+  for (const element of propertyOf(root, "querySelectorAll").call(root, "*")) {
     if (
       !walk.embedded &&
       (element.localName === "base" || isRefresh(element))
