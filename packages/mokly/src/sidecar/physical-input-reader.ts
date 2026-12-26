@@ -10,7 +10,7 @@ import { captureKind } from "./capture-kind.js";
 import type { CaptureKind } from "./capture-kind.js";
 import { missingFile } from "./file-digests.js";
 import { currentSpellings } from "./path-spellings.js";
-import { physicalEntry, sameEntry } from "./physical-entry.js";
+import { ambiguousLink, physicalEntry, sameEntry } from "./physical-entry.js";
 
 export const EVIDENCE_LIMIT = 8 * 1024 * 1024;
 const METADATA_FILE_LIMIT = 1024 * 1024;
@@ -210,6 +210,7 @@ export class PhysicalInputReader {
     entries.sort((a, b) =>
       Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)),
     );
+    if (ambiguousLink(entries)) throw new Error("directory order");
     return { kind: "directory", entries };
   }
 

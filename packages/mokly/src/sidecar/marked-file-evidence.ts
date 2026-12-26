@@ -12,7 +12,7 @@ import type { PhysicalInputs } from "./physical-inputs.js";
  */
 export function markedFileEvidence(
   reader: PhysicalInputs,
-  files: Iterable<string>,
+  files: ReadonlySet<string>,
 ): ReuseEvidence | undefined {
   const selected = new Map<string, PhysicalInput>();
   for (const file of files) {
@@ -25,14 +25,15 @@ export function markedFileEvidence(
     } else if (value.kind === "absent" || value.kind === "noFile")
       selected.set(file, value);
     else return undefined;
+  }
+  for (const [file, value] of reader.inputs)
+    if (value.kind === "noFile") selected.set(file, value);
+  for (const file of [...files, ...selected.keys()])
     for (let current = file; ; current = path.dirname(current)) {
       const link = reader.inputs.get(current);
       if (link?.kind === "link") selected.set(current, link);
       if (current === path.dirname(current)) break;
     }
-  }
-  for (const [file, value] of reader.inputs)
-    if (value.kind === "noFile") selected.set(file, value);
   const evidence: ReuseEvidence = {
     complete: false,
     durable: false,

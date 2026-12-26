@@ -99,13 +99,20 @@ esbuild skips a `package.json`, `tsconfig.json`, or `jsconfig.json` that is a
 folder or a link that reaches no file, as if the file were absent. The evidence
 records that no file is at the path. So the reuse continues while esbuild skips
 the entry, and it ends when the entry becomes a file or reaches one. A whole
-listing also records a link that reaches nothing, without a target. A Serve edit
-compilation keeps the record in its private lookup files.
+listing also records a link that reaches nothing, without a target. When such a
+link shares its name with another entry in another letter case, the `full`
+evidence is incomplete, because the listing does not keep the order of the two.
 
-Decision: a Serve edit compilation with such a link to a folder carries no
-[marker](./mokly-sidecar-recipes.md#capture-modes), so the next request compiles
-again. Its live checks follow the link, so they do not see a file in the place
-of the link.
+A Serve edit compilation keeps the record in its private lookup files. It carries
+no [marker](./mokly-sidecar-recipes.md#capture-modes), so the next request
+compiles again, in two cases:
+
+- The skipped entry is a link to a folder, or a folder that a mapped lookup
+  reaches through a link. The live checks follow the link, so they do not see a
+  file in its place or its new target.
+- The sidecar reads the entry after the compile started, and the entry, its
+  folder, or the nearest present folder of its target is not older than the
+  compile. esbuild could then have read a file there.
 
 ## Yarn PnP State Files
 

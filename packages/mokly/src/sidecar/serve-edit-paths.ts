@@ -6,7 +6,6 @@ import { mappedCandidates } from "./mapped-paths.js";
 import { mappedSelection } from "./mapped-selection.js";
 import type { SelectedImport } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
-import { folderLink } from "./physical-entry.js";
 import { EVIDENCE_LIMIT } from "./physical-input-reader.js";
 import type { LookupRequest } from "./resolution-request.js";
 import type { ServeEditConfigs } from "./serve-edit-configs.js";
@@ -85,8 +84,11 @@ export class ServeEditPaths {
       for (const file of this.files) {
         this.paths.name(file);
         const stat = fs.statSync(file, { throwIfNoEntry: false });
-        if (stat && !stat.isFile() && (!stat.isDirectory() || folderLink(file)))
+        if (!stat || stat.isFile()) continue;
+        // The live checks follow each link, so they do not see its new target.
+        if (!stat.isDirectory() || fs.realpathSync.native(file) !== file)
           return false;
+        this.configs.folder(file);
       }
     } catch {
       return false;

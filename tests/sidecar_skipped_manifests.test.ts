@@ -9,6 +9,7 @@ import type { BundleCapture } from "../packages/mokly/src/generated/sidecar/Bund
 import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { reuse } from "../packages/mokly/src/sidecar/compiled.js";
 
+import { matureMetadata } from "./helpers/mature_metadata.js";
 import {
   link,
   moduleNames,
@@ -144,6 +145,7 @@ for (const capture of ["full", "serveEdit"] as const)
   for (const place of places)
     for (const entry of [danglingLink, folder, folderLink])
       test(`${capture} reuse ends when a file replaces ${entry.name} in ${place.name}`, async (context) => {
+        matureMetadata(context);
         const root = await nativeRoot(context);
         for (const [file, text] of Object.entries(place.files))
           await write(path.join(root, file), text);
@@ -196,5 +198,73 @@ test(
     await fs.unlink(index);
     await fs.symlink(path.join("../chain", target), index);
     assert.equal(await reuse([generation], params), undefined);
+  },
+);
+
+for (const entry of [folder, danglingLink])
+  test(`an edit that leaves ${entry.name} after the compile carries no marker`, async (context) => {
+    const changed = matureMetadata(context);
+    const root = await nativeRoot(context);
+    const file = path.join(root, "src/jsconfig.json");
+    await write(path.join(root, "entry.mjs"), 'import "./src/part.mjs";');
+    await write(path.join(root, "src/part.mjs"), 'import "lib";');
+    await write(path.join(root, "src/other.mjs"), "");
+    await write(path.join(root, "node_modules/lib/index.js"), "");
+    await write(file, mapped);
+    const compile = (async (options) => {
+      const result = await build(options);
+      await fs.rm(file);
+      await entry.skip(file);
+      changed(path.dirname(file), file);
+      return result;
+    }) as typeof build;
+    const { result } = await bundle(
+      nativeParams(root),
+      compile,
+      undefined,
+      undefined,
+      "serveEdit",
+    );
+    assert.ok(moduleNames(result).includes("src/other.mjs"));
+    assert.equal(result.compiled.reuseEvidence.uncaptured, undefined);
+  });
+
+for (const capture of ["full", "serveEdit"] as const)
+  test(`${capture} reuse ends when the link above a skipped manifest gets another target`, async (context) => {
+    matureMetadata(context);
+    const root = await nativeRoot(context);
+    await write(path.join(root, "entry.mjs"), 'import "lib";');
+    await write(
+      path.join(root, "tsconfig.json"),
+      manifest({
+        compilerOptions: { paths: { lib: ["./linked", "./used"] } },
+      }),
+    );
+    await write(path.join(root, "used/index.js"), "");
+    await write(path.join(root, "old/package.json/other.txt"), "");
+    await write(path.join(root, "new/index.js"), "");
+    const linked = path.join(root, "linked");
+    await link(path.join(root, "old"), linked);
+    const params = nativeParams(root);
+    const run = () => bundle(params, build, undefined, undefined, capture);
+    const { generation, result } = await run();
+    assert.ok(moduleNames(result).includes("used/index.js"));
+    await fs.rm(linked);
+    await link(path.join(root, "new"), linked);
+    assert.equal(await reuse([generation], params, capture), undefined);
+    assert.ok(moduleNames((await run()).result).includes("new/index.js"));
+  });
+
+test(
+  "full evidence is incomplete when a link that reaches nothing has a second spelling",
+  { skip: process.platform !== "linux" },
+  async (context) => {
+    const root = await nativeRoot(context);
+    await write(path.join(root, "entry.mjs"), 'import "./part";');
+    await write(path.join(root, "part/index.js"), "");
+    await fs.symlink("absent.js", path.join(root, "part/INDEX.JS"));
+    await write(path.join(root, "part/index.json"), "{}");
+    const { result } = await bundle(nativeParams(root), build);
+    assert.equal(result.compiled.reuseEvidence.complete, false);
   },
 );
