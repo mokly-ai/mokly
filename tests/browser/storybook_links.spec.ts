@@ -73,15 +73,20 @@ test("a built story page names its story and opens it in the published Storybook
 
 /**
  * Whether the text of a part stays inside the part's own box and inside the
- * right panel, and whether it takes more than one line.
+ * right panel, and whether it takes more than one line. Only the part's words
+ * count, not a mark beside them.
  */
 function textPlace(part: Locator) {
   return part.evaluate((element) => {
     const panel = element.closest('[aria-label="Panel"]');
     if (!panel) throw new Error("The part stands in the right panel.");
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const lines = [...range.getClientRects()];
+    const words = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const lines: DOMRect[] = [];
+    while (words.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(words.currentNode);
+      lines.push(...range.getClientRects());
+    }
     const holds = (box: DOMRect) =>
       lines.every(
         ({ bottom, left, right, top }) =>

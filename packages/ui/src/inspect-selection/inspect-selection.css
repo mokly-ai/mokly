@@ -150,6 +150,7 @@ button.mbk-inspect-chip {
 .mbk-box-model-side {
   display: grid;
   place-items: center;
+  white-space: nowrap;
 }
 
 .mbk-box-model-side[data-side="top"] {

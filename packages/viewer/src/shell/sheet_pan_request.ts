@@ -10,6 +10,7 @@ import type { Box } from "@mokly/frame";
 import type { CanvasSelected } from "./canvas_selection.js";
 import { ElementBoxModelReader } from "./element_box_model.js";
 import type { BoxReading, FrameBoxReader } from "./frame_box_reader.js";
+import { SupersededFrameGeometry } from "./frame_geometry.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -111,17 +112,36 @@ export function readBox(
 }
 
 /**
+ * How long a pan waits for the places of the highlight labels, because a page
+ * that changes in every frame can start each read of them again.
+ */
+export const LABELS_READ_LIMIT = 500;
+
+/**
  * Wait until the highlight labels of a frame stand where a page scroll left
  * them: a read of their places that starts now, which the label layer draws
- * from. It ends at once while nothing asks for the frame's labels, and a read
- * that fails or that a newer document replaces ends it too, so no pan waits
- * for good.
+ * from. It ends at once while nothing asks for the frame's labels. A read
+ * that new usage of the frame supersedes starts again. A read that fails ends
+ * it, and so does `LABELS_READ_LIMIT`, so no pan waits for good.
  */
 export async function labelsRead(
   registry: ShellFrameRegistry,
   session: ShellFrameSession,
 ): Promise<void> {
-  await registry.geometry.refresh([session]).catch(() => undefined);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let ended = false;
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, LABELS_READ_LIMIT);
+  });
+  const read = (): Promise<void> =>
+    registry.geometry
+      .refresh([session])
+      .catch((error: unknown) =>
+        !ended && error instanceof SupersededFrameGeometry ? read() : undefined,
+      );
+  await Promise.race([read(), limit]);
+  ended = true;
+  clearTimeout(timer);
 }
 
 function sameBox(first: Box, second: Box | undefined): boolean {

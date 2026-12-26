@@ -11,7 +11,9 @@ import { act } from "@testing-library/react";
 import { useLayoutEffect, type ReactNode } from "react";
 
 import type { Box } from "@mokly/frame";
+import type { CatalogueUsage } from "@mokly/model";
 import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
+import { HighlightLabel, LabelLayer } from "@mokly/ui/highlight-label";
 
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
 import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
@@ -22,6 +24,7 @@ import {
   type ShellFrameRegistry,
   type ShellFrameSession,
 } from "../src/shell/frame_registry.js";
+import { selectionDepth } from "../src/shell/highlight_focus.js";
 import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 import {
   useShellRoot,
@@ -78,11 +81,13 @@ function phoneLayout(t: TestContext) {
     removeEventListener: (_type: string, listener: () => void) =>
       layout.listeners.delete(listener),
   }));
+  const boxes = { ...BOXES };
   t.mock.method(
     Element.prototype,
     "getBoundingClientRect",
     function (this: Element) {
-      const box = BOXES[this.getAttribute("data-part") ?? ""];
+      const label = this.hasAttribute("data-mokly-label-key") && "label";
+      const box = boxes[label || (this.getAttribute("data-part") ?? "")];
       const top = box?.top ?? 0;
       const height = box ? box.bottom - box.top : 0;
       return {
@@ -104,6 +109,10 @@ function phoneLayout(t: TestContext) {
   );
   t.mock.method(window, "cancelAnimationFrame", () => undefined);
   return {
+    /** Draw the highlight label at a place, which it has none of before. */
+    placeLabel: (place: { top: number; bottom: number }) => {
+      boxes.label = place;
+    },
     runFrames: () => act(() => frames.splice(0).forEach((run) => run(0))),
     narrow: (narrow: boolean) =>
       act(() => {
@@ -135,7 +144,14 @@ function Pan({
   probe.registry = useOptionalShellFrameRegistry();
   probe.elements = useShellRoot()?.elements;
   probe.pan = useSheetPan(selected, box, () => probe.named, owner);
-  return null;
+  return (
+    <LabelLayer
+      depth={selected && selectionDepth(selected)}
+      ref={probe.elements?.labelLayer}
+    >
+      <HighlightLabel labelKey="label" left={0} text="Action" top={0} />
+    </LabelLayer>
+  );
 }
 
 /** The shell root with a mounted frame and the parts that the pan measures. */
@@ -179,11 +195,16 @@ function Root({
  * A phone shell with the panel sheet open over a selected frame, and a pan
  * request that waits for a page scroll that the test releases.
  */
-async function waitingPan(t: TestContext) {
+async function waitingPan(t: TestContext, usage?: CatalogueUsage) {
   registerDom(t);
   const layout = phoneLayout(t);
   const [plan] = canvasPlans(PATH);
-  assert.ok(plan);
+  assert.ok(plan?.view);
+  if (usage) {
+    // The frame then shows the saved view, not a generated one.
+    delete plan.preview;
+    plan.view.usage = usage;
+  }
   // The standalone shell installs the route of the page's address.
   history.replaceState(null, "", `/view/${PATH}/`);
   const probe: Probe = { pans: [] };
@@ -227,13 +248,17 @@ export function press(view: { container: HTMLElement }, name: string): void {
   });
 }
 
-/** A test of a waiting pan, whose shell unmounts before the DOM goes. */
+/**
+ * A test of a waiting pan, whose shell unmounts before the DOM goes. The
+ * frame's view has the given usage.
+ */
 export function testPan(
   name: string,
   run: (pan: Awaited<ReturnType<typeof waitingPan>>) => Promise<void>,
+  usage?: CatalogueUsage,
 ): void {
   test(name, async (t) => {
-    const pan = await waitingPan(t);
+    const pan = await waitingPan(t, usage);
     try {
       await run(pan);
     } finally {

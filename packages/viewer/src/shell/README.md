@@ -688,7 +688,9 @@ a drawn selection, from the pill or the dock, so no opener needs its own
 call; a compare draws no selection, so it takes none. A request lowers an
 expanded sheet to its compact height at once. Once the selection is drawn,
 and after a page scroll to an instance or an element once the drawn box is
-the box that a read after the scroll gives, the canvas moves once, by whole pixels, because
+the box that a read after the scroll gives and the highlight labels, if they
+show, are measured again, for which it waits `LABELS_READ_LIMIT` at most,
+the canvas moves once, by whole pixels, because
 the canvas draws its section on whole pixels, and as the host, so the move
 does not carry to the next entry as the reader's view. `canvas_sheet_pan.ts`
 measures the parts through the refs that `ShellElements` keeps, the entry
