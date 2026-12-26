@@ -27,7 +27,7 @@ const INPUT: &str = "specs/home.mockup.tsx";
 struct Disk {
     now: u64,
     events: Vec<Event>,
-    /// The time of the last change of each file, and whether the file still exists.
+    /// The time of the last change of each path, and whether a regular file is there.
     files: BTreeMap<PathBuf, (u64, bool)>,
 }
 
@@ -78,8 +78,8 @@ impl Attempts {
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, path| {
                     let disk = modified.lock().unwrap();
-                    let (seconds, present) = disk.files.get(path)?;
-                    present.then(|| time(*seconds))
+                    let (seconds, regular) = disk.files.get(path)?;
+                    regular.then(|| time(*seconds))
                 })),
         ))
         .no_verify_in_drop();
@@ -122,7 +122,8 @@ impl Attempts {
         let mut disk = self.disk.lock().unwrap();
         let path = Path::new("/repo").join(file);
         let now = disk.now;
-        disk.files.insert(path.clone(), (now, present));
+        let regular = present && kind == Kind::File;
+        disk.files.insert(path.clone(), (now, regular));
         disk.events.push(Event { path, kind });
     }
 

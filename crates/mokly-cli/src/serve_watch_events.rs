@@ -81,7 +81,8 @@ fn starts(state: &Mutex<State>, retry: &Retry, event: &Event, files: &dyn Observ
     let change = Change {
         path: &event.path,
         named: retry.named(event),
-        present: files.modified(&event.path).is_some(),
+        // Only a regular file has a time here, so a folder counts as present.
+        present: event.kind == Kind::Directory || files.modified(&event.path).is_some(),
         time: files.touched(&event.path),
     };
     state().attempts.starts(&change)
