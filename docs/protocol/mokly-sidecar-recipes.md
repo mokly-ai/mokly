@@ -134,7 +134,8 @@ and directory that can change how a bundled import or a peer resolves:
 
 A recorded directory keeps every entry, the kind of each entry, the real target
 of each link, and whether the link reaches a folder. The
-[path evidence rules](./mokly-sidecar-path-evidence.md) cover other folders. An
+[path evidence rules](./mokly-sidecar-path-evidence.md) cover other folders, and
+the single paths of style imports and entry files. An
 absent file or directory is recorded as absent. A
 candidate that cannot be read never matches a recorded absence. When the sidecar
 cannot record the evidence of an import completely in a `full` request, the
