@@ -80,7 +80,8 @@ function observeHistory(): void {
   const push = history.pushState.bind(history);
   const replace = history.replaceState.bind(history);
   history.pushState = (state, title, url) => {
-    push(pushedState(state, url), title, exactRouterPath(url));
+    const exact = exactRouterPath(url);
+    push(pushedState(state, exact), title, exact);
     noteRoutedEntry();
     announce();
   };

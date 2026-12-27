@@ -11,6 +11,7 @@ import {
   claimNavigation,
   currentNavigation,
 } from "../../navigation/navigation-id";
+import { holdRouterPath } from "../../navigation/router-path";
 import { usePanelAddress } from "../../screens/viewer/panel-address";
 import { readViewerState } from "../../viewer/selection";
 
@@ -56,6 +57,18 @@ test("the entry of a claimed address belongs to the claim, however the router wr
     assert.equal(routes(written ?? claimed), "claim " + claimed);
     assert.notEqual(routes(claimed), "claim " + claimed, "a claim is for once");
   }
+});
+
+test("a claim holds for a branch whose characters the router writes without their escapes", (t) => {
+  const parts = ["fix#12", "a%41b", "~", "specs", "home"];
+  t.after(holdRouterPath(["acme", "web", "branches"], parts));
+  const exact = "/acme/web/branches/fix%2312/a%2541b/~/specs/home?commit=abc";
+  claimNavigation(exact, "follow");
+  assert.equal(
+    routes("/acme/web/branches/" + parts.join("/") + "?commit=abc"),
+    "follow",
+  );
+  assert.equal(window.location.pathname + window.location.search, exact);
 });
 
 test("another address leaves a claim, and one entry for several claims takes the newest and ends the earlier ones", () => {
