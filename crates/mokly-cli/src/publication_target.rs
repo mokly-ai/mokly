@@ -175,7 +175,7 @@ impl ResolveSettings for Target<'_> {
         tokio::select! {
             biased;
             () = cancellation.cancelled() => Err(Error::Exchange { source: error::Error::Cancelled }),
-            result = targets::lookup(self.http.as_ref(), settings, &publication.repository, config_path.as_str(), self.project) => {
+            result = targets::lookup(self.http.as_ref(), settings, &publication.repository, &config_path, self.project) => {
                 match result {
                     Ok(settings) => Ok(settings),
                     Err(source) => Err(Error::Target { source }),

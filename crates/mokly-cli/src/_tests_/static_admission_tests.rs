@@ -17,8 +17,12 @@ use crate::static_admission::{Admission, OutputAdmission};
 
 #[test]
 fn configuration_is_loaded_once_then_output_is_reserved_before_return() {
+    let config = ResolvedConfig {
+        file: "/repo/not:portable.json".into(),
+        ..config()
+    };
     let mocks = Arc::new(Unimock::new((
-        ConfigLoaderMock::load.next_call(matching!(_, _)).returns(Ok(config())),
+        ConfigLoaderMock::load.next_call(matching!(_, _)).returns(Ok(config)),
         CancellationMock::drain.next_call(matching!()).returns(()),
         CancellationMock::requested.next_call(matching!()).returns(false),
         TransactionsMock::open.next_call(matching!((path, boundary) if *path==Path::new("/repo/site") && boundary.allowed==Path::new("/repo")))
