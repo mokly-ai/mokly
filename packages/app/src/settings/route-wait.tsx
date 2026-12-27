@@ -9,6 +9,7 @@ import { ViewerStage } from "../viewer/placeholder";
 
 import { availablePanes, paneTitle } from "./panes";
 import type { SurfaceId } from "./panes";
+import type { RouteFailure } from "./route-failure";
 import { paneRoute } from "./routes";
 import type { SettingsScopeSlugs } from "./routes";
 import { scopeSlugs } from "./scope";
@@ -28,11 +29,11 @@ import { SettingsDialog } from "./surface";
  * panes that an owner has there, the project's included, as the dialog's own
  * wait then does. Each leads to its own route by the slugs that the address
  * names, then by the scope's once it is read, and keeps the route's full
- * query. `onRoute` replaces the route with it. A pane whose required slug is
- * still unknown has no address, and its entry waits disabled. A failed scope
- * read says so in the dialog, and `onRetry` reads it again. `session` is
- * nothing while the session read runs. `discard` is the unsaved-work question,
- * while it is asked.
+ * query. `onPane` takes a press with it. A pane whose required slug is still
+ * unknown has no address, and its entry waits disabled. `failure`, a failed
+ * read of any of the three, says so in the dialog with its retry. `session` is
+ * nothing while the session read runs or after it failed. `discard` is the
+ * unsaved-work question, while it is asked.
  */
 export function SettingsRouteWait({
   pane,
@@ -40,8 +41,8 @@ export function SettingsRouteWait({
   slugs,
   search,
   scope,
-  onRetry,
-  onRoute,
+  failure,
+  onPane,
   onClose,
   discard,
 }: {
@@ -50,13 +51,12 @@ export function SettingsRouteWait({
   slugs: SettingsScopeSlugs;
   search: string;
   scope: Resource<SettingsScope>;
-  onRetry: () => void;
-  onRoute: (href: string) => void;
+  failure: RouteFailure | undefined;
+  onPane: (pane: SurfaceId, href: string) => void;
   onClose: () => void;
   discard: ReactNode;
 }) {
   const activeRef = useRef<HTMLAnchorElement | null>(null);
-  const failure = scope.status === "error" ? scope.error : undefined;
   const available = failure
     ? availablePanes({ workspace: false, project: false, role: undefined })
     : scopePanes(true);
@@ -73,7 +73,7 @@ export function SettingsRouteWait({
   // changes nothing.
   const goToPane = (target: SurfaceId) => {
     const address = target === shown ? undefined : href(target);
-    if (address !== undefined) onRoute(address);
+    if (address !== undefined) onPane(target, address);
   };
   return (
     <div className="folio-root fo-viewer-screen">
@@ -93,8 +93,8 @@ export function SettingsRouteWait({
         {failure ? (
           <PaneError
             title="Settings couldn’t load"
-            error={failure}
-            onRetry={onRetry}
+            error={failure.error}
+            onRetry={failure.retry}
           />
         ) : (
           <ScopeWait pane={pane} panes={available} session={session} />

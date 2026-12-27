@@ -88,6 +88,9 @@ reader whom the session read and the settings scope read give
 [Billing access](./platform-model.md#roles) in the record's workspace. Until
 then, and after a failed read, the bar says **Settings**. The bar, a Checkout
 started from the route, and each return to the page follow this one rule.
+A step back in the browser's history reads no record, so it needs no such
+answer. While the wide route still reads, **Close** and the rail of its wait
+take that step to the page when the same document opened settings over it.
 
 Decision: the bar goes back to the page, so one press returns the reader
 there. The browser's own Back alone was rejected, because the bar then offers

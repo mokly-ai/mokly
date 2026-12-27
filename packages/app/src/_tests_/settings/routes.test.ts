@@ -5,6 +5,7 @@ import { settingsPath } from "../../navigation/paths";
 import {
   addressedSection,
   carrySettings,
+  onSettingsRoute,
   pageBeneath,
   paneQuery,
   paneRoute,
@@ -34,6 +35,22 @@ test("a pane whose scope lacks a slug that it needs has no address yet", () => {
     "agents",
   ] as const)
     assert.equal(paneRoute(pane, {}), settingsPath({ pane }), pane);
+});
+
+test("each durable route is a settings address, and a page with settings in its path is not", () => {
+  const scope = { workspaceSlug: "acme", projectSlug: "web" };
+  for (const pane of ["sections", "account", "billing", "project"] as const) {
+    const route = paneRoute(pane, scope)!;
+    assert.ok(onSettingsRoute(route), route);
+    assert.ok(onSettingsRoute(`${route}/`), route);
+  }
+  for (const page of [
+    "/dashboard",
+    "/acme/web",
+    "/acme/web/branches/settings",
+    "/acme/settings",
+  ])
+    assert.ok(!onSettingsRoute(page), page);
 });
 
 test("an open dialog goes along to the address a page hands the reader on to", () => {

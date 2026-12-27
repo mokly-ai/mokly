@@ -1,6 +1,8 @@
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { asApiError, unexpectedError } from "../api/errors";
+import type { ApiError } from "../api/errors";
 import type { Resource } from "../data/use-resource";
 import { replaceAddress } from "../navigation/address";
 import { resolveHome } from "../navigation/destinations";
@@ -9,9 +11,18 @@ import { projectPath, settingsPath } from "../navigation/paths";
 import { reopenAddress } from "./billing-return";
 import type { BillingVisit } from "./billing-visit";
 import type { SurfaceId } from "./panes";
-import { movedPane, movedQuery, paneRoute } from "./routes";
+import type { RouteFailure } from "./route-failure";
+import { movedPane, movedQuery, onSettingsRoute, paneRoute } from "./routes";
 import { scopeSlugs } from "./scope";
 import type { SettingsScope } from "./scope";
+
+/** What the wide hand-over tells the route that it leaves. */
+export interface LayerAddress {
+  /** The failed read of the page to hand over to, if it failed. */
+  failure: RouteFailure | undefined;
+  /** The reader leaves by a way out of the wait, so nothing hands over. */
+  leave: () => void;
+}
 
 /**
  * Where a durable settings route belongs once its scope is known. On a compact
@@ -29,9 +40,16 @@ import type { SettingsScope } from "./scope";
  * other Billing visit that came from a page, such as one that the compact
  * dialog handed over and that then widens, hands over to the page of its
  * opening record the same way, titled or not. The route draws the dialog's
- * wait until then, with its own ways out, so a destination that is read
- * hands over only while the route is still shown: a reader who left
- * meanwhile stays where they went.
+ * wait until then, with its own ways out, so a reader who left meanwhile
+ * stays where they went.
+ *
+ * The hand-over effect owns the read of the reader's home. A change of any
+ * input, such as the width or the query, drops the answer of a running read,
+ * so an old answer never moves a newer visit. A failed read stops there, and
+ * the route draws it with a retry until an input changes. The route is left
+ * once, by the hand-over or by the reader's press. It can still be drawn while
+ * the router moves away from it, so it hands over only at a settings address,
+ * and a step that comes back to that address starts again.
  */
 export function useLayerAddress({
   compact,
@@ -51,20 +69,13 @@ export function useLayerAddress({
   signedIn: boolean;
   pathname: string;
   search: string;
-  visit: BillingVisit;
-}): void {
+  visit: Pick<BillingVisit, "landing" | "page" | "endReturn">;
+}): LayerAddress {
   const router = useRouter();
-  const [redirecting, setRedirecting] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [error, setError] = useState<ApiError | undefined>(undefined);
+  const left = useRef(false);
   const { page } = visit;
-  // The application renders one route at a time, so the route is shown
-  // exactly while it is mounted.
-  const shown = useRef(false);
-  useEffect(() => {
-    shown.current = true;
-    return () => {
-      shown.current = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (!compact || scope.status !== "ready") return;
@@ -80,19 +91,24 @@ export function useLayerAddress({
   }, [compact, namesWorkspace, pathname, requested, router, scope, search]);
 
   useEffect(() => {
-    if (compact || redirecting || !signedIn || scope.status !== "ready") {
+    if (!onSettingsRoute(pathname)) {
+      left.current = false;
       return;
     }
-    setRedirecting(true);
+    if (compact || left.current || !signedIn || scope.status !== "ready")
+      return;
+    const handOver = (address: string) => {
+      left.current = true;
+      replaceAddress(router, address);
+    };
     if (page !== undefined) {
-      replaceAddress(router, reopenAddress(page, requested, search));
+      handOver(reopenAddress(page, requested, search));
       return;
     }
     const from = namesWorkspace ? scope.value.workspace?.id : undefined;
     const resolvedProject = scope.value.project;
     if (resolvedProject) {
-      replaceAddress(
-        router,
+      handOver(
         movedPane(
           projectPath(resolvedProject.workspaceSlug, resolvedProject.slug),
           requested,
@@ -102,20 +118,25 @@ export function useLayerAddress({
       );
       return;
     }
-    resolveHome(scope.value.workspace)
-      .then((destination) => {
-        if (!shown.current) return;
-        const { href, project, workspace } = destination;
+    let current = true;
+    resolveHome(scope.value.workspace).then(
+      ({ href, project, workspace }) => {
+        if (!current || left.current) return;
         const to = project?.workspaceId ?? workspace?.id;
-        replaceAddress(
-          router,
-          movedPane(href, requested, search, { from, to }),
-        );
-      })
-      .catch(() => setRedirecting(false));
+        handOver(movedPane(href, requested, search, { from, to }));
+      },
+      (caught: unknown) => {
+        if (current) setError(asApiError(caught) ?? unexpectedError());
+      },
+    );
+    return () => {
+      current = false;
+      setError(undefined);
+    };
   }, [
+    attempt,
     compact,
-    redirecting,
+    pathname,
     signedIn,
     requested,
     namesWorkspace,
@@ -126,6 +147,12 @@ export function useLayerAddress({
   ]);
 
   useCompactReturn(compact, visit, scope);
+
+  const leave = useCallback(() => {
+    left.current = true;
+  }, []);
+  const retry = () => setAttempt((count) => count + 1);
+  return { failure: error && { error, retry }, leave };
 }
 
 /**
@@ -138,7 +165,7 @@ export function useLayerAddress({
  */
 function useCompactReturn(
   compact: boolean,
-  visit: BillingVisit,
+  visit: Pick<BillingVisit, "landing" | "page" | "endReturn">,
   scope: Resource<SettingsScope>,
 ): void {
   const router = useRouter();
