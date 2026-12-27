@@ -5,7 +5,8 @@
 use std::convert::Infallible;
 use std::fs::{self, File};
 use std::io::Write;
-use std::os::fd::FromRawFd;
+use std::mem::MaybeUninit;
+use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::fs::PermissionsExt;
 use std::process::Stdio;
 use std::ptr;
@@ -16,11 +17,15 @@ use hyper::body::Bytes;
 use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
+use rustix::process::{Pid, Signal, kill_process};
 use serde_json::json;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::net::TcpListener;
-use tokio::process::Command;
+use tokio::process::{Child, Command};
 use tokio::task::JoinHandle;
+
+/// The terminal flags that raw mode turns off and a shell needs.
+const LINE_INPUT: libc::tcflag_t = libc::ECHO | libc::ICANON;
 
 #[tokio::test]
 async fn manual_sign_in_ignores_empty_enter_then_accepts_cancellation() {
@@ -38,6 +43,65 @@ async fn manual_sign_in_ignores_empty_enter_then_accepts_cancellation() {
         .kill_on_drop(true)
         .spawn()
         .unwrap();
+    prompted(&mut child).await;
+    input.write_all(b"\r\x03").unwrap();
+
+    let output = child.wait_with_output().await.unwrap();
+    receiver.await.unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "[mokly/login-failed] Sign-in was cancelled.\n",
+    );
+}
+
+#[tokio::test]
+async fn a_stop_signal_at_the_prompt_restores_the_terminal() {
+    for signal in [Signal::TERM, Signal::INT, Signal::HUP] {
+        let (origin, receiver) = discovery().await;
+        let config = tempfile::tempdir().unwrap();
+        let (_input, terminal) = open_terminal();
+        let probe = terminal.try_clone().unwrap();
+        assert_eq!(line_input(&probe), LINE_INPUT);
+        let mut child = Command::new(env!("CARGO_BIN_EXE_mokly"))
+            .args(["login", "--no-browser", "--endpoint", &origin])
+            .env("XDG_CONFIG_HOME", config.path())
+            .env("MOKLY_OUTPUT", "plain")
+            .env("NO_PROXY", "127.0.0.1")
+            .stdin(Stdio::from(terminal))
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        prompted(&mut child).await;
+        assert_eq!(line_input(&probe), 0);
+        let pid = Pid::from_raw(i32::try_from(child.id().unwrap()).unwrap()).unwrap();
+        kill_process(pid, signal).unwrap();
+
+        let output = child.wait_with_output().await.unwrap();
+        receiver.await.unwrap();
+        assert_eq!(line_input(&probe), LINE_INPUT, "{signal:?}");
+        assert_eq!(output.status.code(), Some(1), "{signal:?}");
+        assert_eq!(
+            String::from_utf8(output.stderr).unwrap(),
+            "[mokly/login-failed] Sign-in was cancelled.\n",
+        );
+    }
+}
+
+/// The echo and line-editing flags that are on.
+fn line_input(terminal: &File) -> libc::tcflag_t {
+    let mut attributes = MaybeUninit::<libc::termios>::uninit();
+    // SAFETY: the live terminal initializes the complete value on success.
+    let result = unsafe { libc::tcgetattr(terminal.as_raw_fd(), attributes.as_mut_ptr()) };
+    assert_eq!(result, 0);
+    // SAFETY: tcgetattr returned success.
+    unsafe { attributes.assume_init() }.c_lflag & LINE_INPUT
+}
+
+/// Read the output of the command up to the code prompt.
+async fn prompted(child: &mut Child) {
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
     loop {
         let line = lines
@@ -49,15 +113,6 @@ async fn manual_sign_in_ignores_empty_enter_then_accepts_cancellation() {
             break;
         }
     }
-    input.write_all(b"\r\x03").unwrap();
-
-    let output = child.wait_with_output().await.unwrap();
-    receiver.await.unwrap();
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        String::from_utf8(output.stderr).unwrap(),
-        "[mokly/login-failed] Sign-in was cancelled.\n",
-    );
 }
 
 #[tokio::test]

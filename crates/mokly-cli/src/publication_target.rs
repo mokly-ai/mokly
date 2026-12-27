@@ -7,13 +7,15 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use mokly_catalogue::config::{ConfigLoader, relative};
 use mokly_cli::build::BuildError;
+use mokly_cli::cancellation::{self, OutputProtection};
 use mokly_cli::output::Mode;
 use mokly_cli::publication::command::{Options, ResolveSettings};
 use mokly_cli::publication::error::{Error, Result};
 use mokly_cli::publication::mapping::{build_result, checkout_result};
 use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_login::{
-    Client, CredentialStore, Operation, Receiver, RefreshCancellation, Secrets, Store,
+    Client, CredentialStore, Operation, Receiver, RefreshCancellation, RefreshProtection, Secrets,
+    Store,
 };
 use mokly_model::fixed;
 use mokly_model::output::upload::Publication;
@@ -40,6 +42,7 @@ impl Credential {
         endpoint: &str,
         ci: bool,
         redactor: Arc<Redactor>,
+        signals: Arc<dyn cancellation::Cancellation>,
     ) -> Result<Self> {
         if let Some(token) = token {
             return Ok(Self::Provided(token.clone()));
@@ -61,6 +64,7 @@ impl Credential {
             receiver,
             store,
             redactor,
+            signals,
         })))
     }
 
@@ -76,6 +80,7 @@ pub(super) struct StoredLogin {
     pub(super) receiver: Receiver,
     store: Arc<dyn CredentialStore>,
     redactor: Arc<Redactor>,
+    signals: Arc<dyn cancellation::Cancellation>,
 }
 
 impl StoredLogin {
@@ -83,9 +88,11 @@ impl StoredLogin {
         checkout_result(Ok(()), cancellation)?;
         let client = login_result(Client::new(self.store.clone()))?;
         let mut secrets = Secrets::default();
-        let refreshed = client
-            .refresh(&self.receiver, &mut secrets, &RefreshStop(cancellation))
-            .await;
+        let stop = RefreshStop {
+            command: cancellation,
+            signals: self.signals.as_ref(),
+        };
+        let refreshed = client.refresh(&self.receiver, &mut secrets, &stop).await;
         self.redactor.register_secrets(secrets.values());
         let login = match refreshed {
             Err(mokly_login::Error::Cancelled) => return Err(error::Error::Cancelled.into()),
@@ -106,17 +113,32 @@ impl RefreshToken<Error> for StoredLogin {
     }
 }
 
-struct RefreshStop<'a>(&'a dyn Cancellation);
+struct RefreshStop<'a> {
+    command: &'a dyn Cancellation,
+    signals: &'a dyn cancellation::Cancellation,
+}
 
 impl RefreshCancellation for RefreshStop<'_> {
     fn is_cancelled(&self) -> bool {
-        self.0.is_cancelled()
+        self.command.is_cancelled()
     }
 
     fn cancelled(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
-        self.0.cancelled()
+        self.command.cancelled()
+    }
+
+    fn protect(&self) -> Option<Box<dyn RefreshProtection>> {
+        match self.signals.protect_output() {
+            Some(output) => Some(Box::new(ProtectedRefresh { _output: output })),
+            None => None,
+        }
     }
 }
+
+struct ProtectedRefresh {
+    _output: Box<dyn OutputProtection>,
+}
+impl RefreshProtection for ProtectedRefresh {}
 
 pub(super) struct Target<'a> {
     pub(super) endpoint: &'a str,

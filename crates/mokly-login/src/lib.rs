@@ -11,7 +11,7 @@ mod store;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 mod system_store;
 
-pub use client::{Client, Interaction, Logout, RefreshCancellation, SignIn};
+pub use client::{Client, Interaction, Logout, RefreshCancellation, RefreshProtection, SignIn};
 pub use credentials::{Login, Secrets};
 pub use error::{Error, Operation, Refusal, Result};
 pub use receiver::{DEFAULT_RECEIVER, Receiver};

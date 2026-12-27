@@ -13,7 +13,6 @@ use std::time::Duration;
 #[cfg(not(unix))]
 use crossterm::event::{self, Event};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use crossterm::terminal;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::serve_output;
@@ -24,6 +23,7 @@ use mokly_platform::programs;
 use tokio::sync::{oneshot, watch};
 use tokio::task::JoinHandle;
 
+use crate::raw_mode::RawMode;
 #[cfg(unix)]
 use crate::serve_keyboard_unix::UnixKeyboard;
 use crate::serve_rebuild::RebuildRequests;
@@ -173,15 +173,7 @@ pub(super) fn start(enabled: bool, controls: Controls) -> Option<JoinHandle<()>>
     let input: Arc<dyn KeyboardInput> = Arc::new(UnixKeyboard::default());
     #[cfg(not(unix))]
     let input: Arc<dyn KeyboardInput> = Arc::new(SystemKeyboard);
-    let previous = terminal::is_raw_mode_enabled().unwrap_or(false);
-    if !previous && terminal::enable_raw_mode().is_err() {
-        return None;
-    }
-    controls.terminal.raw_mode(true);
-    let raw = RawMode {
-        restore: !previous,
-        terminal: controls.terminal.clone(),
-    };
+    let raw = RawMode::enable(controls.terminal.clone()).ok()?;
     let mut stopped = controls.stop.subscribe();
     let (finished, mut completed) = oneshot::channel();
     thread::Builder::new()
@@ -206,19 +198,6 @@ pub(super) fn start(enabled: bool, controls: Controls) -> Option<JoinHandle<()>>
             }
         }
     }))
-}
-
-struct RawMode {
-    restore: bool,
-    terminal: Arc<dyn Terminal>,
-}
-impl Drop for RawMode {
-    fn drop(&mut self) {
-        self.terminal.raw_mode(!self.restore);
-        if self.restore && io::stdin().is_terminal() {
-            let _ = terminal::disable_raw_mode();
-        }
-    }
 }
 
 #[derive(Debug, PartialEq, Eq)]

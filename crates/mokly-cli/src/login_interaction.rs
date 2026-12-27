@@ -3,16 +3,17 @@
 use std::future::Future;
 use std::io::{self, BufRead, IsTerminal, Read};
 use std::pin::Pin;
+use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use crossterm::terminal;
 #[cfg(unix)]
 use mokly_cli::connect::settings::{HostName, SystemHostName};
 use mokly_cli::redaction::{Message, Redactor};
 use mokly_login::{Error, Interaction, Result};
 use mokly_model::fixed;
+use tokio::sync::watch;
 use url::Url;
 #[cfg(windows)]
 use windows_sys::Win32::System::WindowsProgramming::GetComputerNameW;
@@ -21,8 +22,10 @@ use windows_sys::Win32::UI::Shell::ShellExecuteW;
 #[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
+use crate::raw_mode::RawMode;
 #[cfg(unix)]
 use crate::serve_controls::browser_command;
+use crate::stop_signals;
 use crate::terminal::Terminal;
 
 const CODE_LIMIT: usize = 8 * 1024;
@@ -43,9 +46,11 @@ impl BrowserOpener for SystemBrowser {
 }
 
 pub(super) struct LoginInteraction<'a> {
-    pub(super) terminal: &'a dyn Terminal,
+    pub(super) terminal: &'a Arc<dyn Terminal>,
     pub(super) redactor: &'a Redactor,
     pub(super) opener: &'a dyn BrowserOpener,
+    /// Receives the stop request of a signal at the code prompt.
+    pub(super) stop: &'a watch::Sender<bool>,
 }
 
 #[async_trait]
@@ -68,10 +73,7 @@ impl Interaction for LoginInteraction<'_> {
     }
 
     async fn paste_code(&self, url: &Url) -> Result<String> {
-        let raw = io::stdin()
-            .is_terminal()
-            .then(|| RawInput::enable(self.terminal))
-            .transpose()?;
+        let raw = io::stdin().is_terminal().then(|| self.raw()).transpose()?;
         self.terminal.stdout(
             &self.redactor.redact(
                 &Message::new()
@@ -91,22 +93,17 @@ impl Interaction for LoginInteraction<'_> {
     }
 }
 
-struct RawInput<'a>(&'a dyn Terminal);
-
-impl<'a> RawInput<'a> {
-    fn enable(terminal: &'a dyn Terminal) -> Result<Self> {
-        if terminal::enable_raw_mode().is_err() {
+impl LoginInteraction<'_> {
+    /// Turn on raw mode after the stop signals have their handlers, so that a
+    /// signal ends sign-in through the guard.
+    fn raw(&self) -> Result<RawMode> {
+        if stop_signals::install(self.stop.clone()).is_err() {
             return Err(Error::Input);
         }
-        terminal.raw_mode(true);
-        Ok(Self(terminal))
-    }
-}
-
-impl Drop for RawInput<'_> {
-    fn drop(&mut self) {
-        let _ = terminal::disable_raw_mode();
-        self.0.raw_mode(false);
+        match RawMode::enable(self.terminal.clone()) {
+            Ok(raw) => Ok(raw),
+            Err(_) => Err(Error::Input),
+        }
     }
 }
 

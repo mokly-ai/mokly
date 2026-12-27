@@ -11,6 +11,7 @@ use mokly_cli::output::Style;
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_login::{Client, CredentialStore, Receiver, Result, Secrets, SignIn, Store};
 use mokly_model::fixed;
+use tokio::sync::watch;
 
 use crate::login_interaction::{LoginInteraction, SystemBrowser, host_name};
 use crate::terminal::Terminal;
@@ -61,18 +62,23 @@ pub(super) fn run(
             ));
             return Some(ExitCode::FAILURE);
         };
+        let stop = watch::Sender::new(false);
+        let mut stopped = stop.subscribe();
         let interaction = LoginInteraction {
-            terminal: terminal.as_ref(),
+            terminal,
             redactor,
             opener: &SystemBrowser,
+            stop: &stop,
         };
-        runtime.block_on(execute(
-            action,
-            &receiver,
-            store,
-            &interaction,
-            &mut secrets,
-        ))
+        let result = runtime.block_on(async {
+            tokio::select! {
+                biased;
+                _ = stopped.wait_for(|stop| *stop) => Err(mokly_login::Error::Cancelled),
+                result = execute(action, &receiver, store, &interaction, &mut secrets) => result,
+            }
+        });
+        runtime.shutdown_background();
+        result
     };
     let redactor = redactor.clone().with_secrets(secrets.values());
     let text = match result {

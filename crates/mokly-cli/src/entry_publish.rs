@@ -62,7 +62,7 @@ pub(super) fn run(
     }
     let timing = tracing::info_span!("publish", status = "error").entered();
     let started = Instant::now();
-    let interrupts = match Interrupts::publish() {
+    let interrupts = match Interrupts::new() {
         Ok(interrupts) => interrupts,
         Err(error) => {
             timing.exit();
@@ -93,6 +93,7 @@ pub(super) fn run(
         endpoint,
         env::var_os("CI").is_some(),
         redactor.clone(),
+        interrupts.cancellation.clone(),
     ) {
         Ok(credential) => credential,
         Err(error) => {

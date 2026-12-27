@@ -8,11 +8,11 @@ use std::time::Duration;
 
 use mokly_cli::redaction::Redactor;
 use mokly_login::Interaction;
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::{Notify, mpsc, watch};
 use unimock::{MockFn, Unimock, matching};
 use url::Url;
 
-use crate::terminal::TerminalMock;
+use crate::terminal::{Terminal, TerminalMock};
 
 use super::{BrowserOpenerMock, LoginInteraction};
 
@@ -33,18 +33,19 @@ async fn a_running_browser_opener_prints_the_wait_line_after_one_second() {
             .once(),
     );
     let (send, mut lines) = mpsc::unbounded_channel();
-    let terminal = Unimock::new(
+    let terminal: Arc<dyn Terminal> = Arc::new(Unimock::new(
         TerminalMock::stdout
             .some_call(matching!(_))
             .answers_arc(Arc::new(move |_, line| {
                 send.send(line.to_string()).unwrap()
             }))
             .once(),
-    );
+    ));
     let interaction = LoginInteraction {
         terminal: &terminal,
         redactor: &Redactor::default(),
         opener: &opener,
+        stop: &watch::Sender::new(false),
     };
     let url = Url::parse("https://example.test/authorize").unwrap();
     let mut opened = pin!(interaction.open_browser(&url));
