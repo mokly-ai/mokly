@@ -158,6 +158,20 @@ async fn a_superseded_preview_prints_no_failure() {
     assert_eq!(printed.names(), ["render"]);
 }
 
+#[tokio::test]
+async fn a_preview_over_a_capacity_limit_prints_no_failure() {
+    let printed = Arc::new(Printed::default());
+    let work = Workers::new(1, printed.clone());
+    let blocked = Blocked::new(|| ServerError::PreviewCapacity);
+    release(&blocked.gate);
+    let preview = job(blocked.documents.clone(), "page", "home", lease());
+    assert!(matches!(
+        work.preview(preview).await,
+        Err(Rejection::Capacity)
+    ));
+    assert!(printed.names().is_empty());
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_preview_that_fails_after_its_deadline_prints_only_the_deadline() {
     let printed = Arc::new(Printed::default());

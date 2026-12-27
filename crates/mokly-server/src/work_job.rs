@@ -22,10 +22,7 @@ pub(crate) async fn run<T: Send + 'static>(
     let job = tokio::task::spawn_blocking(move || {
         let _held = held;
         let run = || {
-            let result = match catch_unwind(AssertUnwindSafe(work)) {
-                Ok(result) => result,
-                Err(_) => Err(InternalError::WorkerPanicked.into()),
-            };
+            let result = caught(work);
             if let Err(error) = &result {
                 report(error);
             }
@@ -40,5 +37,13 @@ pub(crate) async fn run<T: Send + 'static>(
             print(&error);
             Err(error)
         }
+    }
+}
+
+/// Run `work` here, with a panic in it as a failure.
+pub(crate) fn caught<T>(work: impl FnOnce() -> Result<T>) -> Result<T> {
+    match catch_unwind(AssertUnwindSafe(work)) {
+        Ok(result) => result,
+        Err(_) => Err(InternalError::WorkerPanicked.into()),
     }
 }
