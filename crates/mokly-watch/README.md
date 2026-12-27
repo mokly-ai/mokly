@@ -29,8 +29,8 @@ renamed at a root or above one. The platform names only that folder, so Serve
 takes this action when it is stronger than the one of `classify`.
 `Plan::link_rules` takes the real folder of each rule folder behind a link and
 makes it a root with the action of the rule. `Plan::behind_link` gives the match
-of the rules for the written path of an event in such a folder. Serve finds the
-real folders, because the plan reads no disk.
+of the rules for the written path of an event in such a folder, or for a move of
+it. Serve finds the real folders, because the plan reads no disk.
 `Plan::same_roots` ignores these real folders. A new target of a rule link then
 keeps the observer, and Serve does not prepare twice.
 `Plan::targets` names each exact input that the scan of a root does not reach,
@@ -106,10 +106,10 @@ platform create and remove kinds use node lookup. An event with the rescan
 flag, or with no path, queues a repository-root change and reports one
 warning per observer. `close` prevents later attachment. The observer inbox
 keeps one latest descriptor per path. When a later change of a path hides a move
-of a folder there, `Event::moved` keeps the move. An atomic save also moves its
-path, so `take` clears the mark where no folder is or was watched.
-`Observer::renew` then gives the moved folders new watches. Access notifications never schedule
-work. `Batch` retains every accepted candidate and selects `reload`,
+of a folder there, `Event::moved` keeps the move, and the next registration renews
+the watches of the moved folders. An atomic save also moves its path, so `take`
+clears the mark where no folder is or was watched. Access notifications never
+schedule work. `Batch` retains every accepted candidate and selects `reload`,
 `rebuild`, or `config` in increasing impact order.
 
 The CLI owns debounce, serialized preparation, last-good recovery, and

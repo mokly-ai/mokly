@@ -96,6 +96,16 @@ impl NativeObserver {
             directories.any(|directory| directory.starts_with(path))
         })
     }
+
+    /// Attach a new watch for each watched directory at or below `path` with the next plan or scan.
+    fn renew(&self, path: &Path) {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(state) = state.as_mut() {
+            let moved = state.directories.iter();
+            let moved = moved.filter(|directory| directory.starts_with(path));
+            state.replaced.extend(moved.cloned());
+        }
+    }
 }
 
 impl State {
@@ -231,14 +241,13 @@ impl Observer for NativeObserver {
                 }
             };
             if event.kind == Kind::Modify {
-                if is_directory(self.tree.as_ref(), &event.path) {
+                if !is_directory(self.tree.as_ref(), &event.path) {
+                    event.kind = Kind::File;
+                } else if !event.moved {
                     continue;
                 }
-                event.kind = Kind::File;
             }
-            if matches!(event.kind, Kind::Rename | Kind::Directory) {
-                self.renew(&event.path);
-            }
+            let renames = matches!(event.kind, Kind::Rename | Kind::Directory);
             if event.kind == Kind::Rename {
                 event.kind = if is_directory(self.tree.as_ref(), &event.path) {
                     Kind::Directory
@@ -250,19 +259,13 @@ impl Observer for NativeObserver {
             event.moved = event.moved
                 && event.kind != Kind::Directory
                 && (is_directory(self.tree.as_ref(), &event.path) || self.watches(&event.path));
+            if event.moved || renames {
+                self.renew(&event.path);
+            }
             events.push(Ok(event));
         }
         events
     }
-    fn renew(&self, path: &Path) {
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        if let Some(state) = state.as_mut() {
-            let moved = state.directories.iter();
-            let moved = moved.filter(|directory| directory.starts_with(path));
-            state.replaced.extend(moved.cloned());
-        }
-    }
-
     fn replay(&self, events: Vec<Result<Event>>) {
         for event in events {
             self.inbox.send(event);

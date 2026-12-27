@@ -29,9 +29,6 @@ pub trait Observer: Send + Sync {
     async fn changed(&self);
     /// Drain the latest descriptor per path and each observer error.
     fn take(&self) -> Vec<Result<Event>>;
-    /// Attach a new watch for each watched directory at or below `path` with the next plan or
-    /// scan. A move that an event names by its kind needs no call.
-    fn renew(&self, path: &Path);
     /// Preserve buffered notifications while a ready candidate replaces its predecessor.
     fn replay(&self, events: Vec<Result<Event>>);
     /// Stop observation and discard pending notifications.

@@ -42,6 +42,8 @@ pub struct Plan {
     links: BTreeMap<PathBuf, PathBuf>,
     /// The roots that only `links` gives.
     linked_roots: BTreeSet<PathBuf>,
+    /// Each root of `links` and each folder above one, with the written folder and its action.
+    linked_moves: HashMap<PathBuf, (PathBuf, Action)>,
     /// The PostCSS directories. The repository admits every other root.
     open_roots: BTreeSet<PathBuf>,
     source_roots: Vec<(PathBuf, GlobSet, bool)>,
@@ -135,7 +137,8 @@ impl Plan {
     /// Whether broad traversal leaves `path` out, also when an exact input lies below it.
     pub(crate) fn pruned(&self, path: &Path, directory: bool) -> bool {
         let mut written = self.written(path);
-        self.denies(path, directory) && !written.any(|path| !self.denies(&path, directory))
+        self.denies(path, directory)
+            && (self.generated(path) || !written.any(|path| !self.denies(&path, directory)))
     }
 
     /// Whether the denied names leave out `path` as it is written.
@@ -143,9 +146,7 @@ impl Plan {
         if self.waypoints.contains(path) {
             return false;
         }
-        if path.starts_with(&self.output)
-            || path.starts_with(self.repository.join(".mokly-export-reservations"))
-        {
+        if self.generated(path) {
             return true;
         }
         let root = path
@@ -159,6 +160,12 @@ impl Plan {
         parts.iter().enumerate().any(|(index, part)| {
             (directory || index + 1 < parts.len()) && pattern::denied(&part.to_string_lossy())
         })
+    }
+
+    /// Whether Mokly writes `path` itself. No written path of a rule admits it.
+    fn generated(&self, path: &Path) -> bool {
+        path.starts_with(&self.output)
+            || path.starts_with(self.repository.join(".mokly-export-reservations"))
     }
 
     /// Whether `path` is a required path or an ancestor of one. The other paths that `classify`

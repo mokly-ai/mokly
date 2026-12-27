@@ -26,11 +26,11 @@ fn action(action: &WatchAction) -> Option<Action> {
     }
 }
 
-/// A path that a watch rule matches only as it is written, through a link.
+/// A change that a watch rule matches only as it is written, through a link.
 pub struct Linked<'p> {
     /// The written folder of the rule.
     pub rule: &'p Path,
-    /// The written path.
+    /// The written path, or the written folder for a move of its real folder.
     pub path: PathBuf,
     /// The action of the rule.
     pub action: Action,
@@ -52,18 +52,19 @@ impl Plan {
             if self.roots.contains(written)
                 && let Some(action) = self.movable.get(written).copied()
             {
-                if !self.roots.contains(real) {
+                if self.roots.insert(real.clone()) {
                     self.linked_roots.insert(real.clone());
                 }
-                self.root(real, action);
+                for folder in real.ancestors() {
+                    let place = self.linked_moves.entry(folder.to_owned());
+                    let place = place.or_insert_with(|| (written.clone(), action));
+                    if place.1 < action {
+                        *place = (written.clone(), action);
+                    }
+                }
                 self.links.insert(written.clone(), real.clone());
             }
         }
-    }
-
-    /// The real folder of each written rule folder behind a link.
-    pub fn rule_links(&self) -> &BTreeMap<PathBuf, PathBuf> {
-        &self.links
     }
 
     /// Whether `other` has the same roots, apart from the real folders behind rule links. A new
@@ -77,16 +78,35 @@ impl Plan {
         roots.filter(|root| !self.linked_roots.contains(*root))
     }
 
-    /// The match of the rules for the written path of `event`. The watch of the written path does
-    /// not follow a new folder behind the link, so this event can be the only one of a change.
+    /// The match of the rules for the written path of `event`, and for a move of a real folder or
+    /// of a folder above it. The watch of the written path does not follow a new folder behind the
+    /// link, so this event can be the only one of a change.
     pub fn behind_link(&self, event: &Event) -> Option<Linked<'_>> {
         let directory = event.kind == Kind::Directory;
+        let place = self.linked_moves.get(&event.path);
+        let place = place.filter(|_| directory || event.kind == Kind::Membership);
+        let moved = place.map(|(rule, action)| Linked {
+            rule,
+            path: rule.clone(),
+            action: *action,
+        });
+        if self.generated(&event.path) {
+            return moved;
+        }
         let matches = self.links.iter().filter_map(|(rule, real)| {
             let path = below(real, rule, &event.path)?;
             let action = self.rule(&path).filter(|_| !self.denies(&path, directory));
             action.map(|action| Linked { rule, path, action })
         });
-        matches.max_by_key(|linked| linked.action)
+        matches.chain(moved).max_by_key(|linked| linked.action)
+    }
+
+    /// The written rule folder whose real folder holds `path`, when only the rule watches it.
+    pub fn linked_rule(&self, path: &Path) -> Option<&Path> {
+        let mut links = self.links.iter();
+        let (rule, _) =
+            links.find(|(_, real)| path.starts_with(real) && self.linked_roots.contains(*real))?;
+        Some(rule)
     }
 
     /// The path under each written rule folder that leads to `path`.

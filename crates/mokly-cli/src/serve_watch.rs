@@ -1,6 +1,6 @@
 //! Watch candidates own root changes; resource attachment runs outside render tasks.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -67,11 +67,7 @@ impl WatchedInputs {
     pub(super) fn new(tree: Arc<dyn SourceTree>, config: &ResolvedConfig) -> Result<Self> {
         let factory: Arc<dyn Observers> = Arc::new(NativeObservers(tree));
         let mut plan = watch_result(Plan::new(config, &[], &[], &BTreeSet::new()))?;
-        plan.link_rules(&serve_watch_rules::links(
-            config,
-            &BTreeMap::new(),
-            factory.as_ref(),
-        ));
+        plan.link_rules(&serve_watch_rules::links(config, factory.as_ref()));
         let observer = factory.attach(&plan)?;
         let started = factory.now();
         Ok(Self {
@@ -83,8 +79,7 @@ impl WatchedInputs {
 
     /// The inputs of the plan of `prepared`.
     fn inputs<'p>(&self, prepared: &'p PreparedServe) -> PlanInputs<'p> {
-        let known = serve_watch_state::rule_links(&self.state);
-        let links = serve_watch_rules::links(&prepared.config, &known, self.factory.as_ref());
+        let links = serve_watch_rules::links(&prepared.config, self.factory.as_ref());
         PlanInputs::of(prepared, links)
     }
 
@@ -175,6 +170,7 @@ impl WatchInputs for WatchedInputs {
             state.repairs = None;
             state.attach_reported = false;
             state.refresh = true;
+            state.ended = true;
             let observer: Arc<dyn ResourceObserver> = self.clone();
             prepared
                 .generation

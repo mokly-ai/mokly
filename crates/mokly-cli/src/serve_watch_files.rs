@@ -41,8 +41,8 @@ pub(super) trait Observers: Send + Sync {
     fn renamed(&self, path: &Path) -> Option<SystemTime>;
     /// The path with every symbolic link resolved, or `None` for an absent path.
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>>;
-    /// Whether a link stands at `path`, also one that leads nowhere.
-    fn is_link(&self, path: &Path) -> bool;
+    /// The target of the link at `path` as it is written, also when it leads nowhere.
+    fn link(&self, path: &Path) -> Option<PathBuf>;
     /// The names directly in the real directory `path`, without its folders, as the sidecar
     /// records them. An absent directory has none.
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
@@ -79,8 +79,9 @@ impl Observers for NativeObservers {
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>> {
         Ok(self.0.project(path)?.map(|node| node.identity))
     }
-    fn is_link(&self, path: &Path) -> bool {
-        fs::symlink_metadata(path).is_ok_and(|entry| entry.is_symlink())
+    fn link(&self, path: &Path) -> Option<PathBuf> {
+        let target = fs::read_link(path).ok()?;
+        Some(dunce::simplified(&target).to_owned())
     }
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>> {
         names::files(self.0.as_ref(), path)

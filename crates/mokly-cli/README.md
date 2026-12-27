@@ -733,8 +733,8 @@ changed.
   does the same after a good rebuild for a folder that moved at a watch root or
   above one, and for a change behind the link of a rule folder.
   [`src/serve_watch_rules.rs`](./src/serve_watch_rules.rs) finds the real folder
-  of each such rule folder. A link that leads nowhere keeps its last real folder,
-  so Serve sees when that folder is back.
+  of each such rule folder. A link can lead to a folder that does not exist yet,
+  so Serve sees when that folder appears.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the

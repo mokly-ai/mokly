@@ -15,22 +15,30 @@ fn at(path: &str) -> PathBuf {
 }
 
 #[test]
-fn a_rule_folder_keeps_the_real_folder_behind_its_nearest_link() {
+fn a_rule_folder_has_the_real_folder_that_its_links_lead_to_also_a_missing_one() {
     let files = Unimock::new((
         ObserversMock::identity
             .each_call(matching!(_))
             .answers(&|_, path| {
                 let path = path.strip_prefix("/repo").unwrap().to_str().unwrap();
                 Ok(match path {
-                    "" | "plain" => Some(at(path)),
+                    "" | "plain" | "next" => Some(at(path)),
                     "linked" => Some(at("real")),
                     "outside" => Some("/elsewhere".into()),
                     _ => None,
                 })
             }),
-        ObserversMock::is_link
+        ObserversMock::link
             .each_call(matching!(_))
-            .answers(&|_, path| path == at("dangling") || path == at("new")),
+            .answers(&|_, path| {
+                let path = path.strip_prefix("/repo").unwrap().to_str().unwrap();
+                Some(match path {
+                    "dangling" => "chained".into(),
+                    "chained" => "./plain/../next/v2".into(),
+                    "circle" => "circle".into(),
+                    _ => return None,
+                })
+            }),
     ));
     let mut config = config("specs");
     let folders = [
@@ -40,7 +48,7 @@ fn a_rule_folder_keeps_the_real_folder_behind_its_nearest_link() {
         "outside",
         "dangling",
         "dangling/later",
-        "new",
+        "circle",
         "missing",
     ];
     config.input.watch = Some(WatchConfig {
@@ -50,15 +58,11 @@ fn a_rule_folder_keeps_the_real_folder_behind_its_nearest_link() {
             paths: folders.map(|folder| format!("{folder}/**")).to_vec(),
         }]),
     });
-    let previous = BTreeMap::from([
-        (at("linked"), at("before")),
-        (at("dangling"), at("gone")),
-        (at("missing"), at("removed")),
-    ]);
     let expected = BTreeMap::from([
         (at("linked"), at("real")),
         (at("linked/later"), at("real/later")),
-        (at("dangling"), at("gone")),
+        (at("dangling"), at("next/v2")),
+        (at("dangling/later"), at("next/v2/later")),
     ]);
-    assert_eq!(links(&config, &previous, &files), expected);
+    assert_eq!(links(&config, &files), expected);
 }

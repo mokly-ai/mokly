@@ -18,7 +18,6 @@ use mokly_watch::plan::Plan;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
-use crate::serve_watch_rules::RuleLinks;
 
 pub(super) struct State {
     /// The inputs of the adopted generation.
@@ -27,6 +26,8 @@ pub(super) struct State {
     pub(super) observer: Arc<dyn Observer>,
     pub(super) pending: BTreeSet<String>,
     pub(super) refresh: bool,
+    /// A rebuild ended and no drain followed yet. So the next drain gives what came during it.
+    pub(super) ended: bool,
     pub(super) failed: bool,
     pub(super) attempts: Attempts,
     pub(super) moves: Moves,
@@ -49,6 +50,7 @@ impl State {
             observer,
             pending: BTreeSet::new(),
             refresh: false,
+            ended: false,
             failed: false,
             attempts: Attempts::default(),
             moves: Moves::default(),
@@ -161,6 +163,7 @@ pub(super) fn failed(
     {
         let mut state = lock(state);
         state.failed = true;
+        state.ended = true;
         state.attempts.fail(failure.to_vec(), now);
     }
     let Some(lookups) = lookups else { return };
@@ -193,11 +196,6 @@ pub(super) fn failed(
     if !events.is_empty() {
         observer.replay(events);
     }
-}
-
-/// The rule links of the adopted plan.
-pub(super) fn rule_links(state: &Mutex<State>) -> RuleLinks {
-    lock(state).plan.rule_links().clone()
 }
 
 fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {

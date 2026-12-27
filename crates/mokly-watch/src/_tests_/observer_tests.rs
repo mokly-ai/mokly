@@ -26,12 +26,12 @@ fn a_later_change_of_a_path_keeps_the_mark_of_a_move_before_it() {
         (vec![Modify], Modify, false),
         (vec![Modify, Modify], Modify, false),
         (vec![Directory], Directory, false),
-        (vec![Directory, Modify], File, true),
-        (vec![Rename, Modify, Modify], File, true),
+        (vec![Directory, Modify], Modify, true),
+        (vec![Rename, Modify, Modify], Modify, true),
         (vec![Rename, File], File, true),
         (vec![Directory, Membership], Membership, true),
-        (vec![Membership, Modify], File, false),
-        (vec![File, Modify], File, false),
+        (vec![Membership, Modify], Modify, true),
+        (vec![File, Modify], Modify, false),
         (vec![Modify, Directory], Directory, false),
     ] {
         let inbox = Inbox::default();

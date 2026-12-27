@@ -6,6 +6,18 @@ use std::time::SystemTime;
 
 use crate::serve_watch_files;
 
+/// Why Serve takes a change. Each way counts by itself, so that a change that Serve takes in one
+/// way never uses up the first change of another way.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Way {
+    /// The platform names the move of a folder at a watch root or above it.
+    Named,
+    /// A later change of a folder hides its move.
+    Hidden,
+    /// A watch rule matches the change only behind a link.
+    Linked,
+}
+
 /// The time of the last good rebuild, and the folders that moved during one since Serve started.
 ///
 /// A plugin can replace its output folder in each compile, and a person can move a folder while a
@@ -15,7 +27,7 @@ use crate::serve_watch_files;
 pub(super) struct Moves {
     began: Option<SystemTime>,
     ended: Option<SystemTime>,
-    repeated: BTreeSet<PathBuf>,
+    repeated: BTreeSet<(Way, PathBuf)>,
 }
 
 impl Moves {
@@ -33,7 +45,7 @@ impl Moves {
 
     /// Whether the move of `path` at `time` starts a rebuild.
     pub(super) fn starts(&mut self, path: &Path, time: Option<SystemTime>) -> bool {
-        !self.during(time) || self.first(path)
+        !self.during(time) || self.first(Way::Named, path)
     }
 
     /// Whether `time` lies in the last good rebuild, or in the one that runs.
@@ -44,9 +56,9 @@ impl Moves {
         })
     }
 
-    /// Whether no earlier change of `path` during a rebuild counted as an edit.
-    pub(super) fn first(&mut self, path: &Path) -> bool {
-        self.repeated.insert(path.into())
+    /// Whether no earlier change of `path` during a rebuild counted as an edit in this way.
+    pub(super) fn first(&mut self, way: Way, path: &Path) -> bool {
+        self.repeated.insert((way, path.into()))
     }
 }
 

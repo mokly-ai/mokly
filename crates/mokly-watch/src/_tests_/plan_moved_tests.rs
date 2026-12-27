@@ -52,34 +52,6 @@ fn a_moved_folder_has_the_strongest_action_of_the_roots_at_and_below_it() {
 }
 
 #[test]
-fn a_move_that_a_later_change_hides_has_the_action_of_the_move() {
-    let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
-    for (path, action) in [
-        ("tokens", Some(Action::Rebuild)),
-        ("tokens/colours", Some(Action::Rebuild)),
-        ("assets/icons", Some(Action::Reload)),
-        ("specs/cards", Some(Action::Rebuild)),
-        ("specs/target", None),
-        ("other", None),
-    ] {
-        let mut event = Event::new(Path::new("/repo").join(path), Kind::File);
-        event.moved = true;
-        assert_eq!(plan.moved(&event), action, "{path}");
-    }
-}
-
-#[test]
-fn a_hidden_move_can_replace_a_blocking_file() {
-    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
-    let file = Path::new("/repo/notes/way").to_path_buf();
-    plan.block(&BTreeSet::from([file.clone()]));
-    let mut event = Event::new("/repo/notes".into(), Kind::File);
-    assert_eq!(plan.replaced(&event).count(), 0);
-    event.moved = true;
-    assert_eq!(plan.replaced(&event).collect::<Vec<_>>(), [file]);
-}
-
-#[test]
 fn a_path_belongs_to_the_deepest_root_above_it() {
     let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
     for (path, root) in [

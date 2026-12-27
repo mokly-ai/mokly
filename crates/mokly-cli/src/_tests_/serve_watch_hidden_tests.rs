@@ -36,15 +36,22 @@ async fn the_same_change_in_each_rebuild_starts_one_rebuild_only() {
     let renamed = || moving.hidden(&name(ROOT));
     let written = || moving.event("real/late.txt", Kind::File);
     let added = || moving.event(&name("real"), Kind::Membership);
-    let changes: [(&str, &dyn Fn()); 4] = [
+    let retargeted = || {
+        let target = name("releases");
+        moving.disk.lock().unwrap().target.clone_from(&target);
+        moving.event(&target, Kind::Directory);
+    };
+    let changes: [(&str, &dyn Fn()); 5] = [
         ("hidden move", &hidden),
         ("hidden move with a new name", &renamed),
         ("write behind a link", &written),
         ("new file behind a link", &added),
+        ("new target of a link", &retargeted),
     ];
     for (name, change) in changes {
-        for own in [0, 9_000] {
+        for (own, kept) in [(0, None), (9_000, None), (0, Some(1))] {
             moving.disk.lock().unwrap().own = own;
+            moving.disk.lock().unwrap().kept = kept;
             moving.watch.state.lock().unwrap().moves = Moves::default();
             moving.rebuild_with(false, &|| {});
             let mut started = Vec::new();
@@ -52,11 +59,33 @@ async fn the_same_change_in_each_rebuild_starts_one_rebuild_only() {
                 moving.rebuild_with(false, change);
                 started.push(moving.action().await.is_some());
             }
-            assert_eq!(started, [true, false, false], "{name} {own}");
+            assert_eq!(started, [true, false, false], "{name} {own} {kept:?}");
         }
-        moving.disk.lock().unwrap().own = 0;
+        moving.disk.lock().unwrap().kept = None;
+        if name.starts_with("new target") {
+            continue;
+        }
         change();
         assert_eq!(moving.action().await, Some(Action::Rebuild), "{name}");
+    }
+}
+
+/// A hidden move below a root, also one that no rule takes, leaves the first move of the root.
+#[tokio::test]
+async fn a_hidden_move_does_not_use_up_the_named_move_of_its_root() {
+    let moving = &Moving::new();
+    moving.rebuild_with(false, &|| {});
+    for (path, action) in [
+        ("linked/folder", Some(Action::Rebuild)),
+        ("group/content/new", Some(Action::Rebuild)),
+        ("other", None),
+    ] {
+        moving.rebuild_with(false, &|| moving.hidden(path));
+        assert_eq!(moving.action().await, action, "{path}");
+    }
+    for path in ["linked", ROOT, "real"] {
+        moving.rebuild_with(false, &|| moving.event(path, Kind::Membership));
+        assert_eq!(moving.action().await, Some(Action::Rebuild), "{path}");
     }
 }
 
@@ -66,7 +95,11 @@ async fn failed_rebuilds_with_the_same_change_end() {
     let hidden = || moving.hidden("group/content/new");
     let written = || moving.event("real/late.txt", Kind::File);
     let changes: [&dyn Fn(); 2] = [&hidden, &written];
-    for change in changes {
+    for (change, kept) in changes
+        .iter()
+        .flat_map(|change| [(change, None), (change, Some(1))])
+    {
+        moving.disk.lock().unwrap().kept = kept;
         moving.rebuild_with(false, &|| {});
         let mut rebuilds = 0;
         loop {
@@ -76,6 +109,6 @@ async fn failed_rebuilds_with_the_same_change_end() {
                 break;
             }
         }
-        assert_eq!(rebuilds, 2);
+        assert_eq!(rebuilds, 2, "{kept:?}");
     }
 }

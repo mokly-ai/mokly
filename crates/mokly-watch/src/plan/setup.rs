@@ -45,6 +45,7 @@ impl Plan {
             movable: HashMap::new(),
             links: BTreeMap::new(),
             linked_roots: BTreeSet::new(),
+            linked_moves: HashMap::new(),
             open_roots: BTreeSet::new(),
             roots: BTreeSet::new(),
             dependency_roots: BTreeMap::new(),

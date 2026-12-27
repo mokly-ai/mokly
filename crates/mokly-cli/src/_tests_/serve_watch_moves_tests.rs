@@ -27,6 +27,10 @@ pub(super) struct Disk {
     moved: u64,
     /// The own time of a moved folder, which can be ahead of the clock.
     pub(super) own: u64,
+    /// The time that a plugin keeps for each file and folder.
+    pub(super) kept: Option<u64>,
+    /// The folder that `linked` leads to.
+    pub(super) target: String,
     events: Vec<Event>,
 }
 
@@ -56,9 +60,10 @@ impl Moving {
     pub(super) fn new() -> Self {
         let disk = Arc::new(Mutex::new(Disk {
             now: 60,
+            target: "real".into(),
             ..Disk::default()
         }));
-        let [taken, clock, renamed, touched] = [(); 4].map(|()| disk.clone());
+        let [taken, clock, renamed, touched, linked] = [(); 5].map(|()| disk.clone());
         let observer = Unimock::new((
             ObserverMock::observes.each_call(matching!(_)).returns(true),
             ObserverMock::replace
@@ -67,7 +72,6 @@ impl Moving {
             ObserverMock::rescan
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(())),
-            ObserverMock::renew.each_call(matching!(_)).returns(()),
             ObserverMock::take
                 .each_call(matching!())
                 .answers_arc(Arc::new(move |_| {
@@ -83,28 +87,27 @@ impl Moving {
             ObserversMock::renamed
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, _| {
-                    Some(time(renamed.lock().unwrap().moved))
+                    let disk = renamed.lock().unwrap();
+                    Some(time(disk.kept.unwrap_or(disk.moved)))
                 })),
             ObserversMock::touched
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, _| {
                     let disk = touched.lock().unwrap();
-                    Some(time(disk.moved.max(disk.own)))
+                    Some(time(disk.kept.unwrap_or(disk.moved.max(disk.own))))
                 })),
             ObserversMock::modified
                 .each_call(matching!(_))
                 .returns(None),
-            // `linked` leads to `real`.
             ObserversMock::identity
                 .each_call(matching!(_))
-                .answers(&|_, path| {
-                    let linked = path == Path::new("/repo/linked");
-                    Ok(Some(if linked {
-                        "/repo/real".into()
+                .answers_arc(Arc::new(move |_, path| {
+                    Ok(Some(if path == Path::new("/repo/linked") {
+                        format!("/repo/{}", linked.lock().unwrap().target).into()
                     } else {
                         path.into()
                     }))
-                }),
+                })),
         ))
         .no_verify_in_drop();
         let watch = watch(Arc::new(observer), files);
@@ -123,7 +126,7 @@ impl Moving {
 
     /// A folder move at `path` that a later change of the folder hides.
     pub(super) fn hidden(&self, path: &str) {
-        let mut event = Event::new(format!("/repo/{path}").into(), Kind::File);
+        let mut event = Event::new(format!("/repo/{path}").into(), Kind::Modify);
         event.moved = true;
         self.change(event);
     }

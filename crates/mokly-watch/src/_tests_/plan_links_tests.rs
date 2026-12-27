@@ -29,6 +29,7 @@ fn plan(rules: &[(WatchAction, &str)]) -> Plan {
     plan.link_rules(&BTreeMap::from([
         (at("linked"), at("real")),
         (at("styles"), at("dist/styles")),
+        (at("built"), at("mokly-static")),
         (at("unknown"), at("other")),
     ]));
     plan
@@ -41,6 +42,7 @@ fn a_change_behind_a_link_takes_the_written_path_and_the_action_of_its_rule() {
         (WatchAction::Reload, "linked/icons/**"),
         (WatchAction::Rebuild, "linked/**/*.txt"),
         (WatchAction::Rebuild, "styles/**"),
+        (WatchAction::Rebuild, "built/**"),
     ]);
     for (path, kind, expected) in [
         (
@@ -63,6 +65,7 @@ fn a_change_behind_a_link_takes_the_written_path_and_the_action_of_its_rule() {
         ("real/node_modules/a.txt", Kind::File, None),
         ("linked/a.txt", Kind::File, None),
         ("other/a.txt", Kind::File, None),
+        ("mokly-static/a.txt", Kind::File, None),
     ] {
         let linked = plan.behind_link(&Event::new(at(path), kind));
         let found = linked.map(|linked| (linked.rule.to_path_buf(), linked.path, linked.action));
@@ -78,20 +81,26 @@ fn the_real_folder_of_a_rule_is_a_root_with_the_action_of_the_rule() {
         (WatchAction::Rebuild, "styles/**"),
     ]);
     for (path, action) in [
-        ("linked", Some(Action::Reload)),
-        ("real", Some(Action::Reload)),
-        ("dist/styles", Some(Action::Rebuild)),
+        ("real", Some(("linked", Action::Reload))),
+        ("dist/styles", Some(("styles", Action::Rebuild))),
+        ("dist", Some(("styles", Action::Rebuild))),
         ("other", None),
     ] {
-        let event = Event::new(at(path), Kind::Directory);
-        assert_eq!(plan.moved(&event), action, "{path}");
-        assert_eq!(plan.roots.contains(&at(path)), action.is_some(), "{path}");
+        for kind in [Kind::Directory, Kind::Membership] {
+            let event = Event::new(at(path), kind);
+            let linked = plan.behind_link(&event);
+            let found = linked.map(|linked| (linked.path, linked.action));
+            assert_eq!(found, action.map(|(rule, action)| (at(rule), action)));
+        }
     }
-    let links = BTreeMap::from([
-        (at("linked"), at("real")),
-        (at("styles"), at("dist/styles")),
-    ]);
-    assert_eq!(plan.rule_links(), &links);
+    for (path, rule) in [("real", "linked"), ("dist/styles/a", "styles")] {
+        let moved = plan.moved(&Event::new(at(path), Kind::Directory));
+        assert_eq!(moved, None, "{path} is no root of its own");
+        assert_eq!(plan.root_of(&at(path)), at(path));
+        assert_eq!(plan.linked_rule(&at(path)), Some(&*at(rule)));
+    }
+    assert_eq!(plan.linked_rule(&at("dist")), None);
+    assert!(plan.roots.contains(&at("real")) && plan.roots.contains(&at("dist/styles")));
 }
 
 #[test]
@@ -113,12 +122,16 @@ fn a_new_target_of_a_rule_link_keeps_the_other_roots() {
 /// The scan of the written path enters such a folder, so the scan of the real path does too.
 #[test]
 fn the_scan_enters_a_denied_real_folder_only_behind_a_rule_link() {
-    let plan = plan(&[(WatchAction::Rebuild, "styles/**")]);
+    let plan = plan(&[
+        (WatchAction::Rebuild, "styles/**"),
+        (WatchAction::Rebuild, "built/**"),
+    ]);
     for (path, pruned) in [
         ("dist/styles", false),
         ("dist/styles/deep", false),
         ("dist/styles/node_modules", true),
         ("dist/other", true),
+        ("mokly-static", true),
     ] {
         assert_eq!(plan.pruned(&at(path), true), pruned, "{path}");
     }

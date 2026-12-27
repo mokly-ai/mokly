@@ -192,12 +192,12 @@ fn a_change_after_a_move_tells_of_the_move_only_where_a_folder_is_or_was() {
         (
             "specs",
             vec![Kind::Rename, Kind::Modify],
-            Some((Kind::File, true)),
+            Some((Kind::Modify, true)),
         ),
         (
             "specs",
-            vec![Kind::Directory, Kind::Modify],
-            Some((Kind::File, true)),
+            vec![Kind::Membership, Kind::Modify],
+            Some((Kind::Modify, true)),
         ),
         (
             "specs",
@@ -212,7 +212,7 @@ fn a_change_after_a_move_tells_of_the_move_only_where_a_folder_is_or_was() {
         ),
         (
             "page.html",
-            vec![Kind::Rename, Kind::Modify],
+            vec![Kind::Membership, Kind::Modify],
             Some((Kind::File, false)),
         ),
         ("page.html", vec![Kind::Modify], Some((Kind::File, false))),
@@ -239,13 +239,16 @@ fn a_change_after_a_move_tells_of_the_move_only_where_a_folder_is_or_was() {
     }
 }
 #[test]
-fn a_renewed_folder_gets_a_new_watch_with_the_next_plan() {
+fn a_folder_with_a_hidden_move_gets_a_new_watch_with_the_next_plan() {
     let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
     let watch = Unimock::new((
         DirectoryWatchMock::update.next_call(matching!(_, _)).returns(Ok(paths(&["/repo", "/repo/specs"]))),
         DirectoryWatchMock::update.next_call(matching!((add, remove) if **add == paths(&["/repo/specs"]) && **remove == paths(&["/repo/specs"])) ).returns(Ok(paths(&["/repo/specs"]))),
     ));
     let observer = NativeObserver::with_factory(tree(), &plan, factory(vec![watch])).unwrap();
-    observer.renew(&path("/repo/specs"));
+    for kind in [Kind::Rename, Kind::Modify] {
+        observer.replay(vec![Ok(Event::new("/repo/specs".into(), kind))]);
+    }
+    assert!(observer.take()[0].as_ref().unwrap().moved);
     observer.rescan(&plan).unwrap();
 }

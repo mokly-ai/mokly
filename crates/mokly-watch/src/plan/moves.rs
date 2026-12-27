@@ -21,7 +21,7 @@ impl Plan {
 
     /// The blocking files that `event` can have replaced, by itself or with a folder above.
     pub fn replaced(&self, event: &Event) -> impl Iterator<Item = &Path> {
-        let entry = event.moved || matches!(event.kind, Kind::Directory | Kind::Membership);
+        let entry = matches!(event.kind, Kind::Directory | Kind::Membership);
         let blocked = self.blocked.iter().filter(move |_| entry);
         let top = event.path.clone();
         blocked
@@ -31,22 +31,19 @@ impl Plan {
 
     /// The action of a folder that was made, removed, or renamed at a root or above one. It can be
     /// stronger than the one of `classify`, because the platform names only the highest folder of
-    /// a move. A new mode or time of the folder changes no root. When such a change follows the
-    /// move, `classify` does not see the move, so this action then also covers a folder in a root.
+    /// a move. A write of the folder changes no root.
     pub fn moved(&self, event: &Event) -> Option<Action> {
-        if !event.moved && !matches!(event.kind, Kind::Directory | Kind::Membership) {
-            return None;
-        }
-        let action = self.movable.get(&event.path).copied();
-        let folder = Event::new(event.path.clone(), Kind::Directory);
-        action.max(event.moved.then(|| self.classify(&folder)).flatten())
+        matches!(event.kind, Kind::Directory | Kind::Membership)
+            .then(|| self.movable.get(&event.path).copied())
+            .flatten()
     }
 
-    /// The deepest root at or above `path`, or `path` itself outside every root.
+    /// The deepest root at or above `path`, or `path` itself outside every root. The real folder of
+    /// a rule link does not count, because the link can get a new target in each rebuild.
     pub fn root_of<'p>(&self, path: &'p Path) -> &'p Path {
         let mut folders = path.ancestors();
         folders
-            .find(|path| self.roots.contains(*path))
+            .find(|path| self.roots.contains(*path) && !self.linked_roots.contains(*path))
             .unwrap_or(path)
     }
 }

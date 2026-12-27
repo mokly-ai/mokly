@@ -1,6 +1,6 @@
 //! Event classification and directory IO run outside the async serving task.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use mokly_server::error::ServerError;
@@ -11,6 +11,7 @@ use mokly_watch::plan::Plan;
 use crate::serve_watch::failure;
 use crate::serve_watch_attempts::Change;
 use crate::serve_watch_files::Observers;
+use crate::serve_watch_moves::Way;
 use crate::serve_watch_state::{Retry, State};
 
 type Accepted = Vec<(Event, Action)>;
@@ -18,7 +19,7 @@ pub(super) fn drain(
     state: Arc<Mutex<State>>,
     files: &dyn Observers,
 ) -> (Accepted, Vec<ServerError>, bool) {
-    let (plan, observer, retry, resources) = {
+    let (plan, observer, retry, resources, ended) = {
         let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
         let pending = std::mem::take(&mut state.pending);
         let refresh = std::mem::take(&mut state.refresh);
@@ -28,7 +29,15 @@ pub(super) fn drain(
             state.observer.clone(),
             state.retry(),
             !pending.is_empty() || refresh,
+            std::mem::take(&mut state.ended),
         )
+    };
+    let look = Look {
+        state: &state,
+        plan: &plan,
+        retry: retry.as_ref(),
+        files,
+        ended,
     };
     let mut directories = false;
     let mut errors = Vec::new();
@@ -37,20 +46,17 @@ pub(super) fn drain(
     for event in observer.take() {
         match event {
             Ok(mut event) => {
-                event.moved = event.moved && reveals(&state, &plan, &event, files);
-                if event.moved {
-                    observer.renew(&event.path);
-                }
                 directories |= event.moved
                     || event.kind == Kind::Directory
                     || plan.ancestors.contains_key(&event.path)
                     || plan.roots.contains(&event.path);
-                let action = action(&state, &plan, retry.as_ref(), &mut event, files);
-                if let Some(action) = action
+                if let Some((action, written)) = look.action(&mut event)
                     && retry
                         .as_ref()
                         .is_none_or(|retry| starts(&state, retry, &event, files))
                 {
+                    // One save has one name, also when another path of the file reports it.
+                    event.path = written.unwrap_or(event.path);
                     accepted.push((event, action));
                 }
             }
@@ -75,32 +81,90 @@ pub(super) fn drain(
     (accepted, errors, rescan)
 }
 
-/// The strongest action of an event. An event that a rule matches only behind a link takes the
-/// written path of the rule, so that one save has one name.
-fn action(
-    state: &Mutex<State>,
-    plan: &Plan,
-    retry: Option<&Retry>,
-    event: &mut Event,
-    files: &dyn Observers,
-) -> Option<Action> {
-    let failed = retry.is_some();
-    let mut action = classify(plan, event, files);
-    if action.is_none() && retry.is_some_and(|retry| retry.accepts(event)) {
-        action = Some(Action::Rebuild);
+/// The action of an event, and the written path of a rule that matches it only behind a link.
+type Found = (Action, Option<PathBuf>);
+
+/// What decides on the events of one drain.
+struct Look<'a> {
+    state: &'a Mutex<State>,
+    plan: &'a Plan,
+    retry: Option<&'a Retry>,
+    files: &'a dyn Observers,
+    /// A rebuild ended just before, so the events came while it ran.
+    ended: bool,
+}
+
+impl Look<'_> {
+    /// The strongest action of `event`, which becomes a folder move when a hidden one gives it.
+    fn action(&self, event: &mut Event) -> Option<Found> {
+        let moved = std::mem::take(&mut event.moved);
+        // The observer keeps such a change of a folder only for the move before it.
+        let named = (event.kind != Kind::Modify).then(|| self.named(event));
+        let named = named.flatten();
+        if moved {
+            let folder = Event::new(event.path.clone(), Kind::Directory);
+            let floor = named.as_ref().map(|found| found.0);
+            if let Some(hidden) = self.hidden(&folder, floor) {
+                *event = folder;
+                return Some(hidden);
+            }
+        }
+        named
     }
-    let moved = plan.moved(event).filter(|moved| Some(*moved) > action);
-    if moved.is_some() && (event.moved || failed || moves(state, event, files)) {
-        action = moved;
+
+    /// The strongest action of the change that the kind of `event` names.
+    fn named(&self, event: &Event) -> Option<Found> {
+        let mut action = classify(self.plan, event, self.files);
+        if action.is_none() && self.retry.is_some_and(|retry| retry.accepts(event)) {
+            let rule = self.plan.linked_rule(&event.path);
+            let starts = rule.is_none_or(|rule| self.once(Way::Linked, rule, event));
+            action = starts.then_some(Action::Rebuild);
+        }
+        let moved = self.plan.moved(event).filter(|moved| Some(*moved) > action);
+        if moved.is_some() && (self.retry.is_some() || moves(self.state, event, self.files)) {
+            action = moved;
+        }
+        self.linked(event, action)
+            .or(action.map(|action| (action, None)))
     }
-    if let Some(linked) = plan.behind_link(event)
-        && Some(linked.action) > action
-        && (failed || writes(state, linked.rule, event, files))
-    {
-        event.path = linked.path;
-        action = Some(linked.action);
+
+    /// The action of the move of `folder` that a later change hid, when it is above `floor`.
+    fn hidden(&self, folder: &Event, floor: Option<Action>) -> Option<Found> {
+        let action = classify(self.plan, folder, self.files).max(self.plan.moved(folder));
+        let action = action
+            .filter(|action| Some(*action) > floor)
+            .filter(|_| self.once(Way::Hidden, self.plan.root_of(&folder.path), folder));
+        self.linked(folder, action.max(floor))
+            .or(action.map(|action| (action, None)))
     }
-    action
+
+    /// The action of a rule that matches `event` only behind a link, when it is above `floor`.
+    fn linked(&self, event: &Event, floor: Option<Action>) -> Option<Found> {
+        let linked = self.plan.behind_link(event)?;
+        let starts = Some(linked.action) > floor && self.once(Way::Linked, linked.rule, event);
+        starts.then_some((linked.action, Some(linked.path)))
+    }
+
+    /// Whether `event` counts as an edit. A plugin can move a folder and set its mode, or write
+    /// behind a rule link, in each compile and with any file time. So the first such change of
+    /// `place` during a rebuild counts as an edit, and each later one as the write of a plugin.
+    /// After a failure, the times of the attempts decide, unless they contradict the drain.
+    fn once(&self, way: Way, place: &Path, event: &Event) -> bool {
+        let touched = self.files.touched(&event.path);
+        let time = if event.kind == Kind::Directory {
+            self.files.renamed(&event.path)
+        } else {
+            touched
+        };
+        let now = self.files.now();
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let during = if state.failed {
+            self.ended && !state.attempts.wrote(touched)
+        } else {
+            self.ended || state.moves.during(time) || time.is_some_and(|time| time > now)
+        };
+        !during || state.moves.first(way, place)
+    }
 }
 
 /// Whether the move of a folder at a root or above one starts the next rebuild after a success.
@@ -108,30 +172,6 @@ fn moves(state: &Mutex<State>, event: &Event, files: &dyn Observers) -> bool {
     let time = files.renamed(&event.path);
     let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
     state.moves.starts(&event.path, time)
-}
-
-/// Whether Serve takes a folder move that a later change of the folder hid. A plugin can make a
-/// folder again and set its mode in each compile. So the first such move in a root during a rebuild
-/// counts as an edit, and Serve takes each later one as the change of the mode alone.
-fn reveals(state: &Mutex<State>, plan: &Plan, event: &Event, files: &dyn Observers) -> bool {
-    let time = files.renamed(&event.path);
-    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
-    let during = if state.failed {
-        state.attempts.wrote(time)
-    } else {
-        state.moves.during(time)
-    };
-    !during || state.moves.first(plan.root_of(&event.path))
-}
-
-/// Whether a change that `rule` matches only behind a link starts the next rebuild after a
-/// success. A plugin can write there in each compile, also with a time ahead of the clock. So the
-/// first such change during a rebuild counts as an edit, and each later one as its write.
-fn writes(state: &Mutex<State>, rule: &Path, event: &Event, files: &dyn Observers) -> bool {
-    let (time, now) = (files.touched(&event.path), files.now());
-    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
-    let during = state.moves.during(time) || time.is_some_and(|time| time > now);
-    !during || state.moves.first(rule)
 }
 
 /// Whether an accepted event after a failure starts the next rebuild.
