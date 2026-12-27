@@ -2,7 +2,7 @@
 
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use async_trait::async_trait;
 use mokly_catalogue::config::{ConfigLoader, relative};
@@ -65,6 +65,7 @@ impl Credential {
             store,
             redactor,
             signals,
+            unreported: Mutex::new(None),
         })))
     }
 
@@ -81,6 +82,8 @@ pub(super) struct StoredLogin {
     store: Arc<dyn CredentialStore>,
     redactor: Arc<Redactor>,
     signals: Arc<dyn cancellation::Cancellation>,
+    /// Holds back a forced exit from a failed refresh until the command has reported it.
+    unreported: Mutex<Option<Arc<dyn OutputProtection>>>,
 }
 
 impl StoredLogin {
@@ -91,8 +94,15 @@ impl StoredLogin {
         let stop = RefreshStop {
             command: cancellation,
             signals: self.signals.as_ref(),
+            sent: OnceLock::new(),
         };
         let refreshed = client.refresh(&self.receiver, &mut secrets, &stop).await;
+        if refreshed.is_err() {
+            *self
+                .unreported
+                .lock()
+                .unwrap_or_else(|error| error.into_inner()) = stop.sent.into_inner();
+        }
         self.redactor.register_secrets(secrets.values());
         let login = match refreshed {
             Err(mokly_login::Error::Cancelled) => return Err(error::Error::Cancelled.into()),
@@ -116,6 +126,8 @@ impl RefreshToken<Error> for StoredLogin {
 struct RefreshStop<'a> {
     command: &'a dyn Cancellation,
     signals: &'a dyn cancellation::Cancellation,
+    /// The protection of the refresh that this call sent.
+    sent: OnceLock<Arc<dyn OutputProtection>>,
 }
 
 impl RefreshCancellation for RefreshStop<'_> {
@@ -128,15 +140,16 @@ impl RefreshCancellation for RefreshStop<'_> {
     }
 
     fn protect(&self) -> Option<Box<dyn RefreshProtection>> {
-        match self.signals.protect_output() {
-            Some(output) => Some(Box::new(ProtectedRefresh { _output: output })),
-            None => None,
-        }
+        let protection: Arc<dyn OutputProtection> = self.signals.protect_output()?.into();
+        let protection = self.sent.get_or_init(|| protection).clone();
+        Some(Box::new(ProtectedRefresh {
+            _output: protection,
+        }))
     }
 }
 
 struct ProtectedRefresh {
-    _output: Box<dyn OutputProtection>,
+    _output: Arc<dyn OutputProtection>,
 }
 impl RefreshProtection for ProtectedRefresh {}
 

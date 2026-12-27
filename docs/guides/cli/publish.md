@@ -153,7 +153,8 @@ Delete the private directory when you no longer need it. Cancellation exits
 `1` and reports that publication was cancelled. If Mokly has already sent a
 login refresh, it waits for the result and saves a successful refresh. A
 failed refresh still reports `login-failed`. If publish does not stop, press
-Ctrl+C again after one second to end it at once. A recovery failure keeps its own
+Ctrl+C again after one second. Mokly then ends at once, or as soon as it has
+finished an output change or a login refresh. A recovery failure keeps its own
 error category and names the directory that needs recovery.
 
 See [the upload contract](/docs/reference/upload/) and

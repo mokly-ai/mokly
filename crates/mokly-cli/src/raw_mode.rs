@@ -8,10 +8,7 @@ use crossterm::terminal;
 use crate::terminal::Terminal;
 
 /// Raw mode of the terminal at standard input, until the guard drops.
-pub(super) struct RawMode {
-    restore: bool,
-    terminal: Arc<dyn Terminal>,
-}
+pub(super) struct RawMode(Restore);
 
 impl RawMode {
     /// Turn on raw mode. The guard turns it off again only when this call turned it on.
@@ -21,17 +18,35 @@ impl RawMode {
             terminal::enable_raw_mode()?;
         }
         terminal.raw_mode(true);
-        Ok(Self {
-            restore: !previous,
+        Ok(Self(Restore {
+            raw_before: previous,
             terminal,
-        })
+        }))
+    }
+
+    /// A handle that restores the terminal while the holder of the guard is blocked.
+    pub(super) fn restore(&self) -> Restore {
+        self.0.clone()
     }
 }
 
 impl Drop for RawMode {
     fn drop(&mut self) {
-        self.terminal.raw_mode(!self.restore);
-        if self.restore && io::stdin().is_terminal() {
+        self.0.run();
+    }
+}
+
+/// Gives the terminal back in the mode from before the guard. A second run changes nothing.
+#[derive(Clone)]
+pub(super) struct Restore {
+    raw_before: bool,
+    terminal: Arc<dyn Terminal>,
+}
+
+impl Restore {
+    pub(super) fn run(&self) {
+        self.terminal.raw_mode(self.raw_before);
+        if !self.raw_before && io::stdin().is_terminal() {
             let _ = terminal::disable_raw_mode();
         }
     }

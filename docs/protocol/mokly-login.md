@@ -126,7 +126,7 @@ cancels discovery and any wait for the store. If the CLI already sent the
 refresh request, it waits for the result. It saves a successful rotation.
 The [forced exit](./mokly-terminal-errors.md) of `publish` also waits until
 then, because the receiver can already have replaced the saved refresh token.
-A failed refresh still reports `login-failed` after a stop.
+A failed refresh still reports `login-failed` after a stop or a forced exit.
 
 `mokly logout` sends the refresh token to the revocation endpoint, with
 `token_type_hint=refresh_token` and `client_id`, as

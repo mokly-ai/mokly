@@ -6,9 +6,10 @@ use std::sync::Arc;
 use std::task::Poll;
 use std::time::Duration;
 
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_login::Interaction;
-use tokio::sync::{Notify, mpsc, watch};
+use mokly_model::fixed;
+use tokio::sync::{Notify, mpsc};
 use unimock::{MockFn, Unimock, matching};
 use url::Url;
 
@@ -45,7 +46,7 @@ async fn a_running_browser_opener_prints_the_wait_line_after_one_second() {
         terminal: &terminal,
         redactor: &Redactor::default(),
         opener: &opener,
-        stop: &watch::Sender::new(false),
+        cancelled: SafeText::from(fixed!("")),
     };
     let url = Url::parse("https://example.test/authorize").unwrap();
     let mut opened = pin!(interaction.open_browser(&url));

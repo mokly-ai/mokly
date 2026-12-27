@@ -11,7 +11,6 @@ use mokly_cli::output::Style;
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_login::{Client, CredentialStore, Receiver, Result, Secrets, SignIn, Store};
 use mokly_model::fixed;
-use tokio::sync::watch;
 
 use crate::login_interaction::{LoginInteraction, SystemBrowser, host_name};
 use crate::terminal::Terminal;
@@ -48,10 +47,13 @@ pub(super) fn run(
         Err(error) => return Some(fail(&error, style, redactor, terminal.as_ref())),
     };
     let mut secrets = Secrets::default();
+    // The worker watches for a stop signal until the last line is written.
+    let runtime;
     let result = if matches!(&action, Action::Login(options) if options.status) {
         store.read(&receiver, &mut secrets).map(Outcome::Status)
     } else {
-        let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+        let Ok(started) = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
             .enable_all()
             .build()
         else {
@@ -62,23 +64,20 @@ pub(super) fn run(
             ));
             return Some(ExitCode::FAILURE);
         };
-        let stop = watch::Sender::new(false);
-        let mut stopped = stop.subscribe();
+        runtime = started;
         let interaction = LoginInteraction {
             terminal,
             redactor,
             opener: &SystemBrowser,
-            stop: &stop,
+            cancelled: login_output::failure(&mokly_login::Error::Cancelled, style, redactor),
         };
-        let result = runtime.block_on(async {
-            tokio::select! {
-                biased;
-                _ = stopped.wait_for(|stop| *stop) => Err(mokly_login::Error::Cancelled),
-                result = execute(action, &receiver, store, &interaction, &mut secrets) => result,
-            }
-        });
-        runtime.shutdown_background();
-        result
+        runtime.block_on(execute(
+            action,
+            &receiver,
+            store,
+            &interaction,
+            &mut secrets,
+        ))
     };
     let redactor = redactor.clone().with_secrets(secrets.values());
     let text = match result {

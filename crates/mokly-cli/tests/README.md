@@ -5,8 +5,8 @@ Run commands from the repository root.
 
 The [login prompt tests](./login_prompt_tests.rs) use an isolated loopback
 receiver on Linux. They check empty terminal input, cancellation, the
-terminal settings after a stop signal at the prompt, and the browser opener's
-process group, detached output and pasted-code fallback.
+terminal settings after a stop signal at the prompt or in a blocked write, and
+the browser opener's process group, detached output and pasted-code fallback.
 
 The [publish receiver tests](./publish_receiver_tests.rs) run the native
 CLI against loopback OAuth, project lookup, and upload routes. They cover

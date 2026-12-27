@@ -1,33 +1,54 @@
-//! Persistent signal handlers turn every stop signal into one stop request.
+//! The console signals that stop Serve and the code prompt of sign-in.
 
 use std::io;
 
-use tokio::sync::watch;
-use tokio::task::JoinHandle;
+#[cfg(unix)]
+use tokio::signal::unix::{Signal, SignalKind, signal};
+#[cfg(windows)]
+use tokio::signal::windows::{CtrlC, ctrl_c};
 
-/// Install the console signals. Tokio keeps the handlers until the process ends,
-/// so the caller must obey the stop request from then on.
-pub(super) fn install(stop: watch::Sender<bool>) -> io::Result<JoinHandle<()>> {
+/// Registered stop signals. Tokio keeps their handlers until the process ends, so a
+/// command that drops this value must not wait for anything afterwards.
+pub(super) struct StopSignals {
     #[cfg(unix)]
-    {
-        let mut interrupt =
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt())?;
-        let mut terminate =
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
-        let mut hangup = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::hangup())?;
-        Ok(tokio::spawn(async move {
-            loop {
-                tokio::select! { _ = interrupt.recv() => {}, _ = terminate.recv() => {}, _ = hangup.recv() => {} }
-                stop.send_replace(true);
-            }
-        }))
+    interrupt: Signal,
+    #[cfg(unix)]
+    terminate: Signal,
+    #[cfg(unix)]
+    hangup: Signal,
+    #[cfg(windows)]
+    interrupt: CtrlC,
+}
+
+impl StopSignals {
+    /// Replace the default action of each signal. A signal counts from this call on,
+    /// also when nothing receives it yet.
+    pub(super) fn register() -> io::Result<Self> {
+        Ok(Self {
+            #[cfg(unix)]
+            interrupt: signal(SignalKind::interrupt())?,
+            #[cfg(unix)]
+            terminate: signal(SignalKind::terminate())?,
+            #[cfg(unix)]
+            hangup: signal(SignalKind::hangup())?,
+            #[cfg(windows)]
+            interrupt: ctrl_c()?,
+        })
     }
-    #[cfg(not(unix))]
-    {
-        Ok(tokio::spawn(async move {
-            while tokio::signal::ctrl_c().await.is_ok() {
-                stop.send_replace(true);
+
+    /// Wait for the next stop signal, or return `None` when no more can arrive.
+    pub(super) async fn recv(&mut self) -> Option<()> {
+        #[cfg(unix)]
+        {
+            tokio::select! {
+                stop = self.interrupt.recv() => stop,
+                stop = self.terminate.recv() => stop,
+                stop = self.hangup.recv() => stop,
             }
-        }))
+        }
+        #[cfg(windows)]
+        {
+            self.interrupt.recv().await
+        }
     }
 }

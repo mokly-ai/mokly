@@ -6,6 +6,8 @@
 mod cancellation;
 #[path = "publish_receiver/fixture.rs"]
 mod fixture;
+#[path = "process_support/full_pipe.rs"]
+mod full_pipe;
 #[path = "publish_receiver/renewal.rs"]
 mod renewal;
 #[path = "publish_receiver/server.rs"]

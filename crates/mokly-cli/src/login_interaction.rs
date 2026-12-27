@@ -10,10 +10,9 @@ use async_trait::async_trait;
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 #[cfg(unix)]
 use mokly_cli::connect::settings::{HostName, SystemHostName};
-use mokly_cli::redaction::{Message, Redactor};
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_login::{Error, Interaction, Result};
 use mokly_model::fixed;
-use tokio::sync::watch;
 use url::Url;
 #[cfg(windows)]
 use windows_sys::Win32::System::WindowsProgramming::GetComputerNameW;
@@ -25,7 +24,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use crate::raw_mode::RawMode;
 #[cfg(unix)]
 use crate::serve_controls::browser_command;
-use crate::stop_signals;
+use crate::stop_signals::StopSignals;
 use crate::terminal::Terminal;
 
 const CODE_LIMIT: usize = 8 * 1024;
@@ -49,8 +48,8 @@ pub(super) struct LoginInteraction<'a> {
     pub(super) terminal: &'a Arc<dyn Terminal>,
     pub(super) redactor: &'a Redactor,
     pub(super) opener: &'a dyn BrowserOpener,
-    /// Receives the stop request of a signal at the code prompt.
-    pub(super) stop: &'a watch::Sender<bool>,
+    /// The failure that a stop signal prints from the code prompt on.
+    pub(super) cancelled: SafeText,
 }
 
 #[async_trait]
@@ -94,16 +93,27 @@ impl Interaction for LoginInteraction<'_> {
 }
 
 impl LoginInteraction<'_> {
-    /// Turn on raw mode after the stop signals have their handlers, so that a
-    /// signal ends sign-in through the guard.
+    /// Turn on raw mode with a stop signal that restores the terminal. From then on,
+    /// a signal ends the command on its own task, also when sign-in is blocked in a
+    /// write to the terminal or in the credential store.
     fn raw(&self) -> Result<RawMode> {
-        if stop_signals::install(self.stop.clone()).is_err() {
+        let Ok(mut signals) = StopSignals::register() else {
             return Err(Error::Input);
-        }
-        match RawMode::enable(self.terminal.clone()) {
-            Ok(raw) => Ok(raw),
-            Err(_) => Err(Error::Input),
-        }
+        };
+        let Ok(raw) = RawMode::enable(self.terminal.clone()) else {
+            return Err(Error::Input);
+        };
+        let restore = raw.restore();
+        let terminal = self.terminal.clone();
+        let cancelled = self.cancelled.clone();
+        tokio::spawn(async move {
+            if signals.recv().await.is_some() {
+                restore.run();
+                terminal.stderr(&cancelled);
+                std::process::exit(1);
+            }
+        });
+        Ok(raw)
     }
 }
 
