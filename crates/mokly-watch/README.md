@@ -32,7 +32,8 @@ makes it a root with the action of the rule. `Plan::behind_link` gives the match
 of the rules for the written path of an event in such a folder, or for a move of
 it. Serve finds the real folders, because the plan reads no disk.
 `Plan::same_roots` ignores these real folders. A new target of a rule link then
-keeps the observer, and Serve does not prepare twice.
+keeps the observer, and Serve does not prepare twice. `Plan::only_linked` names
+a directory that only such a link watches, where an unmatched file is no input.
 `Plan::targets` names each exact input that the scan of a root does not reach,
 such as one in the output directory.
 The native observer watches each confined ancestor so repaired directories
@@ -107,7 +108,10 @@ flag, or with no path, queues a repository-root change and reports one
 warning per observer. `close` prevents later attachment. The observer inbox
 keeps one latest descriptor per path. When a later change of a path hides a move
 of a folder there, `Event::moved` keeps the move, and the next registration renews
-the watches of the moved folders. An atomic save also moves its path, so `take`
+the watches of the moved folders. `Kind::Metadata` stays apart from an unspecified
+write, because the platform names a new mode, owner, or time of a required folder.
+`Observer::follows` tells whether a watch goes on by itself when another directory
+takes its path, as the shared handle of macOS does. An atomic save also moves its path, so `take`
 clears the mark where no folder is or was watched. Access notifications never
 schedule work. `Batch` retains every accepted candidate and selects `reload`,
 `rebuild`, or `config` in increasing impact order.
@@ -174,6 +178,8 @@ a later release.
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`
   implementation over the platform `notify` backend.
+  [`src/native/moves.rs`](./src/native/moves.rs) renews the watches of moved
+  folders.
 - [`src/backend.rs`](./src/backend.rs) defines `WatchFactory` and
   `DirectoryWatch`, which own native handle creation and batched updates,
   and their platform `notify` adapter `NotifyFactory`.

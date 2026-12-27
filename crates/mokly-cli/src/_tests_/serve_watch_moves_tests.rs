@@ -31,6 +31,8 @@ pub(super) struct Disk {
     pub(super) kept: Option<u64>,
     /// The folder that `linked` leads to.
     pub(super) target: String,
+    /// Whether a watch goes on when another folder takes its path.
+    pub(super) follows: bool,
     events: Vec<Event>,
 }
 
@@ -63,9 +65,12 @@ impl Moving {
             target: "real".into(),
             ..Disk::default()
         }));
-        let [taken, clock, renamed, touched, linked] = [(); 5].map(|()| disk.clone());
+        let [taken, clock, renamed, touched, linked, follows] = [(); 6].map(|()| disk.clone());
         let observer = Unimock::new((
             ObserverMock::observes.each_call(matching!(_)).returns(true),
+            ObserverMock::follows
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, _| follows.lock().unwrap().follows)),
             ObserverMock::replace
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(())),
@@ -126,9 +131,20 @@ impl Moving {
 
     /// A folder move at `path` that a later change of the folder hides.
     pub(super) fn hidden(&self, path: &str) {
-        let mut event = Event::new(format!("/repo/{path}").into(), Kind::Modify);
+        self.moved(path, Kind::Modify);
+    }
+
+    /// A folder move at `path` before a change of `kind`.
+    pub(super) fn moved(&self, path: &str, kind: Kind) {
+        let mut event = Event::new(format!("/repo/{path}").into(), kind);
         event.moved = true;
         self.change(event);
+    }
+
+    /// The last generation uses the file `path`.
+    pub(super) fn uses(&self, path: &str) {
+        let resource = BTreeSet::from([path.into()]);
+        self.watch.state.lock().unwrap().plan.resources(&resource);
     }
 
     fn change(&self, event: Event) {
@@ -188,8 +204,7 @@ async fn a_folder_moved_at_a_root_or_above_it_starts_a_rebuild() {
         moving.event(path, kind);
         assert_eq!(moving.action().await, action, "{path} {kind:?}");
     }
-    let resource = BTreeSet::from(["group/logo.svg".into()]);
-    moving.watch.state.lock().unwrap().plan.resources(&resource);
+    moving.uses("group/logo.svg");
     moving.event("group", Kind::Directory);
     assert_eq!(moving.action().await, Some(Action::Rebuild));
 }

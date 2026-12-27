@@ -66,6 +66,7 @@ fn a_change_behind_a_link_takes_the_written_path_and_the_action_of_its_rule() {
         ("linked/a.txt", Kind::File, None),
         ("other/a.txt", Kind::File, None),
         ("mokly-static/a.txt", Kind::File, None),
+        ("mokly-static", Kind::Directory, None),
     ] {
         let linked = plan.behind_link(&Event::new(at(path), kind));
         let found = linked.map(|linked| (linked.rule.to_path_buf(), linked.path, linked.action));
@@ -93,14 +94,40 @@ fn the_real_folder_of_a_rule_is_a_root_with_the_action_of_the_rule() {
             assert_eq!(found, action.map(|(rule, action)| (at(rule), action)));
         }
     }
-    for (path, rule) in [("real", "linked"), ("dist/styles/a", "styles")] {
+    for path in ["real", "dist/styles/a"] {
         let moved = plan.moved(&Event::new(at(path), Kind::Directory));
         assert_eq!(moved, None, "{path} is no root of its own");
         assert_eq!(plan.root_of(&at(path)), at(path));
-        assert_eq!(plan.linked_rule(&at(path)), Some(&*at(rule)));
     }
-    assert_eq!(plan.linked_rule(&at("dist")), None);
     assert!(plan.roots.contains(&at("real")) && plan.roots.contains(&at("dist/styles")));
+}
+
+/// A failed rebuild starts again for a file in a folder that another input watches.
+#[test]
+fn only_a_folder_that_no_other_input_watches_belongs_to_a_rule_link() {
+    let config = ruled(&[
+        (WatchAction::Rebuild, "linked/**"),
+        (WatchAction::Rebuild, "styles/**"),
+    ]);
+    let used = BTreeSet::from(["dist/styles/used/a.css".into()]);
+    let mut plan = Plan::new(&config, &[], &[], &used).unwrap();
+    plan.link_rules(&BTreeMap::from([
+        (at("linked"), at("specs/shared")),
+        (at("styles"), at("logs/dist/styles")),
+    ]));
+    for (path, only) in [
+        ("logs", true),
+        ("logs/dist", true),
+        ("logs/dist/styles/deep", true),
+        ("specs/shared", false),
+        ("specs/shared/deep", false),
+        ("styles", false),
+        ("dist/styles/used", false),
+        ("other", false),
+        ("", false),
+    ] {
+        assert_eq!(plan.only_linked(&at(path)), only, "{path}");
+    }
 }
 
 #[test]

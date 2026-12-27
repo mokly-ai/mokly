@@ -36,6 +36,13 @@ pub struct Linked<'p> {
     pub action: Action,
 }
 
+impl Linked<'_> {
+    /// Whether the real folder of the rule or a folder above it moved.
+    pub fn whole(&self) -> bool {
+        self.path == self.rule
+    }
+}
+
 impl Plan {
     /// The written folder of each watch rule of `config` that starts an action.
     pub fn rule_folders(config: &ResolvedConfig) -> BTreeSet<PathBuf> {
@@ -49,7 +56,8 @@ impl Plan {
     /// of the real folder only there.
     pub fn link_rules(&mut self, links: &BTreeMap<PathBuf, PathBuf>) {
         for (written, real) in links {
-            if self.roots.contains(written)
+            if !self.generated(real)
+                && self.roots.contains(written)
                 && let Some(action) = self.movable.get(written).copied()
             {
                 if self.roots.insert(real.clone()) {
@@ -101,12 +109,14 @@ impl Plan {
         matches.chain(moved).max_by_key(|linked| linked.action)
     }
 
-    /// The written rule folder whose real folder holds `path`, when only the rule watches it.
-    pub fn linked_rule(&self, path: &Path) -> Option<&Path> {
-        let mut links = self.links.iter();
-        let (rule, _) =
-            links.find(|(_, real)| path.starts_with(real) && self.linked_roots.contains(*real))?;
-        Some(rule)
+    /// Whether only a rule link puts a watch on `directory`. Such a watch tells of the changes that
+    /// `behind_link` matches, and a file that no rule matches there is no input.
+    pub fn only_linked(&self, directory: &Path) -> bool {
+        let below = |root: &PathBuf| directory.starts_with(root);
+        !self.movable.contains_key(directory)
+            && !self.ancestors.contains_key(directory)
+            && !self.own_roots().any(below)
+            && (self.linked_moves.contains_key(directory) || self.linked_roots.iter().any(below))
     }
 
     /// The path under each written rule folder that leads to `path`.

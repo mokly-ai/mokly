@@ -14,15 +14,24 @@ fn at(path: &str) -> PathBuf {
     Path::new("/repo").join(path)
 }
 
+/// `path` below the repository with `/` separators.
+fn inside(path: &Path) -> Option<String> {
+    let path = path.strip_prefix("/repo").ok()?;
+    Some(path.to_str().unwrap().replace('\\', "/"))
+}
+
 #[test]
 fn a_rule_folder_has_the_real_folder_that_its_links_lead_to_also_a_missing_one() {
     let files = Unimock::new((
         ObserversMock::identity
             .each_call(matching!(_))
             .answers(&|_, path| {
-                let path = path.strip_prefix("/repo").unwrap().to_str().unwrap();
-                Ok(match path {
-                    "" | "plain" | "next" => Some(at(path)),
+                let Some(path) = inside(path) else {
+                    return Ok(Some(path.into()));
+                };
+                Ok(match &*path {
+                    "" | "plain" | "next" | "refs" | "releases" | "releases/v1" => Some(at(&path)),
+                    "refs/current" => Some(at("releases/v1")),
                     "linked" => Some(at("real")),
                     "outside" => Some("/elsewhere".into()),
                     _ => None,
@@ -31,11 +40,11 @@ fn a_rule_folder_has_the_real_folder_that_its_links_lead_to_also_a_missing_one()
         ObserversMock::link
             .each_call(matching!(_))
             .answers(&|_, path| {
-                let path = path.strip_prefix("/repo").unwrap().to_str().unwrap();
-                Some(match path {
+                Some(match &*inside(path)? {
                     "dangling" => "chained".into(),
                     "chained" => "./plain/../next/v2".into(),
                     "circle" => "circle".into(),
+                    "beside" => "refs/current/../output".into(),
                     _ => return None,
                 })
             }),
@@ -49,6 +58,7 @@ fn a_rule_folder_has_the_real_folder_that_its_links_lead_to_also_a_missing_one()
         "dangling",
         "dangling/later",
         "circle",
+        "beside",
         "missing",
     ];
     config.input.watch = Some(WatchConfig {
@@ -58,7 +68,14 @@ fn a_rule_folder_has_the_real_folder_that_its_links_lead_to_also_a_missing_one()
             paths: folders.map(|folder| format!("{folder}/**")).to_vec(),
         }]),
     });
+    // Windows takes `current/..` out of the target before it follows the link `current`.
+    let beside = if cfg!(windows) {
+        "refs/output"
+    } else {
+        "releases/output"
+    };
     let expected = BTreeMap::from([
+        (at("beside"), at(beside)),
         (at("linked"), at("real")),
         (at("linked/later"), at("real/later")),
         (at("dangling"), at("next/v2")),

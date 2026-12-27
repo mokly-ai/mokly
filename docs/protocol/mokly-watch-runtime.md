@@ -105,12 +105,15 @@ A plugin can move such a folder in each compile, and a person can move it while 
 rebuild runs. Serve cannot tell the two apart. So the first move of a folder during
 a rebuild starts the next rebuild. A later move of the same folder during a rebuild
 starts none, unless the platform also reports a change of the root itself. A move
-outside a rebuild always starts one. The same limit holds for two other changes during
-a rebuild: a move that a new mode, owner, or time of the folder hides, for each watch
-root, and a change that Serve sees only at the real folder of a rule, for each rule
-folder. Each kind of change counts by itself, and the times that a plugin gives to its
-files do not matter for these two. After a failed attempt, the rules of
-[Rebuilds](#rebuilds) apply.
+outside a rebuild always starts one. The same limit holds for three other changes during
+a rebuild. The first is a move that a new mode, owner, or time of the folder hides, for
+each watch root. The second is a change that Serve sees only at the real folder of a rule,
+for each rule folder. The third is a write in a folder that Serve sees again only because
+of one of these moves, for each watch root. The third limit never holds in a folder above a
+file that the catalogue uses. The first one does not hold there either when the platform
+names the new mode, owner, or time. Each kind of change counts by itself, and the times that a plugin gives
+to its files do not matter for these three. After a failed attempt, the rules of
+[Rebuilds](#rebuilds) apply, and a file beside the real folder of a rule starts no attempt.
 Decision: the first move counts as an edit. Rejected: each move counts as an edit,
 because such a plugin then starts rebuilds without end when Serve cannot reuse its
 stylesheet. Rejected: no move during a rebuild counts, because Serve then misses the

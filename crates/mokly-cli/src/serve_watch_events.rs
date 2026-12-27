@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use mokly_server::error::ServerError;
 use mokly_watch::error::Error;
 use mokly_watch::event::{Action, Event, Kind};
+use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch::failure;
@@ -34,6 +35,7 @@ pub(super) fn drain(
     };
     let look = Look {
         state: &state,
+        observer: observer.as_ref(),
         plan: &plan,
         retry: retry.as_ref(),
         files,
@@ -87,6 +89,7 @@ type Found = (Action, Option<PathBuf>);
 /// What decides on the events of one drain.
 struct Look<'a> {
     state: &'a Mutex<State>,
+    observer: &'a dyn Observer,
     plan: &'a Plan,
     retry: Option<&'a Retry>,
     files: &'a dyn Observers,
@@ -98,11 +101,19 @@ impl Look<'_> {
     /// The strongest action of `event`, which becomes a folder move when a hidden one gives it.
     fn action(&self, event: &mut Event) -> Option<Found> {
         let moved = std::mem::take(&mut event.moved);
-        // The observer keeps such a change of a folder only for the move before it.
-        let named = (event.kind != Kind::Modify).then(|| self.named(event));
-        let named = named.flatten();
+        // The observer keeps such a change of a folder only for the move before it. A folder
+        // that only got a new mode, owner, or time by itself never comes here.
+        let named = match event.kind {
+            Kind::Modify => None,
+            Kind::Metadata => {
+                event.kind = Kind::File;
+                self.named(event)
+            }
+            _ => self.named(event),
+        };
         if moved {
             let folder = Event::new(event.path.clone(), Kind::Directory);
+            self.recover(&folder.path);
             let floor = named.as_ref().map(|found| found.0);
             if let Some(hidden) = self.hidden(&folder, floor) {
                 *event = folder;
@@ -112,13 +123,36 @@ impl Look<'_> {
         named
     }
 
+    /// Keep a folder that Serve sees again only because a hidden or a linked move during a rebuild
+    /// gives it a new watch.
+    fn recover(&self, folder: &Path) {
+        if self.ended && !self.observer.follows(folder) {
+            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            state.recovered.insert(folder.into());
+        }
+    }
+
+    /// Whether a change below a recovered folder is one more write of a plugin. A required file or
+    /// folder keeps its own watch, so its changes always count.
+    fn repeats(&self, event: &Event) -> bool {
+        let recovered = {
+            let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            let mut folders = event.path.ancestors().skip(1);
+            folders.any(|folder| {
+                state.recovered.contains(folder) && !self.plan.ancestors.contains_key(folder)
+            })
+        };
+        recovered && !self.once(Way::Recovered, self.plan.root_of(&event.path), event)
+    }
+
     /// The strongest action of the change that the kind of `event` names.
     fn named(&self, event: &Event) -> Option<Found> {
         let mut action = classify(self.plan, event, self.files);
+        if action.is_some() && self.repeats(event) {
+            return None;
+        }
         if action.is_none() && self.retry.is_some_and(|retry| retry.accepts(event)) {
-            let rule = self.plan.linked_rule(&event.path);
-            let starts = rule.is_none_or(|rule| self.once(Way::Linked, rule, event));
-            action = starts.then_some(Action::Rebuild);
+            action = Some(Action::Rebuild);
         }
         let moved = self.plan.moved(event).filter(|moved| Some(*moved) > action);
         if moved.is_some() && (self.retry.is_some() || moves(self.state, event, self.files)) {
@@ -141,6 +175,9 @@ impl Look<'_> {
     /// The action of a rule that matches `event` only behind a link, when it is above `floor`.
     fn linked(&self, event: &Event, floor: Option<Action>) -> Option<Found> {
         let linked = self.plan.behind_link(event)?;
+        if event.kind == Kind::Directory && linked.whole() {
+            self.recover(linked.rule);
+        }
         let starts = Some(linked.action) > floor && self.once(Way::Linked, linked.rule, event);
         starts.then_some((linked.action, Some(linked.path)))
     }

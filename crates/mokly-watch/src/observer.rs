@@ -25,6 +25,9 @@ pub trait Observer: Send + Sync {
     /// Whether this observer watches `directory` itself, so a change of a direct child
     /// produces an event. A closed observer watches nothing.
     fn observes(&self, directory: &Path) -> bool;
+    /// Whether this observer watches `directory` and goes on without a new watch when another
+    /// directory takes its place.
+    fn follows(&self, directory: &Path) -> bool;
     /// Wait for at least one pending event without consuming it.
     async fn changed(&self);
     /// Drain the latest descriptor per path and each observer error.

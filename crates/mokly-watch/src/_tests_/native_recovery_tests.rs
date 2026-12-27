@@ -205,6 +205,12 @@ fn a_change_after_a_move_tells_of_the_move_only_where_a_folder_is_or_was() {
             Some((Kind::Directory, false)),
         ),
         ("specs", vec![Kind::Modify], None),
+        ("specs", vec![Kind::Metadata], None),
+        (
+            "specs",
+            vec![Kind::Rename, Kind::Metadata],
+            Some((Kind::Metadata, true)),
+        ),
         (
             "gone",
             vec![Kind::Rename, Kind::Modify],
@@ -216,6 +222,7 @@ fn a_change_after_a_move_tells_of_the_move_only_where_a_folder_is_or_was() {
             Some((Kind::File, false)),
         ),
         ("page.html", vec![Kind::Modify], Some((Kind::File, false))),
+        ("page.html", vec![Kind::Metadata], Some((Kind::File, false))),
     ] {
         let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
         let attached = watched.clone();

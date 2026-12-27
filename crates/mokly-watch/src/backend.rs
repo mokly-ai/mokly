@@ -34,6 +34,11 @@ pub type Attachment = std::result::Result<BTreeSet<PathBuf>, PartialUpdate>;
 pub trait DirectoryWatch: Send {
     /// Apply removals and additions.
     fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment;
+    /// Whether a watch belongs to a path. Such a watch goes on when another directory takes the
+    /// path, and any other watch stays with the directory that left.
+    fn names_places(&self) -> bool {
+        false
+    }
 }
 
 /// Native handle construction belongs to the composition root.

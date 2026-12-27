@@ -28,6 +28,8 @@ pub(super) struct State {
     pub(super) refresh: bool,
     /// A rebuild ended and no drain followed yet. So the next drain gives what came during it.
     pub(super) ended: bool,
+    /// The folders that got a new watch only from a hidden or a linked move during a rebuild.
+    pub(super) recovered: BTreeSet<PathBuf>,
     pub(super) failed: bool,
     pub(super) attempts: Attempts,
     pub(super) moves: Moves,
@@ -51,6 +53,7 @@ impl State {
             pending: BTreeSet::new(),
             refresh: false,
             ended: false,
+            recovered: BTreeSet::new(),
             failed: false,
             attempts: Attempts::default(),
             moves: Moves::default(),
@@ -117,7 +120,8 @@ impl Retry {
         matches!(event.kind, Kind::File | Kind::Membership)
             && !self.active.denied(&event.path, false)
             && event.path.parent().is_none_or(|directory| {
-                self.adopted.covers(directory) || !self.active.covers(directory)
+                !self.adopted.only_linked(directory)
+                    && (self.adopted.covers(directory) || !self.active.covers(directory))
             })
     }
 }
