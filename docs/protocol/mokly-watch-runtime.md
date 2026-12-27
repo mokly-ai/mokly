@@ -74,7 +74,9 @@ no other change starts an attempt. So Serve stops after the same failure twice. 
 the same failure creates a file with a new name each time, and does not name it, Serve stops
 after the third failure. When the text of the failure or the file that it names is new each
 time, Serve stops after the tenth failure. An input of the last good candidate, and a file that
-changes after the failure, start these counts again.
+changes after the failure, start these counts again. A plugin can set the modification
+time of a file. So Serve reads the change time on Linux and macOS. Windows gives only the
+modification time, and there a time ahead of the clock counts as a change during the attempt.
 Decision: a file that a person saves during a failed attempt starts an attempt too,
 because Serve cannot tell it from a file that the project writes. The other choice,
 to ignore each such file, misses the repair.
