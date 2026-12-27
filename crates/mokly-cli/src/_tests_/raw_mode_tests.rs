@@ -1,7 +1,9 @@
 //! Raw mode gives a Windows console its own input mode back.
 
+use std::env;
 use std::fs::OpenOptions;
 use std::os::windows::io::AsRawHandle;
+use std::process::{self, Command};
 use std::sync::Arc;
 
 use windows_sys::Win32::Foundation::HANDLE;
@@ -14,6 +16,9 @@ use windows_sys::Win32::System::Console::{
 use super::RawMode;
 use crate::terminal::SystemTerminal;
 
+const PROBE_ENV: &str = "MOKLY_TEST_CONSOLE_PROBE";
+/// The exit code of a probe that made each check, which the test runner never gives.
+const CHECKED: i32 = 77;
 const COOKED: u32 = ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT | ENABLE_PROCESSED_INPUT;
 
 fn mode(console: HANDLE) -> u32 {
@@ -23,8 +28,33 @@ fn mode(console: HANDLE) -> u32 {
     flags
 }
 
+/// The probe replaces the console and the standard input of its process, so it runs in a child.
 #[test]
 fn raw_mode_restores_each_input_mode_of_the_console_also_on_a_second_run() {
+    let (_, module) = module_path!().split_once("::").unwrap();
+    let output = Command::new(env::current_exe().unwrap())
+        .args([
+            "--exact",
+            &format!("{module}::console_probe"),
+            "--nocapture",
+        ])
+        .env(PROBE_ENV, "1")
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(CHECKED),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn console_probe() {
+    if env::var_os(PROBE_ENV).is_none() {
+        return;
+    }
     // SAFETY: the calls take no pointer. The process gets a console of its own.
     let own_console = unsafe {
         FreeConsole();
@@ -58,4 +88,5 @@ fn raw_mode_restores_each_input_mode_of_the_console_also_on_a_second_run() {
         drop(RawMode::enable(Arc::new(SystemTerminal::default())).unwrap());
         assert_eq!(mode(console), before, "only the drop for {flags:#x}");
     }
+    process::exit(CHECKED);
 }
