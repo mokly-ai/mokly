@@ -2,6 +2,7 @@
 
 use mokly_git::error;
 use mokly_model::output::error::FormatError;
+use mokly_model::output::upload_fields::FieldError;
 use thiserror::Error;
 
 /// Publication result.
@@ -84,6 +85,12 @@ pub enum Error {
         "[mokly-publish/git-failed] The repository could not be identified. Set --repository to host/owner/name."
     )]
     Repository,
+    /// The upload metadata cannot hold the branch name.
+    #[error("[mokly-publish/git-failed] {source}")]
+    Branch {
+        /// Rejected name and reason.
+        source: FieldError,
+    },
     /// Safe failures inside adapters retain their source for code inspection.
     #[error(
         "[mokly-publish/upload-failed] The catalogue could not be prepared for publication. Rebuild the catalogue and retry."

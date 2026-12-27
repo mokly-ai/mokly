@@ -47,10 +47,13 @@ pub(super) fn run(
         Err(error) => return Some(fail(&error, style, redactor, terminal.as_ref())),
     };
     let mut secrets = Secrets::default();
+    // The worker watches for a stop signal until the last line is written.
+    let runtime;
     let result = if matches!(&action, Action::Login(options) if options.status) {
         store.read(&receiver, &mut secrets).map(Outcome::Status)
     } else {
-        let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+        let Ok(started) = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
             .enable_all()
             .build()
         else {
@@ -61,10 +64,12 @@ pub(super) fn run(
             ));
             return Some(ExitCode::FAILURE);
         };
+        runtime = started;
         let interaction = LoginInteraction {
-            terminal: terminal.as_ref(),
+            terminal,
             redactor,
             opener: &SystemBrowser,
+            cancelled: login_output::failure(&mokly_login::Error::Cancelled, style, redactor),
         };
         runtime.block_on(execute(
             action,

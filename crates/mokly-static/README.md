@@ -206,7 +206,8 @@ exercise retained recovery bytes through debug-only fault adapters.
   comparison evidence and projects the workspace of every current detail on
   the render workers.
 - [`src/changes.rs`](./src/changes.rs) builds upload metadata from the
-  pinned publication identity and the completed comparison.
+  pinned publication identity and the completed comparison. It checks the base
+  ref only when that comparison is ready.
 - [`src/comparison_pass_files.rs`](./src/comparison_pass_files.rs) defines
   `BeforeFiles`, which stages before documents and keeps the facts needed to
   finish their generation.

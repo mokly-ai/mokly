@@ -3,14 +3,14 @@
 use std::future::Future;
 use std::io::{self, BufRead, IsTerminal, Read};
 use std::pin::Pin;
+use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use crossterm::terminal;
 #[cfg(unix)]
 use mokly_cli::connect::settings::{HostName, SystemHostName};
-use mokly_cli::redaction::{Message, Redactor};
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_login::{Error, Interaction, Result};
 use mokly_model::fixed;
 use url::Url;
@@ -21,12 +21,16 @@ use windows_sys::Win32::UI::Shell::ShellExecuteW;
 #[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
+use crate::raw_mode::RawMode;
 #[cfg(unix)]
 use crate::serve_controls::browser_command;
+use crate::stop_signals::StopSignals;
 use crate::terminal::Terminal;
 
 const CODE_LIMIT: usize = 8 * 1024;
 const BROWSER_OPEN_GRACE: Duration = Duration::from_secs(1);
+/// The longest wait of a stop for a blocked error output.
+const REPORT_LIMIT: Duration = Duration::from_secs(1);
 
 #[cfg_attr(test, unimock::unimock(api = BrowserOpenerMock))]
 /// Start the browser opener and report its exit result.
@@ -43,9 +47,11 @@ impl BrowserOpener for SystemBrowser {
 }
 
 pub(super) struct LoginInteraction<'a> {
-    pub(super) terminal: &'a dyn Terminal,
+    pub(super) terminal: &'a Arc<dyn Terminal>,
     pub(super) redactor: &'a Redactor,
     pub(super) opener: &'a dyn BrowserOpener,
+    /// The failure that a stop signal prints from the code prompt on.
+    pub(super) cancelled: SafeText,
 }
 
 #[async_trait]
@@ -68,10 +74,7 @@ impl Interaction for LoginInteraction<'_> {
     }
 
     async fn paste_code(&self, url: &Url) -> Result<String> {
-        let raw = io::stdin()
-            .is_terminal()
-            .then(|| RawInput::enable(self.terminal))
-            .transpose()?;
+        let raw = io::stdin().is_terminal().then(|| self.raw()).transpose()?;
         self.terminal.stdout(
             &self.redactor.redact(
                 &Message::new()
@@ -91,22 +94,29 @@ impl Interaction for LoginInteraction<'_> {
     }
 }
 
-struct RawInput<'a>(&'a dyn Terminal);
-
-impl<'a> RawInput<'a> {
-    fn enable(terminal: &'a dyn Terminal) -> Result<Self> {
-        if terminal::enable_raw_mode().is_err() {
+impl LoginInteraction<'_> {
+    /// Turn on raw mode with a stop signal that restores the terminal. From then on,
+    /// a signal ends the command on its own task, also when sign-in is blocked in a
+    /// write to the terminal or in the credential store.
+    fn raw(&self) -> Result<RawMode> {
+        let Ok(mut signals) = StopSignals::register() else {
             return Err(Error::Input);
-        }
-        terminal.raw_mode(true);
-        Ok(Self(terminal))
-    }
-}
-
-impl Drop for RawInput<'_> {
-    fn drop(&mut self) {
-        let _ = terminal::disable_raw_mode();
-        self.0.raw_mode(false);
+        };
+        let Ok(raw) = RawMode::enable(self.terminal.clone()) else {
+            return Err(Error::Input);
+        };
+        let restore = raw.restore();
+        let terminal = self.terminal.clone();
+        let cancelled = self.cancelled.clone();
+        tokio::spawn(async move {
+            if signals.recv().await.is_some() {
+                restore.run();
+                let report = tokio::task::spawn_blocking(move || terminal.stderr(&cancelled));
+                let _ = tokio::time::timeout(REPORT_LIMIT, report).await;
+                std::process::exit(1);
+            }
+        });
+        Ok(raw)
     }
 }
 

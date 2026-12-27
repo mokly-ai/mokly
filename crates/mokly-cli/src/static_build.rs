@@ -10,6 +10,7 @@ use mokly_catalogue::diagnostic::normalize_warnings;
 use mokly_compare::comparison_steps::Step;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::output::upload::Publication;
+use mokly_model::output::upload_fields::ConfigPath;
 use mokly_static::assembly::{Assembler, Assembly};
 use mokly_static::assembly_pass::PassChanges;
 use mokly_static::changes::PublicationInput;
@@ -91,10 +92,16 @@ pub struct Request<'a> {
     pub options: &'a Build,
     /// Exact matching viewer package bytes.
     pub viewer: Vec<File>,
-    /// Git root for upload configuration identity.
-    pub repository: &'a Path,
     /// Publication metadata context, excluding browser identity.
-    pub publication: Option<Publication>,
+    pub publication: Option<PublicationContext>,
+}
+
+/// Checked upload identity, pinned before the render.
+pub struct PublicationContext {
+    /// Git identity of the checkout.
+    pub identity: Publication,
+    /// Configuration path from the Git root.
+    pub config_path: ConfigPath,
 }
 
 /// Wall clock read only at publication metadata finalization.
@@ -204,9 +211,9 @@ impl Builder {
         let publication = request
             .publication
             .as_ref()
-            .map(|identity| PublicationInput {
-                identity: identity.clone(),
-                config_path: relative(&request.config.file, request.repository),
+            .map(|context| PublicationInput {
+                identity: context.identity.clone(),
+                config_path: context.config_path.clone(),
                 exported_at: self.timestamp.now(),
             });
         let warnings = RefCell::new(Vec::new());

@@ -8,4 +8,5 @@ pub mod paths;
 pub mod repository;
 pub mod semver;
 pub mod upload;
+pub mod upload_fields;
 pub mod validation;

@@ -51,7 +51,10 @@ mode.
 `login_interaction` opens the platform browser and reports that sign-in is
 waiting, even when the opener waits for the browser to close. On Unix, the
 opener runs in its own process group. `login_interaction` reads silent
-terminal input for the pasted-code path.
+terminal input for the pasted-code path. That prompt registers the stop
+signals before it turns on raw mode. A task then restores the terminal and ends
+the command at a signal, also when sign-in is blocked in a write or in the
+login store. Before the prompt, a stop signal keeps its default action.
 `login_output` writes the sign-in, status, and sign-out lines through the
 same redactor that protects upload credentials.
 
@@ -363,7 +366,8 @@ Build and publish install signal handling before command work. Cancellation
 reaches Git, cache waits, installation, source reads, graph planning,
 comparison, and document workers, even with no sidecar. A later signal kills
 owned sidecars and exits immediately after any active output installation,
-restoration, or cleanup settles. Serve uses its own idempotent stop state, and
+restoration, or cleanup settles, and after `publish` has saved a login refresh
+that it sent or has reported its failure. Serve uses its own idempotent stop state, and
 a normal interruption exits 0. The
 [terminal errors contract](../../docs/protocol/mokly-terminal-errors.md) owns
 the interrupt outcomes.
@@ -795,13 +799,19 @@ changed.
   [`src/serve_signals.rs`](./src/serve_signals.rs) starts the lifeline thread
   with `UnixStdin` and then the signal handlers. A failed thread start fails
   Serve as a failed signal handler does.
+- [`src/stop_signals.rs`](./src/stop_signals.rs) defines `StopSignals`, the
+  registered console signals that stop Serve and the code prompt of `login`.
+- [`src/raw_mode.rs`](./src/raw_mode.rs) owns raw mode for the shortcuts of
+  Serve and for the code prompt. The `RawMode` guard turns raw mode off again
+  only when it turned raw mode on. Its `Restore` handle does the same while the
+  holder of the guard is blocked.
 - [`src/serve_trace.rs`](./src/serve_trace.rs) installs the
   `--debug-timings` layer of every command and writes its records.
   [`src/serve_trace_fields.rs`](./src/serve_trace_fields.rs) holds the
   bounded allow-lists of the record fields, such as the `cache` values, the
   view comparison reuse fields, and the `render.store` state fields.
 - [`src/serve_controls.rs`](./src/serve_controls.rs) maps the keys of rich
-  watched Serve to its shortcuts and owns raw mode. Closed or failed terminal
+  watched Serve to its shortcuts and holds raw mode. Closed or failed terminal
   input ends the key reader but does not stop Serve. Serve shutdown waits for
   the key reader only for a bounded time. On Unix,
   [`src/serve_keyboard_unix.rs`](./src/serve_keyboard_unix.rs) reads the

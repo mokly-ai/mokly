@@ -476,6 +476,10 @@ detail fixture as `EntryDetail` values, to tests.
   portable-path, collision, and file-size check.
 - [`src/output/semver.rs`](./src/output/semver.rs) provides `mokly_version`,
   the `moklyVersion` rule of the upload manifest and the link.
+- [`src/output/upload_fields.rs`](./src/output/upload_fields.rs) defines
+  `Branch`, `BaseRef`, and `ConfigPath`, the checked values of the upload
+  metadata, and `FieldError`, which names the rejected input, the reason, and
+  the recovery.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate` and
   `catalogue_modules`, which return the declarations that
   `cargo xtask generate-types` writes.
