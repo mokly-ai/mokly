@@ -171,8 +171,10 @@ the agent reads serve's errors through its Mokly MCP server
   project address, it polls the branch that the address
   [shows on open](./viewer-address-state.md#entry-and-resolution). When that is
   another branch than the shown one, the bar offers the commit of its ready
-  target first, and View latest shows that branch. Otherwise the offer follows
-  the head of that branch.
+  target first, also when the stage shows the same commit, and View latest
+  shows that branch. Otherwise the offer follows the head of that branch.
+  Over the screens of an agent branch, this poll offers only another branch,
+  before a newer publication of the agent branch.
 - A push does not change the live screens of a pinned view sandbox, even after
   a resume. The viewer prepares and offers the new commit instead.
 - A visible viewer that finds a head with no ready publication asks the
@@ -197,6 +199,9 @@ the agent reads serve's errors through its Mokly MCP server
 - When the alias's ready target shows the offered commit, View latest
   resolves the alias or project address again, with the selection and
   without its snapshot. At one commit, it opens the alias.
+- When a project address then shows another branch or commit than the offer
+  named, the screens stay, and the bar offers what the address shows now.
+  When that read fails, the screens and the offer stay.
 - During an in-place change of commit, the installed screens, pill, comment
   scope and presence place stay on the old commit. The bar or note says
   "{short SHA} getting ready" until the new screens install. An unsent draft,

@@ -13,6 +13,7 @@ use mokly_source_interface::tree::{Child, FileKind, Node, SourceTree};
 
 use crate::error::Error;
 use crate::git_directories::{DirectoryIndex, kind};
+use crate::git_links::LinkTargets;
 use crate::source_cache::SourceCache;
 use crate::sources::{Sources, TreeIndex};
 
@@ -26,6 +27,7 @@ pub struct GitTree {
     pub(crate) unavailable: Mutex<BTreeMap<RepoPath, String>>,
     directories: Mutex<DirectoryIndex>,
     pub(crate) digests: Mutex<BTreeMap<RepoPath, String>>,
+    pub(crate) links: Mutex<LinkTargets>,
 }
 
 impl GitTree {
@@ -40,6 +42,7 @@ impl GitTree {
             unavailable: Mutex::new(BTreeMap::new()),
             directories: Mutex::new(DirectoryIndex::default()),
             digests: Mutex::new(BTreeMap::new()),
+            links: Mutex::default(),
         }
     }
 
@@ -115,6 +118,10 @@ impl SourceTree for GitTree {
             lexical_kind: kind,
             kind,
         }))
+    }
+
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.link_target(path)
     }
 
     fn children(&self, path: &Path) -> Result<Vec<Child>> {

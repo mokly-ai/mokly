@@ -206,6 +206,23 @@ test("gaining live notices keeps following the record without preparing it again
   assert.equal(api.reads.length, 1);
 });
 
+test("with an open socket, the reads of the head's view sandbox end once its live screens are ready", async (t) => {
+  const api = backend(t);
+  const live = t.mock.method(liveClient, "subscribe", () => () => undefined);
+  const viewer = mount(t);
+  await viewer.tick();
+  viewer.hook.rerender({ noticed: true });
+  const [call] = live.mock.calls;
+  await act(async () => call?.arguments[1]?.onState?.("up"));
+  api.sandbox = (commit) =>
+    sandboxAt(commit, { state: "running", step: null, link: ready });
+  await viewer.tick(3_000);
+  assert.equal(viewer.hook.result.current.offer?.state, "ready");
+  const reads = api.reads.length;
+  await viewer.tick(600_000);
+  assert.equal(api.reads.length, reads);
+});
+
 test("a tab hidden when the head is read starts its view sandbox once it is visible", async (t) => {
   const api = backend(t);
   api.hideAfterRead = true;

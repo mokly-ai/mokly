@@ -9,7 +9,7 @@ import { projectPath, settingsPath } from "../navigation/paths";
 import { reopenAddress } from "./billing-return";
 import type { BillingVisit } from "./billing-visit";
 import type { SurfaceId } from "./panes";
-import { paneQuery, paneRoute } from "./routes";
+import { movedPane, movedQuery, paneRoute } from "./routes";
 import { scopeSlugs } from "./scope";
 import type { SettingsScope } from "./scope";
 
@@ -21,7 +21,10 @@ import type { SettingsScope } from "./scope";
  * Checkout landing whose Checkout record holds a page hands over to that page
  * instead, with the dialog's recorded keys back on it, so the pane reads the
  * workspace whose Checkout ended, also over a page that names that workspace
- * only through the dialog's project. The landing keeps the record, so a
+ * only through the dialog's project. A landing goes along only to a page of
+ * its own workspace: an account that cannot open that workspace reaches its
+ * own home without the landing, and so does a route that names no workspace,
+ * such as Account pressed during the wait. The landing keeps the record, so a
  * reload or a change of width during the confirmation keeps the page. Any
  * other Billing visit that came from a page, such as one that the compact
  * dialog handed over and that then widens, hands over to the page of its
@@ -33,6 +36,7 @@ import type { SettingsScope } from "./scope";
 export function useLayerAddress({
   compact,
   requested,
+  namesWorkspace,
   scope,
   signedIn,
   pathname,
@@ -41,6 +45,8 @@ export function useLayerAddress({
 }: {
   compact: boolean;
   requested: SurfaceId;
+  /** Whether the route names a workspace, which its landing is then for. */
+  namesWorkspace: boolean;
   scope: Resource<SettingsScope>;
   signedIn: boolean;
   pathname: string;
@@ -67,8 +73,11 @@ export function useLayerAddress({
     const canonical =
       paneRoute(requested, scopeSlugs(scope.value)) ??
       settingsPath({ pane: "sections" });
-    if (canonical !== pathname) replaceAddress(router, canonical + search);
-  }, [compact, pathname, requested, router, scope, search]);
+    if (canonical === pathname) return;
+    const from = namesWorkspace ? scope.value.workspace?.id : undefined;
+    const query = movedQuery(search, { from, to: from });
+    replaceAddress(router, query ? `${canonical}?${query}` : canonical);
+  }, [compact, namesWorkspace, pathname, requested, router, scope, search]);
 
   useEffect(() => {
     if (compact || redirecting || !signedIn || scope.status !== "ready") {
@@ -79,14 +88,16 @@ export function useLayerAddress({
       replaceAddress(router, reopenAddress(page, requested, search));
       return;
     }
+    const from = namesWorkspace ? scope.value.workspace?.id : undefined;
     const resolvedProject = scope.value.project;
     if (resolvedProject) {
       replaceAddress(
         router,
-        paneQuery(
+        movedPane(
           projectPath(resolvedProject.workspaceSlug, resolvedProject.slug),
           requested,
           search,
+          { from, to: resolvedProject.workspaceId },
         ),
       );
       return;
@@ -94,10 +105,25 @@ export function useLayerAddress({
     resolveHome(scope.value.workspace)
       .then((destination) => {
         if (!shown.current) return;
-        replaceAddress(router, paneQuery(destination.href, requested, search));
+        const { href, project, workspace } = destination;
+        const to = project?.workspaceId ?? workspace?.id;
+        replaceAddress(
+          router,
+          movedPane(href, requested, search, { from, to }),
+        );
       })
       .catch(() => setRedirecting(false));
-  }, [compact, redirecting, signedIn, requested, scope, router, search, page]);
+  }, [
+    compact,
+    redirecting,
+    signedIn,
+    requested,
+    namesWorkspace,
+    scope,
+    router,
+    search,
+    page,
+  ]);
 
   useCompactReturn(compact, visit, scope);
 }

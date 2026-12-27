@@ -56,6 +56,9 @@ impl SourceTree for LeasedTree {
     fn digest(&self, path: &Path) -> mokly_source_interface::error::Result<String> {
         self.tree.digest(path)
     }
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.tree.link(path)
+    }
     fn physical(&self, path: &Path) -> Result<Option<PathBuf>> {
         self.tree.physical(path)
     }

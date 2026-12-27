@@ -1,14 +1,8 @@
 //! An import beside a linked stylesheet starts from the real path of the stylesheet.
 
 use std::collections::BTreeMap;
-use std::path::Path;
-use std::sync::Arc;
 
-use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
-use unimock::{MockFn, Unimock, matching};
-
-use crate::resolution::Resolution;
-use crate::resolver::{ImportResolver, SourceResolver};
+use crate::resolver::ImportResolver;
 
 use super::resolver_with_files;
 
@@ -239,48 +233,4 @@ fn an_import_in_a_root_outside_the_repository_stays_in_that_root() {
             "the roots {inside:?} inside"
         );
     }
-}
-
-/// The base side reads the repository from Git, and the package links from the installation. Here
-/// `node_modules/shared` and `packages/shared` link to `libs/shared`.
-#[test]
-fn a_link_that_a_git_tree_does_not_follow_keeps_the_written_path() {
-    let tree = Unimock::new((
-        SourceTreeMock::project
-            .each_call(matching!(_))
-            .answers(&|_, path| {
-                let kind = match path.strip_prefix("/repo").ok().and_then(Path::to_str) {
-                    Some("packages/shared") => FileKind::Symlink,
-                    Some("node_modules/shared/x.css") => FileKind::File,
-                    _ => return Ok(None),
-                };
-                Ok(Some(Node {
-                    identity: path.into(),
-                    lexical_kind: kind,
-                    kind,
-                }))
-            }),
-        SourceTreeMock::physical
-            .each_call(matching!(_))
-            .answers(&|_, path| {
-                let real = match path.strip_prefix("/repo").ok().and_then(Path::to_str) {
-                    Some("node_modules/ui/entry.css") => "/repo/packages/ui/entry.css",
-                    Some("node_modules/shared") => "/repo/libs/shared",
-                    Some("node_modules/shared/x.css") => "/repo/libs/shared/x.css",
-                    _ => return Ok(None),
-                };
-                Ok(Some(real.into()))
-            }),
-    ));
-    let resolver = SourceResolver {
-        tree: Arc::new(tree),
-        repo_root: "/repo".into(),
-        settings: Resolution::default(),
-    };
-    assert_eq!(
-        resolver
-            .resolve("node_modules/ui/entry.css", "../shared/x.css")
-            .unwrap(),
-        "node_modules/shared/x.css"
-    );
 }

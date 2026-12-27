@@ -66,6 +66,9 @@ struct FixtureTree {
 }
 
 impl SourceTree for FixtureTree {
+    fn link(&self, _path: &Path) -> mokly_source_interface::error::Result<Option<PathBuf>> {
+        Ok(None)
+    }
     fn project(&self, path: &Path) -> mokly_source_interface::error::Result<Option<Node>> {
         let kind = if self.files.contains_key(path) {
             FileKind::File

@@ -47,6 +47,9 @@ impl MemoryTree {
 }
 
 impl SourceTree for MemoryTree {
+    fn link(&self, _path: &Path) -> Result<Option<PathBuf>> {
+        Ok(None)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         let kind = if self.files.lock().unwrap().contains_key(path) {
             FileKind::File
