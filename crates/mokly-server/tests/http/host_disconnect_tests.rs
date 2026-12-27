@@ -93,7 +93,8 @@ async fn assert_each_render_error_is_reported_once(harness: Harness) {
     let (release, wait) = oneshot::channel();
     let generation = failing_document(&harness.generation, entered.clone(), wait);
     let output = Arc::new(HostOutput::default());
-    let work = Arc::new(Workers::new(2, output.clone()));
+    // One worker finishes the report of the first render before the second render starts.
+    let work = Arc::new(Workers::new(1, output.clone()));
     let app = Arc::new(Application::new(
         harness.publications.clone(),
         Arc::new(MemoryPreviews::new(

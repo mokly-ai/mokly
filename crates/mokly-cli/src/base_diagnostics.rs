@@ -7,8 +7,8 @@ use mokly_git::error::Error as GitError;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 
-use crate::changes_diagnostics::{failure, failure_code, failure_detail, plain};
-use crate::changes_diagnostics::{scripts_hint, with_hint};
+use crate::changes_diagnostics::{command_failed, failure, failure_code, failure_detail};
+use crate::changes_diagnostics::{plain, scripts_hint, with_hint};
 use crate::changes_output::ChangeDiagnostic;
 use crate::changes_policy;
 use crate::codes::Code;
@@ -17,6 +17,7 @@ use crate::output::{Mode, Style};
 use crate::redaction::{LineFeeds, Message, Redactor};
 use crate::render_errors::{self, issue_text};
 use crate::tag_prefixes::without_prefixes;
+use crate::unprinted::leading_tag;
 
 /// A failure of the base commit that makes Changes unavailable.
 pub(crate) struct BaseFailure<'a> {
@@ -156,11 +157,14 @@ fn details(error: &Error) -> Vec<ChangeDiagnostic> {
             })
             .collect(),
         Error::Git {
-            source: GitError::Conversion { path, source },
-        } => vec![ChangeDiagnostic {
-            code: Code::BuildInvalid,
-            message: conversion(path, source),
-        }],
+            source: conversion @ GitError::Conversion { path, source },
+        } => {
+            let tag = leading_tag(&plain(&conversion.to_string()));
+            vec![ChangeDiagnostic {
+                code: Code::BuildInvalid,
+                message: unconverted(crate_tag(error).left_out_text(&tag), path, source),
+            }]
+        }
         _ => vec![ChangeDiagnostic {
             code: Code::BuildInvalid,
             message: Message::new().text(&without_prefixes(&error.text())),
@@ -170,7 +174,9 @@ fn details(error: &Error) -> Vec<ChangeDiagnostic> {
 
 fn limit(error: &Error) -> Option<Message> {
     match error {
-        Error::Limit { path, source } => Some(at_path(path).text(&plain(&source.to_string()))),
+        Error::Limit { path, source } => {
+            Some(at_path(crate_tag(error), path).text(&plain(&source.to_string())))
+        }
         Error::Base { source, .. } => limit(source),
         Error::SourceFailure { source } => limit(source),
         _ => None,
@@ -179,22 +185,20 @@ fn limit(error: &Error) -> Option<Message> {
 
 /// A base file that Git could not convert. The text leaves out what a filter or Git
 /// wrote to stderr.
-fn conversion(path: &str, source: &GitError) -> Message {
-    let message = at_path(path);
+fn unconverted(tags: Message, path: &str, source: &GitError) -> Message {
+    let message = at_path(tags, path);
     match source {
-        GitError::CommandFailed {
-            status: Some(status),
-            ..
-        } => message
-            .fixed(fixed!("Git exited with status "))
-            .computed(*status),
-        GitError::CommandFailed { status: None, .. } => {
-            message.fixed(fixed!("Git ended without an exit status"))
-        }
+        GitError::CommandFailed { status, .. } => command_failed(message, source, *status),
         _ => message.text(&plain(&source.to_string())),
     }
 }
 
-fn at_path(path: &str) -> Message {
-    Message::new().input(path).fixed(fixed!(": "))
+/// The crate tag of a failure. It does not print, so the redactor still matches a
+/// secret that starts in it.
+fn crate_tag(error: &Error) -> Message {
+    Message::new().left_out_text(&leading_tag(&error.text()))
+}
+
+fn at_path(tags: Message, path: &str) -> Message {
+    tags.input(path).fixed(fixed!(": "))
 }

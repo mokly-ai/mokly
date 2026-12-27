@@ -115,16 +115,7 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
         Error::Git {
             source: source @ error::Error::CommandFailed { status, stderr },
         } => {
-            let git = plain(&source.to_string());
-            let message = match status {
-                Some(status) => tag()
-                    .left_out_text(&leading_tag(&git))
-                    .fixed(fixed!("Git exited with status "))
-                    .left_out_text(&fixed!("Some(").into())
-                    .computed(*status)
-                    .left_out_text(&fixed!(")").into()),
-                None => tag().in_place_of(&git, fixed!("Git ended without an exit status")),
-            };
+            let message = command_failed(tag(), source, *status);
             if stderr.is_empty() {
                 message
             } else {
@@ -158,6 +149,24 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
     }
 }
 
+/// Add the failure of a Git command without what it wrote to stderr.
+pub(crate) fn command_failed(
+    message: Message,
+    source: &error::Error,
+    status: Option<i32>,
+) -> Message {
+    let git = plain(&source.to_string());
+    match status {
+        Some(status) => message
+            .left_out_text(&leading_tag(&git))
+            .fixed(fixed!("Git exited with status "))
+            .left_out_text(&fixed!("Some(").into())
+            .computed(status)
+            .left_out_text(&fixed!(")").into()),
+        None => message.in_place_of(&git, fixed!("Git ended without an exit status")),
+    }
+}
+
 /// The render diagnostics of a graph failure on one line. The line feed
 /// between them prints escaped, as on `origin/main`, where the redactor
 /// escaped the joined text.
@@ -186,12 +195,14 @@ pub(crate) fn scripts_hint(error: &Error) -> Option<Fixed> {
     }
 }
 
-/// Add the scripts hint as the last sentence of a plain detail.
+/// Add the scripts hint as the last sentence of a plain detail. After a list of
+/// locations it has its own line, so the last location keeps its text.
 pub(crate) fn with_hint(hint: Option<Fixed>, detail: Message) -> Message {
     let Some(hint) = hint else {
         return detail;
     };
     let separator = match detail.last_char() {
+        _ if detail.has_line_breaks() => fixed!("\n  "),
         Some('.' | '!' | '?') => fixed!(" "),
         _ => fixed!(". "),
     };

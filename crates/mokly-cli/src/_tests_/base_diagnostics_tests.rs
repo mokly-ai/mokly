@@ -149,6 +149,57 @@ fn plain_serve_prints_each_issue_of_the_base_catalogue_with_its_location_lines()
 }
 
 #[test]
+fn the_scripts_hint_does_not_change_the_last_location() {
+    let error = base(
+        true,
+        Error::Catalogue {
+            source: CatalogueError::Invalid {
+                issues: vec![Issue::new(
+                    Code::DuplicatePath,
+                    MessageText::new().input(
+                        "path home is defined twice:\n  specs/first.html\n  specs/last.html",
+                    ),
+                )],
+                warnings: Vec::new(),
+            },
+        },
+    );
+    assert_eq!(
+        serve(Mode::Plain, error).0,
+        format!(
+            "[mokly/review-invalid] base {COMMIT}: [mokly/build-invalid] [mokly/duplicate-path] path home is defined twice:\n  specs/first.html\n  specs/last.html\n  {HINT}\n"
+        )
+    );
+}
+
+#[test]
+fn a_secret_that_starts_in_a_tag_of_a_base_failure_is_hidden() {
+    for (secret, error, detail) in [
+        (
+            "limit] specs/large",
+            limit(),
+            "[redacted].html: source bytes exceed 64 bytes",
+        ),
+        (
+            "checkout] logo",
+            conversion(GitError::CheckoutFailed { stderr: Vec::new() }),
+            "[redacted].png: checkout filter failed",
+        ),
+    ] {
+        let source = Box::new(error);
+        let redactor = Redactor::collect(&[], Some(secret));
+        assert_eq!(
+            serve_errors::failure(
+                &style(Mode::Plain),
+                &ServerError::Comparison { source },
+                &redactor
+            ),
+            format!("[mokly/review-invalid] base {COMMIT}: [mokly/build-invalid] {detail}\n")
+        );
+    }
+}
+
+#[test]
 fn rich_serve_prints_each_issue_of_the_base_catalogue_in_one_block() {
     for (scripts_off, hint) in [
         (false, "Fix the reported comparison input and retry."),

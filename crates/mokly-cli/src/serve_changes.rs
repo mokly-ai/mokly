@@ -8,7 +8,7 @@ use std::time::Duration;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::output::Style;
+use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::serve::PreparedServe;
 use mokly_cli::{build_output, serve_errors, serve_output};
@@ -234,9 +234,16 @@ impl ChangeSource for Source {
                 Err(error) => {
                     let failure =
                         serve_errors::failure(&self.services.style, error, &self.services.redactor);
-                    if reported.as_ref() != Some(&failure) {
+                    // Rich mode cuts each line at the terminal width, so it can print
+                    // two different errors as the same text.
+                    let complete = Style {
+                        mode: Mode::Plain,
+                        ..self.services.style.clone()
+                    };
+                    let complete = serve_errors::failure(&complete, error, &self.services.redactor);
+                    if reported.as_ref() != Some(&complete) {
                         self.services.terminal.stderr(&failure);
-                        *reported = Some(failure);
+                        *reported = Some(complete);
                     }
                     self.services
                         .terminal

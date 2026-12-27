@@ -234,10 +234,9 @@ pub fn changes_unavailable(style: &Style, reason: &Message, redactor: &Redactor)
     let message = Message::new()
         .fixed(fixed!("Changes unavailable · "))
         .append(reason.clone());
-    let mut lines = warning_line(style, &message, redactor, false).split_line_feeds();
-    lines.truncate(1);
-    lines.push(SafeText::from(fixed!("\n")));
-    lines.into_iter().collect()
+    let lines = warning_line(style, &message, redactor, false).split_line_feeds();
+    let first = lines.into_iter().take(1);
+    first.chain([SafeText::from(fixed!("\n"))]).collect()
 }
 
 /// Report one listener backoff period through either terminal mode.

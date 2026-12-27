@@ -202,9 +202,9 @@ Changes unavailable details of `build` and `publish`, also for a comparison
 limit, the hint is a separate diagnostic. In Serve and in a failed `build` or
 `publish`, the hint is the recovery action of the error. The plain message
 ends with the hint, after the failure detail and without a doubled period. When
-Serve prints one plain error for each base diagnostic, the last one ends with it. The
-rich hint line shows the scripts hint instead of the table hint of its code.
-Each rich error has one hint line, so the table hint is not added as a second
+Serve prints one plain error for each base diagnostic, the last one ends with
+it. After a list of locations, the hint has its own line. The rich hint line
+shows the scripts hint instead of the table hint of its code. Each rich error has one hint line, so the table hint is not added as a second
 recovery action. The rich `! Changes unavailable` reason of Serve leaves the
 hint out, because that line is truncated at the width and the error already
 shows the whole hint.
