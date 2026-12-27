@@ -71,3 +71,48 @@ test("an in-place head change keeps the installed index and commit together", ()
   install(next);
   assert.equal(result.current.installed, undefined);
 });
+
+test("another branch takes over the installed screens when both have one publication", () => {
+  const scope = (name: string, id: string): StageSourceScope => ({
+    entry: {
+      kind: "publication",
+      publication: publication({ id }),
+      reference: { kind: "branch", name },
+    },
+    publicationRef: { kind: "branch", name },
+  });
+  const done: string[] = [];
+  const handoff = {
+    installed: () => void done.push("installed"),
+    cancel: () => false,
+  };
+  const topic = scope("topic", "shared");
+  const { result, rerender } = renderHook(
+    ({ requested }) => useStageSource("project", requested, handoff),
+    { initialProps: { requested: topic } },
+  );
+  const snapshot: ViewerSourceSnapshot = {
+    index,
+    tag: result.current.tag,
+    source: {},
+    readDetail: async () => undefined,
+  };
+  act(() => result.current.onSourceChange({ kind: "installed", snapshot }));
+  rerender({ requested: scope("alpha", "other") });
+  assert.equal(result.current.installed?.scope, topic);
+  assert.equal(done.length, 1);
+
+  const main = scope("main", "shared");
+  rerender({ requested: main });
+  assert.equal(result.current.installed?.scope, main);
+  assert.equal(done.length, 2);
+
+  // The package reports its installed source again with the tag of `topic`.
+  act(() =>
+    result.current.onSourceChange({
+      kind: "installed",
+      snapshot: { ...snapshot },
+    }),
+  );
+  assert.equal(result.current.installed?.scope, main);
+});

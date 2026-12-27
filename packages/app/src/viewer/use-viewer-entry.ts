@@ -24,10 +24,13 @@ import { isRefreshing, useResource } from "../data/use-resource";
 import type { Resource } from "../data/use-resource";
 import { useSettled } from "../data/use-settled";
 
+import { addressKey, showsBranch } from "./address-key";
 import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
 import { referenceCanStartLive } from "./live-eligibility";
 import { LiveScreens } from "./live-screens";
+import { usePressedOffer } from "./pressed-offer";
+import type { PressedOffer } from "./pressed-offer";
 import {
   propEditLiveStart,
   storedCommit,
@@ -48,38 +51,6 @@ const apiReads: EntryReads = {
   listPullRequests,
   readyPublicationAt,
 };
-
-/**
- * Whether the address resolves through a branch, which can be an agent branch:
- * a branch address, or a project address, which shows one of its branches. A
- * build or a publication that the address names wins.
- */
-function showsBranch(address: ViewerAddress): boolean {
-  return (
-    address.buildId === undefined &&
-    address.publicationId === undefined &&
-    address.commit === undefined &&
-    address.ref?.kind !== "pull-request"
-  );
-}
-
-function addressKey(
-  address: ViewerAddress,
-  discovery: DiscoveryAnswer,
-): string {
-  const plan = address.publishingAllowed ? "allowed" : "refused";
-  if (address.buildId) return "build:" + address.buildId;
-  if (address.publicationId) return "publication:" + address.publicationId;
-  const at = address.commit ? "@" + address.commit : "";
-  const agents = discovery.kind === "on" && !at ? "|agents" : "";
-  if (address.ref?.kind === "branch") {
-    return plan + "|branch:" + address.ref.name + at + agents;
-  }
-  if (address.ref?.kind === "pull-request") {
-    return plan + "|pull:" + address.ref.number + at;
-  }
-  return plan + "|standalone" + agents;
-}
 
 /**
  * What a resolved address shows: its entry, or the view sandbox that the entry
@@ -121,7 +92,8 @@ export function useViewerEntry(
 ): {
   entry: ViewerEntry;
   resolved: ViewerEntry | undefined;
-  reload: () => void;
+  /** Read the address again, for a retry or a press on View latest. */
+  reload: (offer?: PressedOffer) => void;
   restore: () => void;
   onLatest?: () => void;
   latestCommit?: string;
@@ -134,9 +106,17 @@ export function useViewerEntry(
   const routePulls = useSettled(pullRequests);
   const { projectId } = address;
   const key = projectId + "|" + addressKey(address, discovery);
+  const { press, opened } = usePressedOffer();
   const resource = useResource(
     () =>
-      resolveEntry(address, apiReads, routePulls, grantedDiscovery(discovery)),
+      opened(key, () =>
+        resolveEntry(
+          address,
+          apiReads,
+          routePulls,
+          grantedDiscovery(discovery),
+        ),
+      ),
     key,
     !(showsBranch(address) && discovery.kind === "pending"),
   );
@@ -209,12 +189,14 @@ export function useViewerEntry(
     showPublished,
   );
   const invalidate = useInvalidateResources();
-  const latest = useRef({ address, key, pullRequests });
+  const read =
+    resource.state.status === "ready" ? resource.state.value : undefined;
+  const latest = useRef({ address, key, pullRequests, read });
   const pendingReload = useRef<
     { key: string; previous: typeof pullRequests } | undefined
   >(undefined);
   useEffect(() => {
-    latest.current = { address, key, pullRequests };
+    latest.current = { address, key, pullRequests, read };
     const pending = pendingReload.current;
     if (!pending) return;
     if (pending.key !== key) {
@@ -233,32 +215,42 @@ export function useViewerEntry(
     pendingReload.current = undefined;
     reloadEntry();
   });
-  const reload = useCallback(() => {
-    if (refresh) {
-      refresh();
-      return;
-    }
-    const current = latest.current;
-    if (current.address.ref?.kind === "pull-request" && current.pullRequests) {
-      pendingReload.current = {
-        key: current.key,
-        previous: current.pullRequests,
-      };
-      invalidate([projectResourceScope(current.address.projectId)]);
-    } else {
-      reloadEntry();
-    }
-  }, [invalidate, refresh, reloadEntry]);
-  const previous =
-    entry ??
-    (resource.state.status === "ready" ? resource.state.value : undefined);
-  const restore =
-    restoreAgent ??
-    (() => {
-      if (!previous) return;
-      pendingReload.current = undefined;
-      setEntry(previous);
-    });
+  const reload = useCallback(
+    (offer?: PressedOffer) => {
+      const current = latest.current;
+      if (offer?.project && current.read) {
+        const { sha, project } = offer;
+        press({
+          key: current.key,
+          offer: { sha, project },
+          entry: current.read,
+        });
+        reloadEntry();
+      } else if (refresh) {
+        refresh();
+      } else if (
+        current.address.ref?.kind === "pull-request" &&
+        current.pullRequests
+      ) {
+        pendingReload.current = {
+          key: current.key,
+          previous: current.pullRequests,
+        };
+        invalidate([projectResourceScope(current.address.projectId)]);
+      } else {
+        reloadEntry();
+      }
+    },
+    [invalidate, press, refresh, reloadEntry],
+  );
+  const previous = entry ?? read;
+  const restore = () => {
+    // The stored value ends a read that a press on View latest started.
+    const value = restoreAgent?.() ? read : previous;
+    if (!value) return;
+    pendingReload.current = undefined;
+    setEntry(value);
+  };
   const shown: ViewerEntry =
     first.kind === "view-sandbox"
       ? { ...first, sandbox: view.stage, onRetry: view.retry }
