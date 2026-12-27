@@ -31,6 +31,8 @@ takes this action when it is stronger than the one of `classify`.
 makes it a root with the action of the rule. `Plan::behind_link` gives the match
 of the rules for the written path of an event in such a folder. Serve finds the
 real folders, because the plan reads no disk.
+`Plan::same_roots` ignores these real folders. A new target of a rule link then
+keeps the observer, and Serve does not prepare twice.
 `Plan::targets` names each exact input that the scan of a root does not reach,
 such as one in the output directory.
 The native observer watches each confined ancestor so repaired directories
