@@ -1,5 +1,6 @@
 //! A hidden folder move and a change behind a rule link start a rebuild without a loop.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use mokly_watch::event::{Action, Kind};
@@ -159,5 +160,22 @@ async fn a_new_mode_after_a_move_keeps_the_action_of_a_required_folder() {
             started.push(moving.action().await);
         }
         assert_eq!(started, [Some(Action::Rebuild), expected, expected]);
+    }
+}
+
+/// Serve watches the folder above the real folder of a rule only to see a move.
+#[tokio::test]
+async fn a_file_beside_the_real_folder_of_a_rule_starts_no_failed_build_again() {
+    let moving = &Moving::new();
+    let links = BTreeMap::from([("/repo/linked".into(), "/repo/logs/content".into())]);
+    moving.watch.state.lock().unwrap().plan.link_rules(&links);
+    moving.rebuild_with(true, &|| {});
+    for (path, action) in [
+        ("logs/trace.log", None),
+        ("logs/content/a.txt", Some(Action::Rebuild)),
+        ("beside/trace.log", Some(Action::Rebuild)),
+    ] {
+        moving.event(path, Kind::File);
+        assert_eq!(moving.action().await, action, "{path}");
     }
 }
