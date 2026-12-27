@@ -54,8 +54,9 @@ impl AssetVersion {
 
 /// A reserved asset response, captured after foreground worker admission.
 pub trait AssetRequest: Send + Sync {
-    /// Verify the reserved asset before returning any response headers.
-    fn capture(self: Box<Self>) -> AssetResult;
+    /// Verify the reserved asset before returning any response headers. Give `print` each
+    /// failure of this request, but not a failure that another request shares with it.
+    fn capture(self: Box<Self>, print: &dyn Fn(&ServerError)) -> AssetResult;
 }
 
 /// Private response capture before headers or bytes reach the browser.

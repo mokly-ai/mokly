@@ -1,5 +1,7 @@
-//! Every request waiting for one failed capture receives its original typed failure.
+//! Every request waiting for one failed capture receives its original typed failure, which
+//! prints once.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::ptr;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -16,7 +18,8 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::asset_streams::AssetStreamsMock;
 use crate::backend::{Documents, GraphDocuments};
-use crate::error::ServerError;
+use crate::diagnostics::DiagnosticsMock;
+use crate::error::{InternalError, ServerError};
 use crate::work::{Work, Workers};
 
 #[test]
@@ -37,7 +40,7 @@ fn failed_capture_is_shared_by_every_waiting_request() {
                 let start = &start;
                 scope.spawn(move || {
                     start.wait();
-                    reservation.capture().err().unwrap()
+                    reservation.capture(&|_| {}).err().unwrap()
                 })
             })
             .collect();
@@ -64,7 +67,8 @@ fn failed_capture_is_shared_by_every_waiting_request() {
 #[tokio::test]
 async fn queued_asset_requests_keep_one_capture_after_the_first_call_finishes() {
     let fixture = CaptureFailure::new();
-    let work: Arc<dyn Work> = Arc::new(Workers::new(1, Arc::new(Unimock::new(()))));
+    let printed_once = DiagnosticsMock::failed.next_call(matching!(_)).returns(());
+    let work: Arc<dyn Work> = Arc::new(Workers::new(1, Arc::new(Unimock::new(printed_once))));
     let route = "assets/css/opaque.svg";
     let first = tokio::spawn({
         let work = work.clone();
@@ -94,6 +98,26 @@ async fn queued_asset_requests_keep_one_capture_after_the_first_call_finishes() 
     }
 }
 
+#[test]
+fn a_panic_of_a_capture_is_shared_and_prints_once() {
+    let fixture = CaptureFailure::ending(|| panic!("a defect"));
+    fixture.release();
+    let printed = Cell::new(0);
+    let requests = [(); 2].map(|()| fixture.documents.asset_request("assets/css/opaque.svg"));
+    for request in requests {
+        let error = request
+            .capture(&|_| printed.set(printed.get() + 1))
+            .err()
+            .unwrap();
+        assert!(matches!(
+            &*error,
+            ServerError::Internal(InternalError::WorkerPanicked)
+        ));
+    }
+    assert_eq!(fixture.attempts.load(Ordering::SeqCst), 1);
+    assert_eq!(printed.get(), 1);
+}
+
 fn assert_changed(error: &ServerError) {
     assert!(matches!(error, ServerError::Render {
         source: GraphError::InputsChanged { path },
@@ -110,6 +134,14 @@ struct CaptureFailure {
 
 impl CaptureFailure {
     fn new() -> Self {
+        Self::ending(|| ServerError::Render {
+            source: GraphError::InputsChanged {
+                path: "css/opaque.svg".into(),
+            },
+        })
+    }
+
+    fn ending(end: fn() -> ServerError) -> Self {
         let attempts = Arc::new(AtomicUsize::new(0));
         let gate = Arc::new((Mutex::new(false), Condvar::new()));
         let (started, entered) = mpsc::channel();
@@ -125,14 +157,11 @@ impl CaptureFailure {
                     started.send(()).unwrap();
                     capture_started.notify_one();
                     let (lock, changed) = capture_gate.as_ref();
-                    let _released = changed
+                    let released = changed
                         .wait_while(lock.lock().unwrap(), |ready| !*ready)
                         .unwrap();
-                    Err(ServerError::Render {
-                        source: GraphError::InputsChanged {
-                            path: "css/opaque.svg".into(),
-                        },
-                    })
+                    drop(released);
+                    Err(end())
                 })),
         );
         let generation = Unimock::new((

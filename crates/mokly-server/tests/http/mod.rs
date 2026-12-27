@@ -1,6 +1,7 @@
 //! Real HTTP delivery contracts.
 
 mod build_state_tests;
+mod disconnect_tests;
 mod evidence_tests;
 mod family_response;
 mod host_access_tests;

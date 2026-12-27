@@ -82,7 +82,7 @@ fn removing_tags_keeps_whole_fixed_parts_and_cuts_the_text_as_the_string_rule_do
             vec![
                 left_out(MessagePart::Fixed(fixed!("[mokly-static] "))),
                 escaped("a", Escape::Json),
-                left_out(input("[mokly-x] ")),
+                left_out(escaped("[mokly-x] ", Escape::Json)),
                 escaped("\"b\n", Escape::Json),
             ],
         ),
@@ -90,7 +90,7 @@ fn removing_tags_keeps_whole_fixed_parts_and_cuts_the_text_as_the_string_rule_do
             "a tag whose space an escape writes",
             MessageText::new().escaped_input("[mokly-x]\ty", Escape::Attribute),
             vec![
-                left_out(input("[mokly-x]\t")),
+                left_out(escaped("[mokly-x]\t", Escape::Attribute)),
                 escaped("y", Escape::Attribute),
             ],
         ),

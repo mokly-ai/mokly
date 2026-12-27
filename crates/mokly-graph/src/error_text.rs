@@ -85,7 +85,7 @@ impl InternalError {
                 MessageText::from(fixed!("prepared root was already consumed"))
             }
             Self::Provider { source } => {
-                MessageText::from(fixed!("runtime adapter failed: ")).input(source)
+                MessageText::from(fixed!("runtime adapter failed: ")).input_lines(source)
             }
             Self::PreparationPanicked => MessageText::from(fixed!("preparation failed")),
             Self::Workers { source } => {

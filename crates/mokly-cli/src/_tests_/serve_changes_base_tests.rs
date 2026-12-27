@@ -110,15 +110,23 @@ fn prepare_base(
     active: bool,
     warnings: Arc<Mutex<Vec<Warning>>>,
 ) -> BasePreparationResult {
-    let inner = Unimock::new(
-        BaseProviderMock::prepare
-            .next_call(matching!(_))
-            .returns(Ok(prepared)),
-    );
     let progress = Unimock::new(
         ChangeProgressMock::status
             .next_call(matching!(ChangesStatus::Pending))
             .returns(Ok(active)),
+    );
+    prepare_result(Ok(prepared), progress, warnings)
+}
+
+fn prepare_result(
+    prepared: BasePreparationResult,
+    progress: Unimock,
+    warnings: Arc<Mutex<Vec<Warning>>>,
+) -> BasePreparationResult {
+    let inner = Unimock::new(
+        BaseProviderMock::prepare
+            .next_call(matching!(_))
+            .returns(prepared),
     );
     let provider = AttemptBase {
         warnings,
@@ -180,5 +188,20 @@ fn failed_graph_preparation_retains_only_its_dependency_warning() {
         steps: Arc::new(Unimock::new(())),
     });
     assert!(matches!(result, Err(error) if matches!(*error.source, Error::Graph { .. })));
+    assert_eq!(*warnings.lock().unwrap(), [dependency]);
+}
+
+#[test]
+fn failed_preparation_retains_the_dependency_warning_that_came_before_it() {
+    let mut dependency = warning("Uses current dependencies.");
+    dependency.code = "base-dependencies";
+    dependency.subject = WarningSubject::Configuration("mokly.config.json".into());
+    let failure = BasePreparationError {
+        warnings: vec![dependency.clone()],
+        ..BasePreparationError::new(false, Error::UnsupportedManager)
+    };
+    let warnings = Arc::new(Mutex::new(Vec::new()));
+    let result = prepare_result(Err(failure), Unimock::new(()), warnings.clone());
+    assert!(matches!(result, Err(error) if matches!(*error.source, Error::UnsupportedManager)));
     assert_eq!(*warnings.lock().unwrap(), [dependency]);
 }

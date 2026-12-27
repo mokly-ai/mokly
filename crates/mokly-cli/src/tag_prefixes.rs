@@ -11,6 +11,7 @@
 
 use std::ops::Range;
 
+use mokly_model::escaped_input::EscapedInput;
 use mokly_model::message_text::{MessagePart, MessageText};
 
 /// The byte ranges of `text` that the rule keeps, in order.
@@ -57,6 +58,11 @@ pub(crate) fn without_prefixes(text: &MessageText) -> MessageText {
                         (MessagePart::Escaped(input), true) => {
                             result.push_escaped_input(piece, input.escape());
                         }
+                        (MessagePart::Escaped(input), false) => {
+                            let piece = EscapedInput::new(piece, input.escape());
+                            result.push_left_out(MessagePart::Escaped(Box::new(piece)));
+                        }
+                        (MessagePart::InputLines(_), true) => result.push_input_lines(piece),
                         (_, true) => result.push_input(piece),
                         (_, false) => result.push_left_out(MessagePart::Input(piece.into())),
                     }
@@ -67,10 +73,11 @@ pub(crate) fn without_prefixes(text: &MessageText) -> MessageText {
     result
 }
 
-/// The `Display` text of another error without implementation tags, as input:
-/// what the rule keeps prints, and what it cuts is input that does not print.
+/// The `Display` text of another error without implementation tags, as input
+/// that can hold several lines: what the rule keeps prints, and what it cuts is
+/// input that does not print.
 pub(crate) fn untagged(text: &str) -> MessageText {
-    without_prefixes(&MessageText::new().input(text))
+    without_prefixes(&MessageText::new().input_lines(text))
 }
 
 /// Split the text of a part into the pieces that the rule keeps or cuts, in
@@ -142,6 +149,7 @@ pub(crate) fn without_leading_tag(text: &MessageText) -> MessageText {
             }
             MessagePart::Fixed(words) => result.push_fixed(*words),
             MessagePart::Input(value) => result.push_input(value),
+            MessagePart::InputLines(value) => result.push_input_lines(value),
             MessagePart::Escaped(input) => {
                 result.push_escaped_input(input.value(), input.escape());
             }
