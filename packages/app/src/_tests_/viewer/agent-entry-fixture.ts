@@ -15,6 +15,8 @@ import { agentsOn, configuration } from "../data/agent-fixtures";
 import { agentBranch, agentSession } from "./agent-fixtures";
 import { branchRow, logWindow, pullRow } from "./build-fixtures";
 import { publication } from "./fixtures";
+import { useInstalledScreens } from "./session-host-fixture";
+import type { Viewer } from "./session-host-fixture";
 
 function page<T>(items: T[], nextCursor: string | null = null) {
   return Response.json({ items, nextCursor });
@@ -30,6 +32,8 @@ export function agentEntryFixture(
     ordinary?: boolean;
     /** Open the project's address, which shows the first ready branch. */
     atProject?: boolean;
+    /** What shows the entry; by default it installs live screens at once. */
+    useStage?: (viewer: Viewer) => void;
   } = {},
 ) {
   const branch = agentBranch({
@@ -49,6 +53,7 @@ export function agentEntryFixture(
     closed: 0,
   };
   const olderPages = options.olderPages ?? 0;
+  const useStage = options.useStage ?? useInstalledScreens;
   let visible = true;
   t.mock.getter(document, "visibilityState", () =>
     visible ? "visible" : "hidden",
@@ -206,6 +211,7 @@ export function agentEntryFixture(
             viewer.reload,
             true,
           );
+          useStage(viewer);
           return { ...viewer, build };
         },
         { initialProps: { answer: discovery } },

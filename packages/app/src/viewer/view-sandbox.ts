@@ -22,6 +22,13 @@ export type ViewSandboxStage =
   | { kind: "minutes"; spent: Spent };
 
 /**
+ * How far the live screens over stored screens got in one visit: `opening`
+ * until the viewer shows them, `shown`, or `stopped` once they ended. A ready
+ * answer alone shows nothing yet, because the access check comes after it.
+ */
+export type LiveScreensVisit = "opening" | "shown" | "stopped";
+
+/**
  * Whether the live screens can show: the sandbox runs, which a view sandbox
  * does only after its install, and serve is ready on its online link. Serve
  * can be ready before the install from the CLI of the template; Connect then
@@ -48,26 +55,26 @@ function staysLive({ sandbox }: ViewSandbox): boolean {
  * serve is ready, and they stay while the link of a running sandbox is
  * offline, because it comes back within about 90 seconds. A paused sandbox
  * waits for its resume, which the start route gives, and a lost one shows the
- * failed card, whose Try again starts it again. Over stored screens, `stored`
- * live screens whose serve stops or whose sandbox stops running fail, so the
- * stage shows the stored screens again and Props offers Try again.
+ * failed card, whose Try again starts it again. Over stored screens, `visit`
+ * says how far the live screens got. Those whose serve stops or whose sandbox
+ * stops running fail until serve is ready again, so the stage shows the stored
+ * screens again and Props offers Try again. A pause before the viewer showed
+ * them is no such end: the sandbox waits for its resume.
  */
 export function viewSandboxStage(
   answer: ViewSandbox,
   shown?: ViewSandboxStage,
-  stored = false,
+  visit?: LiveScreensVisit,
 ): ViewSandboxStage {
   if (serveReady(answer)) return { kind: "live", sandbox: answer };
   const { state } = answer.sandbox;
+  const runs = state === "running";
   if (shown?.kind === "live") {
-    if (stored) {
-      return staysLive(answer)
-        ? { kind: "live", sandbox: answer }
-        : { kind: "failed" };
-    }
-    if (state === "running") return { kind: "live", sandbox: answer };
+    if (visit ? staysLive(answer) : runs)
+      return { kind: "live", sandbox: answer };
+    if (visit === "shown" || (visit && runs)) return { kind: "failed" };
   }
-  if (state === "lost") return { kind: "failed" };
+  if (visit === "stopped" || state === "lost") return { kind: "failed" };
   return { kind: "starting", sandbox: answer };
 }
 
