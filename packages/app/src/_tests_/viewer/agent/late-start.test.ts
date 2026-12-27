@@ -52,6 +52,7 @@ async function viewer(t: TestContext) {
   forget();
   takeStart(building.id, made.name);
   const start = Promise.withResolvers<Response>();
+  const asked = Promise.withResolvers<void>();
   const page = (...items: unknown[]) =>
     Response.json({ items, nextCursor: null });
   const mock: Middleware = {
@@ -62,6 +63,7 @@ async function viewer(t: TestContext) {
         case "GET /v1/projects/{projectId}/start-branches":
           return page({ name: "main", default: true, committedAt: null });
         case "POST /v1/projects/{projectId}/agent-branches":
+          asked.resolve();
           return start.promise;
         default:
           return page();
@@ -139,11 +141,12 @@ async function viewer(t: TestContext) {
       fireEvent.change(await field(), { target: { value } });
       await act(setImmediate);
     },
+    /** Send the message, and wait until the API holds its start. */
     async send() {
       const composer = await field();
       await act(async () => {
         fireEvent.keyDown(composer, { key: "Enter" });
-        await setImmediate();
+        await asked.promise;
       });
     },
     /** A notice's way on closes the dialog and keeps what it holds. */

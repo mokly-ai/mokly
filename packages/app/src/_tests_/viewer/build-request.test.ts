@@ -22,7 +22,13 @@ registerViewerModules();
 async function sent(t: TestContext) {
   forget();
   const answer = Promise.withResolvers<Response>();
-  const mock: Middleware = { onRequest: () => answer.promise };
+  const asked = Promise.withResolvers<string>();
+  const mock: Middleware = {
+    onRequest({ request, schemaPath }) {
+      asked.resolve(request.method + " " + schemaPath);
+      return answer.promise;
+    },
+  };
   api.use(mock);
   setCsrfToken("test-token");
   t.after(() => {
@@ -32,6 +38,7 @@ async function sent(t: TestContext) {
   const { useBuildRequest } = await import("../../viewer/build-request");
   const card = renderHook(() => useBuildRequest(building, branch));
   act(() => card.result.current.send());
+  assert.equal(await asked.promise, "POST /v1/projects/{projectId}/builds");
   return {
     leave: card.unmount,
     async answer() {
