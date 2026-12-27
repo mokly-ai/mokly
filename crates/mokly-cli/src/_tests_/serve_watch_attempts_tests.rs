@@ -128,7 +128,7 @@ impl Attempts {
         let now = disk.now;
         let regular = present && kind == Kind::File;
         disk.files.insert(path.clone(), (now, regular));
-        disk.events.push(Event { path, kind });
+        disk.events.push(Event::new(path, kind));
     }
 
     /// Move `file` into its place, with a time before every rebuild.

@@ -31,10 +31,7 @@ fn diagnostic() -> BuildDiagnostic {
 }
 
 fn change(name: &str) -> Event {
-    Event {
-        path: format!("/repo/specs/{name}").into(),
-        kind: Kind::File,
-    }
+    Event::new(format!("/repo/specs/{name}").into(), Kind::File)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -36,7 +36,7 @@ pub enum Kind {
     Directory,
     /// Raw rename fallback needs a node lookup.
     Rename,
-    /// Unspecified write needs a lookup to discard directory metadata noise.
+    /// Unspecified write or metadata change needs a lookup to discard directory noise.
     Modify,
 }
 
@@ -47,6 +47,30 @@ pub struct Event {
     pub path: PathBuf,
     /// Event node identity.
     pub kind: Kind,
+    /// A folder appeared, disappeared, or got another name at the path before the change that
+    /// `kind` names.
+    pub moved: bool,
+}
+
+impl Event {
+    /// One change at `path`.
+    pub fn new(path: PathBuf, kind: Kind) -> Self {
+        Self {
+            path,
+            kind,
+            moved: false,
+        }
+    }
+
+    /// This change after an earlier one of the same path. A later write or metadata change keeps
+    /// its own kind, and the event also tells that a folder moved before it.
+    pub(crate) fn after(mut self, earlier: &Self) -> Self {
+        self.moved |= earlier.moved || matches!(earlier.kind, Kind::Directory | Kind::Rename);
+        if self.kind == Kind::Modify && earlier.kind != Kind::Modify {
+            self.kind = Kind::File;
+        }
+        self
+    }
 }
 
 /// One serial action keeps every candidate even when a stronger action wins.

@@ -31,10 +31,8 @@ impl NativeEvents for Receiver {
             return;
         }
         if event.need_rescan() || event.paths.is_empty() {
-            self.inbox.send(Ok(Event {
-                path: self.repository.clone(),
-                kind: Kind::Directory,
-            }));
+            self.inbox
+                .send(Ok(Event::new(self.repository.clone(), Kind::Directory)));
             if !self.warned.swap(true, Ordering::Relaxed) {
                 self.inbox.send(Err(Error::Rescan));
             }
@@ -44,7 +42,7 @@ impl NativeEvents for Receiver {
             return;
         };
         for path in event.paths {
-            self.inbox.send(Ok(Event { path, kind }));
+            self.inbox.send(Ok(Event::new(path, kind)));
         }
     }
 }
@@ -63,7 +61,7 @@ pub(crate) fn kind(kind: EventKind) -> Option<Kind> {
         EventKind::Create(CreateKind::File) | EventKind::Remove(RemoveKind::File) => {
             Kind::Membership
         }
-        EventKind::Modify(ModifyKind::Any) => Kind::Modify,
+        EventKind::Modify(ModifyKind::Any | ModifyKind::Metadata(_)) => Kind::Modify,
         _ => Kind::File,
     })
 }

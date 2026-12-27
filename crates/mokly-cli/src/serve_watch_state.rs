@@ -18,6 +18,7 @@ use mokly_watch::plan::Plan;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
+use crate::serve_watch_rules::RuleLinks;
 
 pub(super) struct State {
     /// The inputs of the adopted generation.
@@ -187,16 +188,16 @@ pub(super) fn failed(
     let events: Vec<_> = unobserved
         .into_iter()
         .filter(|path| lookups.reads.changed(path))
-        .map(|path| {
-            Ok(Event {
-                path,
-                kind: Kind::File,
-            })
-        })
+        .map(|path| Ok(Event::new(path, Kind::File)))
         .collect();
     if !events.is_empty() {
         observer.replay(events);
     }
+}
+
+/// The rule links of the adopted plan.
+pub(super) fn rule_links(state: &Mutex<State>) -> RuleLinks {
+    lock(state).plan.rule_links().clone()
 }
 
 fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {

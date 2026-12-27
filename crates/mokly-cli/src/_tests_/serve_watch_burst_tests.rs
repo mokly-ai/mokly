@@ -236,10 +236,7 @@ async fn a_watcher_burst_during_an_action_runs_exactly_one_later_action() {
     let writer_busy_during_candidate = writer_busy.load(Ordering::SeqCst);
     for index in 0..8 {
         pending.lock().unwrap().insert(
-            Event {
-                path: format!("/repo/changed-{index}").into(),
-                kind: Kind::File,
-            },
+            Event::new(format!("/repo/changed-{index}").into(), Kind::File),
             if index == 7 {
                 Action::Config
             } else {

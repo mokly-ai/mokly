@@ -25,7 +25,7 @@ use crate::warning_support::record;
 use super::{CandidateWatch, State, WatchInputs, WatchedInputs};
 use crate::serve_watch_files::ObserversMock;
 
-fn config(dir: &str) -> ResolvedConfig {
+pub(crate) fn config(dir: &str) -> ResolvedConfig {
     ResolvedConfig {
         input: Config::default(),
         repo_root: "/repo".into(),
@@ -93,10 +93,7 @@ pub(crate) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<Watche
     })
 }
 fn event(path: &str, kind: Kind) -> Event {
-    Event {
-        path: format!("/repo/{path}").into(),
-        kind,
-    }
+    Event::new(format!("/repo/{path}").into(), kind)
 }
 
 #[test]

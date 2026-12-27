@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use mokly_source_interface::tree::{FileKind, SourceTree};
+use mokly_source_interface::tree::SourceTree;
 
-use crate::backend::{DirectoryWatch, NotifyFactory, WatchFactory};
+use crate::backend::{DirectoryWatch, NotifyFactory, WatchFactory, is_directory};
 use crate::error::Result;
 use crate::event::{Event, Kind};
 use crate::native_events::Receiver;
@@ -84,6 +84,17 @@ impl NativeObserver {
                 Ok(())
             }
         }
+    }
+}
+
+impl NativeObserver {
+    /// Whether a watched directory was at or below `path`.
+    fn watches(&self, path: &Path) -> bool {
+        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.as_ref().is_some_and(|state| {
+            let mut directories = state.directories.iter();
+            directories.any(|directory| directory.starts_with(path))
+        })
     }
 }
 
@@ -220,33 +231,36 @@ impl Observer for NativeObserver {
                 }
             };
             if event.kind == Kind::Modify {
-                if matches!(self.tree.project(&event.path), Ok(Some(node)) if node.kind == FileKind::Directory)
-                {
+                if is_directory(self.tree.as_ref(), &event.path) {
                     continue;
                 }
                 event.kind = Kind::File;
             }
             if matches!(event.kind, Kind::Rename | Kind::Directory) {
-                let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-                if let Some(state) = state.as_mut() {
-                    state.replaced.extend(
-                        state
-                            .directories
-                            .iter()
-                            .filter(|path| path.starts_with(&event.path))
-                            .cloned(),
-                    );
-                }
+                self.renew(&event.path);
             }
             if event.kind == Kind::Rename {
-                event.kind = match self.tree.project(&event.path) {
-                    Ok(Some(node)) if node.kind == FileKind::Directory => Kind::Directory,
-                    _ => Kind::Membership,
+                event.kind = if is_directory(self.tree.as_ref(), &event.path) {
+                    Kind::Directory
+                } else {
+                    Kind::Membership
                 };
             }
+            // An atomic save also moves its path, and no folder is or was there.
+            event.moved = event.moved
+                && event.kind != Kind::Directory
+                && (is_directory(self.tree.as_ref(), &event.path) || self.watches(&event.path));
             events.push(Ok(event));
         }
         events
+    }
+    fn renew(&self, path: &Path) {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(state) = state.as_mut() {
+            let moved = state.directories.iter();
+            let moved = moved.filter(|directory| directory.starts_with(path));
+            state.replaced.extend(moved.cloned());
+        }
     }
 
     fn replay(&self, events: Vec<Result<Event>>) {

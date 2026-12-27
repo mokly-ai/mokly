@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::time::Duration;
 
-use mokly_catalogue::config_types::{ResolvedConfig, WatchAction};
+use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::globs::{self, GlobSyntax};
 use mokly_css::dependencies::DirectoryDependency;
 
@@ -12,7 +12,7 @@ use crate::error::Result;
 use crate::event::Action;
 use crate::pattern;
 
-use super::{Plan, strengthen};
+use super::{Plan, links, strengthen};
 
 impl Plan {
     /// Compile one plan before modules run, then extend it with their inventories.
@@ -43,6 +43,7 @@ impl Plan {
             resolution_directories: BTreeMap::new(),
             waypoints: HashSet::new(),
             movable: HashMap::new(),
+            links: BTreeMap::new(),
             open_roots: BTreeSet::new(),
             roots: BTreeSet::new(),
             dependency_roots: BTreeMap::new(),
@@ -97,16 +98,9 @@ impl Plan {
             .into_iter()
             .flatten()
         {
-            let action = match rule.action {
-                WatchAction::Ignore => None,
-                WatchAction::Rebuild => Some(Action::Rebuild),
-                WatchAction::Reload => Some(Action::Reload),
-            };
-            for path in rule.paths.iter().filter(|_| action.is_some()) {
+            for (path, action) in links::paths(rule) {
                 let root = pattern::rule_root(&config.repo_root, path);
-                if let Some(action) = action
-                    && !plan.denied(&root, true)
-                {
+                if !plan.denied(&root, true) {
                     plan.root(&root, action);
                 }
             }
@@ -119,7 +113,7 @@ impl Plan {
         Ok(plan)
     }
 
-    fn root(&mut self, path: &Path, action: Action) {
+    pub(super) fn root(&mut self, path: &Path, action: Action) {
         self.roots.insert(path.to_owned());
         strengthen(&mut self.movable, path.ancestors(), action);
     }

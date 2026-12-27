@@ -238,7 +238,7 @@ fn vanished(error: &notify::Error, tree: &dyn SourceTree, path: &Path) -> bool {
         || matches!(tree.project(path), Ok(node) if node.as_ref().is_none_or(|node| node.kind != FileKind::Directory))
 }
 
-fn is_directory(tree: &dyn SourceTree, path: &Path) -> bool {
+pub(crate) fn is_directory(tree: &dyn SourceTree, path: &Path) -> bool {
     matches!(tree.project(path), Ok(Some(node)) if node.kind == FileKind::Directory)
 }
 

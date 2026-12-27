@@ -1,5 +1,6 @@
 //! Event classification and directory IO run outside the async serving task.
 
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use mokly_server::error::ServerError;
@@ -35,19 +36,16 @@ pub(super) fn drain(
     let mut rescan = false;
     for event in observer.take() {
         match event {
-            Ok(event) => {
-                directories |= event.kind == Kind::Directory
+            Ok(mut event) => {
+                event.moved = event.moved && reveals(&state, &plan, &event, files);
+                if event.moved {
+                    observer.renew(&event.path);
+                }
+                directories |= event.moved
+                    || event.kind == Kind::Directory
                     || plan.ancestors.contains_key(&event.path)
                     || plan.roots.contains(&event.path);
-                let action = classify(&plan, &event, files).or_else(|| {
-                    let retry = retry.as_ref()?;
-                    retry.accepts(&event).then_some(Action::Rebuild)
-                });
-                let action = plan
-                    .moved(&event)
-                    .filter(|moved| Some(*moved) > action)
-                    .filter(|_| retry.is_some() || moves(&state, &event, files))
-                    .or(action);
+                let action = action(&state, &plan, retry.as_ref(), &mut event, files);
                 if let Some(action) = action
                     && retry
                         .as_ref()
@@ -77,11 +75,63 @@ pub(super) fn drain(
     (accepted, errors, rescan)
 }
 
+/// The strongest action of an event. An event that a rule matches only behind a link takes the
+/// written path of the rule, so that one save has one name.
+fn action(
+    state: &Mutex<State>,
+    plan: &Plan,
+    retry: Option<&Retry>,
+    event: &mut Event,
+    files: &dyn Observers,
+) -> Option<Action> {
+    let failed = retry.is_some();
+    let mut action = classify(plan, event, files);
+    if action.is_none() && retry.is_some_and(|retry| retry.accepts(event)) {
+        action = Some(Action::Rebuild);
+    }
+    let moved = plan.moved(event).filter(|moved| Some(*moved) > action);
+    if moved.is_some() && (event.moved || failed || moves(state, event, files)) {
+        action = moved;
+    }
+    if let Some(linked) = plan.behind_link(event)
+        && Some(linked.action) > action
+        && (failed || writes(state, linked.rule, event, files))
+    {
+        event.path = linked.path;
+        action = Some(linked.action);
+    }
+    action
+}
+
 /// Whether the move of a folder at a root or above one starts the next rebuild after a success.
 fn moves(state: &Mutex<State>, event: &Event, files: &dyn Observers) -> bool {
     let time = files.renamed(&event.path);
     let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
     state.moves.starts(&event.path, time)
+}
+
+/// Whether Serve takes a folder move that a later change of the folder hid. A plugin can make a
+/// folder again and set its mode in each compile. So the first such move in a root during a rebuild
+/// counts as an edit, and Serve takes each later one as the change of the mode alone.
+fn reveals(state: &Mutex<State>, plan: &Plan, event: &Event, files: &dyn Observers) -> bool {
+    let time = files.renamed(&event.path);
+    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+    let during = if state.failed {
+        state.attempts.wrote(time)
+    } else {
+        state.moves.during(time)
+    };
+    !during || state.moves.first(plan.root_of(&event.path))
+}
+
+/// Whether a change that `rule` matches only behind a link starts the next rebuild after a
+/// success. A plugin can write there in each compile, also with a time ahead of the clock. So the
+/// first such change during a rebuild counts as an edit, and each later one as its write.
+fn writes(state: &Mutex<State>, rule: &Path, event: &Event, files: &dyn Observers) -> bool {
+    let (time, now) = (files.touched(&event.path), files.now());
+    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+    let during = state.moves.during(time) || time.is_some_and(|time| time > now);
+    !during || state.moves.first(rule)
 }
 
 /// Whether an accepted event after a failure starts the next rebuild.

@@ -33,14 +33,27 @@ impl Moves {
 
     /// Whether the move of `path` at `time` starts a rebuild.
     pub(super) fn starts(&mut self, path: &Path, time: Option<SystemTime>) -> bool {
-        let during = self.began.zip(time).is_some_and(|(began, time)| {
+        !self.during(time) || self.first(path)
+    }
+
+    /// Whether `time` lies in the last good rebuild, or in the one that runs.
+    pub(super) fn during(&self, time: Option<SystemTime>) -> bool {
+        self.began.zip(time).is_some_and(|(began, time)| {
             serve_watch_files::earliest(began, time) <= time
                 && self.ended.is_none_or(|ended| time <= ended)
-        });
-        !during || self.repeated.insert(path.into())
+        })
+    }
+
+    /// Whether no earlier change of `path` during a rebuild counted as an edit.
+    pub(super) fn first(&mut self, path: &Path) -> bool {
+        self.repeated.insert(path.into())
     }
 }
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_moves_tests.rs"]
 mod serve_watch_moves_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_hidden_tests.rs"]
+mod serve_watch_hidden_tests;
