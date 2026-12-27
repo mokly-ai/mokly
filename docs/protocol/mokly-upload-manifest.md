@@ -1,7 +1,5 @@
 # Upload Identity And Manifest
 
-Status: When Git gives a branch name that is not UTF-8, the error still asks for a checkout with a committed `HEAD`, and it does not name the branch or the broken rule. The non-UTF-8 branch item (`plans/follow-ups/non-utf8-branch-blames-missing-commit.md`) makes the error name them.
-
 This is the identity and manifest sub-contract of
 [Catalogue Upload v3](./mokly-upload.md): the repository and revision identity
 that `publish` reads from the checkout, and the `mokly-upload.json` envelope
@@ -104,7 +102,10 @@ An invalid base ref or configuration path uses `export-invalid`, also when the
 ```
 
 The other rules read `has a control character`, `has a backslash`,
-`has more than 1024 bytes`, and `has an empty, . or .. part`. A path over 1024
-bytes has the recovery
+`has more than 1024 bytes`, and `has an empty, . or .. part`. A branch name
+whose bytes are not UTF-8 reads `The branch name is not UTF-8`, and the error
+shows each invalid byte sequence as the character U+FFFD. Publish checks these
+bytes only when it uses the branch name of Git, not a name of GitHub Actions. A
+path over 1024 bytes has the recovery
 `Move the configuration to a shorter path, then publish again.` In rich output,
 the recovery is the hint of the error.

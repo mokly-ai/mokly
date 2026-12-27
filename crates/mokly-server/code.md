@@ -120,6 +120,10 @@ The [crate README](./README.md) describes the public entry points and usage.
   each queued or active job, native work included, holds a lease of it. A
   file response holds its lease while a worker reads, captures, or hashes its
   bytes, and its body streams after that.
+  [`src/work_job.rs`](./src/work_job.rs) runs the blocking job of one HTTP
+  request. The job prints its own failure, a panic included, because the
+  request can be gone when it ends. A preview prints none after its deadline or
+  after a newer edit of its page.
   [`src/work_background.rs`](./src/work_background.rs) runs the lookup job of
   one background view and, after a miss, its resumed job, in
   `RenderClass::Background`. One lease and one count of

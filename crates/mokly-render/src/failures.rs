@@ -83,7 +83,7 @@ impl RenderError {
             Self::Renderer { message } => {
                 return Some(RuntimeDiagnostic {
                     code: RuntimeCode::Bundle,
-                    message: MessageText::new().input(message),
+                    message: MessageText::new().input_lines(message),
                 });
             }
             Self::Css { source } => return source.diagnostic(),

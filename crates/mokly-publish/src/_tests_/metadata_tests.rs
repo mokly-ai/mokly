@@ -126,15 +126,15 @@ fn actions_context_is_used_only_for_actions_and_never_changes_the_head() {
         git_ref: Some("refs/pull/23/merge".to_owned()),
         ..Default::default()
     };
-    assert_eq!(actions.branch("local"), "local");
+    assert_eq!(actions.branch(b"local").unwrap().as_str(), "local");
     assert_eq!(actions.pull_request(), None);
     actions.actions = Some("true".to_owned());
-    assert_eq!(actions.branch("local"), "pr");
+    assert_eq!(actions.branch(b"local").unwrap().as_str(), "pr");
     assert_eq!(actions.pull_request(), Some(23));
     actions.head_ref = None;
-    assert_eq!(actions.branch("local"), "branch");
+    assert_eq!(actions.branch(b"local").unwrap().as_str(), "branch");
     actions.ref_type = None;
-    assert_eq!(actions.branch(""), "HEAD");
+    assert_eq!(actions.branch(b"").unwrap().as_str(), "HEAD");
     for value in [
         "refs/pull/0/head",
         "refs/pull/01/head",

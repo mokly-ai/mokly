@@ -109,6 +109,7 @@ mod generated_routes;
 mod work_active;
 mod work_background;
 mod work_delivery;
+mod work_job;
 
 #[cfg(test)]
 #[path = "_tests_/replacement_publication_tests.rs"]

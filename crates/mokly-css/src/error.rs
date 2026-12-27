@@ -234,7 +234,7 @@ impl InternalError {
     pub fn text(&self) -> MessageText {
         match self {
             Self::Provider { source } => {
-                MessageText::from(fixed!("consumer processor failed: ")).input(source)
+                MessageText::from(fixed!("consumer processor failed: ")).input_lines(source)
             }
         }
     }

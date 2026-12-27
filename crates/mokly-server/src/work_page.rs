@@ -1,6 +1,6 @@
 //! A page's replaceable preview queue retains one admission ticket.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
@@ -9,10 +9,11 @@ use mokly_model::instance_edits::InstanceEdits;
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 
 use crate::backend::Documents;
-use crate::error::{InternalError, Result, ServerError};
+use crate::error::{Result, ServerError};
 use crate::preview::{PreparedPreview, PreviewStore};
 use crate::render_request::Rejection;
 use crate::work::{PreviewJob, Workers};
+use crate::work_job;
 
 /// Replace queued edits without consuming another global queue ticket.
 pub(crate) struct Page {
@@ -94,6 +95,21 @@ impl Workers {
         let notified = page.changed.notified();
         tokio::pin!(notified);
         notified.as_mut().enable();
+        let print = {
+            let diagnostics = self.diagnostics.clone();
+            let page = page.clone();
+            let reported = Arc::new(AtomicBool::new(false));
+            move |error: &ServerError| {
+                let current = page.next.load(Ordering::SeqCst) == sequence;
+                if current
+                    && !matches!(error, ServerError::PreviewCapacity)
+                    && !reported.swap(true, Ordering::SeqCst)
+                {
+                    diagnostics.failed(error);
+                }
+            }
+        };
+        let deadline = print.clone();
         let job = async {
             let activity = self.activity.as_ref().map(|activity| activity.enter());
             let guard = self.priority.enter(true);
@@ -138,39 +154,17 @@ impl Workers {
                 revision,
                 previews,
             };
-            let page_guard = page.clone();
-            let parent = tracing::Span::current();
-            let output = tokio::task::spawn_blocking(move || {
-                let _activity = activity;
-                parent.in_scope(|| {
-                    let _guard = guard;
-                    let _page = page_guard;
-                    let _permit = permit;
-                    let _page_permit = page_permit;
-                    render.run()
-                })
-            })
-            .await;
-            match output {
-                Ok(Ok(result)) => Ok(result),
-                Ok(Err(ServerError::PreviewCapacity)) => Err(Rejection::Capacity),
-                Ok(Err(error)) => {
-                    self.diagnostics.failed(&error);
-                    Err(Rejection::RenderFailed)
-                }
-                Err(error) => {
-                    self.diagnostics
-                        .failed(&ServerError::Internal(InternalError::Task {
-                            source: error,
-                        }));
-                    Err(Rejection::RenderFailed)
-                }
+            let held = (page_permit, permit, page.clone(), guard, activity);
+            match work_job::run(held, print, move || render.run()).await {
+                Ok(result) => Ok(result),
+                Err(ServerError::PreviewCapacity) => Err(Rejection::Capacity),
+                Err(_) => Err(Rejection::RenderFailed),
             }
         };
         tokio::select! {
             result = tokio::time::timeout(Duration::from_secs(10), job) => match result {
                 Ok(result) => result,
-                Err(_) => { self.diagnostics.failed(&ServerError::Deadline); Err(Rejection::RenderFailed) },
+                Err(_) => { deadline(&ServerError::Deadline); Err(Rejection::RenderFailed) },
             },
             _ = &mut notified => Err(Rejection::StaleRevision),
         }
