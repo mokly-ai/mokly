@@ -17,6 +17,9 @@ import { consumer } from "./helpers/mokly_serve.js";
 import { link } from "./helpers/native_resolution.js";
 import { bundleParams } from "./helpers/sidecar.js";
 
+// Windows takes a folder and the ".." after it out of a target before it follows the link.
+const skip = process.platform === "win32";
+
 test("Serve follows each link on the way to the Storybook folder of a standalone stylesheet", async (context) => {
   const root = await consumer(context, {
     "mokly.config.json": JSON.stringify({
@@ -80,6 +83,79 @@ test("Serve follows a link on the way to the Storybook folder of one of two part
   await served.shows(/color:\s*teal/u);
   await served.close();
 });
+
+test(
+  "Serve sees a file on the way to the Storybook folder become a directory",
+  { skip },
+  async (context) => {
+    const root = await consumer(context, {
+      "mokly.config.json": JSON.stringify({
+        compiler: "vite",
+        roots: [{ dir: "specs" }],
+        stylesheets: [{ match: "**", stylesheets: ["loose/site.css"] }],
+      }),
+      "specs/home.screen.html": htmlScreen,
+      "loose/site.css": css,
+      "postcss.config.cjs": postcss("olive"),
+      "store/navy/main.ts": folderColorMain,
+      notes: "a file",
+    });
+    const at = (file: string) => path.join(root, file);
+    await fs.symlink("notes/../store/navy", at(".storybook"));
+    const served = await servedStyles(context, root);
+    await served.shows(/color:\s*olive/u);
+    await fs.rm(at("notes"));
+    await fs.mkdir(at("notes"));
+    await served.shows(/color:\s*navy/u);
+    await served.close();
+  },
+);
+
+test(
+  "a stylesheet reports the first path on the way to its Storybook folder that is no directory",
+  { skip },
+  async (context) => {
+    const root = await consumer(context, {
+      "package.json": '{"type":"module"}',
+      "store/main.ts": folderColorMain,
+      "loose/site.css": css,
+      notes: "a file",
+    });
+    const folder = ".storybook";
+    const at = (file: string) => path.join(root, file);
+    for (const [target, broken] of [
+      ["store", {}],
+      ["notes/../store", { notes: null }],
+      ["store/main.ts/../../notes/", { "store/main.ts": null }],
+      ["notes/", { notes: null }],
+      ["notes", { notes: null }],
+      ["gone/../store", { gone: null }],
+    ] as const) {
+      await fs.rm(at(folder), { force: true });
+      await fs.symlink(target, at(folder));
+      const worker = await viteFixtureWorker(context, root);
+      const result = await worker.sidecar.call<ViteCssResult>(
+        "transformViteCss",
+        {
+          setup: bundleParams({
+            vite: true,
+            sourceRoot: root,
+            entryFiles: [],
+            storiesFiles: [],
+            parts: [{ storybook: folder }],
+          }),
+          stylesheet: "loose/site.css",
+          file: at("loose/site.css"),
+        },
+      );
+      assert.deepEqual(
+        result.storybookLinks,
+        { [folder]: { [folder]: target, ...broken } },
+        target,
+      );
+    }
+  },
+);
 
 test("a graph's stylesheet reports only the Storybook folder of its graph and the links on the way", async (context) => {
   const parts = ["first", "second"];

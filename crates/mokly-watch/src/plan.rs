@@ -82,6 +82,16 @@ impl Plan {
         }
     }
 
+    /// Watch the place of each of `files` for a directory. A write of the file gives no action.
+    pub fn replacements(&mut self, files: &BTreeSet<PathBuf>) {
+        for file in files {
+            self.roots.insert(file.clone());
+            self.root_index.insert(file.clone());
+            self.waypoints.extend(file.ancestors().map(Path::to_owned));
+            self.directories.push((file.clone(), GlobSet::empty()));
+        }
+    }
+
     /// Keep the active generation's required paths attached until candidate adoption.
     pub fn extend_required(&mut self, previous: &Self) {
         for (path, action) in &previous.exact {

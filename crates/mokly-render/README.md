@@ -783,7 +783,8 @@ view after the edit and counts real process starts and hello calls.
 - [`src/storybook_links.rs`](./src/storybook_links.rs) defines `FolderLinks`,
   the links that the last sidecar request followed to each candidate Storybook
   folder. Only a runtime with stylesheet watching keeps them. `ReadStates` asks
-  it for the links that moved before Serve watched them.
+  it for the links that moved before Serve watched them, and for the files that
+  block the way to a folder.
 - [`src/stylesheet_capture.rs`](./src/stylesheet_capture.rs) defines
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the

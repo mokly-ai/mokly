@@ -17,9 +17,10 @@ const LINK_LIMIT = 40;
 
 /**
  * The links inside the source root that each of the `folders` passes before it
- * reaches its directory, with their written targets. A folder that reaches
- * nothing gives its first missing path, with `null`. An entry that Mokly cannot
- * read ends the list.
+ * reaches its directory, with their written targets. A folder that reaches no
+ * directory gives, with `null`, the first path on its way that must become a
+ * directory: nothing is there, or a file. An entry that Mokly cannot read ends
+ * the list.
  */
 export async function storybookLinks(
   root: string,
@@ -69,11 +70,12 @@ function steps(file: string): string[] {
   return file.split(path.sep === "\\" ? /[\\/]/ : "/").filter(Boolean);
 }
 
-/** The written target of a link, `null` for no entry, or `undefined` for another entry. */
+/** The written target of a link, `undefined` for a directory, or `null` for a file or no entry. */
 async function linkTarget(file: string): Promise<LinkTarget> {
   try {
-    if (!(await fs.lstat(file)).isSymbolicLink()) return undefined;
-    return await fs.readlink(file);
+    const entry = await fs.lstat(file);
+    if (entry.isSymbolicLink()) return await fs.readlink(file);
+    return entry.isDirectory() ? undefined : null;
   } catch (error) {
     return missingFile(error) ? null : unreadable;
   }

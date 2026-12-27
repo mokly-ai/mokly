@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use mokly_sidecar::compiled::StorybookLinks;
+use mokly_sidecar::compiled::{PhysicalInput, StorybookLinks};
 use mokly_source_interface::read_states::FollowedLinks;
 
 use crate::input_stamp::InputStamp;
@@ -51,12 +51,13 @@ impl FolderLinks {
         }
     }
 
-    /// The links of the candidate folders.
+    /// The links of the candidate folders, and the missing paths on the way. A file on the way is
+    /// left out, because a write of it changes nothing.
     pub(crate) fn paths<'p>(
         &self,
         folders: impl IntoIterator<Item = &'p PathBuf>,
     ) -> BTreeSet<PathBuf> {
-        self.select(folders, |_, _| true)
+        self.select(folders, |link, target| !self.blocks(link, target))
     }
 
     /// Whether each link of the candidate folders still has its written target.
@@ -65,6 +66,10 @@ impl FolderLinks {
             !self.reader.matches_link(link, target).unwrap_or(false)
         })
         .is_empty()
+    }
+
+    fn blocks(&self, link: &Path, target: Option<&Path>) -> bool {
+        target.is_none() && !matches!(self.reader.matches(link, &PhysicalInput::Absent), Ok(true))
     }
 
     fn select<'p>(
@@ -96,6 +101,15 @@ impl FollowedLinks for FolderLinks {
                 matches!(self.reader.matches_link(path, target.as_deref()), Ok(false))
             })
         })
+    }
+
+    fn blocked(&self) -> BTreeSet<PathBuf> {
+        let held = self.lock();
+        let links = held.values().flatten();
+        links
+            .filter(|(link, target)| self.blocks(link, target.as_deref()))
+            .map(|(link, _)| link.clone())
+            .collect()
     }
 }
 

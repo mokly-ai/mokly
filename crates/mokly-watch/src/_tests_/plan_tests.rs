@@ -261,6 +261,21 @@ fn parent_directory_events_invalidate_required_descendants() {
 }
 
 #[test]
+fn only_a_folder_in_the_place_of_a_blocking_file_rebuilds() {
+    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    let file = Path::new("/repo/shared/notes").to_owned();
+    plan.replacements(&BTreeSet::from([file.clone()]));
+    assert!(plan.targets().contains(&file));
+    for (kind, action) in [
+        (Kind::File, None),
+        (Kind::Membership, None),
+        (Kind::Directory, Some(Action::Rebuild)),
+    ] {
+        assert_eq!(plan.classify(&event("shared/notes", kind)), action);
+    }
+}
+
+#[test]
 fn unrepresentable_debounce_values_use_a_bounded_duration() {
     let mut config = config();
     config.input.watch.as_mut().unwrap().debounce_ms = Some(1e300);
