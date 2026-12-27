@@ -23,8 +23,8 @@ use crate::side::SideInputs;
 use crate::stylesheet_compiler::{Compilation, TransformedInputs};
 
 pub(crate) struct ViteStylesheets {
-    runtime: Runtime,
-    root: PathBuf,
+    pub(crate) runtime: Runtime,
+    pub(crate) root: PathBuf,
     side: SideInputs,
     setup: Bundle,
     /// Each transformed stylesheet, by the owner of its setup and by its path.
@@ -35,15 +35,17 @@ pub(crate) struct ViteStylesheets {
 
 type Transforms = BTreeMap<String, Arc<Transformed>>;
 
-struct Transformed {
-    stylesheet: Arc<Stylesheet>,
+pub(crate) struct Transformed {
+    pub(crate) stylesheet: Arc<Stylesheet>,
     env: Vec<ViteEnvInput>,
     storybook_setups: BTreeMap<String, Option<String>>,
     /// The names in each directory where a new file can change a lookup.
     directories: BTreeMap<String, Vec<String>>,
     /// The digest to compare with the disk, for each layout file that changed during the
     /// transform. Empty when no rebuild follows.
-    changed_layouts: Digests,
+    pub(crate) changed_layouts: Digests,
+    /// Those of them that the request was expected to change, with the series of the write.
+    pub(crate) rewritten: BTreeMap<String, u64>,
 }
 
 impl ViteStylesheets {
@@ -102,7 +104,7 @@ fn owner(folder: Option<&ViteStylesheetFolder>) -> Option<ViteCssOwner> {
 /// The transforms of one compile of one root. Another root of the same owner can replace a
 /// shared transform at any time, so the compile keeps the results that its CSS holds.
 pub(crate) struct RootStylesheets<'a> {
-    stylesheets: &'a ViteStylesheets,
+    pub(crate) stylesheets: &'a ViteStylesheets,
     owner: Option<ViteCssOwner>,
     fresh: bool,
     used: Mutex<Vec<Arc<Transformed>>>,
@@ -111,7 +113,7 @@ pub(crate) struct RootStylesheets<'a> {
 }
 
 impl RootStylesheets<'_> {
-    fn used(&self) -> MutexGuard<'_, Vec<Arc<Transformed>>> {
+    pub(crate) fn used(&self) -> MutexGuard<'_, Vec<Arc<Transformed>>> {
         self.used.lock().unwrap_or_else(|error| error.into_inner())
     }
 
@@ -149,20 +151,16 @@ impl RootStylesheets<'_> {
     pub(crate) fn record_inputs(&self, compilation: &mut Compilation) -> bool {
         let root = &self.stylesheets.root;
         let mut same_folders = true;
-        let mut layouts = BTreeMap::new();
+        self.record_layouts(compilation);
         for result in self.used().iter() {
             let stamp = &mut compilation.capture.stamp;
             stamp.vite_env.extend(result.env.iter().cloned());
-            for (path, digest) in &result.changed_layouts {
-                let other = layouts.insert(path, digest);
-                compilation.capture.consistent &= other.is_none_or(|other| other == digest);
-                stamp.files.insert(root.join(path), digest.clone());
-            }
             for (path, _) in result
                 .stylesheet
                 .metadata
                 .iter()
                 .filter(|(_, digest)| digest.is_none())
+                .filter(|(path, _)| !compilation.capture.rewritten.contains_key(*path))
             {
                 if let Some(current) = stamp.files.insert(root.join(path), None) {
                     compilation.capture.consistent &= current.is_none();
@@ -255,6 +253,12 @@ impl Transform for RootStylesheets<'_> {
         }
         let (changed_layouts, replaced) =
             changed_layouts::settle_stylesheet(layouts, request, &mut result);
+        let writes = layouts.map(|layouts| layouts.writes()).unwrap_or_default();
+        let rewritten = changed_layouts
+            .keys()
+            .filter(|path| !replaced.contains(path))
+            .filter_map(|path| Some((path.clone(), writes.get(path)?.series)))
+            .collect();
         input.replacing().extend(replaced);
         let stylesheet = Arc::new(Stylesheet {
             text: result.text,
@@ -271,6 +275,7 @@ impl Transform for RootStylesheets<'_> {
             storybook_setups: result.storybook_setups,
             directories: result.metadata_directories,
             changed_layouts,
+            rewritten,
         });
         self.used().push(result.clone());
         transformed.insert(path.into(), result);
