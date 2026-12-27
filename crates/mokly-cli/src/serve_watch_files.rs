@@ -44,6 +44,8 @@ pub(super) trait Observers: Send + Sync {
     /// The names directly in the real directory `path`, without its folders, as the sidecar
     /// records them. An absent directory has none.
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
+    /// Whether `path` is a directory or a link, so that a way to a folder can lead through it.
+    fn leads_on(&self, path: &Path) -> bool;
 }
 
 pub(super) struct NativeObservers(pub(super) Arc<dyn SourceTree>);
@@ -77,6 +79,9 @@ impl Observers for NativeObservers {
     }
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>> {
         names::files(self.0.as_ref(), path)
+    }
+    fn leads_on(&self, path: &Path) -> bool {
+        fs::symlink_metadata(path).is_ok_and(|entry| entry.is_dir() || entry.is_symlink())
     }
 }
 

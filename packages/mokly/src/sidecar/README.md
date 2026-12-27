@@ -1373,8 +1373,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the folder is absent. `storybookSetupsCurrent` probes the folders again and
   compares the results. [`storybook-links.ts`](./storybook-links.ts) follows
   the links that lead to each folder, one at a time. `storybookLinks` gives
-  each link inside the source root with its written target, and the first
-  missing path of a broken way with `null`. The core watches these paths. `loadViteProjectConfig` gives the merged Storybook
+  each link inside the source root with its written target. For a broken way it
+  also gives, with `null`, the first path that must become a directory: nothing
+  is there, or a file. The core watches these paths. `loadViteProjectConfig` gives the merged Storybook
   setup of one folder, or the app config of the setup folder of an app setup.
   With an optional file, it gives
   the result of the file's default export, which it calls with

@@ -39,7 +39,7 @@ impl PhysicalInputs for SystemPhysicalInputs {
 
     fn matches_link(&self, path: &Path, written: Option<&Path>) -> Result<bool> {
         let Some(written) = written else {
-            return self.matches(path, &PhysicalInput::Absent);
+            return checked_result(path, leads_nowhere(path));
         };
         checked_result(
             path,
@@ -121,6 +121,17 @@ impl SystemPhysicalInputs {
                     && real_path(path)? == *target)
             }
         }
+    }
+}
+
+/// Whether `path` is neither a directory nor a link, so that no way to a folder leads through it.
+fn leads_nowhere(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(entry) => Ok(!entry.is_dir() && !entry.is_symlink()),
+        Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+            Ok(true)
+        }
+        Err(error) => Err(error),
     }
 }
 
