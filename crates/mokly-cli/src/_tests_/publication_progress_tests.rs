@@ -1,6 +1,7 @@
 //! The real upload coordinator and rich reporter agree across nonempty and empty re-plans.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -12,6 +13,7 @@ use mokly_model::output::artifact::Artifact;
 use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Publication};
+use mokly_model::output::upload_fields::{Branch, ConfigPath};
 use mokly_model::output::validation::{INDEX, MANIFEST, digest};
 use mokly_model::versions::EXPORT_OWNERSHIP;
 use mokly_publish::exchange::{Client, Exchange};
@@ -31,13 +33,14 @@ fn prepared() -> Arc<Prepared> {
     let publication = Publication {
         mokly_version: "0.14.0".into(),
         repository: Repository::parse("example.com/team/site").unwrap(),
-        branch: "feature".into(),
+        branch: Branch::new("feature").unwrap(),
         head_sha: "a".repeat(40),
         pull_request: None,
     };
     let metadata = publication
         .metadata(&BuildInventory {
-            config_path: "mokly.config.json".into(),
+            config_path: ConfigPath::new(Path::new("/repo/mokly.config.json"), Path::new("/repo"))
+                .unwrap(),
             exported_at: "2026-09-26T12:00:00.000Z".into(),
             comparison: None,
         })

@@ -5,6 +5,8 @@ use std::sync::Arc;
 
 use mokly_catalogue::config::ConfigLoader;
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_model::output::upload_fields::ConfigPath;
+use mokly_static::error::Error;
 use mokly_static::location::{self, Boundary};
 use mokly_static::transaction::{Transaction, Transactions};
 
@@ -17,6 +19,8 @@ use crate::pre_installation;
 pub struct Admitted {
     /// Loaded once before reservation.
     pub config: ResolvedConfig,
+    /// Configuration path from the Git root, checked for a publication only.
+    pub config_path: Option<ConfigPath>,
     /// Every later failure settles this transaction.
     pub transaction: Box<dyn Transaction>,
 }
@@ -25,7 +29,14 @@ pub struct Admitted {
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = AdmissionMock))]
 pub trait Admission: Send + Sync {
     /// Load, check cancellation, and reserve before returning control to Git or rendering.
-    fn open(&self, cwd: &Path, options: &Build, publication: bool) -> Result<Admitted, BuildError>;
+    /// A publication gives its Git root, and its configuration path is checked before the
+    /// reservation.
+    fn open(
+        &self,
+        cwd: &Path,
+        options: &Build,
+        publication: Option<&Path>,
+    ) -> Result<Admitted, BuildError>;
 }
 
 /// Host-independent admission coordinator with narrow injected boundaries.
@@ -40,14 +51,30 @@ pub struct OutputAdmission {
     pub runtime_roots: Vec<PathBuf>,
 }
 impl Admission for OutputAdmission {
-    fn open(&self, cwd: &Path, options: &Build, publication: bool) -> Result<Admitted, BuildError> {
+    fn open(
+        &self,
+        cwd: &Path,
+        options: &Build,
+        publication: Option<&Path>,
+    ) -> Result<Admitted, BuildError> {
         let loaded = match self.config.load(cwd, options.common.config.as_deref()) {
             Ok(config) => Ok(config),
             Err(source) => Err(BuildError::Catalogue { source }),
         };
         let config = pre_installation::settle(loaded, self.cancellation.as_ref())?;
+        let config_path = match publication {
+            Some(git_root) => match ConfigPath::new(&config.file, git_root) {
+                Ok(path) => Some(path),
+                Err(source) => {
+                    return Err(BuildError::Static {
+                        source: Error::UploadField { source },
+                    });
+                }
+            },
+            None => None,
+        };
         let directory = location::output(&config, options.out.as_deref());
-        let allowed = if publication {
+        let allowed = if publication.is_some() {
             directory.parent().unwrap_or(&config.repo_root)
         } else {
             &config.repo_root
@@ -64,6 +91,7 @@ impl Admission for OutputAdmission {
         };
         Ok(Admitted {
             config,
+            config_path,
             transaction,
         })
     }

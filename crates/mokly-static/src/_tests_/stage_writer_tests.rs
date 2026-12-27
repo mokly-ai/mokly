@@ -6,6 +6,7 @@ use std::path::Path;
 use mokly_model::output::ownership::Ownership;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Publication};
+use mokly_model::output::upload_fields::{Branch, ConfigPath};
 use mokly_model::output::validation::{FILE_LIMIT, MANIFEST, MARKER};
 use mokly_model::routes;
 use mokly_model::versions::EXPORT_OWNERSHIP;
@@ -151,12 +152,13 @@ fn writes_manifest_before_marker_and_sorts_entries_in_utf16_order() {
     let metadata = Publication {
         mokly_version: "0.14.0".into(),
         repository: Repository::parse("example.com/team/project").unwrap(),
-        branch: "main".into(),
+        branch: Branch::new("main").unwrap(),
         head_sha: "a".repeat(40),
         pull_request: None,
     }
     .metadata(&BuildInventory {
-        config_path: "mokly.config.json".into(),
+        config_path: ConfigPath::new(Path::new("/repo/mokly.config.json"), Path::new("/repo"))
+            .unwrap(),
         exported_at: "2026-11-30T12:00:00.000Z".into(),
         comparison: None,
     })

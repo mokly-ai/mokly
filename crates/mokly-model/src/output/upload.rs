@@ -5,14 +5,15 @@ use serde::Serialize;
 use crate::output::error::{FormatError, Result};
 use crate::output::repository::Repository;
 use crate::output::semver;
-use crate::output::validation::{MANIFEST_LIMIT, hexadecimal, portable_path, text, timestamp};
+use crate::output::upload_fields::{BaseRef, Branch, ConfigPath};
+use crate::output::validation::{MANIFEST_LIMIT, hexadecimal, timestamp};
 use crate::versions::UPLOAD_METADATA;
 
 /// The pinned comparison selected by the static builder.
 #[derive(Clone, Debug)]
 pub struct Comparison {
     /// Effective configured or explicit base ref.
-    pub base_ref: String,
+    pub base_ref: BaseRef,
     /// Full merge-base object id, never the base ref's current tip.
     pub base_sha: String,
 }
@@ -21,7 +22,7 @@ pub struct Comparison {
 #[derive(Clone, Debug)]
 pub struct BuildInventory {
     /// Portable path from the Git root to the resolved configuration.
-    pub config_path: String,
+    pub config_path: ConfigPath,
     /// Exact UTC millisecond finalization timestamp.
     pub exported_at: String,
     /// Included comparison, absent for current-only output.
@@ -36,7 +37,7 @@ pub struct Publication {
     /// Detected or explicit repository identity.
     pub repository: Repository,
     /// Symbolic or Actions branch name.
-    pub branch: String,
+    pub branch: Branch,
     /// Actual checked-out committed revision.
     pub head_sha: String,
     /// Optional Actions pull request number.
@@ -53,18 +54,18 @@ pub struct UploadMetadata {
     pub mokly_version: String,
     /// Repository assertion for receiver authorization.
     pub repository: Repository,
-    /// Branch name without control characters.
-    pub branch: String,
+    /// Checked branch name.
+    pub branch: Branch,
     /// Full lowercase Git object id.
     pub head_sha: String,
     /// Effective base ref or explicit null.
-    pub base_ref: Option<String>,
+    pub base_ref: Option<BaseRef>,
     /// Pinned merge base or explicit null.
     pub base_sha: Option<String>,
     /// Positive JavaScript-safe number or explicit null.
     pub pull_request: Option<u64>,
     /// Root-relative configuration path.
-    pub config_path: String,
+    pub config_path: ConfigPath,
     /// UTC timestamp with exactly millisecond precision.
     pub exported_at: String,
 }
@@ -103,7 +104,6 @@ impl UploadMetadata {
         }
         if self.repository.validate().is_err()
             || !semver::mokly_version(&self.mokly_version)
-            || !text(&self.branch, 255)
             || !hexadecimal(&self.head_sha, &[40, 64])
             || self
                 .pull_request
@@ -111,13 +111,10 @@ impl UploadMetadata {
         {
             return Err(FormatError::InvalidBundle);
         }
-        portable_path(&self.config_path)?;
         timestamp(&self.exported_at)?;
         match (&self.base_ref, &self.base_sha) {
             (None, None) => Ok(()),
-            (Some(reference), Some(sha)) if text(reference, 255) && hexadecimal(sha, &[40, 64]) => {
-                Ok(())
-            }
+            (Some(_), Some(sha)) if hexadecimal(sha, &[40, 64]) => Ok(()),
             _ => Err(FormatError::InvalidBundle),
         }
     }

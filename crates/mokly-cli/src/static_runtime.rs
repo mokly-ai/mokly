@@ -19,7 +19,9 @@ use mokly_cli::output::Style;
 use mokly_cli::pre_installation;
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_admission::{Admission, OutputAdmission};
-use mokly_cli::static_build::{self, Drain, Phases, Request, StaticBuild, Timestamp};
+use mokly_cli::static_build::{
+    self, Drain, Phases, PublicationContext, Request, StaticBuild, Timestamp,
+};
 use mokly_graph::cache::RenderCache;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::upload::Publication;
@@ -89,13 +91,20 @@ pub(super) fn run(
         cancellation: context.cancellation.clone(),
         runtime_roots,
     };
-    let admitted = admission.open(cwd, options, publication.is_some())?;
+    let git_root = publication.as_ref().map(|input| input.repository.as_path());
+    let admitted = admission.open(cwd, options, git_root)?;
     let mut config = admitted.config;
     options::apply_base_install_scripts(
         &mut config,
         options.common.base_install_scripts_override(),
     );
     let mut transaction = admitted.transaction;
+    let publication = publication
+        .zip(admitted.config_path)
+        .map(|(input, config_path)| PublicationContext {
+            identity: input.identity,
+            config_path,
+        });
     let result = prepare(
         cwd,
         options,
@@ -115,7 +124,7 @@ fn prepare(
     context: &Context,
     config: &ResolvedConfig,
     captured: Arc<CapturedTree>,
-    publication: Option<PublicationInput>,
+    publication: Option<PublicationContext>,
     transaction: &mut dyn Transaction,
 ) -> Result<Artifact, BuildError> {
     let tree: Arc<dyn SourceTree> = captured.clone();
@@ -185,18 +194,13 @@ fn prepare(
         phases: context.phases.clone(),
         timestamp: Arc::new(SystemTimestamp),
     };
-    let repository = publication
-        .as_ref()
-        .map_or(&config.repo_root, |input| &input.repository);
-    let metadata = publication.as_ref().map(|input| input.identity.clone());
     service.build(
         Request {
             cwd,
             config: &config,
             options,
             viewer,
-            repository,
-            publication: metadata,
+            publication,
         },
         transaction,
     )

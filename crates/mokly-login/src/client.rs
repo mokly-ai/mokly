@@ -36,7 +36,14 @@ pub trait RefreshCancellation: Send + Sync {
 
     /// Wait for a stop request while discovery or lock acquisition is pending.
     fn cancelled(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>>;
+
+    /// Keep the process alive from the refresh request to the saved credentials.
+    /// Return `None` when the command must exit at once.
+    fn protect(&self) -> Option<Box<dyn RefreshProtection>>;
 }
+
+/// A scope in which the command must not end, because the receiver can have rotated the login.
+pub trait RefreshProtection: Send {}
 
 /// Options for one interactive sign-in.
 pub struct SignIn<'a> {
@@ -145,6 +152,7 @@ impl Client {
             ("client_id", CLIENT_ID),
             ("refresh_token", current.refresh_token()),
         ];
+        let _protection = cancellation.protect().ok_or(Error::Cancelled)?;
         let login = self
             .tokens(
                 Operation::Refresh,

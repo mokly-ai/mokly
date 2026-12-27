@@ -43,6 +43,7 @@ mod one_shot_summary;
 mod pool_drain;
 mod publication_runtime;
 mod publication_target;
+mod raw_mode;
 mod render_runtime;
 mod render_store_runtime;
 mod serve_base;
@@ -114,6 +115,7 @@ mod serve_watch_state;
 mod skills_install;
 mod static_runtime;
 mod static_setup;
+mod stop_signals;
 mod terminal;
 mod viewer_assets;
 

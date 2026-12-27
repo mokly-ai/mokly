@@ -34,6 +34,15 @@ pub fn render(error: &Error, style: &Style, redactor: &Redactor) -> SafeText {
                 .fixed(fixed!("."));
             return style.error_with_recovery(code, message, hint, redactor);
         }
+        Error::Branch { source } => {
+            let problem = Message::new().text(&source.problem());
+            return style.error_with_recovery(
+                Code::GitFailed,
+                problem,
+                source.recovery(),
+                redactor,
+            );
+        }
         Error::TooLarge => (
             Code::UploadTooLarge,
             fixed!(

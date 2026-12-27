@@ -3,11 +3,13 @@
 
 use std::path::Path;
 
-use crate::publication::error::{self, DirectoryFailure};
+use mokly_model::output::upload_fields::{BaseRef, Branch, ConfigPath};
 use mokly_publish::error::Error;
 
+use crate::build::BuildError;
 use crate::output::{Mode, Style};
-use crate::publish_errors::{render, uncommitted};
+use crate::publication::error::{self, DirectoryFailure};
+use crate::publish_errors::{self, render, uncommitted};
 use crate::redaction::Redactor;
 
 #[test]
@@ -153,6 +155,50 @@ fn rich_directory_errors_show_the_root_and_windows_recovery_once() {
         assert_eq!(rendered.matches(sentence).count(), 1);
     }
     insta::assert_snapshot!(rendered);
+}
+
+#[test]
+fn rejected_upload_inputs_name_the_input_the_reason_and_one_recovery() {
+    let mut style = Style {
+        mode: Mode::Plain,
+        color: false,
+        ascii: false,
+        columns: 60,
+    };
+    let redactor = Redactor::collect(&[], Some("e"));
+    let long = "b".repeat(256);
+    let upload_field = |source| error::Error::Build {
+        failure: Box::new(BuildError::Static {
+            source: mokly_static::error::Error::UploadField { source },
+        }),
+    };
+    let failures = [
+        error::Error::Exchange {
+            source: Error::Branch {
+                source: Branch::new("one\u{85}two").unwrap_err(),
+            },
+        },
+        upload_field(BaseRef::new(&long).unwrap_err()),
+        upload_field(ConfigPath::new(Path::new("/repo/my:x"), Path::new("/repo")).unwrap_err()),
+    ];
+    let mut render = |mode| {
+        style.mode = mode;
+        failures
+            .iter()
+            .map(|failure| {
+                publish_errors::command(failure, &style, &redactor, Path::new("/repo")).to_string()
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        render(Mode::Plain),
+        [
+            "[mokly/git-failed] The branch name has a control character: on[redacted]\\u0085two. Rename the branch, then publish again.\n".to_owned(),
+            format!("[mokly/export-invalid] The base ref has more than 255 bytes: {long}. Set --base or review.base to another ref or to a commit.\n"),
+            "[mokly/export-invalid] The configuration path has a colon: my:x. Rename that file or folder, then publish again.\n".to_owned(),
+        ]
+    );
+    insta::assert_snapshot!(render(Mode::Rich).concat());
 }
 
 #[test]

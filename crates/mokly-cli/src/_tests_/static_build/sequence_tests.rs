@@ -3,8 +3,10 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use mokly_model::output::upload_fields::{Branch, ConfigPath};
+
 use crate::build::BuildError;
-use crate::static_build::{Request, StaticBuild};
+use crate::static_build::{PublicationContext, Request, StaticBuild};
 
 use super::mocks::mocks;
 use super::support::{Case, config, options};
@@ -22,7 +24,6 @@ fn success_drains_after_staging_and_rechecks_then_installs_once() {
                 config: &config,
                 options: &options,
                 viewer: vec![],
-                repository: Path::new("/repo"),
                 publication: None,
             },
             &mut transaction,
@@ -74,7 +75,6 @@ fn each_preinstall_failure_drains_then_abandons_and_never_installs() {
                         config: &config,
                         options: &options,
                         viewer: vec![],
-                        repository: Path::new("/repo"),
                         publication: None,
                     },
                     &mut transaction
@@ -176,7 +176,6 @@ fn cancellation_stop_failures_and_cleanup_failures_keep_their_typed_causes() {
                     config: &config,
                     options: &options,
                     viewer: vec![],
-                    repository: Path::new("/repo"),
                     publication: None,
                 },
                 &mut transaction,
@@ -230,7 +229,7 @@ fn publication_reads_its_timestamp_only_when_finalizing_the_metadata() {
             owner: "team".into(),
             name: "site".into(),
         },
-        branch: "main".into(),
+        branch: Branch::new("main").unwrap(),
         head_sha: "a".repeat(40),
         pull_request: None,
     };
@@ -241,8 +240,10 @@ fn publication_reads_its_timestamp_only_when_finalizing_the_metadata() {
                 config: &config,
                 options: &options,
                 viewer: vec![],
-                repository: Path::new("/repo"),
-                publication: Some(publication),
+                publication: Some(PublicationContext {
+                    identity: publication,
+                    config_path: ConfigPath::new(&config.file, &config.repo_root).unwrap(),
+                }),
             },
             &mut transaction,
         )

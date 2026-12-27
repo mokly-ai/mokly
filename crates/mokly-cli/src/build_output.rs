@@ -167,6 +167,16 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
             fixed!("Build or reinstall the matching @mokly/viewer package and retry."),
             redactor,
         ),
+        BuildError::Static {
+            source: mokly_static::error::Error::UploadField { source },
+        } => {
+            let problem = Message::new().text(&source.problem());
+            let recovery = source.recovery();
+            ErrorBlock {
+                code: Code::ExportInvalid,
+                text: style.error_with_recovery(Code::ExportInvalid, problem, recovery, redactor),
+            }
+        }
         BuildError::Static { source } => style.block(
             static_errors::code(source),
             static_errors::detail(source, LineFeeds::Keep),
