@@ -38,3 +38,20 @@ test("View latest is over once the live screens of an agent branch install, and 
   assert.equal(result.current.cancel(), false);
   assert.deepEqual(restored, []);
 });
+
+test("View latest to another branch at the shown commit is over once the screens of that branch install", () => {
+  const { result } = renderHook(() => useCommitHandoff("project"));
+  const commit = "1".repeat(40);
+  const on = (branch: string): ViewerEntry => ({
+    kind: "publication",
+    publication: publication({ id: branch, branch, headSha: commit }),
+    reference: { kind: "branch", name: branch },
+  });
+  const topic = on("topic");
+  act(() => result.current.begin(topic, commit, topic, () => undefined, true));
+  act(() => result.current.installed(topic));
+  act(() => result.current.unchanged(on("main")));
+  assert.equal(result.current.pending, true);
+  act(() => result.current.installed(on("main")));
+  assert.equal(result.current.pending, false);
+});

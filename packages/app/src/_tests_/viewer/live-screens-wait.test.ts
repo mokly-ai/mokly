@@ -46,6 +46,24 @@ test("with an open socket, an agent stage whose access check failed reads each m
   assert.equal(host.checks(), 3);
 });
 
+test("with an open socket, a view sandbox whose access check failed reads each minute until its live screens show", async (t) => {
+  const host = sessionHost(t, [503, 503]);
+  const app = await openViewSandbox(t, running, false, host.useStage);
+  await app.connect();
+  await app.linkNotice("link");
+  await act(async () => host.release());
+  assert.equal(host.checks(), 2);
+
+  await app.read(running, 60_000);
+  assert.equal(host.checks(), 3);
+
+  await act(async () => app.viewer().liveScreens.install("view:view"));
+  const { reads } = app.state;
+  await act(async () => t.mock.timers.tick(600_000));
+  await app.settle();
+  assert.equal(app.state.reads, reads);
+});
+
 test("a read that finds the link offline counts, also when the publication's read after it fails", async (t) => {
   const host = sessionHost(t, [503, 503, 503]);
   let failing = false;

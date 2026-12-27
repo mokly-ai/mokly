@@ -114,15 +114,17 @@ async function newestOfRow(
 }
 
 /**
- * Read the newest commit that a project address shows now, when it is not
- * `shown`. The address chooses its branch again, as its first read did. While
- * it chooses another branch than `branch`, the one on the stage, the commit of
- * that branch's ready target comes first, because the address shows it.
+ * Read the newest commit that a project address shows now, when the stage does
+ * not show it. The address chooses its branch again, as its first read did.
+ * While it chooses another branch than `branch`, the one on the stage, the
+ * commit of that branch's ready target comes first, also when it is `shown`,
+ * because the address shows that branch. With no `shown`, an agent branch is
+ * on the stage and offers its own commits, so only another branch counts.
  */
 export async function readProjectCommit(
   projectId: string,
   branch: string,
-  shown: string,
+  shown: string | undefined,
   reads: LatestReads,
 ): Promise<NewestCommit | undefined> {
   const chosen = await projectBranch(projectId, projectReads);
@@ -132,9 +134,10 @@ export async function readProjectCommit(
     const sha = publication
       ? publication.headSha
       : await readyTargetCommit(projectId, row, reads);
-    if (sha !== null && sha !== shown)
+    if (sha !== null)
       return { sha, readiness: "ready", atAlias: true, branch: row.name };
   }
+  if (shown === undefined) return undefined;
   const newest = await newestOfRow(projectId, row, shown, reads);
   return newest && { ...newest, branch: row.name };
 }

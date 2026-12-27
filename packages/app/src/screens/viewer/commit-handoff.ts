@@ -3,8 +3,10 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { Project } from "../../api/types";
 import type { DraftGuard } from "../../viewer/comments/discard";
 import type { ViewerEntry } from "../../viewer/entry";
+import { shownRef } from "../../viewer/entry-parts";
 import { useViewLatest } from "../../viewer/latest";
 import type { LatestOffer } from "../../viewer/latest";
+import type { PressedOffer } from "../../viewer/pressed-offer";
 import { stageCommit } from "../../viewer/stage-commit";
 import type { StageView } from "../../viewer/stage-view";
 
@@ -13,10 +15,29 @@ import type { StageSourceScope } from "./stage-source";
 
 interface CommitChange {
   key: string;
-  installed: string;
+  installed: string | undefined;
+  /** The installed branch, when the change can open another branch. */
+  branch?: string;
   requested: string;
   previous: ViewerEntry | undefined;
   restore: () => void;
+}
+
+/** The branch that the project chose for an entry of its address. */
+function branchOf(entry: ViewerEntry): string | undefined {
+  const ref = shownRef(undefined, entry);
+  return ref?.kind === "branch" ? ref.name : undefined;
+}
+
+/** Whether an entry shows the commit, and the branch, that a change leaves. */
+function showsInstalled(change: CommitChange, entry: ViewerEntry): boolean {
+  const branch = branchOf(entry);
+  return (
+    stageCommit(entry, undefined) === change.installed &&
+    (change.branch === undefined ||
+      branch === undefined ||
+      branch === change.branch)
+  );
 }
 
 /** One in-place commit change, until its screens install or the reader moves. */
@@ -36,10 +57,15 @@ export function useCommitHandoff(key: string) {
     requested: string | undefined,
     previous: ViewerEntry | undefined,
     restore: () => void,
+    ofProject = false,
   ) => {
     const installed = entry && stageCommit(entry, undefined);
-    if (!requested || !installed || installed === requested) return;
-    const change = { key, installed, requested, previous, restore };
+    if (!entry || !requested) return;
+    // Another branch of the project can show the same commit, and the live
+    // screens of an agent branch have none.
+    if (!ofProject && (!installed || installed === requested)) return;
+    const branch = ofProject ? branchOf(entry) : undefined;
+    const change = { key, installed, branch, requested, previous, restore };
     held.current = change;
     setShown(change);
   };
@@ -57,7 +83,7 @@ export function useCommitHandoff(key: string) {
   }, [finish]);
   const installed = (entry: ViewerEntry) => {
     // Live screens of an agent branch have no commit, and end the change too.
-    if (stageCommit(entry, undefined) !== held.current?.installed) finish();
+    if (held.current && !showsInstalled(held.current, entry)) finish();
   };
   const pending = shown?.key === key;
   const unchanged = useCallback(
@@ -67,7 +93,7 @@ export function useCommitHandoff(key: string) {
         entry &&
         change &&
         change.previous !== entry &&
-        stageCommit(entry, undefined) === change.installed
+        showsInstalled(change, entry)
       )
         finish();
     },
@@ -101,11 +127,24 @@ export function useStageLatest(input: {
     fromScreen.current = selectedScreen;
     cancel();
   }, [selectedScreen, cancel]);
-  const show = (sha: string | undefined, load: () => void) =>
+  const show = (
+    sha: string | undefined,
+    load: () => void,
+    ofProject?: boolean,
+  ) =>
     guard.inPlace(leaveSnapshot)(() => {
-      change.begin(input.installed, sha, screen.resolved, screen.restore);
+      const { resolved, restore } = screen;
+      change.begin(input.installed, sha, resolved, restore, ofProject);
       load();
     });
+  const open = ({ sha, project: checked }: PressedOffer) => {
+    const kept = (stands: boolean) => {
+      cancel();
+      checked?.kept(stands);
+    };
+    const offer = checked ? { sha, project: { ...checked, kept } } : { sha };
+    show(sha, () => screen.reload(offer), checked !== undefined)();
+  };
   const latest = useViewLatest(
     project,
     shown.entry,
@@ -115,21 +154,22 @@ export function useStageLatest(input: {
       ofProject: screen.ofProject,
       ...screen.sandboxes,
     },
-    { follow: guard.follow, reload: (sha) => show(sha, screen.reload)() },
+    { follow: guard.follow, reload: open },
     screen.noticed,
   );
   useLayoutEffect(
     () => unchanged(screen.resolved),
     [screen.resolved, unchanged],
   );
+  // Over an agent branch, `latest` offers only another branch of the project,
+  // which the address shows before a newer commit of the agent branch.
   const offer =
     change.offer ??
-    (screen.onLatest
-      ? {
-          state: "ready" as const,
-          open: show(screen.latestCommit, screen.onLatest),
-        }
-      : latest.offer);
+    latest.offer ??
+    (screen.onLatest && {
+      state: "ready" as const,
+      open: show(screen.latestCommit, screen.onLatest),
+    });
   return { ...latest, offer };
 }
 
