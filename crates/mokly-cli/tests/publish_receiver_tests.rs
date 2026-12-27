@@ -6,6 +6,8 @@
 mod cancellation;
 #[path = "publish_receiver/fixture.rs"]
 mod fixture;
+#[path = "publish_receiver/inputs.rs"]
+mod inputs;
 #[path = "publish_receiver/renewal.rs"]
 mod renewal;
 #[path = "publish_receiver/server.rs"]

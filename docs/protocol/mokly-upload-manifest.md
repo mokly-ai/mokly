@@ -80,3 +80,29 @@ archive and every Blob request send the bytes that the build finalized. A
 Blob reads its file back from the installed output and checks it under the
 [publication snapshot rule](./mokly-publication.md#consistent-publication-snapshot).
 Publish never walks the output directory to find files.
+
+## Rejected Inputs
+
+`publish` checks the branch and the configuration path before it renders. It
+checks the base ref when it writes the manifest, because `baseRef` is null when
+Changes is unavailable. The error names the input, the broken rule, the value,
+and one recovery. An invalid branch uses `git-failed`:
+
+```text
+[mokly/git-failed] The branch name has more than 255 bytes: <branch>. Rename the branch, then publish again.
+```
+
+An invalid base ref or configuration path uses `export-invalid`, also when the
+[publish-target lookup](./mokly-login.md#publish-target-lookup) reads the path:
+
+```text
+[mokly/export-invalid] The base ref has more than 255 bytes: <ref>. Set --base or review.base to another ref or to a commit.
+[mokly/export-invalid] The configuration path has a colon: <path>. Rename that file or folder, then publish again.
+[mokly/export-invalid] The configuration file is outside the Git repository: <path>. Move the configuration into the repository, then publish again.
+```
+
+The other rules read `has a control character`, `has a backslash`,
+`has more than 1024 bytes`, and `has an empty, . or .. part`. A path over 1024
+bytes has the recovery
+`Move the configuration to a shorter path, then publish again.` In rich output,
+the recovery is the hint of the error.

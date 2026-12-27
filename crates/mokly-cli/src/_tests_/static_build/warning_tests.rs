@@ -42,7 +42,6 @@ fn build(assembly: AssemblyCase) -> Run {
             config: &config,
             options: &options,
             viewer: vec![],
-            repository: Path::new("/repo"),
             publication: None,
         },
         &mut transaction,

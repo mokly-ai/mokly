@@ -11,6 +11,7 @@ use mokly_graph::error::GraphError;
 use mokly_model::detail_encoding::EncodeError;
 use mokly_model::fixed::Fixed;
 use mokly_model::output::error::FormatError;
+use mokly_model::output::upload_fields::FieldError;
 use thiserror::Error;
 
 use crate::frame_probe_error::FrameProbeFailure;
@@ -76,6 +77,11 @@ pub enum Error {
     Portable {
         /// Invalid relative output path.
         path: String,
+    },
+    /// The upload metadata cannot hold an input of the publication.
+    UploadField {
+        /// Rejected input and reason.
+        source: FieldError,
     },
     /// Exact, case, or prefix collision in the complete output inventory.
     Collision {
