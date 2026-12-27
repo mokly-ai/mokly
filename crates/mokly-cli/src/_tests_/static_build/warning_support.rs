@@ -11,14 +11,13 @@ use unimock::{MockFn, Unimock, matching};
 use crate::build::BuildChanges;
 use crate::static_build::PhasesMock;
 
-use super::support::record;
+use super::support::{Case, record};
 
 #[derive(Clone, Copy, Default, Eq, PartialEq)]
 pub(super) enum AssemblyCase {
     #[default]
     Silent,
     Warn,
-    StrictWarning,
     TooLarge,
 }
 
@@ -51,10 +50,13 @@ pub(super) fn size_warning() -> Warning {
 
 pub(super) type WarningReports = Arc<Mutex<Vec<Warning>>>;
 
+/// The phase calls that the scenario reaches: `prepares` when the preparation succeeds
+/// and `assembles` when assembly starts.
 pub(super) fn phases(
+    case: Case,
     renders: bool,
-    warned: bool,
-    ready: bool,
+    prepares: bool,
+    assembles: bool,
     events: Arc<Mutex<Vec<&'static str>>>,
     reports: WarningReports,
 ) -> Unimock {
@@ -62,27 +64,23 @@ pub(super) fn phases(
         return Unimock::new(());
     }
     let start = PhasesMock::start.each_call(matching!(_)).returns(());
-    if !warned {
-        return Unimock::new(start);
-    }
+    let written = assembles && case.fail != "assemble" && case.assembly != AssemblyCase::Silent;
+    let warns = !case.cancelled && (case.warnings || written);
     let warning_events = events.clone();
     let warnings = PhasesMock::warnings
-        .each_call(matching!(_))
+        .some_call(matching!(_))
         .answers_arc(Arc::new(move |_, warnings| {
-            if ready {
-                record(&warning_events, "warnings");
-            }
+            record(&warning_events, "warnings");
             reports.lock().unwrap().extend_from_slice(warnings);
-        }));
-    if ready {
-        Unimock::new((
-            start,
-            warnings,
-            PhasesMock::changes
-                .some_call(matching!((changes) if matches!(changes, BuildChanges::Ready(_))))
-                .answers_arc(Arc::new(move |_, _| record(&events, "changes"))),
-        ))
-    } else {
-        Unimock::new((start, warnings))
+        }))
+        .once();
+    let changes = PhasesMock::changes
+        .some_call(matching!((changes) if matches!(changes, BuildChanges::Ready(_))))
+        .answers_arc(Arc::new(move |_, _| record(&events, "changes")));
+    match (warns, case.ready && prepares) {
+        (false, false) => Unimock::new(start),
+        (true, false) => Unimock::new((start, warnings)),
+        (false, true) => Unimock::new((start, changes)),
+        (true, true) => Unimock::new((start, warnings, changes)),
     }
 }

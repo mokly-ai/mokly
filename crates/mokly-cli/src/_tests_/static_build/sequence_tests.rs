@@ -15,7 +15,7 @@ fn success_drains_after_staging_and_rechecks_then_installs_once() {
     let (builder, mut transaction) = mocks(Case::default(), events.clone());
     let config = config();
     let options = options();
-    let (artifact, _) = builder
+    let artifact = builder
         .build(
             Request {
                 cwd: Path::new("/repo"),

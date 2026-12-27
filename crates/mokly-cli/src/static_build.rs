@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_catalogue::diagnostic::normalize_warnings;
+use mokly_catalogue::diagnostic::{Warning, normalize_warnings};
 use mokly_compare::comparison_steps::Step;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::output::upload::Publication;
@@ -17,7 +17,7 @@ use mokly_static::error;
 use mokly_static::fingerprint::InputTree;
 use mokly_static::transaction::Transaction;
 
-use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, strict_count};
+use crate::build::{BuildChanges, BuildError, BuildService, check_strict};
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;
@@ -64,8 +64,8 @@ pub trait Phases: Send + Sync {
     fn diagnostic(&self, message: &Message);
     /// Emit a formatted stdout note under the phase reporter lock.
     fn note(&self, message: &SafeText);
-    /// Print validation warnings before installation and before a summary.
-    fn warnings(&self, warnings: &[mokly_catalogue::diagnostic::Warning]);
+    /// Print the warnings of the attempt, before installation and before a failure.
+    fn warnings(&self, warnings: &[Warning]);
     /// Report the retained comparison result and historical diagnostics.
     fn changes(&self, changes: &BuildChanges);
 }
@@ -112,7 +112,7 @@ pub trait StaticBuild: Send + Sync {
         &self,
         request: Request<'_>,
         transaction: &mut dyn Transaction,
-    ) -> Result<(Artifact, BuildSummary), BuildError>;
+    ) -> Result<Artifact, BuildError>;
 }
 
 /// CLI-owned composition of independent static and render services.
@@ -138,12 +138,17 @@ impl StaticBuild for Builder {
         &self,
         request: Request<'_>,
         transaction: &mut dyn Transaction,
-    ) -> Result<(Artifact, BuildSummary), BuildError> {
+    ) -> Result<Artifact, BuildError> {
         let recovery_path = transaction.recovery_path().to_owned();
+        let mut warnings = Vec::new();
         let result = pre_installation::settle(
-            self.prepare(&request, transaction),
+            self.prepare(&request, transaction, &mut warnings),
             self.cancellation.as_ref(),
         );
+        let cancelled = matches!(&result, Err(error) if pre_installation::cancelled(error));
+        if !cancelled && !warnings.is_empty() {
+            self.phases.warnings(&warnings);
+        }
         let stopped = self.drain.stop();
         let result = match (result, stopped) {
             (Ok(value), Ok(())) => Ok(value),
@@ -158,9 +163,9 @@ impl StaticBuild for Builder {
             .protect_output()
             .ok_or(BuildError::Cancelled)?;
         match result {
-            Ok((artifact, summary)) => {
+            Ok(artifact) => {
                 static_result(transaction.install(&StaticCancellation(self.cancellation.clone())))?;
-                Ok((artifact, summary))
+                Ok(artifact)
             }
             Err(primary) => match transaction.abandon() {
                 Ok(()) => Err(primary),
@@ -175,11 +180,14 @@ impl StaticBuild for Builder {
 }
 
 impl Builder {
+    /// Write the complete output to the private stage. `warnings` receives every warning
+    /// of the attempt in one sorted list, also when a phase fails.
     fn prepare(
         &self,
         request: &Request<'_>,
         transaction: &mut dyn Transaction,
-    ) -> Result<(Artifact, BuildSummary), BuildError> {
+        warnings: &mut Vec<Warning>,
+    ) -> Result<Artifact, BuildError> {
         let excluded = vec![transaction.output().into()];
         static_result(self.inputs.begin(request.config, &excluded))?;
         self.phases.start(Phase::Rendering);
@@ -188,17 +196,18 @@ impl Builder {
             root: &request.config.repo_root,
             cancellation: self.cancellation.clone(),
         };
-        let rendered = self
+        let attempt = self
             .render
-            .prepare(request.cwd, request.options, Some(&mut stage))?;
+            .prepare(request.cwd, request.options, Some(&mut stage));
+        *warnings = attempt.warnings;
+        let rendered = attempt.outcome?;
         if rendered.views.is_some() {
             self.drain.release_idle();
         } else {
             stage.protect(rendered.generation.as_ref())?;
         }
-        self.phases.warnings(&rendered.summary.warnings);
-        if !matches!(rendered.summary.changes, BuildChanges::Disabled) {
-            self.phases.changes(&rendered.summary.changes);
+        if !matches!(rendered.changes, BuildChanges::Disabled) {
+            self.phases.changes(&rendered.changes);
         }
         self.phases.start(Phase::Writing);
         let publication = request
@@ -209,16 +218,16 @@ impl Builder {
                 config_path: relative(&request.config.file, request.repository),
                 exported_at: self.timestamp.now(),
             });
-        let warnings = RefCell::new(Vec::new());
+        let written = RefCell::new(Vec::new());
         let assembly = Assembly {
             config: request.config,
             generation: rendered.generation.as_ref(),
             config_path: relative(&request.config.file, &request.config.repo_root),
             viewer: request.viewer.clone(),
             publication,
-            warnings: &|warning| warnings.borrow_mut().push(warning),
+            warnings: &|warning| written.borrow_mut().push(warning),
         };
-        let artifact = match (rendered.views, &rendered.summary.changes) {
+        let artifact = match (rendered.views, &rendered.changes) {
             (Some(views), BuildChanges::Ready(result)) => {
                 self.assembler
                     .assemble_pass(assembly, views, PassChanges::Ready(result))
@@ -236,17 +245,12 @@ impl Builder {
             }
             _ => Err(error::InternalError::IncompleteDocuments.into()),
         };
-        let mut warnings = warnings.into_inner();
-        normalize_warnings(&mut warnings);
-        if artifact.is_ok() && request.options.strict && strict_count(&warnings) > 0 {
-            return Err(BuildError::Strict { warnings });
-        }
-        if !warnings.is_empty() {
-            self.phases.warnings(&warnings);
-        }
+        warnings.extend(written.into_inner());
+        normalize_warnings(warnings);
         let artifact = static_result(artifact)?;
+        check_strict(request.options.strict, warnings)?;
         static_result(self.inputs.verify())?;
-        Ok((artifact, rendered.summary))
+        Ok(artifact)
     }
 }
 

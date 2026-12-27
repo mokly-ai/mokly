@@ -1,4 +1,4 @@
-//! Accepted warnings and ready Changes precede normal output installation.
+//! Ready Changes and the accepted warnings precede normal output installation.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -43,7 +43,7 @@ pub(super) fn changes() -> BuildChanges {
 }
 
 #[test]
-fn accepted_warnings_precede_ready_changes_and_output_installation() {
+fn accepted_warnings_follow_ready_changes_and_precede_output_installation() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let (builder, mut transaction) = mocks(
         Case {
@@ -69,16 +69,24 @@ fn accepted_warnings_precede_ready_changes_and_output_installation() {
     );
     assert!(result.is_ok(), "{result:?}");
     let events = events.lock().unwrap();
-    let warnings = events
-        .iter()
-        .position(|event| *event == "warnings")
-        .unwrap();
-    let stage = events.iter().position(|event| *event == "stage").unwrap();
-    assert_eq!(events[stage - 1], "protect");
-    assert!(stage < warnings);
-    assert_eq!(events[warnings + 1], "changes");
-    assert!(!events.contains(&"abandon"));
-    assert!(events.contains(&"stage") && events.contains(&"install"));
+    assert_eq!(
+        *events,
+        [
+            "fingerprint",
+            "render",
+            "protect",
+            "stage",
+            "release-idle",
+            "changes",
+            "assemble",
+            "verify",
+            "signals",
+            "cancelled",
+            "warnings",
+            "stop",
+            "install"
+        ]
+    );
 }
 
 #[test]
@@ -86,7 +94,7 @@ fn only_a_completed_view_pass_releases_idle_sidecars_before_assembly() {
     for (ready, expected) in [
         (
             true,
-            ["stage", "release-idle", "warnings", "changes", "assemble"].as_slice(),
+            ["stage", "release-idle", "changes", "assemble"].as_slice(),
         ),
         (false, ["stage", "assemble"].as_slice()),
     ] {

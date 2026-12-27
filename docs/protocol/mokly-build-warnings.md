@@ -1,6 +1,6 @@
 # Build Warnings
 
-Status: `build` and `publish` give no `detail-size` warning for a family file above the 64 MiB ceiling. The oversized family item (`plans/follow-ups/oversized-family-loses-size-warning.md`) adds that warning. Serve gives no `detail-size` warning for a family file that an attempt reuses with no new encode. The reused family item (`plans/follow-ups/serve-size-warning-for-reused-families.md`) adds that warning. One sorted list that reports and counts every warning of a `build` or `publish` attempt, whatever outcome ends it, waits for the attempt warnings item (`plans/follow-ups/input-failures-discard-warnings.md`). `props-not-data` and `storybook-parameter-ignored` name a component entry with the `entry` subject, not the `component` subject that the record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes them.
+Status: `build` and `publish` give no `detail-size` warning for a family file above the 64 MiB ceiling. The oversized family item (`plans/follow-ups/oversized-family-loses-size-warning.md`) adds that warning. Serve gives no `detail-size` warning for a family file that an attempt reuses with no new encode. The reused family item (`plans/follow-ups/serve-size-warning-for-reused-families.md`) adds that warning. `props-not-data` and `storybook-parameter-ignored` name a component entry with the `entry` subject, not the `component` subject that the record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes them.
 
 ## Scope
 
@@ -103,7 +103,7 @@ Each command reports the diagnostics of exactly one build or attempt:
 
 | Command   | Reported                                                                          |
 | --------- | --------------------------------------------------------------------------------- |
-| `build`   | The build whose output is written, after rendering and before the summary         |
+| `build`   | Each attempt, once, after output assembly and before the summary or the failure   |
 | `publish` | Its build, before any upload                                                      |
 | `serve`   | Each attempt, once, under [Watched Serve Generations](#watched-serve-generations) |
 
@@ -114,12 +114,17 @@ not `base-dependencies`. Collect current-build and base preparation warnings
 before applying `--strict`, so an earlier head warning cannot hide a
 preparation warning.
 
+A `build` or `publish` attempt prints one sorted list that holds every
+warning of its preparation and of its output assembly. It prints that list
+once, whatever outcome ends the attempt. The list follows the Changes report
+of the attempt. When a phase fails, the list holds the warnings that came
+before the failure, and it prints before the failure diagnostic. A cancelled
+attempt prints no warnings.
+
 Publish applies the [checkout rules](./mokly-upload.md) before it builds. A
 checkout refusal can prevent the build; diagnostics already produced still
-flush. Configuration, registry, and render warnings discovered before a
-failure print before the failure diagnostic. Without strict mode, a warning
-never changes the exit status by itself. Secrets are redacted at
-presentation.
+flush. Without strict mode, a warning never changes the exit status by
+itself. Secrets are redacted at presentation.
 
 Reporters write warning lines to stderr. A warning adds nothing to stdout.
 Plain reporters write exactly:
@@ -185,13 +190,14 @@ cancellation has not been requested. Cancelled attempts emit no warnings.
 `--strict`, the command counts every producer except `base-dependencies`,
 still prints every warning, and fails when it counted a warning. The failure
 has `build-invalid` and the message `1 build warning with --strict` for one
-counted warning or `<n> build warnings with --strict` otherwise. The failure
-is the next action after reporting: `build` fails before it writes its output
-directory, and `publish` before it uploads anything, so the existing output
-directory and the published catalogue stay unchanged. Without counted
-warnings, `--strict` changes nothing, so a build whose only warnings are
-`base-dependencies` exits `0`. A validation-only run is `build --strict` into
-a temporary directory.
+counted warning or `<n> build warnings with --strict` otherwise. The command
+makes this check once, after output assembly, so the count includes the
+`detail-size` warnings. An attempt that fails earlier reports that failure.
+The check comes before `build` installs its output directory and before
+`publish` uploads anything, so the existing output directory and the
+published catalogue stay unchanged. Without counted warnings, `--strict`
+changes nothing, so a build whose only warnings are `base-dependencies` exits
+`0`. A validation-only run is `build --strict` into a temporary directory.
 
 `base-dependencies` describes how the comparison prepared the base, not a
 fault in the catalogue, so `--strict` does not count it; counting it would

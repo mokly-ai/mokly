@@ -37,7 +37,14 @@ fn page_callback_warnings_print_and_strict_keeps_existing_output() {
 
     let strict = run(&root, true);
     assert_eq!(strict.status.code(), Some(1));
-    assert_eq!(masked_stdout(&strict.stdout), RENDERING);
+    let stdout: String = masked_stdout(&strict.stdout)
+        .split_inclusive('\n')
+        .filter(|line| !line.starts_with("Mokly cache: "))
+        .collect();
+    assert_eq!(
+        stdout,
+        format!("{RENDERING}Rendering catalogue (<duration>)\nWriting static output…\n")
+    );
     assert_eq!(
         String::from_utf8(strict.stderr).unwrap(),
         format!("{expected}[mokly/build-invalid] 3 build warnings with --strict\n")

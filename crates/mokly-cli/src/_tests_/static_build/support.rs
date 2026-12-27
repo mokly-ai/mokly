@@ -15,6 +15,7 @@ use mokly_model::output::artifact::Artifact;
 use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::validation::digest;
 use mokly_model::versions::EXPORT_OWNERSHIP;
+use mokly_static::assembly_pass::ViewOutput;
 use mokly_static::error::Error;
 use mokly_static::filesystem::{self, FilesMock, Identity};
 use mokly_static::location::Boundary;
@@ -22,6 +23,7 @@ use mokly_static::stage_writer::StageWriter;
 use mokly_static::transaction::{Cancellation, OutputTransactions, Transactions};
 use unimock::{MockFn, Unimock, matching};
 
+use crate::build::{BuildChanges, BuildError, PassStage, PreparedBuild};
 use crate::grammar::{Build, Common};
 
 use super::warning_support::AssemblyCase;
@@ -64,6 +66,31 @@ pub(super) fn catalogue() -> PreparedCatalogue {
         warnings: vec![],
     }
 }
+pub(super) fn prepared(
+    case: Case,
+    graph: &Arc<Unimock>,
+    stage: Option<&mut dyn PassStage>,
+) -> Result<PreparedBuild, BuildError> {
+    if case.fail == "render" {
+        return Err(BuildError::Viewer);
+    }
+    let mut changes = BuildChanges::Disabled;
+    let mut views = None;
+    if case.ready {
+        let writer = stage.unwrap().open(graph.as_ref())?;
+        changes = super::ready_tests::changes();
+        views = Some(ViewOutput::new(writer, graph.clone(), graph.clone()).unwrap());
+    }
+    Ok(PreparedBuild {
+        config: config(),
+        generation: graph.clone(),
+        changes,
+        documents: 1,
+        counts: BTreeMap::new(),
+        views,
+    })
+}
+
 pub(super) fn artifact() -> Artifact {
     Artifact {
         directory: "/repo/site".into(),
@@ -142,6 +169,7 @@ pub(super) fn warning() -> Warning {
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Case {
+    pub(super) strict: bool,
     pub(super) fail: &'static str,
     pub(super) stop_fails: bool,
     pub(super) abandon_fails: bool,

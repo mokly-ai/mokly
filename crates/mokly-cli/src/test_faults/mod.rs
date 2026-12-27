@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use mokly_cli::build::{BuildError, BuildService, BuildSummary, PassStage, PreparedBuild};
+use mokly_cli::build::{BuildAttempt, BuildError, BuildService, BuildSummary, PassStage};
 use mokly_cli::grammar::Build;
 use mokly_model::fixed;
 use mokly_platform::rename::Rename;
@@ -202,15 +202,15 @@ impl BuildService for InjectedRender {
         cwd: &'a Path,
         options: &'a Build,
         stage: Option<&'a mut dyn PassStage>,
-    ) -> std::result::Result<PreparedBuild, BuildError> {
-        let result = self.inner.prepare(cwd, options, stage);
-        if result.is_err() {
+    ) -> BuildAttempt {
+        let attempt = self.inner.prepare(cwd, options, stage);
+        if attempt.outcome.is_err() {
             let _ = self.faults.gate("compile");
         }
-        result
+        attempt
     }
     fn run(&self, cwd: &Path, options: &Build) -> std::result::Result<BuildSummary, BuildError> {
-        Ok(self.prepare(cwd, options, None)?.summary)
+        self.prepare(cwd, options, None).summary(options.strict)
     }
 }
 

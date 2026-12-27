@@ -189,19 +189,17 @@ fn prepare(
         .as_ref()
         .map_or(&config.repo_root, |input| &input.repository);
     let metadata = publication.as_ref().map(|input| input.identity.clone());
-    service
-        .build(
-            Request {
-                cwd,
-                config: &config,
-                options,
-                viewer,
-                repository,
-                publication: metadata,
-            },
-            transaction,
-        )
-        .map(|(artifact, _summary)| artifact)
+    service.build(
+        Request {
+            cwd,
+            config: &config,
+            options,
+            viewer,
+            repository,
+            publication: metadata,
+        },
+        transaction,
+    )
 }
 
 fn expand(

@@ -1,4 +1,4 @@
-//! Check cancellation around the retained Changes result and its warning policy.
+//! Check cancellation around the retained Changes result, and collect its warnings.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -14,7 +14,7 @@ use mokly_graph::error::{GraphError, InternalError};
 use mokly_static::assembly_pass::ViewOutput;
 use mokly_static::error;
 
-use crate::build::{BuildChanges, BuildError, CatalogueBuild, PassStage, PreparedBuild};
+use crate::build::{BuildChanges, BuildError, CatalogueBuild, PassStage, PreparedBuild, rendering};
 use crate::build_prepare::PreparedHead;
 use crate::changes_diagnostics;
 use crate::grammar::Build;
@@ -26,9 +26,9 @@ impl CatalogueBuild {
         head: PreparedHead,
         options: &Build,
         stage: Option<&mut dyn PassStage>,
+        warnings: &mut Vec<Warning>,
     ) -> Result<PreparedBuild, BuildError> {
         self.checkpoint()?;
-        let mut warnings = Vec::new();
         let selection = self.changes.prepare_build(
             WorkingBase {
                 config: &head.config,
@@ -36,16 +36,16 @@ impl CatalogueBuild {
                 head: head.generation.as_ref(),
                 install_scripts: options.common.base_install_scripts_override(),
             },
-            &mut warnings,
+            warnings,
         );
         self.checkpoint()?;
-        let (generation, mut rendered, comparison, views) = match selection {
+        let (generation, rendered, comparison, views) = match selection {
             Ok(base) => {
                 let unsupported = || GraphError::Internal(InternalError::ViewPassUnsupported);
                 let after = head
                     .generation
                     .view_pass_session()
-                    .ok_or_else(|| head.error(unsupported()))?;
+                    .ok_or_else(|| rendering(unsupported()))?;
                 let before = base.generation().view_pass_session().ok_or_else(|| {
                     BuildError::Comparison {
                         base_ref: selected_base(&head.config, options.common.base.as_deref())
@@ -53,7 +53,6 @@ impl CatalogueBuild {
                         source: Box::new(Error::Graph {
                             source: unsupported(),
                         }),
-                        warnings: warnings.clone(),
                     }
                 })?;
                 let views = if let Some(stage) = stage {
@@ -68,9 +67,8 @@ impl CatalogueBuild {
                 let sink: &dyn PassSink = views
                     .as_ref()
                     .map_or(&NoOutput as &dyn PassSink, |views| views);
-                let (rendered, compared) = base
-                    .compare(&before, &after, sink)
-                    .map_err(|source| head.error(source))?;
+                let (rendered, compared) =
+                    base.compare(&before, &after, sink).map_err(rendering)?;
                 (head.generation.clone(), rendered, compared, views)
             }
             Err(source) => {
@@ -79,22 +77,18 @@ impl CatalogueBuild {
                     if changes_diagnostics::unavailable(&source, base).is_some() {
                         self.capture_head(&head)?
                     } else {
-                        let rendered = head
-                            .generation
-                            .render_all()
-                            .map_err(|source| head.error(source))?;
+                        let rendered = head.generation.render_all().map_err(rendering)?;
                         (head.generation.clone(), rendered)
                     };
                 (generation, rendered, Err(source), None)
             }
         };
         self.checkpoint()?;
-        rendered.warnings.extend(warnings);
-        let changes =
-            self.settle_changes(&head.config, options, comparison, &mut rendered.warnings)?;
+        warnings.extend(rendered.warnings);
+        let changes = self.settle_changes(&head.config, options, comparison, warnings)?;
         self.checkpoint()?;
         tracing::Span::current().record("status", "ok");
-        Ok(head.complete(generation, rendered, changes, views))
+        Ok(head.complete(generation, rendered.documents, changes, views))
     }
 
     pub(crate) fn settle_changes(
@@ -115,6 +109,7 @@ impl CatalogueBuild {
             },
             Err(source) => source,
         };
+        warnings.extend(changes_diagnostics::warnings(&source));
         if self.inputs.is_some()
             && let Some(path) = changed_input(&source)
         {
@@ -127,12 +122,10 @@ impl CatalogueBuild {
         {
             return Err(BuildError::Static { source });
         }
-        warnings.extend(changes_diagnostics::warnings(&source));
         let base_ref = selected_base(config, options.common.base.as_deref());
         changes_diagnostics::unavailable(&source, base_ref).ok_or_else(|| BuildError::Comparison {
             base_ref: base_ref.into(),
             source: Box::new(source),
-            warnings: warnings.clone(),
         })
     }
 }
