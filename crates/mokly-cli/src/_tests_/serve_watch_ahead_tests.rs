@@ -1,4 +1,4 @@
-//! A file time ahead of the clock does not pass the loop guard of a failed rebuild.
+//! A file time that a plugin sets does not pass the loop guard of a failed rebuild.
 
 use std::path::Path;
 use std::time::{Duration, SystemTime};
@@ -16,29 +16,36 @@ fn fail(attempts: &mut Attempts) {
 }
 
 #[test]
-fn a_time_ahead_of_the_clock_counts_as_a_write_of_the_failed_rebuild() {
+fn a_change_during_a_failed_rebuild_counts_as_its_write_with_any_file_time() {
     let mut attempts = Attempts::default();
-    assert_eq!(attempts.time(Some(at(900)), at(80)), Some(at(900)));
+    assert_eq!(attempts.time(at(900), at(80), true), at(900));
     fail(&mut attempts);
-    for (time, expected) in [(50, 50), (65, 65), (75, 75), (900, 70)] {
-        assert_eq!(attempts.time(Some(at(time)), at(80)), Some(at(expected)));
+    for (time, during, expected) in [
+        (50, true, 70),
+        (65, true, 70),
+        (75, true, 75),
+        (900, true, 70),
+        (50, false, 50),
+        (900, false, 900),
+    ] {
+        assert_eq!(attempts.time(at(time), at(80), during), at(expected));
     }
-    assert_eq!(attempts.time(None, at(80)), None);
 }
 
 #[test]
-fn a_plugin_that_writes_a_time_ahead_of_the_clock_starts_one_more_rebuild() {
-    let mut attempts = Attempts::default();
-    let mut started = Vec::new();
-    for _ in 0..2 {
-        fail(&mut attempts);
-        let change = Change {
-            path: Path::new("/repo/cache/read.txt"),
-            named: true,
-            present: true,
-            time: attempts.time(Some(at(900)), at(80)),
-        };
-        started.push(attempts.starts(&change));
+fn a_plugin_that_sets_the_time_of_its_file_starts_one_more_rebuild() {
+    for own in [0, 900] {
+        let mut attempts = Attempts::default();
+        let mut started = Vec::new();
+        for _ in 0..2 {
+            fail(&mut attempts);
+            started.push(attempts.starts(&Change {
+                path: Path::new("/repo/cache/read.txt"),
+                named: true,
+                present: true,
+                time: Some(attempts.time(at(own), at(80), true)),
+            }));
+        }
+        assert_eq!(started, [true, false], "{own}");
     }
-    assert_eq!(started, [true, false]);
 }

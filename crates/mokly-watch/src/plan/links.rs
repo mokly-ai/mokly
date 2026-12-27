@@ -101,14 +101,6 @@ impl Plan {
         matches.chain(moved).max_by_key(|linked| linked.action)
     }
 
-    /// The written rule folder whose real folder holds `path`, when only the rule watches it.
-    pub fn linked_rule(&self, path: &Path) -> Option<&Path> {
-        let mut links = self.links.iter();
-        let (rule, _) =
-            links.find(|(_, real)| path.starts_with(real) && self.linked_roots.contains(*real))?;
-        Some(rule)
-    }
-
     /// The path under each written rule folder that leads to `path`.
     pub(super) fn written(&self, path: &Path) -> impl Iterator<Item = PathBuf> {
         let links = self.links.iter();

@@ -120,17 +120,14 @@ impl Attempts {
         starts
     }
 
-    /// The `time` of a change, seen at `now`. A time ahead of the clock tells nothing about the
-    /// change, so the change counts as a write at the end of the last failed rebuild.
-    pub(super) fn time(&self, time: Option<SystemTime>, now: SystemTime) -> Option<SystemTime> {
-        let ended = self.failed.as_ref().map(|failed| failed.ended);
-        time.map(|time| {
-            if time > now {
-                ended.unwrap_or(time)
-            } else {
-                time
-            }
-        })
+    /// When a change with the file time `time` came, seen at `now`. A plugin can set the time of a
+    /// file on Windows. So a change that Serve saw `during` the last failed rebuild counts as one
+    /// at its end, unless the file has a time between that end and `now`.
+    pub(super) fn time(&self, time: SystemTime, now: SystemTime, during: bool) -> SystemTime {
+        match &self.failed {
+            Some(failed) if during && (time <= failed.ended || time > now) => failed.ended,
+            _ => time,
+        }
     }
 }
 

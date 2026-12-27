@@ -53,7 +53,7 @@ pub(super) fn drain(
                 if let Some((action, written)) = look.action(&mut event)
                     && retry
                         .as_ref()
-                        .is_none_or(|retry| starts(&state, retry, &event, files))
+                        .is_none_or(|retry| look.starts(retry, &event))
                 {
                     // One save has one name, also when another path of the file reports it.
                     event.path = written.unwrap_or(event.path);
@@ -116,9 +116,7 @@ impl Look<'_> {
     fn named(&self, event: &Event) -> Option<Found> {
         let mut action = classify(self.plan, event, self.files);
         if action.is_none() && self.retry.is_some_and(|retry| retry.accepts(event)) {
-            let rule = self.plan.linked_rule(&event.path);
-            let starts = rule.is_none_or(|rule| self.once(Way::Linked, rule, event));
-            action = starts.then_some(Action::Rebuild);
+            action = Some(Action::Rebuild);
         }
         let moved = self.plan.moved(event).filter(|moved| Some(*moved) > action);
         if moved.is_some() && (self.retry.is_some() || moves(self.state, event, self.files)) {
@@ -148,22 +146,40 @@ impl Look<'_> {
     /// Whether `event` counts as an edit. A plugin can move a folder and set its mode, or write
     /// behind a rule link, in each compile and with any file time. So the first such change of
     /// `place` during a rebuild counts as an edit, and each later one as the write of a plugin.
-    /// After a failure, the times of the attempts decide, unless they contradict the drain.
+    /// After a failure, `starts` decides instead.
     fn once(&self, way: Way, place: &Path, event: &Event) -> bool {
-        let touched = self.files.touched(&event.path);
         let time = if event.kind == Kind::Directory {
             self.files.renamed(&event.path)
         } else {
-            touched
+            self.files.touched(&event.path)
         };
         let now = self.files.now();
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        let during = if state.failed {
-            self.ended && !state.attempts.wrote(touched)
-        } else {
-            self.ended || state.moves.during(time) || time.is_some_and(|time| time > now)
-        };
-        !during || state.moves.first(way, place)
+        let during = self.ended || state.moves.during(time) || time.is_some_and(|time| time > now);
+        state.failed || !during || state.moves.first(way, place)
+    }
+
+    /// Whether an accepted event after a failure starts the next rebuild.
+    fn starts(&self, retry: &Retry, event: &Event) -> bool {
+        let state = || self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if state().repeats(&event.path) {
+            return false;
+        }
+        if retry.adopted(event) {
+            state().attempts.input();
+            return true;
+        }
+        let (touched, now) = (self.files.touched(&event.path), self.files.now());
+        let regular = self.files.modified(&event.path).is_some();
+        let mut state = state();
+        let time = touched.map(|time| state.attempts.time(time, now, self.ended));
+        state.attempts.starts(&Change {
+            path: &event.path,
+            named: retry.named(event),
+            // Only a regular file has a time here, so a folder counts as present.
+            present: event.kind == Kind::Directory || regular,
+            time,
+        })
     }
 }
 
@@ -172,27 +188,6 @@ fn moves(state: &Mutex<State>, event: &Event, files: &dyn Observers) -> bool {
     let time = files.renamed(&event.path);
     let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
     state.moves.starts(&event.path, time)
-}
-
-/// Whether an accepted event after a failure starts the next rebuild.
-fn starts(state: &Mutex<State>, retry: &Retry, event: &Event, files: &dyn Observers) -> bool {
-    let state = || state.lock().unwrap_or_else(|e| e.into_inner());
-    if state().repeats(&event.path) {
-        return false;
-    }
-    if retry.adopted(event) {
-        state().attempts.input();
-        return true;
-    }
-    let (touched, now) = (files.touched(&event.path), files.now());
-    let change = Change {
-        path: &event.path,
-        named: retry.named(event),
-        // Only a regular file has a time here, so a folder counts as present.
-        present: event.kind == Kind::Directory || files.modified(&event.path).is_some(),
-        time: state().attempts.time(touched, now),
-    };
-    state().attempts.starts(&change)
 }
 
 /// The action of an event by itself. A file that blocks the way to a folder needs a look at the

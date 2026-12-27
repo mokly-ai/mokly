@@ -93,13 +93,11 @@ fn the_real_folder_of_a_rule_is_a_root_with_the_action_of_the_rule() {
             assert_eq!(found, action.map(|(rule, action)| (at(rule), action)));
         }
     }
-    for (path, rule) in [("real", "linked"), ("dist/styles/a", "styles")] {
+    for path in ["real", "dist/styles/a"] {
         let moved = plan.moved(&Event::new(at(path), Kind::Directory));
         assert_eq!(moved, None, "{path} is no root of its own");
         assert_eq!(plan.root_of(&at(path)), at(path));
-        assert_eq!(plan.linked_rule(&at(path)), Some(&*at(rule)));
     }
-    assert_eq!(plan.linked_rule(&at("dist")), None);
     assert!(plan.roots.contains(&at("real")) && plan.roots.contains(&at("dist/styles")));
 }
 
