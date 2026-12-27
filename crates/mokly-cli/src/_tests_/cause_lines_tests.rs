@@ -8,8 +8,7 @@ use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::{MessagePart, MessageText};
 
-use super::{cause_lines, typed_cause_lines};
-use crate::redaction::LineFeeds;
+use super::cause_lines;
 
 fn raw(line: &MessageText) -> String {
     line.parts().iter().map(MessagePart::text).collect()
@@ -115,7 +114,7 @@ fn each_line_prints_as_str_lines_and_keeps_the_tag_text_that_it_holds() {
         },
     ];
     for case in cases {
-        let text = cause_lines(case.cause, case.nested);
+        let text = cause_lines(&MessageText::new().input_lines(case.cause), case.nested);
         let lines: Vec<(String, String)> = text
             .lines
             .iter()
@@ -133,38 +132,38 @@ fn each_line_prints_as_str_lines_and_keeps_the_tag_text_that_it_holds() {
 }
 
 #[test]
-fn a_typed_cause_splits_at_fixed_line_feeds_and_keeps_the_kind_of_each_part() {
+fn a_typed_cause_splits_at_layout_line_feeds_and_keeps_the_kind_of_each_part() {
+    let escaped = |value| MessageText::new().escaped_input(value, Escape::Controls);
+    let quoted = MessageText::new().escaped_input("c\nd", Escape::Debug);
     let text = MessageText::from(fixed!("[mokly-x] "))
         .fixed(fixed!("first "))
         .input("a\r\nb")
         .fixed(fixed!("\nsecond \""))
-        .escaped_input("c\nd", Escape::Debug)
+        .append(quoted.clone())
         .fixed(fixed!("\": "))
-        .input("inner");
-    let escaped = typed_cause_lines(&text, LineFeeds::Escape, Some("inner"));
-    let lines: Vec<&[MessagePart]> = escaped.lines.iter().map(MessageText::parts).collect();
+        .input_lines("stack\r\n    at view: inner");
+    let split = cause_lines(&text, Some("inner"));
+    let lines: Vec<&[MessagePart]> = split.lines.iter().map(MessageText::parts).collect();
+    let tag = MessagePart::Fixed(fixed!("[mokly-x] "));
+    let end = MessagePart::Input("\r".to_owned());
+    let expected = [
+        vec![
+            MessagePart::LeftOut(Box::new(tag)),
+            MessagePart::Fixed(fixed!("first ")),
+            escaped("a\r\nb").parts()[0].clone(),
+        ],
+        vec![
+            MessagePart::Fixed(fixed!("second \"")),
+            quoted.parts()[0].clone(),
+            MessagePart::Fixed(fixed!("\": ")),
+            MessagePart::Input("stack".to_owned()),
+            MessagePart::LeftOut(Box::new(end)),
+        ],
+        vec![MessagePart::Input("    at view".to_owned())],
+    ];
     assert_eq!(
         lines,
-        [
-            [
-                MessagePart::LeftOut(Box::new(MessagePart::Fixed(fixed!("[mokly-x] ")))),
-                MessagePart::Fixed(fixed!("first ")),
-                MessagePart::Input("a\r\nb".to_owned()),
-            ]
-            .as_slice(),
-            [
-                MessagePart::Fixed(fixed!("second \"")),
-                MessageText::new()
-                    .escaped_input("c\nd", Escape::Debug)
-                    .parts()[0]
-                    .clone(),
-                MessagePart::Input("\"".to_owned()),
-            ]
-            .as_slice(),
-        ]
+        expected.iter().map(Vec::as_slice).collect::<Vec<_>>()
     );
-    assert_eq!(raw(&escaped.cut), ": ");
-    let kept = typed_cause_lines(&text, LineFeeds::Keep, Some("inner"));
-    let lines: Vec<String> = kept.lines.iter().map(MessageText::joined).collect();
-    assert_eq!(lines, ["first a", "b", "second \"c\\nd\""]);
+    assert_eq!(raw(&split.cut), ": ");
 }

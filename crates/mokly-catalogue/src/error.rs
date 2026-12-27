@@ -94,7 +94,7 @@ impl InternalError {
     pub fn text(&self) -> MessageText {
         match self {
             Self::Provider { source } => {
-                MessageText::from(fixed!("runtime adapter failed: ")).input(source)
+                MessageText::from(fixed!("runtime adapter failed: ")).input_lines(source)
             }
         }
     }

@@ -6,8 +6,9 @@ use std::sync::Arc;
 
 use windows_sys::Win32::Foundation::HANDLE;
 use windows_sys::Win32::System::Console::{
-    AllocConsole, ENABLE_ECHO_INPUT, ENABLE_LINE_INPUT, ENABLE_PROCESSED_INPUT, FreeConsole,
-    GetConsoleMode, STD_INPUT_HANDLE, SetConsoleMode, SetStdHandle,
+    AllocConsole, ENABLE_ECHO_INPUT, ENABLE_LINE_INPUT, ENABLE_PROCESSED_INPUT,
+    ENABLE_WINDOW_INPUT, FreeConsole, GetConsoleMode, STD_INPUT_HANDLE, SetConsoleMode,
+    SetStdHandle,
 };
 
 use super::RawMode;
@@ -41,18 +42,20 @@ fn raw_mode_restores_each_input_mode_of_the_console_also_on_a_second_run() {
     for flags in [
         COOKED,
         ENABLE_LINE_INPUT | ENABLE_PROCESSED_INPUT,
-        ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT,
+        ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_WINDOW_INPUT,
         ENABLE_PROCESSED_INPUT,
     ] {
         // SAFETY: the handle is open.
         assert_ne!(unsafe { SetConsoleMode(console, flags) }, 0);
         let before = mode(console);
-        assert_eq!(before & COOKED, flags);
+        assert_eq!(before & (COOKED | ENABLE_WINDOW_INPUT), flags);
         let raw = RawMode::enable(Arc::new(SystemTerminal::default())).unwrap();
         assert_eq!(mode(console) & COOKED, 0);
         raw.restore().run();
         assert_eq!(mode(console), before, "the first run for {flags:#x}");
         drop(raw);
         assert_eq!(mode(console), before, "the second run for {flags:#x}");
+        drop(RawMode::enable(Arc::new(SystemTerminal::default())).unwrap());
+        assert_eq!(mode(console), before, "only the drop for {flags:#x}");
     }
 }

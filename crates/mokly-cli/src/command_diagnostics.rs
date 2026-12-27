@@ -6,10 +6,9 @@ use std::path::Path;
 
 use mokly_catalogue::error::CatalogueError;
 use mokly_cli::build::{self, BuildError};
-use mokly_cli::cause_lines::{cause_lines, typed_cause_lines};
+use mokly_cli::cause_lines::cause_lines;
 use mokly_cli::publication;
 use mokly_cli::redaction::{Chain, Message, Redactor, SafeText};
-use mokly_graph::error::GraphError;
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
@@ -54,10 +53,7 @@ fn chain(error: &(dyn Error + 'static), whole: &str) -> Chain {
             _ => error.source(),
         };
     let nested = source.map(|source| source.to_string());
-    let text = match cause_text::typed(error) {
-        Some((text, feeds)) => typed_cause_lines(&text, feeds, nested.as_deref()),
-        None => cause_lines(&error.to_string(), nested.as_deref()),
-    };
+    let text = cause_lines(&cause_text::text(error), nested.as_deref());
     let lines = text.lines.iter().map(|line| Message::new().text(line));
     let own = Chain::new().lines(lines).cut(text.cut);
     match source {
@@ -112,22 +108,6 @@ fn combined(error: &(dyn Error + 'static), whole: &str) -> Option<Chain> {
             ),
             _ => None,
         };
-    }
-    if let Some(attempt @ GraphError::Attempt { failures, .. }) = cause_text::find(error) {
-        let tag = attempt.text().parts().first().cloned();
-        let start = tag
-            .into_iter()
-            .fold(MessageText::new(), MessageText::left_out);
-        return Some(failures.iter().enumerate().fold(
-            Chain::new().cut(start),
-            |lines, (index, failure)| {
-                let lines = match index {
-                    0 => lines,
-                    _ => lines.cut(fixed!("\n").into()),
-                };
-                lines.append(chain(failure, whole))
-            },
-        ));
     }
     let failure = error.downcast_ref::<error::Error>()?;
     match failure {

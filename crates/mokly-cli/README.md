@@ -938,8 +938,10 @@ changed.
   tags, and the text that the chain cuts before the nested cause. Each line
   keeps the tag text that it holds as text that does not print.
   [`src/cause_text.rs`](./src/cause_text.rs) gives the text of each cause with
-  typed parts, whose values keep their line feeds in their line. The text of
-  the consumer's tools keeps its lines, because it can hold a JavaScript stack.
+  typed parts. A line ends at a line feed of a fixed part or of a
+  `MessagePart::InputLines`, which holds the text of the consumer's tools with
+  its JavaScript stack. Each other value keeps its line feeds in its line. The
+  text of an error without typed parts can end a line at each line feed.
   [`src/command_diagnostics.rs`](./src/command_diagnostics.rs) adds both to a
   `Chain`, so a secret that crosses a line break of a cause, or the cut text
   before a nested cause, matches. For a failure that joins its errors, such as

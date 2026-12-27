@@ -20,7 +20,7 @@ fn the_cause_chain_keeps_javascript_frames_and_redacts_every_line() {
                 source: Box::new(GraphError::Runtime {
                     source: RuntimeDiagnostic {
                         code: RuntimeCode::Render,
-                        message: MessageText::new().input(
+                        message: MessageText::new().input_lines(
                             "consumer private-token failed\n    at render (private-token.js:3:2)",
                         ),
                     },
@@ -73,7 +73,7 @@ pub(super) fn rendering(message: &str) -> BuildError {
         source: Box::new(GraphError::Runtime {
             source: RuntimeDiagnostic {
                 code: RuntimeCode::Render,
-                message: MessageText::new().input(message),
+                message: MessageText::new().input_lines(message),
             },
         }),
         warnings: vec![],

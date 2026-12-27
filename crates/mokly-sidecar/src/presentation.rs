@@ -45,8 +45,8 @@ impl Error {
                     RemoteCode::Definition(code) => MessageText::from(fixed!("[mokly/"))
                         .fixed(code.as_fixed())
                         .fixed(fixed!("] "))
-                        .input(message),
-                    _ => MessageText::new().input(message),
+                        .input_lines(message),
+                    _ => MessageText::new().input_lines(message),
                 },
             ),
             Self::HeadReturnDisabled { .. } | Self::Internal(_) => return None,
