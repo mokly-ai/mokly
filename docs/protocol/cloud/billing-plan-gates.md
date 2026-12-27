@@ -47,8 +47,8 @@ sends after the plan changed while the form was open. After that refusal the
 form reads the workspace again and keeps its answers. Once it reads Free, it
 shows the same line, action and disabled **Create project** as before a write,
 in place of the refusal. Choosing Public also removes the refusal. Decision:
-the form reads the workspace again only after a refusal, because a read before
-each create costs a request, and the plan can still change after it.
+the refusal starts this read. A read before each create was rejected, because
+it costs a request, and the plan can still change after it.
 Each **Upgrade** starts Checkout in one press, as
 [Billing](./billing.md#upgrade) defines.
 Invitations, grants and project counts are not limited on either plan.
