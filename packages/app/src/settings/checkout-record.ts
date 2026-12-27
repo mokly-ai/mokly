@@ -122,15 +122,17 @@ export function checkoutPage(
  * End the Checkout return of one workspace for the signed-in account
  * `userId` at `now`, so no later landing returns through its record. The
  * record of another workspace's Checkout stays for that workspace's landing,
- * and a record the tab holds in another shape goes.
+ * and a record the tab holds in another shape goes. Without a `workspaceId`,
+ * the account's record goes whatever its workspace.
  */
 export function endCheckoutReturn(
   userId: string,
-  workspaceId: string,
+  workspaceId: string | undefined,
   now: number,
 ): void {
   const owner = accountOwner(userId);
   const record = parseCheckout(readTabRecord(owner, checkoutName, now));
-  if (record !== undefined && record.workspaceId !== workspaceId) return;
+  if (workspaceId !== undefined && record && record.workspaceId !== workspaceId)
+    return;
   removeTabRecord(owner, checkoutName);
 }

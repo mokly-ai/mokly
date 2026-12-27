@@ -15,6 +15,7 @@ import { useSession } from "../session/context";
 
 import { useBillingVisit } from "./billing-visit";
 import { SettingsProvider } from "./context";
+import { endLandingReturn } from "./dialog-opening";
 import { useDirtyState } from "./dirty";
 import { DiscardConfirmation } from "./discard";
 import { useLayerAddress } from "./layer-address";
@@ -24,7 +25,7 @@ import { availablePanes, paneTitle, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
 import { SettingsRouteWait } from "./route-wait";
 import { paneRoute } from "./routes";
-import { scopeSlugs, useSettingsScope } from "./scope";
+import { scopeSlugs, scopeWorkspaceId, useSettingsScope } from "./scope";
 import { ScopeWait, scopePanes } from "./scope-wait";
 import { SettingsLayer } from "./surface";
 
@@ -89,6 +90,7 @@ export function SettingsRoute({
   useLayerAddress({
     compact,
     requested,
+    namesWorkspace: Boolean(workspaceSlug ?? workspaceId ?? projectId),
     scope: scope.state,
     signedIn: state.status === "signed-in",
     pathname,
@@ -116,6 +118,11 @@ export function SettingsRoute({
   );
   if (!compact) {
     if (state.status === "error") return null;
+    const closeWait = () => {
+      const account = session?.user.id;
+      endLandingReturn(search, account, scopeWorkspaceId(scope.state));
+      router.replace(dashboardPath);
+    };
     // Until the route has handed over to the dialog, it draws that dialog's
     // wait, whose rail leads to each pane's own route.
     return (
@@ -127,7 +134,7 @@ export function SettingsRoute({
         scope={scope.state}
         onRetry={scope.reload}
         onRoute={(href) => replaceAddress(router, href)}
-        onClose={exits.close}
+        onClose={() => exits.ask({ kind: "do", go: closeWait })}
         discard={discard}
       />
     );
