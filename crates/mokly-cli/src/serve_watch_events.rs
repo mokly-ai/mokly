@@ -74,6 +74,9 @@ pub(super) fn drain(
 /// Whether an accepted event after a failure starts the next rebuild.
 fn starts(state: &Mutex<State>, retry: &Retry, event: &Event, files: &dyn Observers) -> bool {
     let state = || state.lock().unwrap_or_else(|e| e.into_inner());
+    if state().repeats(&event.path) {
+        return false;
+    }
     if retry.adopted(event) {
         state().attempts.input();
         return true;

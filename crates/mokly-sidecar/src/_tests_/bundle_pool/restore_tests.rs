@@ -47,6 +47,7 @@ fn rejected_restore_retires_only_its_token_then_bundles_once() {
                         code: RemoteCode::Request(RequestCode::BundleFailed),
                         message: "rejected".into(),
                         lookups: None,
+                        changed_layouts: Default::default(),
                     })
                 }
                 Call::Bundle(_) => {
@@ -164,6 +165,7 @@ fn cancellation_during_restore_does_not_retire_or_write_the_record() {
             params: params(),
             capture: None,
             end_service: false,
+            expected_writes: None,
         })),
         Err(Error::Cancelled)
     ));
@@ -188,6 +190,7 @@ fn a_restore_retirement_store_fault_reports_unavailable_for_an_incomplete_result
                     code: RemoteCode::Request(RequestCode::BundleFailed),
                     message: "rejected".into(),
                     lookups: None,
+                    changed_layouts: Default::default(),
                 }),
                 Call::Bundle(_) => {
                     let mut result = answer("partial", false);

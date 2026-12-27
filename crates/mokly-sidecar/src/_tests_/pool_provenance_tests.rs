@@ -117,6 +117,7 @@ fn sharing_code_keeps_different_unmapped_directory_records() {
             },
             capture: None,
             end_service: false,
+            expected_writes: None,
         }))
         .unwrap();
     }

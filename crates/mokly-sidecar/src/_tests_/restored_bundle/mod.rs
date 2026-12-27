@@ -100,6 +100,7 @@ fn bundle(id: u64) -> Request {
             plan: None,
             preparation: None,
             end_service: false,
+            expected_writes: None,
         }),
     )
 }

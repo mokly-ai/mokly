@@ -10,6 +10,7 @@ use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::build_state::BuildDiagnostic;
+use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
@@ -44,6 +45,12 @@ impl State {
             repairs.extend(&mut plan);
         }
         plan
+    }
+
+    /// Whether the last failure left `path` as each of its runs does. Another run fails again.
+    pub(super) fn repeats(&self, path: &Path) -> bool {
+        let repairs = self.repairs.as_ref();
+        repairs.is_some_and(|repairs| repairs.reads.expected(path))
     }
 
     /// After a failure, each file event in a watched folder starts a rebuild. A folder that only
@@ -87,14 +94,16 @@ impl Retry {
 /// The watch paths of a failed stylesheet, and the cache locations that no plan admits.
 pub(super) struct Repairs {
     inputs: WatchInputs,
+    reads: Arc<ReadStates>,
     cache_root: Option<PathBuf>,
     cache_namespace: Option<PathBuf>,
 }
 
 impl Repairs {
-    fn new(inputs: WatchInputs, repository: &Path) -> Self {
+    fn new(lookups: &CompileLookups, repository: &Path) -> Self {
         Self {
-            inputs,
+            inputs: lookups.inputs.clone(),
+            reads: lookups.reads.clone(),
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(repository).ok(),
         }
@@ -128,7 +137,7 @@ pub(super) fn failed(
     let Some(lookups) = lookups else { return };
     let (plan, observer) = {
         let mut state = lock(state);
-        let repairs = Repairs::new(lookups.inputs.clone(), &state.plan.repository);
+        let repairs = Repairs::new(lookups, &state.plan.repository);
         state.repairs = Some(repairs);
         (state.active_plan(), state.observer.clone())
     };

@@ -54,6 +54,7 @@ fn request(pool: &Pool, evaluation: &str) -> results::Bundle {
         params: settings,
         capture: None,
         end_service: false,
+        expected_writes: None,
     }))
     .unwrap()
     .into_bundle()

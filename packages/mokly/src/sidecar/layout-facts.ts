@@ -8,7 +8,12 @@ import { regularFile } from "./pnp-files.js";
 export type LayoutFact =
   | { kind: "link"; file: string; real: string | undefined }
   /** The digest, or `null` for a path without a file, such as a folder. */
-  | { kind: "content"; file: string; digest: string | null | undefined }
+  | {
+      kind: "content";
+      file: string;
+      digest: string | null | undefined;
+      text?: string;
+    }
   | { kind: "presence"; file: string; present: boolean };
 
 /** Stands for a file that is gone and whose bytes no lookup read. No digest equals it. */
@@ -33,8 +38,17 @@ export class LayoutFacts {
     this.link(folder, realPath(folder));
   }
 
-  content(file: string, digest: string | null | undefined): void {
-    this.add({ kind: "content", file, digest });
+  content(
+    file: string,
+    digest: string | null | undefined,
+    text?: string,
+  ): void {
+    this.add({
+      kind: "content",
+      file,
+      digest,
+      ...(text !== undefined && { text }),
+    });
   }
 
   presence(file: string, present: boolean): void {
@@ -48,7 +62,8 @@ export class LayoutFacts {
   }
 
   private add(fact: LayoutFact): void {
-    this.entries.set(JSON.stringify(fact), fact);
+    // The digest stands for the text.
+    this.entries.set(JSON.stringify({ ...fact, text: undefined }), fact);
   }
 }
 

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
-import { pkg } from "./fixtures/vite_workspace.js";
+import { entry, pkg } from "./fixtures/vite_workspace.js";
 import {
   built,
   folders,
@@ -110,21 +111,24 @@ test("a request that does not use the package sees the edit of its options", asy
   await worker.sidecar.call("shutdown");
 });
 
+/** A setup whose plugin changes the option each time that Vite compiles the package. */
+const writer = {
+  "vite.config.mjs": `import fs from "node:fs";
+    const layout = new URL(${JSON.stringify(`./${layout}`)}, import.meta.url);
+    let define = true;
+    export default { plugins: [{ name: "writer", transform(_code, id) {
+      if (!id.includes("/value.")) return;
+      define = !define;
+      fs.writeFileSync(layout,
+        JSON.stringify({ compilerOptions: { useDefineForClassFields: define } }));
+    } }] };`,
+};
+
 test("a plugin that writes an option in each transform keeps the Vite worker", async (context) => {
   const { bundle, file, head, worker } = await optionsWorker(
     context,
     options(true),
-    {
-      "vite.config.mjs": `import fs from "node:fs";
-        const layout = new URL(${JSON.stringify(`./${layout}`)}, import.meta.url);
-        let define = true;
-        export default { plugins: [{ name: "writer", transform(_code, id) {
-          if (!id.includes("/value.")) return;
-          define = !define;
-          fs.writeFileSync(layout,
-            JSON.stringify({ compilerOptions: { useDefineForClassFields: define } }));
-        } }] };`,
-    },
+    writer,
   );
   await bundle();
   assert.equal(await fs.readFile(file, "utf8"), options(false));
@@ -135,5 +139,40 @@ test("a plugin that writes an option in each transform keeps the Vite worker", a
   await bundle();
   assert.equal(await fs.readFile(file, "utf8"), options(true));
   await bundle();
+  await worker.sidecar.call("shutdown");
+});
+
+for (const expected of [false, true])
+  test(`an ${expected ? "expected" : "unexpected"} option write during a request ${expected ? "keeps the Vite worker" : "needs a fresh Vite worker"}`, async (context) => {
+    const { bundle, worker } = await optionsWorker(
+      context,
+      options(true),
+      writer,
+    );
+    const writes = { files: expected ? [layout] : [] };
+    const { compiled } = await bundle(entry, writes);
+    assert.deepEqual(compiled.vite?.changedLayouts, {
+      [layout]: createHash("sha256").update(options(false)).digest("hex"),
+    });
+    if (expected) await bundle(entry, writes);
+    else
+      await assert.rejects(bundle(entry, writes), {
+        code: "fresh-worker-required",
+      });
+    await worker.sidecar.call("shutdown");
+  });
+
+test("a Vite worker takes only the option state that a repeated write left", async (context) => {
+  const { bundle, edit, worker } = await optionsWorker(context, options(true));
+  const states = {
+    [layout]: createHash("sha256").update(options(false)).digest("hex"),
+  };
+  await bundle();
+  await edit(options(false));
+  await bundle(entry, { files: [layout], states });
+  await edit(options(true));
+  await assert.rejects(bundle(entry, { files: [layout], states }), {
+    code: "fresh-worker-required",
+  });
   await worker.sidecar.call("shutdown");
 });

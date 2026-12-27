@@ -20,4 +20,9 @@ postcss?: PostcssFailure,
 /**
  * The files whose change can repair a failed bundle or processCss request.
  */
-lookups?: { [key in string]: string | null }, };
+lookups?: { [key in string]: string | null },
+/**
+ * The state at the end of a failed Vite request of each file that changed while it ran and
+ * that Vite or a plugin can keep in memory.
+ */
+changedLayouts?: { [key in string]: string | null }, };

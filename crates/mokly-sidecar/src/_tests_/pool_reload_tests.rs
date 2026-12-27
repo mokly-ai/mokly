@@ -221,6 +221,7 @@ fn a_busy_second_process_reloads_maps_after_release_and_rebundle() {
         params: bundle(),
         capture: None,
         end_service: false,
+        expected_writes: None,
     }))
     .unwrap();
     pool.request(Call::CssModules(maps("new-control"))).unwrap();

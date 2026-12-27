@@ -50,6 +50,7 @@ impl Folder {
                     code: RemoteCode::Request(RequestCode::BundleFailed),
                     message: "broken".into(),
                     lookups: Some(FailedLookups::from([("theme/gone.css".into(), None)])),
+                    changed_layouts: Default::default(),
                 });
             }
             Absent => ("olive", None),

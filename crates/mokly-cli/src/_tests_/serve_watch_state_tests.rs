@@ -182,3 +182,24 @@ fn a_target_that_appeared_before_its_folder_had_a_watch_replays() {
     assert_eq!(replays("app/new/gone.css", false), 0);
     assert_eq!(replays("app/gone.css", true), 0, "the watcher reports it");
 }
+
+#[tokio::test]
+async fn the_expected_output_of_a_failure_starts_no_rebuild() {
+    for expected in [false, true] {
+        let event = Event {
+            path: "/repo/specs/helper.ts".into(),
+            kind: Kind::File,
+        };
+        let watched = watched(vec![event]);
+        let lookups = lookups("specs/gone.css", true);
+        if expected {
+            let written = Path::new("/repo/specs/helper.ts");
+            lookups.reads.expect(written, || true);
+        }
+        watched.watch.failed(Some(&lookups), &[]);
+        let mut batch = Batch::default();
+        let reporter = Arc::new(Unimock::new(()));
+        watched.watch.drain(&mut batch, reporter).await;
+        assert_eq!(batch.action.is_none(), expected);
+    }
+}

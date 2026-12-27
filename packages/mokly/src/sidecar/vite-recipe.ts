@@ -29,7 +29,7 @@ export interface CompiledViteGraph {
 export function viteRecipe(
   params: BundleParams,
   graphs: CompiledViteGraph[],
-  { directories, changedLayouts }: SettledLookups,
+  { directories, changedLayouts, changedFiles }: SettledLookups,
   probe: PreviewProbe,
   require: ConsumerRequire,
   capture: BundleCapture,
@@ -102,8 +102,8 @@ export function viteRecipe(
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
       storybookSetups,
-      ...(changedLayouts.length && {
-        changedLayouts: endStates(changedLayouts),
+      ...((changedLayouts.length || Object.keys(changedFiles).length) && {
+        changedLayouts: { ...endStates(changedLayouts), ...changedFiles },
       }),
       storybookLinks: links,
       ...(pluginSources.length && { pluginSources }),

@@ -23,8 +23,9 @@ envInputs?: Array<ViteEnvInput>,
  */
 storybookSetups?: { [key in string]: string | null },
 /**
- * The state at the end of the request of each workspace layout file that changed after a
- * lookup read it. The metadata inputs hold the state that the lookup read.
+ * The state at the end of the request of each file that changed while it ran and that Vite
+ * or a plugin can keep in memory, such as a workspace layout file. The metadata inputs hold
+ * the state that a lookup read.
  */
 changedLayouts?: { [key in string]: string | null },
 /**

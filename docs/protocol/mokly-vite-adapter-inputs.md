@@ -61,11 +61,12 @@ In Serve, a change to an input that reloads a setup, such as `main.*`, a preset
 module, a Vite config file, or an env file, replaces the sidecar process before
 the setup loads again. So does a change to a file that a plugin transforms with
 `transformRequest`, or to a compiler option, or a field that selects one, in a
-file that decides the layout of an imported workspace package. A state that a
-request itself leaves in these two kinds of file replaces no process, because a
-plugin can write them each time. A change to another file that only a stylesheet
-transform reads keeps the process. Decision: a new process. Rejected: a reload
-in one process, because Storybook, Node, and Vite then keep what they loaded.
+file that decides the layout of an imported workspace package. For these two
+kinds of file, the [rule for a change during a
+request](./mokly-watch-runtime.md#changes-during-a-vite-request) also applies. A
+change to another file that only a stylesheet transform reads keeps the process.
+Decision: a new process. Rejected: a reload in one process, because Storybook,
+Node, and Vite then keep what they loaded.
 
 The `bundle` and `transformViteCss` requests of a side use the same setups
 while these inputs stay unchanged. A change to the entry files or to the
@@ -146,10 +147,9 @@ A place that a link puts outside the allowed roots, or that cannot be read, is
 not a lookup input and fails no request. A package that a plugin loads is a
 setup lookup, as the plugin can keep it. Each file that decides the [source
 layout](./mokly-comparison-packages.md#workspace-package-sources) of an imported
-workspace package is a lookup input too, also when no layout matches. A plugin
-can write it each time. A side that Serve watches takes its state at the lookup,
-or at the end when it also changed during the last bundle or the last request
-for the same stylesheet. Any other side takes its state at the end.
+workspace package is a lookup input too, also when no layout matches. It has its
+state at the lookup, or at the end after an [expected
+write](./mokly-watch-runtime.md#changes-during-a-vite-request).
 
 Decision: each request keeps its own lookup inputs. Rejected: one list for each
 setup, because an input of one request then renders the others again, and the

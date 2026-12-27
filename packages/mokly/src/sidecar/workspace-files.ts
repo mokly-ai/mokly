@@ -99,7 +99,7 @@ export class WorkspaceFiles {
       }
       return read.layout;
     } finally {
-      facts.content(file, read?.digest);
+      facts.content(file, read?.digest, read?.layout?.text);
     }
   }
 

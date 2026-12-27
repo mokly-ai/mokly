@@ -2,6 +2,7 @@
 
 import type { BundleCapture } from "./BundleCapture.js";
 import type { BundlePart } from "./BundlePart.js";
+import type { ExpectedWrites } from "./ExpectedWrites.js";
 import type { ModuleResolution } from "./ModuleResolution.js";
 import type { PostcssPreparation } from "./PostcssPreparation.js";
 import type { ResolutionPlan } from "./ResolutionPlan.js";
@@ -26,6 +27,11 @@ preparation?: PostcssPreparation,
  * docs/protocol/mokly-sidecar-kept-context.md#idle-service-end for the rule and its limits.
  */
 endService?: boolean,
+/**
+ * The files that a project plugin can write again while this request runs; see
+ * docs/protocol/mokly-vite-adapter-inputs.md for the rule. None for a side without rebuilds.
+ */
+expectedWrites?: ExpectedWrites,
 /**
  * Opt-in project Vite compilation; omission preserves esbuild settings bytes.
  */
