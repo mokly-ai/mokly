@@ -4,6 +4,7 @@ use std::fs::{self, File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::process::Output;
 
+use rustix::fs::{CWD, FileType, Mode, mknodat};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::process::Command;
@@ -98,6 +99,13 @@ export default { plugins: [{
 
     fn credentials(&self) -> PathBuf {
         self.config.join("mokly/credentials.json")
+    }
+
+    /// Hold each read of the login store until the writer closes this FIFO.
+    pub(super) fn block_store(&self) -> PathBuf {
+        let path = self.credentials();
+        mknodat(CWD, &path, FileType::Fifo, Mode::RUSR | Mode::WUSR, 0).unwrap();
+        path
     }
 
     pub(super) fn store_lock_path(&self) -> PathBuf {

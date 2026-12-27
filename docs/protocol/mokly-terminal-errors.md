@@ -71,14 +71,14 @@ A cancelled build writes this exact plain error and exits `1`:
 [mokly/build-invalid] build cancelled
 ```
 
-The first interrupt cancels source reads, graph preparation, and queued
-renders, then drains the sidecar pool. Copies received within one second of
-that first signal count as the same interruption. A signal at or after that
-boundary kills owned sidecars and exits immediately, except while the output
-transaction installs, restores, or cleans up. A forced exit waits for that
-operation to settle, then exits without another signal. This protects the
-earlier site and its recovery paths. Serve coalesces all stop
-signals and closes with status `0`; it does not use build's forced exit.
+The first interrupt of `build` or `publish` cancels source reads, graph
+preparation, and queued renders, then drains the sidecar pool. Copies within one
+second of that first signal count as the same interruption. A signal at or after
+that boundary kills owned sidecars and exits `1` immediately, except while the output
+transaction installs, restores, or cleans up, or while `publish` waits for and saves
+a [login refresh](./mokly-login.md#tokens) that it sent. A forced exit waits for that operation to settle, then exits without
+another signal. This protects the earlier site, its recovery paths, and the login.
+Serve coalesces all stop signals and closes with status `0`, with no forced exit.
 Its stop request cancels active native work and drains the shared sidecar pool.
 
 The

@@ -224,8 +224,8 @@ pub(super) fn signal_lifecycle() -> Option<ExitCode> {
     if !Faults::environment().has("handlers") {
         return None;
     }
-    for start in [Interrupts::new, Interrupts::publish] {
-        let probe = match start() {
+    for _ in 0..2 {
+        let probe = match Interrupts::new() {
             Ok(interrupts) => interrupts.pending_probe.clone(),
             Err(_) => return Some(ExitCode::FAILURE),
         };

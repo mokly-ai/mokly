@@ -4,9 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use mokly_cli::cancellation::{
-    BuildCancellation, Cancellation, OutputProtection, ServeCancellation,
-};
+use mokly_cli::cancellation::{BuildCancellation, Cancellation, OutputProtection};
 use mokly_graph::error::{InternalError, Result};
 use mokly_publish::runtime::CommandCancellation;
 use mokly_sidecar::pool::SidecarPool;
@@ -68,17 +66,8 @@ impl Cancellation for Observed {
 
 impl Interrupts {
     pub(super) fn new() -> Result<Self> {
-        Self::start(false)
-    }
-    pub(super) fn publish() -> Result<Self> {
-        Self::start(true)
-    }
-    fn start(publish: bool) -> Result<Self> {
-        let inner: Arc<dyn Cancellation> = if publish {
-            Arc::new(ServeCancellation::default())
-        } else {
-            Arc::new(BuildCancellation::new(Arc::new(SystemClock::new())))
-        };
+        let inner: Arc<dyn Cancellation> =
+            Arc::new(BuildCancellation::new(Arc::new(SystemClock::new())));
         let pending = Arc::new(AtomicBool::new(false));
         let publication = CommandCancellation::default();
         let cancellation: Arc<dyn Cancellation> = Arc::new(Observed {

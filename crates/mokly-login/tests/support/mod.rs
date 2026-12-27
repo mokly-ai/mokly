@@ -13,7 +13,7 @@ use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper::{Method, Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
-use mokly_login::{Error, Interaction, Receiver, RefreshCancellation, Result};
+use mokly_login::{Error, Interaction, Receiver, RefreshCancellation, RefreshProtection, Result};
 use serde_json::json;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
@@ -32,7 +32,14 @@ impl RefreshCancellation for NeverStop {
     fn cancelled(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
         Box::pin(pending())
     }
+
+    fn protect(&self) -> Option<Box<dyn RefreshProtection>> {
+        Some(Box::new(Unprotected))
+    }
 }
+
+struct Unprotected;
+impl RefreshProtection for Unprotected {}
 
 #[derive(Default)]
 pub struct Responses {
