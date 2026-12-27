@@ -66,6 +66,7 @@ async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
         ref: shownRef(address.ref, entry),
         commit: address.commit,
         viewSandbox: address.viewSandbox,
+        ofProject: address.ref === undefined,
       };
       const { offer: latest } = useViewLatest(
         project,

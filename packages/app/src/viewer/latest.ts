@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
 
 import type { Project } from "../api/types";
-import {
-  getPublication,
-  readReferenceRow,
-  readyPublicationAt,
-} from "../data/publications";
 import type { PublicationRef } from "../data/publications";
 import { referencePath } from "../navigation/paths";
 
 import type { ViewerAddress, ViewerEntry } from "./entry";
 import { useHeadSandbox } from "./latest-head";
 import type { HeadSandbox } from "./latest-head";
-import type { ReferenceRow } from "./reference-stage";
+import {
+  latestReads,
+  readNewestCommit,
+  readProjectCommit,
+} from "./newest-commit";
+import type { LatestReads, NewestCommit } from "./newest-commit";
 import { refOf } from "./resolution";
 import { stageCommit } from "./stage-commit";
 
@@ -30,73 +30,6 @@ function visible(): boolean {
   return document.visibilityState === "visible";
 }
 
-/** The commit to prepare, or a ready commit and whether its alias shows it. */
-export type NewestCommit =
-  | { sha: string; readiness: "ready"; atAlias: boolean }
-  | { sha: string; readiness: "prepare" };
-
-/** The reads of the newest commit, which a test replaces. */
-export interface LatestReads {
-  readReferenceRow: (
-    projectId: string,
-    ref: PublicationRef,
-  ) => Promise<ReferenceRow | undefined>;
-  readyPublicationAt: typeof readyPublicationAt;
-  getPublication: typeof getPublication;
-}
-
-const apiReads: LatestReads = {
-  readReferenceRow: (projectId, ref) => readReferenceRow(projectId, ref),
-  readyPublicationAt,
-  getPublication,
-};
-
-/**
- * The commit of the ready target of a reference whose head no provider
- * observed, such as a branch of a project with no GitHub link.
- */
-async function readyTargetCommit(
-  projectId: string,
-  row: ReferenceRow,
-  reads: LatestReads,
-): Promise<string | null> {
-  const id = row.latestPublicationId;
-  if (id === null) return null;
-  const newest = row.newestPublication;
-  if (newest?.id === id && newest.headSha !== null) return newest.headSha;
-  return (await reads.getPublication(projectId, id)).headSha;
-}
-
-/**
- * Read the newest commit of `ref`, when it is not `shown`. The newest commit
- * is the observed head, `headSha` of the reference's row, and the commit of
- * its ready target while no head is observed.
- */
-export async function readNewestCommit(
-  projectId: string,
-  ref: PublicationRef,
-  shown: string,
-  reads: LatestReads = apiReads,
-): Promise<NewestCommit | undefined> {
-  const row = await reads.readReferenceRow(projectId, ref);
-  if (row === undefined) return undefined;
-  if (row.headSha === null) {
-    const sha = await readyTargetCommit(projectId, row, reads);
-    return sha === null || sha === shown
-      ? undefined
-      : { sha, readiness: "ready", atAlias: true };
-  }
-  const sha = row.headSha;
-  if (sha === shown) return undefined;
-  const publication = await reads.readyPublicationAt(projectId, sha);
-  if (publication === undefined) return { sha, readiness: "prepare" };
-  const aliasCommit =
-    publication.id === row.latestPublicationId
-      ? sha
-      : await readyTargetCommit(projectId, row, reads).catch(() => null);
-  return { sha, readiness: "ready", atAlias: aliasCommit === sha };
-}
-
 /**
  * The newest commit of the reference the reader is inside, when the stage
  * does not show it. The reader is never moved: this only decides what the
@@ -111,15 +44,23 @@ export function useNewestCommit(input: {
   shown?: string;
   branch?: string;
   pullRequest?: number;
+  /** Whether a project address shows `branch`, so that it can choose another. */
+  ofProject?: boolean;
   reads?: LatestReads;
 }): NewestCommit | undefined {
   const [newest, setNewest] = useState<{
     key: string;
     commit: NewestCommit | undefined;
   }>();
-  const { projectId, shown, branch, pullRequest } = input;
-  const reads = input.reads ?? apiReads;
-  const key = JSON.stringify([projectId, shown, branch, pullRequest]);
+  const { projectId, shown, branch, pullRequest, ofProject } = input;
+  const reads = input.reads ?? latestReads;
+  const key = JSON.stringify([
+    projectId,
+    shown,
+    branch,
+    pullRequest,
+    ofProject,
+  ]);
 
   useEffect(() => {
     const ref: PublicationRef | undefined =
@@ -134,7 +75,11 @@ export function useNewestCommit(input: {
     const ask = () => {
       if (!visible()) return;
       const read = ++latest;
-      readNewestCommit(projectId, ref, shown, reads)
+      const answer =
+        ofProject && branch !== undefined
+          ? readProjectCommit(projectId, branch, shown, reads)
+          : readNewestCommit(projectId, ref, shown, reads);
+      answer
         .then((commit) => {
           if (live && read === latest) setNewest({ key, commit });
         })
@@ -148,7 +93,7 @@ export function useNewestCommit(input: {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [key, projectId, shown, branch, pullRequest, reads]);
+  }, [key, projectId, shown, branch, pullRequest, ofProject, reads]);
 
   return newest?.key === key ? newest.commit : undefined;
 }
@@ -185,24 +130,35 @@ export interface ViewLatest {
   head?: HeadSandbox;
 }
 
-/** Offer the exact head, and keep the current stage until the reader opens it. */
+/**
+ * Offer the exact head, and keep the current stage until the reader opens it.
+ * `ofProject` says that the address names the project alone: the offer then
+ * follows the branch that the project shows now.
+ */
 export function useViewLatest(
   project: Pick<Project, "id" | "workspaceSlug" | "slug">,
   entry: ViewerEntry,
-  address: Pick<ViewerAddress, "ref" | "commit" | "viewSandbox">,
+  address: Pick<ViewerAddress, "ref" | "commit" | "viewSandbox"> & {
+    ofProject?: boolean;
+  },
   actions: { follow: (href: string) => void; reload: (sha: string) => void },
   noticed: boolean,
 ): ViewLatest {
   const { ref: shownRef, commit } = address;
   const publication =
     entry.kind === "publication" ? entry.publication : undefined;
-  const ref = shownRef ?? (publication ? refOf(publication) : undefined);
+  const shownOn = shownRef ?? (publication ? refOf(publication) : undefined);
   const newest = useNewestCommit({
     projectId: project.id,
     shown: comparedCommit(entry),
-    branch: ref?.kind === "branch" ? ref.name : undefined,
-    pullRequest: ref?.kind === "pull-request" ? ref.number : undefined,
+    branch: shownOn?.kind === "branch" ? shownOn.name : undefined,
+    pullRequest: shownOn?.kind === "pull-request" ? shownOn.number : undefined,
+    ofProject: address.ofProject,
   });
+  const ref: PublicationRef | undefined =
+    newest?.branch === undefined
+      ? shownOn
+      : { kind: "branch", name: newest.branch };
   const { outcome, head } = useHeadSandbox({
     projectId: project.id,
     reference: ref,

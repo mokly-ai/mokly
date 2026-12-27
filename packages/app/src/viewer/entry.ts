@@ -21,7 +21,7 @@ import { agentStageSource } from "./agent-stage";
 import {
   branchTarget,
   missingOrError,
-  projectFallback,
+  projectBranch,
   publicationReference,
   referenceRow,
   withoutReady,
@@ -224,25 +224,16 @@ async function resolveReference(
   return withoutReady(address, ref, row, reads);
 }
 
-/**
- * What a project address shows: its default branch, or the branch with the
- * newest ready publication while the default branch has none.
- */
+/** What a project address shows, on the branch that `projectBranch` chooses. */
 async function resolveProject(
   address: ViewerAddress,
   reads: EntryReads,
   discovery: AgentDiscovery | undefined,
 ): Promise<ViewerEntry> {
   const { projectId } = address;
-  const { items } = await reads.everyBranch(projectId);
-  const [preferred, ...others] = items;
-  const fallback =
-    preferred?.latestPublicationId === null
-      ? await projectFallback(projectId, others, reads)
-      : undefined;
-  // The default branch is first: with nothing ready anywhere, it is shown.
-  const row = fallback?.row ?? preferred;
-  if (!row) return withoutReady(address, undefined, undefined, reads);
+  const chosen = await projectBranch(projectId, reads);
+  if (!chosen) return withoutReady(address, undefined, undefined, reads);
+  const { row, publication } = chosen;
   const reference = { kind: "branch", name: row.name } as const;
   const entry = await resolveReference(
     address,
@@ -250,7 +241,7 @@ async function resolveProject(
     async () => row,
     reads,
     discovery,
-    fallback?.publication,
+    publication,
   );
   return entry.kind === "publication" || entry.kind === "build"
     ? { ...entry, reference }
