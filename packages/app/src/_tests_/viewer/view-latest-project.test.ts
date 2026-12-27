@@ -58,8 +58,11 @@ async function atProject(t: TestContext, first: [string, string]) {
       ),
       nextCursor: place === "first" ? "last" : null,
     });
+  const reads: string[] = [];
   const http: Middleware = {
     onRequest({ schemaPath, request, params }) {
+      const { search } = new URL(request.url);
+      reads.push(schemaPath.replace("/v1/projects/{projectId}/", "") + search);
       const page = (items: unknown[]) =>
         Response.json({ items, nextCursor: null });
       switch (schemaPath) {
@@ -124,8 +127,11 @@ async function atProject(t: TestContext, first: [string, string]) {
     heads,
     followed,
     shown,
+    /** What the last poll read. */
+    reads,
     /** What the next poll offers, as its commit and its state. */
     async poll() {
+      reads.length = 0;
       await act(async () => t.mock.timers.tick(latestPollIntervalMs));
       await settle();
       const { offer } = result.current;
@@ -169,8 +175,23 @@ test("while the default branch has nothing ready, the newest publication of any 
 
   const other = page.publish("alpha", sha("3"));
   assert.deepEqual(await page.poll(), ["3333333", "ready"]);
+  // The scan that found this publication read it, so no read asks for it again.
+  assert.ok(!page.reads.includes("publications/{publicationId}"));
   await page.press();
   page.shows(other);
+});
+
+test("while the default branch's head has nothing ready, its ready target is offered over another branch, from one page of branches", async (t) => {
+  const page = await atProject(t, ["topic", sha("1")]);
+  const main = page.publish("main", sha("2"));
+  page.heads.set("main", sha("3"));
+  assert.deepEqual(await page.poll(), ["2222222", "ready"]);
+  assert.equal(
+    page.reads.filter((read) => read.startsWith("branches")).length,
+    1,
+  );
+  await page.press();
+  page.shows(main);
 });
 
 test("the shown commit on the default branch is offered to nobody, and the default branch's next commit opens on that branch", async (t) => {

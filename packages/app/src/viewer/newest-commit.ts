@@ -127,9 +127,11 @@ export async function readProjectCommit(
 ): Promise<NewestCommit | undefined> {
   const chosen = await projectBranch(projectId, projectReads);
   if (chosen === undefined) return undefined;
-  const { row } = chosen;
+  const { row, publication } = chosen;
   if (row.name !== branch) {
-    const sha = await readyTargetCommit(projectId, row, reads);
+    const sha = publication
+      ? publication.headSha
+      : await readyTargetCommit(projectId, row, reads);
     if (sha !== null && sha !== shown)
       return { sha, readiness: "ready", atAlias: true, branch: row.name };
   }
