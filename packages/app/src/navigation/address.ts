@@ -6,6 +6,7 @@ import {
   replacedState,
   withNavigation,
 } from "./navigation-id";
+import { joinOverlayStep, noteShownEntry } from "./overlay-step";
 import { exactRouterPath } from "./router-path";
 import { noteRoutedEntry, onQueryOnlyTraversal } from "./traversal";
 import { literalMarkers } from "./viewer-path";
@@ -65,6 +66,11 @@ let observing = false;
 // nothing here can still say which entry is whose.
 let pushed = 0;
 
+function noteWrittenEntry(): void {
+  noteRoutedEntry();
+  noteShownEntry();
+}
+
 /**
  * Hear every change to the address, including the router's own. Wrapped once
  * per module evaluation, so a second evaluation cannot announce twice.
@@ -80,7 +86,7 @@ function observeHistory(): void {
   history.pushState = (state, title, url) => {
     const exact = exactRouterPath(url);
     push(pushedState(state, exact), title, exact);
-    noteRoutedEntry();
+    noteWrittenEntry();
     announce();
   };
   history.replaceState = (state, title, url) => {
@@ -92,10 +98,13 @@ function observeHistory(): void {
     } else {
       replace(...given);
     }
-    noteRoutedEntry();
+    noteWrittenEntry();
     announce();
   };
-  noteRoutedEntry();
+  noteWrittenEntry();
+  // The listener of `traversal.ts` runs first, so this one hears only the
+  // steps that the router acts on.
+  window.addEventListener?.("popstate", noteShownEntry);
 }
 
 observeHistory();
@@ -105,6 +114,7 @@ observeHistory();
 // traversal the reader made, so it is heard here as that listener hears it.
 onQueryOnlyTraversal(() => {
   pushed = 0;
+  joinOverlayStep();
   announce();
 });
 

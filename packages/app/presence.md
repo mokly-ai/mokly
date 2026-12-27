@@ -69,10 +69,12 @@ the viewer shows no people to them.
   question to the page's address, and the page reports its place with the ID of
   its entry. While a page loads that Follow did not open, a move of the person
   opens nothing. When that page then shows another place, or the reader left a
-  page that Follow opened, the reader moved, and Follow stops. A step that
-  keeps the place, such as the close of a thread, does not stop it. A page
-  that Follow opened and that shows another place than the one it opened also
-  stops Follow.
+  page that Follow opened, the reader moved, and Follow stops. A panel or a
+  thread has an entry of its own over the page's entry, and Follow writes its
+  moves into the entry on top. When a step between the two keeps the place, the
+  entry that it lands on takes the ID of the entry that it left, so closing a
+  panel or a thread does not stop Follow. A page that Follow opened and that
+  shows another place than the one it opened also stops Follow.
 - The people's menus, Account and More are the bar's menus, and one of them
   is open at most: opening one closes the one that is open. A menu's first
   row takes focus as it opens and as a row shows another menu in its place.
@@ -132,7 +134,8 @@ the viewer shows no people to them.
   is open, and that menu as the panel's bottom sheet on a touch viewport.
   `src/navigation/navigation-id.ts` holds the navigation of each history entry,
   and the claim that the draft guard makes for the entry that the router
-  writes.
+  writes. `src/navigation/overlay-step.ts` finds the steps that only close or
+  open a panel or a thread.
   `src/viewer/presence-controls.ts` gives the controls of the people and
   what the open menu shows of its control's current people, from the bar's
   one open menu in `src/viewer/menus.ts`.
@@ -164,8 +167,12 @@ access takes no part, and that leaving the pages ends Follow.
 screens in place, that Follow keeps going while a view sandbox starts, and
 that it opens nothing while a page of the reader's own loads, and that a page
 of the reader's own at the address that Follow opened stops it.
+`follow-overlays.test.ts` steps through the panels and the threads of a page
+over the tab history of `src/_tests_/tab-history.ts`, which keeps the entries
+after a replaced one as a browser does.
 `src/_tests_/navigation/navigation-id.test.ts` checks the navigation of each
-entry and its claim.
+entry and its claim, and `overlay-step.test.ts` which steps join the entry
+that they left.
 `src/_tests_/data/live-presence.test.ts` checks the live client's part,
 `src/_tests_/api/live-messages.test.ts` the parser, and
 `src/_tests_/viewer/presence-bar.test.ts` the bar's people as Node draws

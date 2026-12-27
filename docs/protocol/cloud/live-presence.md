@@ -217,7 +217,9 @@ would change the hub and the wire format.
   Follow opens at the same moment, and a page that Follow opened does not, also
   while it starts the live screens of its place. While a page of the reader's
   own loads, Follow opens nothing. Decision: the navigation, not the place,
-  because the reader and Follow can open the same place.
+  because the reader and Follow can open the same place. A step that closes or
+  opens a panel or a thread at the place of the page opens no page, so it does
+  not stop Follow. Back that also shows another place stops it.
 - While the list of the reader holds no connection of the person, Follow
   pauses, and the bar still shows whom the reader follows, with Stop. It
   resumes when a connection of the person appears, and it stops when none
