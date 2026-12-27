@@ -174,16 +174,16 @@ fn the_scripts_hint_does_not_change_the_last_location() {
 
 #[test]
 fn a_secret_that_starts_in_a_tag_of_a_base_failure_is_hidden() {
-    for (secret, error, detail) in [
+    for (secret, error, end) in [
         (
-            "source] [mokly-compare/limit] specs/large",
+            ": [mokly-compare/source] [mokly-compare/limit] specs/large",
             limit(),
             "[redacted].html: source bytes exceed 64 bytes",
         ),
         (
             "checkout] logo",
             conversion(GitError::CheckoutFailed { stderr: Vec::new() }),
-            "[redacted].png: checkout filter failed",
+            ": [mokly/build-invalid] [redacted].png: checkout filter failed",
         ),
     ] {
         let source = Box::new(error);
@@ -194,7 +194,7 @@ fn a_secret_that_starts_in_a_tag_of_a_base_failure_is_hidden() {
                 &ServerError::Comparison { source },
                 &redactor
             ),
-            format!("[mokly/review-invalid] base {COMMIT}: [mokly/build-invalid] {detail}\n")
+            format!("[mokly/review-invalid] base {COMMIT}{end}\n")
         );
     }
 }
