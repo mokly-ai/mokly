@@ -173,6 +173,10 @@ impl DirectoryWatch for SharedWatch {
             None => Ok(attached),
         }
     }
+
+    fn names_places(&self) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]

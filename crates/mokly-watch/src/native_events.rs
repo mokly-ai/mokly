@@ -61,7 +61,8 @@ pub(crate) fn kind(kind: EventKind) -> Option<Kind> {
         EventKind::Create(CreateKind::File) | EventKind::Remove(RemoveKind::File) => {
             Kind::Membership
         }
-        EventKind::Modify(ModifyKind::Any | ModifyKind::Metadata(_)) => Kind::Modify,
+        EventKind::Modify(ModifyKind::Any) => Kind::Modify,
+        EventKind::Modify(ModifyKind::Metadata(_)) => Kind::Metadata,
         _ => Kind::File,
     })
 }

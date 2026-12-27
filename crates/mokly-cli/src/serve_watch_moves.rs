@@ -16,6 +16,8 @@ pub(super) enum Way {
     Hidden,
     /// A watch rule matches the change only behind a link.
     Linked,
+    /// Only a hidden or a linked move gave the watch that tells of the change.
+    Recovered,
 }
 
 /// The time of the last good rebuild, and the folders that moved during one since Serve started.

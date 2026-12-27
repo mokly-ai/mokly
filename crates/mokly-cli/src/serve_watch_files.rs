@@ -91,9 +91,14 @@ impl Observers for NativeObservers {
         names::files(self.0.as_ref(), path)
     }
     fn leads_on(&self, path: &Path) -> bool {
+        let link = |path: &Path| fs::symlink_metadata(path).is_ok_and(|entry| entry.is_symlink());
         let mut folders = path.ancestors().skip(1);
-        let moved = folders.find_map(|folder| Some(dunce::canonicalize(folder).ok()? != folder));
-        fs::symlink_metadata(path).is_ok_and(|entry| entry.is_dir() || entry.is_symlink())
+        let moved = folders.find_map(|folder| match dunce::canonicalize(folder) {
+            Ok(real) => Some(real != folder),
+            Err(_) => link(folder).then_some(true),
+        });
+        fs::symlink_metadata(path).is_ok_and(|entry| entry.is_dir())
+            || link(path)
             || moved == Some(true)
     }
 }

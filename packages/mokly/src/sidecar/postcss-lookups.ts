@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { PostcssRead } from "../generated/sidecar/PostcssRead.js";
+
 import { digestStates, failedLookups } from "./failed-lookups.js";
 import type { FailedLookups } from "./failed-lookups.js";
-import { missingFile } from "./file-digests.js";
+import { missingFile, rangeDigest } from "./file-digests.js";
 import { pathState } from "./file-states.js";
 import type { ModulePaths } from "./module-paths.js";
 import { loadedModulePaths, readEvidence } from "./postcss-evidence.js";
@@ -38,22 +40,47 @@ export async function postcssLookups(
   for (const file of modules)
     if (repositoryModule(sourceRoot, file)) states.set(file, pathState(file));
   const digests = new Map<string, string>();
+  const observed = new Set<string>();
   for (const { kind, path: file, digest } of reads) {
     const state = pathState(file);
     if (state === null || !repositoryModule(sourceRoot, file)) continue;
+    observed.add(file);
     states.set(file, state);
     if (kind === "whole-file") digests.set(file, digest);
   }
   for (const [file, state] of await digestStates(digests))
     states.set(file, state);
+  for (const file of changedRanges(reads))
+    if (states.has(file) && !digests.has(file)) states.set(file, null);
   for (const file of reported) {
     const real = realPath(file);
-    if (repositoryModule(sourceRoot, real))
-      states.set(file, digests.has(real) ? states.get(real)! : pathState(file));
+    if (!repositoryModule(sourceRoot, real)) continue;
+    const read = [file, real].find((name) => observed.has(name));
+    states.set(file, read === undefined ? pathState(file) : states.get(read)!);
   }
   for (const [file, state] of missingReads(error))
     if (!states.has(file)) states.set(file, state);
   return failedLookups(paths, states, absentCandidates());
+}
+
+/** The files that have other bytes now in a range that a plugin read last. */
+function* changedRanges(reads: Iterable<PostcssRead>): Generator<string> {
+  const ranges = new Map<
+    string,
+    Extract<PostcssRead, { kind: "byte-range" }>
+  >();
+  for (const read of reads)
+    if (read.kind === "byte-range")
+      ranges.set(
+        JSON.stringify([read.path, read.offset, read.requested]),
+        read,
+      );
+  for (const { path: file, digest, offset, requested } of ranges.values())
+    try {
+      if (rangeDigest(file, offset, requested) !== digest) yield file;
+    } catch {
+      // A file that cannot be read again keeps its current state.
+    }
 }
 
 /** The files that a plugin tried to read or to load, from the errors of a failure. */

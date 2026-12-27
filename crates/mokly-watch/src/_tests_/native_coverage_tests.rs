@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::io;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use mokly_css::dependencies::{DirectoryDependency, PluginInput};
 use mokly_source_interface::error::SourceError;
@@ -132,4 +132,34 @@ fn observes_reports_each_registered_directory_until_close() {
     assert!(!observer.observes(&path("/repo/outside")));
     observer.close();
     assert!(!observer.observes(&path("/repo/specs")));
+}
+
+/// The watch of a path goes on when another folder takes the path.
+#[test]
+fn only_a_watched_path_follows_the_next_folder_there() {
+    for names_places in [false, true] {
+        let watch = Unimock::new((
+            DirectoryWatchMock::update
+                .each_call(matching!(_, _))
+                .answers(&|_, add, _| Ok(add.clone())),
+            DirectoryWatchMock::names_places
+                .each_call(matching!())
+                .returns(names_places),
+        ))
+        .no_verify_in_drop();
+        let watch = Mutex::new(Some(Box::new(watch) as Box<dyn DirectoryWatch>));
+        let factory = Unimock::new(
+            WatchFactoryMock::create
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, _| {
+                    Ok(watch.lock().unwrap().take().unwrap())
+                })),
+        );
+        let plan = configured();
+        let observer = NativeObserver::with_factory(tree(false), &plan, Arc::new(factory)).unwrap();
+        assert_eq!(observer.follows(&path("/repo/specs")), names_places);
+        assert!(!observer.follows(&path("/repo/outside")));
+        observer.close();
+        assert!(!observer.follows(&path("/repo/specs")));
+    }
 }

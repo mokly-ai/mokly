@@ -101,22 +101,22 @@ fn each_backend_event_form_preserves_its_path_and_action() {
         (
             "macos",
             EventKind::Modify(ModifyKind::Metadata(MetadataKind::Any)),
-            Some(Kind::Modify),
+            Some(Kind::Metadata),
         ),
         (
             "macos",
             EventKind::Modify(ModifyKind::Metadata(MetadataKind::Other)),
-            Some(Kind::Modify),
+            Some(Kind::Metadata),
         ),
         (
             "macos",
             EventKind::Modify(ModifyKind::Metadata(MetadataKind::Ownership)),
-            Some(Kind::Modify),
+            Some(Kind::Metadata),
         ),
         (
             "macos",
             EventKind::Modify(ModifyKind::Metadata(MetadataKind::Extended)),
-            Some(Kind::Modify),
+            Some(Kind::Metadata),
         ),
         (
             "linux",
@@ -171,7 +171,7 @@ fn each_backend_event_form_preserves_its_path_and_action() {
         (
             "linux",
             EventKind::Modify(ModifyKind::Metadata(MetadataKind::Any)),
-            Some(Kind::Modify),
+            Some(Kind::Metadata),
         ),
         (
             "linux",

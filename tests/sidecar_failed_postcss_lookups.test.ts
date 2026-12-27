@@ -146,3 +146,39 @@ test("a failed PostCSS request gives no state to a file that changed after its r
   const written = "rules/written.txt";
   assert.equal(lookups[written], fileState(path.join(root, written)));
 });
+
+test("a failed PostCSS request keeps a change after the read of a part or through a link", async (context) => {
+  const { root, css } = await project(context, {
+    "app/view.css": "a{}",
+    "data/linked.txt": "bad",
+    "data/kept.txt": "bad",
+    "rules/part.txt": "bad",
+    "rules/same.txt": "bad",
+    "config/postcss.mjs": `import fs from "node:fs";
+      const at = (file) => import.meta.dirname + "/../" + file;
+      const first = (file) => {
+        const handle = fs.openSync(at(file));
+        fs.readSync(handle, Buffer.alloc(1), 0, 1, 0);
+        fs.closeSync(handle);
+      };
+      export default {plugins: [{postcssPlugin: "rules", Once(_, {result}) {
+        for (const name of ["linked", "kept"]) {
+          const file = at("rules/" + name + ".txt");
+          fs.symlinkSync(at("data/" + name + ".txt"), file);
+          result.messages.push({type: "dependency", file});
+          fs.readFileSync(file);
+        }
+        fs.writeFileSync(at("data/linked.txt"), "good");
+        for (const name of ["part", "same"]) first("rules/" + name + ".txt");
+        fs.writeFileSync(at("rules/part.txt"), "good");
+        throw new Error("rejected");
+      }}]};`,
+  });
+  const { lookups } = await failure(css());
+  for (const name of ["linked", "part"])
+    assert.equal(lookups[`rules/${name}.txt`], null, name);
+  for (const name of ["kept", "same"]) {
+    const file = `rules/${name}.txt`;
+    assert.equal(lookups[file], fileState(path.join(root, file)), name);
+  }
+});

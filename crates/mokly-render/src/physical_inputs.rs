@@ -137,11 +137,15 @@ fn leads_nowhere(path: &Path) -> io::Result<bool> {
     }
 }
 
-/// Whether a link leads to the nearest folder above `path` that exists.
+/// Whether a link leads to the nearest folder above `path` that exists, or stands below that folder
+/// and leads nowhere.
 fn behind_link(path: &Path) -> io::Result<bool> {
     for folder in path.ancestors().skip(1) {
         match dunce::canonicalize(folder) {
             Ok(real) => return Ok(real != folder),
+            Err(_) if fs::symlink_metadata(folder).is_ok_and(|entry| entry.is_symlink()) => {
+                return Ok(true);
+            }
             Err(error)
                 if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
             Err(error) => return Err(error),

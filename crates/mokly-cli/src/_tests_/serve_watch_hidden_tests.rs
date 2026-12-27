@@ -112,3 +112,52 @@ async fn failed_rebuilds_with_the_same_change_end() {
         assert_eq!(rebuilds, 2, "{kept:?}");
     }
 }
+
+/// Only the new watch tells of such a write, so a plugin that writes there must not loop.
+#[tokio::test]
+async fn a_write_that_only_a_recovered_watch_shows_counts_once_during_rebuilds() {
+    for (folder, kind, written) in [
+        ("linked/folder", Kind::Modify, "linked/folder/out.txt"),
+        ("real", Kind::Directory, "linked/out.txt"),
+    ] {
+        for (follows, used, expected) in [
+            (false, false, [true, false, false]),
+            (true, false, [true, true, true]),
+            (false, true, [true, true, true]),
+        ] {
+            let moving = &Moving::new();
+            moving.disk.lock().unwrap().follows = follows;
+            moving.rebuild_with(false, &|| {});
+            let mut started = Vec::new();
+            for _ in 0..3 {
+                moving.rebuild_with(false, &|| {
+                    moving.moved(folder, kind);
+                    moving.event(written, Kind::File);
+                });
+                if used {
+                    moving.uses(written);
+                }
+                started.push(moving.action().await.is_some());
+            }
+            assert_eq!(started, expected, "{folder} {follows} {used}");
+            moving.event(written, Kind::File);
+            assert!(moving.action().await.is_some(), "{folder}");
+        }
+    }
+}
+
+/// The action that a required folder has without the move stays, also in each rebuild.
+#[tokio::test]
+async fn a_new_mode_after_a_move_keeps_the_action_of_a_required_folder() {
+    for (kind, expected) in [(Kind::Metadata, Some(Action::Reload)), (Kind::Modify, None)] {
+        let moving = &Moving::new();
+        moving.rebuild_with(false, &|| {});
+        let mut started = Vec::new();
+        for _ in 0..3 {
+            moving.rebuild_with(false, &|| moving.moved("group", kind));
+            moving.uses("group/logo.svg");
+            started.push(moving.action().await);
+        }
+        assert_eq!(started, [Some(Action::Rebuild), expected, expected]);
+    }
+}

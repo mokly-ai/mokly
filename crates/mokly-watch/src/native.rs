@@ -17,6 +17,8 @@ use crate::observer::{Inbox, Observer};
 use crate::plan::Plan;
 use crate::{native_attachment, native_scan};
 
+mod moves;
+
 /// Composition root for the platform observer and injected source reader.
 pub struct NativeObserver {
     closed: AtomicBool,
@@ -83,27 +85,6 @@ impl NativeObserver {
                 *state = Some(replacement);
                 Ok(())
             }
-        }
-    }
-}
-
-impl NativeObserver {
-    /// Whether a watched directory was at or below `path`.
-    fn watches(&self, path: &Path) -> bool {
-        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        state.as_ref().is_some_and(|state| {
-            let mut directories = state.directories.iter();
-            directories.any(|directory| directory.starts_with(path))
-        })
-    }
-
-    /// Attach a new watch for each watched directory at or below `path` with the next plan or scan.
-    fn renew(&self, path: &Path) {
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        if let Some(state) = state.as_mut() {
-            let moved = state.directories.iter();
-            let moved = moved.filter(|directory| directory.starts_with(path));
-            state.replaced.extend(moved.cloned());
         }
     }
 }
@@ -218,6 +199,12 @@ impl Observer for NativeObserver {
             .as_ref()
             .is_some_and(|state| state.directories.contains(directory))
     }
+    fn follows(&self, directory: &Path) -> bool {
+        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.as_ref().is_some_and(|state| {
+            state.watcher.names_places() && state.directories.contains(directory)
+        })
+    }
     fn covers(&self, plan: &Plan) -> bool {
         let Ok(needed) = native_scan::directories(self.tree.as_ref(), plan) else {
             return false;
@@ -240,7 +227,7 @@ impl Observer for NativeObserver {
                     continue;
                 }
             };
-            if event.kind == Kind::Modify {
+            if matches!(event.kind, Kind::Modify | Kind::Metadata) {
                 if !is_directory(self.tree.as_ref(), &event.path) {
                     event.kind = Kind::File;
                 } else if !event.moved {
