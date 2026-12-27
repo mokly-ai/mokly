@@ -92,9 +92,9 @@ asset share its failure, which prints once.
 Live prop edits of the [controls contract](./mokly-component-controls.md)
 render through this same path with the edited props. Their temporary documents
 and resources never replace a saved document and never enter the catalogue
-model or the render store. A failed edit prints its typed diagnostic once, also
-when the client disconnects. An edit that a newer edit of the same page replaced
-prints none.
+model or the render store. The failed render of an edit prints its typed
+diagnostic once, also when the client disconnects. An edit that a newer edit of
+the same page replaced, and an edit that a capacity limit rejected, print none.
 
 ## Background Work And Replacement
 

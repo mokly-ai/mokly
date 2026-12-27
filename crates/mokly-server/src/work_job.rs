@@ -9,17 +9,19 @@ use crate::error::{InternalError, Result, ServerError};
 
 /// Run `work` on a blocking thread and give `print` its failure once, there. A panic in `work` is
 /// a failure too. A job that cannot end normally has no such failure, so its request gives
-/// `print` the join error. The thread drops `held` after the print.
+/// `print` the join error. The thread drops `held` after the print. It uses the tracing span and
+/// subscriber of the request, so a subscriber of only that request gets the failure too.
 pub(crate) async fn run<T: Send + 'static>(
     held: impl Send + 'static,
     print: impl Fn(&ServerError) + Clone + Send + 'static,
     work: impl FnOnce() -> Result<T> + Send + 'static,
 ) -> Result<T> {
     let parent = tracing::Span::current();
+    let dispatch = tracing::dispatcher::get_default(Clone::clone);
     let report = print.clone();
     let job = tokio::task::spawn_blocking(move || {
         let _held = held;
-        parent.in_scope(|| {
+        let run = || {
             let result = match catch_unwind(AssertUnwindSafe(work)) {
                 Ok(result) => result,
                 Err(_) => Err(InternalError::WorkerPanicked.into()),
@@ -28,7 +30,8 @@ pub(crate) async fn run<T: Send + 'static>(
                 report(error);
             }
             result
-        })
+        };
+        tracing::dispatcher::with_default(&dispatch, || parent.in_scope(run))
     });
     match job.await {
         Ok(result) => result,

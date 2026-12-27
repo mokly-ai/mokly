@@ -6,11 +6,12 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use mokly_graph::error::GraphError;
+use mokly_test_support::capture::Trace;
 use tokio::sync::Notify;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::backend::{Documents, DocumentsMock};
-use crate::diagnostics::Diagnostics;
+use crate::diagnostics::{Diagnostics, TracingDiagnostics};
 use crate::error::{InternalError, ServerError};
 use crate::render_request::Rejection;
 use crate::work::{Work, Workers};
@@ -115,6 +116,20 @@ async fn a_panic_prints_one_typed_error_with_and_without_a_waiting_client() {
         work.stop().await;
         assert_eq!(printed.names(), ["panic", "panic"], "{kind}");
     }
+}
+
+#[test]
+fn a_subscriber_of_only_the_request_gets_the_failure_of_its_job() {
+    let trace = Trace::default();
+    let work = Workers::new(1, Arc::new(TracingDiagnostics));
+    let blocked = Blocked::new(render_error);
+    release(&blocked.gate);
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let request = work.stylesheet(blocked.documents.clone(), "a.css".into());
+    assert!(trace.in_scope(|| runtime.block_on(request)).is_err());
+    assert_eq!(trace.events().len(), 1);
 }
 
 #[tokio::test]

@@ -1,4 +1,4 @@
-//! Each kind of file prints its failure once, also when its client disconnects first.
+//! Each kind of file, and a panic, prints its failure once, also when its client disconnects first.
 
 use std::fs::File;
 use std::io;
@@ -39,12 +39,14 @@ const AUTHORED: &str = "specs/assets/public.svg";
 /// A stylesheet that the catalogue does not have. Only a worker finds that out.
 const ABSENT: &str = "styles/absent.css";
 
-/// The log of the jobs and of the printed failures. The first job waits for a release.
+/// The log of the jobs and of the printed failures. The first job waits for a release. A failure
+/// is a panic when `panics` is true.
 #[derive(Default)]
 struct Log {
     events: Mutex<Vec<&'static str>>,
     entered: Notify,
     release: Mutex<Option<oneshot::Receiver<()>>>,
+    panics: bool,
 }
 
 impl Log {
@@ -58,6 +60,7 @@ impl Log {
     }
     fn failure(&self) -> GraphError {
         self.job();
+        assert!(!self.panics, "a defect of the render");
         GraphError::Invalid {
             route: "home".into(),
             message: fixed!("the render failed").into(),
@@ -104,9 +107,13 @@ async fn a_failure_prints_once_with_and_without_a_waiting_client() {
         ("generated asset", generated(ASSET), 500),
         ("authored file", format!("static/{AUTHORED}"), 500),
         ("preview", viewer("components/render"), 422),
+        ("panic", generated(STYLESHEET), 500),
     ] {
         let (release, wait) = oneshot::channel();
-        let log = Arc::new(Log::default());
+        let log = Arc::new(Log {
+            panics: kind == "panic",
+            ..Log::default()
+        });
         *log.release.lock().unwrap() = Some(wait);
         let work = Arc::new(Workers::new(1, log.clone()));
         let (app, _generation) = application(&harness, &log, work.clone());
@@ -131,6 +138,7 @@ async fn a_failure_prints_once_with_and_without_a_waiting_client() {
             ("generated asset", once.to_vec()),
             ("authored file", once.to_vec()),
             ("preview", once.to_vec()),
+            ("panic", once.to_vec()),
         ]
     );
     harness.close().await;
