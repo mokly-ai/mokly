@@ -141,6 +141,7 @@ pub(crate) fn attempt(
         runtime.styles.clone(),
     )
     .with_current_tree(current_tree)
+    .with_layout_writes(runtime)
     .with_head(runtime.head_styles.clone().unwrap_or_default());
     let compiler = Arc::new(if vite {
         compiler.with_vite_env(runtime)
