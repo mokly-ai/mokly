@@ -269,6 +269,7 @@ export function presenceFixture() {
     leaves: page.leaves,
     goesBack: page.goesBack,
     presses: page.presses,
+    keeps: page.keeps,
     /** The reader's stage shows a section, as after an entry opens. */
     shows(zoom = 1, screenPath = "specs/home") {
       presence.stageViewChange({

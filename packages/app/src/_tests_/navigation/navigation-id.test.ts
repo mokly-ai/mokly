@@ -13,6 +13,7 @@ import {
 } from "../../navigation/navigation-id";
 import { holdRouterPath } from "../../navigation/router-path";
 import { usePanelAddress } from "../../screens/viewer/panel-address";
+import { useDraftGuard } from "../../viewer/comments/discard";
 import { readViewerState } from "../../viewer/selection";
 
 /** The router opens an address on a new entry, with a state of its own. */
@@ -71,6 +72,27 @@ test("a claim holds for a branch whose characters the router writes without thei
   assert.equal(window.location.pathname + window.location.search, exact);
 });
 
+test("a change that the draft question holds claims its address only as the reader lets it go on", () => {
+  let held: (() => void) | undefined;
+  const router = { push: (href: string) => void routes(href) };
+  const { result } = renderHook(() => useDraftGuard(router));
+  const guard = result.current;
+  guard.ask((change) => {
+    held = change;
+  });
+  guard.follow(main + "?commit=held", "follow");
+  assert.notEqual(routes(main + "?commit=held"), "follow");
+  held?.();
+  assert.equal(currentNavigation(), "follow");
+
+  const write = (_next: unknown, _push: boolean, navigation?: string) =>
+    writeAddress(main, true, navigation);
+  const go = guard.screenGo(write, "specs/home");
+  go({ selection: { screen: "specs/pricing" } }, false, "follow in place");
+  held?.();
+  assert.equal(currentNavigation(), "follow in place");
+});
+
 test("another address leaves a claim, and one entry for several claims takes the newest and ends the earlier ones", () => {
   claimNavigation(main + "?commit=a", "one");
   claimNavigation(main + "?commit=b", "two");
@@ -106,7 +128,9 @@ test("a write of the viewer that shows another place is a navigation of its own,
     { viewport: "mobile" },
     { scheme: "dark" },
   ] as const;
-  let last = opened;
+  go({ selection: { ...selection, search: "" } }, false, "follow");
+  assert.equal(currentNavigation(), "follow");
+  let last = currentNavigation();
   for (const move of moves) {
     go({ selection: { ...selection, ...move } }, false);
     assert.notEqual(currentNavigation(), last);

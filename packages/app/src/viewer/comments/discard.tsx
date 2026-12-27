@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { claimNavigation, newNavigation } from "../../navigation/navigation-id";
 import { keepQueryKeys } from "../../navigation/query";
 import { viewerPage } from "../../navigation/viewer-path";
 import { useBackGuard } from "../../settings/back-guard";
@@ -23,9 +24,9 @@ export interface DraftGuard {
    * another screen than `screen`.
    */
   screenGo: <Next extends { selection: { screen?: string } }>(
-    go: (next: Next, push: boolean) => void,
+    go: (next: Next, push: boolean, navigation?: string) => void,
     screen: string | undefined,
-  ) => (next: Next, push: boolean) => void;
+  ) => (next: Next, push: boolean, navigation?: string) => void;
   /** Select another screen, which the guard holds as `screenGo` does. */
   screenSelect: (
     select: (screen?: string) => void,
@@ -36,8 +37,11 @@ export interface DraftGuard {
    * which first runs `before` and which the guard holds.
    */
   inPlace: (before: () => void) => (show: () => void) => () => void;
-  /** Follow an address of the app, which the guard holds. */
-  follow: (href: string) => void;
+  /**
+   * Follow an address of the app, which the guard holds, as a navigation of
+   * the reader's own or as the given one.
+   */
+  follow: (href: string, navigation?: string) => void;
   /** Give the guard the comments' question, or nothing to make each change. */
   ask: (question: ((change: () => void) => void) | undefined) => void;
   /** An unsent draft or a later navigation takes precedence over View latest. */
@@ -59,14 +63,14 @@ export function useDraftGuard(
     return {
       hold,
       screenGo<Next extends { selection: { screen?: string } }>(
-        go: (next: Next, push: boolean) => void,
+        go: (next: Next, push: boolean, navigation?: string) => void,
         screen: string | undefined,
       ) {
-        return (next: Next, push: boolean) => {
-          if (next.selection.screen === screen) go(next, push);
+        return (next: Next, push: boolean, navigation?: string) => {
+          if (next.selection.screen === screen) go(next, push, navigation);
           else {
             cancelPending?.();
-            hold(() => go(next, push));
+            hold(() => go(next, push, navigation));
           }
         };
       },
@@ -82,9 +86,12 @@ export function useDraftGuard(
           before();
           show();
         }),
-      follow: (href) => {
+      follow: (href, navigation = newNavigation()) => {
         cancelPending?.();
-        hold(() => router.push(href));
+        hold(() => {
+          claimNavigation(href, navigation);
+          router.push(href);
+        });
       },
       ask: (next) => {
         question.current = next;

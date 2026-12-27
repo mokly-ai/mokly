@@ -153,7 +153,9 @@ export class ProjectPresence {
     const before = this.page;
     const left = navigation !== this.navigation;
     if (left) {
-      this.following.set(navigated(this.following.state, navigation));
+      this.following.set(
+        navigated(this.following.state, this.navigation, navigation),
+      );
       this.reported ??= noPlace;
     }
     this.page = after;
@@ -162,11 +164,11 @@ export class ProjectPresence {
     this.kept.placed(after);
     const moved = !samePage(before, after);
     if (moved) this.section = false;
-    if (after !== undefined && (moved || left)) {
+    if (after !== undefined && moved) {
       const stays =
         this.reported === undefined || sameTarget(this.reported, after);
       this.reported = after;
-      this.following.run(readerMoved(...this.step(), { moved, stays }));
+      this.following.run(readerMoved(...this.step(), stays));
     }
     this.refresh();
   }

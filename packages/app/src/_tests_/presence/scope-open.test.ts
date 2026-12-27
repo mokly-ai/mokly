@@ -9,6 +9,7 @@ import type { DetachedWindowAPI } from "happy-dom";
 import type { ClientEvent } from "../../api/types";
 import type { ViewSandbox } from "../../data/view-sandboxes";
 import { writeAddress } from "../../navigation/address";
+import { claimNavigation, newNavigation } from "../../navigation/navigation-id";
 import { referencePath } from "../../navigation/paths";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { ViewerUrlState } from "../../viewer/selection";
@@ -48,8 +49,12 @@ function places(events: readonly ClientEvent[]) {
 /** The project's viewer page at the branch's own address, with no commit. */
 async function onBranch(t: { after: (done: () => void) => void }) {
   const { clock, madeOf, pages, presenceOf, stagePage } = await loaded;
-  const go = mock.fn<(next: ViewerUrlState, push: boolean) => void>();
-  const open = mock.fn<(href: string) => void>();
+  const go =
+    mock.fn<
+      (next: ViewerUrlState, push: boolean, navigation: string) => void
+    >();
+  // The guard of the viewer claims the address as it asks the router.
+  const open = mock.fn(claimNavigation);
   const previous = window.location.href;
   t.after(() => happyDOM.setURL(previous));
   happyDOM.setURL(
@@ -86,7 +91,7 @@ test("Go to opens a place in place, with no commit in the address, when the stag
   act(() => presence.goTo("maya"));
   assert.equal(open.mock.callCount(), 0);
   assert.deepEqual(
-    go.mock.calls.map((call) => call.arguments),
+    go.mock.calls.map(({ arguments: [next, push] }) => [next, push]),
     [
       [
         {
@@ -209,13 +214,13 @@ test("the reader's own page stops Follow while the page that Follow opened loads
 
 test("Follow writes its own place in the address of the shown page, and the reader's press on another screen stops it", async (t) => {
   const { go, held, presence } = await onBranch(t);
-  go.mock.mockImplementation((next) =>
+  go.mock.mockImplementation((next, _push, navigation) =>
     writeAddress(
       window.location.pathname +
         "?catalogueScreen=" +
         String(next.selection.screen),
       true,
-      true,
+      navigation,
     ),
   );
   const hears = (screenPath: string) =>
@@ -233,6 +238,7 @@ test("Follow writes its own place in the address of the shown page, and the read
   assert.equal(presence.bar().following?.id, "maya");
   assert.equal(go.mock.callCount(), 2);
 
-  act(() => go({ ...go.mock.calls[0].arguments[0] } as ViewerUrlState, false));
+  const [pricing] = go.mock.calls[0].arguments;
+  act(() => go(pricing, false, newNavigation()));
   assert.equal(presence.bar().following, undefined);
 });

@@ -14,7 +14,7 @@ export class ReaderTab {
   /** The navigation of each of those places. */
   readonly asked: string[] = [];
   private readonly entries = ["reader-0"];
-  /** Whether the page of the last entry still loads. */
+  /** Whether the page has not shown the place of the last entry. */
   private loading = true;
   private shown: PresenceLocation | undefined;
 
@@ -61,6 +61,17 @@ export class ReaderTab {
   readonly presses = (screenPath: string) => {
     this.own();
     this.shows("ready", place(screenPath));
+  };
+
+  /**
+   * The tab goes to an entry of Follow, or of the reader's own, while the page
+   * still shows the place that it showed.
+   */
+  readonly keeps = (navigation?: string) => {
+    if (navigation === undefined) this.own();
+    else this.entries.push(navigation);
+    if (this.shown) this.shows("ready", this.shown);
+    this.loading = true;
   };
 
   /** The reader opens a page of their own, on an entry of its own. */

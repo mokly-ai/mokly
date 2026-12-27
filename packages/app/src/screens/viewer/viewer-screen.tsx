@@ -139,9 +139,9 @@ export function ViewerScreen({
     menu: menus.people,
     menuOpen: menus.slots.menuOpen,
     index: installed?.snapshot.index,
-    go: (next, push) => {
+    go: (next, push, navigation) => {
       change.cancel();
-      screenGo(next, push);
+      screenGo(next, push, navigation);
     },
     open: guard.follow,
   });

@@ -71,7 +71,7 @@ export function claimNavigation(href: string, navigation: string): void {
  * write one entry for several quick navigations, so the claims made before it
  * go too.
  */
-export function takeNavigation(
+function takeNavigation(
   href: string | URL | null | undefined,
 ): string | undefined {
   if (href === null || href === undefined || claims.length === 0)

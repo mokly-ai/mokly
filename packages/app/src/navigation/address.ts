@@ -2,10 +2,8 @@ import { useEffect, useState } from "react";
 
 import {
   currentNavigation,
-  newNavigation,
   pushedState,
   replacedState,
-  takeNavigation,
   withNavigation,
 } from "./navigation-id";
 import { exactRouterPath } from "./router-path";
@@ -177,17 +175,14 @@ export function currentSearch(): string {
  * `history.state` is reused verbatim, so an application-pushed entry carries
  * the router's own `{ key }` and a later traversal resolves against the same
  * navigation state the router built, and stays part of the same navigation. A
- * write that `moves` the reader to another place is one of its own, and so is
- * one whose address was claimed.
+ * write that is a `navigation` of its own names it.
  */
 export function writeAddress(
   href: string,
   replace: boolean,
-  moves = false,
+  navigation?: string,
 ): void {
   if (typeof window === "undefined") return;
-  const navigation =
-    takeNavigation(href) ?? (moves ? newNavigation() : undefined);
   const held: unknown = window.history.state;
   const state = withNavigation(held, navigation);
   // Both operations announce themselves, because every address change does.

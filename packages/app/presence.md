@@ -65,12 +65,14 @@ the viewer shows no people to them.
   it paused. While it pauses, the bar keeps whom the reader follows, by the
   name that Follow kept, with Stop.
 - Each entry of the tab's history names its navigation. Follow gives an ID to
-  each place that it opens, and the page's entry takes that ID, so the page
-  reports its place with the navigation that opened it. While a page loads
-  that Follow did not open, a move of the person opens nothing. When that page
-  then shows another place, or the reader left a page that Follow opened, the
-  reader moved, and Follow stops. A page that Follow opened and that shows
-  another place than the one it opened and the person's own also stops Follow.
+  each place that it opens. The change carries the ID through the draft
+  question to the page's address, and the page reports its place with the ID of
+  its entry. While a page loads that Follow did not open, a move of the person
+  opens nothing. When that page then shows another place, or the reader left a
+  page that Follow opened, the reader moved, and Follow stops. A step that
+  keeps the place, such as the close of a thread, does not stop it. A page
+  that Follow opened and that shows another place than the one it opened also
+  stops Follow.
 - The people's menus, Account and More are the bar's menus, and one of them
   is open at most: opening one closes the one that is open. A menu's first
   row takes focus as it opens and as a row shows another menu in its place.
@@ -129,7 +131,8 @@ the viewer shows no people to them.
   place, how it opens a person's place, the bar's people with the menu that
   is open, and that menu as the panel's bottom sheet on a touch viewport.
   `src/navigation/navigation-id.ts` holds the navigation of each history entry,
-  and the claim that gives an entry of a person's place Follow's ID.
+  and the claim that the draft guard makes for the entry that the router
+  writes.
   `src/viewer/presence-controls.ts` gives the controls of the people and
   what the open menu shows of its control's current people, from the bar's
   one open menu in `src/viewer/menus.ts`.

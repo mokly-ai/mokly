@@ -1,4 +1,4 @@
-import { catchUp, notFollowing, unchanged } from "./follow";
+import { catchUp, notFollowing, openingOf, unchanged } from "./follow";
 import type { Follow, Following, FollowStep, ReaderSide } from "./follow";
 import type { Person } from "./people";
 import { samePlace } from "./place";
@@ -16,37 +16,42 @@ function openedBy(follow: Following, navigation: string | undefined): number {
  */
 export function navigated(
   follow: Follow,
+  from: string | undefined,
   navigation: string | undefined,
 ): Follow {
   if (follow.kind === "off") return follow;
   const index = openedBy(follow, navigation);
-  return index === -1
-    ? { ...follow, own: true }
-    : { ...follow, own: false, opening: follow.opening.slice(index) };
+  if (index >= 0)
+    return { ...follow, own: false, opening: follow.opening.slice(index) };
+  // The entry that the reader left is not Follow's any more, so Forward to it
+  // is the reader's own.
+  const opening = follow.opening.map((next) =>
+    next.navigation === from ? openingOf(next.location) : next,
+  );
+  return { ...follow, own: true, opening };
 }
 
 /**
- * The reader's page shows another place, opens one while its live screens
- * start, or shows the same place after another navigation.
+ * The reader's page shows another place, or opens one while its live screens
+ * start.
  *
- * On the page of a navigation that Follow made, a place that the page opens
- * stays on its way, and so do the places that Follow opened after it. The last
- * one caught up when it shows the place that Follow asked for, or the person's
- * own, and the reader then catches up with any move that the person made
- * meanwhile. Any other place stops following, so that Follow does not open the
- * same page again and again.
+ * On the page of a navigation that Follow made, the places that Follow opened
+ * after it are still on their way, and so is one that the page opens. The last
+ * one caught up when it shows the place that Follow asked for, and the reader
+ * then catches up with any move that the person made meanwhile. Any other new
+ * place stops following, so that Follow does not open the same page again and
+ * again.
  *
- * On another page, the reader's own navigation to another place stops
- * following, and so does one that leaves a page that Follow opens. A page that
- * the reader did not open keeps Follow while it `stays` at the reader's place,
- * such as after a failed read, while a page that Follow opened is on its way,
- * and at the person's place.
+ * On any other page, a place other than the reader's last one stops following.
+ * A page that `stays` there, such as after a failed read, keeps Follow, unless
+ * the reader opened it to leave a page that Follow opens. So does the person's
+ * own place, on a page that the reader did not open.
  */
 export function readerMoved(
   follow: Follow,
   leader: Person | undefined,
   reader: ReaderSide,
-  { moved, stays }: { moved: boolean; stays: boolean },
+  stays: boolean,
 ): FollowStep {
   const page = reader.place;
   if (follow.kind === "off" || page === undefined) return unchanged(follow);
@@ -56,16 +61,15 @@ export function readerMoved(
   const theirs = leader?.location != null && samePlace(place, leader.location);
   const waits = follow.opening.length > 0;
   if (index >= 0) {
-    const asked = samePlace(place, follow.opening[index].location) || theirs;
-    if (page.kind === "pending" || (!moved && !asked)) return unchanged(follow);
     const opening = follow.opening.slice(index + 1);
     if (opening.length > 0) return unchanged({ ...follow, opening });
-    if (!asked) return unchanged(notFollowing);
-  } else if (follow.own) {
-    if (waits || !stays) return unchanged(notFollowing);
-  } else if (waits) return unchanged(follow);
-  else if (!stays && !theirs) return unchanged(notFollowing);
-  if (!moved) return unchanged(follow);
+    if (!samePlace(place, follow.opening[index].location))
+      return unchanged(notFollowing);
+  } else {
+    const keeps = follow.own ? stays && !waits : stays || theirs;
+    if (!keeps) return unchanged(notFollowing);
+    if (waits) return unchanged(follow);
+  }
   const back = { ...follow, own: false };
   if (page.kind === "pending") return unchanged(back);
   const arrived = { ...back, opening: [] };
