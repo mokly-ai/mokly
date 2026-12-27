@@ -4,9 +4,12 @@
 //! that prints nothing joins the line before it, or the text that the chain
 //! cuts before the nested cause.
 
+use mokly_model::escaped_input::Escape;
+use mokly_model::fixed;
 use mokly_model::message_text::{MessagePart, MessageText};
 
-use super::cause_lines;
+use super::{cause_lines, typed_cause_lines};
+use crate::redaction::LineFeeds;
 
 fn raw(line: &MessageText) -> String {
     line.parts().iter().map(MessagePart::text).collect()
@@ -127,4 +130,41 @@ fn each_line_prints_as_str_lines_and_keeps_the_tag_text_that_it_holds() {
         let cut = text.nested.then(|| raw(&text.cut));
         assert_eq!(cut.as_deref(), case.cut, "{}", case.name);
     }
+}
+
+#[test]
+fn a_typed_cause_splits_at_fixed_line_feeds_and_keeps_the_kind_of_each_part() {
+    let text = MessageText::from(fixed!("[mokly-x] "))
+        .fixed(fixed!("first "))
+        .input("a\r\nb")
+        .fixed(fixed!("\nsecond \""))
+        .escaped_input("c\nd", Escape::Debug)
+        .fixed(fixed!("\": "))
+        .input("inner");
+    let escaped = typed_cause_lines(&text, LineFeeds::Escape, Some("inner"));
+    let lines: Vec<&[MessagePart]> = escaped.lines.iter().map(MessageText::parts).collect();
+    assert_eq!(
+        lines,
+        [
+            [
+                MessagePart::LeftOut(Box::new(MessagePart::Fixed(fixed!("[mokly-x] ")))),
+                MessagePart::Fixed(fixed!("first ")),
+                MessagePart::Input("a\r\nb".to_owned()),
+            ]
+            .as_slice(),
+            [
+                MessagePart::Fixed(fixed!("second \"")),
+                MessageText::new()
+                    .escaped_input("c\nd", Escape::Debug)
+                    .parts()[0]
+                    .clone(),
+                MessagePart::Input("\"".to_owned()),
+            ]
+            .as_slice(),
+        ]
+    );
+    assert_eq!(raw(&escaped.cut), ": ");
+    let kept = typed_cause_lines(&text, LineFeeds::Keep, Some("inner"));
+    let lines: Vec<String> = kept.lines.iter().map(MessageText::joined).collect();
+    assert_eq!(lines, ["first a", "b", "second \"c\\nd\""]);
 }

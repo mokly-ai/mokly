@@ -1,5 +1,7 @@
 //! GitHub Actions revision context read by the publication command.
 
+use mokly_model::output::upload_fields::{Branch, FieldError};
+
 /// Environment values read once by the CLI composition root.
 #[derive(Clone, Debug, Default)]
 pub struct ActionsContext {
@@ -17,21 +19,23 @@ pub struct ActionsContext {
 
 impl ActionsContext {
     /// Resolve the branch name without replacing the actual checked-out SHA.
-    pub fn branch(&self, symbolic: &str) -> String {
+    /// `symbolic` holds the bytes of the name that Git gives. They must be
+    /// valid only when no Actions name replaces them.
+    pub fn branch(&self, symbolic: &[u8]) -> Result<Branch, FieldError> {
         if self.actions.as_deref() == Some("true") {
             if let Some(head) = self.head_ref.as_ref().filter(|value| !value.is_empty()) {
-                return head.clone();
+                return Branch::new(head);
             }
             if self.ref_type.as_deref() == Some("branch")
                 && let Some(name) = self.ref_name.as_ref().filter(|value| !value.is_empty())
             {
-                return name.clone();
+                return Branch::new(name);
             }
         }
         if symbolic.is_empty() {
-            "HEAD".to_owned()
+            Branch::new("HEAD")
         } else {
-            symbolic.to_owned()
+            Branch::from_git(symbolic)
         }
     }
 

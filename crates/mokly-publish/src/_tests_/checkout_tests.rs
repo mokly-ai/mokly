@@ -154,6 +154,48 @@ fn a_branch_that_the_metadata_cannot_hold_is_named_and_not_the_repository() {
 }
 
 #[test]
+fn a_branch_of_git_that_is_not_utf8_is_named_unless_actions_gives_the_name() {
+    let pull_request = ActionsContext {
+        actions: Some("true".to_owned()),
+        head_ref: Some("topic".to_owned()),
+        ..ActionsContext::default()
+    };
+    let publication = |actions: &ActionsContext| {
+        let git = RunnerMock::run_cancellable
+            .next_call(matching!(_, _))
+            .returns(Ok(output(b"bad-\xff-name\n")));
+        let checkout: &dyn Checkout = &GitCheckout {
+            runner: Arc::new(Unimock::new(git)),
+            hints: Arc::new(Unimock::new(())),
+        };
+        let inspection = Inspection {
+            root: "/repo".into(),
+            head_sha: "a".repeat(40),
+            changed_paths: Vec::new(),
+            build_directories: Vec::new(),
+        };
+        let repository = Some("github.com/acme/demo");
+        checkout.publication(
+            &inspection,
+            "0.14.0",
+            repository,
+            actions,
+            &Unimock::new(()),
+        )
+    };
+    let error = publication(&ActionsContext::default()).unwrap_err();
+    let expected = FieldError::Branch {
+        name: "bad-\u{fffd}-name".to_owned(),
+        fault: TextFault::NotUtf8,
+    };
+    assert!(
+        matches!(&error, Error::Branch { source } if *source == expected),
+        "{error}"
+    );
+    assert_eq!(publication(&pull_request).unwrap().branch.as_str(), "topic");
+}
+
+#[test]
 fn ambiguous_remotes_git_failures_and_actual_cancellation_keep_separate_types() {
     let runner = Unimock::new(
         RunnerMock::run_cancellable
