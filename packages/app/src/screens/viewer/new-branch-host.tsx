@@ -142,14 +142,11 @@ export function NewBranchHost({
 }) {
   const { close, closeStarted, keep } = dialog;
   const { onStarted } = agent;
-  const { sent } = agent.context;
   const started = useCallback(
     (created: AgentBranchCreated) => {
-      if (!closeStarted()) return;
-      sent();
-      onStarted(created);
+      if (closeStarted()) onStarted(created);
     },
-    [closeStarted, sent, onStarted],
+    [closeStarted, onStarted],
   );
   if (!dialog.open || agent.access.kind !== "can-start") return null;
   return (

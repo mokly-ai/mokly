@@ -95,7 +95,7 @@ export function useNewBranch(input: {
 }): NewBranchState {
   const { projectId, named, onStarted, kept, context } = input;
   const noted = useNotedSend(input.onSpent);
-  const { context: given } = context;
+  const { context: given, sent } = context;
   // The dialog mounts when it opens, so a kept draft fills it once.
   const [message, setMessage] = useState(kept?.message ?? "");
   const [model, setModel] = useState(kept?.model ?? defaultModelChoice);
@@ -162,6 +162,7 @@ export function useNewBranch(input: {
           effort: model.effort,
         }),
       );
+      sent();
       onStarted(created);
     });
   }, [
@@ -174,6 +175,7 @@ export function useNewBranch(input: {
     files,
     model,
     given,
+    sent,
   ]);
 
   return {

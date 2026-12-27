@@ -242,6 +242,20 @@ test("a start leaves the message of a dialog that the reader opened again, and i
   assert.equal(page.context(), undefined);
 });
 
+test("a start uses up the Remove of its own message, so a dialog that the reader opened again gives the context", async (t) => {
+  const page = await viewer(t);
+  page.openDialog();
+  page.removeContext();
+  await page.write("Give the cards one height");
+  await page.send();
+  page.dismiss();
+  page.openDialog();
+  assert.equal(page.context(), undefined);
+  await page.answer();
+  assert.deepEqual(page.state(), { moves: [], held: false, dialog: true });
+  assert.equal(page.context()?.branch, "main");
+});
+
 test("a start leaves the draft that a second dialog kept for its next opening", async (t) => {
   const page = await viewer(t);
   page.openDialog();
