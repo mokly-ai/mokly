@@ -40,6 +40,25 @@ pub(super) struct State {
 }
 
 impl State {
+    /// The state of a watch that `observer` starts for `plan`, before the first good build.
+    pub(super) fn new(plan: Plan, observer: Arc<dyn Observer>, started: SystemTime) -> Self {
+        Self {
+            plan,
+            generation: None,
+            observer,
+            pending: BTreeSet::new(),
+            refresh: false,
+            failed: false,
+            attempts: Attempts::default(),
+            moves: Moves::default(),
+            attach_reported: false,
+            closed: false,
+            started,
+            record: None,
+            repairs: None,
+        }
+    }
+
     /// A preparation begins at `now`.
     pub(super) fn begin(&mut self, now: SystemTime) {
         self.started = now;

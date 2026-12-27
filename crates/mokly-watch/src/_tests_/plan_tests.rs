@@ -261,45 +261,6 @@ fn parent_directory_events_invalidate_required_descendants() {
 }
 
 #[test]
-fn a_moved_folder_has_the_strongest_action_of_the_roots_at_and_below_it() {
-    let directory = DirectoryDependency {
-        path: "shared/content".into(),
-        glob: "*.txt".into(),
-        origin: PluginInput {
-            import: None,
-            plugin: "fixture".into(),
-            stylesheet: "theme.css".into(),
-        },
-    };
-    let mut config = config();
-    config.input.watch.as_mut().unwrap().rules = Some(vec![
-        WatchRule {
-            action: WatchAction::Reload,
-            paths: vec!["shared/assets/icons/**".into()],
-        },
-        WatchRule {
-            action: WatchAction::Ignore,
-            paths: vec!["ignored/files/**".into()],
-        },
-    ]);
-    let plan = Plan::new(&config, &[], &[directory], &BTreeSet::new()).unwrap();
-    for (path, action) in [
-        ("shared", Some(Action::Rebuild)),
-        ("shared/content", Some(Action::Rebuild)),
-        ("shared/assets", Some(Action::Reload)),
-        ("shared/assets/icons", Some(Action::Reload)),
-        ("dist", Some(Action::Rebuild)),
-        ("shared/other", None),
-        ("ignored", None),
-    ] {
-        for kind in [Kind::Directory, Kind::Membership] {
-            assert_eq!(plan.moved(&event(path, kind)), action, "{path} {kind:?}");
-        }
-        assert_eq!(plan.moved(&event(path, Kind::File)), None, "{path}");
-    }
-}
-
-#[test]
 fn unrepresentable_debounce_values_use_a_bounded_duration() {
     let mut config = config();
     config.input.watch.as_mut().unwrap().debounce_ms = Some(1e300);

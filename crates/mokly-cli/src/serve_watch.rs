@@ -8,7 +8,6 @@ use std::sync::{Arc, Mutex};
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
-use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::{Coverage, PlanInputs, PlanRecord};
 use crate::serve_watch_state::{self, State};
 use async_trait::async_trait;
@@ -71,21 +70,7 @@ impl WatchedInputs {
         let started = factory.now();
         Ok(Self {
             factory,
-            state: Arc::new(Mutex::new(State {
-                plan,
-                observer,
-                generation: None,
-                pending: BTreeSet::new(),
-                refresh: false,
-                failed: false,
-                attempts: Attempts::default(),
-                moves: Moves::default(),
-                attach_reported: false,
-                closed: false,
-                started,
-                record: None,
-                repairs: None,
-            })),
+            state: Arc::new(Mutex::new(State::new(plan, observer, started))),
             ready: Arc::new(Notify::new()),
         })
     }

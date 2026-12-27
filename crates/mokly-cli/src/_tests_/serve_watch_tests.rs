@@ -85,21 +85,11 @@ pub(crate) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<Watche
     Arc::new(WatchedInputs {
         factory: Arc::new(factory),
         ready: Arc::new(Notify::new()),
-        state: Arc::new(Mutex::new(State {
-            plan: plan("specs"),
-            generation: None,
+        state: Arc::new(Mutex::new(State::new(
+            plan("specs"),
             observer,
-            pending: BTreeSet::new(),
-            refresh: false,
-            failed: false,
-            attempts: Default::default(),
-            moves: Default::default(),
-            attach_reported: false,
-            closed: false,
-            started: SystemTime::UNIX_EPOCH,
-            record: None,
-            repairs: None,
-        })),
+            SystemTime::UNIX_EPOCH,
+        ))),
     })
 }
 fn event(path: &str, kind: Kind) -> Event {
