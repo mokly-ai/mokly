@@ -1069,6 +1069,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   configuration directory and in the root of the setup, it records only the
   names that the config load can read, so an unrelated new file keeps the setup.
   [`vite-setup-input.ts`](./vite-setup-input.ts) digests a candidate, present or absent.
+  A candidate for which `loopedLink` is true counts as absent.
   [`vite-postcss-lookup.ts`](./vite-postcss-lookup.ts) tracks the candidates of
   Vite's PostCSS config lookup inside the side's roots.
   [`vite-working-env.ts`](./vite-working-env.ts) serves one dotenv byte snapshot
