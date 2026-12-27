@@ -1,5 +1,6 @@
 import type {
   CanvasStageHandle,
+  CanvasView,
   CanvasViewCommit,
 } from "@mokly/ui/canvas-stage";
 
@@ -12,6 +13,7 @@ import type {
 
 import {
   readStageView,
+  shownFrame,
   stageCentre,
   stageMove,
   type Point,
@@ -20,9 +22,31 @@ import {
   type StageLayout,
 } from "./canvas_stage_geometry.js";
 
-/** Read committed canvas views and apply host commands through the UI handle. */
+/** Whether two commits draw the same section in the same place and room. */
+function sameDrawing(first: CanvasViewCommit, second: CanvasViewCommit) {
+  return (
+    first.extent === second.extent &&
+    first.stage === second.stage &&
+    first.view.zoom === second.view.zoom &&
+    first.view.x === second.view.x &&
+    first.view.y === second.view.y
+  );
+}
+
+/**
+ * Read committed canvas views and apply host commands through the UI handle.
+ *
+ * The canvas draws a host's view on whole pixels, so a point measured from the
+ * drawing can differ from the host's. While the drawing stays as the host's
+ * view left it, the stage reports that view itself. So stages that pass on each
+ * other's views in a ring come to rest.
+ */
 export class CanvasStageView {
   private commit: CanvasViewCommit | undefined;
+  /** The host's view behind each canvas view that a host command made. */
+  private readonly targets = new WeakMap<CanvasView, StageView>();
+  /** The host's view that the committed drawing still shows. */
+  private given: StageView | undefined;
   private reportedReaderRevision: number;
 
   constructor(
@@ -38,6 +62,10 @@ export class CanvasStageView {
   }
 
   update(commit: CanvasViewCommit): void {
+    const before = this.commit;
+    if (before?.view !== commit.view && this.targets.has(commit.view))
+      this.given = this.targets.get(commit.view);
+    else if (!before || !sameDrawing(before, commit)) this.given = undefined;
     this.commit = commit;
     if (!this.reportsView())
       this.reportedReaderRevision = commit.readerRevision;
@@ -56,15 +84,21 @@ export class CanvasStageView {
     this.reportedReaderRevision = revision;
     const layout = this.layout();
     return layout
-      ? { view: readStageView(layout), reader }
+      ? { view: readStageView(layout, this.given), reader }
       : { view: null, reader: false };
   }
 
   setView(target: StageView, options?: StageViewOptions): void {
     const exactFrame = options?.exactFrame === true;
     this.handle.applyHostView?.(
-      (view, extent, room, frames) =>
-        stageMove({ view, extent, room, frames }, target, exactFrame),
+      (view, extent, room, frames) => {
+        const layout = { view, extent, room, frames };
+        const moved = stageMove(layout, target, exactFrame);
+        // Without the frame, only the zoom of the host's view applies.
+        if (shownFrame(layout, target.frame))
+          this.targets.set(moved, { ...target, frame: { ...target.frame } });
+        return moved;
+      },
       this.reportsView() ? this.reportedReaderRevision : undefined,
     );
   }

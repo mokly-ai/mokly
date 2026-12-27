@@ -146,20 +146,51 @@ export function nearestArea<Area extends CanvasRect>(
   return nearest;
 }
 
-export function readStageView(layout: StageLayout): StageView | null {
+function namesOf({ title }: FrameArea): Pick<StageView, "names"> {
+  return title === undefined ? {} : { names: { screen: title } };
+}
+
+/** The first area of a frame that the canvas shows. */
+export function shownFrame(
+  layout: StageLayout,
+  frame: FrameRef,
+): FrameArea | undefined {
+  return frameAreas(layout, layout.view.zoom).find((area) =>
+    sameFrameRef(area.frame, frame),
+  );
+}
+
+/**
+ * The view that the stage reports: the host's `given` view while the stage
+ * still shows it, else the point of the nearest frame under the centre of the
+ * drawn stage.
+ */
+export function readStageView(
+  layout: StageLayout,
+  given?: StageView,
+): StageView | null {
   const { room, view } = layout;
+  const named = given && shownFrame(layout, given.frame);
+  if (named)
+    return {
+      frame: given.frame,
+      zoom: view.zoom,
+      x: given.x,
+      y: given.y,
+      ...namesOf(named),
+    };
   const centre = stageCentre(room);
   const origin = drawnOrigin(view);
   const point = { x: centre.x - origin.x, y: centre.y - origin.y };
   const nearest = nearestArea(frameAreas(layout, view.zoom), point);
   if (!nearest) return null;
-  const { frame, left, title, top } = nearest.area;
+  const { frame, left, top } = nearest.area;
   return {
     frame,
     zoom: view.zoom,
     x: (point.x - left) / view.zoom,
     y: (point.y - top) / view.zoom,
-    ...(title === undefined ? {} : { names: { screen: title } }),
+    ...namesOf(nearest.area),
   };
 }
 
