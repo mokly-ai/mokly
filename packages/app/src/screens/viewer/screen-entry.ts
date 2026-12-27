@@ -19,7 +19,8 @@ export interface NamedAddress {
  * reader: agent discovery, the view sandbox of a reference with nothing
  * ready, and the live start of stored screens, which a reader who can have a
  * view sandbox of the resolved reference gets. `noticed` says whether the
- * project's socket admits the reader.
+ * project's socket admits the reader, and `ofProject` whether the address
+ * names the project alone, so that the project chooses the branch.
  */
 export function useScreenEntry(input: {
   session: Session | undefined;
@@ -43,5 +44,7 @@ export function useScreenEntry(input: {
     noticed,
     readerCanStartLive(sandboxes.viewSandbox, project),
   );
-  return { ...entry, sandboxes, noticed };
+  const { publicationId, ref, commit, buildId } = named;
+  const ofProject = (publicationId ?? ref ?? commit ?? buildId) === undefined;
+  return { ...entry, sandboxes, noticed, ofProject };
 }

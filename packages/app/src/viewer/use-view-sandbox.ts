@@ -15,6 +15,8 @@ import type {
   ViewSandboxPreparation,
 } from "../data/view-sandboxes";
 
+import { liveScreensKey } from "./live-screen-access";
+import type { LiveScreens } from "./live-screens";
 import {
   needsResume,
   readIntervalMs,
@@ -22,7 +24,7 @@ import {
   startsOrRuns,
   viewSandboxStage,
 } from "./view-sandbox";
-import type { ViewSandboxStage } from "./view-sandbox";
+import type { LiveScreensVisit, ViewSandboxStage } from "./view-sandbox";
 
 /** What one visit to a reference's view sandbox needs from the address. */
 export interface ViewSandboxVisit {
@@ -42,6 +44,8 @@ export interface ViewSandboxVisit {
    * screens, so that a serve that stops shows them again.
    */
   stored?: boolean;
+  /** Whose live screens the stage shows; absent for a background start. */
+  liveScreens?: LiveScreens;
   /** Prepare the observed head behind stored screens without resuming it. */
   background?: boolean;
 }
@@ -55,9 +59,9 @@ const starting: ViewSandboxStage = { kind: "starting" };
  * resumed through the start route, and a lost one shows the failed card,
  * whose Try again starts it again. The card of a refused start or resume stays
  * until Try again, or until a read finds that the sandbox starts or runs.
- * Live screens that stop over stored screens resume only through Try again. A
- * project whose repository is not connected shows the repository card without
- * a start.
+ * Live screens over stored screens that the reader saw and that stop resume
+ * only through Try again. A project whose repository is not connected shows
+ * the repository card without a start.
  */
 export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
   stage: ViewSandboxStage;
@@ -78,6 +82,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
   const connected = visit?.repositoryConnected ?? true;
   const noticed = visit?.noticed ?? false;
   const stored = visit?.stored ?? false;
+  const liveScreens = visit?.liveScreens;
   const background = visit?.background ?? false;
   const key =
     ref === undefined
@@ -105,9 +110,10 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     let headSha: string | undefined;
     let outcome: ViewSandboxPreparation["outcome"] | undefined;
     let id: string | undefined;
+    let sandbox: string | undefined;
     let link: ViewSandbox["sandbox"]["link"] = null;
     let refused = false;
-    let opened = false;
+    let progress: LiveScreensVisit = "opening";
     let stopped = false;
     let reading = false;
     let queued = false;
@@ -119,6 +125,12 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       if (!stopped) setHeld({ key, stage, headSha, outcome });
     };
 
+    /** The reader sees the live screens, also those of earlier reads. */
+    function seen() {
+      if (shown.kind === "live" && liveScreens?.shows(sandbox))
+        progress = "shown";
+    }
+
     function schedule() {
       clearTimeout(timer);
       if (stopped || reading || !visible()) return;
@@ -127,7 +139,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
           timer = setTimeout(() => void start(), 60_000);
         return;
       }
-      if (shown.kind === "failed" && !refused && !opened) return;
+      if (shown.kind === "failed" && !refused && progress !== "stopped") return;
       if (socket && shown.kind === "live") return;
       timer = setTimeout(() => void read(), readIntervalMs(shown));
     }
@@ -137,10 +149,9 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
      * sandbox paused resumes it through the start route; a start that
      * answers paused waits for the next read rather than start again. A
      * refusal of the last start stays over each read that finds no start. Live
-     * screens that opened over stored screens and then stopped stay failed
-     * until serve is ready; a lost sandbox never comes back at its ID, so no
-     * timed read follows it. A notice that comes meanwhile gets one read after
-     * it.
+     * screens that stopped over stored screens stay failed until serve is
+     * ready; a lost sandbox never comes back at its ID, so no timed read
+     * follows it. A notice that comes meanwhile gets one read after it.
      */
     async function settle(
       load: () => Promise<ViewSandbox | ViewSandboxPreparation>,
@@ -161,13 +172,15 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
         const record = "outcome" in answer ? answer.sandbox : answer;
         id = record.id;
         link = record.sandbox.link;
+        sandbox = liveScreensKey({ viewSandboxId: id });
+        liveScreens?.retry.read(sandbox, link?.online === true);
         headSha = record.headSha ?? headSha;
         refused = refused && !started && !startsOrRuns(record);
         if (refused) return;
-        const next = viewSandboxStage(record, shown, stored);
-        opened ||= stored && next.kind === "live";
-        show(opened && next.kind !== "live" ? { kind: "failed" } : next);
-        opened &&= record.sandbox.state !== "lost";
+        show(viewSandboxStage(record, shown, stored ? progress : undefined));
+        seen();
+        if (record.sandbox.state === "lost") progress = "opening";
+        else if (stored && shown.kind === "failed") progress = "stopped";
       } catch (caught) {
         if (stopped) return;
         if (started) {
@@ -222,15 +235,17 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       else if (background && outcome !== "ready" && outcome !== "stale")
         void start();
     };
+    const unwatch = liveScreens?.watch(seen);
     document.addEventListener("visibilitychange", visibilityChanged);
     void start();
     return () => {
       stopped = true;
       clearTimeout(timer);
+      unwatch?.();
       document.removeEventListener("visibilitychange", visibilityChanged);
       notices.current = undefined;
     };
-  }, [key, projectId, connected, commit, stored, background]);
+  }, [key, projectId, connected, commit, stored, liveScreens, background]);
   useEffect(() => {
     const subscription = notices.current;
     if (!noticed || projectId === undefined || !subscription) return;

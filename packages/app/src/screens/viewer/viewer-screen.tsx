@@ -69,7 +69,7 @@ export function ViewerScreen({
     named,
     pullRequests,
   });
-  const { entry, reload, liveStart, behind } = screen;
+  const { entry, reload, liveScreens, liveStart, behind } = screen;
   const publicationRef = shownRef(addressRef, entry);
   const key = stageKey(project.id, named);
   const change = useCommitHandoff(key);
@@ -77,6 +77,7 @@ export function ViewerScreen({
     project,
     entry,
     handoff.holdReady,
+    liveScreens,
     liveStart,
     {
       key,
@@ -108,7 +109,6 @@ export function ViewerScreen({
   const overlaid = useViewerOverlay(address, refs, placement);
   const { dialog, overlay, menus } = overlaid;
   const { closeMenus, sheet } = menus;
-  const { onCloudOpen } = menus.slots;
   const written = usePanelAddress({ ...address, closeMenus });
   const { go, openPanel, closePanel, selectScreen, leaveSnapshot } = written;
 
@@ -139,9 +139,9 @@ export function ViewerScreen({
     menu: menus.people,
     menuOpen: menus.slots.menuOpen,
     index: installed?.snapshot.index,
-    go: (next, push) => {
+    go: (next, push, navigation) => {
       change.cancel();
-      screenGo(next, push);
+      screenGo(next, push, navigation);
     },
     open: guard.follow,
   });
@@ -215,7 +215,7 @@ export function ViewerScreen({
       viewed,
       catalogue,
       agent,
-      onCloudOpen,
+      menus.slots.onCloudOpen,
       behind ?? latest.head?.stage,
     ),
   };

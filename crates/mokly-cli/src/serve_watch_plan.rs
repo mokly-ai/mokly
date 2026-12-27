@@ -41,6 +41,8 @@ pub(super) struct PlanInputs<'a> {
     resources: BTreeSet<String>,
     resolution: Option<Resolution<'a>>,
     stylesheet_resolution: WatchInputs,
+    /// The files that end the way to a Storybook folder.
+    blocked: BTreeSet<PathBuf>,
     cache_root: Option<PathBuf>,
     cache_namespace: Option<PathBuf>,
 }
@@ -55,6 +57,10 @@ impl<'a> PlanInputs<'a> {
             directories: Cow::Borrowed(prepared.generation.stylesheet_directories()),
             resources: prepared.generation.watch_files(),
             stylesheet_resolution: prepared.generation.stylesheet_resolution(),
+            blocked: prepared
+                .read_states
+                .as_ref()
+                .map_or_else(BTreeSet::new, |reads| reads.blocked()),
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(&prepared.config.repo_root).ok(),
             resolution: catalogue
@@ -79,6 +85,7 @@ impl<'a> PlanInputs<'a> {
             resources,
             resolution,
             stylesheet_resolution,
+            blocked,
             cache_root,
             cache_namespace,
         } = self;
@@ -88,6 +95,7 @@ impl<'a> PlanInputs<'a> {
             directories: Cow::Owned(directories.into_owned()),
             resources,
             stylesheet_resolution,
+            blocked,
             cache_root,
             cache_namespace,
             resolution: resolution.map(|resolution| Resolution {
@@ -157,6 +165,7 @@ impl PlanRecord {
             cache,
             namespace,
         );
+        plan.block(&inputs.blocked);
         let targets = plan.targets();
         Ok(Self {
             inputs: inputs.into_owned(),

@@ -190,7 +190,7 @@ pub struct ViteCss {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub storybook_setups: BTreeMap<String, Option<String>>,
-    /// The links that each of these candidates passes, with their written targets, and the first missing path of a broken one, with none.
+    /// The links that each of these candidates passes, with their written targets. A broken one also gives, with none, the first path that must become a directory.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, StorybookLinks>>")]
     pub storybook_links: BTreeMap<String, StorybookLinks>,

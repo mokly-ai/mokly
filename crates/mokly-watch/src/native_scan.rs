@@ -67,9 +67,16 @@ pub(crate) fn directories(tree: &dyn SourceTree, plan: &Plan) -> Result<BTreeSet
     for path in &plan.roots {
         result.extend(parents(tree, path, &plan.repository));
     }
-    let pending = plan.roots.iter().cloned().collect();
+    let pending = plan.roots.iter().filter(|root| admitted(tree, plan, root));
+    let pending = pending.cloned().collect();
     walk(tree, plan, pending, BTreeSet::new(), &mut result)?;
     Ok(result)
+}
+
+/// Whether the plan admits the directory that `root` reaches now. A link above the root can
+/// appear after the check of the configuration.
+fn admitted(tree: &dyn SourceTree, plan: &Plan, root: &Path) -> bool {
+    !matches!(tree.project(root), Ok(Some(node)) if !plan.admits(root, &node.identity))
 }
 
 /// Add the directories that appeared below the `added` ones of an inventory, and each root that
@@ -89,7 +96,7 @@ pub(crate) fn extend(
     let absent = plan
         .roots
         .difference(inventory)
-        .filter(|root| below(root, added));
+        .filter(|root| below(root, added) && admitted(tree, plan, root));
     let pending: Vec<_> = known.chain(absent).cloned().collect();
     let mut visited = inventory.clone();
     for path in &pending {
@@ -103,7 +110,7 @@ pub(crate) fn extend(
 }
 
 /// The `added` directories that a scan would not admit, because a path now leads through a
-/// link. A root and the directories below it keep a link above the root.
+/// link. An admitted root and the directories below it keep a link above the root.
 pub(crate) fn redirected(
     tree: &dyn SourceTree,
     plan: &Plan,
@@ -124,6 +131,7 @@ pub(crate) fn redirected(
     for root in &plan.roots {
         if let Ok(Some(node)) = tree.project(root)
             && node.lexical_kind == FileKind::Directory
+            && plan.admits(root, &node.identity)
         {
             roots.push((root, node.identity));
         }

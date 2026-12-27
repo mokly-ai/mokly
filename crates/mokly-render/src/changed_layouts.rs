@@ -6,7 +6,8 @@
 //! at the end of the request, and no rebuild follows. The list lives here and not in the sidecar,
 //! because each request can run in a new worker. Each request carries the files that can change
 //! again, so the sidecar keeps its worker after such a write. It also carries the state that the
-//! last repeated write left, so a second worker with an earlier state keeps running too.
+//! last repeated write left, so a second worker with an earlier state keeps running too. The
+//! stored result of a stylesheet that writes the file itself takes that state in the same way.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -43,8 +44,18 @@ type Last = BTreeMap<LayoutRequest, BTreeMap<String, bool>>;
 #[derive(Default)]
 struct Memory {
     last: Last,
-    /// The state of each file after its last change, when that change was expected.
-    states: Digests,
+    /// Each file whose last change was expected.
+    writes: BTreeMap<String, Writes>,
+    /// The number of series that started.
+    series: u64,
+}
+
+/// A series of expected writes to one file, with no other change between them.
+#[derive(Clone)]
+pub(crate) struct Writes {
+    pub(crate) series: u64,
+    /// The state that the last write left.
+    pub(crate) end: Option<String>,
 }
 
 #[derive(Default)]
@@ -66,19 +77,34 @@ impl ChangedLayouts {
     pub(crate) fn expected(&self, request: &LayoutRequest) -> ExpectedWrites {
         let memory = self.memory();
         let files = expected(&memory.last, request);
-        let states = memory.states.iter();
-        let states = states.filter(|(path, _)| files.contains(*path));
+        let writes = memory.writes.iter();
+        let writes = writes.filter(|(path, _)| files.contains(*path));
         ExpectedWrites {
-            states: states.map(|(k, v)| (k.clone(), v.clone())).collect(),
+            states: writes.map(|(k, v)| (k.clone(), v.end.clone())).collect(),
             files: files.into_iter().collect(),
         }
     }
 
-    /// The files of `changed` that `request` was expected to change.
-    fn repeated(&self, request: LayoutRequest, changed: &Digests) -> Digests {
-        let mut memory = self.memory();
+    /// The last expected write to each file.
+    pub(crate) fn writes(&self) -> BTreeMap<String, Writes> {
+        self.memory().writes.clone()
+    }
+
+    /// The files of `changed` that `request` was expected to change. `read` gives the states that
+    /// the request read. A stylesheet that stops writing a file ends the series, because its
+    /// earlier results do not follow the later writes.
+    fn repeated(&self, request: LayoutRequest, changed: &Digests, read: &Digests) -> Digests {
+        let mut guard = self.memory();
+        let memory = &mut *guard;
         let before = expected(&memory.last, &request);
-        memory.last.remove(&request);
+        let mut stopped = memory.last.remove(&request).unwrap_or_default();
+        stopped.retain(|path, _| request != LayoutRequest::Bundle && !changed.contains_key(path));
+        for path in stopped.keys() {
+            if let Some(writes) = memory.writes.get_mut(path) {
+                memory.series += 1;
+                writes.series = memory.series;
+            }
+        }
         if !changed.is_empty() {
             let changed = changed.keys().cloned();
             let changed = changed.map(|path| (path.clone(), before.contains(&path)));
@@ -86,8 +112,19 @@ impl ChangedLayouts {
         }
         let mut repeated = changed.clone();
         repeated.retain(|path, _| before.contains(path));
-        memory.states.retain(|path, _| !changed.contains_key(path));
-        memory.states.extend(repeated.clone());
+        memory.writes.retain(|path, writes| {
+            !changed.contains_key(path)
+                || repeated.contains_key(path) && read.get(path) == Some(&writes.end)
+        });
+        for (path, end) in &repeated {
+            let series = memory.writes.get(path).map(|writes| writes.series);
+            let series = series.unwrap_or_else(|| {
+                memory.series += 1;
+                memory.series
+            });
+            let end = end.clone();
+            memory.writes.insert(path.clone(), Writes { series, end });
+        }
         repeated
     }
 
@@ -123,7 +160,7 @@ pub(crate) fn settle_failure(
     let (Some(layouts), Some(changed)) = (&runtime.changed_layouts, error.sidecar_changes()) else {
         return;
     };
-    let repeated = layouts.repeated(request, changed);
+    let repeated = layouts.repeated(request, changed, &Digests::new());
     let Some(states) = &runtime.read_states else {
         return;
     };
@@ -154,9 +191,14 @@ fn expect(states: &ReadStates, sources: &dyn SourceTree, file: &Path, digest: Op
 
 /// The files of `changed` that take their state at the end of the request: each one without
 /// `layouts`, because no rebuild follows.
-fn settled(layouts: Option<&ChangedLayouts>, request: LayoutRequest, changed: &Digests) -> Digests {
+fn settled(
+    layouts: Option<&ChangedLayouts>,
+    request: LayoutRequest,
+    changed: &Digests,
+    read: &Digests,
+) -> Digests {
     match layouts {
-        Some(layouts) => layouts.repeated(request, changed),
+        Some(layouts) => layouts.repeated(request, changed, read),
         None => changed.clone(),
     }
 }
@@ -168,7 +210,12 @@ pub(crate) fn settle_stylesheet(
     request: LayoutRequest,
     result: &mut results::ViteCss,
 ) -> (Digests, Vec<String>) {
-    let settled = settled(layouts, request, &result.changed_layouts);
+    let settled = settled(
+        layouts,
+        request,
+        &result.changed_layouts,
+        &result.metadata_inputs,
+    );
     replace(&mut result.metadata_inputs, &settled);
     let mut changed = std::mem::take(&mut result.changed_layouts);
     if layouts.is_none() {
@@ -200,7 +247,8 @@ pub(crate) fn settle_bundle(layouts: Option<&ChangedLayouts>, result: &mut resul
         // The plugins did not run, so this request does not tell what they write.
         Digests::new()
     } else {
-        settled(layouts, LayoutRequest::Bundle, &changed)
+        let read = &result.compiled.metadata_inputs;
+        settled(layouts, LayoutRequest::Bundle, &changed, read)
     };
     if changed.is_empty() {
         return;

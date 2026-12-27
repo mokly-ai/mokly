@@ -186,3 +186,33 @@ test("Serve does not loop when each compile of a stylesheet writes the layout fi
     assert.equal(await editNotes(root, watch), 3);
   });
 });
+
+for (const sidecars of [1, 3])
+  test(`Serve does not loop when modules and stylesheets write one layout file, with ${sidecars} sidecars`, async (context) => {
+    const source = '@import "local/theme.css";';
+    const sheets = ["site.css", "two/site.css", "three/site.css"];
+    const [first, second] = sheets;
+    const root = await workspace(
+      context,
+      stylesheetConfig([`src/${first}`, `src/${second}`]),
+      'fs.appendFileSync(layout, " ");',
+      {
+        "src/card.mockup.tsx": `import "./three/site.css"; ${component("card")}`,
+        ...Object.fromEntries(sheets.map((sheet) => [`src/${sheet}`, source])),
+      },
+    );
+    await withSetupWatch(
+      context,
+      root,
+      async (watch) => {
+        await editNotes(root, watch);
+        const compiles = await editNotes(root, watch);
+        assert.equal(await editNotes(root, watch), compiles);
+        await watch.write(`${pkg}/layout.json`, folders("other"));
+        for (const sheet of [first, second])
+          await watch.reach(`styles/src/${sheet}`, /built/u);
+        await watch.reach("card/index.mobile.html", /built/u);
+      },
+      sidecars,
+    );
+  });

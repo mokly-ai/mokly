@@ -109,10 +109,7 @@ export function ChangeVisibility({
           <PlanConsequence
             canUpgrade={workspace?.role === "owner"}
             checkout={{
-              workspace: {
-                id: project.workspaceId,
-                slug: project.workspaceSlug,
-              },
+              workspace: { id: project.workspaceId },
               title: paneTitle("project"),
             }}
             size="md"

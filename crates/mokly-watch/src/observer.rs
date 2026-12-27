@@ -1,6 +1,6 @@
 //! Injected filesystem observation and a lossless path-coalesced inbox.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -58,6 +58,16 @@ impl Inbox {
                 .push(error),
         }
         self.ready.notify_one();
+    }
+    /// Drop the pending events that only the ended watches of `rejected` directories reported. A
+    /// watch names the entries of its directory, and it can name the directory itself. So an event
+    /// of one of the `watched` directories stays.
+    pub(crate) fn forget(&self, rejected: &BTreeSet<PathBuf>, watched: &BTreeSet<PathBuf>) {
+        let mut events = self.events.lock().unwrap_or_else(|e| e.into_inner());
+        events.retain(|path, _| {
+            let parent = path.parent();
+            watched.contains(path) || !parent.is_some_and(|parent| rejected.contains(parent))
+        });
     }
     pub(crate) async fn changed(&self) {
         let ready = self.ready.notified();

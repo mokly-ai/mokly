@@ -45,6 +45,9 @@ pub trait FollowedLinks: Send + Sync {
     /// Whether the link at `path` has another written target now than when the preparation last
     /// followed it. Another path and a failed read give no change.
     fn moved(&self, path: &Path) -> bool;
+
+    /// The files that end the way to a folder. Only a directory in the place of one leads on.
+    fn blocked(&self) -> BTreeSet<PathBuf>;
 }
 
 /// What the reads of one path saw.
@@ -80,6 +83,13 @@ impl ReadStates {
     /// has an effect.
     pub fn follow(&self, links: Arc<dyn FollowedLinks>) {
         let _ = self.links.set(links);
+    }
+
+    /// The files that end the way to a folder that this preparation follows.
+    pub fn blocked(&self) -> BTreeSet<PathBuf> {
+        self.links
+            .get()
+            .map_or_else(BTreeSet::new, |links| links.blocked())
     }
 
     /// Record the current state of `path`, unless an earlier read did. A failed read of the

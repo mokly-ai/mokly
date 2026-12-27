@@ -64,6 +64,11 @@ test("closing settings returns to the page it was drawn over", () => {
     pageBeneath(viewer, "?view=changes&settings=project-keys"),
     viewer + "?view=changes",
   );
+  // A Checkout landing is never the page's own, so its return ends there.
+  assert.equal(
+    pageBeneath(viewer, "?view=changes&checkout=success&settings=members"),
+    viewer + "?view=changes",
+  );
   // Nothing else was on the page, so nothing is left behind on the address.
   assert.equal(pageBeneath(viewer, "?settings="), viewer);
   assert.equal(pageBeneath(viewer, ""), viewer);

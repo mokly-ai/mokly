@@ -46,7 +46,7 @@ metadataDirectories?: { [key in string]: Array<string> },
  */
 storybookSetups?: { [key in string]: string | null },
 /**
- * The links that each of these candidates passes, with their written targets, and the first missing path of a broken one, with none.
+ * The links that each of these candidates passes, with their written targets. A broken one also gives, with none, the first path that must become a directory.
  */
 storybookLinks?: { [key in string]: { [key in string]: string | null } },
 /**

@@ -87,6 +87,24 @@ rule: an attempt starts a new scope, a failed attempt flushes only its own
 warnings before its failure line, and late warnings of a superseded attempt
 are dropped.
 
+## Moved Folders
+
+A folder that appears, disappears, or gets another name at a watch root or above
+one starts the action of that root, also when no input lies below it. The watch
+roots are the source roots, the PostCSS directories, and the folders of the watch
+rules.
+
+A plugin can move such a folder in each compile, and a person can move it while a
+rebuild runs. Serve cannot tell the two apart. So the first move of a folder during
+a rebuild starts the next rebuild. A later move of the same folder during a rebuild
+starts none, unless the platform also reports a change of the root itself. A move
+outside a rebuild always starts one. After a failed attempt, the rules of
+[Rebuilds](#rebuilds) apply.
+Decision: the first move counts as an edit. Rejected: each move counts as an edit,
+because such a plugin then starts rebuilds without end when Serve cannot reuse its
+stylesheet. Rejected: no move during a rebuild counts, because Serve then misses the
+move of a person.
+
 ## Changes During A Vite Request
 
 Vite and its plugins keep two kinds of file in memory: a file that a plugin transforms
@@ -107,6 +125,10 @@ requests.
   state takes the state that the write left. When a module of the last bundle also uses
   the file, a write in a stylesheet request changes an input of that bundle. So Serve
   builds again in a new process.
+- Two requests of one build can each make an expected write to one file. The kept result
+  of a stylesheet that makes such writes then takes the state that a later expected write
+  left, and the stylesheet does not compile again. After any other change to the file, such
+  as a save, it compiles again. So does a stylesheet that only reads the file.
 - A failed request follows the same rule. An expected write starts no next attempt,
   because each attempt would write the file and fail again.
 
@@ -118,9 +140,10 @@ and each file takes its state at the end, because no rebuild follows.
 The second save of a person who saves the same file during two equal requests in a row
 counts as an expected write too. For a file of `transformRequest`, the save shows with
 the next edit of the stylesheet, and Serve sees no later save of the file until then. For
-a compiler option, Vite keeps the earlier option until the next save of its file. A
-plugin that keeps text in its own memory can also show the earlier text after an
-expected write.
+a compiler option, Vite keeps the earlier option until the next save of its file. For
+another file that decides the layout of a workspace package, each stylesheet that writes
+the file shows the save with its next edit. A plugin that keeps text in its own memory can
+also show the earlier text after an expected write.
 
 Decision: the earlier requests decide. Rejected: each change counts as an edit, because a
 plugin that writes the file then starts a new process and a rebuild without end. Rejected:

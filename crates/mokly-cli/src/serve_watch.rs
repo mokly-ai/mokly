@@ -70,20 +70,7 @@ impl WatchedInputs {
         let started = factory.now();
         Ok(Self {
             factory,
-            state: Arc::new(Mutex::new(State {
-                plan,
-                observer,
-                generation: None,
-                pending: BTreeSet::new(),
-                refresh: false,
-                failed: false,
-                attempts: Attempts::default(),
-                attach_reported: false,
-                closed: false,
-                started,
-                record: None,
-                repairs: None,
-            })),
+            state: Arc::new(Mutex::new(State::new(plan, observer, started))),
             ready: Arc::new(Notify::new()),
         })
     }
@@ -106,8 +93,7 @@ impl WatchInputs for WatchedInputs {
     fn begin(&self) {
         let started = self.factory.now();
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        state.started = started;
-        state.attempts.begin(started);
+        state.begin(started);
     }
     fn candidate(&self, prepared: &PreparedServe) -> Result<CandidateWatch> {
         let (recorded, active) = {
@@ -172,6 +158,7 @@ impl WatchInputs for WatchedInputs {
             state.generation = Some(prepared.generation.clone());
             state.failed = false;
             state.attempts = Attempts::default();
+            state.moves.end(self.factory.now());
             state.repairs = None;
             state.attach_reported = false;
             state.refresh = true;
@@ -279,7 +266,7 @@ pub(crate) mod serve_watch_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_coverage_tests.rs"]
-mod serve_watch_coverage_tests;
+pub(crate) mod serve_watch_coverage_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_stale_tests.rs"]

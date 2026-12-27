@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 
 import { undoAddress, writeAddress } from "../../navigation/address";
+import { newNavigation } from "../../navigation/navigation-id";
 import { viewerPageHref } from "../../navigation/viewer-path";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
@@ -30,15 +31,28 @@ export function usePanelAddress(input: {
   const { pathname, search, defaults, state, panel, closeMenus } = input;
   const { selection } = state;
   const go = useCallback(
-    (next: { selection: ViewerSelection; panel?: PanelId }, push: boolean) => {
+    (
+      next: { selection: ViewerSelection; panel?: PanelId },
+      push: boolean,
+      navigation?: string,
+    ) => {
       // Every viewer change is a change to this page's own query, so it is
       // written rather than routed; `src/navigation/address.ts` says why that
       // is not the router's to do.
       // The address the reader is at, with only the viewer's keys changed:
       // `?settings=` is the page's, and a correction must not discard it.
-      writeAddress(viewerHref(pathname, next, defaults, search), !push);
+      const { screen, viewport, scheme } = next.selection;
+      const moves =
+        screen !== selection.screen ||
+        viewport !== selection.viewport ||
+        scheme !== selection.scheme;
+      writeAddress(
+        viewerHref(pathname, next, defaults, search),
+        !push,
+        navigation ?? (moves ? newNavigation() : undefined),
+      );
     },
-    [pathname, defaults, search],
+    [pathname, defaults, search, selection],
   );
 
   // One overlay is one entry: reaching another panel from the one that is open

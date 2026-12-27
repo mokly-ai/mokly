@@ -60,7 +60,7 @@ fn adoptable_from(catalogue: PreparedCatalogue) -> impl Clause {
 
 /// A generation of the shared catalogue that one candidate reads and one adoption
 /// subscribes to.
-pub(super) fn adoptable() -> impl Clause {
+pub(crate) fn adoptable() -> impl Clause {
     adoptable_from(catalogue())
 }
 
@@ -159,11 +159,14 @@ fn the_adoption_after_a_second_preparation_installs_its_plan() {
             .returns(Ok(())),
         ObserverMock::replay.some_call(matching!(_)).returns(()),
     )));
-    let factory = Unimock::new(
+    let factory = Unimock::new((
         ObserversMock::attach
             .some_call(matching!(_))
             .returns(Ok(next)),
-    );
+        ObserversMock::now
+            .some_call(matching!())
+            .returns(SystemTime::UNIX_EPOCH),
+    ));
     let watch = watch(active, factory);
     let mut first = catalogue();
     first.model.sources.clear();

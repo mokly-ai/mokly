@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
 
+import {
+  currentNavigation,
+  pushedState,
+  replacedState,
+  withNavigation,
+} from "./navigation-id";
+import { joinOverlayStep, noteShownEntry } from "./overlay-step";
 import { exactRouterPath } from "./router-path";
 import { noteRoutedEntry, onQueryOnlyTraversal } from "./traversal";
 import { literalMarkers } from "./viewer-path";
@@ -35,11 +42,19 @@ function announce(): void {
   for (const listener of listeners) listener();
 }
 
-function read(): { pathname: string; search: string } {
+interface Address {
+  pathname: string;
+  search: string;
+  /** The navigation of the entry, once the application or the router wrote it. */
+  navigation?: string;
+}
+
+function read(): Address {
   if (typeof window === "undefined" || !window.location) {
     return { pathname: "", search: "" };
   }
-  return { pathname: window.location.pathname, search: window.location.search };
+  const { pathname, search } = window.location;
+  return { pathname, search, navigation: currentNavigation() };
 }
 
 let observing = false;
@@ -51,9 +66,15 @@ let observing = false;
 // nothing here can still say which entry is whose.
 let pushed = 0;
 
+function noteWrittenEntry(): void {
+  noteRoutedEntry();
+  noteShownEntry();
+}
+
 /**
  * Hear every change to the address, including the router's own. Wrapped once
  * per module evaluation, so a second evaluation cannot announce twice.
+ * Each entry's state also names its navigation.
  */
 function observeHistory(): void {
   if (typeof window === "undefined" || observing) return;
@@ -63,12 +84,13 @@ function observeHistory(): void {
   const push = history.pushState.bind(history);
   const replace = history.replaceState.bind(history);
   history.pushState = (state, title, url) => {
-    push(state, title, exactRouterPath(url));
-    noteRoutedEntry();
+    const exact = exactRouterPath(url);
+    push(pushedState(state, exact), title, exact);
+    noteWrittenEntry();
     announce();
   };
   history.replaceState = (state, title, url) => {
-    const given = [state, title, exactRouterPath(url)] as const;
+    const given = [replacedState(state), title, exactRouterPath(url)] as const;
     const exact = exactReplacement;
     if (exact !== undefined && sameDestination(given[2], exact.href)) {
       exactReplacement = undefined;
@@ -76,10 +98,13 @@ function observeHistory(): void {
     } else {
       replace(...given);
     }
-    noteRoutedEntry();
+    noteWrittenEntry();
     announce();
   };
-  noteRoutedEntry();
+  noteWrittenEntry();
+  // The listener of `traversal.ts` runs first, so this one hears only the
+  // steps that the router acts on.
+  window.addEventListener?.("popstate", noteShownEntry);
 }
 
 observeHistory();
@@ -89,6 +114,7 @@ observeHistory();
 // traversal the reader made, so it is heard here as that listener hears it.
 onQueryOnlyTraversal(() => {
   pushed = 0;
+  joinOverlayStep();
   announce();
 });
 
@@ -97,14 +123,16 @@ onQueryOnlyTraversal(() => {
  * browser's own back and forward, or any write through the wrapped history
  * operations, which is every write this application and the router make.
  */
-export function useAddress(): { pathname: string; search: string } {
+export function useAddress(): Address {
   const [address, setAddress] = useState(read);
 
   useEffect(() => {
     const sync = () => {
       const now = read();
       setAddress((held) =>
-        held.pathname === now.pathname && held.search === now.search
+        held.pathname === now.pathname &&
+        held.search === now.search &&
+        held.navigation === now.navigation
           ? held
           : now,
       );
@@ -156,11 +184,17 @@ export function currentSearch(): string {
  *
  * `history.state` is reused verbatim, so an application-pushed entry carries
  * the router's own `{ key }` and a later traversal resolves against the same
- * navigation state the router built.
+ * navigation state the router built, and stays part of the same navigation. A
+ * write that is a `navigation` of its own names it.
  */
-export function writeAddress(href: string, replace: boolean): void {
+export function writeAddress(
+  href: string,
+  replace: boolean,
+  navigation?: string,
+): void {
   if (typeof window === "undefined") return;
-  const state = window.history.state;
+  const held: unknown = window.history.state;
+  const state = withNavigation(held, navigation);
   // Both operations announce themselves, because every address change does.
   if (replace) {
     window.history.replaceState(state, "", href);

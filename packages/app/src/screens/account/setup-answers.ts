@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 
-import type { Project, Visibility, Workspace } from "../../api/types";
+import { asApiError } from "../../api/errors";
+import type { Plan, Project, Visibility, Workspace } from "../../api/types";
 import { createProject, suggestProjectSlug } from "../../data/projects";
+import {
+  useInvalidateResources,
+  workspaceResourceScope,
+} from "../../data/resource-invalidation";
 import { useSuggestedSlug } from "../../data/use-slug-suggestion";
+import type { Write } from "../../settings/write";
 
 import type { SuggestedSlug } from "./project-address";
 import { projectName } from "./project-name";
@@ -13,7 +19,7 @@ import {
 } from "./setup-draft";
 import type { SetupForm } from "./setup-draft";
 import { useConfigPath } from "./use-config-path";
-import { planDefault } from "./visibility-choice";
+import { planDefault, planGates } from "./visibility-choice";
 
 /**
  * How the created project takes its repository: the installed repository it
@@ -37,7 +43,9 @@ export interface SetupAnswers {
   /**
    * Create the project from the answers as the form shows them, with the
    * repository it takes, and forget those answers once it is created. Newer
-   * answers that the tab holds by then stay.
+   * answers that the tab holds by then stay. A refused plan shows that the
+   * workspace's plan changed under the open form, so the workspace is read
+   * again, and the plan that it reports gates the form.
    */
   create: (projectRepository: ProjectRepository) => Promise<Project>;
 }
@@ -123,6 +131,7 @@ export function useSetupAnswers({
     visibility,
   ]);
 
+  const invalidate = useInvalidateResources();
   const create = useCallback(
     async (projectRepository: ProjectRepository) => {
       const key = { form, workspaceId };
@@ -133,11 +142,24 @@ export function useSetupAnswers({
         configPath: trimmedConfigPath,
         visibility,
         ...projectRepository,
+      }).catch((caught: unknown) => {
+        if (asApiError(caught)?.reason === "plan-required")
+          invalidate([workspaceResourceScope(workspaceId)]);
+        throw caught;
       });
       forgetSetupDraft(userId, key, sent);
       return project;
     },
-    [form, userId, workspaceId, name, slugValue, trimmedConfigPath, visibility],
+    [
+      form,
+      userId,
+      workspaceId,
+      name,
+      slugValue,
+      trimmedConfigPath,
+      visibility,
+      invalidate,
+    ],
   );
 
   return {
@@ -149,4 +171,20 @@ export function useSetupAnswers({
     slug,
     create,
   };
+}
+
+/**
+ * A plan refusal belongs to Private on the plan that the form still showed as
+ * Team. Once the form reads Free, its own gate says the same with the way on,
+ * and Public needs no plan, so either one takes the refusal away.
+ */
+export function usePlanRefusal(
+  { error, clearError }: Pick<Write, "error" | "clearError">,
+  plan: Plan,
+  visibility: Visibility,
+): void {
+  const answered = visibility === "public" || planGates(plan, visibility);
+  useEffect(() => {
+    if (error?.reason === "plan-required" && answered) clearError();
+  }, [answered, clearError, error]);
 }

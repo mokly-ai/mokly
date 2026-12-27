@@ -56,8 +56,8 @@ export function useCommitHandoff(key: string) {
     return change !== undefined;
   }, [finish]);
   const installed = (entry: ViewerEntry) => {
-    const commit = stageCommit(entry, undefined);
-    if (commit && commit !== held.current?.installed) finish();
+    // Live screens of an agent branch have no commit, and end the change too.
+    if (stageCommit(entry, undefined) !== held.current?.installed) finish();
   };
   const pending = shown?.key === key;
   const unchanged = useCallback(
@@ -109,7 +109,12 @@ export function useStageLatest(input: {
   const latest = useViewLatest(
     project,
     shown.entry,
-    { ref: shown.publicationRef, commit, ...screen.sandboxes },
+    {
+      ref: shown.publicationRef,
+      commit,
+      ofProject: screen.ofProject,
+      ...screen.sandboxes,
+    },
     { follow: guard.follow, reload: (sha) => show(sha, screen.reload)() },
     screen.noticed,
   );
