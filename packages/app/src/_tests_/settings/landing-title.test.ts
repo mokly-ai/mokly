@@ -61,6 +61,8 @@ beforeEach(() => {
 });
 
 test("a page keeps its Checkout's title once a read reports Team, and another page does not get it", async () => {
+  await openDialogOver("/acme/web", "?settings=billing");
+  assert.equal(opened()?.title, undefined);
   await openDialogOver(step, "?checkout=success&settings=billing");
   endCheckoutReturn(ada, acme.id, Date.now());
   await openDialogOver(step, "?settings=billing");

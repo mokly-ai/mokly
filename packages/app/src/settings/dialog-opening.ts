@@ -48,11 +48,10 @@ export function openSettingsOver(
 /**
  * Open the settings dialog on `pane` over the page that an undo of a settings
  * route led to, as the step that the undo took back. The page keeps its own
- * query, and an address with a dialog of its own keeps that one.
+ * query.
  */
 export function openOverLanded(pane: SurfaceId): void {
   const { pathname, search } = window.location;
-  if (new URLSearchParams(search).has("settings")) return;
   writeAddress(paneQuery(pathname, pane, search), false);
 }
 

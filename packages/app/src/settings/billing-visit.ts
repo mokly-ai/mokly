@@ -155,16 +155,7 @@ export function useBillingVisit({
     [account],
   );
 
-  // The page's control pushed the entry over the page's own, so both have the
-  // router's one ID. A step to any other entry shows another page.
-  const undo = (then?: () => void) =>
-    handedOver &&
-    undoAddress(
-      then &&
-        (() => {
-          if (routedEntryId() === at.entry) then();
-        }),
-    );
+  const undo = (then?: () => void) => handedOver && undoAddress(then);
   // A landing returns to its page in place of itself, and its return ends
   // there.
   const ends = current?.checkout?.workspaceId;
