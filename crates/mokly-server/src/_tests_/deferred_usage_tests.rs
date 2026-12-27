@@ -24,6 +24,7 @@ use crate::backend::{Documents, GraphDocuments};
 use crate::background_capacity::BackgroundCapacityMock;
 use crate::background_dispatch::Dispatch;
 use crate::background_stage::Stages;
+use crate::diagnostics::DiagnosticsMock;
 use crate::error::ServerError;
 use crate::warnings::TracingWarnings;
 use crate::work::{Work, Workers};
@@ -136,8 +137,13 @@ async fn queued_miss_releases_worker_and_usage_lock_then_skips_settled_foregroun
                 }
             }),
         ));
+        let diagnostics = if failed {
+            Unimock::new(DiagnosticsMock::failed.next_call(matching!(_)).returns(()))
+        } else {
+            Unimock::new(())
+        };
         let work = Arc::new(
-            Workers::new(1, Arc::new(Unimock::new(()))).with_activity(Some(Arc::new(activity))),
+            Workers::new(1, Arc::new(diagnostics)).with_activity(Some(Arc::new(activity))),
         );
         let task = tokio::spawn({
             let work = work.clone();
