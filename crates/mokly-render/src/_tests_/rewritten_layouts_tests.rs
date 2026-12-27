@@ -238,6 +238,33 @@ fn a_save_of_the_layout_file_compiles_each_writer_again() {
 }
 
 #[test]
+fn a_save_that_restores_an_earlier_write_compiles_the_writers_before_it_again() {
+    let writers = ["one.css", "two.css", "three.css"];
+    let mut project = Project::new(&[&["one.css"], &["two.css"], &["three.css"]], &writers);
+    assert_eq!(project.build(), writers);
+    assert_eq!(project.build(), writers);
+    // The six writes each add a space, and the fifth one is the last write of `two.css`.
+    project.disk.save("layout     ");
+    assert_eq!(project.build(), ["one.css", "three.css"]);
+    assert_eq!(project.build(), ["two.css"]);
+    assert_eq!(project.build(), [""; 0]);
+}
+
+#[test]
+fn a_root_compiles_again_when_its_reader_read_the_layout_file_before_its_writer() {
+    let reader_first = ["reader.css", "writer.css"];
+    let writer_first = ["writer.css", "reader.css"];
+    for (root, expected) in [(reader_first, &reader_first[..]), (writer_first, &[])] {
+        let mut project = Project::new(&[&root], &["writer.css"]);
+        assert_eq!(project.build(), root);
+        assert_eq!(project.build(), root);
+        project.disk.writers.lock().unwrap().clear();
+        assert_eq!(project.build(), expected);
+        assert_eq!(project.build(), [""; 0]);
+    }
+}
+
+#[test]
 fn a_save_between_two_writes_compiles_the_first_writer_again() {
     let mut project = Project::new(&[&["one.css"], &["two.css"]], &["one.css", "two.css"]);
     project.settle();

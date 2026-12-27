@@ -36,7 +36,7 @@ pub(crate) struct ViteStylesheets {
 type Transforms = BTreeMap<String, Arc<Transformed>>;
 
 pub(crate) struct Transformed {
-    stylesheet: Arc<Stylesheet>,
+    pub(crate) stylesheet: Arc<Stylesheet>,
     env: Vec<ViteEnvInput>,
     storybook_setups: BTreeMap<String, Option<String>>,
     /// The names in each directory where a new file can change a lookup.
@@ -44,8 +44,8 @@ pub(crate) struct Transformed {
     /// The digest to compare with the disk, for each layout file that changed during the
     /// transform. Empty when no rebuild follows.
     pub(crate) changed_layouts: Digests,
-    /// Those of them that the request was expected to change.
-    pub(crate) rewritten: BTreeSet<String>,
+    /// Those of them that the request was expected to change, with the series of the write.
+    pub(crate) rewritten: BTreeMap<String, u64>,
 }
 
 impl ViteStylesheets {
@@ -160,7 +160,7 @@ impl RootStylesheets<'_> {
                 .metadata
                 .iter()
                 .filter(|(_, digest)| digest.is_none())
-                .filter(|(path, _)| !compilation.capture.rewritten.contains(*path))
+                .filter(|(path, _)| !compilation.capture.rewritten.contains_key(*path))
             {
                 if let Some(current) = stamp.files.insert(root.join(path), None) {
                     compilation.capture.consistent &= current.is_none();
@@ -253,8 +253,11 @@ impl Transform for RootStylesheets<'_> {
         }
         let (changed_layouts, replaced) =
             changed_layouts::settle_stylesheet(layouts, request, &mut result);
-        let mut rewritten: BTreeSet<_> = changed_layouts.keys().cloned().collect();
-        rewritten.retain(|path| !replaced.contains(path));
+        let rewritten = changed_layouts
+            .keys()
+            .filter(|path| !replaced.contains(path))
+            .filter_map(|path| Some((path.clone(), layouts?.last_write(path)?.0)))
+            .collect();
         input.replacing().extend(replaced);
         let stylesheet = Arc::new(Stylesheet {
             text: result.text,

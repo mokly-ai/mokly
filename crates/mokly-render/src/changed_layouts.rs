@@ -44,9 +44,17 @@ type Last = BTreeMap<LayoutRequest, BTreeMap<String, bool>>;
 #[derive(Default)]
 struct Memory {
     last: Last,
-    /// The states of each file whose last change was expected, in order: the state that the first
-    /// of these writes replaced, and the state that each write left.
-    writes: BTreeMap<String, Vec<Option<String>>>,
+    /// Each file whose last change was expected.
+    writes: BTreeMap<String, Writes>,
+    /// The number of series that started.
+    series: u64,
+}
+
+/// A series of expected writes to one file, with no other change between them.
+struct Writes {
+    series: u64,
+    /// The state that the last write left.
+    end: Option<String>,
 }
 
 #[derive(Default)]
@@ -71,31 +79,27 @@ impl ChangedLayouts {
         let writes = memory.writes.iter();
         let writes = writes.filter(|(path, _)| files.contains(*path));
         ExpectedWrites {
-            states: writes
-                .filter_map(|(path, states)| Some((path.clone(), states.last()?.clone())))
-                .collect(),
+            states: writes.map(|(k, v)| (k.clone(), v.end.clone())).collect(),
             files: files.into_iter().collect(),
         }
     }
 
-    /// The last state of `path` when only expected writes changed it after `state`.
-    pub(crate) fn last_state(&self, path: &str, state: &Option<String>) -> Option<Option<String>> {
+    /// The series of the last write to `path`, and the state that this write left.
+    pub(crate) fn last_write(&self, path: &str) -> Option<(u64, Option<String>)> {
         let memory = self.memory();
-        let states = memory.writes.get(path)?;
-        states.contains(state).then(|| states.last().cloned())?
+        let writes = memory.writes.get(path)?;
+        Some((writes.series, writes.end.clone()))
     }
 
-    /// Whether only expected writes changed `path` from the state `before` to the state `after`.
-    pub(crate) fn rewrote(
+    /// The series of each file that still has the state of its last write. `state` reads a file.
+    pub(crate) fn unchanged(
         &self,
-        path: &str,
-        before: &Option<String>,
-        after: &Option<String>,
-    ) -> bool {
+        state: impl Fn(&str) -> Option<String>,
+    ) -> BTreeMap<String, u64> {
         let memory = self.memory();
-        let states = memory.writes.get(path).into_iter().flatten();
-        let mut later = states.skip_while(|state| *state != before).skip(1);
-        later.any(|state| state == after)
+        let writes = memory.writes.iter();
+        let writes = writes.filter(|(path, writes)| state(path) == writes.end);
+        writes.map(|(k, v)| (k.clone(), v.series)).collect()
     }
 
     /// The files of `changed` that `request` was expected to change. `read` gives the states that
@@ -111,16 +115,18 @@ impl ChangedLayouts {
         }
         let mut repeated = changed.clone();
         repeated.retain(|path, _| before.contains(path));
-        for path in changed.keys() {
-            let last = memory.writes.remove(path);
-            if let Some(end) = repeated.get(path) {
-                let read = read.get(path);
-                let last = last.filter(|states| states.last() == read);
-                let mut states = last.unwrap_or_else(|| read.into_iter().cloned().collect());
-                states.retain(|state| state != end);
-                states.push(end.clone());
-                memory.writes.insert(path.clone(), states);
-            }
+        memory.writes.retain(|path, writes| {
+            !changed.contains_key(path)
+                || repeated.contains_key(path) && read.get(path) == Some(&writes.end)
+        });
+        for (path, end) in &repeated {
+            let series = memory.writes.get(path).map(|writes| writes.series);
+            let series = series.unwrap_or_else(|| {
+                memory.series += 1;
+                memory.series
+            });
+            let end = end.clone();
+            memory.writes.insert(path.clone(), Writes { series, end });
         }
         repeated
     }

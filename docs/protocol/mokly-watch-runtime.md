@@ -109,8 +109,8 @@ requests.
   builds again in a new process.
 - Two requests of one build can each make an expected write to one file. The kept result
   of a stylesheet that makes such writes then takes the state that a later expected write
-  left, and the stylesheet does not compile again. A stylesheet that only reads the file
-  compiles again.
+  left, and the stylesheet does not compile again. After any other change to the file, such
+  as a save, it compiles again. So does a stylesheet that only reads the file.
 - A failed request follows the same rule. An expected write starts no next attempt,
   because each attempt would write the file and fail again.
 

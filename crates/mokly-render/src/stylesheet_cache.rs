@@ -9,7 +9,6 @@ use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 use mokly_source_interface::read_evidence::ReadEvidence;
 use mokly_source_interface::tree::SourceTree;
 
-use crate::changed_layouts::ChangedLayouts;
 use crate::stylesheet_closures::ClosureCompilations;
 use crate::stylesheet_compiler::{Compilation, RootCompiler};
 use crate::stylesheet_record::{ContextEvidence, Record};
@@ -23,8 +22,8 @@ pub(crate) struct CachedStylesheets {
     /// Ordered record stamps and observations use the original attempt tree.
     pub(super) tree: Arc<dyn SourceTree>,
     pub(crate) vite_env: Option<StylesheetEnv>,
-    /// The expected writes of the Vite requests. Only the watched side of Serve has them.
-    pub(super) changed_layouts: Option<Arc<ChangedLayouts>>,
+    /// The files that only expected writes changed before this attempt, each with their series.
+    pub(super) rewritten: BTreeMap<String, u64>,
     /// Logical paths in records are relative to this repository root.
     pub(super) root: PathBuf,
     /// Every root key starts with these effective configuration settings.
@@ -66,7 +65,7 @@ impl CachedStylesheets {
             inner,
             tree,
             vite_env: None,
-            changed_layouts: None,
+            rewritten: BTreeMap::new(),
             root,
             settings,
             shared,
@@ -113,7 +112,7 @@ impl CachedStylesheets {
         {
             let record = lock(&source).record(key);
             if let Some(record) = record {
-                let record = self.rewritten(key, record, &source);
+                let record = self.follow_writes(key, record, &source);
                 if record.stamp.matches(self.tree.as_ref())
                     && self
                         .vite_env
