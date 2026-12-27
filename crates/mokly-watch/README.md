@@ -45,7 +45,7 @@ registered. It keeps a directory only when its path leads through no link, or
 when it is a root or lies below one and each link is above that root. The real
 path of such a root must be in the repository. Only a PostCSS directory can lie
 outside it. A batch of its own removes each other watch, and the observer then
-drops the pending events that this watch reported. It keeps these events when an
+drops the pending events that only this watch reported. It keeps them when an
 earlier watch of the directory can have reported them.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that

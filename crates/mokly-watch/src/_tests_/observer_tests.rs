@@ -47,20 +47,21 @@ fn an_observer_error_is_reported_once_and_later_events_keep_flowing() {
 }
 
 #[test]
-fn a_dropped_watch_forgets_only_the_entries_of_its_own_directory() {
+fn a_rejected_watch_forgets_only_the_entries_that_no_other_watch_reports() {
     let inbox = Inbox::default();
-    for path in [
-        "/repo/linked",
-        "/repo/linked/file",
-        "/repo/linked/kept/file",
-    ] {
+    for path in ["", "/file", "/kept", "/kept/file"] {
         inbox.send(Ok(Event {
-            path: path.into(),
+            path: format!("/repo/linked{path}").into(),
             kind: Kind::File,
         }));
     }
-    inbox.forget(&BTreeSet::from(["/repo/linked".into()]));
+    let only = |path: &str| BTreeSet::from([PathBuf::from(path)]);
+    inbox.forget(&only("/repo/linked"), &only("/repo/linked/kept"));
     let paths = inbox.take().into_iter().map(|event| event.unwrap().path);
-    let kept: [PathBuf; 2] = ["/repo/linked".into(), "/repo/linked/kept/file".into()];
-    assert_eq!(paths.collect::<Vec<_>>(), kept);
+    let left = [
+        "/repo/linked",
+        "/repo/linked/kept",
+        "/repo/linked/kept/file",
+    ];
+    assert_eq!(paths.collect::<Vec<_>>(), left.map(PathBuf::from));
 }

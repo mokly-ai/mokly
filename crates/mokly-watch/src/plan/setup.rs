@@ -106,11 +106,7 @@ impl Plan {
                 if let Some(action) = action
                     && !plan.denied(&root, true)
                 {
-                    if plan.ignores(&root) {
-                        plan.roots.insert(root);
-                    } else {
-                        plan.root(&root, action);
-                    }
+                    plan.root(&root, action);
                 }
             }
             plan.rules.push((
@@ -120,17 +116,6 @@ impl Plan {
         }
         plan.resources(resources);
         Ok(plan)
-    }
-
-    /// Whether the first rule that matches `path` ignores it.
-    fn ignores(&self, path: &Path) -> bool {
-        let Ok(suffix) = path.strip_prefix(&self.repository) else {
-            return false;
-        };
-        let mut rules = self.rules.iter();
-        rules
-            .find(|(_, globs)| globs.is_match(suffix))
-            .is_some_and(|(action, _)| matches!(action, WatchAction::Ignore))
     }
 
     fn root(&mut self, path: &Path, action: Action) {

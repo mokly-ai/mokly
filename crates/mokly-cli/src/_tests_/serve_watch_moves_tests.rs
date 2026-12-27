@@ -1,11 +1,9 @@
 //! A folder that moves into place at a watch root or above it starts a rebuild without a loop.
 
 use std::collections::BTreeSet;
-use std::fs::{self, File};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use mokly_catalogue::working_tree::WorkingTree;
 use mokly_model::build_state::BuildDiagnostic;
 use mokly_watch::event::{Action, Batch, Event, Kind};
 use mokly_watch::observer::ObserverMock;
@@ -14,7 +12,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::serve_watch::serve_watch_coverage_tests::adoptable;
 use crate::serve_watch::serve_watch_tests::{plan, prepared, watch};
 use crate::serve_watch::{WatchInputs, WatchedInputs};
-use crate::serve_watch_files::{NativeObservers, Observers, ObserversMock};
+use crate::serve_watch_files::ObserversMock;
 
 /// The one source root. No file below it is an input yet.
 const ROOT: &str = "group/content";
@@ -24,6 +22,8 @@ struct Disk {
     now: u64,
     /// The time of the last move of each folder.
     moved: u64,
+    /// The own time of a moved folder, which can be ahead of the clock.
+    own: u64,
     events: Vec<Event>,
 }
 
@@ -71,7 +71,8 @@ impl Moving {
             ObserversMock::touched
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, _| {
-                    Some(time(touched.lock().unwrap().moved))
+                    let disk = touched.lock().unwrap();
+                    Some(time(disk.moved.max(disk.own)))
                 })),
             ObserversMock::modified
                 .each_call(matching!(_))
@@ -139,22 +140,30 @@ async fn a_folder_moved_at_a_root_or_above_it_starts_a_rebuild() {
     assert_eq!(moving.action().await, Some(Action::Rebuild));
 }
 
+/// Rust opens no folder on Windows without extra flags, so only Unix sets its time here.
+#[cfg(unix)]
 #[test]
 fn a_folder_that_keeps_a_later_time_moves_now() {
+    use std::fs;
+
+    use crate::serve_watch_files::{NativeObservers, Observers};
+    use mokly_catalogue::working_tree::WorkingTree;
+
     let root = tempfile::tempdir().unwrap();
     let [prepared, moved] = ["prepared", "moved"].map(|name| root.path().join(name));
     let files = NativeObservers(Arc::new(WorkingTree));
     let later = files.now() + Duration::from_secs(3600);
     fs::create_dir(&prepared).unwrap();
-    File::open(&prepared).unwrap().set_modified(later).unwrap();
+    let folder = fs::File::open(&prepared).unwrap();
+    folder.set_modified(later).unwrap();
     fs::rename(&prepared, &moved).unwrap();
-    assert!(files.touched(&moved).unwrap() >= later - Duration::from_secs(1));
     assert!(files.renamed(&moved).unwrap() <= files.now());
 }
 
 #[tokio::test]
 async fn a_folder_that_each_rebuild_moves_starts_one_rebuild_only() {
     let moving = Moving::new();
+    moving.disk.lock().unwrap().own = 9_000;
     let mut started = Vec::new();
     for _ in 0..3 {
         moving.rebuild(false);

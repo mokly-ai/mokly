@@ -59,14 +59,14 @@ impl Inbox {
         }
         self.ready.notify_one();
     }
-    /// Drop the pending events that the watches of `directories` reported. A watch names only the
-    /// entries of its directory, so an event of the directory itself or of a deeper one stays.
-    pub(crate) fn forget(&self, directories: &BTreeSet<PathBuf>) {
+    /// Drop the pending events that only the ended watches of `rejected` directories reported. A
+    /// watch names the entries of its directory, and it can name the directory itself. So an event
+    /// of one of the `watched` directories stays.
+    pub(crate) fn forget(&self, rejected: &BTreeSet<PathBuf>, watched: &BTreeSet<PathBuf>) {
         let mut events = self.events.lock().unwrap_or_else(|e| e.into_inner());
         events.retain(|path, _| {
-            !path
-                .parent()
-                .is_some_and(|parent| directories.contains(parent))
+            let parent = path.parent();
+            watched.contains(path) || !parent.is_some_and(|parent| rejected.contains(parent))
         });
     }
     pub(crate) async fn changed(&self) {

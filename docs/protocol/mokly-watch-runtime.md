@@ -92,7 +92,7 @@ are dropped.
 A folder that appears, disappears, or gets another name at a watch root or above
 one starts the action of that root, also when no input lies below it. The watch
 roots are the source roots, the PostCSS directories, and the folders of the watch
-rules. A folder that an earlier `ignore` rule matches does not count for a later rule.
+rules.
 
 A plugin can move such a folder in each compile, and a person can move it while a
 rebuild runs. Serve cannot tell the two apart. So the first move of a folder during

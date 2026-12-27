@@ -129,7 +129,7 @@ impl State {
                 }
                 self.register(plan, &tried, inbox)?;
                 // An earlier watch of a renewed directory can have reported a real change.
-                inbox.forget(&(&redirected - &renewed));
+                inbox.forget(&(&redirected - &renewed), &self.directories);
                 rejected.extend(redirected);
             }
             let mut found = native_scan::extend(tree, plan, &added, &mut self.root_directories)?;
