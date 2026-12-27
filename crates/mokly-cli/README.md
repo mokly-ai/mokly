@@ -724,6 +724,9 @@ changed.
   which starts no attempt.
   [`src/serve_watch_attempts.rs`](./src/serve_watch_attempts.rs) defines
   `Attempts`, which stops a failed rebuild whose own writes start the next one.
+  [`src/serve_watch_moves.rs`](./src/serve_watch_moves.rs) defines `Moves`, which
+  does the same after a good rebuild for a folder that moved at a watch root or
+  above one.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the

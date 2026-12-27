@@ -42,6 +42,11 @@ pub(super) fn drain(
                     let retry = retry.as_ref()?;
                     retry.accepts(&event).then_some(Action::Rebuild)
                 });
+                let action = plan
+                    .moved(&event)
+                    .filter(|moved| Some(*moved) > action)
+                    .filter(|_| retry.is_some() || moves(&state, &event, files))
+                    .or(action);
                 if let Some(action) = action
                     && retry
                         .as_ref()
@@ -69,6 +74,13 @@ pub(super) fn drain(
         }
     }
     (accepted, errors, rescan)
+}
+
+/// Whether the move of a folder at a root or above one starts the next rebuild after a success.
+fn moves(state: &Mutex<State>, event: &Event, files: &dyn Observers) -> bool {
+    let time = files.renamed(&event.path);
+    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+    state.moves.starts(&event.path, time)
 }
 
 /// Whether an accepted event after a failure starts the next rebuild.

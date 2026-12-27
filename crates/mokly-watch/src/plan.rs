@@ -32,6 +32,10 @@ pub struct Plan {
     pub resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
     root_index: HashSet<PathBuf>,
     waypoints: HashSet<PathBuf>,
+    /// Each root and each folder above one, with the strongest action of these roots.
+    movable: HashMap<PathBuf, Action>,
+    /// The PostCSS directories. The repository admits every other root.
+    open_roots: BTreeSet<PathBuf>,
     source_roots: Vec<(PathBuf, GlobSet, bool)>,
     directories: Vec<(PathBuf, GlobSet)>,
     rules: Vec<(WatchAction, GlobSet)>,
@@ -109,12 +113,7 @@ impl Plan {
 
     /// Give each directory `action`, unless one of its other inputs needs a stronger one.
     fn strengthen<'p>(&mut self, directories: impl Iterator<Item = &'p Path>, action: Action) {
-        for directory in directories {
-            self.ancestors
-                .entry(directory.to_owned())
-                .and_modify(|old| *old = (*old).max(action))
-                .or_insert(action);
-        }
+        strengthen(&mut self.ancestors, directories, action);
     }
 
     /// Whether an event at `path` belongs to a pruned directory. Exact files, their ancestors,
@@ -213,6 +212,21 @@ impl Plan {
         None
     }
 
+    /// Whether `root` can have its real directory at `identity`. A PostCSS directory can lie in a
+    /// linked package outside the repository.
+    pub(crate) fn admits(&self, root: &Path, identity: &Path) -> bool {
+        identity.starts_with(&self.repository) || self.open_roots.contains(root)
+    }
+
+    /// The action of a folder that was made, removed, or renamed at a root or above one. It can be
+    /// stronger than the one of `classify`, because the platform names only the highest folder of
+    /// a move. A new mode or time of the folder changes no root.
+    pub fn moved(&self, event: &Event) -> Option<Action> {
+        matches!(event.kind, Kind::Directory | Kind::Membership)
+            .then(|| self.movable.get(&event.path).copied())
+            .flatten()
+    }
+
     /// Required files in a directory that the scan of a root enters need no target of their own.
     pub fn targets(&self) -> BTreeSet<PathBuf> {
         let mut targets = self.roots.clone();
@@ -246,5 +260,18 @@ impl Plan {
             && !self.pruned(directory, true);
         known.insert(directory, scanned);
         scanned
+    }
+}
+
+fn strengthen<'p>(
+    actions: &mut HashMap<PathBuf, Action>,
+    directories: impl Iterator<Item = &'p Path>,
+    action: Action,
+) {
+    for directory in directories {
+        actions
+            .entry(directory.to_owned())
+            .and_modify(|old| *old = (*old).max(action))
+            .or_insert(action);
     }
 }

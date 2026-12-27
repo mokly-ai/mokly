@@ -12,7 +12,7 @@ use crate::error::Result;
 use crate::event::Action;
 use crate::pattern;
 
-use super::Plan;
+use super::{Plan, strengthen};
 
 impl Plan {
     /// Compile one plan before modules run, then extend it with their inventories.
@@ -41,6 +41,8 @@ impl Plan {
             root_index: HashSet::new(),
             resolution_directories: BTreeMap::new(),
             waypoints: HashSet::new(),
+            movable: HashMap::new(),
+            open_roots: BTreeSet::new(),
             roots: BTreeSet::new(),
             dependency_roots: BTreeMap::new(),
             source_roots: Vec::new(),
@@ -54,7 +56,7 @@ impl Plan {
             }
             let globs = globs::for_root(root)?;
             for path in [&root.directory, &root.identity] {
-                plan.roots.insert(path.clone());
+                plan.root(path, Action::Rebuild);
                 plan.source_roots
                     .push((path.clone(), globs.clone(), root.from_storybook_main()));
             }
@@ -73,7 +75,8 @@ impl Plan {
         }
         for directory in directories {
             let path = config.repo_root.join(&directory.path);
-            plan.roots.insert(path.clone());
+            plan.root(&path, Action::Rebuild);
+            plan.open_roots.insert(path.clone());
             plan.directories.push((
                 path,
                 pattern::compile(std::slice::from_ref(&directory.glob), GlobSyntax::Postcss)?,
@@ -93,12 +96,17 @@ impl Plan {
             .into_iter()
             .flatten()
         {
-            if !matches!(rule.action, WatchAction::Ignore) {
-                for path in &rule.paths {
-                    let root = pattern::rule_root(&config.repo_root, path);
-                    if !plan.denied(&root, true) {
-                        plan.roots.insert(root);
-                    }
+            let action = match rule.action {
+                WatchAction::Ignore => None,
+                WatchAction::Rebuild => Some(Action::Rebuild),
+                WatchAction::Reload => Some(Action::Reload),
+            };
+            for path in rule.paths.iter().filter(|_| action.is_some()) {
+                let root = pattern::rule_root(&config.repo_root, path);
+                if let Some(action) = action
+                    && !plan.denied(&root, true)
+                {
+                    plan.root(&root, action);
                 }
             }
             plan.rules.push((
@@ -108,5 +116,10 @@ impl Plan {
         }
         plan.resources(resources);
         Ok(plan)
+    }
+
+    fn root(&mut self, path: &Path, action: Action) {
+        self.roots.insert(path.to_owned());
+        strengthen(&mut self.movable, path.ancestors(), action);
     }
 }

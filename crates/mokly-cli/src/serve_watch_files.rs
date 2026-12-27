@@ -36,6 +36,9 @@ pub(super) trait Observers: Send + Sync {
     /// The time of the last change at `path`: the later modification time of the path and of its
     /// nearest folder, which a new, moved, or removed file changes too.
     fn touched(&self, path: &Path) -> Option<SystemTime>;
+    /// The time when an entry of the folder of `path` last appeared, left, or got another name. A
+    /// moved folder keeps its own time, so that time tells nothing about the move.
+    fn renamed(&self, path: &Path) -> Option<SystemTime>;
     /// The path with every symbolic link resolved, or `None` for an absent path.
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>>;
     /// The names directly in the real directory `path`, without its folders, as the sidecar
@@ -65,6 +68,9 @@ impl Observers for NativeObservers {
         let modified = |path: &Path| fs::metadata(path).ok()?.modified().ok();
         let folder = path.ancestors().skip(1).find_map(modified);
         modified(path).max(folder)
+    }
+    fn renamed(&self, path: &Path) -> Option<SystemTime> {
+        fs::metadata(path.parent()?).ok()?.modified().ok()
     }
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>> {
         Ok(self.0.project(path)?.map(|node| node.identity))

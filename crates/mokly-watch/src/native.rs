@@ -92,8 +92,8 @@ impl State {
     /// before the registration of its parent, which then reports nothing. So another check
     /// below the additions follows each registration, until no directory is new. A link can also
     /// replace a directory in that time, and the registration follows it. A batch of its own then
-    /// removes that watch, also when a later check fails. A directory that is back by then gets
-    /// one more registration.
+    /// removes that watch and its events, also when a later check fails. A directory that is back
+    /// by then gets one more registration.
     fn attach(
         &mut self,
         tree: &dyn SourceTree,
@@ -114,6 +114,7 @@ impl State {
                 self.registrations.insert(path, (request, registered));
             }
         }
+        let renewed = self.replaced.clone();
         let mut tried = BTreeSet::new();
         let mut rejected = BTreeSet::new();
         loop {
@@ -127,6 +128,8 @@ impl State {
                     registered.retain(|path| !redirected.contains(path));
                 }
                 self.register(plan, &tried, inbox)?;
+                // An earlier watch of a renewed directory can have reported a real change.
+                inbox.forget(&(&redirected - &renewed), &self.directories);
                 rejected.extend(redirected);
             }
             let mut found = native_scan::extend(tree, plan, &added, &mut self.root_directories)?;

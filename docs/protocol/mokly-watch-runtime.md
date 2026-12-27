@@ -87,6 +87,24 @@ rule: an attempt starts a new scope, a failed attempt flushes only its own
 warnings before its failure line, and late warnings of a superseded attempt
 are dropped.
 
+## Moved Folders
+
+A folder that appears, disappears, or gets another name at a watch root or above
+one starts the action of that root, also when no input lies below it. The watch
+roots are the source roots, the PostCSS directories, and the folders of the watch
+rules.
+
+A plugin can move such a folder in each compile, and a person can move it while a
+rebuild runs. Serve cannot tell the two apart. So the first move of a folder during
+a rebuild starts the next rebuild. A later move of the same folder during a rebuild
+starts none, unless the platform also reports a change of the root itself. A move
+outside a rebuild always starts one. After a failed attempt, the rules of
+[Rebuilds](#rebuilds) apply.
+Decision: the first move counts as an edit. Rejected: each move counts as an edit,
+because such a plugin then starts rebuilds without end when Serve cannot reuse its
+stylesheet. Rejected: no move during a rebuild counts, because Serve then misses the
+move of a person.
+
 ## Changes During A Vite Request
 
 Vite and its plugins keep two kinds of file in memory: a file that a plugin transforms
