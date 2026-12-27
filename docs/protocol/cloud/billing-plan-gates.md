@@ -43,8 +43,14 @@ choice, before any write. An owner gets **Upgrade**, and everyone else gets
 “Ask an owner to upgrade to Team.” Each form keeps **Create project** disabled
 while the plan that it read is Free and Private is chosen. The API still
 refuses a private create on Free with `plan-required`, also one that a form
-sends after the plan changed while the form was open. Each **Upgrade** starts
-Checkout in one press, as [Billing](./billing.md#upgrade) defines.
+sends after the plan changed while the form was open. After that refusal the
+form reads the workspace again and keeps its answers. Once it reads Free, it
+shows the same line, action and disabled **Create project** as before a write,
+in place of the refusal. Choosing Public also removes the refusal. Decision:
+the form reads the workspace again only after a refusal, because a read before
+each create costs a request, and the plan can still change after it.
+Each **Upgrade** starts Checkout in one press, as
+[Billing](./billing.md#upgrade) defines.
 Invitations, grants and project counts are not limited on either plan.
 Publication retention does not depend on the plan.
 
