@@ -129,6 +129,9 @@ impl SourceTree for CountedTree {
         observed.push((path.into(), baselines.clone()));
         Ok(())
     }
+    fn link(&self, _path: &Path) -> Result<Option<PathBuf>> {
+        Ok(None)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         Ok(Some(Node {
             identity: path.into(),

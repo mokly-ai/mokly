@@ -3,8 +3,6 @@
 
 use std::path::Path;
 
-use mokly_source_interface::tree::FileKind;
-
 use crate::file_lookup::{FileLookup, Names};
 use crate::{lookup_roots, paths};
 
@@ -112,9 +110,11 @@ fn same_place(files: &FileLookup<'_>, written: &str, real: &str) -> bool {
     let physical = |path: &Path| files.physical(&path.to_string_lossy());
     let (mut written, mut real) = (Path::new(written), Path::new(real));
     loop {
-        if physical(written) == physical(real) || unfollowed(files, real) {
+        if physical(written) == physical(real) {
             return true;
         }
+        // The projection also records the path for watching.
+        let _ = files.tree.project(&files.repo_root.join(real));
         match (written.parent(), real.parent()) {
             (Some(above), Some(real_above)) if written.file_name() == real.file_name() => {
                 (written, real) = (above, real_above);
@@ -122,11 +122,4 @@ fn same_place(files: &FileLookup<'_>, written: &str, real: &str) -> bool {
             _ => return false,
         }
     }
-}
-
-/// Whether a path is a link that its tree does not follow. A Git tree gives such a link, and only
-/// the written path can then reach its target.
-fn unfollowed(files: &FileLookup<'_>, path: &Path) -> bool {
-    let node = files.tree.project(&files.repo_root.join(path));
-    matches!(node, Ok(Some(node)) if node.kind == FileKind::Symlink)
 }

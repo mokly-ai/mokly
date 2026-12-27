@@ -2,7 +2,7 @@
 
 use std::fs::{self, FileType};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use mokly_source_interface::error::{Result, SourceError};
 use mokly_source_interface::stream::SourceStream;
@@ -67,6 +67,25 @@ impl SourceTree for WorkingTree {
                     Ok(None)
                 } else {
                     Err(error)
+                }
+            }
+        }
+    }
+
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        match fs::read_link(path) {
+            Ok(target) => Ok(Some(dunce::simplified(&target).into())),
+            Err(source) => {
+                let error = SourceError::Io {
+                    operation: "read link",
+                    path: path.into(),
+                    source,
+                };
+                // The host gives an error of its own for an entry that is no link.
+                match fs::symlink_metadata(path) {
+                    Ok(metadata) if metadata.is_symlink() => Err(error),
+                    Err(_) if !error.is_vanished() => Err(error),
+                    _ => Ok(None),
                 }
             }
         }

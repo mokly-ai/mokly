@@ -64,6 +64,9 @@ impl SourceTree for MemoryTree {
     fn file_object(&self, path: &Path) -> Result<Option<String>> {
         Ok(self.objects.get(path).cloned())
     }
+    fn link(&self, _path: &Path) -> Result<Option<PathBuf>> {
+        Ok(None)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         Ok(self.nodes.get(path).cloned())
     }

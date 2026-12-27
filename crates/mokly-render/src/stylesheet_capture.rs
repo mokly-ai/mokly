@@ -76,6 +76,9 @@ impl RecordingTree {
 }
 
 impl SourceTree for RecordingTree {
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.inner.link(path)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         let result = self.inner.project(path);
         let mut captured = self

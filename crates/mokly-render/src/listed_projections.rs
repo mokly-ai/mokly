@@ -104,6 +104,9 @@ impl ListedProjections {
 }
 
 impl SourceTree for ListedProjections {
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.source.link(path)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         let mut nodes = self.nodes.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(node) = nodes.get(path) {

@@ -33,6 +33,8 @@ pub trait Sources: Send + Sync {
     fn list(&self, roots: &[Option<RepoPath>], limits: Limits) -> Result<Vec<Entry>>;
     /// Read one regular source without querying tree metadata again.
     fn read(&self, path: &RepoPath, limit: usize) -> Result<Vec<u8>>;
+    /// Read the written target of one symbolic link, without checkout conversion.
+    fn read_link(&self, path: &RepoPath) -> Result<Vec<u8>>;
     /// Read selected source files in bounded cat-file batches.
     fn read_many(&self, paths: &[RepoPath], limits: Limits) -> Result<Vec<Vec<u8>>>;
     /// Load only exact requested paths; no descendants are read.
@@ -145,6 +147,19 @@ impl Sources for GitSources {
         .ok_or(Error::Git {
             source: error::Error::MalformedOutput,
         })
+    }
+
+    fn read_link(&self, path: &RepoPath) -> Result<Vec<u8>> {
+        self.ensure(std::slice::from_ref(path))?;
+        let index = self.index()?;
+        let entry = index.entries.get(path).ok_or_else(|| Error::Git {
+            source: error::Error::MissingBlob {
+                path: path.to_string(),
+            },
+        })?;
+        self.repository
+            .read_link(entry, self.limits.blob)
+            .at_path(path.as_str())
     }
 
     fn read_many(&self, paths: &[RepoPath], limits: Limits) -> Result<Vec<Vec<u8>>> {
