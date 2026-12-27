@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::compiler::Compiler;
-use mokly_css::error::{CssError, InternalError, Result};
+use mokly_css::error::{CssError, Result};
 use mokly_css::resolution::Resolution;
 use mokly_css::resolver::{ImportResolver, SourceResolver};
 use mokly_css::types::{
@@ -24,6 +24,7 @@ use crate::sources::SideTree;
 use crate::stylesheet_capture::{Capture, RecordingTree};
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_usage::BufferedUsage;
+use crate::transformed_inputs::TransformedInputs;
 use crate::watch_mapping::{self, Name, Reads};
 
 pub(crate) struct Compilation {
@@ -74,19 +75,6 @@ pub(crate) trait StylesheetPreparation: ClassMapCompiler {
     fn stale_postcss(&self) -> bool;
     /// Every compiled or reused root remains in this attempt's bounded store.
     fn kept_every_record(&self) -> bool;
-}
-
-/// The files that the transforms of an attempt read or looked for.
-#[derive(Default)]
-pub(crate) struct TransformedInputs {
-    /// The files of the finished transforms.
-    pub(crate) files: BTreeSet<String>,
-    /// Their candidate Storybook folders and the links on the way.
-    pub(crate) folders: BTreeSet<String>,
-    /// The files of a failed transform with their states.
-    pub(crate) failed: FailedLookups,
-    /// The files that changed after a transform read them.
-    pub(crate) replaced: BTreeSet<String>,
 }
 
 pub(crate) struct CapturingCompiler {
@@ -143,7 +131,7 @@ impl RootCompiler for CapturingCompiler {
         let Some(sources) = &self.watch_sources else {
             return Ok(WatchInputs::default());
         };
-        provided(watch_mapping::directories(
+        watch_mapping::provided(watch_mapping::directories(
             &directories,
             &self.root,
             &self.side,
@@ -232,7 +220,7 @@ impl CapturingCompiler {
             replaced: replaced.iter().map(String::as_str).collect(),
         });
         let sources = sources.as_ref();
-        provided(watch_mapping::inputs(
+        watch_mapping::provided(watch_mapping::inputs(
             files,
             &self.root,
             &self.side,
@@ -295,17 +283,6 @@ impl CapturingCompiler {
             },
             Err(_) => error,
         }
-    }
-}
-
-/// Keep a failed source read as the failure of an injected provider.
-fn provided(mapped: mokly_source_interface::error::Result<WatchInputs>) -> Result<WatchInputs> {
-    match mapped {
-        Ok(inputs) => Ok(inputs),
-        Err(source) => Err(InternalError::Provider {
-            source: Box::new(source),
-        }
-        .into()),
     }
 }
 

@@ -94,12 +94,13 @@ fn starts(state: &Mutex<State>, retry: &Retry, event: &Event, files: &dyn Observ
         state().attempts.input();
         return true;
     }
+    let (touched, now) = (files.touched(&event.path), files.now());
     let change = Change {
         path: &event.path,
         named: retry.named(event),
         // Only a regular file has a time here, so a folder counts as present.
         present: event.kind == Kind::Directory || files.modified(&event.path).is_some(),
-        time: files.touched(&event.path),
+        time: state().attempts.time(touched, now),
     };
     state().attempts.starts(&change)
 }

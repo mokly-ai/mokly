@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+#[cfg(unix)]
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -33,8 +35,9 @@ pub(super) trait Observers: Send + Sync {
     fn now(&self) -> SystemTime;
     /// The modification time of a regular file, or `None` for any other path.
     fn modified(&self, path: &Path) -> Option<SystemTime>;
-    /// The time of the last change at `path`: the later modification time of the path and of its
-    /// nearest folder, which a new, moved, or removed file changes too.
+    /// The time of the last change at `path`: the later time of the path and of its nearest folder,
+    /// which a new, moved, or removed file changes too. Unix gives the change time, which no
+    /// program can set, and Windows the modification time.
     fn touched(&self, path: &Path) -> Option<SystemTime>;
     /// The time when an entry of the folder of `path` last appeared, left, or got another name. A
     /// moved folder keeps its own time, so that time tells nothing about the move.
@@ -68,9 +71,9 @@ impl Observers for NativeObservers {
         metadata.modified().ok()
     }
     fn touched(&self, path: &Path) -> Option<SystemTime> {
-        let modified = |path: &Path| fs::metadata(path).ok()?.modified().ok();
-        let folder = path.ancestors().skip(1).find_map(modified);
-        modified(path).max(folder)
+        let changed = |path: &Path| change_time(&fs::metadata(path).ok()?);
+        let folder = path.ancestors().skip(1).find_map(changed);
+        changed(path).max(folder)
     }
     fn renamed(&self, path: &Path) -> Option<SystemTime> {
         fs::metadata(path.parent()?).ok()?.modified().ok()
@@ -86,6 +89,18 @@ impl Observers for NativeObservers {
         fs::symlink_metadata(path).is_ok_and(|entry| entry.is_dir() || entry.is_symlink())
             || path.parent().is_some_and(moved)
     }
+}
+
+#[cfg(unix)]
+fn change_time(entry: &fs::Metadata) -> Option<SystemTime> {
+    let seconds = entry.ctime().try_into().ok()?;
+    let nanoseconds = entry.ctime_nsec().try_into().ok()?;
+    SystemTime::UNIX_EPOCH.checked_add(Duration::new(seconds, nanoseconds))
+}
+
+#[cfg(not(unix))]
+fn change_time(entry: &fs::Metadata) -> Option<SystemTime> {
+    entry.modified().ok()
 }
 
 /// A change event for each unobserved input that changed during the preparation. A failed read

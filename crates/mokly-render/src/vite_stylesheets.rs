@@ -20,7 +20,8 @@ use crate::changed_layouts::{self, Digests, LayoutRequest};
 use crate::error::RenderError;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
-use crate::stylesheet_compiler::{Compilation, TransformedInputs};
+use crate::stylesheet_compiler::Compilation;
+use crate::transformed_inputs::TransformedInputs;
 
 pub(crate) struct ViteStylesheets {
     pub(crate) runtime: Runtime,

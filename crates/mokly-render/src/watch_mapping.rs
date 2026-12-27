@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use mokly_catalogue::config::relative;
+use mokly_css::error::InternalError;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_source_interface::error::Result;
@@ -191,6 +192,17 @@ fn link(sources: &dyn SourceTree, path: PathBuf) -> Result<Option<PathBuf>> {
     Ok(node
         .is_some_and(|node| node.lexical_kind == FileKind::Symlink)
         .then_some(path))
+}
+
+/// Keep a failed source read as the failure of an injected provider.
+pub(crate) fn provided(mapped: Result<WatchInputs>) -> mokly_css::error::Result<WatchInputs> {
+    match mapped {
+        Ok(inputs) => Ok(inputs),
+        Err(source) => Err(InternalError::Provider {
+            source: Box::new(source),
+        }
+        .into()),
+    }
 }
 
 /// The target of `path`, and its path below its nearest ancestor that resolves.

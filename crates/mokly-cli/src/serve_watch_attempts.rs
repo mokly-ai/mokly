@@ -111,8 +111,25 @@ impl Attempts {
         self.own |= starts;
         starts
     }
+
+    /// The `time` of a change, seen at `now`. A time ahead of the clock tells nothing about the
+    /// change, so the change counts as a write at the end of the last failed rebuild.
+    pub(super) fn time(&self, time: Option<SystemTime>, now: SystemTime) -> Option<SystemTime> {
+        let ended = self.failed.as_ref().map(|failed| failed.ended);
+        time.map(|time| {
+            if time > now {
+                ended.unwrap_or(time)
+            } else {
+                time
+            }
+        })
+    }
 }
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_attempts_tests.rs"]
 mod serve_watch_attempts_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_ahead_tests.rs"]
+mod serve_watch_ahead_tests;
