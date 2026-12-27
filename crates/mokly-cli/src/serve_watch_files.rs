@@ -186,3 +186,7 @@ pub(super) fn earliest(started: SystemTime, time: SystemTime) -> SystemTime {
         .checked_sub(margin)
         .unwrap_or(SystemTime::UNIX_EPOCH)
 }
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_files_tests.rs"]
+mod serve_watch_files_tests;

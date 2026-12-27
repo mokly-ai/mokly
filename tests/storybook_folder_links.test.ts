@@ -102,6 +102,12 @@ test(
         await fs.rename(at("way"), at("old"));
         await fs.rename(at("ready"), at("way"));
       },
+      "folder behind a new link": async (at: (file: string) => string) => {
+        await fs.rename(at("way"), at("moved"));
+        await fs.symlink("moved", at("way"));
+        await fs.rm(at("moved/notes"));
+        await fs.mkdir(at("moved/notes"));
+      },
     };
     for (const replace of Object.values(replacements)) {
       const root = await consumer(context, {
