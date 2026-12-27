@@ -24,6 +24,9 @@ pub struct HistoryEntry {
     /// The ready stored render, or null when there is none.
     #[schema(required, value_type = Option<Uuid>)]
     pub publication_id: Option<PublicationId>,
+    /// The upload that this row stands for, also a failed one, or null for a commit of a linked project.
+    #[schema(required, value_type = Option<Uuid>)]
+    pub upload_id: Option<PublicationId>,
     /// The newest failed build when there is no render and the reader may see builds.
     #[schema(required, value_type = Option<Uuid>)]
     pub failed_build_id: Option<BuildId>,
