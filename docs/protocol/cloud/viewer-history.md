@@ -91,7 +91,8 @@ Each item is one row:
 - History reads one page of `listHistory` for the reference that the address
   names. It groups the rows by day in the reader's time zone: Today,
   Yesterday, then the date. A date of another year than the reader's current
-  one names its year, so two days never share a group or a name. The groups
+  one, in the reader's calendar, names its year, so two days never share a
+  group or a name. The groups
   follow the order of their first rows, and the rows of each group keep the
   order of the list. Decision: the groups do not sort by date, because commit
   times can be out of order after a rebase, a clock skew or a kept committer

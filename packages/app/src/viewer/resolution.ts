@@ -50,6 +50,8 @@ function dateFormats(clock: Intl.DateTimeFormatOptions) {
 
 const dayFormats = dateFormats({});
 const momentFormats = dateFormats({ hour: "2-digit", minute: "2-digit" });
+/** The year in the reader's own calendar, which can differ from the Gregorian. */
+const calendarYear = new Intl.DateTimeFormat(undefined, { year: "numeric" });
 
 /** Write a time with its year, unless that is the reader's year at `now`. */
 function dated(
@@ -58,7 +60,7 @@ function dated(
   now: Date,
 ): string {
   const time = new Date(at);
-  const sameYear = time.getFullYear() === now.getFullYear();
+  const sameYear = calendarYear.format(time) === calendarYear.format(now);
   return (sameYear ? formats.thisYear : formats.otherYear).format(time);
 }
 
