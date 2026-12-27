@@ -66,9 +66,10 @@ export interface ViewerPresenceInput {
   go: (
     next: { selection: ViewerSelection; panel?: PanelId },
     push: boolean,
+    navigation: string,
   ) => void;
   /** Open another page of the application. */
-  open: (href: string) => void;
+  open: (href: string, navigation: string) => void;
 }
 
 /** Each entry's title, by its path, from the catalogue that the stage shows. */
@@ -127,13 +128,14 @@ function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
  * Open the person's reference at their commit, with their screen, viewport
  * and scheme. A page whose stage shows the same screens on the same
  * reference opens them in place and keeps its address. The reader's view,
- * search and tags stay on the same screens.
+ * search and tags stay on the same screens. The change carries the navigation
+ * that presence gives, also while a question holds it.
  */
 function placeOpener(
   input: ViewerPresenceInput,
   page: ReaderPlace | undefined,
 ) {
-  return (location: PresenceLocation) => {
+  return (location: PresenceLocation, navigation: string) => {
     const { state, defaults, panel, pathname, search } = input.address;
     const { workspaceSlug, slug } = input.project;
     const ref: PublicationRef =
@@ -163,8 +165,8 @@ function placeOpener(
       search: same ? state.selection.search : "",
       tags: same ? state.selection.tags : [],
     };
-    if (inPlace) return input.go({ selection, panel }, false);
-    input.open(viewerHref(path, { selection }, defaults, query));
+    if (inPlace) return input.go({ selection, panel }, false, navigation);
+    input.open(viewerHref(path, { selection }, defaults, query), navigation);
   };
 }
 

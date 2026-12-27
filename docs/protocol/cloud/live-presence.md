@@ -211,11 +211,15 @@ would change the hub and the wire format.
 - Follow stops when the reader moves: a change of the stage view that the
   viewer reports as the reader's own, or a navigation of the reader's own,
   such as a click on another screen, Back, or a move off the pages of the
-  project. The Stop control of the bar also stops it. A page that starts the
-  live screens of a place that Follow opened is not a move of the reader. A
-  page that starts the live screens of another place is a move. Decision: the
-  place that a start opens decides, not the screens that the page shows
-  meanwhile, because a page with no screens is also a move of the reader.
+  project. The Stop control of the bar also stops it. The navigation that
+  opened a page says whose page it is, not the place that the page shows: a
+  page that the reader opens stops Follow, also when it shows the place that
+  Follow opens at the same moment, and a page that Follow opened does not, also
+  while it starts the live screens of its place. While a page of the reader's
+  own loads, Follow opens nothing. Decision: the navigation, not the place,
+  because the reader and Follow can open the same place. A step that closes or
+  opens a panel or a thread at the place of the page opens no page, so it does
+  not stop Follow. Back that also shows another place stops it.
 - While the list of the reader holds no connection of the person, Follow
   pauses, and the bar still shows whom the reader follows, with Stop. It
   resumes when a connection of the person appears, and it stops when none
