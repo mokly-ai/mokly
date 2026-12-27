@@ -92,7 +92,8 @@ fn a_folder_input_that_reaches_a_file_watches_only_its_own_link() {
                 }))
             };
             match path {
-                "to-file" => node("notes", File, Symlink),
+                "to-file" | "alias/to-file" | "real/to-file" => node("notes", File, Symlink),
+                "alias" => node("real", Directory, Symlink),
                 "notes" => node("notes", File, File),
                 "to-folder" => node("book", Directory, Symlink),
                 "book" => node("book", Directory, Directory),
@@ -101,16 +102,23 @@ fn a_folder_input_that_reaches_a_file_watches_only_its_own_link() {
             }
         },
     ));
-    let watched = |names: [Name<'_>; 4]| {
+    let watched = |names: [Name<'_>; 5]| {
         let inputs = inputs(names, Path::new("/repo"), &side(), &sources, None).unwrap();
         inputs.files
     };
-    let names = ["to-file", "notes", "to-folder", "gone"].map(String::from);
+    let names = ["to-file", "alias/to-file", "notes", "to-folder", "gone"].map(String::from);
     let set = |names: &[&str]| names.iter().map(|name| (*name).into()).collect();
     let folders = watched(names.each_ref().map(Name::folder));
-    let expected: BTreeSet<String> = set(&["to-file", "to-folder", "book", "gone"]);
+    let expected: BTreeSet<String> = set(&["to-file", "real/to-file", "to-folder", "book", "gone"]);
     assert_eq!(folders, expected);
     let files = watched(names.each_ref().map(Name::from));
-    let expected: BTreeSet<String> = set(&["to-file", "notes", "to-folder", "book", "gone"]);
+    let expected: BTreeSet<String> = set(&[
+        "to-file",
+        "alias/to-file",
+        "notes",
+        "to-folder",
+        "book",
+        "gone",
+    ]);
     assert_eq!(files, expected);
 }

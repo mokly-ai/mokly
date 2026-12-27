@@ -186,12 +186,18 @@ fn reaches_file(sources: &dyn SourceTree, path: &Path) -> Result<bool> {
     Ok(node.is_some_and(|node| node.kind != FileKind::Directory))
 }
 
-/// `path` itself when a link is there.
+/// The entry at `path` in its real folder, when a link is there. A look through another link
+/// above it would count a write of the reached file as a change of the link.
 fn link(sources: &dyn SourceTree, path: PathBuf) -> Result<Option<PathBuf>> {
     let node = optional(sources.project(&path))?.flatten();
-    Ok(node
-        .is_some_and(|node| node.lexical_kind == FileKind::Symlink)
-        .then_some(path))
+    if node.is_none_or(|node| node.lexical_kind != FileKind::Symlink) {
+        return Ok(None);
+    }
+    let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else {
+        return Ok(None);
+    };
+    let folder = optional(sources.project(folder))?.flatten();
+    Ok(folder.map(|folder| folder.identity.join(name)))
 }
 
 /// Keep a failed source read as the failure of an injected provider.

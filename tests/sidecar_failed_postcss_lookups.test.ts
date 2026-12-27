@@ -130,7 +130,9 @@ test("a failed PostCSS request gives no state to a file that changed after its r
     "rules/written.txt": "bad",
     "config/postcss.mjs": `import fs from "node:fs";
       const rules = import.meta.dirname + "/../rules/";
-      export default {plugins: [{postcssPlugin: "rules", Once() {
+      export default {plugins: [{postcssPlugin: "rules", Once(_, {result}) {
+        for (const name of ["saved", "written"])
+          result.messages.push({type: "dependency", file: rules + name + ".txt"});
         fs.readFileSync(rules + "saved.txt");
         fs.writeFileSync(rules + "saved.txt", "good");
         fs.readFileSync(rules + "written.txt");

@@ -124,4 +124,6 @@ fn an_entry_behind_a_new_link_no_longer_ends_the_way() {
     std::fs::rename(&way, root.join("moved")).unwrap();
     std::os::unix::fs::symlink("moved", &way).unwrap();
     assert!(!ends("notes") && !ends("deep/notes"));
+    std::fs::remove_dir_all(root.join("moved/deep")).unwrap();
+    assert!(!ends("deep/notes"), "the new place has no such folder");
 }

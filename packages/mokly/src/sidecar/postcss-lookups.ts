@@ -19,8 +19,9 @@ const nativeExtensions = [".js", ".json", ".node"];
 /**
  * The files whose change can repair a failed PostCSS request. `reported` gives the files that the
  * plugins named before the failure. A file that changed after the last read of a plugin has no
- * state, so Serve sees a correction that a person saves during the request. As in the inventory of a good request, the files of the
- * installed packages are no inputs.
+ * state, also when a plugin named it, so Serve sees a correction that a person saves during the
+ * request. As in the inventory of a good request, the files of the installed packages are no
+ * inputs.
  */
 export async function postcssLookups(
   paths: ModulePaths,
@@ -45,9 +46,11 @@ export async function postcssLookups(
   }
   for (const [file, state] of await digestStates(digests))
     states.set(file, state);
-  for (const file of reported)
-    if (repositoryModule(sourceRoot, realPath(file)))
-      states.set(file, pathState(file));
+  for (const file of reported) {
+    const real = realPath(file);
+    if (repositoryModule(sourceRoot, real))
+      states.set(file, digests.has(real) ? states.get(real)! : pathState(file));
+  }
   for (const [file, state] of missingReads(error))
     if (!states.has(file)) states.set(file, state);
   return failedLookups(paths, states, absentCandidates());

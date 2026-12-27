@@ -24,6 +24,10 @@ fn a_way_leads_on_through_a_directory_a_link_or_a_folder_that_became_a_link() {
     fs::rename(root.join("way"), root.join("moved")).unwrap();
     symlink("moved", root.join("way")).unwrap();
     assert_eq!(ways.map(leads_on), [true; 4]);
+    assert!(
+        leads_on("way/gone/notes"),
+        "the new place has no such folder"
+    );
 }
 
 #[test]

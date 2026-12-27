@@ -131,18 +131,23 @@ fn leads_nowhere(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
         Ok(entry) => Ok(!entry.is_dir() && !entry.is_symlink() && !behind_link(path)?),
         Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
-            Ok(true)
+            Ok(!behind_link(path)?)
         }
         Err(error) => Err(error),
     }
 }
 
-/// Whether a link leads to the folder of `path`.
+/// Whether a link leads to the nearest folder above `path` that exists.
 fn behind_link(path: &Path) -> io::Result<bool> {
-    let Some(folder) = path.parent() else {
-        return Ok(false);
-    };
-    Ok(dunce::canonicalize(folder)? != folder)
+    for folder in path.ancestors().skip(1) {
+        match dunce::canonicalize(folder) {
+            Ok(real) => return Ok(real != folder),
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(false)
 }
 
 /// The written target of a link, or none for another entry and for a missing one. Windows gives
