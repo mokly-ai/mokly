@@ -27,6 +27,7 @@ import { useSettled } from "../data/use-settled";
 import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
 import { referenceCanStartLive } from "./live-eligibility";
+import { LiveScreens } from "./live-screens";
 import {
   propEditLiveStart,
   storedCommit,
@@ -124,6 +125,8 @@ export function useViewerEntry(
   restore: () => void;
   onLatest?: () => void;
   latestCommit?: string;
+  /** What this entry's reads and the stage tell each other of live screens. */
+  liveScreens: LiveScreens;
   liveStart?: ViewerLiveStart;
   /** The prop edit's view sandbox while it starts behind the stored screens. */
   behind?: ViewSandboxStage;
@@ -138,6 +141,7 @@ export function useViewerEntry(
     !(showsBranch(address) && discovery.kind === "pending"),
   );
   const { reload: reloadEntry, set: setEntry } = resource;
+  const [liveScreens] = useState(() => new LiveScreens());
   const first: ViewerEntry =
     resource.state.status === "loading"
       ? { kind: "loading" }
@@ -155,6 +159,7 @@ export function useViewerEntry(
     projectId,
     address.publishingAllowed,
     apiReads,
+    liveScreens,
   );
   const candidate = canStartProjectLive
     ? storedCommit(first, address.ref)
@@ -178,6 +183,7 @@ export function useViewerEntry(
       repositoryConnected,
       noticed,
       stored: asked,
+      liveScreens,
     },
   );
   const startLive = useCallback(() => setRequested(storedKey), [storedKey]);
@@ -281,6 +287,7 @@ export function useViewerEntry(
     restore,
     onLatest,
     latestCommit,
+    liveScreens,
     liveStart,
     behind,
   };

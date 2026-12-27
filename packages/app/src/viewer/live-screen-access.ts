@@ -12,6 +12,7 @@ import {
   viewerTransport,
 } from "./catalogue-source.web";
 import type { CatalogueTransport } from "./catalogue-source.web";
+import type { ViewerEntry } from "./entry";
 import { createScreenRenewal } from "./live-screen-renewal";
 
 type RefusedAccess = Extract<AccessState, { status: "refused" }> & {
@@ -30,10 +31,30 @@ export type LiveScreenAccess =
       transport: ViewerLiveTransport;
     };
 
-/** The sandbox whose live screens the grant opens: an agent branch's or a view sandbox's. */
-export type LiveScreenRequest =
-  | { projectId: string; branchId: string }
-  | { projectId: string; viewSandboxId: string };
+/** The sandbox of live screens: an agent branch's or a view sandbox's. */
+export type LiveScreenSandbox =
+  { branchId: string } | { viewSandboxId: string };
+
+/** The sandbox whose live screens the grant opens. */
+export type LiveScreenRequest = { projectId: string } & LiveScreenSandbox;
+
+/** The one name of a sandbox among those of both kinds. */
+export function liveScreensKey(sandbox: LiveScreenSandbox): string {
+  return "branchId" in sandbox
+    ? "branch:" + sandbox.branchId
+    : "view:" + sandbox.viewSandboxId;
+}
+
+/** The sandbox whose live screens an entry asks for, if it asks for any. */
+export function liveScreenSandbox(
+  entry: ViewerEntry,
+): LiveScreenSandbox | undefined {
+  if (entry.kind === "agent-branch" && entry.stage.kind === "live")
+    return { branchId: entry.branch.id };
+  if (entry.kind === "view-sandbox" && entry.sandbox.kind === "live")
+    return { viewSandboxId: entry.sandbox.sandbox.id };
+  return undefined;
+}
 
 export interface LiveScreenReads {
   issue: (

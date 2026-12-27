@@ -39,26 +39,39 @@ export function shortSha(sha: string | null): string | undefined {
   return sha ? sha.slice(0, 7) : undefined;
 }
 
-const dayFormat = new Intl.DateTimeFormat(undefined, {
-  day: "numeric",
-  month: "short",
-});
+/** A format for the days of this year, and the same one with the year. */
+function dateFormats(clock: Intl.DateTimeFormatOptions) {
+  const day = { day: "numeric", month: "short", ...clock } as const;
+  return {
+    thisYear: new Intl.DateTimeFormat(undefined, day),
+    otherYear: new Intl.DateTimeFormat(undefined, { ...day, year: "numeric" }),
+  };
+}
 
-const momentFormat = new Intl.DateTimeFormat(undefined, {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+const dayFormats = dateFormats({});
+const momentFormats = dateFormats({ hour: "2-digit", minute: "2-digit" });
+/** The year in the reader's own calendar, which can differ from the Gregorian. */
+const calendarYear = new Intl.DateTimeFormat(undefined, { year: "numeric" });
+
+/** Write a time with its year, unless that is the reader's year at `now`. */
+function dated(
+  formats: ReturnType<typeof dateFormats>,
+  at: string,
+  now: Date,
+): string {
+  const time = new Date(at);
+  const sameYear = calendarYear.format(time) === calendarYear.format(now);
+  return (sameYear ? formats.thisYear : formats.otherYear).format(time);
+}
 
 /** The day of a time, as a History day group names an older day. */
-export function publishedDay(at: string): string {
-  return dayFormat.format(new Date(at));
+export function publishedDay(at: string, now: Date): string {
+  return dated(dayFormats, at, now);
 }
 
 /** The minute of a time, as History's pinned row names it. */
-export function publishedMoment(at: string): string {
-  return momentFormat.format(new Date(at));
+export function publishedMoment(at: string, now: Date): string {
+  return dated(momentFormats, at, now);
 }
 
 /** The newest attempt on one branch, whatever it did, or nothing. */

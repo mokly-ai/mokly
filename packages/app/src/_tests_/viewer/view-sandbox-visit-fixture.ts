@@ -14,6 +14,8 @@ import { carried } from "../error-data-fixtures";
 
 import { branchRow } from "./build-fixtures";
 import { publication } from "./fixtures";
+import { useInstalledScreens } from "./session-host-fixture";
+import type { Viewer } from "./session-host-fixture";
 
 export type Sandbox = ViewSandbox["sandbox"];
 type Refusal = "agent-minutes-spent" | "unavailable";
@@ -69,12 +71,14 @@ function refused(reason: Refusal): Response {
 
 /**
  * Open the branch, with or without stored screens, over a scripted view
- * sandbox. It counts the starts and the reads of the sandbox.
+ * sandbox. It counts the starts and the reads of the sandbox. `useStage` is
+ * what shows the entry; by default it installs live screens at once.
  */
 export async function openViewSandbox(
   t: TestContext,
   first: Sandbox,
   stored = false,
+  useStage: (viewer: Viewer) => void = useInstalledScreens,
 ) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let socket: LiveSubscription | undefined;
@@ -127,8 +131,8 @@ export async function openViewSandbox(
   t.after(() => api.eject(http));
   const visit = () =>
     renderHook(
-      ({ noticed }) =>
-        useViewerEntry(
+      ({ noticed, repository }) => {
+        const viewer = useViewerEntry(
           {
             projectId: "proj",
             ref: reference,
@@ -137,11 +141,14 @@ export async function openViewSandbox(
           },
           { kind: "off" },
           undefined,
-          true,
+          repository,
           noticed,
           true,
-        ),
-      { initialProps: { noticed: false } },
+        );
+        useStage(viewer);
+        return viewer;
+      },
+      { initialProps: { noticed: false, repository: true } },
     );
   let hook = visit();
   t.after(() => hook.unmount());
@@ -160,8 +167,15 @@ export async function openViewSandbox(
     },
     /** The project's socket opens. */
     async connect() {
-      await act(async () => hook.rerender({ noticed: true }));
+      await act(async () => hook.rerender({ noticed: true, repository: true }));
       await act(async () => socket?.onState?.("up"));
+    },
+    /** The project's repository disconnects, or connects again. */
+    async repository(connected: boolean) {
+      await act(async () =>
+        hook.rerender({ noticed: false, repository: connected }),
+      );
+      await settle();
     },
     async linkNotice(id: string) {
       const notice = { type: "notice", kind: "connect-link", id, sequence: 0 };
