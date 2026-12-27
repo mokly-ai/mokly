@@ -216,3 +216,19 @@ fn a_later_listing_of_a_directory_cannot_hide_a_change_between_the_listings() {
     assert_eq!(written("kept.css"), None);
     assert_eq!(written("new.css"), Some(Action::Rebuild));
 }
+
+#[test]
+fn only_a_folder_in_the_place_of_a_blocking_file_rebuilds() {
+    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    let file = Path::new("/repo/shared/notes").to_owned();
+    plan.replacements(&BTreeSet::from([file.clone()]));
+    assert!(plan.targets().contains(&file));
+    for (kind, action) in [
+        (Kind::File, None),
+        (Kind::Membership, None),
+        (Kind::Directory, Some(Action::Rebuild)),
+    ] {
+        let path = file.clone();
+        assert_eq!(plan.classify(&Event { path, kind }), action);
+    }
+}
