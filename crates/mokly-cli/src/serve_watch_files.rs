@@ -44,7 +44,8 @@ pub(super) trait Observers: Send + Sync {
     /// The names directly in the real directory `path`, without its folders, as the sidecar
     /// records them. An absent directory has none.
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
-    /// Whether `path` is a directory or a link, so that a way to a folder can lead through it.
+    /// Whether `path` is a directory or a link, or lies behind a link now, so that a way to a
+    /// folder that ended at `path` can lead on.
     fn leads_on(&self, path: &Path) -> bool;
 }
 
@@ -81,7 +82,9 @@ impl Observers for NativeObservers {
         names::files(self.0.as_ref(), path)
     }
     fn leads_on(&self, path: &Path) -> bool {
+        let moved = |folder: &Path| dunce::canonicalize(folder).is_ok_and(|real| real != folder);
         fs::symlink_metadata(path).is_ok_and(|entry| entry.is_dir() || entry.is_symlink())
+            || path.parent().is_some_and(moved)
     }
 }
 

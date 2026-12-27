@@ -42,9 +42,9 @@ looked for:
   they include the files that the setup read.
 - The PostCSS module fails to load, a plugin fails, or a later step rejects its
   result. The files are the repository modules of the plugins, the files that the
-  plugins read or reported, and the missing file that a failed read names. A file
-  that something wrote after the attempt started is not one of them, unless a
-  plugin whose result was good reported it.
+  plugins read or reported, and the missing file that a failed read names. When the
+  bytes of such a file changed after the failed plugin read them, the change counts as
+  one during the failed attempt.
 - A setting names a file, a package root, or its `package.json`, and nothing exists
   at that path. The file is that path, and its real path behind a linked folder.
 
@@ -60,9 +60,10 @@ watches the paths that Vite can use for it, with the extensions and the aliases 
 the Vite setup. The same rule holds for a file that Vite selects and that does not exist, such as the
 target of a package export. Serve does not watch the paths for a package that is not
 installed, a `#` import, or a target of a project plugin.
-Decision: a file that a failed plugin run also writes gets no watch, because the
-write of each attempt would start the next one. So Serve can miss a correction
-that a person saves while the failing attempt runs.
+Decision: a file that a failed plugin run also writes gets a watch too, because Serve
+cannot tell the write from a correction that a person saves during the attempt. The
+limits below end the attempts that such writes start. Rejected: no watch for a file that
+changed during the attempt, because Serve then misses that correction and each later one.
 
 A failed attempt can also write files itself, in a plugin or a module. An
 [expected write](#changes-during-a-vite-request) starts no attempt. Any other input of

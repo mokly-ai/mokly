@@ -1,5 +1,6 @@
 //! Serial and batched compilations use identical record creation and delivery.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use mokly_css::error::{CssError, InternalError, Result};
@@ -55,8 +56,10 @@ impl CachedStylesheets {
             }
         }
         let mut bundle = record.complete();
+        let mut folders = BTreeSet::new();
         if let Some(env) = &self.vite_env {
-            env.deliver(&self.root, &record.stamp, &mut bundle)?;
+            env.deliver(&record.stamp, &mut bundle)?;
+            folders = env.folders(&self.root, &record.stamp);
         }
         bundle
             .resolution_files
@@ -64,6 +67,11 @@ impl CachedStylesheets {
         let watched = self.inner.watch_files(&bundle.resolution_files)?;
         bundle.resolution_files = watched.files;
         bundle.resolution_roots = watched.dependency_roots;
+        if !folders.is_empty() {
+            let watched = self.inner.watch_folders(&folders)?;
+            bundle.resolution_files.extend(watched.files);
+            bundle.resolution_roots.extend(watched.dependency_roots);
+        }
         let directories = record.stamp.directory_names(&self.root);
         if !directories.is_empty() {
             let watched = self.inner.watch_directories(directories)?;

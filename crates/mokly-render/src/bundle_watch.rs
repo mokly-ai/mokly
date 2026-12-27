@@ -13,7 +13,22 @@ use crate::listed_projections::ListedProjections;
 use crate::physical_inputs;
 use crate::runtime::Runtime;
 use crate::side::{SideInputs, dependency_roots};
-use crate::watch_mapping::{self, Reads};
+use crate::watch_mapping::{self, Name, Reads};
+
+/// The logical names of the resolution files of a bundle, and of its candidate Storybook folders
+/// with the links on their way.
+pub(crate) struct Lookups {
+    files: BTreeSet<String>,
+    folders: BTreeSet<String>,
+}
+
+impl Lookups {
+    /// Each name with the rule that its watch follows.
+    pub(crate) fn names(&self) -> impl Iterator<Item = Name<'_>> {
+        let folders = self.folders.iter().map(Name::folder);
+        self.files.iter().map(Name::from).chain(folders)
+    }
+}
 
 /// Resolution files, consumed-module directories, and the dependency folder of each.
 pub(crate) struct BundleWatch {
@@ -36,6 +51,8 @@ pub(crate) fn inputs(
     let files = files(runtime, &bundle.stamp, &bundle.repository);
     let directories = directories(bundle);
     if !runtime.watch_stylesheets {
+        let Lookups { mut files, folders } = files;
+        files.extend(folders);
         return Ok(BundleWatch {
             files,
             directories,
@@ -74,7 +91,7 @@ fn mapped(
     runtime: &Runtime,
     side: &SideInputs,
     repository: &Path,
-    files: &BTreeSet<String>,
+    files: &Lookups,
     directories: &BTreeMap<String, BTreeSet<String>>,
     reads: Option<&Reads<'_>>,
 ) -> error::Result<BundleWatch> {
@@ -82,7 +99,8 @@ fn mapped(
         .into_iter()
         .chain(dependency_roots(side));
     let sources = ListedProjections::new(runtime.inventory_tree.clone(), bounds);
-    let (mapped, mut targets) = watch_mapping::targeted(files, repository, side, &sources, reads)?;
+    let (mapped, mut targets) =
+        watch_mapping::targeted(files.names(), repository, side, &sources, reads)?;
     let mut roots = mapped.dependency_roots;
     let mut physical: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (directory, names) in directories {
@@ -106,23 +124,23 @@ fn mapped(
 }
 
 /// The logical name of each resolution file of a bundle.
-pub(crate) fn files(runtime: &Runtime, stamp: &InputStamp, repository: &Path) -> BTreeSet<String> {
+pub(crate) fn files(runtime: &Runtime, stamp: &InputStamp, repository: &Path) -> Lookups {
     let links = runtime.folder_links.as_ref();
     let links = links.map(|links| links.paths(stamp.storybook_setups.keys()));
-    stamp
-        .files
-        .keys()
-        .chain(stamp.storybook_setups.keys())
-        .chain(links.iter().flatten())
-        .filter_map(|path| logical(path, repository))
-        .chain(
-            stamp
-                .vite_env
-                .iter()
-                .filter(|input| input.render)
-                .map(|input| input.name.clone()),
-        )
-        .collect()
+    let folders = stamp.storybook_setups.keys();
+    let folders = folders.chain(links.iter().flatten());
+    let env = stamp.vite_env.iter().filter(|input| input.render);
+    Lookups {
+        files: stamp
+            .files
+            .keys()
+            .filter_map(|path| logical(path, repository))
+            .chain(env.map(|input| input.name.clone()))
+            .collect(),
+        folders: folders
+            .filter_map(|path| logical(path, repository))
+            .collect(),
+    }
 }
 
 fn directories(bundle: &BundleState) -> BTreeMap<String, BTreeSet<String>> {

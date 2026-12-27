@@ -122,3 +122,25 @@ test("a failed PostCSS request names no reported file of a package", async (cont
   assert.ok("config/postcss.mjs" in lookups);
   assert.ok(!("node_modules/example/data.json" in lookups));
 });
+
+test("a failed PostCSS request gives no state to a file that changed after its read", async (context) => {
+  const { root, css } = await project(context, {
+    "app/view.css": "a{}",
+    "rules/saved.txt": "bad",
+    "rules/written.txt": "bad",
+    "config/postcss.mjs": `import fs from "node:fs";
+      const rules = import.meta.dirname + "/../rules/";
+      export default {plugins: [{postcssPlugin: "rules", Once() {
+        fs.readFileSync(rules + "saved.txt");
+        fs.writeFileSync(rules + "saved.txt", "good");
+        fs.readFileSync(rules + "written.txt");
+        fs.writeFileSync(rules + "written.txt", "good");
+        fs.readFileSync(rules + "written.txt");
+        throw new Error("rejected");
+      }}]};`,
+  });
+  const { lookups } = await failure(css());
+  assert.equal(lookups["rules/saved.txt"], null);
+  const written = "rules/written.txt";
+  assert.equal(lookups[written], fileState(path.join(root, written)));
+});

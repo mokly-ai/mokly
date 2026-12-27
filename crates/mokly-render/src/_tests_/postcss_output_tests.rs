@@ -1,4 +1,4 @@
-//! A file that a failed plugin run also writes starts no attempt.
+//! Serve watches a file that something wrote during a failed plugin run, and sees that write.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -19,7 +19,7 @@ use crate::stylesheet_compiler::{CapturingCompiler, RootCompiler};
 const WRITTEN_LATER: i128 = i64::MAX as i128;
 
 #[test]
-fn a_failed_plugin_gives_serve_no_file_that_the_attempt_wrote() {
+fn a_failed_plugin_gives_serve_each_file_and_the_change_of_one_that_was_written_since() {
     let pool = Arc::new(Unimock::new((
         PoolMock::request.next_call(matching!(_)).answers(&|_, _| {
             let read = |name: &str| (name.to_owned(), Some("1:1:2:3".to_owned()));
@@ -84,11 +84,10 @@ fn a_failed_plugin_gives_serve_no_file_that_the_attempt_wrote() {
         },
     );
     let error = result.err().expect("the plugin fails");
-    let files = &error
-        .lookups()
-        .expect("a Serve head records them")
-        .inputs
-        .files;
-    assert!(files.contains("rules.txt"), "{files:?}");
-    assert!(!files.contains("cache.txt"), "{files:?}");
+    let lookups = error.lookups().expect("a Serve head records them");
+    for (file, changed) in [("rules.txt", false), ("cache.txt", true)] {
+        assert!(lookups.inputs.files.contains(file), "{file}");
+        let path = Path::new("/repo").join(file);
+        assert_eq!(lookups.reads.changed(&path), changed, "{file}");
+    }
 }

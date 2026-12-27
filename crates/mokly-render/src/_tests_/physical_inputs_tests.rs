@@ -90,18 +90,38 @@ fn a_moved_link_gives_its_path_and_the_target_that_it_had() {
 #[test]
 fn a_removed_or_replaced_link_has_another_target_and_only_a_new_directory_leads_on() {
     let temporary = tempfile::tempdir().unwrap();
-    let file = temporary.path().join("file");
+    let directory = dunce::canonicalize(temporary.path()).unwrap();
+    let file = directory.join("file");
     std::fs::write(&file, "").unwrap();
-    let directory = temporary.path().to_owned();
     let matches = |path: &Path, written: Option<&str>| {
         SystemPhysicalInputs
             .matches_link(path, written.map(Path::new))
             .unwrap()
     };
-    let removed = temporary.path().join("removed");
+    let removed = directory.join("removed");
     assert_eq!(
         [&removed, &file, &directory]
             .map(|path| [Some("store"), None].map(|written| matches(path, written))),
         [[false, true], [false, true], [false, false]]
     );
+}
+
+/// The sidecar records the real path of the entry that ends a way.
+#[cfg(unix)]
+#[test]
+fn an_entry_behind_a_new_link_no_longer_ends_the_way() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(temporary.path()).unwrap();
+    let way = root.join("way");
+    let ends = |entry: &str| {
+        let entry = way.join(entry);
+        SystemPhysicalInputs.matches_link(&entry, None).unwrap()
+    };
+    std::fs::create_dir_all(way.join("deep")).unwrap();
+    std::fs::write(way.join("notes"), "").unwrap();
+    std::fs::write(way.join("deep/notes"), "").unwrap();
+    assert!(ends("notes") && ends("deep/notes"));
+    std::fs::rename(&way, root.join("moved")).unwrap();
+    std::os::unix::fs::symlink("moved", &way).unwrap();
+    assert!(!ends("notes") && !ends("deep/notes"));
 }

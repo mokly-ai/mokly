@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { failedLookups } from "./failed-lookups.js";
+import { digestStates, failedLookups } from "./failed-lookups.js";
 import type { FailedLookups } from "./failed-lookups.js";
 import { missingFile } from "./file-digests.js";
 import { pathState } from "./file-states.js";
@@ -18,14 +18,15 @@ const nativeExtensions = [".js", ".json", ".node"];
 
 /**
  * The files whose change can repair a failed PostCSS request. `reported` gives the files that the
- * plugins named before the failure. As in the inventory of a good request, the files of the
+ * plugins named before the failure. A file that changed after the last read of a plugin has no
+ * state, so Serve sees a correction that a person saves during the request. As in the inventory of a good request, the files of the
  * installed packages are no inputs.
  */
-export function postcssLookups(
+export async function postcssLookups(
   paths: ModulePaths,
   error: unknown,
   reported: Iterable<string>,
-): FailedLookups {
+): Promise<FailedLookups> {
   const { sourceRoot } = paths;
   const { modules, reads } = readEvidence([
     ...paths.resolvedDependencies,
@@ -35,11 +36,15 @@ export function postcssLookups(
   const states = new Map<string, string | null>();
   for (const file of modules)
     if (repositoryModule(sourceRoot, file)) states.set(file, pathState(file));
-  for (const { path: file } of reads) {
+  const digests = new Map<string, string>();
+  for (const { kind, path: file, digest } of reads) {
     const state = pathState(file);
-    if (state !== null && repositoryModule(sourceRoot, file))
-      states.set(file, state);
+    if (state === null || !repositoryModule(sourceRoot, file)) continue;
+    states.set(file, state);
+    if (kind === "whole-file") digests.set(file, digest);
   }
+  for (const [file, state] of await digestStates(digests))
+    states.set(file, state);
   for (const file of reported)
     if (repositoryModule(sourceRoot, realPath(file)))
       states.set(file, pathState(file));

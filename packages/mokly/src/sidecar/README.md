@@ -1728,7 +1728,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that no Vite resolver finds, with the options of that resolver. `missingTarget`
   there does the same for a file that Vite selects and that does not exist.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
-  `postcssLookups`, the files of a failed PostCSS request, and
+  `postcssLookups`, the files of a failed PostCSS request. A file that changed after
+  the last read of a plugin gets no state, so Serve sees the change.
   [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
   `viteLookups`, the files of a failed Vite bundle or stylesheet transform and
   the links on the way to its Storybook folders.

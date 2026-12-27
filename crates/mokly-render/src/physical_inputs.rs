@@ -125,14 +125,24 @@ impl SystemPhysicalInputs {
 }
 
 /// Whether `path` is neither a directory nor a link, so that no way to a folder leads through it.
+/// The way led to `path` through real folders only. When a link replaced one of them, the way
+/// leads to another place, also when an equal name stands there.
 fn leads_nowhere(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
-        Ok(entry) => Ok(!entry.is_dir() && !entry.is_symlink()),
+        Ok(entry) => Ok(!entry.is_dir() && !entry.is_symlink() && !behind_link(path)?),
         Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
             Ok(true)
         }
         Err(error) => Err(error),
     }
+}
+
+/// Whether a link leads to the folder of `path`.
+fn behind_link(path: &Path) -> io::Result<bool> {
+    let Some(folder) = path.parent() else {
+        return Ok(false);
+    };
+    Ok(dunce::canonicalize(folder)? != folder)
 }
 
 /// The written target of a link, or none for another entry and for a missing one. Windows gives

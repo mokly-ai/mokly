@@ -88,7 +88,7 @@ fn a_new_list_replaces_the_links_that_the_folder_passed_before() {
 #[test]
 fn a_file_on_the_way_blocks_it_and_is_no_link() {
     let temporary = tempfile::tempdir().unwrap();
-    let root = temporary.path();
+    let root = &dunce::canonicalize(temporary.path()).unwrap();
     let notes = root.join("notes");
     std::fs::write(&notes, "").unwrap();
     let system: Arc<dyn PhysicalInputs> = Arc::new(SystemPhysicalInputs);
