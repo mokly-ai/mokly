@@ -148,7 +148,11 @@ export function ChooseRepositoryScreen({
   // has: the chosen repository may be one the change took away.
   const refreshing = isRefreshing(state);
   const chosen = accounts && chosenRepository(accounts, answers.repository);
-  const { write, submit } = useRepositoryProject(chosen, answers);
+  const { write, submit } = useRepositoryProject(
+    chosen,
+    workspace.plan,
+    answers,
+  );
 
   // An open settings dialog goes along, so a pane that took the last account
   // away stays open over the install step to say what is left.

@@ -74,7 +74,9 @@ not configured the form says “Billing opens soon.” with no retry. In the
 desktop app's window, **Upgrade** opens Checkout in the browser, and the form
 reads the plan again when the window gets focus. In a browser, an open form
 reads it again when its tab becomes visible, so an upgrade made elsewhere
-enables **Create project** with the answers kept. The form rules are in
+enables **Create project** with the answers kept. It also reads it again when
+the plan refuses its create, so a plan that fell to Free while the form was open
+shows the consequence of Private in place of the refusal. The form rules are in
 [Product accounts and roles](../../docs/protocol/cloud/product-accounts-and-roles.md#accounts-and-onboarding),
 the way back's are in
 [Settings dialog](../../docs/protocol/cloud/settings-dialog.md#history-and-entry-points)
