@@ -1,16 +1,19 @@
 //! The detail lines of one cause of the `MOKLY_DIAGNOSTIC=1` cause chain.
 //!
-//! A line holds the `Display` text of the cause without implementation tags,
-//! as input. The text that the tag rule cuts stays in the line that holds it,
-//! as text that does not print, so the redactor still matches a secret that
-//! spans it. The text between the last line and the nested cause stays beside
-//! the lines, so the redactor also matches a secret that spans that text.
+//! A line holds the text of the cause without implementation tags: the fixed
+//! words and the values of an error with typed parts, or the `Display` text of
+//! another error, as input that can hold several lines. The text that the tag
+//! rule cuts stays in the line that holds it, as text that does not print, so
+//! the redactor still matches a secret that spans it. The text between the
+//! last line and the nested cause stays beside the lines, so the redactor also
+//! matches a secret that spans that text.
 
 use std::mem;
 
+use mokly_model::escaped_input::{Escape, EscapedInput};
 use mokly_model::message_text::{MessagePart, MessageText};
 
-use crate::tag_prefixes::untagged;
+use crate::tag_prefixes::{untagged, without_prefixes};
 
 /// The text of one cause, as the cause chain prints it.
 #[derive(Debug)]
@@ -31,14 +34,17 @@ pub struct CauseText {
 /// Split the text of a cause into its detail lines and the text that the
 /// chain cuts after them.
 ///
+/// A line feed of a fixed part or of [`MessagePart::InputLines`] ends a line.
+/// A line feed of another value stays in its line, and prints escaped.
+///
 /// Tag text stays in the line between whose printed text it stands. Tag text
 /// right after a line feed goes to the next line, and a carriage return that
 /// `str::lines` drops does not print. A last line that prints no text is no
 /// line. Its text, after the line feed before it, goes to the cut text when
 /// the text of the nested cause follows, and otherwise joins the line before
 /// it as text that does not print.
-pub fn cause_lines(cause: &str, nested: Option<&str>) -> CauseText {
-    let text = untagged(cause);
+pub fn cause_lines(cause: &MessageText, nested: Option<&str>) -> CauseText {
+    let text = without_prefixes(cause);
     let printed = text.joined();
     let nested = nested.map(|nested| untagged(nested).joined());
     let before = nested
@@ -49,52 +55,64 @@ pub fn cause_lines(cause: &str, nested: Option<&str>) -> CauseText {
     split_lines(&text, detail.len(), kept.len(), before.is_some())
 }
 
-/// One line as pieces of text, each with whether it prints.
-type Line = Vec<(String, bool)>;
-
-/// Split the first `length` printed bytes of the text at each line feed, and
-/// keep the text from there up to the printed byte `end` as cut text. A line
-/// feed ends its line. Text that does not print after the last byte of the
-/// lines stays in the last line, up to the next byte that prints.
+/// Split the first `length` printed bytes of the text into lines, and keep the
+/// text from there up to the printed byte `end` as cut text. Text that does
+/// not print after the last byte of the lines stays in the last line, up to
+/// the next byte that prints.
 fn split_lines(text: &MessageText, length: usize, end: usize, nested: bool) -> CauseText {
     let mut lines = Vec::new();
-    let mut line = Line::new();
-    let mut cut = Line::new();
+    let mut line = Vec::new();
+    let mut cut = Vec::new();
     let mut position = 0;
     for part in text.parts() {
-        let piece = part.text();
         if part.is_left_out() {
-            let pieces = if cut.is_empty() { &mut line } else { &mut cut };
-            pieces.push((piece.to_owned(), false));
+            let parts = if cut.is_empty() { &mut line } else { &mut cut };
+            parts.push(part.clone());
             continue;
         }
-        let place = |limit: usize| limit.saturating_sub(position).min(piece.len());
-        let (kept, before) = (place(length), place(end));
-        let mut pieces = piece[..kept].split('\n');
-        line.extend(pieces.next().map(|first| (first.to_owned(), true)));
-        for next in pieces {
-            lines.push(ended(mem::take(&mut line)));
-            line.push((next.to_owned(), true));
+        let printed = part.printed().len();
+        let (kept, rest) = split_at(part, length.saturating_sub(position));
+        let (before, after) = split_at(&rest, end.saturating_sub(position.max(length)));
+        match kept {
+            MessagePart::Fixed(words) => {
+                let mut pieces = words.split_line_feeds().map(MessagePart::Fixed);
+                line.extend(pieces.next());
+                for piece in pieces {
+                    lines.push(text_of(mem::take(&mut line)));
+                    line.push(piece);
+                }
+            }
+            MessagePart::InputLines(text) => {
+                let mut pieces = text
+                    .split('\n')
+                    .map(|piece| MessagePart::InputLines(piece.into()));
+                line.extend(pieces.next());
+                for piece in pieces {
+                    lines.push(text_of(ended(mem::take(&mut line))));
+                    line.push(piece);
+                }
+            }
+            kept => line.push(kept),
         }
-        if kept < before {
-            cut.push((piece[kept..before].to_owned(), true));
+        if !before.text().is_empty() {
+            cut.push(before);
         }
-        if before < piece.len() {
+        if !after.text().is_empty() {
             break;
         }
-        position += piece.len();
+        position += printed;
     }
-    line.retain(|(piece, _)| !piece.is_empty());
-    if line.iter().any(|(_, prints)| *prints) {
+    line.retain(|part| !part.text().is_empty());
+    if line.iter().any(|part| !part.is_left_out()) {
         lines.push(text_of(line));
     } else {
         if !lines.is_empty() {
-            line.insert(0, ("\n".to_owned(), true));
+            line.insert(0, MessagePart::Input("\n".to_owned()));
         }
         match lines.last_mut() {
             Some(last) if !nested => {
-                for (piece, _) in line {
-                    last.push_left_out(MessagePart::Input(piece));
+                for part in line {
+                    last.push_left_out(part);
                 }
             }
             _ => {
@@ -110,29 +128,69 @@ fn split_lines(text: &MessageText, length: usize, end: usize, nested: bool) -> C
     }
 }
 
-/// A line that a line feed ends: a carriage return at the end of its printed
-/// text does not print, as `str::lines` drops it.
-fn ended(mut line: Line) -> MessageText {
-    if let Some(index) = line
-        .iter()
-        .rposition(|(piece, prints)| *prints && !piece.is_empty())
-        && line[index].0.ends_with('\r')
-    {
-        line[index].0.pop();
-        line.insert(index + 1, ("\r".to_owned(), false));
+/// Split a part that prints after `length` bytes of its printed text. A part
+/// that stays whole keeps its kind. Each piece of a fixed part is input,
+/// because only a whole literal is fixed text, and it keeps the line feeds of
+/// the layout. Each piece of a value keeps the kind of the value.
+fn split_at(part: &MessagePart, length: usize) -> (MessagePart, MessagePart) {
+    let empty = || MessagePart::Input(String::new());
+    if length == 0 {
+        return (empty(), part.clone());
     }
-    text_of(line)
+    if length >= part.printed().len() {
+        return (part.clone(), empty());
+    }
+    let MessagePart::Escaped(input) = part else {
+        let (before, after) = part.text().split_at(length);
+        let piece = |text: &str| match part {
+            MessagePart::Input(_) => MessagePart::Input(text.to_owned()),
+            _ => MessagePart::InputLines(text.into()),
+        };
+        return (piece(before), piece(after));
+    };
+    let mut form = String::new();
+    let place = input
+        .value()
+        .char_indices()
+        .find_map(|(offset, character)| {
+            input.escape().write(character, &mut form);
+            (form.len() > length).then_some(offset)
+        });
+    let (before, after) = input.value().split_at(place.unwrap_or(input.value().len()));
+    let piece = |text| MessagePart::Escaped(Box::new(EscapedInput::new(text, input.escape())));
+    (piece(before), piece(after))
 }
 
-/// The text of a line: each piece that prints as input, and each other piece
-/// as input that does not print. Empty pieces leave no part.
-fn text_of(line: Line) -> MessageText {
+/// A line that a line feed of input ends: a carriage return at the end of its
+/// printed text does not print, as `str::lines` drops it.
+fn ended(mut line: Vec<MessagePart>) -> Vec<MessagePart> {
+    if let Some(index) = line
+        .iter()
+        .rposition(|part| !part.is_left_out() && !part.text().is_empty())
+        && let MessagePart::InputLines(text) = &line[index]
+        && let Some(printed) = text.strip_suffix('\r')
+    {
+        line[index] = MessagePart::InputLines(printed.into());
+        let end = MessagePart::Input("\r".to_owned());
+        line.insert(index + 1, MessagePart::LeftOut(Box::new(end)));
+    }
+    line
+}
+
+/// The text of a line. Empty parts leave no part. A value that is one line and
+/// holds a control character prints escaped, so a match reads both spellings.
+fn text_of(line: Vec<MessagePart>) -> MessageText {
     let mut text = MessageText::new();
-    for (piece, prints) in line.into_iter().filter(|(piece, _)| !piece.is_empty()) {
-        if prints {
-            text.push_input(piece);
-        } else {
-            text.push_left_out(MessagePart::Input(piece));
+    for part in line.into_iter().filter(|part| !part.text().is_empty()) {
+        match part {
+            MessagePart::Fixed(words) => text.push_fixed(words),
+            MessagePart::Input(value) if value.contains(char::is_control) => {
+                text.push_escaped_input(value, Escape::Controls);
+            }
+            MessagePart::Input(value) => text.push_input(value),
+            MessagePart::InputLines(value) => text.push_input(value),
+            MessagePart::Escaped(input) => text.push_escaped_input(input.value(), input.escape()),
+            MessagePart::LeftOut(part) => text.push_left_out(*part),
         }
     }
     text

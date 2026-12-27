@@ -806,6 +806,10 @@ changed.
   Serve and for the code prompt. The `RawMode` guard turns raw mode off again
   only when it turned raw mode on. Its `Restore` handle does the same while the
   holder of the guard is blocked.
+  On Windows,
+  [`src/console_input_mode.rs`](./src/console_input_mode.rs) gives the console
+  its own input mode back, because crossterm turns on three flags of that mode
+  that can be off before.
 - [`src/serve_trace.rs`](./src/serve_trace.rs) installs the
   `--debug-timings` layer of every command and writes its records.
   [`src/serve_trace_fields.rs`](./src/serve_trace_fields.rs) holds the
@@ -933,6 +937,11 @@ changed.
   of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
   tags, and the text that the chain cuts before the nested cause. Each line
   keeps the tag text that it holds as text that does not print.
+  [`src/cause_text.rs`](./src/cause_text.rs) gives the text of each cause with
+  typed parts. A line ends at a line feed of a fixed part or of a
+  `MessagePart::InputLines`, which holds the text of the consumer's tools with
+  its JavaScript stack. Each other value keeps its line feeds in its line. The
+  text of an error without typed parts can end a line at each line feed.
   [`src/command_diagnostics.rs`](./src/command_diagnostics.rs) adds both to a
   `Chain`, so a secret that crosses a line break of a cause, or the cut text
   before a nested cause, matches. For a failure that joins its errors, such as

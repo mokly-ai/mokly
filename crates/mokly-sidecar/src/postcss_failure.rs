@@ -104,7 +104,7 @@ impl PostcssFailure {
                 .fixed(fixed!(" module "))
                 .input(module)
                 .fixed(fixed!(": "))
-                .input(detail)
+                .input_lines(detail)
                 .fixed(fixed!("; default-export an object with plugins")),
             Self::Key { key } => setting
                 .clone()
@@ -119,7 +119,7 @@ impl PostcssFailure {
                 .fixed(fixed!(" plugins["))
                 .input(index)
                 .fixed(fixed!("] is not a PostCSS 8 plugin: "))
-                .input(detail)
+                .input_lines(detail)
                 .fixed(fixed!(
                     "; use a plugin instance, creator, function or object with a postcss factory"
                 )),
@@ -137,7 +137,7 @@ impl PostcssFailure {
                 .fixed(fixed!(" from "))
                 .input(module)
                 .fixed(fixed!(": "))
-                .input(detail)
+                .input_lines(detail)
                 .fixed(fixed!(
                     "; install and configure it in the consumer repository"
                 )),
@@ -150,7 +150,7 @@ impl PostcssFailure {
                 .fixed(fixed!(" failed for "))
                 .input(stylesheet)
                 .fixed(fixed!(": "))
-                .input(detail)
+                .input_lines(detail)
                 .fixed(fixed!("; fix the plugin configuration or stylesheet")),
             Self::Dependency { plugin, stylesheet } => MessageText::from(fixed!("PostCSS plugin "))
                 .input(plugin)

@@ -59,6 +59,26 @@ fn branch_and_base_ref_errors_name_the_field_the_reason_and_the_value() {
 }
 
 #[test]
+fn a_branch_from_git_keeps_a_text_name_and_names_one_that_is_not_utf8() {
+    for name in ["HEAD", "機能/é", "bad\u{fffd}-name"] {
+        let branch = Branch::from_git(name.as_bytes()).unwrap();
+        assert_eq!(branch.as_str(), name);
+    }
+    let error = Branch::from_git(b"bad-\xff-name").unwrap_err();
+    assert_eq!(
+        error,
+        FieldError::Branch {
+            name: "bad-\u{fffd}-name".to_owned(),
+            fault: TextFault::NotUtf8
+        }
+    );
+    assert_eq!(
+        error.to_string(),
+        "[mokly-model/upload-field] The branch name is not UTF-8: bad-\u{fffd}-name. Rename the branch, then publish again."
+    );
+}
+
+#[test]
 fn config_path_keeps_each_portable_path_below_the_git_root() {
     for path in [
         "mokly.config.json".to_owned(),

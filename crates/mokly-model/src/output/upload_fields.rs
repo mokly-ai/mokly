@@ -43,6 +43,18 @@ impl Branch {
         }
     }
 
+    /// Accept the bytes of a name that Git gives. A name that is not UTF-8 is rejected,
+    /// and the error holds it with replacement characters.
+    pub fn from_git(name: &[u8]) -> Result<Self, FieldError> {
+        match str::from_utf8(name) {
+            Ok(name) => Self::new(name),
+            Err(_) => Err(FieldError::Branch {
+                name: String::from_utf8_lossy(name).into_owned(),
+                fault: TextFault::NotUtf8,
+            }),
+        }
+    }
+
     /// The name as Git or GitHub Actions gives it.
     pub fn as_str(&self) -> &str {
         &self.0
@@ -124,6 +136,8 @@ pub enum TextFault {
     TooLong,
     /// The value has a Unicode category Cc character.
     Control,
+    /// The value has bytes that are not UTF-8.
+    NotUtf8,
 }
 
 /// Why a configuration path breaks the portable-path rule.
@@ -144,6 +158,15 @@ pub enum PathFault {
 }
 
 impl FieldError {
+    /// The text of the error, as `Display` writes it: the crate tag, the
+    /// problem, and the recovery. Only the value is input.
+    pub fn text(&self) -> MessageText {
+        MessageText::from(fixed!("[mokly-model/upload-field] "))
+            .append(self.problem())
+            .fixed(fixed!(" "))
+            .fixed(self.recovery())
+    }
+
     /// The sentence that names the input, the reason, and the value. Mokly's
     /// words are fixed, and the value is input.
     pub fn problem(&self) -> MessageText {
@@ -153,6 +176,7 @@ impl FieldError {
                     TextFault::Empty => fixed!("The branch name is empty"),
                     TextFault::TooLong => fixed!("The branch name has more than 255 bytes"),
                     TextFault::Control => fixed!("The branch name has a control character"),
+                    TextFault::NotUtf8 => fixed!("The branch name is not UTF-8"),
                 },
                 name,
             ),
@@ -161,6 +185,7 @@ impl FieldError {
                     TextFault::Empty => fixed!("The base ref is empty"),
                     TextFault::TooLong => fixed!("The base ref has more than 255 bytes"),
                     TextFault::Control => fixed!("The base ref has a control character"),
+                    TextFault::NotUtf8 => fixed!("The base ref is not UTF-8"),
                 },
                 name,
             ),
@@ -211,14 +236,10 @@ impl FieldError {
     }
 }
 
+/// Writes [`FieldError::text`].
 impl fmt::Display for FieldError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            formatter,
-            "[mokly-model/upload-field] {} {}",
-            self.problem().joined(),
-            self.recovery().as_str()
-        )
+        formatter.write_str(&self.text().joined())
     }
 }
 

@@ -16,6 +16,7 @@ use mokly_model::message_text::{MessagePart, MessageText};
 use mokly_static::error;
 use mokly_static::error_text;
 
+use crate::cause_text;
 use crate::terminal::Terminal;
 
 pub(super) fn emit(error: &(dyn Error + 'static), terminal: &dyn Terminal, redactor: &Redactor) {
@@ -52,7 +53,7 @@ fn chain(error: &(dyn Error + 'static), whole: &str) -> Chain {
             _ => error.source(),
         };
     let nested = source.map(|source| source.to_string());
-    let text = cause_lines(&error.to_string(), nested.as_deref());
+    let text = cause_lines(&cause_text::text(error), nested.as_deref());
     let lines = text.lines.iter().map(|line| Message::new().text(line));
     let own = Chain::new().lines(lines).cut(text.cut);
     match source {
@@ -195,3 +196,7 @@ mod cause_chain_tests;
 #[cfg(test)]
 #[path = "_tests_/combined_failure_tests.rs"]
 mod combined_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/typed_causes_tests.rs"]
+mod typed_causes_tests;
