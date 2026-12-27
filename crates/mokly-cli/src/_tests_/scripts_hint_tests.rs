@@ -32,7 +32,6 @@ fn build_failure() -> BuildError {
     BuildError::Comparison {
         base_ref: "origin/main".into(),
         source: Box::new(base_failure()),
-        warnings: Vec::new(),
     }
 }
 

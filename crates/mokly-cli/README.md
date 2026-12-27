@@ -349,9 +349,10 @@ scripts retain their path and parser position in a viewer-package failure.
 `mokly-static` writes the output through its exclusive output transaction. The
 [static build contract](../../docs/protocol/mokly-export.md) owns the output,
 the Changes outcomes, and recovery. For both `build` and `publish`, build
-preparation checks the validation, render, and Changes warnings for
-`--strict`, and the static build checks the assembly warnings, such as
-`detail-size`, before installation.
+preparation returns its warnings beside its outcome, so no failure drops
+them. The static build adds the assembly warnings, such as `detail-size`,
+prints the one sorted list, and makes the one `--strict` check before
+installation.
 
 `publish` validates credentials and the committed clean checkout before it
 calls the CLI-owned `StaticOutput` adapter. The adapter runs the same build
@@ -637,7 +638,7 @@ changed.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
-  the comparison pass before strict validation.
+  the comparison pass.
 - [`src/static_build.rs`](./src/static_build.rs) opens the protected stage,
   releases idle sidecars after a view pass, closes assembly, and checks the
   inputs before installation.
@@ -823,10 +824,12 @@ changed.
 - [`src/build.rs`](./src/build.rs) defines `BuildService` and
   `CatalogueBuild`, which validate and render the catalogue before static
   output.
+- [`src/build_attempt.rs`](./src/build_attempt.rs) defines `BuildAttempt`, the
+  outcome of one preparation beside its warnings, and the `--strict` check.
 - [`src/static_build.rs`](./src/static_build.rs) defines `StaticBuild`, the
   shared pipeline between rendered catalogues, static assembly, and
-  transactions. It checks the assembly warnings, such as `detail-size`, for
-  `--strict` before installation.
+  transactions. It collects the preparation and assembly warnings of one
+  attempt, prints them once, and checks `--strict` before installation.
 - [`src/one_shot/mod.rs`](./src/one_shot/mod.rs) defines `Lines`, the one
   terminal owner of `build` and `publish`.
   [`src/one_shot/phases.rs`](./src/one_shot/phases.rs) reports the phases,
