@@ -1,5 +1,7 @@
 # Upload Identity And Manifest
 
+Status: When Git gives a branch name that is not UTF-8, the error still asks for a checkout with a committed `HEAD`, and it does not name the branch or the broken rule. The non-UTF-8 branch item (`plans/follow-ups/non-utf8-branch-blames-missing-commit.md`) makes the error name them.
+
 This is the identity and manifest sub-contract of
 [Catalogue Upload v3](./mokly-upload.md): the repository and revision identity
 that `publish` reads from the checkout, and the `mokly-upload.json` envelope

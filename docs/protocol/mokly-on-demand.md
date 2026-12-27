@@ -1,5 +1,7 @@
 # On-demand Serve
 
+Status: When the client disconnects before the work ends, the failure of a stylesheet, an asset, or a prop edit preview does not print yet. The lost request item (`plans/follow-ups/disconnected-file-and-preview-failures-print-nothing.md`) prints it. A render that panics after the client disconnected prints no typed diagnostic yet. The lost panic item (`plans/follow-ups/disconnected-render-panic-prints-no-error.md`) adds it. Concurrent requests for one document do not share a failed render: the next request renders the document again, and the same failure prints again. The repeated failure item (`plans/follow-ups/reload-prints-one-render-failure-twice.md`) decides whether that stays.
+
 ## Startup And Completeness
 
 Serve validates the configuration, the catalogue model, the routes, the

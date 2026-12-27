@@ -30,7 +30,7 @@ export interface StageNames {
 export interface StageView {
   zoom: number;
   frame: FrameRef;
-  /** The point at the stage's centre, in CSS pixels from the frame's top left. */
+  /** The point of the frame, in CSS pixels from its top left. */
   x: number;
   y: number;
   /** The viewer gives them in each report, and ignores them in a host's view. */

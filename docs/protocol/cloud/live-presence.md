@@ -1,5 +1,7 @@
 # Live Presence
 
+Status: When the reader's socket closes while a place that Follow opened waits for the next page, that page still opens the place during the pause. The queued place item (`plans/follow-ups/queued-follow-place-opens-on-an-old-list.md`) makes Follow wait for the first list after the reconnect.
+
 Presence shows a reader the other people who have the same project open: the
 place of each person, which is the branch or the pull request, the commit and
 the screen that the person reads, and their pointer, view and selection. It runs on the

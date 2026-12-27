@@ -42,6 +42,11 @@ export interface SettingsScopeSlugs {
   projectSlug?: string;
 }
 
+/** Whether a path is one of the durable settings routes. */
+export function onSettingsRoute(pathname: string): boolean {
+  return /^(?:\/[^/]+\/[^/]+)?\/settings(?:\/|$)/.test(pathname);
+}
+
 /**
  * The durable route form of one pane. Share and help links use it because it
  * works on every surface; the desktop dialog turns it into `?settings=`. A
