@@ -9,6 +9,7 @@ import {
 import { joinOverlayStep, noteShownEntry } from "./overlay-step";
 import { exactRouterPath } from "./router-path";
 import { noteRoutedEntry, onQueryOnlyTraversal } from "./traversal";
+import { undone } from "./undone";
 import { literalMarkers } from "./viewer-path";
 
 /**
@@ -86,6 +87,7 @@ function observeHistory(): void {
   history.pushState = (state, title, url) => {
     const exact = exactRouterPath(url);
     push(pushedState(state, exact), title, exact);
+    undone.drop();
     noteWrittenEntry();
     announce();
   };
@@ -100,11 +102,13 @@ function observeHistory(): void {
     }
     noteWrittenEntry();
     announce();
+    undone.written(state);
   };
   noteWrittenEntry();
   // The listener of `traversal.ts` runs first, so this one hears only the
   // steps that the router acts on.
   window.addEventListener?.("popstate", noteShownEntry);
+  window.addEventListener?.("popstate", undone.landed);
 }
 
 observeHistory();
@@ -114,6 +118,7 @@ observeHistory();
 // traversal the reader made, so it is heard here as that listener hears it.
 onQueryOnlyTraversal(() => {
   pushed = 0;
+  undone.drop();
   joinOverlayStep();
   announce();
 });
@@ -282,11 +287,13 @@ export function replaceAddress(router: AddressRouter, address: string): void {
  * Undo the entry this application pushed, rather than writing another over it.
  * A surface that pushed one entry and then replaced it leaves the stack a step
  * deeper than the reader's own steps made it, and that step does nothing when
- * they press Back. Answers whether there was one to undo.
+ * they press Back. Answers whether there was one to undo. `then` runs once the
+ * router shows the page that the undo leads to, when that is another page.
  */
-export function undoAddress(): boolean {
+export function undoAddress(then?: () => void): boolean {
   if (typeof window === "undefined" || pushed === 0) return false;
   pushed -= 1;
+  undone.wait(then);
   window.history.back();
   return true;
 }

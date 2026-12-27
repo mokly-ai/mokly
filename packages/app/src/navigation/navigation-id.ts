@@ -20,8 +20,11 @@ export function newNavigation(): string {
   return `${documentId}-${made}`;
 }
 
-/** The navigation that a history entry's state names. */
-function navigationOf(state: unknown): string | undefined {
+/**
+ * The navigation that a history entry's state names. Only the router writes a
+ * state that names none.
+ */
+export function navigationOf(state: unknown): string | undefined {
   if (typeof state !== "object" || state === null || !(stateKey in state))
     return undefined;
   const navigation = state[stateKey];
