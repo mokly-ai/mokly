@@ -8,8 +8,8 @@ use std::time::Duration;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::output::Style;
-use mokly_cli::redaction::{Message, Redactor};
+use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::serve::PreparedServe;
 use mokly_cli::{build_output, serve_errors, serve_output};
 use mokly_compare::base_render::selected_base;
@@ -69,6 +69,9 @@ pub(super) struct ServeChanges {
     pub(super) terminal: Arc<dyn Terminal>,
     pub(super) style: Style,
     pub(super) redactor: Arc<Redactor>,
+    /// The error of the last comparison, when it failed. A rebuild that fails with the
+    /// same error does not print it again.
+    pub(super) reported: Arc<Mutex<Option<SafeText>>>,
     pub(super) base: Option<String>,
     pub(super) install_scripts: Option<bool>,
 }
@@ -212,20 +215,36 @@ impl ChangeSource for Source {
                 warnings,
                 &self.services.redactor,
             ));
+            let mut reported = self
+                .services
+                .reported
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
             match result {
-                Ok(result) => self.services.terminal.stdout(&serve_output::changes_ready(
-                    &self.services.style,
-                    result.counts.changes,
-                    result.counts.moved,
-                    result.counts.ignored_only,
-                    elapsed,
-                )),
-                Err(error) => {
-                    self.services.terminal.stderr(&serve_errors::failure(
+                Ok(result) => {
+                    *reported = None;
+                    self.services.terminal.stdout(&serve_output::changes_ready(
                         &self.services.style,
-                        error,
-                        &self.services.redactor,
+                        result.counts.changes,
+                        result.counts.moved,
+                        result.counts.ignored_only,
+                        elapsed,
                     ));
+                }
+                Err(error) => {
+                    let failure =
+                        serve_errors::failure(&self.services.style, error, &self.services.redactor);
+                    // Rich mode cuts each line at the terminal width, so it can print
+                    // two different errors as the same text.
+                    let complete = Style {
+                        mode: Mode::Plain,
+                        ..self.services.style.clone()
+                    };
+                    let complete = serve_errors::failure(&complete, error, &self.services.redactor);
+                    if reported.as_ref() != Some(&complete) {
+                        self.services.terminal.stderr(&failure);
+                        *reported = Some(complete);
+                    }
                     self.services
                         .terminal
                         .stdout(&serve_output::changes_unavailable(
@@ -256,6 +275,10 @@ impl ChangeSource for Source {
 #[cfg(test)]
 #[path = "_tests_/serve_changes_tests.rs"]
 mod serve_changes_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_repeated_failure_tests.rs"]
+mod serve_repeated_failure_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_reuse_support.rs"]

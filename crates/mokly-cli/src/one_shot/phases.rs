@@ -111,6 +111,7 @@ impl Phases for Lines {
         self.terminal.stderr(&text);
     }
     fn changes(&self, changes: &BuildChanges) {
+        self.release_note(&mut self.state.lock().unwrap_or_else(|error| error.into_inner()));
         let elapsed = self.settle();
         self.terminal.stderr(&changes_output::diagnostics(
             &self.style,
@@ -125,11 +126,7 @@ impl Phases for Lines {
         ));
     }
     fn warnings(&self, warnings: &[Warning]) {
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        self.release_note(&mut state);
-        if warnings.is_empty() {
-            return;
-        }
+        let _state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         self.erase();
         self.terminal.stderr(&build_output::warnings(
             &self.style,

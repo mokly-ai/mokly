@@ -1,5 +1,6 @@
 //! Source discovery and extraction can run before adopted head dependency evidence exists.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -53,6 +54,18 @@ pub struct NativeSources {
     pub(super) inventory: Option<Inventory>,
     pub(super) checkout: Option<CheckoutIdentity>,
     pub(super) dependencies: Option<DependencySources>,
+}
+
+/// An inventory that source admission already discovered.
+pub(super) struct Discovered(pub(super) Inventory);
+impl Discovery for Discovered {
+    fn discover(
+        &self,
+        _config: &ResolvedConfig,
+        _output: Option<&Path>,
+    ) -> mokly_catalogue::error::Result<Inventory> {
+        Ok(self.0.clone())
+    }
 }
 
 impl NativeBase {

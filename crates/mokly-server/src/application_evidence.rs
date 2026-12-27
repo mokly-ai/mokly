@@ -47,7 +47,6 @@ impl CompletionQueue {
         let pending = Arc::new(Mutex::new(Pending::default()));
         let ready = Arc::new(Notify::new());
         let probe = publications.probe_wake().unwrap_or_default();
-        let _ = probe.diagnostics.set(Arc::downgrade(&diagnostics));
         let task = tokio::spawn(publish(
             pending.clone(),
             ready.clone(),

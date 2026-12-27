@@ -30,7 +30,6 @@ fn comparison(base_ref: &str, source: error::Error) -> BuildError {
     BuildError::Comparison {
         base_ref: base_ref.into(),
         source: Box::new(source),
-        warnings: vec![],
     }
 }
 

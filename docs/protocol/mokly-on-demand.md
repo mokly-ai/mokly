@@ -63,8 +63,9 @@ views waits until the first of them ends,
 [misses its lookup](./mokly-on-demand-background.md#window-and-lookup). An
 active lookup or render is not interrupted. A failed
 render answers 500, enters no cache, and makes no other route unavailable.
-Its typed diagnostic goes to the selected CLI reporter on stderr; the HTTP
-response carries the safe error envelope. The
+Its typed diagnostic goes to the selected CLI reporter on stderr once, also
+when the client disconnects before the render ends; the HTTP response carries
+the safe error envelope. The
 [build state](./mokly-serve-build-state.md#views) of Serve lists the failed
 view with the same diagnostic. A render that passes its deadline fails the
 same way after the sidecar contract's one retry. A render whose document

@@ -194,18 +194,16 @@ fn prepare(
         phases: context.phases.clone(),
         timestamp: Arc::new(SystemTimestamp),
     };
-    service
-        .build(
-            Request {
-                cwd,
-                config: &config,
-                options,
-                viewer,
-                publication,
-            },
-            transaction,
-        )
-        .map(|(artifact, _summary)| artifact)
+    service.build(
+        Request {
+            cwd,
+            config: &config,
+            options,
+            viewer,
+            publication,
+        },
+        transaction,
+    )
 }
 
 fn expand(

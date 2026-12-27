@@ -35,8 +35,8 @@ view pass, a sliding window of views:
   reads of both sides -> comparison -> writes to the private stage
         |
         v
-closing work: validation, catalogue-wide comparison, strict check,
-              remaining writes, input check, installation
+closing work: validation, catalogue-wide comparison, remaining writes,
+              strict check, input check, installation
 ```
 
 1. The CLI prepares the head: discovery, validation, the bundle, the
@@ -66,10 +66,10 @@ closing work: validation, catalogue-wide comparison, strict check,
    the slot of the view takes it.
 6. The closing work needs every view. The comparison engine runs the closing
    validation of both sides and computes the Changes result from the
-   facts of every view. The CLI runs the strict check. The static output
-   writes the files that need every view, such as the public files, the
-   family and historical detail files, and the index. The CLI then checks the inputs and installs the
-   output.
+   facts of every view. The static output writes the files that need every
+   view, such as the public files, the family and historical detail files,
+   and the index. The CLI then runs the strict check, checks the inputs, and
+   installs the output.
 
 The [memory section](#memory) says what the view pass holds. A failed build
 removes the private stage, so the output directory stays unchanged.
@@ -89,7 +89,7 @@ view pass, a sliding window of head views:
   head read and validation -> writes to the private stage
         |
         v
-closing work: head validation, strict check, remaining writes,
+closing work: head validation, remaining writes, strict check,
               input check, installation
 ```
 
@@ -99,7 +99,7 @@ closing work: head validation, strict check, remaining writes,
    stage. The view then leaves the window, and only the facts that the
    closing work needs stay in memory.
 3. The closing work runs the closing validation of the head across views,
-   the strict check, the remaining writes, the input check, and
+   the remaining writes, the strict check, the input check, and
    installation. It runs no catalogue-wide comparison.
 
 ## Captures

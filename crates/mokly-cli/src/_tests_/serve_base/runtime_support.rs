@@ -64,6 +64,7 @@ pub(super) fn source(fixture: &Fixture, sidecars: Arc<dyn PoolScheduling>) -> So
             style,
             redactor,
             base: None,
+            reported: Arc::default(),
             install_scripts: None,
         },
     }
