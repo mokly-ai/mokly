@@ -47,18 +47,22 @@ impl GraphDocuments {
 }
 
 impl AssetRequest for Request {
-    fn capture(self: Box<Self>) -> AssetResult {
+    fn capture(self: Box<Self>, print: &dyn Fn(&ServerError)) -> AssetResult {
+        let failed = |error: ServerError| {
+            print(&error);
+            Arc::new(error)
+        };
         if let Err(source) = self.generation.check_cancelled() {
-            return Err(Arc::new(ServerError::Render { source }));
+            return Err(failed(ServerError::Render { source }));
         }
         let result = self.capture.get_or_init(|| match self.verify() {
             Ok(version) => Ok(version.map(Arc::new)),
-            Err(error) => Err(Arc::new(error)),
+            Err(error) => Err(failed(error)),
         });
         match result {
             Ok(Some(version)) => {
                 if let Err(source) = self.generation.check_cancelled() {
-                    return Err(Arc::new(ServerError::Render { source }));
+                    return Err(failed(ServerError::Render { source }));
                 }
                 Ok(Some(SharedAsset {
                     version: version.clone(),

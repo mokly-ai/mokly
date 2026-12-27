@@ -183,14 +183,11 @@ async fn route(app: &Application, request: Request, stop: watch::Receiver<bool>)
         {
             Ok(Some(file)) => asset_response::deliver(file, request.headers()).await,
             Ok(None) => response::missing(),
-            Err(error) => {
-                app.diagnostics.failed(&error);
-                response::error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "render-failed",
-                    "The asset could not be rendered. Try again.",
-                )
-            }
+            Err(_) => response::error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "render-failed",
+                "The asset could not be rendered. Try again.",
+            ),
         };
     }
     response::missing()

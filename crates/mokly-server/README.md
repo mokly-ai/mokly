@@ -122,8 +122,9 @@ render, under the
 [on-demand usage rules](../../docs/protocol/mokly-on-demand.md#startup-and-completeness).
 A probe verdict that changes the usage of a route queues that route for
 publication without the request, so a client that disconnects cannot lose it.
-`Workers::generated` prints the failure of a document in its blocking job for
-the same reason, and the route handler prints nothing more for that document.
+The job of each document, stylesheet, asset, and preview prints its own failure
+for the same reason, also when the job panics, and the route handler prints
+nothing. [`src/work_job.rs`](./src/work_job.rs) runs these jobs.
 The doc comments of [`src/backend_render.rs`](./src/backend_render.rs) hold
 the settlement rules. `build_state::project` lists a route as pending while no
 render of it has ended, unless the publication reused its ready usage.

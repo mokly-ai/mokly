@@ -1,4 +1,5 @@
-//! Every request waiting for one failed capture receives its original typed failure.
+//! Every request waiting for one failed capture receives its original typed failure, which
+//! prints once.
 
 use std::collections::BTreeMap;
 use std::ptr;
@@ -16,6 +17,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::asset_streams::AssetStreamsMock;
 use crate::backend::{Documents, GraphDocuments};
+use crate::diagnostics::DiagnosticsMock;
 use crate::error::ServerError;
 use crate::work::{Work, Workers};
 
@@ -37,7 +39,7 @@ fn failed_capture_is_shared_by_every_waiting_request() {
                 let start = &start;
                 scope.spawn(move || {
                     start.wait();
-                    reservation.capture().err().unwrap()
+                    reservation.capture(&|_| {}).err().unwrap()
                 })
             })
             .collect();
@@ -64,7 +66,8 @@ fn failed_capture_is_shared_by_every_waiting_request() {
 #[tokio::test]
 async fn queued_asset_requests_keep_one_capture_after_the_first_call_finishes() {
     let fixture = CaptureFailure::new();
-    let work: Arc<dyn Work> = Arc::new(Workers::new(1, Arc::new(Unimock::new(()))));
+    let printed_once = DiagnosticsMock::failed.next_call(matching!(_)).returns(());
+    let work: Arc<dyn Work> = Arc::new(Workers::new(1, Arc::new(Unimock::new(printed_once))));
     let route = "assets/css/opaque.svg";
     let first = tokio::spawn({
         let work = work.clone();

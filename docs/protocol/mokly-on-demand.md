@@ -1,6 +1,6 @@
 # On-demand Serve
 
-Status: When the client disconnects before the work ends, the failure of a stylesheet, an asset, or a prop edit preview does not print yet. The lost request item (`plans/follow-ups/disconnected-file-and-preview-failures-print-nothing.md`) prints it. A render that panics after the client disconnected prints no typed diagnostic yet. The lost panic item (`plans/follow-ups/disconnected-render-panic-prints-no-error.md`) adds it. Concurrent requests for one document do not share a failed render: the next request renders the document again, and the same failure prints again. The repeated failure item (`plans/follow-ups/reload-prints-one-render-failure-twice.md`) decides whether that stays.
+Status: Concurrent requests for one document do not share a failed render: the next request renders the document again, and the same failure prints again. The repeated failure item (`plans/follow-ups/reload-prints-one-render-failure-twice.md`) decides whether that stays.
 
 ## Startup And Completeness
 
@@ -85,11 +85,16 @@ accepts a route whose node has not rendered yet. A document carries its
 [build warnings](./mokly-build-warnings.md) beside its HTML. Serve reports
 new warnings under the [attempt-scoped reporting rule](./mokly-build-warnings.md#watched-serve-generations),
 including a view first rendered on demand. Repeated requests repeat no warning.
+The typed diagnostic of a failed stylesheet or asset prints once too, also when
+the client disconnects. Concurrent requests that share one read of a generated
+asset share its failure, which prints once.
 
 Live prop edits of the [controls contract](./mokly-component-controls.md)
 render through this same path with the edited props. Their temporary documents
 and resources never replace a saved document and never enter the catalogue
-model or the render store.
+model or the render store. A failed edit prints its typed diagnostic once, also
+when the client disconnects. An edit that a newer edit of the same page replaced
+prints none.
 
 ## Background Work And Replacement
 

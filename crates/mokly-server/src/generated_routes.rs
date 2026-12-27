@@ -25,14 +25,11 @@ pub(crate) async fn route(
         {
             Ok(Some(file)) => asset_response::deliver(file, headers).await,
             Ok(None) => response::missing(),
-            Err(error) => {
-                app.diagnostics.failed(&error);
-                response::error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "render-failed",
-                    "The asset could not be rendered. Try again.",
-                )
-            }
+            Err(_) => response::error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "render-failed",
+                "The asset could not be rendered. Try again.",
+            ),
         };
     }
     if route.starts_with("styles/") {
@@ -48,10 +45,7 @@ pub(crate) async fn route(
                 })
             }
             Ok(None) => response::missing(),
-            Err(error) => {
-                app.diagnostics.failed(&error);
-                failed_response()
-            }
+            Err(_) => failed_response(),
         };
     }
 
