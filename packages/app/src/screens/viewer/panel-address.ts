@@ -36,9 +36,14 @@ export function usePanelAddress(input: {
       // is not the router's to do.
       // The address the reader is at, with only the viewer's keys changed:
       // `?settings=` is the page's, and a correction must not discard it.
-      writeAddress(viewerHref(pathname, next, defaults, search), !push);
+      const { screen, viewport, scheme } = next.selection;
+      const moves =
+        screen !== selection.screen ||
+        viewport !== selection.viewport ||
+        scheme !== selection.scheme;
+      writeAddress(viewerHref(pathname, next, defaults, search), !push, moves);
     },
-    [pathname, defaults, search],
+    [pathname, defaults, search, selection],
   );
 
   // One overlay is one entry: reaching another panel from the one that is open

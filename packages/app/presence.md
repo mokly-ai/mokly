@@ -63,9 +63,14 @@ the viewer shows no people to them.
   holds no tab of the person, and it stops after 30 seconds of an open socket
   without one. A press on Follow before the first list of an open socket starts
   it paused. While it pauses, the bar keeps whom the reader follows, by the
-  name that Follow kept, with Stop. While a page loads that Follow did not
-  open, a move of the person opens nothing. When that page then shows another
-  place, the reader moved, and Follow stops.
+  name that Follow kept, with Stop.
+- Each entry of the tab's history names its navigation. Follow gives an ID to
+  each place that it opens, and the page's entry takes that ID, so the page
+  reports its place with the navigation that opened it. While a page loads
+  that Follow did not open, a move of the person opens nothing. When that page
+  then shows another place, or the reader left a page that Follow opened, the
+  reader moved, and Follow stops. A page that Follow opened and that shows
+  another place than the one it opened and the person's own also stops Follow.
 - The people's menus, Account and More are the bar's menus, and one of them
   is open at most: opening one closes the one that is open. A menu's first
   row takes focus as it opens and as a row shows another menu in its place.
@@ -98,7 +103,8 @@ the viewer shows no people to them.
   `people.ts` gives each other person once with their most recently active
   tab, and the pointers, selections and readers on the same screens.
   `arrivals.ts` keeps the bar's order of the people through a short absence.
-- `src/presence/follow.ts` — the follow state machine. `follow-session.ts`
+- `src/presence/follow.ts` — the follow state machine, and
+  `follow-reader.ts`, what the reader's own page does to it. `follow-session.ts`
   runs it: its wait for an absent person, the move that it keeps for the
   next page, and the page and the stage that take its places and views.
   `go-to.ts` keeps the reader's view across one Go to. `outbox.ts` holds
@@ -122,6 +128,8 @@ the viewer shows no people to them.
 - `src/screens/viewer/presence.tsx` — `useViewerPresence`: the viewer page's
   place, how it opens a person's place, the bar's people with the menu that
   is open, and that menu as the panel's bottom sheet on a touch viewport.
+  `src/navigation/navigation-id.ts` holds the navigation of each history entry,
+  and the claim that gives an entry of a person's place Follow's ID.
   `src/viewer/presence-controls.ts` gives the controls of the people and
   what the open menu shows of its control's current people, from the bar's
   one open menu in `src/viewer/menus.ts`.
@@ -139,8 +147,10 @@ the viewer shows no people to them.
 with a test clock: `fixture.ts` opens, drops and answers its socket, keeps
 what it sends with the time, and keeps each place that it opens and each
 view that it sets, with whether it asked for the view's frame.
+`reader-tab.ts` is the history of the reader's tab and what its page reports.
 `store-send.test.ts`, `store-people.test.ts`, `store-order.test.ts`,
-`store-follow.test.ts`, `store-follow-waits.test.ts`, `store-go-to.test.ts`,
+`store-follow.test.ts`, `store-follow-waits.test.ts`,
+`store-follow-loads.test.ts`, `store-go-to.test.ts`,
 `store-start.test.ts` and `store-reconnect.test.ts` check the contract's
 rules through it.
 `scope.test.ts` renders the layout's scope over the project's pages, with
@@ -149,7 +159,10 @@ page without a viewer keeps the reader present, that a reader without member
 access takes no part, and that leaving the pages ends Follow.
 `scope-open.test.ts` checks, on the viewer page, that Go to opens the same
 screens in place, that Follow keeps going while a view sandbox starts, and
-that it opens nothing while a page of the reader's own loads.
+that it opens nothing while a page of the reader's own loads, and that a page
+of the reader's own at the address that Follow opened stops it.
+`src/_tests_/navigation/navigation-id.test.ts` checks the navigation of each
+entry and its claim.
 `src/_tests_/data/live-presence.test.ts` checks the live client's part,
 `src/_tests_/api/live-messages.test.ts` the parser, and
 `src/_tests_/viewer/presence-bar.test.ts` the bar's people as Node draws

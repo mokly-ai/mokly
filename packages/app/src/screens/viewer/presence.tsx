@@ -11,6 +11,7 @@ import type {
 } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
 import { useCompact } from "../../layout/viewport";
+import { claimNavigation } from "../../navigation/navigation-id";
 import { referencePath } from "../../navigation/paths";
 import { viewerPage } from "../../navigation/viewer-path";
 import type { Person } from "../../presence/people";
@@ -127,13 +128,14 @@ function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
  * Open the person's reference at their commit, with their screen, viewport
  * and scheme. A page whose stage shows the same screens on the same
  * reference opens them in place and keeps its address. The reader's view,
- * search and tags stay on the same screens.
+ * search and tags stay on the same screens. The address belongs to the
+ * navigation that presence gives, also when a question holds the change.
  */
 function placeOpener(
   input: ViewerPresenceInput,
   page: ReaderPlace | undefined,
 ) {
-  return (location: PresenceLocation) => {
+  return (location: PresenceLocation, navigation: string) => {
     const { state, defaults, panel, pathname, search } = input.address;
     const { workspaceSlug, slug } = input.project;
     const ref: PublicationRef =
@@ -163,8 +165,12 @@ function placeOpener(
       search: same ? state.selection.search : "",
       tags: same ? state.selection.tags : [],
     };
-    if (inPlace) return input.go({ selection, panel }, false);
-    input.open(viewerHref(path, { selection }, defaults, query));
+    const href = inPlace
+      ? viewerHref(pathname, { selection, panel }, defaults, search)
+      : viewerHref(path, { selection }, defaults, query);
+    claimNavigation(href, navigation);
+    if (inPlace) input.go({ selection, panel }, false);
+    else input.open(href);
   };
 }
 

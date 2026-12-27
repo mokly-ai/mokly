@@ -8,6 +8,7 @@ import type { DetachedWindowAPI } from "happy-dom";
 
 import type { ClientEvent } from "../../api/types";
 import type { ViewSandbox } from "../../data/view-sandboxes";
+import { writeAddress } from "../../navigation/address";
 import { referencePath } from "../../navigation/paths";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { ViewerUrlState } from "../../viewer/selection";
@@ -181,4 +182,57 @@ test("a move of the followed person while the next page loads opens nothing, whe
       assert.equal(presence.bar().following, undefined);
       assert.deepEqual([go.mock.callCount(), open.mock.callCount()], [0, 0]);
     });
+});
+
+test("the reader's own page stops Follow while the page that Follow opened loads, also when both open the same address", async (t) => {
+  const { open, held, presence, show } = await onBranch(t);
+  const target = place("specs/pricing", otherCommit);
+  act(() => held.socket.open(tab("maya-1", "maya", { location: target })));
+  act(() => presence.startFollowing("maya"));
+  const href = String(open.mock.calls[0]?.arguments[0]);
+  show({ kind: "loading" });
+  act(() => window.history.pushState(null, "", href));
+  assert.equal(presence.bar().following?.id, "maya");
+
+  act(() => window.history.pushState(null, "", href));
+  show({
+    kind: "publication",
+    publication: publication({
+      projectId: project.id,
+      branch,
+      headSha: otherCommit,
+    }),
+  });
+  assert.deepEqual(places(held.socket.sent).at(-1), target);
+  assert.equal(presence.bar().following, undefined);
+});
+
+test("Follow writes its own place in the address of the shown page, and the reader's press on another screen stops it", async (t) => {
+  const { go, held, presence } = await onBranch(t);
+  go.mock.mockImplementation((next) =>
+    writeAddress(
+      window.location.pathname +
+        "?catalogueScreen=" +
+        String(next.selection.screen),
+      true,
+      true,
+    ),
+  );
+  const hears = (screenPath: string) =>
+    act(() =>
+      held.socket.hear({
+        type: "location",
+        connection: "maya-1",
+        location: place(screenPath, commit),
+      }),
+    );
+  act(() => held.socket.open(tab("maya-1", "maya", { location: place(null) })));
+  act(() => presence.startFollowing("maya"));
+  hears("specs/pricing");
+  hears("specs/team");
+  assert.equal(presence.bar().following?.id, "maya");
+  assert.equal(go.mock.callCount(), 2);
+
+  act(() => go({ ...go.mock.calls[0].arguments[0] } as ViewerUrlState, false));
+  assert.equal(presence.bar().following, undefined);
 });

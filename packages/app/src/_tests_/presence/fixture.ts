@@ -14,6 +14,8 @@ import type { PresenceClock } from "../../presence/outbox";
 import { ProjectPresence } from "../../presence/store";
 import type { PresenceOptions } from "../../presence/store";
 
+import { ReaderTab } from "./reader-tab";
+
 /** The reader of each presence test, and the commit their page shows. */
 export const reader = "reader";
 export const commit = "a".repeat(40);
@@ -208,7 +210,6 @@ export function testLive(clock: TestClock) {
 export function presenceFixture() {
   const clock = new TestClock();
   const socket = testLive(clock);
-  const navigations: PresenceLocation[] = [];
   const views: StageView[] = [];
   const set: SetView[] = [];
   const visibility = new EventTarget();
@@ -225,9 +226,8 @@ export function presenceFixture() {
     },
   });
   presence.start();
-  const detach = presence.attach({
-    navigate: (location) => navigations.push(location),
-  });
+  const page = new ReaderTab(presence);
+  const detach = presence.attach({ navigate: page.navigate });
   presence.stage(stageHandle(views, set));
   const turn = (shown: boolean) => {
     visible = shown;
@@ -238,7 +238,9 @@ export function presenceFixture() {
     clock,
     sent: socket.sent,
     sentAt: socket.sentAt,
-    navigations,
+    navigations: page.navigations,
+    /** The navigation of each place that presence asked the page to open. */
+    asked: page.asked,
     views,
     /** Each view that presence set, with whether it asked for its frame. */
     set,
@@ -257,12 +259,16 @@ export function presenceFixture() {
       from: string | null = commit,
       extra?: Partial<PresenceLocation>,
     ) {
-      presence.place({ kind: "ready", place: place(screenPath, from, extra) });
+      page.report("ready", place(screenPath, from, extra));
     },
     /** The reader's page opens a place while its live screens start. */
     opens(target: PresenceLocation) {
-      presence.place({ kind: "pending", place: target });
+      page.report("pending", target);
     },
+    loads: page.loads,
+    leaves: page.leaves,
+    goesBack: page.goesBack,
+    presses: page.presses,
     /** The reader's stage shows a section, as after an entry opens. */
     shows(zoom = 1, screenPath = "specs/home") {
       presence.stageViewChange({

@@ -109,7 +109,7 @@ test("Follow that starts on an old list while the page loads goes to the person 
   for (const [name, arrive] of orders) {
     const live = onHome();
     live.drop();
-    live.presence.place(undefined);
+    live.loads();
     live.presence.startFollowing("maya");
     arrive(live);
     assert.equal(following(live), "maya", name);
@@ -135,7 +135,7 @@ test("while the page that the reader opened loads, a move of the person, a chang
   ];
   for (const [name, happen] of events) {
     const live = followingOnHome();
-    live.presence.place(undefined);
+    live.leaves();
     happen(live);
     assert.deepEqual(screens(live), [], name);
     live.at("specs/other");
@@ -146,7 +146,7 @@ test("while the page that the reader opened loads, a move of the person, a chang
 
 test("a page that loads and shows the reader's place again keeps Follow, which then goes to the person's move", () => {
   const live = followingOnHome();
-  live.presence.place(undefined);
+  live.loads();
   moves(live, "specs/pricing");
   live.at("specs/home");
   assert.equal(following(live), "maya");
@@ -156,7 +156,7 @@ test("a page that loads and shows the reader's place again keeps Follow, which t
 test("while the page that Follow opened loads, Follow goes to each move of the person", () => {
   const live = followingOnHome();
   moves(live, "specs/pricing");
-  live.presence.place(undefined);
+  live.loads(live.asked[0]);
   moves(live, "specs/account");
   assert.deepEqual(screens(live), ["specs/pricing", "specs/account"]);
 });
@@ -164,7 +164,8 @@ test("while the page that Follow opened loads, Follow goes to each move of the p
 test("Back to the reader's earlier place while the page that Follow opened loads stops Follow", () => {
   const live = followingOnHome();
   moves(live, "specs/pricing");
-  live.presence.place(undefined);
+  live.loads(live.asked[0]);
+  live.goesBack();
   live.at("specs/home");
   assert.equal(following(live), undefined);
 });
