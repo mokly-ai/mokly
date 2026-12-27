@@ -80,7 +80,8 @@ fn changed() -> error::Result<()> {
     })
 }
 
-/// Prepare a catalogue that gives the warning `head`.
+/// Prepare a catalogue that gives the warning `head`. A graph that a test lets read its
+/// catalogue adds the warning `graph`.
 fn prepare(
     generation: Unimock,
     changes: Unimock,
@@ -120,7 +121,7 @@ fn prepare(
 fn catalogue() -> impl Clause {
     RenderGenerationMock::catalogue
         .each_call(matching!())
-        .returns(prepared(Vec::new()))
+        .returns(prepared(vec![warning("graph")]))
 }
 
 fn rendered() -> Unimock {
@@ -145,7 +146,10 @@ fn a_changed_base_input_keeps_the_head_and_base_selection_warnings() {
         })),
         Some(inputs(Ok(()), None)),
     );
-    assert_eq!(attempt.warnings, [warning("head"), warning("selection")]);
+    assert_eq!(
+        attempt.warnings,
+        [warning("graph"), warning("head"), warning("selection")]
+    );
     assert!(matches!(
         attempt.outcome,
         Err(BuildError::Static { source: error::Error::InputsChanged { path } })
@@ -172,7 +176,12 @@ fn a_failed_input_check_keeps_the_warnings_of_the_failed_base() {
     );
     assert_eq!(
         attempt.warnings,
-        [conversion(), warning("head"), warning("selection")]
+        [
+            conversion(),
+            warning("graph"),
+            warning("head"),
+            warning("selection")
+        ]
     );
     assert!(matches!(
         attempt.outcome,
@@ -183,13 +192,13 @@ fn a_failed_input_check_keeps_the_warnings_of_the_failed_base() {
 }
 
 #[test]
-fn a_failed_input_capture_keeps_the_catalogue_warnings() {
+fn a_failed_input_capture_keeps_the_catalogue_and_graph_warnings() {
     let attempt = prepare(
         Unimock::new(catalogue()),
         Unimock::new(()),
         Some(inputs(changed(), None)),
     );
-    assert_eq!(attempt.warnings, [warning("head")]);
+    assert_eq!(attempt.warnings, [warning("graph"), warning("head")]);
     assert!(matches!(
         attempt.outcome,
         Err(BuildError::Static {

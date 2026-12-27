@@ -49,6 +49,7 @@ impl CatalogueBuild {
         self.checkpoint()?;
         if let Some(inputs) = &self.inputs {
             let catalogue = generation.catalogue();
+            warnings.extend(catalogue.warnings.iter().cloned());
             let empty = BTreeMap::new();
             let digests = catalogue
                 .javascript

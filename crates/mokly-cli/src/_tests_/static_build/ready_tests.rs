@@ -1,4 +1,4 @@
-//! Ready Changes and the accepted warnings precede normal output installation.
+//! Ready Changes precede normal output installation, and the accepted warnings follow it.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -43,7 +43,7 @@ pub(super) fn changes() -> BuildChanges {
 }
 
 #[test]
-fn accepted_warnings_follow_ready_changes_and_precede_output_installation() {
+fn accepted_warnings_follow_ready_changes_and_output_installation() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let (builder, mut transaction) = mocks(
         Case {
@@ -82,9 +82,9 @@ fn accepted_warnings_follow_ready_changes_and_precede_output_installation() {
             "verify",
             "signals",
             "cancelled",
-            "warnings",
             "stop",
-            "install"
+            "install",
+            "warnings"
         ]
     );
 }

@@ -14,6 +14,7 @@ use crate::base_render::{Changes, selected_base};
 use crate::base_retention::BaseRetentionRequest;
 use crate::base_selection::PinnedBase;
 use crate::build_comparison::{CompletedPass, PassFailure, PassInput, PassSink};
+use crate::comparison_closing::preparation_warnings;
 use crate::comparison_steps::{Step, Steps};
 use crate::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
 use crate::error::{Error, Result};
@@ -73,6 +74,12 @@ impl BuildBase {
         &self.prepared.base.generation
     }
 
+    /// The warnings of the base files that could not be read, which a comparison result
+    /// also holds. A head failure gives no comparison result.
+    pub fn source_warnings(&self) -> Vec<Warning> {
+        self.prepared.failures.warnings()
+    }
+
     /// Compare, validate, and reduce both sides. Head failure takes precedence.
     pub fn compare(
         &self,
@@ -90,7 +97,7 @@ impl BuildBase {
         })?;
         let result = match comparison {
             Ok(mut result) => {
-                result.warnings.extend(self.prepared.failures.warnings());
+                result.warnings.extend(self.source_warnings());
                 normalize_warnings(&mut result.warnings);
                 Ok(result)
             }
@@ -148,6 +155,7 @@ impl Changes {
             Arc::new(PreparationSteps(self.steps.clone())),
         )?;
         span.record("status", "ok");
+        warnings.extend(preparation_warnings(prepared.base.generation.as_ref()));
         Ok(BuildBase {
             request: working.comparison(&selected),
             prepared,

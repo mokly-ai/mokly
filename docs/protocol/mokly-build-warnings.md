@@ -103,7 +103,7 @@ Each command reports the diagnostics of exactly one build or attempt:
 
 | Command   | Reported                                                                          |
 | --------- | --------------------------------------------------------------------------------- |
-| `build`   | Each attempt, once, after output assembly and before the summary or the failure   |
+| `build`   | Each attempt, once, before its summary or its failure                             |
 | `publish` | Its build, before any upload                                                      |
 | `serve`   | Each attempt, once, under [Watched Serve Generations](#watched-serve-generations) |
 

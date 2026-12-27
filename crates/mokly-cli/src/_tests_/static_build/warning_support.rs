@@ -65,7 +65,8 @@ pub(super) fn phases(
     }
     let start = PhasesMock::start.each_call(matching!(_)).returns(());
     let written = assembles && case.fail != "assemble" && case.assembly != AssemblyCase::Silent;
-    let warns = !case.cancelled && (case.warnings || written);
+    let cancelled = case.cancelled || case.fail == "interrupted install";
+    let warns = !cancelled && (case.warnings || written);
     let warning_events = events.clone();
     let warnings = PhasesMock::warnings
         .some_call(matching!(_))

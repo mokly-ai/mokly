@@ -25,10 +25,6 @@ impl Run {
     fn count(&self, name: &str) -> usize {
         self.events.iter().filter(|event| **event == name).count()
     }
-
-    fn position(&self, name: &str) -> usize {
-        self.events.iter().position(|event| *event == name).unwrap()
-    }
 }
 
 fn build(case: Case) -> Run {
@@ -96,7 +92,7 @@ fn normal_build_prints_the_preparation_and_assembly_warnings_in_one_sorted_list(
     });
     assert_eq!(run.count("warnings"), 1);
     assert_eq!(run.reports, [size_warning(), warning()]);
-    assert!(run.position("warnings") < run.position("install"));
+    assert_eq!(run.events.last(), Some(&"warnings"));
     assert!(run.result.is_ok());
 }
 
@@ -173,7 +169,7 @@ fn each_failure_after_preparation_prints_the_warnings_once() {
         assert!(run.result.is_err(), "{text}");
         assert_eq!(run.reports, [warning()], "{text}");
         assert_eq!(run.count("warnings"), 1, "{text}");
-        assert!(run.position("warnings") < run.position("stop"), "{text}");
+        assert_eq!(run.events.last(), Some(&"warnings"), "{text}");
     }
 }
 
@@ -193,6 +189,11 @@ fn an_attempt_without_warnings_or_a_cancelled_attempt_prints_no_list() {
             fail: "render",
             warnings: true,
             cancelled: true,
+            ..Case::default()
+        },
+        Case {
+            fail: "interrupted install",
+            warnings: true,
             ..Case::default()
         },
     ] {

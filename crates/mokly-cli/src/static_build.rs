@@ -65,7 +65,7 @@ pub trait Phases: Send + Sync {
     fn diagnostic(&self, message: &Message);
     /// Emit a formatted stdout note under the phase reporter lock.
     fn note(&self, message: &SafeText);
-    /// Print the warnings of the attempt, before installation and before a failure.
+    /// Print the warnings of the attempt, before its summary or its failure.
     fn warnings(&self, warnings: &[Warning]);
     /// Report the retained comparison result and historical diagnostics.
     fn changes(&self, changes: &BuildChanges);
@@ -146,10 +146,7 @@ impl StaticBuild for Builder {
             self.prepare(&request, transaction, &mut warnings),
             self.cancellation.as_ref(),
         );
-        let cancelled = matches!(&result, Err(error) if pre_installation::cancelled(error));
-        if !cancelled && !warnings.is_empty() {
-            self.phases.warnings(&warnings);
-        }
+        let cancelled = is_cancelled(&result);
         let stopped = self.drain.stop();
         let result = match (result, stopped) {
             (Ok(value), Ok(())) => Ok(value),
@@ -163,10 +160,10 @@ impl StaticBuild for Builder {
             .cancellation
             .protect_output()
             .ok_or(BuildError::Cancelled)?;
-        match result {
+        let result = match result {
             Ok(artifact) => {
-                static_result(transaction.install(&StaticCancellation(self.cancellation.clone())))?;
-                Ok(artifact)
+                static_result(transaction.install(&StaticCancellation(self.cancellation.clone())))
+                    .map(|()| artifact)
             }
             Err(primary) => match transaction.abandon() {
                 Ok(()) => Err(primary),
@@ -176,8 +173,16 @@ impl StaticBuild for Builder {
                     path: recovery_path,
                 }),
             },
+        };
+        if !cancelled && !is_cancelled(&result) && !warnings.is_empty() {
+            self.phases.warnings(&warnings);
         }
+        result
     }
+}
+
+fn is_cancelled(result: &Result<Artifact, BuildError>) -> bool {
+    matches!(result, Err(error) if pre_installation::cancelled(error))
 }
 
 impl Builder {

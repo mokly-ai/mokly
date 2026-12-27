@@ -67,8 +67,13 @@ impl CatalogueBuild {
                 let sink: &dyn PassSink = views
                     .as_ref()
                     .map_or(&NoOutput as &dyn PassSink, |views| views);
-                let (rendered, compared) =
-                    base.compare(&before, &after, sink).map_err(rendering)?;
+                let (rendered, compared) = match base.compare(&before, &after, sink) {
+                    Ok(compared) => compared,
+                    Err(source) => {
+                        warnings.extend(base.source_warnings());
+                        return Err(rendering(source));
+                    }
+                };
                 (head.generation.clone(), rendered, compared, views)
             }
             Err(source) => {

@@ -185,7 +185,9 @@ pub(super) fn record(events: &Mutex<Vec<&'static str>>, event: &'static str) {
     events.lock().unwrap().push(event);
 }
 pub(super) fn step(case: Case, name: &'static str) -> mokly_static::error::Result<()> {
-    if case.fail == name {
+    if name == "install" && case.fail == "interrupted install" {
+        Err(Error::Cancelled)
+    } else if case.fail == name {
         Err(Error::Invalid { path: name.into() })
     } else {
         Ok(())
