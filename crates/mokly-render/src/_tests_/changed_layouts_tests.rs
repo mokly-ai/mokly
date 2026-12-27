@@ -177,11 +177,11 @@ fn each_stylesheet_and_the_bundle_keep_their_own_changed_files() {
         stylesheet("two.css"),
     ];
     for request in &first {
-        let digests = settled(Some(&layouts), request.clone(), &changed);
+        let digests = settled(Some(&layouts), request.clone(), &changed, &Digests::new());
         assert_eq!(digests, Digests::new(), "{request:?}");
     }
     for request in first {
-        let digests = settled(Some(&layouts), request.clone(), &changed);
+        let digests = settled(Some(&layouts), request.clone(), &changed, &Digests::new());
         assert_eq!(digests, changed, "{request:?}");
     }
 }
@@ -211,7 +211,7 @@ fn a_request_expects_its_last_writes_and_each_repeated_write_with_its_state() {
         (&none, writes(&[], &none), writes(&[], &none)),
         (&first, writes(&[LAYOUT], &none), writes(&[], &none)),
     ] {
-        settled(Some(&layouts), one.clone(), changed);
+        settled(Some(&layouts), one.clone(), changed, &Digests::new());
         assert_eq!(layouts.expected(&one), own, "{changed:?}");
         assert_eq!(layouts.expected(&two), other, "{changed:?}");
     }
