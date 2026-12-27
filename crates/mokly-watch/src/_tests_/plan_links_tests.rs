@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use mokly_catalogue::config_types::{WatchAction, WatchRule};
+use mokly_catalogue::config_types::{ResolvedConfig, WatchAction, WatchRule};
 
 use crate::event::{Action, Event, Kind};
 use crate::plan::Plan;
@@ -13,15 +13,19 @@ fn at(path: &str) -> PathBuf {
     Path::new("/repo").join(path)
 }
 
-/// The plan of `rules`, whose folders `linked` and `styles` lead to `real` and `dist/styles`.
-fn plan(rules: &[(WatchAction, &str)]) -> Plan {
+fn ruled(rules: &[(WatchAction, &str)]) -> ResolvedConfig {
     let mut config = config();
     let rules = rules.iter().map(|(action, path)| WatchRule {
-        action: action.clone(),
+        action: *action,
         paths: vec![(*path).into()],
     });
     config.input.watch.as_mut().unwrap().rules = Some(rules.collect());
-    let mut plan = Plan::new(&config, &[], &[], &BTreeSet::new()).unwrap();
+    config
+}
+
+/// The plan of `rules`, whose folders `linked` and `styles` lead to `real` and `dist/styles`.
+fn plan(rules: &[(WatchAction, &str)]) -> Plan {
+    let mut plan = Plan::new(&ruled(rules), &[], &[], &BTreeSet::new()).unwrap();
     plan.link_rules(&BTreeMap::from([
         (at("linked"), at("real")),
         (at("styles"), at("dist/styles")),
@@ -88,6 +92,22 @@ fn the_real_folder_of_a_rule_is_a_root_with_the_action_of_the_rule() {
         (at("styles"), at("dist/styles")),
     ]);
     assert_eq!(plan.rule_links(), &links);
+}
+
+#[test]
+fn a_new_target_of_a_rule_link_keeps_the_other_roots() {
+    let rules = [(WatchAction::Rebuild, "linked/**")];
+    let first = plan(&rules);
+    let mut second = Plan::new(&ruled(&rules), &[], &[], &BTreeSet::new()).unwrap();
+    second.link_rules(&BTreeMap::from([(at("linked"), at("next"))]));
+    assert_ne!(first.roots, second.roots);
+    assert!(first.same_roots(&second));
+    second.link_rules(&BTreeMap::from([(at("linked"), at("specs"))]));
+    assert!(
+        first.same_roots(&second),
+        "a root that another input gives stays"
+    );
+    assert!(!first.same_roots(&plan(&[(WatchAction::Rebuild, "other/**")])));
 }
 
 /// The scan of the written path enters such a folder, so the scan of the real path does too.

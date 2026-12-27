@@ -44,6 +44,7 @@ impl Plan {
             waypoints: HashSet::new(),
             movable: HashMap::new(),
             links: BTreeMap::new(),
+            linked_roots: BTreeSet::new(),
             open_roots: BTreeSet::new(),
             roots: BTreeSet::new(),
             dependency_roots: BTreeMap::new(),

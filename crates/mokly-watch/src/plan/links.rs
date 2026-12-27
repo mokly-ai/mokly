@@ -52,6 +52,9 @@ impl Plan {
             if self.roots.contains(written)
                 && let Some(action) = self.movable.get(written).copied()
             {
+                if !self.roots.contains(real) {
+                    self.linked_roots.insert(real.clone());
+                }
                 self.root(real, action);
                 self.links.insert(written.clone(), real.clone());
             }
@@ -61,6 +64,17 @@ impl Plan {
     /// The real folder of each written rule folder behind a link.
     pub fn rule_links(&self) -> &BTreeMap<PathBuf, PathBuf> {
         &self.links
+    }
+
+    /// Whether `other` has the same roots, apart from the real folders behind rule links. A new
+    /// target of such a link changes no input of a preparation.
+    pub fn same_roots(&self, other: &Self) -> bool {
+        self.own_roots().eq(other.own_roots())
+    }
+
+    fn own_roots(&self) -> impl Iterator<Item = &PathBuf> {
+        let roots = self.roots.iter();
+        roots.filter(|root| !self.linked_roots.contains(*root))
     }
 
     /// The match of the rules for the written path of `event`. The watch of the written path does

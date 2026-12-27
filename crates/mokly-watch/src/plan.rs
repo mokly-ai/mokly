@@ -40,6 +40,8 @@ pub struct Plan {
     movable: HashMap<PathBuf, Action>,
     /// The real folder of each written rule folder behind a link.
     links: BTreeMap<PathBuf, PathBuf>,
+    /// The roots that only `links` gives.
+    linked_roots: BTreeSet<PathBuf>,
     /// The PostCSS directories. The repository admits every other root.
     open_roots: BTreeSet<PathBuf>,
     source_roots: Vec<(PathBuf, GlobSet, bool)>,

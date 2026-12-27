@@ -126,7 +126,7 @@ impl WatchInputs for WatchedInputs {
         let (changed, old, previous) = {
             let current = self.state.lock().unwrap_or_else(|e| e.into_inner());
             (
-                current.plan.roots != record.plan.roots,
+                !current.plan.same_roots(&record.plan),
                 current.observer.clone(),
                 current.active_plan(),
             )
