@@ -4,6 +4,7 @@ import type {
   CanvasViewCommit,
 } from "@mokly/ui/canvas-stage";
 
+import { sameJsonValue } from "../catalogue/json_values.js";
 import type {
   FrameRef,
   StageView,
@@ -12,8 +13,8 @@ import type {
 } from "../host/presence.js";
 
 import {
+  readFrameView,
   readStageView,
-  shownFrame,
   stageCentre,
   stageMove,
   type Point,
@@ -22,31 +23,29 @@ import {
   type StageLayout,
 } from "./canvas_stage_geometry.js";
 
-/** Whether two commits draw the same section in the same place and room. */
-function sameDrawing(first: CanvasViewCommit, second: CanvasViewCommit) {
-  return (
-    first.extent === second.extent &&
-    first.stage === second.stage &&
-    first.view.zoom === second.view.zoom &&
-    first.view.x === second.view.x &&
-    first.view.y === second.view.y
-  );
+/** A host's view on the stage, with what the stage measured as it took it. */
+interface GivenView {
+  view: StageView;
+  /** The point of the nearest frame. */
+  nearest: StageView | null;
+  /** The point of the view's own frame, or null when only its zoom applied. */
+  own: StageView | null;
+  readerRevision: number;
 }
 
 /**
  * Read committed canvas views and apply host commands through the UI handle.
  *
  * The canvas draws a host's view on whole pixels, so a point measured from the
- * drawing can differ from the host's. While the drawing stays as the host's
- * view left it, the stage reports that view itself. So stages that pass on each
- * other's views in a ring come to rest.
+ * drawing can differ from the host's. While the reader moves nothing and the
+ * measured points stay as the host's view left them, the stage reports that
+ * view itself. So stages that pass on each other's views in a ring come to rest.
  */
 export class CanvasStageView {
   private commit: CanvasViewCommit | undefined;
   /** The host's view behind each canvas view that a host command made. */
   private readonly targets = new WeakMap<CanvasView, StageView>();
-  /** The host's view that the committed drawing still shows. */
-  private given: StageView | undefined;
+  private given: GivenView | undefined;
   private reportedReaderRevision: number;
 
   constructor(
@@ -62,11 +61,19 @@ export class CanvasStageView {
   }
 
   update(commit: CanvasViewCommit): void {
-    const before = this.commit;
-    if (before?.view !== commit.view && this.targets.has(commit.view))
-      this.given = this.targets.get(commit.view);
-    else if (!before || !sameDrawing(before, commit)) this.given = undefined;
+    const target =
+      commit.view === this.commit?.view
+        ? undefined
+        : this.targets.get(commit.view);
     this.commit = commit;
+    const layout = this.layout();
+    if (target && layout)
+      this.given = {
+        view: target,
+        nearest: readStageView(layout),
+        own: readFrameView(layout, target.frame),
+        readerRevision: commit.readerRevision,
+      };
     if (!this.reportsView())
       this.reportedReaderRevision = commit.readerRevision;
   }
@@ -84,8 +91,24 @@ export class CanvasStageView {
     this.reportedReaderRevision = revision;
     const layout = this.layout();
     return layout
-      ? { view: readStageView(layout, this.given), reader }
+      ? { view: this.stageView(layout), reader }
       : { view: null, reader: false };
+  }
+
+  /** The host's view while the stage still shows it, else the measured one. */
+  private stageView(layout: StageLayout): StageView | null {
+    const nearest = readStageView(layout);
+    const { given } = this;
+    if (!given) return nearest;
+    const own = readFrameView(layout, given.view.frame);
+    if (
+      own !== null &&
+      given.readerRevision === this.commit?.readerRevision &&
+      sameJsonValue(given.nearest, nearest) &&
+      sameJsonValue(given.own, own)
+    )
+      return { ...own, x: given.view.x, y: given.view.y };
+    return nearest;
   }
 
   setView(target: StageView, options?: StageViewOptions): void {
@@ -94,9 +117,7 @@ export class CanvasStageView {
       (view, extent, room, frames) => {
         const layout = { view, extent, room, frames };
         const moved = stageMove(layout, target, exactFrame);
-        // Without the frame, only the zoom of the host's view applies.
-        if (shownFrame(layout, target.frame))
-          this.targets.set(moved, { ...target, frame: { ...target.frame } });
+        this.targets.set(moved, { ...target, frame: { ...target.frame } });
         return moved;
       },
       this.reportsView() ? this.reportedReaderRevision : undefined,

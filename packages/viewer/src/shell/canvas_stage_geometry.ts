@@ -146,52 +146,40 @@ export function nearestArea<Area extends CanvasRect>(
   return nearest;
 }
 
-function namesOf({ title }: FrameArea): Pick<StageView, "names"> {
-  return title === undefined ? {} : { names: { screen: title } };
-}
-
-/** The first area of a frame that the canvas shows. */
-export function shownFrame(
-  layout: StageLayout,
-  frame: FrameRef,
-): FrameArea | undefined {
-  return frameAreas(layout, layout.view.zoom).find((area) =>
-    sameFrameRef(area.frame, frame),
-  );
-}
-
-/**
- * The view that the stage reports: the host's `given` view while the stage
- * still shows it, else the point of the nearest frame under the centre of the
- * drawn stage.
- */
-export function readStageView(
-  layout: StageLayout,
-  given?: StageView,
-): StageView | null {
+/** The point under the centre of the drawn stage, as a point of a frame. */
+function framePoint(layout: StageLayout, area: FrameArea): StageView {
   const { room, view } = layout;
-  const named = given && shownFrame(layout, given.frame);
-  if (named)
-    return {
-      frame: given.frame,
-      zoom: view.zoom,
-      x: given.x,
-      y: given.y,
-      ...namesOf(named),
-    };
+  const centre = stageCentre(room);
+  const origin = drawnOrigin(view);
+  const { frame, left, title, top } = area;
+  return {
+    frame,
+    zoom: view.zoom,
+    x: (centre.x - origin.x - left) / view.zoom,
+    y: (centre.y - origin.y - top) / view.zoom,
+    ...(title === undefined ? {} : { names: { screen: title } }),
+  };
+}
+
+/** The point of the nearest frame under the centre of the drawn stage. */
+export function readStageView(layout: StageLayout): StageView | null {
+  const { room, view } = layout;
   const centre = stageCentre(room);
   const origin = drawnOrigin(view);
   const point = { x: centre.x - origin.x, y: centre.y - origin.y };
   const nearest = nearestArea(frameAreas(layout, view.zoom), point);
-  if (!nearest) return null;
-  const { frame, left, top } = nearest.area;
-  return {
-    frame,
-    zoom: view.zoom,
-    x: (point.x - left) / view.zoom,
-    y: (point.y - top) / view.zoom,
-    ...namesOf(nearest.area),
-  };
+  return nearest ? framePoint(layout, nearest.area) : null;
+}
+
+/** The point of one frame under the centre, while the canvas shows it. */
+export function readFrameView(
+  layout: StageLayout,
+  frame: FrameRef,
+): StageView | null {
+  const area = frameAreas(layout, layout.view.zoom).find((shown) =>
+    sameFrameRef(shown.frame, frame),
+  );
+  return area ? framePoint(layout, area) : null;
 }
 
 /**
