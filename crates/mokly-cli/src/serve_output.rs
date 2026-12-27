@@ -225,7 +225,8 @@ pub fn changes_ready(
     success_glyph(style, line) + &SafeText::from(fixed!("\n"))
 }
 
-/// Report a concrete unavailable reason using the selected rich style.
+/// Report the first line of a concrete unavailable reason using the selected rich
+/// style. The error block before it holds the other lines.
 pub fn changes_unavailable(style: &Style, reason: &Message, redactor: &Redactor) -> SafeText {
     if style.mode == Mode::Plain {
         return SafeText::default();
@@ -233,7 +234,10 @@ pub fn changes_unavailable(style: &Style, reason: &Message, redactor: &Redactor)
     let message = Message::new()
         .fixed(fixed!("Changes unavailable · "))
         .append(reason.clone());
-    warning_line(style, &message, redactor, false)
+    let mut lines = warning_line(style, &message, redactor, false).split_line_feeds();
+    lines.truncate(1);
+    lines.push(SafeText::from(fixed!("\n")));
+    lines.into_iter().collect()
 }
 
 /// Report one listener backoff period through either terminal mode.

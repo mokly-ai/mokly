@@ -930,9 +930,13 @@ changed.
   which the text of the error reads too.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
-- [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
-  comparison failures and unavailable Changes, and adds the scripts hint to
-  every base failure after a scripts-off install.
+- [`src/base_diagnostics.rs`](./src/base_diagnostics.rs) lists the
+  diagnostics of a base commit that makes Changes unavailable. `build` and
+  `publish` print one base line for each of them, and Serve prints the same
+  lines as `review-invalid` errors.
+- [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents each
+  other comparison failure, and adds the scripts hint to every base failure
+  after a scripts-off install.
 - [`src/changes_base.rs`](./src/changes_base.rs) defines `NativeBase`, the
   base provider of every command. With a `Freshness`, it samples the checkout
   identity before its first base read and records the evidence of the

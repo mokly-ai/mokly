@@ -43,6 +43,7 @@ mod value_choices;
 pub mod version;
 pub mod warnings;
 
+mod base_diagnostics;
 mod changes_diagnostics;
 
 mod build_changes;

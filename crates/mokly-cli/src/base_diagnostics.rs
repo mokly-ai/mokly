@@ -1,0 +1,200 @@
+//! The diagnostics of a base commit that makes Changes unavailable. `build`, `publish`,
+//! and Serve print the same list, one base line for each diagnostic.
+
+use mokly_catalogue::error::CatalogueError;
+use mokly_compare::error::Error;
+use mokly_git::error::Error as GitError;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+
+use crate::changes_diagnostics::{failure, failure_code, failure_detail, plain};
+use crate::changes_diagnostics::{scripts_hint, with_hint};
+use crate::changes_output::ChangeDiagnostic;
+use crate::changes_policy;
+use crate::codes::Code;
+use crate::error_blocks::ErrorBlock;
+use crate::output::{Mode, Style};
+use crate::redaction::{LineFeeds, Message, Redactor};
+use crate::render_errors::{self, issue_text};
+use crate::tag_prefixes::without_prefixes;
+
+/// A failure of the base commit that makes Changes unavailable.
+pub(crate) struct BaseFailure<'a> {
+    pub(crate) commit: &'a str,
+    pub(crate) reason: Fixed,
+    pub(crate) diagnostics: Vec<ChangeDiagnostic>,
+    /// The scripts hint, the recovery action after a scripts-off install.
+    pub(crate) hint: Option<Fixed>,
+}
+
+/// Return the failure and its diagnostics, or `None` for a failure that ends the
+/// comparison with an error.
+pub(crate) fn failure_of(error: &Error) -> Option<BaseFailure<'_>> {
+    let Error::Base { commit, source, .. } = error else {
+        return None;
+    };
+    let (reason, diagnostics) = match limit(source) {
+        Some(message) => (
+            fixed!("comparison limit reached"),
+            vec![ChangeDiagnostic {
+                code: Code::BuildInvalid,
+                message,
+            }],
+        ),
+        None => (changes_policy::unavailable(source)?, details(source)),
+    };
+    Some(BaseFailure {
+        commit,
+        reason,
+        diagnostics,
+        hint: scripts_hint(error),
+    })
+}
+
+/// The base line of one diagnostic: its full base commit, its code, and its text.
+pub(crate) fn line(commit: &str, diagnostic: &ChangeDiagnostic) -> Message {
+    commit_prefix(commit)
+        .fixed(fixed!("[mokly/"))
+        .fixed(diagnostic.code.presentation().0)
+        .fixed(fixed!("] "))
+        .append(diagnostic.message.clone())
+}
+
+/// The error blocks of a failed comparison in Serve. Plain mode prints one error for
+/// each base line. Rich mode prints one block with a detail line for each base line.
+/// The scripts hint is the recovery action of the last or only block.
+pub(crate) fn serve_blocks(style: &Style, error: &Error, redactor: &Redactor) -> Vec<ErrorBlock> {
+    let Some(base) = failure_of(error) else {
+        return vec![ErrorBlock {
+            code: failure_code(error),
+            text: failure(style, error, Message::new(), redactor),
+        }];
+    };
+    let code = Code::ReviewInvalid;
+    let mut lines: Vec<Message> = base
+        .diagnostics
+        .iter()
+        .map(|diagnostic| line(base.commit, diagnostic))
+        .collect();
+    if style.mode == Mode::Plain {
+        if let Some(last) = lines.pop() {
+            lines.push(with_hint(base.hint, last));
+        }
+        return lines
+            .into_iter()
+            .map(|line| style.block(code, line, redactor))
+            .collect();
+    }
+    let detail = lines
+        .into_iter()
+        .reduce(|detail, line| detail.line_feed(LineFeeds::Keep).append(line))
+        .unwrap_or_default();
+    vec![match base.hint {
+        Some(hint) => ErrorBlock {
+            code,
+            text: style.error_with_recovery(code, detail, hint, redactor),
+        },
+        None => style.block(code, detail, redactor),
+    }]
+}
+
+/// The reason of the `Changes unavailable` line of Serve: the text of the first
+/// diagnostic. Only plain mode adds the scripts hint, because the rich error block
+/// shows it.
+pub(crate) fn serve_reason(error: &Error, mode: Mode) -> Message {
+    let Some(base) = failure_of(error) else {
+        return failure_detail(error, mode);
+    };
+    let detail = base
+        .diagnostics
+        .into_iter()
+        .next()
+        .map_or_else(Message::new, |diagnostic| diagnostic.message);
+    let hint = base.hint.filter(|_| mode == Mode::Plain);
+    with_hint(hint, commit_prefix(base.commit).append(detail))
+}
+
+fn commit_prefix(commit: &str) -> Message {
+    Message::new()
+        .fixed(fixed!("base "))
+        .input(commit)
+        .fixed(fixed!(": "))
+}
+
+fn details(error: &Error) -> Vec<ChangeDiagnostic> {
+    match error {
+        Error::Base { source, .. } => details(source),
+        Error::Catalogue {
+            source: CatalogueError::Invalid { issues, .. },
+        } => issues
+            .iter()
+            .map(|issue| ChangeDiagnostic {
+                code: Code::BuildInvalid,
+                message: issue_text(issue, Code::BuildInvalid),
+            })
+            .collect(),
+        Error::Catalogue {
+            source: CatalogueError::Config(issue),
+        } => vec![ChangeDiagnostic {
+            code: Code::ConfigInvalid,
+            message: issue_text(issue, Code::ConfigInvalid),
+        }],
+        Error::Catalogue {
+            source: CatalogueError::Runtime { source, .. },
+        } => {
+            let diagnostic = render_errors::runtime(source);
+            vec![ChangeDiagnostic {
+                code: diagnostic.code,
+                message: diagnostic.message,
+            }]
+        }
+        Error::Graph { source } => render_errors::diagnostics(source)
+            .into_iter()
+            .map(|diagnostic| ChangeDiagnostic {
+                code: diagnostic.code,
+                message: diagnostic.message,
+            })
+            .collect(),
+        Error::Git {
+            source: GitError::Conversion { path, source },
+        } => vec![ChangeDiagnostic {
+            code: Code::BuildInvalid,
+            message: conversion(path, source),
+        }],
+        _ => vec![ChangeDiagnostic {
+            code: Code::BuildInvalid,
+            message: Message::new().text(&without_prefixes(&error.text())),
+        }],
+    }
+}
+
+fn limit(error: &Error) -> Option<Message> {
+    match error {
+        Error::Limit { path, source } => Some(at_path(path).text(&plain(&source.to_string()))),
+        Error::Base { source, .. } => limit(source),
+        Error::SourceFailure { source } => limit(source),
+        _ => None,
+    }
+}
+
+/// A base file that Git could not convert. The text leaves out what a filter or Git
+/// wrote to stderr.
+fn conversion(path: &str, source: &GitError) -> Message {
+    let message = at_path(path);
+    match source {
+        GitError::CommandFailed {
+            status: Some(status),
+            ..
+        } => message
+            .fixed(fixed!("Git exited with status "))
+            .computed(*status),
+        GitError::CommandFailed { status: None, .. } => {
+            message.fixed(fixed!("Git ended without an exit status"))
+        }
+        _ => message.text(&plain(&source.to_string())),
+    }
+}
+
+fn at_path(path: &str) -> Message {
+    Message::new().input(path).fixed(fixed!(": "))
+}
