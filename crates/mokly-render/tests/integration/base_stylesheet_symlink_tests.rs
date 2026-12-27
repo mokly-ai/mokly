@@ -139,8 +139,12 @@ fn a_historical_import_never_takes_another_package_for_a_committed_link() {
         head.resource("styles/main.css").unwrap().unwrap(),
         changed.as_bytes()
     );
-    for shared in [false, true] {
-        let (base, _) = try_generation(&fixture.base_runtime(shared), &fixture.head);
+    for base in [
+        fixture.base_runtime(false),
+        fixture.base_runtime(true),
+        fixture.html_base_runtime(),
+    ] {
+        let (base, _) = try_generation(&base, &fixture.head);
         assert_eq!(import_failure(base), expected);
     }
 }
@@ -184,8 +188,12 @@ fn a_historical_package_keeps_the_target_of_its_committed_link() {
         head.resource("styles/main.css").unwrap().unwrap(),
         changed.as_bytes()
     );
-    for shared in [false, true] {
-        let (base, _) = generation(&fixture.base_runtime(shared), &fixture.head);
+    for base in [
+        fixture.base_runtime(false),
+        fixture.base_runtime(true),
+        fixture.html_base_runtime(),
+    ] {
+        let (base, _) = generation(&base, &fixture.head);
         assert_eq!(
             base.resource("styles/main.css").unwrap().unwrap(),
             CSS.as_bytes()
