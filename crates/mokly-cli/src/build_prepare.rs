@@ -35,7 +35,10 @@ impl CatalogueBuild {
         };
         self.checkpoint()?;
         let output = mokly_static::location::output(&config, options.out.as_deref());
-        let prepared = match self.catalogue.prepare(&config, Some(&output)) {
+        let prepared = match self
+            .catalogue
+            .prepare_with_warnings(&config, Some(&output), warnings)
+        {
             Ok(prepared) => prepared,
             Err(source) => return Err(BuildError::Catalogue { source }),
         };

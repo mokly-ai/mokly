@@ -163,23 +163,25 @@ impl StaticBuild for Builder {
             }),
             (Err(error), Ok(())) | (Ok(_), Err(error)) => Err(error),
         };
-        let _protection = self
-            .cancellation
-            .protect_output()
-            .ok_or(BuildError::Cancelled)?;
-        let result = match result {
-            Ok(artifact) => {
-                static_result(transaction.install(&StaticCancellation(self.cancellation.clone())))
-                    .map(|()| artifact)
+        let result = {
+            let _protection = self
+                .cancellation
+                .protect_output()
+                .ok_or(BuildError::Cancelled)?;
+            match result {
+                Ok(artifact) => {
+                    let cancellation = StaticCancellation(self.cancellation.clone());
+                    static_result(transaction.install(&cancellation)).map(|()| artifact)
+                }
+                Err(primary) => match transaction.abandon() {
+                    Ok(()) => Err(primary),
+                    Err(cleanup) => Err(BuildError::Cleanup {
+                        primary: Box::new(primary),
+                        cleanup: Box::new(cleanup),
+                        path: recovery_path,
+                    }),
+                },
             }
-            Err(primary) => match transaction.abandon() {
-                Ok(()) => Err(primary),
-                Err(cleanup) => Err(BuildError::Cleanup {
-                    primary: Box::new(primary),
-                    cleanup: Box::new(cleanup),
-                    path: recovery_path,
-                }),
-            },
         };
         if !cancelled && !is_cancelled(&result) && !warnings.is_empty() {
             self.phases.warnings(&warnings);

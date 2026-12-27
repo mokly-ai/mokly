@@ -153,6 +153,7 @@ impl Changes {
         let prepared = self.prepare_selected_base(
             &working.retention(&selected),
             Arc::new(PreparationSteps(self.steps.clone())),
+            Some(warnings),
         )?;
         span.record("status", "ok");
         warnings.extend(preparation_warnings(prepared.base.generation.as_ref()));

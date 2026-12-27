@@ -100,3 +100,29 @@ fn a_build_that_fails_on_a_view_still_warns_about_differing_dependency_files() {
     assert_eq!(stderr.matches(WARNING_LINE).count(), 1, "{stderr}");
     assert!(stderr.contains("missing.svg"), "{stderr}");
 }
+
+#[test]
+fn a_failed_base_catalogue_still_warns_about_differing_dependency_files() {
+    let root = fixture();
+    let home = "---\ntitle: Home\n---\n<p class=\"theme\">Home</p>";
+    write(
+        root.path(),
+        "specs/home.screen.html",
+        "---\ntitle: [\n---\n",
+    );
+    git(root.path(), &["commit", "-qam", "break the entry"]);
+    git(root.path(), &["branch", "-f", "fixture-base"]);
+    write(root.path(), "specs/home.screen.html", home);
+    write(
+        root.path(),
+        "package.json",
+        "{\"dependencies\":{\"theme\":\"2.0.0\"}}",
+    );
+    let result = build(root.path(), true);
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    let stdout = String::from_utf8_lossy(&result.stdout);
+    assert_eq!(result.status.code(), Some(0), "{stderr}");
+    assert!(stdout.contains("Changes unavailable"), "{stdout}");
+    assert!(stderr.ends_with(WARNING_LINE), "{stderr}");
+    assert_eq!(stderr.matches(WARNING_LINE).count(), 1, "{stderr}");
+}

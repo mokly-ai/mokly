@@ -59,6 +59,7 @@ mod prepare_definitions;
 mod prepare_entry;
 mod prepare_parent;
 mod prepare_sources;
+mod preview_mock_builder;
 mod props;
 pub mod protection;
 mod provided_entries;
