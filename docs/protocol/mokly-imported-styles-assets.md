@@ -1,5 +1,7 @@
 # Imported Stylesheet Assets And Delivery
 
+Status: With a configuration in a subfolder and the Vite adapter, a relative URL of a package stylesheet that leads out of the `node_modules` folder starts from the logical name of the stylesheet, not yet from its real path. So the URL can name another image, or fail the build. The Vite asset URL item (`plans/follow-ups/vite-asset-url-leaves-a-dependency-root.md`) makes it start from the real path.
+
 Continuation of [Imported Stylesheet Delivery](./mokly-imported-styles.md).
 
 ## Assets, Links And Delivery

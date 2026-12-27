@@ -12,6 +12,9 @@ interface StageUpdate {
   latest?: { commit: string | null };
 }
 
+/** What the stage holds of the agent address that the route resolved. */
+type HeldStage = StageUpdate & { initial: AgentBranchEntry };
+
 function nextStage(
   shown: AgentBranchEntry,
   answer: AgentBranchEntry,
@@ -50,13 +53,11 @@ export function useAgentStage(
   reads: EntryReads,
   liveScreens: LiveScreens,
 ) {
-  const [held, setHeld] = useState<
-    StageUpdate & { initial: AgentBranchEntry }
-  >();
+  const [held, setHeld] = useState<HeldStage>();
   const controls = useRef<{
     refresh: () => void;
     openLatest: () => void;
-    restore: (update: StageUpdate) => void;
+    restore: (update: HeldStage) => boolean;
   }>(undefined);
 
   useEffect(() => {
@@ -142,11 +143,13 @@ export function useAgentStage(
         wake();
       },
       restore(update) {
+        if (update.initial !== first) return false;
         revision += 1;
         acceptLatest = false;
         shown = update.entry;
-        setHeld({ ...update, initial: first });
+        setHeld({ ...update });
         schedule();
+        return true;
       },
     };
     const unsubscribe = watchAgentBranch(
@@ -178,6 +181,9 @@ export function useAgentStage(
     refresh: initial === undefined ? undefined : refresh,
     onLatest: active?.latest ? openLatest : undefined,
     latestCommit: active?.latest?.commit ?? undefined,
-    restore: active ? () => controls.current?.restore(active) : undefined,
+    /** Show the held stage again, or answer false once the route moved on. */
+    restore: active
+      ? () => controls.current?.restore(active) ?? false
+      : undefined,
   };
 }

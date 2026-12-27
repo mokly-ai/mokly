@@ -20,6 +20,7 @@ pub struct SourceSnapshot {
     source: Arc<dyn SourceTree>,
     reads: Mutex<BTreeMap<PathBuf, Arc<ReadCell>>>,
     nodes: Mutex<BTreeMap<PathBuf, Option<Node>>>,
+    links: Mutex<BTreeMap<PathBuf, Option<PathBuf>>>,
     directories: Mutex<BTreeMap<PathBuf, Vec<Child>>>,
     digests: Mutex<BTreeMap<PathBuf, Arc<DigestCell>>>,
     retained_bytes: AtomicUsize,
@@ -51,6 +52,7 @@ impl SourceSnapshot {
             source,
             reads: Mutex::new(BTreeMap::new()),
             nodes: Mutex::new(BTreeMap::new()),
+            links: Mutex::new(BTreeMap::new()),
             directories: Mutex::new(BTreeMap::new()),
             digests: Mutex::new(BTreeMap::new()),
             retained_bytes: AtomicUsize::new(0),
@@ -202,6 +204,15 @@ impl SourceTree for SourceSnapshot {
         self.observe_node(path, node.as_ref());
         nodes.insert(path.into(), node.clone());
         Ok(node)
+    }
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        let mut links = self.links.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(target) = links.get(path) {
+            return Ok(target.clone());
+        }
+        let target = self.source.link(path)?;
+        links.insert(path.into(), target.clone());
+        Ok(target)
     }
     fn children(&self, path: &Path) -> Result<Vec<Child>> {
         let mut directories = self

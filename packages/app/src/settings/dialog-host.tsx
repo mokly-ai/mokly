@@ -25,7 +25,7 @@ import { PaneView } from "./pane-view";
 import { availablePanes, paneTitle, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
 import { pageBeneath, paneQuery } from "./routes";
-import { useSettingsScope } from "./scope";
+import { scopeWorkspaceId, useSettingsScope } from "./scope";
 import { ScopeWait, scopePanes } from "./scope-wait";
 import { SettingsDialog } from "./surface";
 
@@ -89,10 +89,7 @@ export function SettingsDialogHost() {
   const reloadScope = scope.reload;
   const userId =
     state.status === "signed-in" ? state.session.user.id : undefined;
-  const scopedWorkspaceId =
-    scope.state.status === "ready"
-      ? scope.state.value.workspace?.id
-      : undefined;
+  const scopedWorkspaceId = scopeWorkspaceId(scope.state);
 
   // The dialog is drawn from the session read on. A reader whose session
   // answers signed out, or fails, is the page beneath's to send on.

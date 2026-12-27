@@ -68,7 +68,9 @@ export function dialogCheckout(
 /**
  * End the return of the Checkout landing that the dialog's address carries, if
  * any, as the reader closes the dialog on any pane. The dialog reads the
- * account and the workspace, so a close before those reads ends no return.
+ * account and then the workspace. A close between those reads ends the
+ * account's one return, whatever its workspace, and a close before both ends
+ * none, because nothing says yet whose record the tab holds.
  */
 export function endLandingReturn(
   search: string,
@@ -76,7 +78,7 @@ export function endLandingReturn(
   workspaceId: string | undefined,
 ): void {
   if (landingOf(search) === undefined) return;
-  if (userId === undefined || workspaceId === undefined) return;
+  if (userId === undefined) return;
   endCheckoutReturn(userId, workspaceId, Date.now());
 }
 

@@ -55,7 +55,8 @@ const starting: ViewSandboxStage = { kind: "starting" };
 /**
  * Start a reference's view sandbox when the stage chooses it, and follow it:
  * on its live notices, and without a socket every 3 seconds while it starts
- * and every 60 seconds otherwise, from a visible tab. A paused sandbox is
+ * and every 60 seconds otherwise, from a visible tab. With a socket the reads
+ * go on until the viewer shows the live screens. A paused sandbox is
  * resumed through the start route, and a lost one shows the failed card,
  * whose Try again starts it again. The card of a refused start or resume stays
  * until Try again, or until a read finds that the sandbox starts or runs.
@@ -125,10 +126,15 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       if (!stopped) setHeld({ key, stage, headSha, outcome });
     };
 
-    /** The reader sees the live screens, also those of earlier reads. */
+    /**
+     * Whether the reader sees the live screens, also those of earlier reads. A
+     * background start shows none, so its ready answer counts.
+     */
+    const installed = () =>
+      shown.kind === "live" && (liveScreens?.shows(sandbox) ?? true);
+
     function seen() {
-      if (shown.kind === "live" && liveScreens?.shows(sandbox))
-        progress = "shown";
+      if (installed()) progress = "shown";
     }
 
     function schedule() {
@@ -140,7 +146,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
         return;
       }
       if (shown.kind === "failed" && !refused && progress !== "stopped") return;
-      if (socket && shown.kind === "live") return;
+      if (socket && installed()) return;
       timer = setTimeout(() => void read(), readIntervalMs(shown));
     }
 
@@ -235,7 +241,10 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       else if (background && outcome !== "ready" && outcome !== "stale")
         void start();
     };
-    const unwatch = liveScreens?.watch(seen);
+    const unwatch = liveScreens?.watch(() => {
+      seen();
+      schedule();
+    });
     document.addEventListener("visibilitychange", visibilityChanged);
     void start();
     return () => {

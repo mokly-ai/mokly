@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { ViewerSourceChange, ViewerSourceSnapshot } from "@mokly/viewer";
 
@@ -8,6 +8,24 @@ import type { ViewerEntry } from "../../viewer/entry";
 export interface StageSourceScope {
   entry: ViewerEntry;
   publicationRef: PublicationRef | undefined;
+}
+
+/** The branch and the publication of stored screens. */
+function storedScreens({ entry, publicationRef }: StageSourceScope) {
+  const stage = entry.kind === "agent-branch" ? entry.stage : entry;
+  return stage.kind === "publication" && publicationRef?.kind === "branch"
+    ? { branch: publicationRef.name, id: stage.publication.id }
+    : undefined;
+}
+
+/** Whether two scopes show one publication under two branches. */
+function sharesPublication(one: StageSourceScope, other: StageSourceScope) {
+  const [first, second] = [storedScreens(one), storedScreens(other)];
+  return (
+    first !== undefined &&
+    first.id === second?.id &&
+    first.branch !== second.branch
+  );
 }
 
 export interface StageInstallation {
@@ -29,6 +47,9 @@ export interface SourceHandoff {
 /**
  * Keep the commit and reference of the installed source, not of a candidate.
  * The package echoes the tag of that source even after the request changes.
+ * A project address can choose another branch that has the same publication.
+ * The package then installs no other source, so that branch takes over the
+ * installed one.
  */
 export function useStageSource(
   key: string,
@@ -70,6 +91,16 @@ export function useStageSource(
     },
     [owner],
   );
+  useLayoutEffect(() => {
+    const held = owner.installed;
+    if (!held || !sharesPublication(held.scope, scope)) return;
+    const { snapshot } = held;
+    if (snapshot.tag) owner.scopes.set(snapshot.tag, scope);
+    const installed = { snapshot, scope };
+    owner.installed = installed;
+    setAnswer({ owner, installed });
+    events.current?.installed(scope.entry);
+  }, [owner, scope]);
   const clear = useCallback(() => {
     if (active.current !== owner || !owner.installed) return;
     owner.installed = undefined;
