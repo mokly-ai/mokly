@@ -1,8 +1,11 @@
 //! A folder that moves into place at a watch root or above it starts a rebuild without a loop.
 
+use std::collections::BTreeSet;
+use std::fs::{self, File};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
+use mokly_catalogue::working_tree::WorkingTree;
 use mokly_model::build_state::BuildDiagnostic;
 use mokly_watch::event::{Action, Batch, Event, Kind};
 use mokly_watch::observer::ObserverMock;
@@ -11,7 +14,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::serve_watch::serve_watch_coverage_tests::adoptable;
 use crate::serve_watch::serve_watch_tests::{plan, prepared, watch};
 use crate::serve_watch::{WatchInputs, WatchedInputs};
-use crate::serve_watch_files::ObserversMock;
+use crate::serve_watch_files::{NativeObservers, Observers, ObserversMock};
 
 /// The one source root. No file below it is an input yet.
 const ROOT: &str = "group/content";
@@ -39,7 +42,7 @@ impl Moving {
             now: 60,
             ..Disk::default()
         }));
-        let (taken, clock, touched) = (disk.clone(), disk.clone(), disk.clone());
+        let [taken, clock, renamed, touched] = [(); 4].map(|()| disk.clone());
         let observer = Unimock::new((
             ObserverMock::observes.each_call(matching!(_)).returns(true),
             ObserverMock::replace
@@ -60,6 +63,11 @@ impl Moving {
             ObserversMock::now
                 .each_call(matching!())
                 .answers_arc(Arc::new(move |_| time(clock.lock().unwrap().now))),
+            ObserversMock::renamed
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, _| {
+                    Some(time(renamed.lock().unwrap().moved))
+                })),
             ObserversMock::touched
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, _| {
@@ -125,6 +133,23 @@ async fn a_folder_moved_at_a_root_or_above_it_starts_a_rebuild() {
         moving.event(path, kind);
         assert_eq!(moving.action().await, action, "{path} {kind:?}");
     }
+    let resource = BTreeSet::from(["group/logo.svg".into()]);
+    moving.watch.state.lock().unwrap().plan.resources(&resource);
+    moving.event("group", Kind::Directory);
+    assert_eq!(moving.action().await, Some(Action::Rebuild));
+}
+
+#[test]
+fn a_folder_that_keeps_a_later_time_moves_now() {
+    let root = tempfile::tempdir().unwrap();
+    let [prepared, moved] = ["prepared", "moved"].map(|name| root.path().join(name));
+    let files = NativeObservers(Arc::new(WorkingTree));
+    let later = files.now() + Duration::from_secs(3600);
+    fs::create_dir(&prepared).unwrap();
+    File::open(&prepared).unwrap().set_modified(later).unwrap();
+    fs::rename(&prepared, &moved).unwrap();
+    assert!(files.touched(&moved).unwrap() >= later - Duration::from_secs(1));
+    assert!(files.renamed(&moved).unwrap() <= files.now());
 }
 
 #[tokio::test]

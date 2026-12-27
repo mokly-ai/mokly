@@ -26,7 +26,7 @@ An ancestor move schedules the strongest action of its required descendants.
 A move of a module resolution directory, or of its ancestor, schedules a
 rebuild. `Plan::moved` gives the action of a folder that was made, removed, or
 renamed at a root or above one. The platform names only that folder, so Serve
-asks for this action when `classify` gives none.
+takes this action when it is stronger than the one of `classify`.
 `Plan::targets` names each exact input that the scan of a root does not reach,
 such as one in the output directory.
 The native observer watches each confined ancestor so repaired directories
@@ -45,7 +45,7 @@ registered. It keeps a directory only when its path leads through no link, or
 when it is a root or lies below one and each link is above that root. The real
 path of such a root must be in the repository. Only a PostCSS directory can lie
 outside it. A batch of its own removes each other watch, and the observer then
-drops the pending events below that directory. It keeps these events when an
+drops the pending events that this watch reported. It keeps these events when an
 earlier watch of the directory can have reported them.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that

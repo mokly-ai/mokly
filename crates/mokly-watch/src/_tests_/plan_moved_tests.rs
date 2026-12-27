@@ -29,7 +29,11 @@ fn a_moved_folder_has_the_strongest_action_of_the_roots_at_and_below_it() {
         },
         WatchRule {
             action: WatchAction::Ignore,
-            paths: vec!["ignored/files/**".into()],
+            paths: vec!["ignored/**".into()],
+        },
+        WatchRule {
+            action: WatchAction::Rebuild,
+            paths: vec!["ignored/files/*.txt".into()],
         },
     ]);
     let plan = Plan::new(&config, &[], &[directory], &BTreeSet::new()).unwrap();
@@ -40,6 +44,7 @@ fn a_moved_folder_has_the_strongest_action_of_the_roots_at_and_below_it() {
         ("shared/assets/icons", Some(Action::Reload)),
         ("dist", Some(Action::Rebuild)),
         ("shared/other", None),
+        ("ignored/files", None),
         ("ignored", None),
     ] {
         let path = Path::new("/repo").join(path);

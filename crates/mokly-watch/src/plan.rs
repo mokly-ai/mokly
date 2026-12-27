@@ -218,9 +218,9 @@ impl Plan {
         identity.starts_with(&self.repository) || self.open_roots.contains(root)
     }
 
-    /// The action of a folder that was made, removed, or renamed at a root or above one, when
-    /// `classify` accepts no such event. The platform names only the highest folder of a move. A
-    /// new mode or time of the folder changes no root.
+    /// The action of a folder that was made, removed, or renamed at a root or above one. It can be
+    /// stronger than the one of `classify`, because the platform names only the highest folder of
+    /// a move. A new mode or time of the folder changes no root.
     pub fn moved(&self, event: &Event) -> Option<Action> {
         matches!(event.kind, Kind::Directory | Kind::Membership)
             .then(|| self.movable.get(&event.path).copied())

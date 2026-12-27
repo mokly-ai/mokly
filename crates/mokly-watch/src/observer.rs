@@ -59,13 +59,14 @@ impl Inbox {
         }
         self.ready.notify_one();
     }
-    /// Drop the pending events below `directories`. An event of such a directory itself comes
-    /// from the watch of its parent, so it stays.
-    pub(crate) fn forget_below(&self, directories: &BTreeSet<PathBuf>) {
+    /// Drop the pending events that the watches of `directories` reported. A watch names only the
+    /// entries of its directory, so an event of the directory itself or of a deeper one stays.
+    pub(crate) fn forget(&self, directories: &BTreeSet<PathBuf>) {
         let mut events = self.events.lock().unwrap_or_else(|e| e.into_inner());
         events.retain(|path, _| {
-            let mut above = path.ancestors().skip(1);
-            !above.any(|directory| directories.contains(directory))
+            !path
+                .parent()
+                .is_some_and(|parent| directories.contains(parent))
         });
     }
     pub(crate) async fn changed(&self) {

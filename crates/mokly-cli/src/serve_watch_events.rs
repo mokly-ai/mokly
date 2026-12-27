@@ -38,16 +38,15 @@ pub(super) fn drain(
                 directories |= event.kind == Kind::Directory
                     || plan.ancestors.contains_key(&event.path)
                     || plan.roots.contains(&event.path);
+                let action = plan.classify(&event).or_else(|| {
+                    let retry = retry.as_ref()?;
+                    retry.accepts(&event).then_some(Action::Rebuild)
+                });
                 let action = plan
-                    .classify(&event)
-                    .or_else(|| {
-                        let retry = retry.as_ref()?;
-                        retry.accepts(&event).then_some(Action::Rebuild)
-                    })
-                    .or_else(|| {
-                        let action = plan.moved(&event)?;
-                        (retry.is_some() || moves(&state, &event, files)).then_some(action)
-                    });
+                    .moved(&event)
+                    .filter(|moved| Some(*moved) > action)
+                    .filter(|_| retry.is_some() || moves(&state, &event, files))
+                    .or(action);
                 if let Some(action) = action
                     && retry
                         .as_ref()
@@ -79,7 +78,7 @@ pub(super) fn drain(
 
 /// Whether the move of a folder at a root or above one starts the next rebuild after a success.
 fn moves(state: &Mutex<State>, event: &Event, files: &dyn Observers) -> bool {
-    let time = files.touched(&event.path);
+    let time = files.renamed(&event.path);
     let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
     state.moves.starts(&event.path, time)
 }
