@@ -7,14 +7,23 @@ import { setImmediate } from "node:timers/promises";
 
 import { act, renderHook } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
+import { useEffect } from "react";
 
 import { api } from "../../api/client";
 import type { Publication } from "../../api/types";
+import { ConfigurationProvider } from "../../data/configuration-provider";
 import { referencePath } from "../../navigation/paths";
+import {
+  useCommitHandoff,
+  useStageLatest,
+} from "../../screens/viewer/commit-handoff";
+import { useScreenEntry } from "../../screens/viewer/screen-entry";
+import { useDraftGuard } from "../../viewer/comments/discard";
 import { shownRef } from "../../viewer/entry-parts";
-import { latestPollIntervalMs, useViewLatest } from "../../viewer/latest";
-import { useViewerEntry } from "../../viewer/use-viewer-entry";
+import { latestPollIntervalMs } from "../../viewer/latest";
+import { configuration } from "../data/agent-fixtures";
 
+import { project as anyProject } from "./agent-access-fixtures";
 import { branchRow } from "./build-fixtures";
 import { publication } from "./fixtures";
 
@@ -25,7 +34,7 @@ import { publication } from "./fixtures";
  * choose that branch as the first read does.
  */
 
-const project = { id: "project", workspaceSlug: "acme", slug: "web" };
+const project = { ...anyProject, workspaceSlug: "acme", slug: "web" };
 const sha = (digit: string) => digit.repeat(40);
 
 /** Open the project's address over a repository that `publish` changes. */
@@ -66,6 +75,8 @@ async function atProject(t: TestContext, first: [string, string]) {
       const page = (items: unknown[]) =>
         Response.json({ items, nextCursor: null });
       switch (schemaPath) {
+        case "/v1/configuration":
+          return Response.json(configuration({ branchSandboxes: false }));
         case "/v1/projects/{projectId}/branches":
           return branchPage(
             new URL(request.url).searchParams.has("cursor") ? "last" : "first",
@@ -91,28 +102,33 @@ async function atProject(t: TestContext, first: [string, string]) {
   t.after(() => api.eject(http));
   const shown = publish(...first);
   const followed: string[] = [];
-  const { result, unmount } = renderHook(() => {
-    const { entry, reload } = useViewerEntry(
-      { projectId: project.id, publishingAllowed: true, viewSandbox: false },
-      { kind: "off" },
-      undefined,
-      false,
-      false,
-      false,
-    );
-    const { offer } = useViewLatest(
-      project,
-      entry,
-      {
-        ref: shownRef(undefined, entry),
-        viewSandbox: false,
-        ofProject: true,
-      },
-      { follow: (href) => void followed.push(href), reload },
-      false,
-    );
-    return { entry, offer };
-  });
+  const router = { push: (href: string) => void followed.push(href) };
+  const { result, unmount } = renderHook(
+    () => {
+      const screen = useScreenEntry({
+        session: undefined,
+        project,
+        named: {},
+        pullRequests: undefined,
+      });
+      const { entry } = screen;
+      const change = useCommitHandoff("project");
+      const guard = useDraftGuard(router);
+      // The catalogue installs what the address resolved.
+      useEffect(() => change.installed(entry));
+      const { offer } = useStageLatest({
+        project,
+        screen,
+        shown: { entry, publicationRef: shownRef(undefined, entry) },
+        installed: entry,
+        change,
+        guard,
+        leaveSnapshot: () => undefined,
+      });
+      return { entry, offer };
+    },
+    { wrapper: ConfigurationProvider },
+  );
   t.after(unmount);
   const settle = () => act(() => setImmediate());
   await settle();
