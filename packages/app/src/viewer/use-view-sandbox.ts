@@ -125,6 +125,12 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       if (!stopped) setHeld({ key, stage, headSha, outcome });
     };
 
+    /** The reader sees the live screens, also those of earlier reads. */
+    function seen() {
+      if (shown.kind === "live" && liveScreens?.shows(sandbox))
+        progress = "shown";
+    }
+
     function schedule() {
       clearTimeout(timer);
       if (stopped || reading || !visible()) return;
@@ -172,6 +178,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
         refused = refused && !started && !startsOrRuns(record);
         if (refused) return;
         show(viewSandboxStage(record, shown, stored ? progress : undefined));
+        seen();
         if (record.sandbox.state === "lost") progress = "opening";
         else if (stored && shown.kind === "failed") progress = "stopped";
       } catch (caught) {
@@ -228,10 +235,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       else if (background && outcome !== "ready" && outcome !== "stale")
         void start();
     };
-    const unwatch = liveScreens?.watch(() => {
-      if (shown.kind === "live" && liveScreens.shows(sandbox))
-        progress = "shown";
-    });
+    const unwatch = liveScreens?.watch(seen);
     document.addEventListener("visibilitychange", visibilityChanged);
     void start();
     return () => {

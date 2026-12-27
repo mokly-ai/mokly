@@ -109,7 +109,6 @@ export function ViewerScreen({
   const overlaid = useViewerOverlay(address, refs, placement);
   const { dialog, overlay, menus } = overlaid;
   const { closeMenus, sheet } = menus;
-  const { onCloudOpen } = menus.slots;
   const written = usePanelAddress({ ...address, closeMenus });
   const { go, openPanel, closePanel, selectScreen, leaveSnapshot } = written;
 
@@ -216,7 +215,7 @@ export function ViewerScreen({
       viewed,
       catalogue,
       agent,
-      onCloudOpen,
+      menus.slots.onCloudOpen,
       behind ?? latest.head?.stage,
     ),
   };

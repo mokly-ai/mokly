@@ -26,9 +26,9 @@ and while [the newest commit](#the-newest-commit) gets ready.
   publication. When the build publishes, the stage resolves again at the
   same branch address.
 - While the tab is visible, read the agent branch every 60 seconds when the
-  notice socket is down or live screens are absent. Live screens are absent
-  until the viewer has installed them, so also during an access check and
-  behind its failed card. Resolve the publication
+  notice socket is down or live screens are absent, and also until the viewer
+  has installed them, during an access check and behind its failed card.
+  Resolve the publication
   candidates when live screens are absent. If a poll, notice, or resync
   finds a newer publication, keep the current publication and selection
   and offer **View latest**. On an agent branch, **View latest** resolves

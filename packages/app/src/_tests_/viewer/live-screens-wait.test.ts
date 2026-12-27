@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { act } from "@testing-library/react";
+import type { Middleware } from "openapi-fetch";
+
+import { api } from "../../api/client";
 
 import { agentEntryFixture, liveSandbox, stageOf } from "./agent-entry-fixture";
 import { sessionHost } from "./session-host-fixture";
@@ -41,6 +44,40 @@ test("with an open socket, an agent stage whose access check failed reads each m
   await app.tick(60_000);
   assert.equal(app.state.branchReads, branchReads + 1);
   assert.equal(host.checks(), 3);
+});
+
+test("a read that finds the link offline counts, also when the publication's read after it fails", async (t) => {
+  const host = sessionHost(t, [503, 503, 503]);
+  let failing = false;
+  const http: Middleware = {
+    onRequest: ({ schemaPath }) =>
+      failing && schemaPath.endsWith("/branches")
+        ? Response.json({}, { status: 503 })
+        : undefined,
+  };
+  api.use(http);
+  t.after(() => api.eject(http));
+  // The first middleware that answers wins, so the fixture's comes after.
+  const app = agentEntryFixture(t, { useStage: host.useStage });
+  const ready = liveSandbox(app.state.branch);
+  app.state.branch = ready;
+  await app.mount();
+  await app.open();
+  await act(async () => host.release());
+  await app.notice("connect-link", "link");
+  assert.equal(host.checks(), 3, "Both checks without a press are used up");
+
+  failing = true;
+  const link = { id: "link", online: false, serve: "starting" } as const;
+  app.state.branch = {
+    ...ready,
+    sandbox: { state: "starting", step: "cloning", link },
+  };
+  await app.notice("connect-link", "link");
+  failing = false;
+  app.state.branch = ready;
+  await app.tick(1_000);
+  assert.equal(host.checks(), 4);
 });
 
 for (const [name, readFirst, checks] of [

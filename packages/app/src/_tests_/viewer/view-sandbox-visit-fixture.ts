@@ -131,7 +131,7 @@ export async function openViewSandbox(
   t.after(() => api.eject(http));
   const visit = () =>
     renderHook(
-      ({ noticed }) => {
+      ({ noticed, repository }) => {
         const viewer = useViewerEntry(
           {
             projectId: "proj",
@@ -141,14 +141,14 @@ export async function openViewSandbox(
           },
           { kind: "off" },
           undefined,
-          true,
+          repository,
           noticed,
           true,
         );
         useStage(viewer);
         return viewer;
       },
-      { initialProps: { noticed: false } },
+      { initialProps: { noticed: false, repository: true } },
     );
   let hook = visit();
   t.after(() => hook.unmount());
@@ -167,8 +167,15 @@ export async function openViewSandbox(
     },
     /** The project's socket opens. */
     async connect() {
-      await act(async () => hook.rerender({ noticed: true }));
+      await act(async () => hook.rerender({ noticed: true, repository: true }));
       await act(async () => socket?.onState?.("up"));
+    },
+    /** The project's repository disconnects, or connects again. */
+    async repository(connected: boolean) {
+      await act(async () =>
+        hook.rerender({ noticed: false, repository: connected }),
+      );
+      await settle();
     },
     async linkNotice(id: string) {
       const notice = { type: "notice", kind: "connect-link", id, sequence: 0 };

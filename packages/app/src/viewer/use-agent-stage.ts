@@ -100,6 +100,7 @@ export function useAgentStage(
       try {
         const branch = await reads.getAgentBranch(projectId, shown.branch.id);
         if (stopped || started !== revision) return;
+        liveScreens.retry.read(sandbox, branch.sandbox.link?.online === true);
         const answer = await resolveAgentEntry(
           { projectId, publishingAllowed, viewSandbox: false },
           branch,
@@ -110,7 +111,6 @@ export function useAgentStage(
         const update = nextStage(shown, answer, replace);
         shown = update.entry;
         setHeld({ initial: first, ...update });
-        liveScreens.retry.read(sandbox, branch.sandbox.link?.online === true);
         retryDelay = undefined;
       } catch {
         if (stopped || started !== revision) return;

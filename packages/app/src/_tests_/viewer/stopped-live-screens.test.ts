@@ -66,6 +66,21 @@ test("an install that comes after the live screens stopped starts nothing", asyn
   assert.equal(app.state.starts, 1);
 });
 
+test("live screens that stay on the stage while their visit starts its reads again wait for Try again once they stop", async (t) => {
+  const app = await openViewSandbox(t, running, true, () => undefined);
+  await act(async () => app.viewer().liveStart?.start());
+  await app.settle();
+  app.viewer().liveScreens.install("view:view");
+  await app.repository(false);
+  await app.repository(true);
+  assert.equal(app.stage().kind, "live");
+  const { starts } = app.state;
+
+  await app.read(paused, 60_000);
+  assert.equal(app.viewer().liveStart?.state, "failed");
+  assert.equal(app.state.starts, starts);
+});
+
 test("Try again after stopped live screens starts the sandbox and follows its start", async (t) => {
   const app = await openViewSandbox(t, running, true);
   await act(async () => app.viewer().liveStart?.start());
