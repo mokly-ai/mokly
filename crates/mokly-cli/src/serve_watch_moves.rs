@@ -1,0 +1,46 @@
+//! A folder at a watch root or above it that each rebuild moves again starts one rebuild only.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use crate::serve_watch_files;
+
+/// The time of the last good rebuild, and the folders that moved during one since Serve started.
+///
+/// A plugin can replace its output folder in each compile, and a person can move a folder while a
+/// rebuild runs. The two look the same. So the first such move counts as an edit, and a later one
+/// counts as the write of a plugin. A move outside a rebuild always counts as an edit.
+#[derive(Default)]
+pub(super) struct Moves {
+    began: Option<SystemTime>,
+    ended: Option<SystemTime>,
+    repeated: BTreeSet<PathBuf>,
+}
+
+impl Moves {
+    /// A preparation begins at `now`. The window opens with the first one after an adoption.
+    pub(super) fn begin(&mut self, now: SystemTime) {
+        if self.ended.take().is_some() || self.began.is_none() {
+            self.began = Some(now);
+        }
+    }
+
+    /// Serve adopts the candidate of the last preparation at `now`.
+    pub(super) fn end(&mut self, now: SystemTime) {
+        self.ended = Some(now);
+    }
+
+    /// Whether the move of `path` at `time` starts a rebuild.
+    pub(super) fn starts(&mut self, path: &Path, time: Option<SystemTime>) -> bool {
+        let during = self.began.zip(time).is_some_and(|(began, time)| {
+            serve_watch_files::earliest(began, time) <= time
+                && self.ended.is_none_or(|ended| time <= ended)
+        });
+        !during || self.repeated.insert(path.into())
+    }
+}
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_moves_tests.rs"]
+mod serve_watch_moves_tests;

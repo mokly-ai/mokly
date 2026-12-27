@@ -1,6 +1,6 @@
 //! Injected filesystem observation and a lossless path-coalesced inbox.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -58,6 +58,15 @@ impl Inbox {
                 .push(error),
         }
         self.ready.notify_one();
+    }
+    /// Drop the pending events below `directories`. An event of such a directory itself comes
+    /// from the watch of its parent, so it stays.
+    pub(crate) fn forget_below(&self, directories: &BTreeSet<PathBuf>) {
+        let mut events = self.events.lock().unwrap_or_else(|e| e.into_inner());
+        events.retain(|path, _| {
+            let mut above = path.ancestors().skip(1);
+            !above.any(|directory| directories.contains(directory))
+        });
     }
     pub(crate) async fn changed(&self) {
         let ready = self.ready.notified();

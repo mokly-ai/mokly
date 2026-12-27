@@ -16,6 +16,7 @@ use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch_attempts::Attempts;
+use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
 
 pub(super) struct State {
@@ -27,6 +28,7 @@ pub(super) struct State {
     pub(super) refresh: bool,
     pub(super) failed: bool,
     pub(super) attempts: Attempts,
+    pub(super) moves: Moves,
     pub(super) attach_reported: bool,
     pub(super) closed: bool,
     /// When the latest preparation began.
@@ -38,6 +40,13 @@ pub(super) struct State {
 }
 
 impl State {
+    /// A preparation begins at `now`.
+    pub(super) fn begin(&mut self, now: SystemTime) {
+        self.started = now;
+        self.attempts.begin(now);
+        self.moves.begin(now);
+    }
+
     /// The plan that the observer follows now.
     pub(super) fn active_plan(&self) -> Plan {
         let mut plan = self.plan.clone();

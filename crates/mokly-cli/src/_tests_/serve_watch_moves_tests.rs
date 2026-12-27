@@ -1,0 +1,160 @@
+//! A folder that moves into place at a watch root or above it starts a rebuild without a loop.
+
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
+
+use mokly_model::build_state::BuildDiagnostic;
+use mokly_watch::event::{Action, Batch, Event, Kind};
+use mokly_watch::observer::ObserverMock;
+use unimock::{MockFn, Unimock, matching};
+
+use crate::serve_watch::serve_watch_coverage_tests::adoptable;
+use crate::serve_watch::serve_watch_tests::{plan, prepared, watch};
+use crate::serve_watch::{WatchInputs, WatchedInputs};
+use crate::serve_watch_files::ObserversMock;
+
+/// The one source root. No file below it is an input yet.
+const ROOT: &str = "group/content";
+
+#[derive(Default)]
+struct Disk {
+    now: u64,
+    /// The time of the last move of each folder.
+    moved: u64,
+    events: Vec<Event>,
+}
+
+struct Moving {
+    watch: Arc<WatchedInputs>,
+    disk: Arc<Mutex<Disk>>,
+}
+
+fn time(seconds: u64) -> SystemTime {
+    SystemTime::UNIX_EPOCH + Duration::new(seconds, 1)
+}
+
+impl Moving {
+    fn new() -> Self {
+        let disk = Arc::new(Mutex::new(Disk {
+            now: 60,
+            ..Disk::default()
+        }));
+        let (taken, clock, touched) = (disk.clone(), disk.clone(), disk.clone());
+        let observer = Unimock::new((
+            ObserverMock::observes.each_call(matching!(_)).returns(true),
+            ObserverMock::replace
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(())),
+            ObserverMock::rescan
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(())),
+            ObserverMock::take
+                .each_call(matching!())
+                .answers_arc(Arc::new(move |_| {
+                    let events = std::mem::take(&mut taken.lock().unwrap().events);
+                    events.into_iter().map(Ok).collect()
+                })),
+        ))
+        .no_verify_in_drop();
+        let files = Unimock::new((
+            ObserversMock::now
+                .each_call(matching!())
+                .answers_arc(Arc::new(move |_| time(clock.lock().unwrap().now))),
+            ObserversMock::touched
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, _| {
+                    Some(time(touched.lock().unwrap().moved))
+                })),
+            ObserversMock::modified
+                .each_call(matching!(_))
+                .returns(None),
+        ))
+        .no_verify_in_drop();
+        let watch = watch(Arc::new(observer), files);
+        watch.state.lock().unwrap().plan = plan(ROOT);
+        Self { watch, disk }
+    }
+
+    fn event(&self, path: &str, kind: Kind) {
+        let mut disk = self.disk.lock().unwrap();
+        disk.now += 5;
+        disk.moved = disk.now;
+        disk.events.push(Event {
+            path: format!("/repo/{path}").into(),
+            kind,
+        });
+        disk.now += 5;
+    }
+
+    /// Run a rebuild that moves `group` in the first of its two preparations.
+    fn rebuild(&self, fails: bool) {
+        self.watch.begin();
+        self.event("group", Kind::Directory);
+        self.watch.begin();
+        if fails {
+            let failure = BuildDiagnostic {
+                code: "build-invalid".into(),
+                text: "broken".into(),
+            };
+            return self.watch.failed(None, &[failure]);
+        }
+        let prepared = prepared(ROOT, Unimock::new(adoptable()));
+        let candidate = self.watch.candidate(&prepared).unwrap();
+        self.watch.clone().adopt(candidate, &prepared);
+    }
+
+    /// The action that the changes since the last call start.
+    async fn action(&self) -> Option<Action> {
+        let mut batch = Batch::default();
+        let reporter = Arc::new(Unimock::new(()));
+        self.watch.drain(&mut batch, reporter).await;
+        batch.action
+    }
+}
+
+#[tokio::test]
+async fn a_folder_moved_at_a_root_or_above_it_starts_a_rebuild() {
+    let moving = Moving::new();
+    for (path, kind, action) in [
+        ("group", Kind::Directory, Some(Action::Rebuild)),
+        ("group", Kind::Membership, Some(Action::Rebuild)),
+        (ROOT, Kind::Membership, Some(Action::Rebuild)),
+        ("group", Kind::File, None),
+        ("other", Kind::Directory, None),
+    ] {
+        moving.event(path, kind);
+        assert_eq!(moving.action().await, action, "{path} {kind:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_folder_that_each_rebuild_moves_starts_one_rebuild_only() {
+    let moving = Moving::new();
+    let mut started = Vec::new();
+    for _ in 0..3 {
+        moving.rebuild(false);
+        started.push(moving.action().await.is_some());
+    }
+    assert_eq!(started, [true, false, false]);
+    moving.event("group", Kind::Directory);
+    assert_eq!(moving.action().await, Some(Action::Rebuild));
+}
+
+#[tokio::test]
+async fn failed_rebuilds_that_move_a_folder_end_too() {
+    for (name, period, expected) in [
+        ("each rebuild fails", 1, 2),
+        ("each second rebuild fails", 2, 4),
+    ] {
+        let moving = Moving::new();
+        let mut rebuilds = 0;
+        loop {
+            moving.rebuild(rebuilds % period == 0);
+            rebuilds += 1;
+            if rebuilds > expected || moving.action().await.is_none() {
+                break;
+            }
+        }
+        assert_eq!(rebuilds, expected, "{name}");
+    }
+}
