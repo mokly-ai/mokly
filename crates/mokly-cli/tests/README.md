@@ -4,16 +4,17 @@ The `mokly-cli` tests cover native commands, comparison, and process recovery.
 Run commands from the repository root.
 
 The [login prompt tests](./login_prompt_tests.rs) use an isolated loopback
-receiver on Linux. They check empty terminal input, cancellation, and the
-browser opener's process group, detached output and pasted-code fallback.
+receiver on Linux. They check empty terminal input, cancellation, the
+terminal settings after a stop signal at the prompt or in a blocked write, and
+the browser opener's process group, detached output and pasted-code fallback.
 
 The [publish receiver tests](./publish_receiver_tests.rs) run the native
 CLI against loopback OAuth, project lookup, and upload routes. They cover
 credential priority, project selection, both checkout checks, and redaction.
 They check direct loopback connections with a proxy configured, the
-exact root Plan URL, cancellation before and during refresh, and the one
-fresh Plan after an authorization refusal. The redaction test also checks the
-environment of a PostCSS child.
+exact root Plan URL, cancellation before and during refresh, the forced exit
+at a later signal, and the one fresh Plan after an authorization refusal. The
+redaction test also checks the environment of a PostCSS child.
 
 Changes integration tests isolate cache directories for each child process.
 They check exact entry names through the native build composition, including

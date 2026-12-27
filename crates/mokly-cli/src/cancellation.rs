@@ -5,7 +5,7 @@ use std::sync::{Arc, Condvar, Mutex};
 
 use mokly_sidecar::workers::Clock;
 
-/// A scope that lets an output transaction settle before forced process exit.
+/// A scope that lets an output transaction or a sent login refresh settle before forced process exit.
 pub trait OutputProtection: Send + Sync {}
 impl OutputProtection for () {}
 
@@ -18,7 +18,7 @@ pub trait Cancellation: Send + Sync {
     fn drain(&self) {}
     /// Record an interruption; true means the caller must exit immediately.
     fn interrupt(&self) -> bool;
-    /// Protect output writes, unless a forced exit has already been requested.
+    /// Protect output writes or a login refresh, unless a forced exit has already been requested.
     fn protect_output(&self) -> Option<Box<dyn OutputProtection>> {
         Some(Box::new(()))
     }
@@ -28,7 +28,7 @@ pub trait Cancellation: Send + Sync {
     }
 }
 
-/// One cancellation state for one command.
+/// The cancellation state of one `build` or `publish` command.
 pub struct BuildCancellation {
     requested: AtomicBool,
     force: Arc<ForceState>,

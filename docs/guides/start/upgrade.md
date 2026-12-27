@@ -66,9 +66,9 @@ with no JavaScript fallback.
   `"vite": false`.
 - Rename the configuration file, or a directory above it, when its path in
   the repository has a backslash (`\`). On Linux and macOS, `publish` now
-  fails with `export-invalid` for such a path after it renders the catalogue.
-  Then give the new path to `--config` and to the configuration path of your
-  receiver project, such as a Mokly Cloud project.
+  fails with `export-invalid` for such a path. Then give the new path to
+  `--config` and to the configuration path of your receiver project, such as a
+  Mokly Cloud project.
 
 ## Stop committing generated output
 

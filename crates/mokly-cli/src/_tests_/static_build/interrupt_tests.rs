@@ -86,7 +86,6 @@ fn run(cleanup: bool) {
             config: &config,
             options: &options,
             viewer: vec![],
-            repository: Path::new("/repo"),
             publication: None,
         },
         &mut transaction,

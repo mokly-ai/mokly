@@ -94,6 +94,9 @@ impl Error {
                 .fixed(fixed!(
                     "\" is not portable. Rename that file or folder, then build again."
                 )),
+            Self::UploadField { source } => {
+                source.problem().fixed(fixed!(" ")).fixed(source.recovery())
+            }
             Self::Collision { path, other } => {
                 around(fixed!("Output paths collide: "), path, fixed!(" and "))
                     .input(other)

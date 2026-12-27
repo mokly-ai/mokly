@@ -4,6 +4,7 @@ use std::fs::{self, File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::process::Output;
 
+use rustix::fs::{CWD, FileType, Mode, mknodat};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::process::Command;
@@ -100,6 +101,13 @@ export default { plugins: [{
         self.config.join("mokly/credentials.json")
     }
 
+    /// Hold each read of the login store until the writer closes this FIFO.
+    pub(super) fn block_store(&self) -> PathBuf {
+        let path = self.credentials();
+        mknodat(CWD, &path, FileType::Fifo, Mode::RUSR | Mode::WUSR, 0).unwrap();
+        path
+    }
+
     pub(super) fn store_lock_path(&self) -> PathBuf {
         self.credentials().with_file_name("credentials.lock")
     }
@@ -115,13 +123,27 @@ export default { plugins: [{
         file
     }
 
+    pub(super) fn commit_config(&self, path: &str, text: &str) {
+        fs::write(self.root.join(path), text).unwrap();
+        commit(&self.root);
+    }
+
+    pub(super) fn branch(&self, name: &str) {
+        git(&self.root, &["branch", name]);
+    }
+
     pub(super) fn command(&self) -> Command {
+        self.command_with(&["--no-changes"])
+    }
+
+    pub(super) fn command_with(&self, arguments: &[&str]) -> Command {
         let binary = std::env::var_os("MOKLY_TEST_PUBLISH_BINARY")
             .unwrap_or_else(|| env!("CARGO_BIN_EXE_mokly").into());
         let mut command = Command::new(binary);
         command
             .current_dir(self.root.join("tools/specs"))
-            .args(["publish", "--no-changes"])
+            .arg("publish")
+            .args(arguments)
             .env("MOKLY_OUTPUT", "plain")
             .env(
                 "MOKLY_VIEWER_DIST",

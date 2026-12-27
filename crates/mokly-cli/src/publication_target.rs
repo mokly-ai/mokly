@@ -2,22 +2,24 @@
 
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use async_trait::async_trait;
-use mokly_catalogue::config::{ConfigLoader, relative};
+use mokly_catalogue::config::ConfigLoader;
 use mokly_cli::build::BuildError;
+use mokly_cli::cancellation::{self, OutputProtection};
 use mokly_cli::output::Mode;
 use mokly_cli::publication::command::{Options, ResolveSettings};
 use mokly_cli::publication::error::{Error, Result};
 use mokly_cli::publication::mapping::{build_result, checkout_result};
 use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_login::{
-    Client, CredentialStore, Operation, Receiver, RefreshCancellation, Secrets, Store,
+    Client, CredentialStore, Operation, Receiver, RefreshCancellation, RefreshProtection, Secrets,
+    Store,
 };
 use mokly_model::fixed;
 use mokly_model::output::upload::Publication;
-use mokly_model::output::validation::portable_path;
+use mokly_model::output::upload_fields::ConfigPath;
 use mokly_publish::checkout::Inspection;
 use mokly_publish::error;
 use mokly_publish::exchange::RefreshToken;
@@ -40,6 +42,7 @@ impl Credential {
         endpoint: &str,
         ci: bool,
         redactor: Arc<Redactor>,
+        signals: Arc<dyn cancellation::Cancellation>,
     ) -> Result<Self> {
         if let Some(token) = token {
             return Ok(Self::Provided(token.clone()));
@@ -61,6 +64,8 @@ impl Credential {
             receiver,
             store,
             redactor,
+            signals,
+            unreported: Mutex::new(None),
         })))
     }
 
@@ -76,6 +81,9 @@ pub(super) struct StoredLogin {
     pub(super) receiver: Receiver,
     store: Arc<dyn CredentialStore>,
     redactor: Arc<Redactor>,
+    signals: Arc<dyn cancellation::Cancellation>,
+    /// Holds back a forced exit from a sent refresh until `release`.
+    unreported: Mutex<Option<Arc<dyn OutputProtection>>>,
 }
 
 impl StoredLogin {
@@ -83,9 +91,16 @@ impl StoredLogin {
         checkout_result(Ok(()), cancellation)?;
         let client = login_result(Client::new(self.store.clone()))?;
         let mut secrets = Secrets::default();
-        let refreshed = client
-            .refresh(&self.receiver, &mut secrets, &RefreshStop(cancellation))
-            .await;
+        let stop = RefreshStop {
+            command: cancellation,
+            signals: self.signals.as_ref(),
+            sent: OnceLock::new(),
+        };
+        let refreshed = client.refresh(&self.receiver, &mut secrets, &stop).await;
+        *self
+            .unreported
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = stop.sent.into_inner();
         self.redactor.register_secrets(secrets.values());
         let login = match refreshed {
             Err(mokly_login::Error::Cancelled) => return Err(error::Error::Cancelled.into()),
@@ -96,27 +111,59 @@ impl StoredLogin {
     }
 }
 
+impl StoredLogin {
+    /// Let a forced exit end the command. Call this when the refreshed token is good,
+    /// or when the command has reported why the refresh failed.
+    pub(super) fn release(&self) {
+        self.unreported
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .take();
+    }
+}
+
 #[async_trait]
 impl RefreshToken<Error> for StoredLogin {
     async fn refresh(&self, cancellation: &dyn Cancellation) -> Result<Token> {
         match Token::new(self.secret(cancellation).await?) {
-            Ok(token) => checkout_result(Ok(token), cancellation),
+            Ok(token) => {
+                self.release();
+                checkout_result(Ok(token), cancellation)
+            }
             Err(_) => Err(invalid_refresh()),
         }
     }
 }
 
-struct RefreshStop<'a>(&'a dyn Cancellation);
+struct RefreshStop<'a> {
+    command: &'a dyn Cancellation,
+    signals: &'a dyn cancellation::Cancellation,
+    /// The protection of the refresh that this call sent.
+    sent: OnceLock<Arc<dyn OutputProtection>>,
+}
 
 impl RefreshCancellation for RefreshStop<'_> {
     fn is_cancelled(&self) -> bool {
-        self.0.is_cancelled()
+        self.command.is_cancelled()
     }
 
     fn cancelled(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
-        self.0.cancelled()
+        self.command.cancelled()
+    }
+
+    fn protect(&self) -> Option<Box<dyn RefreshProtection>> {
+        let protection: Arc<dyn OutputProtection> = self.signals.protect_output()?.into();
+        let protection = self.sent.get_or_init(|| protection).clone();
+        Some(Box::new(ProtectedRefresh {
+            _output: protection,
+        }))
     }
 }
+
+struct ProtectedRefresh {
+    _output: Arc<dyn OutputProtection>,
+}
+impl RefreshProtection for ProtectedRefresh {}
 
 pub(super) struct Target<'a> {
     pub(super) endpoint: &'a str,
@@ -148,6 +195,9 @@ impl ResolveSettings for Target<'_> {
             }
             settings => settings?,
         };
+        if let Some(login) = self.credential.stored() {
+            login.release();
+        }
         checkout_result(Ok(()), cancellation)?;
         if settings.endpoint().path() != "/" || settings.endpoint().query().is_some() {
             if self.project.is_some() {
@@ -164,12 +214,14 @@ impl ResolveSettings for Target<'_> {
             Ok(config) => config,
             Err(source) => return build_result(Err(BuildError::Catalogue { source })),
         };
-        let config_path = relative(&config.file, &inspection.root);
-        if portable_path(&config_path).is_err() {
-            return Err(Error::Exchange {
-                source: error::Error::InvalidBundle,
-            });
-        }
+        let config_path = match ConfigPath::new(&config.file, &inspection.root) {
+            Ok(path) => path,
+            Err(source) => {
+                return build_result(Err(BuildError::Static {
+                    source: mokly_static::error::Error::UploadField { source },
+                }));
+            }
+        };
         tokio::select! {
             biased;
             () = cancellation.cancelled() => Err(Error::Exchange { source: error::Error::Cancelled }),
