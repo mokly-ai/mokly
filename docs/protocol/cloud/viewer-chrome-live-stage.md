@@ -167,9 +167,14 @@ the agent reads serve's errors through its Mokly MCP server
   shows that [ready target](./viewer-read-model.md#ready-target) at once, and
   the pill names its short SHA. An agent branch follows
   [The Stage And The Pill](#the-stage-and-the-pill) instead.
-- The app polls the shown reference every 60 seconds in a visible tab. A push
-  does not change the live screens of a pinned view sandbox, even after a
-  resume. The viewer prepares and offers the new commit instead.
+- The app polls the shown reference every 60 seconds in a visible tab. At a
+  project address, it polls the branch that the address
+  [shows on open](./viewer-address-state.md#entry-and-resolution). When that is
+  another branch than the shown one, the bar offers the commit of its ready
+  target first, and View latest shows that branch. Otherwise the offer follows
+  the head of that branch.
+- A push does not change the live screens of a pinned view sandbox, even after
+  a resume. The viewer prepares and offers the new commit instead.
 - A visible viewer that finds a head with no ready publication asks the
   [background start route](./view-sandboxes.md#routes) about that exact
   commit. It waits for a build or follows the sandbox record that the route
