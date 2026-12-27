@@ -6,8 +6,9 @@ import { navigationOf } from "./navigation-id";
  * `history.back()` lands in a later task. The router then shows the page of
  * the entry, and after that it writes the entry's address once more. A write
  * of the application before that one would be lost, so what the undo makes
- * way for waits for the router's own write. A new entry means that the reader
- * went elsewhere first, so it ends the wait. `address.ts` reports each step.
+ * way for waits for the router's own write. A new entry, or another traversal
+ * before that write, means that the reader went elsewhere first, so it ends
+ * the wait. `address.ts` reports each step.
  */
 let waiting: { run: () => void; landed: boolean } | undefined;
 
@@ -16,9 +17,11 @@ export const undone = {
   wait(run: (() => void) | undefined): void {
     waiting = run && { run, landed: false };
   },
-  /** A traversal that the router acts on landed. */
+  /** A traversal that the router acts on landed: the undo, or a later one. */
   landed(): void {
-    if (waiting) waiting.landed = true;
+    waiting = waiting?.landed
+      ? undefined
+      : waiting && { ...waiting, landed: true };
   },
   /** An entry was replaced with `state`, by the router or the application. */
   written(state: unknown): void {

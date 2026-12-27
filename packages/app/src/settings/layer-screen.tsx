@@ -129,8 +129,9 @@ export function SettingsRoute({
     // The page that the visit's undo leads to takes the pane in its dialog, as
     // the dialog's own rail switches panes there.
     const goToWaitPane = (target: SurfaceId, address: string) => {
-      if (visit.undo(() => openOverLanded(target))) handOver.leave();
-      else replaceAddress(router, address);
+      handOver.leave();
+      if (!visit.undo(() => openOverLanded(target)))
+        replaceAddress(router, address);
     };
     // Until the route has handed over to the dialog, it draws that dialog's
     // wait, whose rail leads to each pane's own route.

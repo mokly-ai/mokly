@@ -46,8 +46,9 @@ export interface LayerAddress {
  * The hand-over effect owns the read of the reader's home. A change of any
  * input, such as the width or the query, drops the answer of a running read,
  * so an old answer never moves a newer visit. A failed read stops there, and
- * the route draws it with a retry until an input changes. The route hands over
- * once.
+ * the route draws it with a retry until an input changes. The route leaves each
+ * pane once, by the hand-over or by the reader's press, because it can still be
+ * drawn while the router moves away from it.
  */
 export function useLayerAddress({
   compact,
@@ -72,7 +73,7 @@ export function useLayerAddress({
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<ApiError | undefined>(undefined);
-  const left = useRef(false);
+  const left = useRef<SurfaceId | undefined>(undefined);
   const { page } = visit;
 
   useEffect(() => {
@@ -89,11 +90,10 @@ export function useLayerAddress({
   }, [compact, namesWorkspace, pathname, requested, router, scope, search]);
 
   useEffect(() => {
-    if (compact || left.current || !signedIn || scope.status !== "ready") {
-      return;
-    }
+    if (compact || !signedIn || scope.status !== "ready") return;
+    if (left.current === requested) return;
     const handOver = (address: string) => {
-      left.current = true;
+      left.current = requested;
       replaceAddress(router, address);
     };
     if (page !== undefined) {
@@ -116,7 +116,7 @@ export function useLayerAddress({
     let current = true;
     resolveHome(scope.value.workspace).then(
       ({ href, project, workspace }) => {
-        if (!current || left.current) return;
+        if (!current || left.current === requested) return;
         const to = project?.workspaceId ?? workspace?.id;
         handOver(movedPane(href, requested, search, { from, to }));
       },
@@ -143,8 +143,8 @@ export function useLayerAddress({
   useCompactReturn(compact, visit, scope);
 
   const leave = useCallback(() => {
-    left.current = true;
-  }, []);
+    left.current = requested;
+  }, [requested]);
   const retry = () => setAttempt((count) => count + 1);
   return { failure: error && { error, retry }, leave };
 }

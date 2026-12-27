@@ -13,7 +13,11 @@ import {
   recordedPage,
   recordOpening,
 } from "./billing-return";
-import { checkoutRecord, endCheckoutReturn } from "./checkout-record";
+import {
+  checkoutPage,
+  checkoutRecord,
+  endCheckoutReturn,
+} from "./checkout-record";
 import type { CheckoutHost } from "./context";
 import { availablePanes, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
@@ -53,21 +57,26 @@ export function openOverLanded(pane: SurfaceId): void {
 }
 
 /**
- * The title of the page beneath the dialog: its own, or else the one that the
- * account's live Checkout record gives the same page. No control opened the
- * dialog over the page of a wide Checkout landing, so only the record knows it.
+ * Record the page beneath the Billing pane of a workspace, with its title: its
+ * own, or else the one that the account's live Checkout record of the same
+ * workspace gives the same page. No control opened the dialog over the page of
+ * a wide Checkout landing, so only that record knows its title.
  */
-function titleBeneath(
+function recordBeneath(
   userId: string,
+  workspaceId: string,
   pathname: string,
-  now: number,
-): string | undefined {
-  const own = pageTitle(userId, pathname, now);
-  if (own !== undefined) return own;
-  const started = checkoutRecord(userId, now)?.openedOver;
-  return started && pathOf(started.page) === pathname
-    ? started.title
-    : undefined;
+  search: string,
+): void {
+  const now = Date.now();
+  const started = checkoutPage(checkoutRecord(userId, now), {
+    id: workspaceId,
+  });
+  const title =
+    pageTitle(userId, pathname, now) ??
+    (started && pathOf(started.page) === pathname ? started.title : undefined);
+  const page = recordedPage(pathname, search, title);
+  recordOpening(userId, workspaceId, page, routedEntryId(), now);
 }
 
 /**
@@ -87,16 +96,14 @@ export function dialogCheckout(
       page: recordedPage(
         pathname,
         search,
-        titleBeneath(userId, pathname, Date.now()),
+        pageTitle(userId, pathname, Date.now()),
       ),
     }),
     // A cancelled landing ends its return before the dialog records the page
-    // beneath, so the page keeps the return's title here.
+    // beneath, so the page is recorded here while the return has its title.
     landingCleared: (workspaceId) => {
-      const now = Date.now();
-      const title = titleBeneath(userId, pathname, now);
-      if (title !== undefined) namePage(pathname, title);
-      endCheckoutReturn(userId, workspaceId, now);
+      recordBeneath(userId, workspaceId, pathname, search);
+      endCheckoutReturn(userId, workspaceId, Date.now());
     },
   };
 }
@@ -160,14 +167,7 @@ export function useDialogOpening({
       }),
     );
     if (pane === "billing" && workspace && userId !== undefined) {
-      const now = Date.now();
-      recordOpening(
-        userId,
-        workspace.id,
-        recordedPage(pathname, search, titleBeneath(userId, pathname, now)),
-        routedEntryId(),
-        now,
-      );
+      recordBeneath(userId, workspace.id, pathname, search);
     }
     if (!compact) return;
     // The pane is one that the scope gives, so it has an address; the index

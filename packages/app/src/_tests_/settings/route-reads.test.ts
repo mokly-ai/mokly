@@ -168,9 +168,11 @@ test("a home read that answers after the window narrowed moves nobody", async (t
   await settle();
   assert.deepEqual(seen.replaced, []);
 
+  // The compact pane took the landing off the address, so it stays off.
+  assert.equal(window.location.search, "");
   resize(wide);
   await settle();
-  assert.equal(seen.replaced.length, 1);
+  assert.deepEqual(seen.replaced, ["/acme/web?settings=billing"]);
 });
 
 for (const [read, width] of [
@@ -200,7 +202,7 @@ for (const [read, width] of [
 /** Billing opened over the viewer page and handed over to its narrow route. */
 async function widenedWait(t: TestContext) {
   const { hold } = backend(t);
-  hold("workspaces");
+  const release = hold("workspaces");
   const { pathname, search } = new URL(viewer, window.location.href);
   window.history.pushState({ id: "entry" }, "", viewer);
   writeAddress(viewer + "&settings=billing", false);
@@ -213,11 +215,15 @@ async function widenedWait(t: TestContext) {
   );
   resize(wide);
   await openRoute(billing);
+  return release;
 }
 
 test("Close in a widened wait goes back to the page that Billing opened over", async (t) => {
-  await widenedWait(t);
+  const release = await widenedWait(t);
   fireEvent.click(screen.getByTestId("close-settings"));
+  await settle();
+  // The scope can answer while the router still draws the route.
+  release();
   await settle();
   const { pathname, search } = window.location;
   assert.equal(pathname + search, viewer);
@@ -239,6 +245,29 @@ test("a pane pressed in a widened wait opens over the page that Billing opened o
   window.history.back();
   await settle();
   assert.equal(window.location.pathname + window.location.search, viewer);
+});
+
+test("a home read that answers after another pane was pressed moves nobody", async (t) => {
+  const { hold } = backend(t);
+  const release = hold(home);
+  resize(wide);
+  await openRoute(billing);
+  fireEvent.click(screen.getByRole("link", { name: "Members" }));
+  release();
+  await settle();
+  assert.deepEqual(seen.replaced, [
+    settingsPath({ pane: "members", workspaceSlug: "acme" }),
+  ]);
+});
+
+test("a step forward before the page shows keeps the pressed pane from opening", async (t) => {
+  await widenedWait(t);
+  fireEvent.click(screen.getByRole("link", { name: "Members" }));
+  await settle();
+  window.history.forward();
+  await settle();
+  act(() => window.history.replaceState({ id: "entry" }, "", billing));
+  assert.equal(window.location.pathname + window.location.search, billing);
 });
 
 test("the ways out of a wait for a typed address stay as they are", async (t) => {

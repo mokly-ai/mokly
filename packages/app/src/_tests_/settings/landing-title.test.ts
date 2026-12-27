@@ -27,9 +27,14 @@ const ada = "01994f10-0000-7000-8000-000000000101";
 const acme = { id: "acme-id", slug: "acme", role: "owner" } as Workspace;
 const step = workspaceNewProjectPath("acme");
 const title = "Choose a repository";
+const other = { id: "other-id", slug: "other", role: "owner" } as Workspace;
 
 /** Draw the dialog over the page at `pathname`, as its host does. */
-async function openDialogOver(pathname: string, search: string) {
+async function openDialogOver(
+  pathname: string,
+  search: string,
+  { userId = ada, workspace = acme } = {},
+) {
   const { useDialogOpening } = await import("../../settings/dialog-opening");
   renderHook(() =>
     useDialogOpening({
@@ -38,16 +43,16 @@ async function openDialogOver(pathname: string, search: string) {
       requested: "billing",
       scope: {
         status: "ready",
-        value: { workspaces: [acme], workspace: acme },
+        value: { workspaces: [workspace], workspace },
       },
-      userId: ada,
+      userId,
       pathname,
       search,
     }),
   );
 }
 
-const opened = () => openingRecord(ada, Date.now());
+const opened = (userId = ada) => openingRecord(userId, Date.now());
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -70,4 +75,18 @@ test("a cancelled landing, which ends before the dialog records the page, keeps 
   dialogCheckout(ada, step, search).landingCleared(acme.id);
   await openDialogOver(step, "?settings=billing");
   assert.equal(opened()?.title, title);
+});
+
+test("a Checkout's title serves neither Billing of another workspace nor another account", async () => {
+  const landed = "?checkout=success&settings=billing";
+  await openDialogOver(step, landed, { workspace: other });
+  assert.equal(opened()?.workspaceId, other.id);
+  assert.equal(opened()?.title, undefined);
+
+  const { dialogCheckout } = await import("../../settings/dialog-opening");
+  dialogCheckout(ada, step, landed).landingCleared(acme.id);
+  assert.equal(opened()?.title, title);
+  const bob = "01994f10-0000-7000-8000-000000000102";
+  await openDialogOver(step, "?settings=billing", { userId: bob });
+  assert.equal(opened(bob)?.title, undefined);
 });
