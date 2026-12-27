@@ -6,7 +6,8 @@
 //! at the end of the request, and no rebuild follows. The list lives here and not in the sidecar,
 //! because each request can run in a new worker. Each request carries the files that can change
 //! again, so the sidecar keeps its worker after such a write. It also carries the state that the
-//! last repeated write left, so a second worker with an earlier state keeps running too.
+//! last repeated write left, so a second worker with an earlier state keeps running too. The
+//! stored result of a stylesheet that writes the file itself takes that state in the same way.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -43,8 +44,9 @@ type Last = BTreeMap<LayoutRequest, BTreeMap<String, bool>>;
 #[derive(Default)]
 struct Memory {
     last: Last,
-    /// The state of each file after its last change, when that change was expected.
-    states: Digests,
+    /// The states of each file whose last change was expected, in order: the state that the first
+    /// of these writes replaced, and the state that each write left.
+    writes: BTreeMap<String, Vec<Option<String>>>,
 }
 
 #[derive(Default)]
@@ -66,16 +68,39 @@ impl ChangedLayouts {
     pub(crate) fn expected(&self, request: &LayoutRequest) -> ExpectedWrites {
         let memory = self.memory();
         let files = expected(&memory.last, request);
-        let states = memory.states.iter();
-        let states = states.filter(|(path, _)| files.contains(*path));
+        let writes = memory.writes.iter();
+        let writes = writes.filter(|(path, _)| files.contains(*path));
         ExpectedWrites {
-            states: states.map(|(k, v)| (k.clone(), v.clone())).collect(),
+            states: writes
+                .filter_map(|(path, states)| Some((path.clone(), states.last()?.clone())))
+                .collect(),
             files: files.into_iter().collect(),
         }
     }
 
-    /// The files of `changed` that `request` was expected to change.
-    fn repeated(&self, request: LayoutRequest, changed: &Digests) -> Digests {
+    /// The last state of `path` when only expected writes changed it after `state`.
+    pub(crate) fn last_state(&self, path: &str, state: &Option<String>) -> Option<Option<String>> {
+        let memory = self.memory();
+        let states = memory.writes.get(path)?;
+        states.contains(state).then(|| states.last().cloned())?
+    }
+
+    /// Whether only expected writes changed `path` from the state `before` to the state `after`.
+    pub(crate) fn rewrote(
+        &self,
+        path: &str,
+        before: &Option<String>,
+        after: &Option<String>,
+    ) -> bool {
+        let memory = self.memory();
+        let states = memory.writes.get(path).into_iter().flatten();
+        let mut later = states.skip_while(|state| *state != before).skip(1);
+        later.any(|state| state == after)
+    }
+
+    /// The files of `changed` that `request` was expected to change. `read` gives the states that
+    /// the request read.
+    fn repeated(&self, request: LayoutRequest, changed: &Digests, read: &Digests) -> Digests {
         let mut memory = self.memory();
         let before = expected(&memory.last, &request);
         memory.last.remove(&request);
@@ -86,8 +111,17 @@ impl ChangedLayouts {
         }
         let mut repeated = changed.clone();
         repeated.retain(|path, _| before.contains(path));
-        memory.states.retain(|path, _| !changed.contains_key(path));
-        memory.states.extend(repeated.clone());
+        for path in changed.keys() {
+            let last = memory.writes.remove(path);
+            if let Some(end) = repeated.get(path) {
+                let read = read.get(path);
+                let last = last.filter(|states| states.last() == read);
+                let mut states = last.unwrap_or_else(|| read.into_iter().cloned().collect());
+                states.retain(|state| state != end);
+                states.push(end.clone());
+                memory.writes.insert(path.clone(), states);
+            }
+        }
         repeated
     }
 
@@ -123,7 +157,7 @@ pub(crate) fn settle_failure(
     let (Some(layouts), Some(changed)) = (&runtime.changed_layouts, error.sidecar_changes()) else {
         return;
     };
-    let repeated = layouts.repeated(request, changed);
+    let repeated = layouts.repeated(request, changed, &Digests::new());
     let Some(states) = &runtime.read_states else {
         return;
     };
@@ -154,9 +188,14 @@ fn expect(states: &ReadStates, sources: &dyn SourceTree, file: &Path, digest: Op
 
 /// The files of `changed` that take their state at the end of the request: each one without
 /// `layouts`, because no rebuild follows.
-fn settled(layouts: Option<&ChangedLayouts>, request: LayoutRequest, changed: &Digests) -> Digests {
+fn settled(
+    layouts: Option<&ChangedLayouts>,
+    request: LayoutRequest,
+    changed: &Digests,
+    read: &Digests,
+) -> Digests {
     match layouts {
-        Some(layouts) => layouts.repeated(request, changed),
+        Some(layouts) => layouts.repeated(request, changed, read),
         None => changed.clone(),
     }
 }
@@ -168,7 +207,12 @@ pub(crate) fn settle_stylesheet(
     request: LayoutRequest,
     result: &mut results::ViteCss,
 ) -> (Digests, Vec<String>) {
-    let settled = settled(layouts, request, &result.changed_layouts);
+    let settled = settled(
+        layouts,
+        request,
+        &result.changed_layouts,
+        &result.metadata_inputs,
+    );
     replace(&mut result.metadata_inputs, &settled);
     let mut changed = std::mem::take(&mut result.changed_layouts);
     if layouts.is_none() {
@@ -200,7 +244,8 @@ pub(crate) fn settle_bundle(layouts: Option<&ChangedLayouts>, result: &mut resul
         // The plugins did not run, so this request does not tell what they write.
         Digests::new()
     } else {
-        settled(layouts, LayoutRequest::Bundle, &changed)
+        let read = &result.compiled.metadata_inputs;
+        settled(layouts, LayoutRequest::Bundle, &changed, read)
     };
     if changed.is_empty() {
         return;

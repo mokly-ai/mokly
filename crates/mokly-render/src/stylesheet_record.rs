@@ -1,6 +1,7 @@
 //! A stylesheet record keeps the read evidence of its own inputs. Private evidence grows through
 //! a chain of shared context entries, and each entry stores only its added versions.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -33,6 +34,8 @@ pub(crate) struct ContextEvidence {
 #[derive(Clone)]
 pub(crate) struct Record {
     pub(crate) stamp: InputStamp,
+    /// The logical name of each file that the compile itself writes again each time.
+    pub(crate) rewritten: BTreeSet<String>,
     /// The bundle without the private read evidence of its context.
     bundle: Bundle,
     core_evidence: ReadEvidence,
@@ -135,6 +138,7 @@ impl Record {
                     mut stamp,
                     evidence: core_evidence,
                     consistent: captured_consistent,
+                    rewritten,
                 },
         } = compiled;
         let private = context_evidence(&mut bundle.read_evidence);
@@ -164,9 +168,11 @@ impl Record {
         let bytes = size_of::<Self>()
             + stylesheet_weight::bundle(&bundle)
             + stamp.retained_bytes()
+            + rewritten.iter().map(String::capacity).sum::<usize>()
             + core_evidence.retained_bytes();
         Self {
             stamp,
+            rewritten,
             bundle,
             core_evidence,
             context,

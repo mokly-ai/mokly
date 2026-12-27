@@ -746,6 +746,12 @@ view after the edit and counts real process starts and hello calls.
   `settle_failure` records the file in the `ReadStates` of the preparation. A folder graph that read the file as another input keeps its digest.
   `Runtime::with_layout_rebuilds` turns this on for a watched Serve. Each other
   side takes the digest at the end at once.
+- [`src/rewritten_layouts.rs`](./src/rewritten_layouts.rs) keeps the record of a
+  stylesheet that writes a layout file in each compile, after another request of the
+  build writes the file. `ChangedLayouts` holds the states of the file in order. A
+  record takes a later state only when each change after its own state was an expected
+  write, so a save still compiles the stylesheet again. The read evidence of the
+  record does not name the file.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.

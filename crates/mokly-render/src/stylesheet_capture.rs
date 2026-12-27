@@ -16,6 +16,8 @@ pub(crate) struct Capture {
     pub(crate) stamp: InputStamp,
     pub(crate) evidence: ReadEvidence,
     pub(crate) consistent: bool,
+    /// The logical name of each file that the compile itself writes again each time.
+    pub(crate) rewritten: BTreeSet<String>,
 }
 
 impl Default for Capture {
@@ -24,6 +26,7 @@ impl Default for Capture {
             stamp: InputStamp::default(),
             evidence: ReadEvidence::default(),
             consistent: true,
+            rewritten: BTreeSet::new(),
         }
     }
 }

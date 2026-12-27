@@ -107,6 +107,10 @@ requests.
   state takes the state that the write left. When a module of the last bundle also uses
   the file, a write in a stylesheet request changes an input of that bundle. So Serve
   builds again in a new process.
+- Two requests of one build can each make an expected write to one file. The kept result
+  of a stylesheet that makes such writes then takes the state that a later expected write
+  left, and the stylesheet does not compile again. A stylesheet that only reads the file
+  compiles again.
 - A failed request follows the same rule. An expected write starts no next attempt,
   because each attempt would write the file and fail again.
 
@@ -118,9 +122,10 @@ and each file takes its state at the end, because no rebuild follows.
 The second save of a person who saves the same file during two equal requests in a row
 counts as an expected write too. For a file of `transformRequest`, the save shows with
 the next edit of the stylesheet, and Serve sees no later save of the file until then. For
-a compiler option, Vite keeps the earlier option until the next save of its file. A
-plugin that keeps text in its own memory can also show the earlier text after an
-expected write.
+a compiler option, Vite keeps the earlier option until the next save of its file. For
+another file that decides the layout of a workspace package, each stylesheet that writes
+the file shows the save with its next edit. A plugin that keeps text in its own memory can
+also show the earlier text after an expected write.
 
 Decision: the earlier requests decide. Rejected: each change counts as an edit, because a
 plugin that writes the file then starts a new process and a rebuild without end. Rejected:
