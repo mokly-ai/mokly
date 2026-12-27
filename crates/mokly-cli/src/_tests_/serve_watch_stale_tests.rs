@@ -234,6 +234,7 @@ fn an_equal_candidate_still_replays_a_file_changed_during_its_preparation() {
     )));
     let factory = Unimock::new((
         clock(at(100), at(110)),
+        ObserversMock::now.next_call(matching!()).returns(at(120)),
         clock(at(200), at(210)),
         modified(Some(at(205))),
         identity("/repo/src/new.ts"),

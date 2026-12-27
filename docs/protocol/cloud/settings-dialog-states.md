@@ -1,7 +1,5 @@
 # Settings Dialog States
 
-Status: The Billing pane still removes `checkout=success` from the address after a failed confirmation read or when the bounded wait ends, so a later opening of the pane can offer **Upgrade to Team** again, and closing the dialog still keeps the value. The delayed Checkout item (`plans/follow-ups/delayed-checkout-offers-upgrade-again.md`) keeps it until a read reports Team, and makes Close remove it.
-
 This is the pane state sub-contract of [Settings dialog](./settings-dialog.md):
 what a pane draws while it loads and while it writes, how it reports a failure,
 and how it edits a name or an address.
@@ -82,8 +80,14 @@ On a compact surface the bar goes back to the recorded opening page, or the
 Checkout record's page while confirmation waits. Its label is the page's title:
 the setup form's title, the viewer project's name, or the title of the settings
 pane whose **Upgrade** started the Checkout. With no recorded page it goes to
-the index. It says **Settings** for an index return, for a page with no known
-title, and until the session read names the account.
+the index. It says **Settings** for an index return and for a page with no known
+title.
+
+A recorded page and its title can name a private project. So they serve only a
+reader whom the session read and the settings scope read give
+[Billing access](./platform-model.md#roles) in the record's workspace. Until
+then, and after a failed read, the bar says **Settings**. The bar, a Checkout
+started from the route, and each return to the page follow this one rule.
 
 Decision: the bar goes back to the page, so one press returns the reader
 there. The browser's own Back alone was rejected, because the bar then offers

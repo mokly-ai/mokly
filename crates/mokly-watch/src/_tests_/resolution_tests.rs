@@ -216,3 +216,28 @@ fn a_later_listing_of_a_directory_cannot_hide_a_change_between_the_listings() {
     assert_eq!(written("kept.css"), None);
     assert_eq!(written("new.css"), Some(Action::Rebuild));
 }
+
+#[test]
+fn a_blocking_file_has_no_action_and_an_entry_at_it_or_above_can_replace_it() {
+    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    let file = Path::new("/repo/shared/notes");
+    plan.block(&BTreeSet::from([file.into()]));
+    assert!(plan.targets().contains(file));
+    for (path, kind, replaced) in [
+        ("shared/notes", Kind::File, false),
+        ("shared/notes", Kind::Membership, true),
+        ("shared/notes", Kind::Directory, true),
+        ("shared", Kind::Directory, true),
+        ("shared/other", Kind::Directory, false),
+        ("shared/notes/below", Kind::Membership, false),
+    ] {
+        let path = Path::new("/repo").join(path);
+        let event = Event { path, kind };
+        assert_eq!(plan.classify(&event), None, "{event:?}");
+        assert_eq!(
+            plan.replaced(&event).next().is_some(),
+            replaced,
+            "{event:?}"
+        );
+    }
+}

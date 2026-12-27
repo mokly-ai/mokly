@@ -145,6 +145,7 @@ async function drawn(
     kept: undefined,
     show: nothing,
     close: nothing,
+    closeStarted: () => true,
     keep: nothing,
   };
   const seen: { agent?: ViewerAgent } = {};

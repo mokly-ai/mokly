@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import type { Build, Project, Publication, PullRequest } from "../../api/types";
@@ -20,7 +20,8 @@ import { shownStartBranch } from "../../viewer/panels/start-from";
  * opened it, held outside the address, so a reader who leaves that page, such
  * as with Back, leaves the dialog behind. A notice's way on closes it with
  * `keep`, which keeps its draft for the next opening, once; the reader's own
- * close and a start drop the draft.
+ * close and a start drop the draft. A start that answers after the reader
+ * opened the dialog again leaves that later opening and its draft alone.
  */
 export interface NewBranchDialogState {
   open: boolean;
@@ -28,45 +29,70 @@ export interface NewBranchDialogState {
   kept: NewBranchDraft | undefined;
   show: () => void;
   close: () => void;
+  /**
+   * Close the dialog after a start of this opening. It says no, and closes
+   * nothing, while a later opening is open or keeps its draft.
+   */
+  closeStarted: () => boolean;
   keep: (draft: NewBranchDraft) => void;
 }
 
 /** Where the dialog is open, and the draft kept for an opening. */
 interface DialogHold {
+  /** The number of the last opening, which tells it from an earlier one. */
+  opening: number;
   openOn: string | undefined;
   /** The draft that the next opening takes. */
   saved: NewBranchDraft | undefined;
   /** The draft that the open dialog started from. */
-  opening: NewBranchDraft | undefined;
+  kept: NewBranchDraft | undefined;
 }
 
-const closed: DialogHold = {
+const closed = {
   openOn: undefined,
   saved: undefined,
-  opening: undefined,
-};
+  kept: undefined,
+} as const;
 
 export function useNewBranchDialog(pathname: string): NewBranchDialogState {
-  const [hold, setHold] = useState(closed);
+  const [hold, setHold] = useState<DialogHold>({ ...closed, opening: 0 });
   const show = useCallback(() => {
     overlayOpening("newBranch");
     setHold((current) => ({
+      opening: current.opening + 1,
       openOn: pathname,
       saved: undefined,
-      opening: current.saved,
+      kept: current.saved,
     }));
   }, [pathname]);
-  const close = useCallback(() => setHold(closed), []);
-  const keep = useCallback(
-    (draft: NewBranchDraft) => setHold({ ...closed, saved: draft }),
+  const close = useCallback(
+    () => setHold(({ opening }) => ({ ...closed, opening })),
     [],
   );
+  const keep = useCallback(
+    (draft: NewBranchDraft) =>
+      setHold(({ opening }) => ({ ...closed, opening, saved: draft })),
+    [],
+  );
+  const { opening } = hold;
   const open = hold.openOn === pathname;
+  // The opening that holds a draft now, for a start that answers later.
+  const drafting = useRef<number>(undefined);
+  useLayoutEffect(() => {
+    drafting.current = open || hold.saved ? opening : undefined;
+  });
+  const closeStarted = useCallback(() => {
+    if (drafting.current !== undefined && drafting.current !== opening)
+      return false;
+    close();
+    return true;
+  }, [opening, close]);
   return {
     open,
-    kept: open ? hold.opening : undefined,
+    kept: open ? hold.kept : undefined,
     show,
     close,
+    closeStarted,
     keep,
   };
 }
@@ -84,8 +110,9 @@ export function newBranchPlace(
 /**
  * The New branch dialog over the viewer, while it is open for a reader who
  * can start an agent branch. Create closes it and shows the new branch with
- * the Agent tab current; a notice's way on keeps its draft, closes it and
- * opens its pane, from which focus comes back to the +.
+ * the Agent tab current, unless the reader opened it again before the answer;
+ * a notice's way on keeps its draft, closes it and opens its pane, from which
+ * focus comes back to the +.
  */
 export function NewBranchHost({
   dialog,
@@ -113,14 +140,13 @@ export function NewBranchHost({
     section?: SettingsSection,
   ) => void;
 }) {
-  const { close, keep } = dialog;
+  const { close, closeStarted, keep } = dialog;
   const { onStarted } = agent;
   const started = useCallback(
     (created: AgentBranchCreated) => {
-      close();
-      onStarted(created);
+      if (closeStarted()) onStarted(created);
     },
-    [close, onStarted],
+    [closeStarted, onStarted],
   );
   if (!dialog.open || agent.access.kind !== "can-start") return null;
   return (

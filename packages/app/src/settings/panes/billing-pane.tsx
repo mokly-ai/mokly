@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 
-import { asApiError, unexpectedError } from "../../api/errors";
-import type { ApiError } from "../../api/errors";
 import type { AgentPool as Pool, Workspace, Project } from "../../api/types";
 import { Action } from "../../components/action";
 import { PaneError } from "../../components/resource-state";
@@ -21,6 +19,7 @@ import type { CheckoutHost } from "../context";
 import { addressedSection } from "../routes";
 import { alwaysSendable, nothingToDo, useWrite } from "../write";
 
+import { useCheckoutConfirmation } from "./billing-confirmation";
 import { planSituation } from "./billing-facts";
 import { FreePlan, TeamPlan, TeamPlanWait } from "./billing-plans";
 import { AgentPool } from "./billing-pool";
@@ -31,12 +30,7 @@ import {
   opensStripeOutside,
   withoutCheckout,
 } from "./billing-stripe";
-import { readUntilTeam, useFocusReads } from "./billing-watch";
-
-/** A successful Checkout return while its webhook catches up. */
-type Confirmation = { workspaceId: string } & (
-  { state: "confirming" | "delayed" } | { state: "error"; error: ApiError }
-);
+import { useFocusReads } from "./billing-watch";
 
 /**
  * Plan, seats and the one way to change them.
@@ -78,14 +72,8 @@ export function BillingPane({
     "billing:" + workspace.id,
     confirmationRead.current !== workspace.id,
   );
-  const [confirmation, setConfirmation] = useState<Confirmation | undefined>(
-    landing === "success"
-      ? { workspaceId: workspace.id, state: "confirming" }
-      : undefined,
-  );
-  const [confirmationRetry, setConfirmationRetry] = useState(0);
   // Taken apart rather than held as one value: the resource object is rebuilt
-  // every render, and the confirming effect must not restart with it.
+  // every render, and the confirmation must not restart with it.
   const { set: acceptRead } = billing;
   const shown =
     billing.state.status === "ready" ? billing.state.value : undefined;
@@ -109,69 +97,20 @@ export function BillingPane({
     surface.current.landingCleared(workspace.id);
   }, [workspace.id]);
 
-  // The return from Checkout never writes the plan — only the webhook does —
-  // so the pane says what it is doing and asks again until the subscription is
-  // confirmed or the bounded wait ends with one more attempt.
-  useEffect(() => {
-    if (landing === undefined && confirmationRetry === 0) return;
-    if (landing === "cancelled") {
-      clearLanding();
-      return;
-    }
-    let live = true;
-    const settle = async () => {
-      let confirmed: boolean | undefined;
-      try {
-        confirmed = await readUntilTeam(
-          () => readBilling(workspace.id),
-          acceptRead,
-          () => live,
-        );
-      } catch (caught) {
-        if (!live) return;
-        setConfirmation({
-          workspaceId: workspace.id,
-          state: "error",
-          error: asApiError(caught) ?? unexpectedError(),
-        });
-        setConfirmationRetry(0);
-        clearLanding();
-        return;
-      }
-      if (confirmed === undefined || !live) return;
-      setConfirmation(
-        confirmed ? undefined : { workspaceId: workspace.id, state: "delayed" },
-      );
-      setConfirmationRetry(0);
-      clearLanding();
-    };
-    void settle();
-    return () => {
-      live = false;
-    };
-  }, [landing, workspace.id, acceptRead, clearLanding, confirmationRetry]);
-
-  const retryConfirmation = useCallback(() => {
-    setConfirmation({
-      workspaceId: workspace.id,
-      state: "confirming",
-    });
-    setConfirmationRetry((attempt) => attempt + 1);
-  }, [workspace.id]);
-
+  const {
+    confirmation,
+    retry,
+    check: checkPlan,
+  } = useCheckoutConfirmation({
+    workspaceId: workspace.id,
+    landing,
+    accept: acceptRead,
+    clearLanding,
+  });
   const check = useWrite(nothingToDo, alwaysSendable);
   const checkAgain = useCallback(
-    () =>
-      check.run(async () => {
-        const value = await readBilling(workspace.id);
-        acceptRead(value);
-        setConfirmation(
-          value.plan === "team"
-            ? undefined
-            : { workspaceId: workspace.id, state: "delayed" },
-        );
-      }),
-    [acceptRead, check, workspace.id],
+    () => check.run(checkPlan),
+    [check, checkPlan],
   );
 
   // A write that opens Stripe's own pages in this tab is done when the page
@@ -192,20 +131,20 @@ export function BillingPane({
   const portal = useWrite(nothingToDo, alwaysSendable);
   // Each Checkout keeps the page of this visit, in the step that sends the
   // reader to it, so a press whose screen has gone records nothing.
-  const { id: workspaceId, slug: workspaceSlug } = workspace;
+  const { id: workspaceId } = workspace;
   const upgrade = useCallback(
     () =>
       void checkout.run(async () => {
         if (openStripe(checkout, await startCheckout(workspaceId))) {
           recordCheckout(
-            { id: workspaceId, slug: workspaceSlug },
+            { id: workspaceId },
             surface.current.visit(),
             Date.now(),
           );
         }
         if (external) watchCheckout();
       }),
-    [checkout, external, watchCheckout, workspaceId, workspaceSlug],
+    [checkout, external, watchCheckout, workspaceId],
   );
   const manage = useCallback(
     () =>
@@ -215,21 +154,19 @@ export function BillingPane({
     [portal, workspace.id],
   );
 
-  const activeConfirmation =
-    confirmation?.workspaceId === workspace.id ? confirmation : undefined;
-  if (activeConfirmation?.state === "confirming") {
+  if (confirmation?.state === "confirming") {
     return <TeamPlanWait label="Confirming your subscription" />;
   }
-  if (activeConfirmation?.state === "error") {
+  if (confirmation?.state === "error") {
     return (
       <PaneError
         title="Billing couldn’t load"
-        error={activeConfirmation.error}
-        onRetry={retryConfirmation}
+        error={confirmation.error}
+        onRetry={retry}
       />
     );
   }
-  if (activeConfirmation?.state === "delayed") {
+  if (confirmation?.state === "delayed") {
     return (
       <section className="review-inline">
         <p className="fo-notice" role="status">

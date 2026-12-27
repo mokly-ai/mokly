@@ -1,7 +1,5 @@
 # Billing Subscriptions
 
-Status: On a wide surface, a successful Checkout return still ends after a failed confirmation read or when the bounded wait ends, and closing the dialog does not end it yet. The delayed Checkout item (`plans/follow-ups/delayed-checkout-offers-upgrade-again.md`) ends it only at a read that reports Team or at Close.
-
 This document owns how the plan derives from the subscription, the trial, the
 Checkout and Portal flows, and what the billing configuration changes for a
 reader. The Stripe subscription shape, the provider requests and the

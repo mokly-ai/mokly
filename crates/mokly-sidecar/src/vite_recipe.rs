@@ -46,8 +46,9 @@ pub struct ViteRecipe {
     )]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub changed_layouts: BTreeMap<String, Option<String>>,
-    /// The links that each setup candidate passes, with their written targets, and the first
-    /// missing path of a broken one, with none. A candidate without links has no entry.
+    /// The links that each setup candidate passes, with their written targets. A broken one also
+    /// gives, with none, the first path that must become a directory. A candidate without links
+    /// has no entry.
     #[serde(
         rename = "storybookLinks",
         default,

@@ -16,6 +16,7 @@ import { endCheckoutReturn } from "./checkout-record";
 import type { CheckoutHost } from "./context";
 import { availablePanes, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
+import { landingOf } from "./panes/billing-stripe";
 import { paneQuery, paneRoute, queryWithoutSettings } from "./routes";
 import type { SettingsSection } from "./routes";
 import { scopeSlugs } from "./scope";
@@ -62,6 +63,21 @@ export function dialogCheckout(
     landingCleared: (workspaceId) =>
       endCheckoutReturn(userId, workspaceId, Date.now()),
   };
+}
+
+/**
+ * End the return of the Checkout landing that the dialog's address carries, if
+ * any, as the reader closes the dialog on any pane. The dialog reads the
+ * account and the workspace, so a close before those reads ends no return.
+ */
+export function endLandingReturn(
+  search: string,
+  userId: string | undefined,
+  workspaceId: string | undefined,
+): void {
+  if (landingOf(search) === undefined) return;
+  if (userId === undefined || workspaceId === undefined) return;
+  endCheckoutReturn(userId, workspaceId, Date.now());
 }
 
 /**

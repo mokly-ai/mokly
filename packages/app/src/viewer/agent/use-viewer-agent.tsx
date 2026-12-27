@@ -11,6 +11,7 @@ import { useAgentMessagesPaused } from "../../data/configuration-provider";
 import type { PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { currentSearch, useAddressSearch } from "../../navigation/address";
+import { useLateMove } from "../../navigation/late-move";
 import { branchPath } from "../../navigation/paths";
 import { readQuery } from "../../navigation/query";
 import type { ProjectRead } from "../../screens/app/project-route";
@@ -50,7 +51,7 @@ export interface ViewerAgent {
   access: AgentAccess;
   /** What the bar draws of New branch's +. */
   newBranch: NewBranchShows;
-  /** Show a branch that a start made, with the Agent tab current. */
+  /** Show a branch that a start made, for a reader who is still on its page. */
   onStarted: (created: AgentBranchCreated) => void;
   /** Write a spent refusal's fact into the viewer's project read. */
   onSpent: (spent: Spent) => void;
@@ -110,6 +111,7 @@ export function useViewerAgent(input: {
   const readerId = session?.user.id;
   const branch = shownBranch(input.publicationRef, input.publication);
   const router = useRouter();
+  const follow = useLateMove();
   const [started, setStarted] = useState<AgentBranchCreated>();
   const [watched, setWatched] = useState<string>();
   const opening = useStartOpen({
@@ -170,15 +172,16 @@ export function useViewerAgent(input: {
         setStarted(created);
         return;
       }
-      handOffStart(created);
-      const name = created.branch.name;
+      const { name } = created.branch;
       const address = branchPath(project.workspaceSlug, project.slug, name);
-      // The new branch shows the screen that the reader was on.
-      router.push(
-        startedHref(address, window.location.pathname, currentSearch()),
-      );
+      follow(() => {
+        handOffStart(created);
+        // The new branch shows the screen that the reader was on.
+        const { pathname } = window.location;
+        router.push(startedHref(address, pathname, currentSearch()));
+      });
     },
-    [router, project.workspaceSlug, project.slug, branch],
+    [router, follow, project.workspaceSlug, project.slug, branch],
   );
   const { starts, apply } = useWorkingStarts(watch.apply, started);
   const tab = useAgentTab({

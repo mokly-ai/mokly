@@ -15,8 +15,11 @@ export type SettingsSection = "pool";
 
 const settingsKeys = new Set(["settings"]);
 
+/** The Checkout landing's key, which is never the page's own. */
+export const checkoutKeys: ReadonlySet<string> = new Set(["checkout"]);
+
 /** The keys that the page beneath the dialog does not keep. */
-const paneKeys = new Set(["settings", sectionKey]);
+const closedKeys = new Set(["settings", sectionKey, ...checkoutKeys]);
 
 /**
  * The keys that address the open dialog: its pane, the section of the pane,
@@ -143,9 +146,12 @@ export function splitDialogQuery(search: string): {
   };
 }
 
-/** The address the dialog is drawn over: this page without the dialog on it. */
+/**
+ * The address the dialog is drawn over: this page without the dialog on it, and
+ * without a Checkout landing, whose return ends when the dialog closes.
+ */
 export function pageBeneath(pathname: string, search = ""): string {
-  const rest = removeQueryKeys(search, paneKeys);
+  const rest = removeQueryKeys(search, closedKeys);
   return rest.length > 0 ? `${pathname}?${rest}` : pathname;
 }
 

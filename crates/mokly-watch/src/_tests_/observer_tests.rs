@@ -1,5 +1,8 @@
 //! Inbox operations preserve the latest descriptor and report errors without stopping flow.
 
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
 use crate::event::{Event, Kind};
 use crate::observer::Inbox;
 
@@ -41,4 +44,24 @@ fn an_observer_error_is_reported_once_and_later_events_keep_flowing() {
         kind: Kind::File,
     }));
     assert_eq!(inbox.take().len(), 1);
+}
+
+#[test]
+fn a_rejected_watch_forgets_only_the_entries_that_no_other_watch_reports() {
+    let inbox = Inbox::default();
+    for path in ["", "/file", "/kept", "/kept/file"] {
+        inbox.send(Ok(Event {
+            path: format!("/repo/linked{path}").into(),
+            kind: Kind::File,
+        }));
+    }
+    let only = |path: &str| BTreeSet::from([PathBuf::from(path)]);
+    inbox.forget(&only("/repo/linked"), &only("/repo/linked/kept"));
+    let paths = inbox.take().into_iter().map(|event| event.unwrap().path);
+    let left = [
+        "/repo/linked",
+        "/repo/linked/kept",
+        "/repo/linked/kept/file",
+    ];
+    assert_eq!(paths.collect::<Vec<_>>(), left.map(PathBuf::from));
 }

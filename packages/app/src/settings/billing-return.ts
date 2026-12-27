@@ -7,7 +7,12 @@ import {
 } from "../navigation/tab-storage";
 
 import type { SurfaceId } from "./panes";
-import { carrySettings, paneQuery, splitDialogQuery } from "./routes";
+import {
+  carrySettings,
+  checkoutKeys,
+  paneQuery,
+  splitDialogQuery,
+} from "./routes";
 
 /**
  * The page beneath the Billing pane, which the pane's ways back return to. The
@@ -28,9 +33,6 @@ const openingName = "billing-opening";
 
 /** How long a record lives: an hour, the life of a stored Checkout request. */
 export const billingRecordLifeMs = 60 * 60 * 1000;
-
-/** The Checkout landing's key, which is never the page's own. */
-const checkoutKeys = new Set(["checkout"]);
 
 /** A page that the Billing pane was opened over, and the dialog over it. */
 export interface RecordedPage {

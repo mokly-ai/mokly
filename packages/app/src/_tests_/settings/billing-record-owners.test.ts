@@ -21,7 +21,7 @@ import { memoryStorage, withWindow } from "../page-window";
  * from either.
  */
 
-const acme = { id: "01994f10-0000-7000-8000-000000000201", slug: "acme" };
+const acme = { id: "01994f10-0000-7000-8000-000000000201" };
 
 /** The signed-in accounts, by their user IDs. */
 const ada = "01994f10-0000-7000-8000-000000000101";
@@ -60,7 +60,7 @@ test("a Checkout record serves only the account that started the Checkout", () =
     );
     recordCheckout(acme, { userId: ada, page: step }, opened);
     assert.equal(
-      checkoutPage(checkoutRecord(ada, opened + 1_000), { slug: "acme" })?.page,
+      checkoutPage(checkoutRecord(ada, opened + 1_000), { id: acme.id })?.page,
       step.page,
     );
     // Another account's landing for the same workspace finds no page.

@@ -24,8 +24,11 @@ exact inputs with the `config` action. A root from `main.*` matches only
 stories files.
 An ancestor move schedules the strongest action of its required descendants.
 A move of a module resolution directory, or of its ancestor, schedules a
-rebuild. `Plan::targets` names each exact input that the scan of a root does
-not reach, such as one in the output directory.
+rebuild. `Plan::moved` gives the action of a folder that was made, removed, or
+renamed at a root or above one. The platform names only that folder, so Serve
+takes this action when it is stronger than the one of `classify`.
+`Plan::targets` names each exact input that the scan of a root does not reach,
+such as one in the output directory.
 The native observer watches each confined ancestor so repaired directories
 remain observable.
 
@@ -39,8 +42,11 @@ look.
 A link can replace a directory in the same time, and the registration follows
 the link. So the observer checks the real path of each directory that it
 registered. It keeps a directory only when its path leads through no link, or
-when it is a root or lies below one and each link is above that root. A batch
-of its own removes each other watch.
+when it is a root or lies below one and each link is above that root. The real
+path of such a root must be in the repository. Only a PostCSS directory can lie
+outside it. A batch of its own removes each other watch, and the observer then
+drops the pending events that only this watch reported. It keeps them when an
+earlier watch of the directory can have reported them.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that
 the roots of a plan need. Serve uses it to decide whether a candidate with
@@ -51,6 +57,9 @@ the root walk.
 `Plan::resolution` adds the resolution files of stylesheets, and the files and
 directories of modules. An input outside the repository needs the dependency
 folder that admits it, outside the cache locations.
+`Plan::block` watches the place of a file that blocks the way to a folder. No
+event there has an action. `Plan::replaced` names the blocking files that an
+event can have replaced, and Serve then looks for a directory or a link there.
 
 `dyn WatchFactory` and `dyn DirectoryWatch` own native handle creation and
 batched updates. Existing paths remain attached. The observer renews replaced
