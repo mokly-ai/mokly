@@ -118,7 +118,7 @@ interactive stdin. Serve then reports its lifecycle boundaries:
 ```
 
 Counts come from the catalogue model, include saved variants in their parent's kind, and omit zero-valued kinds.
-Unavailable Changes says `! Changes unavailable` with its reason and keeps All browsable.
+Unavailable Changes says `! Changes unavailable` with its reason and keeps All browsable. The next comparison does not print an equal error again.
 Base diagnostics follow [base preparation](./mokly-base-preparation.md#shared-render-runtime).
 Serve reports each state's
 [build warnings](./mokly-build-warnings.md) immediately before

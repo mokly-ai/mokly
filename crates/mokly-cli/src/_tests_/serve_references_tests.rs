@@ -251,6 +251,7 @@ fn source(
             },
             redactor: Arc::new(Redactor::default()),
             base: None,
+            reported: Arc::default(),
             install_scripts: None,
         },
     }

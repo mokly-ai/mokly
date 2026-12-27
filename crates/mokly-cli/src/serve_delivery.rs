@@ -81,6 +81,7 @@ pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory
         style: input.style.clone(),
         redactor: input.redactor,
         base: input.common.base.clone(),
+        reported: Arc::default(),
         install_scripts: input.common.base_install_scripts_override(),
     });
     input.services.eager.configure(

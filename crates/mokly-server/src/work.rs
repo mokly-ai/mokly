@@ -66,7 +66,9 @@ pub trait Work: Send + Sync {
         route: String,
         dispatch: Arc<Dispatch>,
     ) -> Result<Vec<Warning>>;
-    /// Resolve a generated document off the HTTP event loop.
+    /// Resolve a generated document off the HTTP event loop. The worker prints a failure
+    /// where the render ends, so a client that disconnects cannot lose it, and the
+    /// caller prints nothing more.
     async fn generated(&self, documents: Arc<dyn Documents>, route: String)
     -> Result<Option<File>>;
     /// Render a stylesheet and prepare its validator on the native worker.
@@ -161,8 +163,7 @@ impl Work for Workers {
         documents: Arc<dyn Documents>,
         route: String,
     ) -> Result<Option<File>> {
-        self.file_delivery(move || documents.generated(&route))
-            .await
+        self.document_delivery(documents, route).await
     }
     async fn stylesheet(
         &self,

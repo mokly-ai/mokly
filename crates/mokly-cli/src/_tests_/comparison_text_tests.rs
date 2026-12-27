@@ -120,7 +120,7 @@ fn short_secret_leaves_the_words_of_a_comparison_error_unchanged() {
     assert_eq!(
         changes_output::diagnostics(&PLAIN, &changes, &secret()),
         format!(
-            "base {}: [mokly/build-invalid] [mokly-compare/git] [mokly-git/ch[redacted]ckout] logo.png: [mokly-git/ch[redacted]ckout] ch[redacted]ckout filt[redacted]r fail[redacted]d\n",
+            "base {}: [mokly/build-invalid] logo.png: ch[redacted]ckout filt[redacted]r fail[redacted]d\n",
             "a".repeat(40)
         )
     );

@@ -63,6 +63,14 @@ impl Message {
             .part(Part::BreakEnd(fixed!("")))
     }
 
+    /// Return true when the message prints on more than one line.
+    pub(crate) fn has_line_breaks(&self) -> bool {
+        self.parts().iter().any(|part| match part {
+            Part::Input(_) | Part::Escaped(..) | Part::EscapedLineFeed => false,
+            part => part.prints() && part.text().contains('\n'),
+        })
+    }
+
     /// Add the text that the next break prints in the place of.
     pub(super) fn cut_text(self, text: &MessageText) -> Self {
         text.parts().iter().fold(self, |message, part| {
