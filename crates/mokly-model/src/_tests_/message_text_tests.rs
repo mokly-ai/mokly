@@ -76,3 +76,8 @@ fn text_equals_the_str_of_its_joined_text() {
     assert_ne!(text, "prop \"hero\"");
     assert_eq!(text.joined(), "prop \"hero\" is not read by the body");
 }
+
+#[test]
+fn each_part_is_as_small_as_a_plain_input_part() {
+    assert_eq!(size_of::<MessagePart>(), size_of::<String>());
+}

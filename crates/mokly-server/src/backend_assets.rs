@@ -12,6 +12,7 @@ use crate::asset_streams::{
 use crate::backend::GraphDocuments;
 use crate::error::{Result, ServerError};
 use crate::validator;
+use crate::work_job;
 
 struct Request {
     capture: Arc<Capture>,
@@ -47,18 +48,24 @@ impl GraphDocuments {
 }
 
 impl AssetRequest for Request {
-    fn capture(self: Box<Self>) -> AssetResult {
+    fn capture(self: Box<Self>, print: &dyn Fn(&ServerError)) -> AssetResult {
+        let failed = |error: ServerError| {
+            print(&error);
+            Arc::new(error)
+        };
         if let Err(source) = self.generation.check_cancelled() {
-            return Err(Arc::new(ServerError::Render { source }));
+            return Err(failed(ServerError::Render { source }));
         }
-        let result = self.capture.get_or_init(|| match self.verify() {
-            Ok(version) => Ok(version.map(Arc::new)),
-            Err(error) => Err(Arc::new(error)),
-        });
+        let result = self
+            .capture
+            .get_or_init(|| match work_job::caught(|| self.verify()) {
+                Ok(version) => Ok(version.map(Arc::new)),
+                Err(error) => Err(failed(error)),
+            });
         match result {
             Ok(Some(version)) => {
                 if let Err(source) = self.generation.check_cancelled() {
-                    return Err(Arc::new(ServerError::Render { source }));
+                    return Err(failed(ServerError::Render { source }));
                 }
                 Ok(Some(SharedAsset {
                     version: version.clone(),

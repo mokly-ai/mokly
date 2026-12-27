@@ -1,6 +1,6 @@
 # CLI Terminal Compatibility And Errors
 
-Status: Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until the location item (`plans/follow-ups/catalogue-diagnostics-print-location-twice.md`) prints it once. The error line of the `gh` helper of `connect` still lets a short secret change its fixed words, until the `gh` helper error item (`plans/follow-ups/gh-helper-error-redacts-its-own-words.md`) keeps them fixed. A line feed in the configuration path that `publish` refuses still splits one error cause into two lines, until the split cause item (`plans/follow-ups/diagnostic-cause-splits-at-a-line-feed-in-a-path.md`) keeps it on one line.
+Status: Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until the location item (`plans/follow-ups/catalogue-diagnostics-print-location-twice.md`) prints it once. The error line of the `gh` helper of `connect` still lets a short secret change its fixed words, until the `gh` helper error item (`plans/follow-ups/gh-helper-error-redacts-its-own-words.md`) keeps them fixed. A line feed in a value still ends a line of a cause when its error has no typed parts, such as an unknown `--base` value, until the library text item (`plans/follow-ups/library-texts-still-print-as-input.md`) gives these errors their parts.
 
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
@@ -139,7 +139,8 @@ Mokly redacts the secrets in the input of each line under the
 [token exposure rule](./mokly-upload.md#token-exposure). The fixed copy of an
 error prints unchanged. `MOKLY_DIAGNOSTIC=1` appends the
 core error cause chain, one cause per line, and any supplied sidecar JavaScript
-stack. Expected failures show only their normal error output when this option
+stack on its own lines. A line feed in a value of a cause, such as a path, prints
+as `\u000a`. Expected failures show only their normal error output when this option
 is absent.
 
 For a failure classified as cancellation by the exchange contract, rich mode

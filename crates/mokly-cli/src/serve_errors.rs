@@ -120,7 +120,7 @@ fn internal(error: &InternalError) -> Message {
         InternalError::Provider { source } => Message::new().input(source),
         InternalError::Io { source } => Message::new().input(source),
         InternalError::Json { source } => Message::new().input(source),
-        InternalError::Task { .. } => {
+        InternalError::Task { .. } | InternalError::WorkerPanicked => {
             fixed!("A server worker did not finish. Restart Serve.").into()
         }
         InternalError::EntityTag { .. } => {

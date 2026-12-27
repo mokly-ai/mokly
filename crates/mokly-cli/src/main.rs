@@ -13,6 +13,7 @@ mod base_dependency_sources;
 mod base_render_admission;
 mod bundle_runtime;
 mod cache_directory;
+mod cause_text;
 mod changes_base;
 mod changes_base_sources;
 mod changes_freshness;
@@ -22,6 +23,8 @@ mod changes_static;
 mod changes_validation_admission;
 mod command_diagnostics;
 mod compile_lookups;
+#[cfg(windows)]
+mod console_input_mode;
 #[cfg(test)]
 #[path = "_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
