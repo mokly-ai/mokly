@@ -128,12 +128,14 @@ again. A Vite stylesheet records such a link as absent, because Vite follows
 only what the operating system follows. An error of Node or Vite for such a link
 stays an error.
 
-The load of a Vite setup also skips a `package.json`, `tsconfig.json`, or
-`jsconfig.json` that leads back to itself. A file in its place loads the setup
-again. A chain that is only too long for the operating system stops the load
-with the error of that system. Decision: esbuild can read a setting behind such
-a chain. Rejected: following it, because the core cannot check the file, so
-Serve could keep the output of an old setting.
+The load of a Vite setup also skips each file that leads back to itself: a
+`package.json`, `tsconfig.json`, or `jsconfig.json`, and a candidate of the setup,
+such as `vite.config.js` or `.env`. Vite then takes the next candidate, as for an
+absent file. A file in its place loads the setup again. A chain that is only too
+long for the operating system stops the load with the error of that system.
+Decision: esbuild can read a setting behind such a chain. Rejected: following it,
+because the core cannot check the file, so Serve could keep the output of an old
+setting.
 
 ## Yarn PnP State Files
 

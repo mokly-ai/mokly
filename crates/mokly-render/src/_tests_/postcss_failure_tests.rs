@@ -71,6 +71,7 @@ fn each_root_of_a_failed_input_gets_the_files_that_can_repair_it() {
             code: RemoteCode::Request(RequestCode::BundleFailed),
             message: "postcss.mjs: broken".into(),
             lookups: Some(lookups),
+            changed_layouts: Default::default(),
         },
     ];
     for failure in failures {

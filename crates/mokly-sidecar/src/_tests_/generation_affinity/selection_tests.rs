@@ -79,6 +79,7 @@ fn calls_without_generations_keep_fifo_and_live_context_affinity() {
                 params: bundle("/head"),
                 capture: None,
                 end_service: false,
+                expected_writes: None,
             }),
             false,
             0,

@@ -116,6 +116,7 @@ fn a_compile_without_events_ranks_and_a_reuse_with_events_does_not() {
                     params: Bundle { vite, ..params() },
                     capture: None,
                     end_service: false,
+                    expected_writes: None,
                 }))
                 .unwrap()
                 .into_bundle();

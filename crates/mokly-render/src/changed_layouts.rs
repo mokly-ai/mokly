@@ -1,17 +1,27 @@
-//! Vite requests that change a workspace layout file after a lookup read it.
+//! Vite requests that change a file after Vite or a plugin read it, such as a workspace layout.
 //!
-//! The sidecar reports the state that the lookup read, so an edit during the request starts a
-//! rebuild. A Vite plugin can write such a file in each request. So a file that also changed in
-//! the last equal request takes its state at the end of the request, and no rebuild follows. The
-//! list lives here and not in the sidecar, because each request can run in a new worker.
+//! The sidecar reports the state that the request read, so an edit during the request starts a
+//! rebuild in a new worker. A Vite plugin can write such a file in each request. So a file that
+//! also changed in the last equal request, or in the last two of another request, takes its state
+//! at the end of the request, and no rebuild follows. The list lives here and not in the sidecar,
+//! because each request can run in a new worker. Each request carries the files that can change
+//! again, so the sidecar keeps its worker after such a write. It also carries the state that the
+//! last repeated write left, so a second worker with an earlier state keeps running too.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex};
+use std::path::Path;
+use std::sync::{Arc, Mutex, MutexGuard};
 
+use mokly_sidecar::methods::ExpectedWrites;
 use mokly_sidecar::results;
 use mokly_sidecar::vite_css::ViteCssOwner;
+use mokly_source_interface::read_states::ReadStates;
+use mokly_source_interface::tree::SourceTree;
 
+use crate::error::RenderError;
 use crate::runtime::Runtime;
+use crate::side::SideInputs;
+use crate::source_paths::INSTALLED_INPUT_PREFIX;
 
 /// The digest of each file, or none for a file that is absent.
 pub(crate) type Digests = BTreeMap<String, Option<String>>;
@@ -26,10 +36,20 @@ pub(crate) enum LayoutRequest {
     },
 }
 
-/// The layout files that changed during the last request of each kind.
+/// The files that changed during the last request of each kind, and whether that change was
+/// expected.
+type Last = BTreeMap<LayoutRequest, BTreeMap<String, bool>>;
+
+#[derive(Default)]
+struct Memory {
+    last: Last,
+    /// The state of each file after its last change, when that change was expected.
+    states: Digests,
+}
+
 #[derive(Default)]
 pub(crate) struct ChangedLayouts {
-    last: Mutex<BTreeMap<LayoutRequest, BTreeSet<String>>>,
+    memory: Mutex<Memory>,
 }
 
 impl Runtime {
@@ -42,17 +62,93 @@ impl Runtime {
 }
 
 impl ChangedLayouts {
-    /// The files of `changed` that the last equal request also changed.
-    fn repeated(&self, request: LayoutRequest, changed: &Digests) -> Digests {
-        let mut last = self.last.lock().unwrap_or_else(|error| error.into_inner());
-        let before = last.remove(&request).unwrap_or_default();
-        if !changed.is_empty() {
-            last.insert(request, changed.keys().cloned().collect());
+    /// The files that a plugin can write again during `request`.
+    pub(crate) fn expected(&self, request: &LayoutRequest) -> ExpectedWrites {
+        let memory = self.memory();
+        let files = expected(&memory.last, request);
+        let states = memory.states.iter();
+        let states = states.filter(|(path, _)| files.contains(*path));
+        ExpectedWrites {
+            states: states.map(|(k, v)| (k.clone(), v.clone())).collect(),
+            files: files.into_iter().collect(),
         }
-        let repeated = changed.iter().filter(|(path, _)| before.contains(*path));
+    }
+
+    /// The files of `changed` that `request` was expected to change.
+    fn repeated(&self, request: LayoutRequest, changed: &Digests) -> Digests {
+        let mut memory = self.memory();
+        let before = expected(&memory.last, &request);
+        memory.last.remove(&request);
+        if !changed.is_empty() {
+            let changed = changed.keys().cloned();
+            let changed = changed.map(|path| (path.clone(), before.contains(&path)));
+            memory.last.insert(request, changed.collect());
+        }
+        let mut repeated = changed.clone();
+        repeated.retain(|path, _| before.contains(path));
+        memory.states.retain(|path, _| !changed.contains_key(path));
+        memory.states.extend(repeated.clone());
         repeated
-            .map(|(path, digest)| (path.clone(), digest.clone()))
-            .collect()
+    }
+
+    fn memory(&self) -> MutexGuard<'_, Memory> {
+        self.memory
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+    }
+}
+
+/// The files that the last equal request changed, and those that another request changed twice in
+/// a row. Two stylesheets can write one file, and each would otherwise start a new worker.
+fn expected(last: &Last, request: &LayoutRequest) -> BTreeSet<String> {
+    last.iter()
+        .flat_map(|(other, changed)| {
+            changed
+                .iter()
+                .filter(move |(_, repeated)| other == request || **repeated)
+        })
+        .map(|(path, _)| path.clone())
+        .collect()
+}
+
+/// Remember the files that a failed request changed. The watch ignores the write of each one that
+/// the request was expected to change, because it would start the same failure again.
+pub(crate) fn settle_failure(
+    runtime: &Runtime,
+    request: LayoutRequest,
+    error: &RenderError,
+    side: &SideInputs,
+    root: &Path,
+) {
+    let (Some(layouts), Some(changed)) = (&runtime.changed_layouts, error.sidecar_changes()) else {
+        return;
+    };
+    let repeated = layouts.repeated(request, changed);
+    let Some(states) = &runtime.read_states else {
+        return;
+    };
+    let sources = runtime.inventory_tree.as_ref();
+    for (path, digest) in &repeated {
+        let name = path.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(path);
+        for place in side
+            .watch_candidates(name, sources, root)
+            .unwrap_or_default()
+        {
+            expect(states, sources, &place.path, digest.as_deref());
+        }
+    }
+}
+
+/// The watch can report the written path or the real path of a file.
+fn expect(states: &ReadStates, sources: &dyn SourceTree, file: &Path, digest: Option<&str>) {
+    let node = sources.project(file).ok().flatten();
+    let written = || match &node {
+        Some(node) => sources.digest_unretained(&node.identity).ok().as_deref() == digest,
+        None => digest.is_none(),
+    };
+    states.expect(file, written);
+    if let Some(node) = &node {
+        states.expect(&node.identity, written);
     }
 }
 
@@ -100,12 +196,12 @@ pub(crate) fn settle_bundle(layouts: Option<&ChangedLayouts>, result: &mut resul
         Some(vite) => vite.changed_layouts.clone(),
         None => Digests::new(),
     };
-    let current = if result.reused {
+    let mut settled = if result.reused {
+        // The plugins did not run, so this request does not tell what they write.
         Digests::new()
     } else {
-        changed.clone()
+        settled(layouts, LayoutRequest::Bundle, &changed)
     };
-    let mut settled = settled(layouts, LayoutRequest::Bundle, &current);
     if changed.is_empty() {
         return;
     }
@@ -146,3 +242,7 @@ fn replace(inputs: &mut Digests, settled: &Digests) {
 #[cfg(test)]
 #[path = "_tests_/changed_layouts_tests.rs"]
 mod changed_layouts_tests;
+
+#[cfg(test)]
+#[path = "_tests_/changed_layouts_failure_tests.rs"]
+mod changed_layouts_failure_tests;

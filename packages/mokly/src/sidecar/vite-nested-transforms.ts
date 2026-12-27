@@ -1,8 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import path from "node:path";
 
-import type { DevEnvironment } from "vite";
+import type { DevEnvironment, ViteDevServer } from "vite";
 
+import { invalidateViteImporters } from "./vite-invalidation.js";
 import type { ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -46,6 +47,11 @@ export class ViteNestedTransforms {
       }
       return result;
     };
+  }
+
+  /** Let Vite read each of these modules again. A plugin can still keep its text. */
+  invalidate(server: ViteDevServer): void {
+    invalidateViteImporters(server, [...this.ids]);
   }
 
   /** The files of these modules, and the files that a stylesheet value among them holds. */

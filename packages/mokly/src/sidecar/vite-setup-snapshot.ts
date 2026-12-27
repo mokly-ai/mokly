@@ -10,11 +10,7 @@ import { directorySnapshots, metadataPath } from "./resolution-inputs.js";
 import { INSTALLED_INPUT_PREFIX } from "./source-dependencies.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import type { VitePostcssLookup } from "./vite-postcss-lookup.js";
-import {
-  setupCandidate,
-  setupChanged,
-  setupSetting,
-} from "./vite-setup-input.js";
+import { setupCandidate, setupChanged } from "./vite-setup-input.js";
 import type { SetupInput } from "./vite-setup-input.js";
 import { reached, sameProbe } from "./vite-setup-record.js";
 import type { Probe, SetupRecord } from "./vite-setup-record.js";
@@ -67,7 +63,7 @@ export async function setupSnapshot(
       return setupCandidate(paths.metadataName(physical), physical);
     }),
     settings: await inputs(record.settings.keys(), (file) =>
-      setupSetting(paths.metadataName(file), file),
+      setupCandidate(paths.metadataName(file), file),
     ),
     probes: new Map(
       [...record.probes.keys()].map((file) => [file, reached(file)]),

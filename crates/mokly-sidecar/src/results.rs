@@ -177,8 +177,8 @@ pub struct ViteCss {
     pub imported_by: BTreeMap<String, String>,
     /// Setup and resolution inputs, including missing watch candidates.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
-    /// The state at the end of the request of each workspace layout file that changed after a
-    /// lookup read it.
+    /// The state at the end of the request of each file that changed while it ran and that Vite
+    /// or a plugin can keep in memory, such as a workspace layout file.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub changed_layouts: BTreeMap<String, Option<String>>,

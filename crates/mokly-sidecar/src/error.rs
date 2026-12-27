@@ -5,6 +5,7 @@
 //! `Display` writes the same text, so each tag and each sentence has one
 //! copy.
 
+use std::collections::BTreeMap;
 use std::io;
 
 use mokly_model::message_text::MessageText;
@@ -68,6 +69,8 @@ pub enum Error {
         message: String,
         /// The files whose change can repair the failure.
         lookups: Option<FailedLookups>,
+        /// The files that changed during the request, with their states at its end.
+        changed_layouts: BTreeMap<String, Option<String>>,
     },
     /// A request exceeded the deadline on both attempts.
     RequestTimeout {

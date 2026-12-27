@@ -48,6 +48,7 @@ fn negative_zero_survives_definitions_and_render_requests() {
             },
             capture: None,
             end_service: false,
+            expected_writes: None,
         }))
         .unwrap()
     else {

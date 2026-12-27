@@ -166,6 +166,7 @@ pub(super) fn bundle(root: &str, generation: &str) -> Call {
         },
         capture: None,
         end_service: false,
+        expected_writes: None,
     })
 }
 

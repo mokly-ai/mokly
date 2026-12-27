@@ -221,6 +221,7 @@ impl Fixture {
                 params: settings(entry, id),
                 capture: Some(capture),
                 end_service: false,
+                expected_writes: None,
             }))
             .unwrap()
         else {

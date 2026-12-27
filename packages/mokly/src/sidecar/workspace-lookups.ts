@@ -67,12 +67,13 @@ export class WorkspaceLookups implements WorkspaceSourceFiles {
     else facts.reached(located.file, result.real);
     if (result.kind !== "file") return undefined;
     let digest: string | undefined;
+    let text: string | undefined;
     try {
-      const text = this.read(result.real);
+      text = this.read(result.real);
       digest = this.digests.get(result.real);
       return { directory: path.dirname(result.real), text };
     } finally {
-      facts.content(located.file, digest);
+      facts.content(located.file, digest, text);
     }
   }
 

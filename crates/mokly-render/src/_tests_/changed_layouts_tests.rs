@@ -5,7 +5,7 @@ use std::sync::Arc;
 use mokly_sidecar::results;
 use serde_json::json;
 
-use super::{ChangedLayouts, Digests, LayoutRequest, settle_bundle, settled};
+use super::{ChangedLayouts, Digests, ExpectedWrites, LayoutRequest, settle_bundle, settled};
 
 const LAYOUT: &str = "packages/local/layout.json";
 
@@ -184,4 +184,44 @@ fn each_stylesheet_and_the_bundle_keep_their_own_changed_files() {
         let digests = settled(Some(&layouts), request.clone(), &changed);
         assert_eq!(digests, changed, "{request:?}");
     }
+}
+
+fn writes(files: &[&str], states: &Digests) -> ExpectedWrites {
+    ExpectedWrites {
+        files: files.iter().map(|file| (*file).into()).collect(),
+        states: states.clone(),
+    }
+}
+
+#[test]
+fn a_request_expects_its_last_writes_and_each_repeated_write_with_its_state() {
+    let layouts = ChangedLayouts::default();
+    let (one, two) = (stylesheet("one.css"), stylesheet("two.css"));
+    let [first, second, third] =
+        ["first", "second", "third"].map(|state| digests(&[(LAYOUT, Some(state))]));
+    let none = Digests::new();
+    for (changed, own, other) in [
+        (&first, writes(&[LAYOUT], &none), writes(&[], &none)),
+        (
+            &second,
+            writes(&[LAYOUT], &second),
+            writes(&[LAYOUT], &second),
+        ),
+        (&third, writes(&[LAYOUT], &third), writes(&[LAYOUT], &third)),
+        (&none, writes(&[], &none), writes(&[], &none)),
+        (&first, writes(&[LAYOUT], &none), writes(&[], &none)),
+    ] {
+        settled(Some(&layouts), one.clone(), changed);
+        assert_eq!(layouts.expected(&one), own, "{changed:?}");
+        assert_eq!(layouts.expected(&two), other, "{changed:?}");
+    }
+}
+
+#[test]
+fn a_reused_bundle_keeps_the_writes_that_the_last_compile_made() {
+    let layouts = ChangedLayouts::default();
+    settled_bundle(Some(&layouts), &digests(&[(LAYOUT, Some("last"))]), false);
+    settled_bundle(Some(&layouts), &Digests::new(), true);
+    let expected = layouts.expected(&LayoutRequest::Bundle);
+    assert_eq!(expected.files, [LAYOUT]);
 }

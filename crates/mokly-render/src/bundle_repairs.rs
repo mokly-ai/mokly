@@ -13,6 +13,7 @@ use mokly_sidecar::results;
 use mokly_source_interface::error;
 use mokly_source_interface::read_states::ReadStates;
 
+use crate::changed_layouts::{self, LayoutRequest};
 use crate::error::{RenderError, Result};
 use crate::listed_projections::ListedProjections;
 use crate::runtime::Runtime;
@@ -32,6 +33,9 @@ pub(crate) fn describe(
         Ok(described) => return Ok(described),
         Err(error) => error,
     };
+    let side = runtime.side(config);
+    let request = LayoutRequest::Bundle;
+    changed_layouts::settle_failure(runtime, request, &error, &side, &config.repo_root);
     let Some(reads) = runtime
         .read_states
         .as_ref()

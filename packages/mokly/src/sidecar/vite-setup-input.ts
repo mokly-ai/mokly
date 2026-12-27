@@ -27,11 +27,15 @@ export function candidateLocation(file: string): string {
   }
 }
 
-/** A directory with a candidate's name stays watchable without being hashed. */
+/**
+ * A directory with a candidate's name stays watchable without being hashed. A link that
+ * leads back to itself counts as absent, because each tool then takes the next candidate.
+ */
 export async function setupCandidate(
   name: string,
   file: string,
 ): Promise<SetupInput> {
+  if (loopedLink(file)) return { name, file, digest: null, looped: true };
   try {
     const stat = fs.statSync(file, { throwIfNoEntry: false });
     if (stat && !stat.isFile()) return { name, file: undefined, digest: null };
@@ -39,14 +43,4 @@ export async function setupCandidate(
     if (!missingFile(error)) throw error;
   }
   return { name, file, digest: await fileDigest(file) };
-}
-
-/** A manifest or a compiler setting, which each tool skips when it links to itself. */
-export async function setupSetting(
-  name: string,
-  file: string,
-): Promise<SetupInput> {
-  return loopedLink(file)
-    ? { name, file, digest: null, looped: true }
-    : setupCandidate(name, file);
 }
