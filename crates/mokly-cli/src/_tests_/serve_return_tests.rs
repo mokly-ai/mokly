@@ -87,6 +87,7 @@ fn unavailable_completion_signals_the_return_after_reporting() {
             },
             redactor: Arc::new(Redactor::default()),
             base: None,
+            reported: Arc::default(),
             install_scripts: None,
         },
     };

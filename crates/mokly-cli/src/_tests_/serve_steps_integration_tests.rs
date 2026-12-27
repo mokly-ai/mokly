@@ -96,6 +96,7 @@ fn classification_reports_reading_with_its_own_token_before_the_first_git_comman
             },
             redactor: Arc::new(Redactor::default()),
             base: None,
+            reported: Arc::default(),
             install_scripts: None,
         },
     };

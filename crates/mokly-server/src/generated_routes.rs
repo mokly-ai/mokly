@@ -7,7 +7,6 @@ use axum::response::Response;
 
 use crate::application::Application;
 use crate::asset_response;
-use crate::error::ServerError;
 use crate::snapshot::Snapshot;
 use crate::{response, validator};
 
@@ -49,7 +48,10 @@ pub(crate) async fn route(
                 })
             }
             Ok(None) => response::missing(),
-            Err(error) => document_failed(app, &error),
+            Err(error) => {
+                app.diagnostics.failed(&error);
+                failed_response()
+            }
         };
     }
 
@@ -61,26 +63,8 @@ pub(crate) async fn route(
     match result {
         Ok(Some(file)) => response::bytes(StatusCode::OK, &file.content_type, file.bytes),
         Ok(None) => response::missing(),
-        Err(error) => view_failed(app, snapshot, &error),
+        Err(_) => failed_response(),
     }
-}
-
-fn view_failed(app: &Application, snapshot: &Snapshot, error: &ServerError) -> Response {
-    if matches!(error, ServerError::FrameProbe { .. })
-        && snapshot
-            .documents
-            .probe_completions()
-            .and_then(|probe| probe.diagnostics())
-            .is_some()
-    {
-        return failed_response();
-    }
-    document_failed(app, error)
-}
-
-fn document_failed(app: &Application, error: &ServerError) -> Response {
-    app.diagnostics.failed(error);
-    failed_response()
 }
 
 fn failed_response() -> Response {

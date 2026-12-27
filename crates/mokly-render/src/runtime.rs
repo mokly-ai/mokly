@@ -144,18 +144,16 @@ impl Runtime {
         self.read_states = Some(states);
         self
     }
-    pub(crate) fn base_warning(&self) -> Option<Warning> {
-        self.base
-            .as_ref()?
-            .dependencies
-            .warning
-            .as_ref()
-            .map(|warning| Warning {
-                code: warning.code(),
-                subject: WarningSubject::Configuration(warning.configuration.as_str().into()),
-                message: warning.message(),
-            })
+    /// The warning of a base that does not use its own dependencies.
+    pub fn base_warning(&self) -> Option<Warning> {
+        let warning = self.base.as_ref()?.dependencies.warning.as_ref()?;
+        Some(Warning {
+            code: warning.code(),
+            subject: WarningSubject::Configuration(warning.configuration.as_str().into()),
+            message: warning.message(),
+        })
     }
+
     /// Assemble runtime services without starting a sidecar or reading sources.
     #[expect(
         clippy::too_many_arguments,

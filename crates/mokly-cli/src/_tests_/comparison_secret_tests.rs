@@ -25,7 +25,6 @@ pub(super) fn comparison(base_ref: &str, source: Error) -> BuildError {
     BuildError::Comparison {
         base_ref: base_ref.into(),
         source: Box::new(source),
-        warnings: vec![],
     }
 }
 

@@ -1,22 +1,22 @@
 //! Each fixture declares only boundaries its scenario can reach.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use mokly_graph::types::RenderGenerationMock;
 use mokly_static::assembly::{AssemblerMock, Assembly};
-use mokly_static::assembly_pass::{PassChanges, ViewOutput};
+use mokly_static::assembly_pass::PassChanges;
 use mokly_static::error::Error;
 use mokly_static::fingerprint::InputTreeMock;
 use mokly_static::transaction::TransactionMock;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::build::{BuildChanges, BuildError, BuildServiceMock, BuildSummary, PreparedBuild};
+use crate::build::{BuildError, BuildServiceMock};
+use crate::build_attempt::BuildAttempt;
 use crate::cancellation::{Cancellation, CancellationMock};
 use crate::static_build::{Builder, DrainMock, TimestampMock};
 
-use super::support::{Case, artifact, catalogue, config, open_stage, record, step, warning};
+use super::support::{Case, artifact, catalogue, open_stage, prepared, record, step, warning};
 use super::warning_support::{AssemblyCase, WarningReports, phases};
 
 pub(super) fn mocks(case: Case, events: Arc<Mutex<Vec<&'static str>>>) -> (Builder, Unimock) {
@@ -47,15 +47,12 @@ fn build_mocks(
 ) -> (Builder, Unimock) {
     let renders = case.fail != "fingerprint";
     let protects = !matches!(case.fail, "fingerprint" | "render");
-    let warned = protects && case.fail != "protect";
-    let stages = warned;
+    let stages = protects && case.fail != "protect";
     let assembles = stages && case.fail != "stage";
     let verifies = assembles
         && case.fail != "assemble"
-        && !matches!(
-            case.assembly,
-            AssemblyCase::StrictWarning | AssemblyCase::TooLarge
-        );
+        && case.assembly != AssemblyCase::TooLarge
+        && !(case.strict && (case.warnings || case.assembly == AssemblyCase::Warn));
     let finished = verifies && case.fail != "verify";
     let installs = finished
         && !case.cancelled
@@ -80,34 +77,14 @@ fn build_mocks(
                 .some_call(matching!(_, _, _))
                 .answers_arc(Arc::new(move |_, _, _, stage| {
                     record(&events, "render");
-                    if case.fail == "render" {
-                        return Err(BuildError::Viewer);
-                    }
-                    let views = if case.ready {
-                        let writer = stage.unwrap().open(graph.as_ref())?;
-                        Some(ViewOutput::new(writer, graph.clone(), graph.clone()).unwrap())
-                    } else {
-                        None
-                    };
-                    Ok(PreparedBuild {
-                        config: config(),
-                        generation: graph.clone(),
-                        summary: BuildSummary {
-                            changes: if case.ready {
-                                super::ready_tests::changes()
-                            } else {
-                                BuildChanges::Disabled
-                            },
-                            documents: 1,
-                            counts: BTreeMap::new(),
-                            warnings: if case.warnings {
-                                vec![warning()]
-                            } else {
-                                vec![]
-                            },
+                    BuildAttempt {
+                        outcome: prepared(case, &graph, stage),
+                        warnings: if case.warnings {
+                            vec![warning()]
+                        } else {
+                            vec![]
                         },
-                        views,
-                    })
+                    }
                 })),
         )
     };
@@ -197,7 +174,7 @@ fn build_mocks(
             Unimock::new(stop)
         }
     };
-    let phases = phases(renders, warned, case.ready, events.clone(), reports);
+    let phases = phases(case, renders, stages, assembles, events.clone(), reports);
     let cancellation = supplied.unwrap_or_else(|| {
         let drained = events.clone();
         let queried = events.clone();

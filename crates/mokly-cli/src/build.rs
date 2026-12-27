@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use mokly_catalogue::config::ConfigLoader;
 use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_catalogue::diagnostic::Warning;
+use mokly_catalogue::diagnostic::{Warning, normalize_warnings};
 use mokly_catalogue::error::CatalogueError;
 use mokly_catalogue::preparation::CatalogueBuilder;
 use mokly_compare::base_render::ChangesService;
@@ -21,6 +21,8 @@ use mokly_model::fixed::Fixed;
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 use thiserror::Error;
 
+use crate::build_attempt::{BuildAttempt, strict_count};
+use crate::build_output::warning_records;
 use crate::cancellation::Cancellation;
 use crate::changes_output::ChangeDiagnostic;
 use crate::grammar::Build;
@@ -47,7 +49,7 @@ pub const CLEANUP_FAILED: Fixed = fixed!("; output cleanup failed: ");
 pub(crate) const VIEWER_UNAVAILABLE: Fixed =
     fixed!("Build or reinstall the matching @mokly/viewer package.");
 
-/// Validated catalogue counts and warnings for terminal presentation.
+/// Catalogue counts and warnings of one validated attempt.
 #[derive(Clone, Debug)]
 pub struct BuildSummary {
     /// In-memory Changes result retained for static output.
@@ -60,7 +62,8 @@ pub struct BuildSummary {
     pub warnings: Vec<Warning>,
 }
 
-/// Typed build failure; warning records survive both error paths.
+/// Typed build failure. The warnings of a `build` or `publish` attempt travel beside
+/// it in [`BuildAttempt`].
 #[derive(Debug, Error)]
 pub enum BuildError {
     /// Git or internal comparison failure aborts output publication.
@@ -76,8 +79,6 @@ pub enum BuildError {
         base_ref: String,
         /// Original comparison failure.
         source: Box<Error>,
-        /// Current build and base preparation warnings.
-        warnings: Vec<Warning>,
     },
     /// A watched candidate changes settings owned by the running sidecar pool.
     #[error("[mokly-cli/serve] {setting} changed. Restart Serve to apply this setting.")]
@@ -134,7 +135,7 @@ pub enum BuildError {
     Rendering {
         /// Original typed render failure.
         source: Box<GraphError>,
-        /// Warnings already raised by preparation.
+        /// Warnings that Serve preparation already raised.
         warnings: Vec<Warning>,
     },
     /// Config loading or catalogue preparation failed.
@@ -146,17 +147,9 @@ pub enum BuildError {
     /// Strict validation counted at least one warning.
     #[error("{}{} build warning(s) with --strict", TAG, strict_count(.warnings))]
     Strict {
-        /// Every sorted warning, counted or not, which the reporter prints before the failure.
+        /// Every sorted warning of the attempt, counted or not.
         warnings: Vec<Warning>,
     },
-}
-
-/// Warnings that fail `--strict`: every producer except `base-dependencies`, which only prints.
-pub(crate) fn strict_count(warnings: &[Warning]) -> usize {
-    warnings
-        .iter()
-        .filter(|warning| warning.code != "base-dependencies")
-        .count()
 }
 
 /// Complete render retained for output assembly without reloading the catalogue.
@@ -165,8 +158,12 @@ pub struct PreparedBuild {
     pub config: ResolvedConfig,
     /// Render graph with complete documents and authored closure.
     pub generation: Arc<dyn RenderGeneration>,
-    /// Validation counts, warnings, and retained Changes for static output.
-    pub summary: BuildSummary,
+    /// In-memory Changes result retained for static output.
+    pub changes: BuildChanges,
+    /// Complete rendered view, page, and document count.
+    pub documents: usize,
+    /// Entry counts of the validated catalogue model.
+    pub counts: BTreeMap<EntryKind, usize>,
     /// Provisional view files ready for closing assembly.
     pub views: Option<mokly_static::assembly_pass::ViewOutput>,
 }
@@ -189,7 +186,7 @@ pub trait BuildService: Send + Sync {
         cwd: &'a Path,
         options: &'a Build,
         stage: Option<&'a mut dyn PassStage>,
-    ) -> Result<PreparedBuild, BuildError>;
+    ) -> BuildAttempt;
     /// Discover and validate the catalogue in memory, with no file writes.
     fn run(&self, cwd: &Path, options: &Build) -> Result<BuildSummary, BuildError>;
 }
@@ -212,7 +209,7 @@ pub struct CatalogueBuild {
 
 impl BuildService for CatalogueBuild {
     fn run(&self, cwd: &Path, options: &Build) -> Result<BuildSummary, BuildError> {
-        Ok(self.prepare(cwd, options, None)?.summary)
+        self.prepare(cwd, options, None).summary(options.strict)
     }
 
     fn prepare<'a>(
@@ -220,18 +217,29 @@ impl BuildService for CatalogueBuild {
         cwd: &'a Path,
         options: &'a Build,
         stage: Option<&'a mut dyn PassStage>,
-    ) -> Result<PreparedBuild, BuildError> {
-        let result = match catch_unwind(AssertUnwindSafe(|| self.attempt(cwd, options, stage))) {
+    ) -> BuildAttempt {
+        let mut warnings = Vec::new();
+        let result = match catch_unwind(AssertUnwindSafe(|| {
+            self.attempt(cwd, options, stage, &mut warnings)
+        })) {
             Ok(result) => result,
-            Err(_) => Err(runtime(InternalError::PreparationPanicked)),
+            Err(_) => Err(rendering(GraphError::Internal(
+                InternalError::PreparationPanicked,
+            ))),
         };
-        pre_installation::settle(result, self.cancellation.as_ref())
+        let outcome = pre_installation::settle(result, self.cancellation.as_ref());
+        if let Err(error) = &outcome {
+            warnings.extend(warning_records(error));
+        }
+        normalize_warnings(&mut warnings);
+        BuildAttempt { outcome, warnings }
     }
 }
 
-fn runtime(source: InternalError) -> BuildError {
+/// A render failure of an attempt, which collects the earlier warnings itself.
+pub(crate) fn rendering(source: GraphError) -> BuildError {
     BuildError::Rendering {
-        source: Box::new(GraphError::Internal(source)),
+        source: Box::new(source),
         warnings: Vec::new(),
     }
 }
@@ -286,3 +294,7 @@ mod changes_checkpoint_tests;
 #[cfg(test)]
 #[path = "_tests_/build_strict_tests.rs"]
 mod build_strict_tests;
+
+#[cfg(test)]
+#[path = "_tests_/build_warning_tests.rs"]
+mod build_warning_tests;

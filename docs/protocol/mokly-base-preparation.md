@@ -110,6 +110,9 @@ A fatal failure inside a grouped attempt takes precedence over recoverable
 historical validation. Internal failures remain comparison failures. A
 missing base configuration still denotes an empty catalogue. Base diagnostics
 are detail lines that name the full base commit and original terminal code.
+Plain Serve prints each of them as one `review-invalid` error. Rich Serve
+prints them as the detail lines of one such error, and its
+`! Changes unavailable` line gives the first line of the first one.
 A successful build has no error block. Genuine Git and internal comparison
 failures use error blocks and fail the command.
 

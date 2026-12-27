@@ -72,7 +72,10 @@ fn extglob_warns_once_across_all_views_and_strict_preserves_existing_output() {
     let previous_marker = fs::read(&marker).unwrap();
     let strict = run(directory.path(), true);
     assert_eq!(strict.status.code(), Some(1));
-    assert_eq!(masked_stdout(&strict.stdout), RENDERING);
+    assert_eq!(
+        masked_stdout(&strict.stdout),
+        format!("{RENDERING}Rendering catalogue (<duration>)\nWriting static output…\n")
+    );
     assert_eq!(
         String::from_utf8(strict.stderr).unwrap(),
         format!("{WARNING}[mokly/build-invalid] 1 build warning with --strict\n")

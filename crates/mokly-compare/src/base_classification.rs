@@ -8,7 +8,7 @@ use mokly_graph::types::RenderGeneration;
 
 use crate::base_for_build::WorkingBase;
 use crate::base_reader::BaseReader;
-use crate::base_render::{BaseRequest, Changes, PreparedBase};
+use crate::base_render::{BaseRequest, Changes, PreparedBase, dependency_warnings};
 use crate::base_retention::{BaseRetentionRequest, BaseReuse, KeptBase};
 use crate::comparison_steps::{Step, Steps};
 use crate::comparison_types::{ComparisonRequest, ComparisonResult};
@@ -101,13 +101,16 @@ impl Changes {
         &self,
         request: &BaseRetentionRequest<'_>,
     ) -> Result<BasePreparation> {
-        self.prepare_selected_base(request, self.steps.clone())
+        self.prepare_selected_base(request, self.steps.clone(), None)
     }
 
+    /// Prepare the selected base. A failure adds the `base-dependencies` warnings that came
+    /// before it to `warnings`.
     pub(crate) fn prepare_selected_base(
         &self,
         request: &BaseRetentionRequest<'_>,
         steps: Arc<dyn Steps>,
+        warnings: Option<&mut Vec<Warning>>,
     ) -> Result<BasePreparation> {
         let commit = &request.selected.commit;
         let sources = match self.provider.historical_sources(request)? {
@@ -131,7 +134,17 @@ impl Changes {
         let scripts_off = prepared
             .as_ref()
             .map_or_else(|error| error.scripts_off, |base| base.scripts_off);
-        if let Some(source) = failures.failure() {
+        let failure = failures.failure();
+        if let Some(warnings) = warnings {
+            match &prepared {
+                Ok(base) if failure.is_some() => {
+                    warnings.extend(dependency_warnings(base.generation.as_ref()));
+                }
+                Ok(_) => {}
+                Err(error) => warnings.extend(error.warnings.iter().cloned()),
+            }
+        }
+        if let Some(source) = failure {
             return Err(base_error(
                 &commit.to_string(),
                 scripts_off,
