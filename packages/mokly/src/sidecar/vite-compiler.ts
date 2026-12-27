@@ -252,16 +252,14 @@ export class ViteCompiler {
     }
   }
 
-  /** End a failed request. A file that cannot be read now does not hide the failure. */
+  /** End a failed request, and give what the core needs to repair it. */
   private async failed(
     started: readonly ViteInputs[],
     params: BundleParams,
     writes: RequestWrites | undefined,
   ) {
     const lookups = await viteLookups(started, params);
-    const changedLayouts = await this.contexts
-      .settleWrites(writes)
-      .catch(() => undefined);
+    const changedLayouts = await this.contexts.settleFailure(writes);
     await this.dispose();
     return { lookups, changedLayouts };
   }

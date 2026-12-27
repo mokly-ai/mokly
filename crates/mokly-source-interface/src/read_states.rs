@@ -120,8 +120,12 @@ impl ReadStates {
     }
 
     /// Record the state of `path` now as an output that each run of the project writes again.
-    pub fn expect(&self, path: &Path) {
-        if let Ok(state) = self.files.state(path) {
+    /// `written` tells whether the file still holds that output. A later edit records no state.
+    pub fn expect(&self, path: &Path, written: impl FnOnce() -> bool) {
+        if let Ok(state) = self.files.state(path)
+            && written()
+            && self.files.state(path).is_ok_and(|now| now == state)
+        {
             let mut expected = self.expected.lock().unwrap_or_else(|e| e.into_inner());
             expected.insert(path.into(), state);
         }

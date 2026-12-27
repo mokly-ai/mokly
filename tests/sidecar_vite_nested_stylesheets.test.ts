@@ -185,3 +185,32 @@ test("a failed stylesheet request gives the helper that its hook wrote", async (
   });
   await shutdown();
 });
+
+const second = `fs.writeFileSync(helper, 'export default "text-second";');`;
+for (const [order, hook] of [
+  ["read and then wrote", `text = await nested(); ${second}`],
+  ["wrote and then read", `${second} text = await nested();`],
+] as const)
+  test(`a failed first request of a worker gives the helper that its hook ${order}`, async (context) => {
+    const { transform, shutdown } = await nestedStylesheets(
+      context,
+      `${hook} throw new Error("broken");`,
+    );
+    await assert.rejects(transform(site, unexpected), {
+      changedLayouts: { [helper]: helperDigest("second") },
+    });
+    await shutdown();
+  });
+
+test("a failed request gives a kept helper that its hook wrote and then read", async (context) => {
+  const { transform, shutdown } = await nestedStylesheets(
+    context,
+    `if (calls) ${second} text = await nested();
+     if (calls++) throw new Error("broken");`,
+  );
+  await transform(site, unexpected);
+  await assert.rejects(transform(site, unexpected), {
+    changedLayouts: { [helper]: helperDigest("second") },
+  });
+  await shutdown();
+});

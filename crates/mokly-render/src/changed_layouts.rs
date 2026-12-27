@@ -127,18 +127,23 @@ pub(crate) fn settle_failure(
         return;
     };
     let sources = runtime.inventory_tree.as_ref();
-    for path in repeated.keys() {
+    for (path, digest) in &repeated {
         if let Ok(file) = side.physical_source(path, sources, root) {
-            expect(states, sources, &file);
+            expect(states, sources, &file, digest.as_deref());
         }
     }
 }
 
 /// The watch can report the written path or the real path of a file.
-fn expect(states: &ReadStates, sources: &dyn SourceTree, file: &Path) {
-    states.expect(file);
-    if let Ok(Some(node)) = sources.project(file) {
-        states.expect(&node.identity);
+fn expect(states: &ReadStates, sources: &dyn SourceTree, file: &Path, digest: Option<&str>) {
+    let node = sources.project(file).ok().flatten();
+    let written = || match &node {
+        Some(node) => sources.digest_unretained(&node.identity).ok().as_deref() == digest,
+        None => digest.is_none(),
+    };
+    states.expect(file, written);
+    if let Some(node) = &node {
+        states.expect(&node.identity, written);
     }
 }
 
@@ -232,3 +237,7 @@ fn replace(inputs: &mut Digests, settled: &Digests) {
 #[cfg(test)]
 #[path = "_tests_/changed_layouts_tests.rs"]
 mod changed_layouts_tests;
+
+#[cfg(test)]
+#[path = "_tests_/changed_layouts_failure_tests.rs"]
+mod changed_layouts_failure_tests;

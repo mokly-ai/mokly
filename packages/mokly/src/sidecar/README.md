@@ -1271,7 +1271,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordNestedInputs` in [`vite-nested-inputs.ts`](./vite-nested-inputs.ts) reports
   each of them with the state that the stylesheet can use, without those that an
   expected write changed. `reported` keeps these states, and `nestedInputsChanged`
-  compares them before the next request.
+  compares them before the next request. After a failure, `keepLoadedInputs` keeps the
+  states of the files that the request loaded first.
 - [`vite-request-writes.ts`](./vite-request-writes.ts) holds `RequestWrites`, which
   applies the
   [rule for a change during a request](../../../../docs/protocol/mokly-watch-runtime.md#changes-during-a-vite-request)

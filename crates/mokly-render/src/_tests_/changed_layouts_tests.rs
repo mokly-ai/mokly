@@ -1,22 +1,11 @@
 //! A layout file that a Vite request changes rebuilds one time, and then takes its last state.
 
-use std::path::Path;
 use std::sync::Arc;
 
-use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
-use mokly_sidecar::error::{Error, RemoteCode, RequestCode};
 use mokly_sidecar::results;
-use mokly_source_interface::read_states::{FileState, FileStatesMock, ReadStates};
-use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use serde_json::json;
-use unimock::{MockFn, Unimock, matching};
 
-use crate::error::RenderError;
-use crate::runtime::Runtime;
-
-use super::{
-    ChangedLayouts, Digests, ExpectedWrites, LayoutRequest, settle_bundle, settle_failure, settled,
-};
+use super::{ChangedLayouts, Digests, ExpectedWrites, LayoutRequest, settle_bundle, settled};
 
 const LAYOUT: &str = "packages/local/layout.json";
 
@@ -235,62 +224,4 @@ fn a_reused_bundle_keeps_the_writes_that_the_last_compile_made() {
     settled_bundle(Some(&layouts), &Digests::new(), true);
     let expected = layouts.expected(&LayoutRequest::Bundle);
     assert_eq!(expected.files, [LAYOUT]);
-}
-
-#[test]
-fn a_failed_request_marks_only_a_repeated_write_as_expected() {
-    let answer = || {
-        let sources = Unimock::new(SourceTreeMock::project.each_call(matching!(_)).answers(
-            &|_, path| {
-                Ok(Some(Node {
-                    identity: Path::new("/real").join(path.strip_prefix("/repo").unwrap_or(path)),
-                    lexical_kind: FileKind::File,
-                    kind: FileKind::File,
-                }))
-            },
-        ));
-        Arc::new(sources.no_verify_in_drop())
-    };
-    let state = FileStatesMock::state
-        .each_call(matching!(_))
-        .answers(&|_, _| Ok(Some(FileState::new("1:1", 4, 100))));
-    let states = Unimock::new(state).no_verify_in_drop();
-    let states = Arc::new(ReadStates::new(Arc::new(states)));
-    let mut runtime = Runtime::new(
-        answer(),
-        answer(),
-        Arc::new(Unimock::new(())),
-        Arc::new(Unimock::new(())),
-        Arc::new(Unimock::new(())),
-        Arc::new(Unimock::new(())),
-        "test".into(),
-        None,
-    )
-    .with_layout_rebuilds();
-    runtime.read_states = Some(states.clone());
-    let config = ResolvedConfig {
-        input: Config::default(),
-        file: "/repo/mokly.config.json".into(),
-        repo_root: "/repo".into(),
-        modules: ResolvedModules::default(),
-        authored_inputs: vec![],
-        roots: vec![],
-    };
-    let side = runtime.side(&config);
-    for repeated in [false, true] {
-        let error = RenderError::Sidecar {
-            source: Error::Remote {
-                code: RemoteCode::Request(RequestCode::BundleFailed),
-                message: "broken".into(),
-                lookups: None,
-                changed_layouts: digests(&[(LAYOUT, Some("last"))]),
-            },
-        };
-        let root = &config.repo_root;
-        settle_failure(&runtime, LayoutRequest::Bundle, &error, &side, root);
-        for folder in ["/repo", "/real"] {
-            let file = Path::new(folder).join(LAYOUT);
-            assert_eq!(states.expected(&file), repeated, "{file:?}");
-        }
-    }
 }

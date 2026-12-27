@@ -102,9 +102,9 @@ requests.
 - A change is an expected write when the last `bundle` request, or the last request for
   the same stylesheet, also changed the file. It is one too when the last request of
   another kind made an expected write to the file. The file then takes its state at the
-  end of the request. No rebuild follows, the process stays, and Vite reads the file
-  again for the next request. Another process that keeps an earlier state takes the
-  state that the write left.
+  end of the request. No rebuild follows, and the process stays. Vite reads a file of
+  `transformRequest` again for the next request. Another process that keeps an earlier
+  state takes the state that the write left.
 - A failed request follows the same rule. An expected write starts no next attempt,
   because each attempt would write the file and fail again.
 
@@ -113,9 +113,12 @@ of a request names these files, and `changedLayouts` of its reply gives each cha
 with its state at the end. A side that Serve does not watch sends no `expectedWrites`,
 and each file takes its state at the end, because no rebuild follows.
 
-A person who saves the same file during two equal requests in a row gets the second save
-with the next edit, because it counts as an expected write. A plugin that keeps text in
-its own memory can show the earlier text after an expected write.
+The second save of a person who saves the same file during two equal requests in a row
+counts as an expected write too. For a file of `transformRequest`, the save shows with
+the next edit of the stylesheet, and Serve sees no later save of the file until then. For
+a compiler option, Vite keeps the earlier option until the next save of its file. A
+plugin that keeps text in its own memory can also show the earlier text after an
+expected write.
 
 Decision: the earlier requests decide. Rejected: each change counts as an edit, because a
 plugin that writes the file then starts a new process and a rebuild without end. Rejected:

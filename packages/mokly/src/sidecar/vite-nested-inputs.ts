@@ -5,6 +5,9 @@ import type { ViteInputs } from "./vite-plugin.js";
 import type { RequestWrites } from "./vite-request-writes.js";
 import type { ViteSetup } from "./vite-setup.js";
 
+/** Stands for the unknown bytes before a write. No digest equals it. */
+const writtenDigest = "written";
+
 /** A setup with the files that its last bundle read. */
 export interface CheckedSetup extends ViteSetup {
   snapshot?: { files: ReadonlyMap<string, Uint8Array> };
@@ -54,6 +57,26 @@ export async function recordNestedInputs(
     }
   }
   return changes;
+}
+
+/**
+ * Keep the nested files that a failed request loaded first, because `recordNestedInputs`
+ * did not run. `written` tells whether a file changed after the request started. A hook
+ * can write a file before it loads it, so the loaded bytes do not show that change.
+ */
+export function keepLoadedInputs(
+  { pluginReports: { nested }, stylesheetValues }: ViteSetup,
+  { files }: ViteInputs,
+  written: (file: string) => boolean,
+): void {
+  for (const file of nested.files(stylesheetValues)) {
+    const loaded = files.get(file);
+    if (loaded && !nested.reported.has(file))
+      nested.reported.set(
+        file,
+        written(file) ? writtenDigest : contentDigest(loaded),
+      );
+  }
 }
 
 /** The nested files of a setup whose kept state is not the state now. */

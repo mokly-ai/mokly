@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import type { ExpectedWrites } from "../generated/sidecar/ExpectedWrites.js";
@@ -18,6 +19,7 @@ type FileDigests = Record<string, string | null>;
  */
 export class RequestWrites {
   private readonly expected: Map<string, string | null | undefined>;
+  private readonly started = Date.now();
 
   constructor(
     private readonly paths: ModulePaths,
@@ -38,7 +40,7 @@ export class RequestWrites {
       await context.settle((file) => {
         const name = this.paths.metadataName(file);
         return (
-          Object.hasOwn(states, name) && states[name] === this.digest(name)
+          Object.hasOwn(states, name) && states[name] === layoutDigest(file)
         );
       });
   }
@@ -51,6 +53,15 @@ export class RequestWrites {
   rewrote(file: string): boolean {
     const name = this.paths.metadataName(file);
     return this.expects(file) && this.digest(name) !== this.expected.get(name);
+  }
+
+  /** Whether the file has a modification time after the start of the request. */
+  wrote(file: string): boolean {
+    try {
+      return fs.statSync(file).mtimeMs >= this.started;
+    } catch {
+      return false;
+    }
   }
 
   /**

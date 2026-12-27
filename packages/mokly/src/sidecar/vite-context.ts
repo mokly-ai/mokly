@@ -17,6 +17,7 @@ import {
 import type { ViteSnapshot } from "./vite-invalidation.js";
 import { ViteJsxSources } from "./vite-jsx-sources.js";
 import {
+  keepLoadedInputs,
   nestedInputsChanged,
   outdatedNestedInputs,
   settleNestedInputs,
@@ -238,6 +239,11 @@ export class ViteContext {
           input.files.set(file, bytes);
     }
     return { setup, input };
+  }
+
+  /** Keep the nested files that a failed request loaded. */
+  keepLoaded(written: (file: string) => boolean): void {
+    if (this.setup) keepLoadedInputs(this.setup, this.input!, written);
   }
 
   /** Keep the layout files that the lookups of the request read. */

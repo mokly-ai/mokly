@@ -193,7 +193,8 @@ async fn the_expected_output_of_a_failure_starts_no_rebuild() {
         let watched = watched(vec![event]);
         let lookups = lookups("specs/gone.css", true);
         if expected {
-            lookups.reads.expect(Path::new("/repo/specs/helper.ts"));
+            let written = Path::new("/repo/specs/helper.ts");
+            lookups.reads.expect(written, || true);
         }
         watched.watch.failed(Some(&lookups), &[]);
         let mut batch = Batch::default();
