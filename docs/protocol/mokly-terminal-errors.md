@@ -1,6 +1,6 @@
 # CLI Terminal Compatibility And Errors
 
-Status: Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until the location item (`plans/follow-ups/catalogue-diagnostics-print-location-twice.md`) prints it once. The error line of the `gh` helper of `connect` still lets a short secret change its fixed words, until the `gh` helper error item (`plans/follow-ups/gh-helper-error-redacts-its-own-words.md`) keeps them fixed.
+Status: Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until the location item (`plans/follow-ups/catalogue-diagnostics-print-location-twice.md`) prints it once. The error line of the `gh` helper of `connect` still lets a short secret change its fixed words, until the `gh` helper error item (`plans/follow-ups/gh-helper-error-redacts-its-own-words.md`) keeps them fixed. A line feed in the configuration path that `publish` refuses still splits one error cause into two lines, until the split cause item (`plans/follow-ups/diagnostic-cause-splits-at-a-line-feed-in-a-path.md`) keeps it on one line.
 
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
