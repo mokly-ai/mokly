@@ -90,11 +90,13 @@ Each item is one row:
 
 - History reads one page of `listHistory` for the reference that the address
   names. It groups the rows by day in the reader's time zone: Today,
-  Yesterday, then the date. The groups follow the order of their first rows,
-  and the rows of each group keep the order of the list. Decision: the groups
-  do not sort by date, because commit times can be out of order after a
-  rebase, a clock skew or a kept committer date, and a date sort would move
-  the first commits of the list away from the top.
+  Yesterday, then the date. A date of another year than the reader's current
+  one names its year, so two days never share a group or a name. The groups
+  follow the order of their first rows, and the rows of each group keep the
+  order of the list. Decision: the groups do not sort by date, because commit
+  times can be out of order after a rebase, a clock skew or a kept committer
+  date, and a date sort would move the first commits of the list away from the
+  top.
 - A row names its title, its author and time, and the short SHA. A row with
   a null `title` names its time as its title.
 - No row has a status dot or a state. A row with `failedBuildId` ends with
@@ -115,9 +117,9 @@ Each item is one row:
   Current.
 - When the page does not hold the commit on the stage, or holds only other
   uploads of it, History reads its row with `commit` and lists it first,
-  pinned, with its date. It follows the cursor of that read until it finds the
-  upload on the stage or the rows end. If that read fails, History shows its
-  page alone.
+  pinned, with its date, by the same rule for the year. It follows the cursor
+  of that read until it finds the upload on the stage or the rows end. If that
+  read fails, History shows its page alone.
 - History finds the upload on the stage by `uploadId`, also when that upload
   failed. When no row is the upload on the stage, the first row of its commit
   says Current. A linked project always needs this for an older render, because
