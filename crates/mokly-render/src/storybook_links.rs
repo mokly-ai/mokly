@@ -24,6 +24,8 @@ type Links = BTreeMap<PathBuf, Option<PathBuf>>;
 pub(crate) struct FolderLinks {
     reader: Arc<dyn PhysicalInputs>,
     folders: Mutex<BTreeMap<PathBuf, Links>>,
+    /// The files that `paths` left out.
+    blocking: Mutex<BTreeSet<PathBuf>>,
 }
 
 impl FolderLinks {
@@ -31,6 +33,7 @@ impl FolderLinks {
         Self {
             reader,
             folders: Mutex::default(),
+            blocking: Mutex::default(),
         }
     }
 
@@ -52,7 +55,8 @@ impl FolderLinks {
     }
 
     /// The links of the candidate folders, and the missing paths on the way. A file on the way is
-    /// left out, because a write of it changes nothing.
+    /// left out, because a write of it changes nothing. `blocked` then names it, also when the
+    /// file is gone by that time.
     pub(crate) fn paths<'p>(
         &self,
         folders: impl IntoIterator<Item = &'p PathBuf>,
@@ -69,7 +73,18 @@ impl FolderLinks {
     }
 
     fn blocks(&self, link: &Path, target: Option<&Path>) -> bool {
-        target.is_none() && !matches!(self.reader.matches(link, &PhysicalInput::Absent), Ok(true))
+        let blocks = target.is_none()
+            && !matches!(self.reader.matches(link, &PhysicalInput::Absent), Ok(true));
+        if blocks {
+            self.blocking().insert(link.into());
+        }
+        blocks
+    }
+
+    fn blocking(&self) -> MutexGuard<'_, BTreeSet<PathBuf>> {
+        self.blocking
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
     }
 
     fn select<'p>(
@@ -104,11 +119,14 @@ impl FollowedLinks for FolderLinks {
     }
 
     fn blocked(&self) -> BTreeSet<PathBuf> {
-        let held = self.lock();
-        let links = held.values().flatten();
-        links
-            .filter(|(link, target)| self.blocks(link, target.as_deref()))
-            .map(|(link, _)| link.clone())
+        let (held, blocking) = (self.lock(), self.blocking());
+        let ends = held
+            .values()
+            .flatten()
+            .filter(|(_, target)| target.is_none());
+        ends.map(|(link, _)| link)
+            .filter(|link| blocking.contains(*link))
+            .cloned()
             .collect()
     }
 }

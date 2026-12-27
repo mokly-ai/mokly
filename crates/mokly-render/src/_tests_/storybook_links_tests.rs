@@ -104,7 +104,8 @@ fn a_file_on_the_way_blocks_it_and_is_no_link() {
     let only = BTreeSet::from([notes.clone()]);
     assert_eq!(seen(), (true, BTreeSet::new(), only.clone()));
     std::fs::remove_file(&notes).unwrap();
-    assert_eq!(seen(), (true, only, BTreeSet::new()));
+    assert_eq!(links.blocked(), only);
+    assert_eq!(seen(), (true, only.clone(), only));
     std::fs::create_dir(&notes).unwrap();
     assert!(!links.current(&book) && links.moved(&notes));
 }

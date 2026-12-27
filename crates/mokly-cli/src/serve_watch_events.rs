@@ -95,9 +95,10 @@ fn starts(state: &Mutex<State>, retry: &Retry, event: &Event, files: &dyn Observ
 /// The action of an event by itself. A file that blocks the way to a folder needs a look at the
 /// disk, because a new file there repairs nothing.
 fn classify(plan: &Plan, event: &Event, files: &dyn Observers) -> Option<Action> {
-    plan.classify(event).or_else(|| {
-        let mut replaced = plan.replaced(event);
-        let repaired = replaced.any(|file| files.leads_on(file));
-        repaired.then_some(Action::Rebuild)
-    })
+    let action = plan.classify(event);
+    let mut replaced = plan.replaced(event);
+    if action < Some(Action::Rebuild) && replaced.any(|file| files.leads_on(file)) {
+        return Some(Action::Rebuild);
+    }
+    action
 }
