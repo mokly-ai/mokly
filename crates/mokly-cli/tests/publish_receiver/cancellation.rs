@@ -1,6 +1,8 @@
 //! Stop publish before credential rotation and preserve a sent refresh's outcome.
 
-use std::io::Read;
+#[path = "../process_support/full_pipe.rs"]
+mod full_pipe;
+
 use std::process::{Output, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
@@ -8,14 +10,15 @@ use std::time::Duration;
 use rustix::fs::inotify::{self, CreateFlags, WatchFlags};
 use rustix::io::Errno;
 use rustix::process::{Pid, Signal, kill_process};
+use tokio::io::AsyncReadExt;
 use tokio::io::unix::AsyncFd;
 use tokio::net::unix::pipe;
 use tokio::process::{Child, Command};
 use tokio::time::{sleep, timeout};
 
 use super::fixture::{Fixture, assert_failure};
-use super::full_pipe::full_pipe;
 use super::server::{Pause, Receiver, Route};
+use full_pipe::full_pipe;
 
 const GUARD: Duration = Duration::from_secs(15);
 /// The wait between two looks for the reader of a FIFO.
@@ -192,7 +195,7 @@ async fn a_later_stop_keeps_the_report_of_a_failed_refresh() {
     })
     .await;
     fixture.store_login(&receiver.origin);
-    let (mut unread, errors) = full_pipe();
+    let (unread, errors) = full_pipe();
     let mut child = fixture
         .publish(&receiver.origin)
         .stdout(Stdio::null())
@@ -207,10 +210,18 @@ async fn a_later_stop_keeps_the_report_of_a_failed_refresh() {
         child.try_wait().unwrap().is_none(),
         "publish must report the failed refresh before it ends"
     );
+    let mut unread = pipe::Receiver::from_owned_fd(unread.into()).unwrap();
     let mut report = String::new();
-    unread.read_to_string(&mut report).unwrap();
+    timeout(GUARD, unread.read_to_string(&mut report))
+        .await
+        .expect("publish must close its error output")
+        .unwrap();
     assert!(report.contains("[mokly/login-failed] Login refresh failed (invalid_grant)."));
-    assert_eq!(child.wait().await.unwrap().code(), Some(1));
+    let status = timeout(GUARD, child.wait())
+        .await
+        .expect("the later stop must end publish after the report")
+        .unwrap();
+    assert_eq!(status.code(), Some(1));
     assert_eq!(fixture.saved_refresh(&receiver.origin), "old-refresh");
 }
 

@@ -29,6 +29,8 @@ use crate::terminal::Terminal;
 
 const CODE_LIMIT: usize = 8 * 1024;
 const BROWSER_OPEN_GRACE: Duration = Duration::from_secs(1);
+/// The longest wait of a stop for a blocked error output.
+const REPORT_LIMIT: Duration = Duration::from_secs(1);
 
 #[cfg_attr(test, unimock::unimock(api = BrowserOpenerMock))]
 /// Start the browser opener and report its exit result.
@@ -109,7 +111,8 @@ impl LoginInteraction<'_> {
         tokio::spawn(async move {
             if signals.recv().await.is_some() {
                 restore.run();
-                terminal.stderr(&cancelled);
+                let report = tokio::task::spawn_blocking(move || terminal.stderr(&cancelled));
+                let _ = tokio::time::timeout(REPORT_LIMIT, report).await;
                 std::process::exit(1);
             }
         });

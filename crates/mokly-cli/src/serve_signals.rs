@@ -14,10 +14,23 @@ pub(super) fn install(stop: watch::Sender<bool>, lifeline: Lifeline) -> io::Resu
     serve_lifeline::start(lifeline, Box::new(serve_lifeline::UnixStdin), stop.clone())?;
     #[cfg(not(unix))]
     serve_lifeline::start(lifeline, stop.clone())?;
-    let mut signals = StopSignals::register()?;
-    Ok(tokio::spawn(async move {
-        while signals.recv().await.is_some() {
-            stop.send_replace(true);
-        }
-    }))
+    #[cfg(unix)]
+    {
+        let signals = StopSignals::register()?;
+        Ok(tokio::spawn(forward(signals, stop)))
+    }
+    #[cfg(not(unix))]
+    {
+        Ok(tokio::spawn(async move {
+            if let Ok(signals) = StopSignals::register() {
+                forward(signals, stop).await;
+            }
+        }))
+    }
+}
+
+async fn forward(mut signals: StopSignals, stop: watch::Sender<bool>) {
+    while signals.recv().await.is_some() {
+        stop.send_replace(true);
+    }
 }

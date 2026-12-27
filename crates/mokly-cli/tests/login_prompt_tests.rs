@@ -99,47 +99,54 @@ async fn a_stop_signal_at_the_prompt_restores_the_terminal() {
     }
 }
 
-/// The full output blocks sign-in in the write of the prompt.
+/// The full output blocks sign-in in the write of the prompt, and then also the report.
 #[tokio::test]
-async fn a_stop_signal_restores_the_terminal_while_the_prompt_is_blocked() {
-    let (origin, receiver) = discovery().await;
-    let config = tempfile::tempdir().unwrap();
-    let (_input, terminal) = open_terminal();
-    let probe = terminal.try_clone().unwrap();
-    let (_unread, prompt) = full_pipe();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_mokly"))
-        .args(["login", "--no-browser", "--endpoint", &origin])
-        .env("XDG_CONFIG_HOME", config.path())
-        .env("MOKLY_OUTPUT", "plain")
-        .env("NO_PROXY", "127.0.0.1")
-        .stdin(Stdio::from(terminal))
-        .stdout(prompt)
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
-        .unwrap();
-    receiver.await.unwrap();
-    timeout(GUARD, async {
-        while line_input(&probe) != 0 {
-            assert!(child.try_wait().unwrap().is_none(), "sign-in must not end");
-            sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .expect("sign-in must turn on raw mode");
-    let pid = Pid::from_raw(i32::try_from(child.id().unwrap()).unwrap()).unwrap();
-    kill_process(pid, Signal::TERM).unwrap();
-
-    let output = timeout(GUARD, child.wait_with_output())
+async fn a_stop_signal_restores_the_terminal_while_the_output_is_blocked() {
+    for (blocked_report, expected) in [
+        (false, "[mokly/login-failed] Sign-in was cancelled.\n"),
+        (true, ""),
+    ] {
+        let (origin, receiver) = discovery().await;
+        let config = tempfile::tempdir().unwrap();
+        let (_input, terminal) = open_terminal();
+        let probe = terminal.try_clone().unwrap();
+        let (_unread, output) = full_pipe();
+        let errors = if blocked_report {
+            output.try_clone().unwrap().into()
+        } else {
+            Stdio::piped()
+        };
+        let mut child = Command::new(env!("CARGO_BIN_EXE_mokly"))
+            .args(["login", "--no-browser", "--endpoint", &origin])
+            .env("XDG_CONFIG_HOME", config.path())
+            .env("MOKLY_OUTPUT", "plain")
+            .env("NO_PROXY", "127.0.0.1")
+            .stdin(Stdio::from(terminal))
+            .stdout(output)
+            .stderr(errors)
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        receiver.await.unwrap();
+        timeout(GUARD, async {
+            while line_input(&probe) != 0 {
+                assert!(child.try_wait().unwrap().is_none(), "sign-in must not end");
+                sleep(Duration::from_millis(10)).await;
+            }
+        })
         .await
-        .expect("the stop signal must end a blocked sign-in")
-        .unwrap();
-    assert_eq!(line_input(&probe), LINE_INPUT);
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        String::from_utf8(output.stderr).unwrap(),
-        "[mokly/login-failed] Sign-in was cancelled.\n",
-    );
+        .expect("sign-in must turn on raw mode");
+        let pid = Pid::from_raw(i32::try_from(child.id().unwrap()).unwrap()).unwrap();
+        kill_process(pid, Signal::TERM).unwrap();
+
+        let output = timeout(GUARD, child.wait_with_output())
+            .await
+            .expect("the stop signal must end a blocked sign-in")
+            .unwrap();
+        assert_eq!(line_input(&probe), LINE_INPUT);
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(String::from_utf8(output.stderr).unwrap(), expected);
+    }
 }
 
 /// The echo and line-editing flags that are on.

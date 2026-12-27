@@ -220,6 +220,9 @@ pub(super) fn run(
                 &options.directory,
             ));
             command_diagnostics::emit(&error, terminal.as_ref(), &redactor);
+            if let Some(login) = target.credential.stored() {
+                login.release();
+            }
             ExitCode::FAILURE
         }
     }

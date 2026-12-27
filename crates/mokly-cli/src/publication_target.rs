@@ -82,7 +82,7 @@ pub(super) struct StoredLogin {
     store: Arc<dyn CredentialStore>,
     redactor: Arc<Redactor>,
     signals: Arc<dyn cancellation::Cancellation>,
-    /// Holds back a forced exit from a failed refresh until the command has reported it.
+    /// Holds back a forced exit from a sent refresh until `release`.
     unreported: Mutex<Option<Arc<dyn OutputProtection>>>,
 }
 
@@ -97,12 +97,10 @@ impl StoredLogin {
             sent: OnceLock::new(),
         };
         let refreshed = client.refresh(&self.receiver, &mut secrets, &stop).await;
-        if refreshed.is_err() {
-            *self
-                .unreported
-                .lock()
-                .unwrap_or_else(|error| error.into_inner()) = stop.sent.into_inner();
-        }
+        *self
+            .unreported
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = stop.sent.into_inner();
         self.redactor.register_secrets(secrets.values());
         let login = match refreshed {
             Err(mokly_login::Error::Cancelled) => return Err(error::Error::Cancelled.into()),
@@ -113,11 +111,25 @@ impl StoredLogin {
     }
 }
 
+impl StoredLogin {
+    /// Let a forced exit end the command. Call this when the refreshed token is good,
+    /// or when the command has reported why the refresh failed.
+    pub(super) fn release(&self) {
+        self.unreported
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .take();
+    }
+}
+
 #[async_trait]
 impl RefreshToken<Error> for StoredLogin {
     async fn refresh(&self, cancellation: &dyn Cancellation) -> Result<Token> {
         match Token::new(self.secret(cancellation).await?) {
-            Ok(token) => checkout_result(Ok(token), cancellation),
+            Ok(token) => {
+                self.release();
+                checkout_result(Ok(token), cancellation)
+            }
             Err(_) => Err(invalid_refresh()),
         }
     }
@@ -183,6 +195,9 @@ impl ResolveSettings for Target<'_> {
             }
             settings => settings?,
         };
+        if let Some(login) = self.credential.stored() {
+            login.release();
+        }
         checkout_result(Ok(()), cancellation)?;
         if settings.endpoint().path() != "/" || settings.endpoint().query().is_some() {
             if self.project.is_some() {
