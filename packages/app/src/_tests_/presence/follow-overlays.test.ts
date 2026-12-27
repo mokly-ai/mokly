@@ -122,13 +122,12 @@ for (const state of states)
       page.moves(pricing, home);
       await page[close]();
       assert.equal(window.location.search, "?commit=" + commit);
+      page.moves(pricing, home);
       await page.forward();
-      await page.back();
+      assert.notEqual(window.location.search, "?commit=" + commit);
       page.is("ready");
       assert.equal(page.follows(), true);
 
-      await page.forward();
-      assert.equal(page.follows(), true);
       page.moves(pricing);
       assert.equal(page.screen(), pricing);
       assert.equal(page.follows(), true);
@@ -159,11 +158,11 @@ for (const state of states)
     });
   }
 
-test("Back through a panel over a thread keeps Follow at the same place and stops it at another one", async (t) => {
-  for (const [last, follows] of [
-    [home, true],
-    [pricing, false],
-  ] as const) {
+for (const [last, result] of [
+  [home, "keeps"],
+  [pricing, "stops"],
+] as const)
+  test(`Back through a panel over a thread ${result} Follow after a move to ${last}`, async (t) => {
     const page = followingPage(t, "pending");
     page.thread();
     page.share();
@@ -172,9 +171,8 @@ test("Back through a panel over a thread keeps Follow at the same place and stop
     await page.back();
     page.is("ready");
     assert.equal(page.screen(), home);
-    assert.equal(page.follows(), follows);
-  }
-});
+    assert.equal(page.follows(), result === "keeps");
+  });
 
 test("an address that names the defaults shows the same place as one without them", async (t) => {
   const page = followingPage(t, "pending", "&scheme=light&viewport=both");
@@ -185,12 +183,11 @@ test("an address that names the defaults shows the same place as one without the
   assert.equal(page.follows(), true);
 });
 
-test("Back to another viewport or scheme of the same screen stops Follow", async (t) => {
-  for (const keys of ["&scheme=dark", "&viewport=mobile"]) {
+for (const keys of ["&scheme=dark", "&viewport=mobile"])
+  test(`Back to another view of the same screen, ${keys}, stops Follow`, async (t) => {
     const page = followingPage(t, "pending", keys);
     page.share();
     await page.closeShare();
     page.is("ready");
-    assert.equal(page.follows(), false, keys);
-  }
-});
+    assert.equal(page.follows(), false);
+  });
