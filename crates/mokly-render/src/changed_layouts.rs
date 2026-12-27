@@ -21,6 +21,7 @@ use mokly_source_interface::tree::SourceTree;
 use crate::error::RenderError;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
+use crate::source_paths::INSTALLED_INPUT_PREFIX;
 
 /// The digest of each file, or none for a file that is absent.
 pub(crate) type Digests = BTreeMap<String, Option<String>>;
@@ -128,8 +129,12 @@ pub(crate) fn settle_failure(
     };
     let sources = runtime.inventory_tree.as_ref();
     for (path, digest) in &repeated {
-        if let Ok(file) = side.physical_source(path, sources, root) {
-            expect(states, sources, &file, digest.as_deref());
+        let name = path.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(path);
+        for place in side
+            .watch_candidates(name, sources, root)
+            .unwrap_or_default()
+        {
+            expect(states, sources, &place.path, digest.as_deref());
         }
     }
 }

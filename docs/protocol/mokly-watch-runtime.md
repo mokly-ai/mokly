@@ -104,7 +104,9 @@ requests.
   another kind made an expected write to the file. The file then takes its state at the
   end of the request. No rebuild follows, and the process stays. Vite reads a file of
   `transformRequest` again for the next request. Another process that keeps an earlier
-  state takes the state that the write left.
+  state takes the state that the write left. When a module of the last bundle also uses
+  the file, a write in a stylesheet request changes an input of that bundle. So Serve
+  builds again in a new process.
 - A failed request follows the same rule. An expected write starts no next attempt,
   because each attempt would write the file and fail again.
 
