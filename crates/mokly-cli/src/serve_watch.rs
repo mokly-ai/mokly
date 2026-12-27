@@ -9,6 +9,7 @@ use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
 use crate::serve_watch_plan::{Coverage, PlanInputs, PlanRecord};
+use crate::serve_watch_rules;
 use crate::serve_watch_state::{self, State};
 use async_trait::async_trait;
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -64,8 +65,9 @@ pub struct CandidateWatch {
 
 impl WatchedInputs {
     pub(super) fn new(tree: Arc<dyn SourceTree>, config: &ResolvedConfig) -> Result<Self> {
-        let plan = watch_result(Plan::new(config, &[], &[], &BTreeSet::new()))?;
         let factory: Arc<dyn Observers> = Arc::new(NativeObservers(tree));
+        let mut plan = watch_result(Plan::new(config, &[], &[], &BTreeSet::new()))?;
+        plan.link_rules(&serve_watch_rules::links(config, factory.as_ref()));
         let observer = factory.attach(&plan)?;
         let started = factory.now();
         Ok(Self {
@@ -73,6 +75,12 @@ impl WatchedInputs {
             state: Arc::new(Mutex::new(State::new(plan, observer, started))),
             ready: Arc::new(Notify::new()),
         })
+    }
+
+    /// The inputs of the plan of `prepared`.
+    fn inputs<'p>(&self, prepared: &'p PreparedServe) -> PlanInputs<'p> {
+        let links = serve_watch_rules::links(&prepared.config, self.factory.as_ref());
+        PlanInputs::of(prepared, links)
     }
 
     /// Replay a change for each unobserved input that changed since the preparation began.
@@ -104,7 +112,7 @@ impl WatchInputs for WatchedInputs {
                 current.observer.clone(),
             )
         };
-        let inputs = PlanInputs::of(prepared);
+        let inputs = self.inputs(prepared);
         if let Some(record) = recorded.filter(|record| record.matches(&inputs)) {
             self.replay(&active, &record.coverage(active.as_ref(), prepared));
             return Ok(record.candidate(active, false));
@@ -113,7 +121,7 @@ impl WatchInputs for WatchedInputs {
         let (changed, old, previous) = {
             let current = self.state.lock().unwrap_or_else(|e| e.into_inner());
             (
-                current.plan.roots != record.plan.roots,
+                !current.plan.same_roots(&record.plan),
                 current.observer.clone(),
                 current.active_plan(),
             )
@@ -134,7 +142,7 @@ impl WatchInputs for WatchedInputs {
         Ok(record.candidate(old, false))
     }
     fn recheck(&self, candidate: &mut CandidateWatch, prepared: &PreparedServe) -> Result<()> {
-        let record = Arc::new(PlanRecord::new(PlanInputs::of(prepared))?);
+        let record = Arc::new(PlanRecord::new(self.inputs(prepared))?);
         let coverage = record.coverage(candidate.observer.as_ref(), prepared);
         watch_result(candidate.observer.replace(&record.plan))?;
         self.replay(&candidate.observer, &coverage);
@@ -162,6 +170,7 @@ impl WatchInputs for WatchedInputs {
             state.repairs = None;
             state.attach_reported = false;
             state.refresh = true;
+            state.ended = true;
             let observer: Arc<dyn ResourceObserver> = self.clone();
             prepared
                 .generation

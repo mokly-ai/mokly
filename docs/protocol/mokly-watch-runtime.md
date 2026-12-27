@@ -95,13 +95,24 @@ are dropped.
 A folder that appears, disappears, or gets another name at a watch root or above
 one starts the action of that root, also when no input lies below it. The watch
 roots are the source roots, the PostCSS directories, and the folders of the watch
-rules.
+rules. A new mode, owner, or time of a folder starts no action. When it follows a move
+of the same folder in one burst, the move still counts.
+
+A symbolic link inside the repository can lead to the folder of a watch rule. Serve
+then watches the real folder too, also when that folder appears later. A change in it, or
+a move of it or of a folder above it, starts the action of the rule. The rule matches the
+written path, and the terminal line names that path. A rule never watches the default
+output directory `mokly-static` through a link.
 
 A plugin can move such a folder in each compile, and a person can move it while a
 rebuild runs. Serve cannot tell the two apart. So the first move of a folder during
 a rebuild starts the next rebuild. A later move of the same folder during a rebuild
 starts none, unless the platform also reports a change of the root itself. A move
-outside a rebuild always starts one. After a failed attempt, the rules of
+outside a rebuild always starts one. The same limit holds for two other changes during
+a rebuild: a move that a new mode, owner, or time of the folder hides, for each watch
+root, and a change that Serve sees only at the real folder of a rule, for each rule
+folder. Each kind of change counts by itself, and the times that a plugin gives to its
+files do not matter for these two. After a failed attempt, the rules of
 [Rebuilds](#rebuilds) apply.
 Decision: the first move counts as an edit. Rejected: each move counts as an edit,
 because such a plugin then starts rebuilds without end when Serve cannot reuse its

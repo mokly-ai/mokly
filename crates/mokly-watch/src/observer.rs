@@ -45,11 +45,12 @@ pub(crate) struct Inbox {
 impl Inbox {
     pub(crate) fn send(&self, event: Result<Event>) {
         match event {
-            Ok(event) => {
-                self.events
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .insert(event.path.clone(), event);
+            Ok(mut event) => {
+                let mut events = self.events.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(earlier) = events.get(&event.path) {
+                    event = event.after(earlier);
+                }
+                events.insert(event.path.clone(), event);
             }
             Err(error) => self
                 .errors

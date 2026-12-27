@@ -198,10 +198,10 @@ async fn equal_plan_inputs_reuse_the_active_observer_and_a_queued_edit_still_reb
             ObserverMock::take.next_call(matching!()).returns(vec![]),
             ObserverMock::take
                 .next_call(matching!())
-                .returns(vec![Ok(Event {
-                    path: "/repo/specs/edited.screen.html".into(),
-                    kind: Kind::File,
-                })]),
+                .returns(vec![Ok(Event::new(
+                    "/repo/specs/edited.screen.html".into(),
+                    Kind::File,
+                ))]),
         ),
     );
     let watch = &adopted.watch;

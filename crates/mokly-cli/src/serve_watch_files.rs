@@ -44,6 +44,8 @@ pub(super) trait Observers: Send + Sync {
     fn renamed(&self, path: &Path) -> Option<SystemTime>;
     /// The path with every symbolic link resolved, or `None` for an absent path.
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>>;
+    /// The target of the link at `path` as it is written, also when it leads nowhere.
+    fn link(&self, path: &Path) -> Option<PathBuf>;
     /// The names directly in the real directory `path`, without its folders, as the sidecar
     /// records them. An absent directory has none.
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
@@ -80,6 +82,10 @@ impl Observers for NativeObservers {
     }
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>> {
         Ok(self.0.project(path)?.map(|node| node.identity))
+    }
+    fn link(&self, path: &Path) -> Option<PathBuf> {
+        let target = fs::read_link(path).ok()?;
+        Some(dunce::simplified(&target).to_owned())
     }
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>> {
         names::files(self.0.as_ref(), path)
@@ -148,10 +154,7 @@ fn changed_files<'c>(
             mapped.is_some_and(|mapped| *mapped != identity)
                 || modified && identity.is_none_or(|file| file == **path || !reported(&file))
         })
-        .map(|(path, _)| Event {
-            path: path.to_path_buf(),
-            kind: Kind::File,
-        })
+        .map(|(path, _)| Event::new(path.to_path_buf(), Kind::File))
 }
 
 /// A resolution directory changed when its names are not the recorded ones. A path that is or
@@ -172,10 +175,7 @@ fn changed_names<'c>(
                 |target: &Option<PathBuf>| target.as_ref().is_some_and(|real| real != path);
             let moved = directory.mapped.is_some_and(|mapped| *mapped != identity);
             if linked(&identity) || moved && directory.mapped.is_some_and(linked) {
-                let link = Event {
-                    path: path.to_path_buf(),
-                    kind: Kind::Directory,
-                };
+                let link = Event::new(path.to_path_buf(), Kind::Directory);
                 return moved.then_some(link).into_iter().collect();
             }
             let Ok(names) = files.names(path) else {
@@ -183,10 +183,7 @@ fn changed_names<'c>(
             };
             names
                 .symmetric_difference(directory.names)
-                .map(|name| Event {
-                    path: path.join(name),
-                    kind: Kind::Membership,
-                })
+                .map(|name| Event::new(path.join(name), Kind::Membership))
                 .collect()
         })
 }

@@ -83,6 +83,16 @@ impl Attempts {
         self.other = false;
     }
 
+    /// Whether `time` lies in the last failed rebuild.
+    pub(super) fn wrote(&self, time: Option<SystemTime>) -> bool {
+        self.failed
+            .as_ref()
+            .zip(time)
+            .is_some_and(|(failed, time)| {
+                serve_watch_files::earliest(failed.began, time) <= time && time <= failed.ended
+            })
+    }
+
     /// A change of an input of the adopted candidate starts the next rebuild.
     pub(super) fn input(&mut self) {
         self.other = true;
@@ -93,12 +103,10 @@ impl Attempts {
     /// changes. A file that the failure does not name then also needs a name that lasts. No such
     /// write starts a rebuild after `OWN_WRITE_LIMIT` failures.
     pub(super) fn starts(&mut self, change: &Change<'_>) -> bool {
+        let own = self.wrote(change.time);
         let Some(failed) = &mut self.failed else {
             return true;
         };
-        let own = change.time.is_some_and(|time| {
-            serve_watch_files::earliest(failed.began, time) <= time && time <= failed.ended
-        });
         if !own {
             self.other = true;
             return true;
