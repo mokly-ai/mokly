@@ -12,60 +12,17 @@ use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
 use crate::build::BuildChanges;
 use crate::changes_output::ChangeDiagnostic;
-use crate::changes_policy;
 use crate::codes::Code;
 use crate::output::{Mode, Style};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
-use crate::render_errors::{self, issue_text};
+use crate::render_errors;
 use crate::tag_prefixes::without_leading_tag;
 use crate::unprinted::{before, leading_tag};
+use crate::{base_diagnostics, changes_policy};
 
 const SCRIPTS_HINT: Fixed = fixed!(
     "If this base needs lifecycle scripts, enable `review.baseInstallScripts` or use `--base-install-scripts`."
 );
-
-pub(crate) fn details(error: &Error) -> Vec<ChangeDiagnostic> {
-    let mut diagnostics = match error {
-        Error::Base { source, .. } => details(source),
-        Error::Catalogue {
-            source: CatalogueError::Invalid { issues, .. },
-        } => issues
-            .iter()
-            .map(|issue| ChangeDiagnostic {
-                code: Code::BuildInvalid,
-                message: issue_text(issue, Code::BuildInvalid),
-            })
-            .collect(),
-        Error::Catalogue {
-            source: CatalogueError::Config(issue),
-        } => vec![ChangeDiagnostic {
-            code: Code::ConfigInvalid,
-            message: issue_text(issue, Code::ConfigInvalid),
-        }],
-        Error::Catalogue {
-            source: CatalogueError::Runtime { source, .. },
-        } => {
-            let diagnostic = render_errors::runtime(source);
-            vec![ChangeDiagnostic {
-                code: diagnostic.code,
-                message: diagnostic.message,
-            }]
-        }
-        Error::Graph { source } => render_errors::diagnostics(source)
-            .into_iter()
-            .map(|diagnostic| ChangeDiagnostic {
-                code: diagnostic.code,
-                message: diagnostic.message,
-            })
-            .collect(),
-        _ => vec![ChangeDiagnostic {
-            code: Code::BuildInvalid,
-            message: Message::new().text(&error.text()),
-        }],
-    };
-    append_scripts_hint(error, &mut diagnostics);
-    diagnostics
-}
 
 pub(crate) fn warnings(error: &Error) -> Vec<Warning> {
     let records = match error {
@@ -82,29 +39,20 @@ pub(crate) fn warnings(error: &Error) -> Vec<Warning> {
         .collect()
 }
 
+/// The unavailable Changes of `build` and `publish`. The scripts hint is the last
+/// diagnostic.
 pub(crate) fn unavailable(error: &Error, base_ref: &str) -> Option<BuildChanges> {
-    let Error::Base { commit, source, .. } = error else {
-        return None;
-    };
-    if let Some(detail) = limit_detail(source) {
-        let mut diagnostics = vec![ChangeDiagnostic {
-            code: Code::BuildInvalid,
-            message: detail,
-        }];
-        append_scripts_hint(error, &mut diagnostics);
-        return Some(BuildChanges::Unavailable {
-            base_ref: base_ref.into(),
-            base_commit: commit.clone(),
-            reason: fixed!("comparison limit reached"),
-            diagnostics,
-        });
-    }
-    let reason = changes_policy::unavailable(source)?;
+    let base = base_diagnostics::failure_of(error)?;
+    let mut diagnostics = base.diagnostics;
+    diagnostics.extend(base.hint.map(|hint| ChangeDiagnostic {
+        code: Code::BuildInvalid,
+        message: hint.into(),
+    }));
     Some(BuildChanges::Unavailable {
         base_ref: base_ref.into(),
-        base_commit: commit.clone(),
-        reason,
-        diagnostics: details(error),
+        base_commit: base.commit.into(),
+        reason: base.reason,
+        diagnostics,
     })
 }
 
@@ -122,24 +70,10 @@ pub(crate) fn failure_code(error: &Error) -> Code {
     }
 }
 
-fn limit_detail(error: &Error) -> Option<Message> {
-    match error {
-        Error::Limit { path, source } => Some(
-            Message::new()
-                .input(path)
-                .fixed(fixed!(": "))
-                .text(&plain(&source.to_string())),
-        ),
-        Error::Base { source, .. } => limit_detail(source),
-        Error::SourceFailure { source } => limit_detail(source),
-        _ => None,
-    }
-}
-
 /// The text of a `mokly-git` error without its leading tag, such as
 /// `[mokly-git/read] `, as input. The tag stays in place as input that does
 /// not print, so the redactor still matches a secret that starts in it.
-fn plain(message: &str) -> MessageText {
+pub(crate) fn plain(message: &str) -> MessageText {
     let body = message
         .strip_prefix('[')
         .and_then(|message| message.split_once("] ").map(|(_, body)| body));
@@ -181,16 +115,7 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
         Error::Git {
             source: source @ error::Error::CommandFailed { status, stderr },
         } => {
-            let git = plain(&source.to_string());
-            let message = match status {
-                Some(status) => tag()
-                    .left_out_text(&leading_tag(&git))
-                    .fixed(fixed!("Git exited with status "))
-                    .left_out_text(&fixed!("Some(").into())
-                    .computed(*status)
-                    .left_out_text(&fixed!(")").into()),
-                None => tag().in_place_of(&git, fixed!("Git ended without an exit status")),
-            };
+            let message = command_failed(tag(), source, *status);
             if stderr.is_empty() {
                 message
             } else {
@@ -218,9 +143,27 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
         _ => Message::new().text(&text),
     };
     if mode == Mode::Plain {
-        with_scripts_hint(error, detail)
+        with_hint(scripts_hint(error), detail)
     } else {
         detail
+    }
+}
+
+/// Add the failure of a Git command without what it wrote to stderr.
+pub(crate) fn command_failed(
+    message: Message,
+    source: &error::Error,
+    status: Option<i32>,
+) -> Message {
+    let git = plain(&source.to_string());
+    match status {
+        Some(status) => message
+            .left_out_text(&leading_tag(&git))
+            .fixed(fixed!("Git exited with status "))
+            .left_out_text(&fixed!("Some(").into())
+            .computed(status)
+            .left_out_text(&fixed!(")").into()),
+        None => message.in_place_of(&git, fixed!("Git ended without an exit status")),
     }
 }
 
@@ -241,16 +184,7 @@ fn graph_detail(source: &GraphError) -> Message {
         })
 }
 
-fn append_scripts_hint(error: &Error, diagnostics: &mut Vec<ChangeDiagnostic>) {
-    if scripts_hint(error).is_some() {
-        diagnostics.push(ChangeDiagnostic {
-            code: Code::BuildInvalid,
-            message: Message::from(SCRIPTS_HINT),
-        });
-    }
-}
-
-fn scripts_hint(error: &Error) -> Option<Fixed> {
+pub(crate) fn scripts_hint(error: &Error) -> Option<Fixed> {
     match error {
         Error::Base {
             scripts_off: true, ..
@@ -261,11 +195,14 @@ fn scripts_hint(error: &Error) -> Option<Fixed> {
     }
 }
 
-fn with_scripts_hint(error: &Error, detail: Message) -> Message {
-    let Some(hint) = scripts_hint(error) else {
+/// Add the scripts hint as the last sentence of a plain detail. After a list of
+/// locations it has its own line, so the last location keeps its text.
+pub(crate) fn with_hint(hint: Option<Fixed>, detail: Message) -> Message {
+    let Some(hint) = hint else {
         return detail;
     };
     let separator = match detail.last_char() {
+        _ if detail.has_line_breaks() => fixed!("\n  "),
         Some('.' | '!' | '?') => fixed!(" "),
         _ => fixed!(". "),
     };

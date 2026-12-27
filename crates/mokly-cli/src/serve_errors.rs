@@ -11,7 +11,7 @@ use crate::codes::Code;
 use crate::error_blocks::{self, ErrorBlock};
 use crate::output::{Mode, Style};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
-use crate::{build_output, changes_diagnostics, static_errors};
+use crate::{base_diagnostics, build_output, static_errors};
 
 const METADATA_TOO_LARGE: Fixed = fixed!("Comparison data exceeds the 64 MiB limit.");
 
@@ -101,10 +101,7 @@ pub fn failure_blocks(style: &Style, error: &ServerError, redactor: &Redactor) -
         ),
         ServerError::ComparisonMetadataTooLarge => (Code::BuildInvalid, METADATA_TOO_LARGE.into()),
         ServerError::Comparison { source } => {
-            return vec![ErrorBlock {
-                code: changes_diagnostics::failure_code(source),
-                text: changes_diagnostics::failure(style, source, Message::new(), redactor),
-            }];
+            return base_diagnostics::serve_blocks(style, source, redactor);
         }
         ServerError::Internal(source) => (Code::ServerFailed, internal(source)),
     };
@@ -136,11 +133,15 @@ fn internal(error: &InternalError) -> Message {
 #[path = "_tests_/serve_errors_tests.rs"]
 mod serve_errors_tests;
 
+#[cfg(test)]
+#[path = "_tests_/base_diagnostics_tests.rs"]
+mod base_diagnostics_tests;
+
 /// Retain the base diagnostic and keep scripts recovery out of rich status reasons.
 pub fn changes_reason(error: &ServerError, mode: Mode) -> Message {
     match error {
         ServerError::ComparisonMetadataTooLarge => METADATA_TOO_LARGE.into(),
-        ServerError::Comparison { source } => changes_diagnostics::failure_detail(source, mode),
+        ServerError::Comparison { source } => base_diagnostics::serve_reason(source, mode),
         _ => Message::new().input(error),
     }
 }

@@ -118,7 +118,7 @@ interactive stdin. Serve then reports its lifecycle boundaries:
 ```
 
 Counts come from the catalogue model, include saved variants in their parent's kind, and omit zero-valued kinds.
-Unavailable Changes says `! Changes unavailable` with its reason and keeps All browsable.
+Unavailable Changes says `! Changes unavailable` with its reason and keeps All browsable. The next comparison does not print an equal error again.
 Base diagnostics follow [base preparation](./mokly-base-preparation.md#shared-render-runtime).
 Serve reports each state's
 [build warnings](./mokly-build-warnings.md) immediately before
@@ -222,9 +222,9 @@ counted one only when Complete returns `200`.
 
 The [build warnings contract](./mokly-build-warnings.md) owns warning order,
 the exact stderr formats, and `--strict`. `build` and `publish` print their
-warnings after rendering and before the summary. With `--strict`, they fail
-on counted warnings with `build-invalid` after printing them and before
-installation or upload. `serve` refuses `--strict` with `cli-invalid`.
+warnings once, before the summary or the failure. With `--strict`, they fail on
+counted warnings with `build-invalid` before installation or upload. `serve`
+refuses `--strict` with `cli-invalid`.
 
 ## Interactive Controls
 

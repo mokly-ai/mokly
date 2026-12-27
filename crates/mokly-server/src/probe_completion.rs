@@ -1,11 +1,9 @@
 //! Pending probe completions belong to a document backend and wake its publisher.
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use tokio::sync::Notify;
-
-use crate::diagnostics::Diagnostics;
 
 /// A document backend's pending probe completions.
 #[derive(Default)]
@@ -18,7 +16,6 @@ pub struct ProbeCompletions {
 #[derive(Default)]
 pub struct ProbeWake {
     pub(crate) ready: Notify,
-    pub(crate) diagnostics: OnceLock<Weak<dyn Diagnostics>>,
 }
 
 impl ProbeCompletions {
@@ -40,23 +37,17 @@ impl ProbeCompletions {
             store();
             routes.insert(route.into());
         }
-        if let Some(wake) = self.wake() {
+        let wake = self
+            .wake
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .upgrade();
+        if let Some(wake) = wake {
             wake.ready.notify_one();
         }
     }
 
     pub(crate) fn take(&self) -> BTreeSet<String> {
         std::mem::take(&mut *self.lock())
-    }
-
-    pub(crate) fn diagnostics(&self) -> Option<Arc<dyn Diagnostics>> {
-        self.wake()?.diagnostics.get()?.upgrade()
-    }
-
-    fn wake(&self) -> Option<Arc<ProbeWake>> {
-        self.wake
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .upgrade()
     }
 }

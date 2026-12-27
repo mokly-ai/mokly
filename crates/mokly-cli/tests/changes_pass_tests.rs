@@ -261,7 +261,11 @@ fn strict_failure_abandons_written_views_and_preserves_the_installed_output() {
     assert_eq!(result.status.code(), Some(1));
     let trace = records(&result);
     pass(&trace, "ok");
-    assert!(!trace.iter().any(|record| record["stage"] == "output.stage"));
+    assert!(
+        !trace
+            .iter()
+            .any(|record| record["stage"] == "output.install")
+    );
     assert_eq!(fs::read(site(root.path()).join(MARKER)).unwrap(), marker);
     let reservation = root
         .path()

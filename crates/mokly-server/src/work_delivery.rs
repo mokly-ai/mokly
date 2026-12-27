@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use crate::asset_streams::{AssetResult, SharedAsset};
+use crate::assets::File;
 use crate::backend::Documents;
 use crate::error::{InternalError, Result};
 use crate::work::Workers;
@@ -16,6 +17,33 @@ impl Workers {
         read: impl FnOnce() -> Result<Option<T>> + Send + 'static,
     ) -> Result<Option<T>> {
         self.prepared_file_delivery(ready(Ok(Some(read)))).await
+    }
+
+    /// Render one document and print its failure in the blocking job, which also ends when
+    /// the request that waits for it is gone.
+    pub(crate) async fn document_delivery(
+        &self,
+        documents: Arc<dyn Documents>,
+        route: String,
+    ) -> Result<Option<File>> {
+        let diagnostics = self.diagnostics.clone();
+        let rendered = self
+            .file_delivery(move || {
+                let result = documents.generated(&route);
+                if let Err(error) = &result {
+                    diagnostics.failed(error);
+                }
+                Ok(Some(result))
+            })
+            .await;
+        match rendered {
+            Ok(Some(result)) => result,
+            Ok(None) => Ok(None),
+            Err(error) => {
+                self.diagnostics.failed(&error);
+                Err(error)
+            }
+        }
     }
 
     /// Check public membership off the event loop and wait for the route before a worker.
