@@ -177,3 +177,28 @@ test("a check that answers after the pane has gone changes no address", async (t
   await checking;
   assert.deepEqual(calls, []);
 });
+
+test("a reply that runs before the overdue limit does not count", async (t) => {
+  const { readUntilTeam } =
+    await import("../../../settings/panes/billing-watch");
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  for (const late of [
+    (reply: PromiseWithResolvers<Billing>) => reply.resolve(billing("team")),
+    (reply: PromiseWithResolvers<Billing>) =>
+      reply.reject(new Error("unavailable")),
+  ]) {
+    t.mock.timers.setTime(0);
+    const reply = Promise.withResolvers<Billing>();
+    const accepted: Billing[] = [];
+    const wait = readUntilTeam(
+      () => reply.promise,
+      (value) => void accepted.push(value),
+      () => true,
+    );
+    // The computer slept: the clock moved on, and no timer ran yet.
+    t.mock.timers.setTime(30_001);
+    late(reply);
+    assert.equal(await wait, false);
+    assert.deepEqual(accepted, []);
+  }
+});
