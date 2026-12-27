@@ -179,16 +179,20 @@ export function movedQuery(search: string, move: DialogMove): string {
 
 /**
  * `carrySettings` for a page that the page beneath moves to, with the
- * dialog's Checkout landing too, inside one workspace.
+ * dialog's Checkout landing too, inside one workspace. A project of the
+ * dialog's own can put the landing in another workspace than the page's, so
+ * the landing then stays behind.
  */
 export function movedDialog(
   address: string,
   search: string,
   move: DialogMove,
 ): string {
-  const keys = keepsLanding(move)
-    ? new Set([...dialogKeys, ...checkoutKeys])
-    : dialogKeys;
+  const ownProject = new URLSearchParams(search).has("settingsProject");
+  const keys =
+    keepsLanding(move) && !ownProject
+      ? new Set([...dialogKeys, ...checkoutKeys])
+      : dialogKeys;
   return carryKeys(address, search, keys);
 }
 

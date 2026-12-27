@@ -23,7 +23,8 @@ import type { SettingsScope } from "./scope";
  * workspace whose Checkout ended, also over a page that names that workspace
  * only through the dialog's project. A landing goes along only to a page of
  * its own workspace: an account that cannot open that workspace reaches its
- * own home without the landing. The landing keeps the record, so a
+ * own home without the landing, and so does a route that names no workspace,
+ * such as Account pressed during the wait. The landing keeps the record, so a
  * reload or a change of width during the confirmation keeps the page. Any
  * other Billing visit that came from a page, such as one that the compact
  * dialog handed over and that then widens, hands over to the page of its
@@ -35,6 +36,7 @@ import type { SettingsScope } from "./scope";
 export function useLayerAddress({
   compact,
   requested,
+  namesWorkspace,
   scope,
   signedIn,
   pathname,
@@ -43,6 +45,8 @@ export function useLayerAddress({
 }: {
   compact: boolean;
   requested: SurfaceId;
+  /** Whether the route names a workspace, which its landing is then for. */
+  namesWorkspace: boolean;
   scope: Resource<SettingsScope>;
   signedIn: boolean;
   pathname: string;
@@ -70,10 +74,10 @@ export function useLayerAddress({
       paneRoute(requested, scopeSlugs(scope.value)) ??
       settingsPath({ pane: "sections" });
     if (canonical === pathname) return;
-    const from = scope.value.workspace?.id;
+    const from = namesWorkspace ? scope.value.workspace?.id : undefined;
     const query = movedQuery(search, { from, to: from });
     replaceAddress(router, query ? `${canonical}?${query}` : canonical);
-  }, [compact, pathname, requested, router, scope, search]);
+  }, [compact, namesWorkspace, pathname, requested, router, scope, search]);
 
   useEffect(() => {
     if (compact || redirecting || !signedIn || scope.status !== "ready") {
@@ -84,7 +88,7 @@ export function useLayerAddress({
       replaceAddress(router, reopenAddress(page, requested, search));
       return;
     }
-    const from = scope.value.workspace?.id;
+    const from = namesWorkspace ? scope.value.workspace?.id : undefined;
     const resolvedProject = scope.value.project;
     if (resolvedProject) {
       replaceAddress(
@@ -109,7 +113,17 @@ export function useLayerAddress({
         );
       })
       .catch(() => setRedirecting(false));
-  }, [compact, redirecting, signedIn, requested, scope, router, search, page]);
+  }, [
+    compact,
+    redirecting,
+    signedIn,
+    requested,
+    namesWorkspace,
+    scope,
+    router,
+    search,
+    page,
+  ]);
 
   useCompactReturn(compact, visit, scope);
 }

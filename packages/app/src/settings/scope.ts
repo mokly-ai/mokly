@@ -35,6 +35,18 @@ export function scopeSlugs(
   };
 }
 
+/**
+ * The workspace that a settings scope is in, also for a guest of its project,
+ * whose scope gives no workspace, or nothing while it is not known.
+ */
+export function scopeWorkspaceId(
+  scope: Resource<SettingsScope>,
+): string | undefined {
+  if (scope.status !== "ready") return undefined;
+  const { workspace, project } = scope.value;
+  return workspace?.id ?? project?.workspaceId;
+}
+
 /** Only hidden/inaccessible scope is optional; operational failures stay errors. */
 export function missingSettingsScope(caught: unknown): boolean {
   const error = asApiError(caught);

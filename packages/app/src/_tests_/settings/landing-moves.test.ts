@@ -13,8 +13,11 @@ import { createElement } from "react";
 
 import { api } from "../../api/client";
 import type { Project, Workspace } from "../../api/types";
+import type { Resource } from "../../data/use-resource";
 import { settingsPath } from "../../navigation/paths";
 import { checkoutRecord, recordCheckout } from "../../settings/checkout-record";
+import { movedDialog } from "../../settings/routes";
+import { scopeWorkspaceId } from "../../settings/scope";
 import type { SettingsScope } from "../../settings/scope";
 import { forget, seen } from "../press-doubles";
 import { project as anyProject } from "../screens/app-route-fixture";
@@ -70,12 +73,17 @@ beforeEach(() => {
 });
 
 /** Open the Billing route of `paid` with a landing, whose scope is `scope`. */
-async function openLanding(scope: SettingsScope, compact = false) {
+async function openLanding(
+  scope: SettingsScope,
+  compact = false,
+  namesWorkspace = true,
+) {
   const { useLayerAddress } = await import("../../settings/layer-address");
   const pathname = settingsPath({ pane: "billing", workspaceSlug: "paid" });
   const input = {
     compact,
     requested: "billing",
+    namesWorkspace,
     scope: { status: "ready", value: scope },
     signedIn: true,
     pathname,
@@ -120,6 +128,35 @@ test("a landing goes along to the project and to the home of its workspace", asy
     "/paid/web?checkout=success&branch=main&settings=billing",
     "/paid/-/new?checkout=success&branch=main&settings=billing",
   ]);
+});
+
+test("a route that names no workspace takes a landing to no page", async (t) => {
+  backend(t, [projectIn(own)]);
+  await openLanding({ workspaces: [own], workspace: own }, false, false);
+  await openLanding({ workspaces: [own], workspace: own }, true, false);
+  assert.deepEqual(seen.replaced, [
+    "/own/web?branch=main&settings=billing",
+    settingsPath({ pane: "billing", workspaceSlug: "own" }) + "?branch=main",
+  ]);
+});
+
+test("a landing of the dialog's own project stays behind when the page moves", () => {
+  const { id } = paid;
+  const dialog = "settings=billing&settingsProject=p";
+  assert.equal(
+    movedDialog("/install", dialog + "&checkout=success", { from: id, to: id }),
+    "/install?" + dialog,
+  );
+});
+
+test("a guest's scope is in the workspace of its project", () => {
+  const project = projectIn(paid);
+  const scope: Resource<SettingsScope> = {
+    status: "ready",
+    value: { workspaces: [own], project },
+  };
+  assert.equal(scopeWorkspaceId(scope), paid.id);
+  assert.equal(scopeWorkspaceId({ status: "loading" }), undefined);
 });
 
 test("a landing over the repository step goes along to the install step once the last GitHub account goes", async (t) => {
