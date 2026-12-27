@@ -1,4 +1,5 @@
 import type { PresenceLocation, PresenceView } from "../api/types";
+import { newNavigation } from "../navigation/navigation-id";
 
 import type { Person } from "./people";
 import { samePlace, sameScreens, shownPlace } from "./place";
@@ -9,6 +10,17 @@ import type { ReaderPlace } from "./place";
  * the live presence contract's expiry of a connection without a heartbeat.
  */
 export const absenceMs = 30_000;
+
+/** A place that Follow opens, and the navigation that opens it. */
+export interface Opening {
+  location: PresenceLocation;
+  navigation: string;
+}
+
+/** Open a place as a navigation of its own. */
+export function openingOf(location: PresenceLocation): Opening {
+  return { location, navigation: newNavigation() };
+}
 
 /** Whom the reader follows, and how far the reader's view has caught up. */
 export type Follow =
@@ -27,14 +39,19 @@ export type Follow =
       /** Whether the reader's list holds no tab of the person, so nothing moves. */
       absent: boolean;
       /** The places that Follow opened and the reader's page has not shown. */
-      opening: readonly PresenceLocation[];
+      opening: readonly Opening[];
+      /**
+       * Whether the reader opened the page that their tab is on, and its place
+       * has not shown.
+       */
+      own: boolean;
       /** The newest place that Follow opened while no page could open it. */
-      queued: PresenceLocation | undefined;
+      queued: Opening | undefined;
       /** Whether the person's view waits for the reader's stage to show it. */
       waiting: boolean;
     };
 
-type Following = Extract<Follow, { kind: "on" }>;
+export type Following = Extract<Follow, { kind: "on" }>;
 
 export const notFollowing: Follow = { kind: "off" };
 
@@ -42,21 +59,25 @@ export const notFollowing: Follow = { kind: "off" };
 export interface ReaderSide {
   /** Undefined while the page resolves. */
   place: ReaderPlace | undefined;
+  /** The navigation that brought the reader to the page. */
+  navigation: string | undefined;
   /** Whether the stage reported a section since the reader's place changed. */
   section: boolean;
 }
 
 /** What Follow asks the host to do. */
 export type FollowCommand =
-  | { kind: "navigate"; location: PresenceLocation }
-  | { kind: "view"; view: PresenceView };
+  ({ kind: "navigate" } & Opening) | { kind: "view"; view: PresenceView };
 
 export interface FollowStep {
   follow: Follow;
   commands: FollowCommand[];
 }
 
-const unchanged = (follow: Follow): FollowStep => ({ follow, commands: [] });
+export const unchanged = (follow: Follow): FollowStep => ({
+  follow,
+  commands: [],
+});
 
 /** The person's view, when it is a view of their place. */
 function placeView(leader: Person): PresenceView | undefined {
@@ -72,7 +93,7 @@ function placeView(leader: Person): PresenceView | undefined {
  * view once the reader's stage shows a section of it. A person whose page
  * shows no screens moves nothing until it shows them.
  */
-function catchUp(
+export function catchUp(
   follow: Following,
   leader: Person,
   reader: ReaderSide,
@@ -82,11 +103,12 @@ function catchUp(
   const here = shownPlace(reader.place);
   if (!here || !samePlace(here, place)) {
     const last = follow.opening.at(-1);
-    if (last && samePlace(last, place))
+    if (last && samePlace(last.location, place))
       return unchanged({ ...follow, waiting: true });
+    const next = openingOf(place);
     return {
-      follow: { ...follow, opening: [...follow.opening, place], waiting: true },
-      commands: [{ kind: "navigate", location: place }],
+      follow: { ...follow, opening: [...follow.opening, next], waiting: true },
+      commands: [{ kind: "navigate", ...next }],
     };
   }
   const view = placeView(leader);
@@ -108,7 +130,8 @@ function keepUp(
   leader: Person,
   reader: ReaderSide,
 ): FollowStep {
-  return reader.place === undefined && follow.opening.length === 0
+  return reader.place === undefined &&
+    (follow.own || follow.opening.length === 0)
     ? unchanged(follow)
     : catchUp(follow, leader, reader);
 }
@@ -130,6 +153,7 @@ export function startFollow(
     paused: old,
     absent: false,
     opening: [],
+    own: false,
     queued: undefined,
     waiting: false,
   };
@@ -151,53 +175,6 @@ export function leaderMoved(
   if (!leader) return unchanged({ ...follow, absent: true });
   const back = { ...follow, name: leader.name, absent: false };
   return keepUp(back, leader, reader);
-}
-
-/**
- * The reader's page shows another place, or opens one while its live screens
- * start. The last place that Follow opened, or the person's own, means the
- * page caught up, and the reader then catches up with any move that the
- * person made meanwhile. An earlier place that Follow opened is still on its
- * way, and so is a place that the page opens. Any other place, and a page
- * with no screens, is the reader's own navigation, such as a press on another
- * screen or Back, and stops following. A page that resolved and `stays` at the
- * reader's place, such as after a failed read, is no navigation.
- */
-export function readerMoved(
-  follow: Follow,
-  leader: Person | undefined,
-  reader: ReaderSide,
-  stays: boolean,
-): FollowStep {
-  const page = reader.place;
-  if (follow.kind === "off" || page === undefined) return unchanged(follow);
-  if (page.kind === "absent") return unchanged(notFollowing);
-  const { place } = page;
-  const theirs = leader?.location;
-  const last = follow.opening.at(-1);
-  if (
-    page.kind === "pending" ||
-    last === undefined ||
-    !samePlace(place, last)
-  ) {
-    // A page shows the places that Follow opened in order, so the first
-    // match and every place before it are behind the page. A place that the
-    // page still opens stays on its way.
-    const opened = follow.opening.findIndex((target) =>
-      samePlace(target, place),
-    );
-    const ahead = page.kind === "pending" ? opened : opened + 1;
-    if (opened >= 0)
-      return unchanged({ ...follow, opening: follow.opening.slice(ahead) });
-    const still = stays && last === undefined;
-    if (!still && (!theirs || !samePlace(place, theirs)))
-      return unchanged(notFollowing);
-    if (page.kind === "pending") return unchanged(follow);
-  }
-  const arrived = { ...follow, opening: [] };
-  return leader && !follow.paused
-    ? catchUp(arrived, leader, reader)
-    : unchanged(arrived);
 }
 
 /**
@@ -253,8 +230,8 @@ export function absenceEnded(follow: Follow): Follow {
 }
 
 /** No page can open a place now: Follow keeps the newest for the next page. */
-export function queue(follow: Follow, location: PresenceLocation): Follow {
-  return follow.kind === "on" ? { ...follow, queued: location } : follow;
+export function queue(follow: Follow, opening: Opening): Follow {
+  return follow.kind === "on" ? { ...follow, queued: opening } : follow;
 }
 
 /** A page attached: it opens the place that Follow keeps for it. */
@@ -263,6 +240,6 @@ export function attached(follow: Follow): FollowStep {
     return unchanged(follow);
   return {
     follow: { ...follow, queued: undefined },
-    commands: [{ kind: "navigate", location: follow.queued }],
+    commands: [{ kind: "navigate", ...follow.queued }],
   };
 }

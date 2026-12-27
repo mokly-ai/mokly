@@ -190,7 +190,7 @@ test("an agent branch reports the shown commit under its own name, and its branc
   act(() => held.socket.open(tab("maya-1", "maya", { location: target })));
   act(() => presence.goTo("maya"));
   assert.deepEqual(
-    go.mock.calls.map((call) => call.arguments),
+    go.mock.calls.map(({ arguments: [next, push] }) => [next, push]),
     [
       [
         {
