@@ -79,6 +79,11 @@ function stage(width: number, left = 0) {
       tracker.frames = frames;
       commit();
     },
+    /** Change the frames alone, as a filter or a new title does. */
+    change(edit: (frame: StageFrame) => Partial<StageFrame>) {
+      frames = frames.map((frame) => ({ ...frame, ...edit(frame) }));
+      tracker.frames = frames;
+    },
     resize(to: number) {
       room = { ...room, width: to };
       commit();
@@ -88,6 +93,8 @@ function stage(width: number, left = 0) {
       frames = frameOf(frame);
       tracker.frames = frames;
     },
+    /** The viewer shows a point itself, as for a marker. */
+    showPoint: (x: number, y: number) => tracker.showPoint(DESKTOP, { x, y }),
     report(): StageView {
       const event = tracker.readView();
       assert.ok(event.view);
@@ -146,6 +153,36 @@ test("a view of a hidden frame gives its zoom alone, and never its point once th
   assert.deepEqual(reader.report(), { ...measured, frame: DARK });
 });
 
+test("a view of a hidden frame gives its zoom alone also while another frame stays nearer", () => {
+  const reader = stage(901);
+  reader.pair(0, 200);
+  reader.move(350, 51, 1);
+  reader.change(({ frame }) => ({ hidden: frame === DARK }));
+  reader.follow({ frame: DARK, zoom: 0.5, x: -300, y: 0 });
+  // The frame shows before the stage reports again.
+  reader.change(() => ({ hidden: false }));
+  const { frame, zoom } = reader.report();
+  assert.deepEqual([frame, zoom], [DESKTOP, 0.5]);
+});
+
+test("a host's view keeps its point when the frame gets a new title", () => {
+  const reader = stage(901);
+  const view = { frame: DESKTOP, zoom: 1, x: 400, y: 201 };
+  reader.follow(view);
+  reader.change(() => ({ title: "Start" }));
+  assert.deepEqual(reader.report(), { ...view, names: { screen: "Start" } });
+});
+
+test("a host's view that a resize ended does not come back with the old size", () => {
+  const reader = stage(901);
+  reader.follow({ frame: DESKTOP, zoom: 1, x: 400, y: 201 });
+  assert.equal(reader.report().x, 400);
+  reader.resize(911);
+  assert.equal(reader.report().x, 404.5);
+  reader.resize(901);
+  assert.equal(reader.report().x, 399.5);
+});
+
 test("a view of a frame that then hides reports a measured point", () => {
   const reader = stage(901);
   reader.follow({ frame: DESKTOP, zoom: 1, x: 400, y: 201 });
@@ -187,17 +224,45 @@ for (const [name, change] of [
     assert.deepEqual(reader.report(), fresh.report());
   });
 
-for (const [name, x, left, width] of [
-  ["whose frame narrows until another is nearer", 240, 0, 100],
-  ["whose frame moves while the nearest one stays", 400, 10, 200],
-] as const)
-  test(`a host's view ${name} reports a measured point`, () => {
-    const reader = stage(901);
-    reader.pair(0, 200);
-    reader.follow({ frame: DESKTOP, zoom: 1, x, y: 100 });
-    assert.deepEqual([reader.report().frame, reader.report().x], [DESKTOP, x]);
+test("a host's view whose frame moves while the nearest one stays reports a measured point", () => {
+  const reader = stage(901);
+  reader.pair(0, 200);
+  reader.follow({ frame: DESKTOP, zoom: 1, x: 400, y: 100 });
+  assert.equal(reader.report().x, 400);
 
-    reader.pair(left, width);
-    const { frame, x: measured } = reader.report();
-    assert.deepEqual([frame, measured], [DARK, x - 300 - 0.5]);
+  reader.pair(10, 200);
+  assert.deepEqual([reader.report().frame, reader.report().x], [DARK, 99.5]);
+});
+
+test("a host's view ends once another frame is nearer, also when its own frame is nearer again", () => {
+  const reader = stage(901);
+  reader.pair(0, 200);
+  reader.follow({ frame: DESKTOP, zoom: 1, x: 240, y: 100 });
+  assert.equal(reader.report().x, 240);
+
+  const widen = (width: number) =>
+    reader.change(({ frame }) => (frame === DESKTOP ? { width } : {}));
+  widen(100);
+  assert.deepEqual([reader.report().frame, reader.report().x], [DARK, -60.5]);
+  widen(200);
+  assert.deepEqual(
+    [reader.report().frame, reader.report().x],
+    [DESKTOP, 239.5],
+  );
+});
+
+for (const [name, move] of [
+  ["a shown point beside it", (reader) => reader.showPoint(500, 201)],
+  ["a shown point below it", (reader) => reader.showPoint(400, 301)],
+  [
+    "the zoom of a hidden frame's view",
+    (reader) => reader.follow({ frame: DARK, zoom: 2, x: 0, y: 0 }),
+  ],
+] satisfies [string, (reader: Stage) => void][])
+  test(`a host's view reports a measured point after ${name}`, () => {
+    const reader = stage(901);
+    reader.follow({ frame: DESKTOP, zoom: 1, x: 400, y: 201 });
+    move(reader);
+    const { x, y } = reader.report();
+    assert.notDeepEqual([x, y], [400, 201]);
   });

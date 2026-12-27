@@ -4,7 +4,6 @@ import type {
   CanvasViewCommit,
 } from "@mokly/ui/canvas-stage";
 
-import { sameJsonValue } from "../catalogue/json_values.js";
 import type {
   FrameRef,
   StageView,
@@ -15,6 +14,7 @@ import type {
 import {
   readFrameView,
   readStageView,
+  sameFrameRef,
   stageCentre,
   stageMove,
   type Point,
@@ -23,23 +23,33 @@ import {
   type StageLayout,
 } from "./canvas_stage_geometry.js";
 
-/** A host's view on the stage, with what the stage measured as it took it. */
+/** A host's view on the stage, with the drawing that it made. */
 interface GivenView {
   view: StageView;
-  /** The point of the nearest frame. */
-  nearest: StageView | null;
-  /** The point of the view's own frame, or null when only its zoom applied. */
-  own: StageView | null;
-  readerRevision: number;
+  commit: CanvasViewCommit;
+  /** The frame nearest the stage's centre in that drawing. */
+  nearest: FrameRef | undefined;
+}
+
+/** Whether two commits draw one layout in one place, with no reader move. */
+function sameDrawing(first: CanvasViewCommit, second: CanvasViewCommit) {
+  return (
+    first.readerRevision === second.readerRevision &&
+    first.extent === second.extent &&
+    first.stage === second.stage &&
+    first.view.zoom === second.view.zoom &&
+    first.view.x === second.view.x &&
+    first.view.y === second.view.y
+  );
 }
 
 /**
  * Read committed canvas views and apply host commands through the UI handle.
  *
  * The canvas draws a host's view on whole pixels, so a point measured from the
- * drawing can differ from the host's. While the reader moves nothing and the
- * measured points stay as the host's view left them, the stage reports that
- * view itself. So stages that pass on each other's views in a ring come to rest.
+ * drawing can differ from the host's. While the drawing stays as the host's
+ * view left it, the stage reports that view itself. So stages that pass on each
+ * other's views in a ring come to rest.
  */
 export class CanvasStageView {
   private commit: CanvasViewCommit | undefined;
@@ -67,12 +77,12 @@ export class CanvasStageView {
         : this.targets.get(commit.view);
     this.commit = commit;
     const layout = this.layout();
-    if (target && layout)
+    // Without the frame, only the zoom of the host's view applied.
+    if (target && layout && readFrameView(layout, target.frame))
       this.given = {
         view: target,
-        nearest: readStageView(layout),
-        own: readFrameView(layout, target.frame),
-        readerRevision: commit.readerRevision,
+        commit,
+        nearest: readStageView(layout)?.frame,
       };
     if (!this.reportsView())
       this.reportedReaderRevision = commit.readerRevision;
@@ -97,18 +107,20 @@ export class CanvasStageView {
 
   /** The host's view while the stage still shows it, else the measured one. */
   private stageView(layout: StageLayout): StageView | null {
-    const nearest = readStageView(layout);
-    const { given } = this;
-    if (!given) return nearest;
+    const measured = readStageView(layout);
+    const { commit, given } = this;
+    if (!commit || !given) return measured;
     const own = readFrameView(layout, given.view.frame);
     if (
-      own !== null &&
-      given.readerRevision === this.commit?.readerRevision &&
-      sameJsonValue(given.nearest, nearest) &&
-      sameJsonValue(given.own, own)
+      own &&
+      measured &&
+      given.nearest &&
+      sameFrameRef(measured.frame, given.nearest) &&
+      sameDrawing(commit, given.commit)
     )
       return { ...own, x: given.view.x, y: given.view.y };
-    return nearest;
+    this.given = undefined;
+    return measured;
   }
 
   setView(target: StageView, options?: StageViewOptions): void {

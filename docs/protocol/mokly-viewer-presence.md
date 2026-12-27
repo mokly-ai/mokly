@@ -60,11 +60,12 @@ shows. The point can lie outside the frame.
 
 After a view that the host set, the `StageView` gives the frame and the point
 of the host's view as the host gave them, not a measured point. This holds
-while the canvas shows that frame and the measured point stays as that view
-left it, both in that frame and in the frame nearest the centre. A move of the
-reader's own ends it, also a move that returns to the same place. The viewer
-then measures again. A host's view that gave only its zoom, because its frame
-was missing, also reports a measured point.
+while the canvas shows that frame, the same frame stays nearest the centre,
+and the zoom, the drawn position, the section's layout and the stage's size
+stay as that view left them. A move of the reader's own ends it, also a move
+that returns to the same place. The viewer then measures again. A host's view
+that gave only its zoom, because its frame was missing, also reports a
+measured point.
 
 Decision: the host's own point, because the canvas draws on whole pixels. With
 a measured point, readers who follow each other pass on the rounding of each
