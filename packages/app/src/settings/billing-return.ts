@@ -66,7 +66,7 @@ function returnable(address: string): boolean {
 }
 
 /** The path of a recorded page, without its query. */
-function pathOf(page: string): string {
+export function pathOf(page: string): string {
   const split = page.indexOf("?");
   return split === -1 ? page : page.slice(0, split);
 }

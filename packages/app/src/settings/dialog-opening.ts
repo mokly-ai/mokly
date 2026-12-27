@@ -9,10 +9,11 @@ import { routedEntryId } from "../navigation/traversal";
 import {
   namePage,
   pageTitle,
+  pathOf,
   recordedPage,
   recordOpening,
 } from "./billing-return";
-import { endCheckoutReturn } from "./checkout-record";
+import { checkoutRecord, endCheckoutReturn } from "./checkout-record";
 import type { CheckoutHost } from "./context";
 import { availablePanes, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
@@ -41,6 +42,35 @@ export function openSettingsOver(
 }
 
 /**
+ * Open the settings dialog on `pane` over the page that an undo of a settings
+ * route led to, as the step that the undo took back. The page keeps its own
+ * query, and an address with a dialog of its own keeps that one.
+ */
+export function openOverLanded(pane: SurfaceId): void {
+  const { pathname, search } = window.location;
+  if (new URLSearchParams(search).has("settings")) return;
+  writeAddress(paneQuery(pathname, pane, search), false);
+}
+
+/**
+ * The title of the page beneath the dialog: its own, or else the one that the
+ * account's live Checkout record gives the same page. No control opened the
+ * dialog over the page of a wide Checkout landing, so only the record knows it.
+ */
+function titleBeneath(
+  userId: string,
+  pathname: string,
+  now: number,
+): string | undefined {
+  const own = pageTitle(userId, pathname, now);
+  if (own !== undefined) return own;
+  const started = checkoutRecord(userId, now)?.openedOver;
+  return started && pathOf(started.page) === pathname
+    ? started.title
+    : undefined;
+}
+
+/**
  * What the dialog over a page tells the Billing pane about a Checkout, for
  * the signed-in account `userId`: a Checkout started now returns to the page
  * beneath the dialog, and a landing's return ends once the pane takes the
@@ -57,11 +87,17 @@ export function dialogCheckout(
       page: recordedPage(
         pathname,
         search,
-        pageTitle(userId, pathname, Date.now()),
+        titleBeneath(userId, pathname, Date.now()),
       ),
     }),
-    landingCleared: (workspaceId) =>
-      endCheckoutReturn(userId, workspaceId, Date.now()),
+    // A cancelled landing ends its return before the dialog records the page
+    // beneath, so the page keeps the return's title here.
+    landingCleared: (workspaceId) => {
+      const now = Date.now();
+      const title = titleBeneath(userId, pathname, now);
+      if (title !== undefined) namePage(pathname, title);
+      endCheckoutReturn(userId, workspaceId, now);
+    },
   };
 }
 
@@ -128,7 +164,7 @@ export function useDialogOpening({
       recordOpening(
         userId,
         workspace.id,
-        recordedPage(pathname, search, pageTitle(userId, pathname, now)),
+        recordedPage(pathname, search, titleBeneath(userId, pathname, now)),
         routedEntryId(),
         now,
       );

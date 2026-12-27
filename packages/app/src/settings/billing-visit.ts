@@ -20,17 +20,10 @@ import { landingOf } from "./panes/billing-stripe";
 import type { Landing } from "./panes/billing-stripe";
 import type { SettingsScope } from "./scope";
 
-/** The page that the bar goes back to, in place of the settings index. */
-export interface WayBack {
-  /** The page's title, which names the way back. */
-  title: string;
-  /** The page's address. */
-  page: string;
-  /** Go back to the page. */
-  go: () => void;
-}
-
-/** What one visit of a durable settings route knows about Billing's pages. */
+/**
+ * What one visit of a durable settings route knows about Billing's pages, and
+ * its one return: the page, and the ways to go there.
+ */
 export interface BillingVisit {
   /** The Checkout landing the route opened with, if any. */
   landing: Landing | undefined;
@@ -39,8 +32,15 @@ export interface BillingVisit {
    * session and the scope say that the reader has Billing access there.
    */
   page: RecordedPage | undefined;
-  /** Where the full-screen route's bar goes back to, if not the index. */
-  wayBack: WayBack | undefined;
+  /**
+   * Undo the entry that the page's control pushed, when this document pushed
+   * it and the visit is the one that the dialog handed over. It is a step back
+   * that takes nothing from the record, so it needs no access read. Answers
+   * whether there was an entry to undo. `then` runs once the page shows.
+   */
+  undo: (then?: () => void) => boolean;
+  /** Go back to the page, or answer that the visit has none to go to. */
+  goBack: () => boolean;
   /** End the Checkout return of a workspace for the visit's account. */
   endReturn: (workspaceId: string) => void;
 }
@@ -90,7 +90,9 @@ export function visitPage(
  * of a Checkout landing goes back there while the confirmation waits. A visit
  * without a page, such as one from the settings index or a typed address,
  * keeps the way back to the index. A way back names its page by the title the
- * page's control gave, so a page without one keeps the index too.
+ * page's control gave, so on the bar a page without one keeps the index too.
+ * Close and the rail of the wide route's wait take the same return. Before
+ * `visitPage` gives the page, that is only the step back to it.
  *
  * The records are the signed-in account's, and the visit reads them once for
  * the account that the session names, so a record that is made while the route
@@ -131,14 +133,18 @@ export function useBillingVisit({
     });
   }
   const current = reads && arrival?.userId === userId ? arrival : undefined;
-  const page =
-    current === undefined || !workspaceSlug
-      ? undefined
-      : visitPage(current, landing, scope, {
-          entry: routedEntryId(),
-          pathname,
-          route: settingsPath({ pane: "billing", workspaceSlug }),
-        });
+  const at = workspaceSlug
+    ? {
+        entry: routedEntryId(),
+        pathname,
+        route: settingsPath({ pane: "billing", workspaceSlug }),
+      }
+    : undefined;
+  const page = current && at && visitPage(current, landing, scope, at);
+  const handedOver =
+    landing === undefined &&
+    at !== undefined &&
+    visitOpening(current?.opening, at) !== undefined;
   const account = current?.userId;
   const endReturn = useCallback(
     (workspaceId: string) => {
@@ -149,21 +155,25 @@ export function useBillingVisit({
     [account],
   );
 
+  // The page's control pushed the entry over the page's own, so both have the
+  // router's one ID. A step to any other entry shows another page.
+  const undo = (then?: () => void) =>
+    handedOver &&
+    undoAddress(
+      then &&
+        (() => {
+          if (routedEntryId() === at.entry) then();
+        }),
+    );
+  // A landing returns to its page in place of itself, and its return ends
+  // there.
   const ends = current?.checkout?.workspaceId;
-  const wayBack =
-    page?.title === undefined
-      ? undefined
-      : {
-          title: page.title,
-          page: page.page,
-          // A landing returns to its page in place of itself, and its return
-          // ends there. A visit the dialog handed over undoes the entry the
-          // page's control pushed, when this document pushed it.
-          go: () => {
-            if (landing === undefined && undoAddress()) return;
-            if (landing !== undefined && ends !== undefined) endReturn(ends);
-            replaceAddress(router, page.page);
-          },
-        };
-  return { landing, page, wayBack, endReturn };
+  const goBack = () => {
+    if (undo()) return true;
+    if (page === undefined) return false;
+    if (landing !== undefined && ends !== undefined) endReturn(ends);
+    replaceAddress(router, page.page);
+    return true;
+  };
+  return { landing, page, undo, goBack, endReturn };
 }
