@@ -9,6 +9,7 @@ use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 use mokly_source_interface::read_evidence::ReadEvidence;
 use mokly_source_interface::tree::SourceTree;
 
+use crate::changed_layouts::Writes;
 use crate::stylesheet_closures::ClosureCompilations;
 use crate::stylesheet_compiler::{Compilation, RootCompiler};
 use crate::stylesheet_record::{ContextEvidence, Record};
@@ -22,8 +23,8 @@ pub(crate) struct CachedStylesheets {
     /// Ordered record stamps and observations use the original attempt tree.
     pub(super) tree: Arc<dyn SourceTree>,
     pub(crate) vite_env: Option<StylesheetEnv>,
-    /// The files that only expected writes changed before this attempt, each with their series.
-    pub(super) rewritten: BTreeMap<String, u64>,
+    /// The files that only expected writes changed before this attempt.
+    pub(super) rewritten: BTreeMap<String, Writes>,
     /// Logical paths in records are relative to this repository root.
     pub(super) root: PathBuf,
     /// Every root key starts with these effective configuration settings.

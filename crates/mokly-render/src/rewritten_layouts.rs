@@ -23,20 +23,20 @@ impl RootStylesheets<'_> {
     pub(crate) fn record_layouts(&self, compilation: &mut Compilation) {
         let Compilation { bundle, capture } = compilation;
         let layouts = self.stylesheets.runtime.changed_layouts.as_ref();
+        let writes = layouts.map(|layouts| layouts.writes()).unwrap_or_default();
         let used = self.used();
         let mut states = BTreeMap::new();
         for (path, state) in used.iter().flat_map(|result| &result.changed_layouts) {
-            let last = layouts.and_then(|layouts| layouts.last_write(path));
-            let last = last.filter(|(series, _)| {
+            let last = writes.get(path).filter(|last| {
                 used.iter()
                     .filter(|result| result.reads(path))
-                    .all(|result| result.rewritten.get(path) == Some(series))
+                    .all(|result| result.rewritten.get(path) == Some(&last.series))
             });
             let state = match last {
-                Some((series, end)) => {
-                    capture.rewritten.insert(path.clone(), series);
+                Some(last) => {
+                    capture.rewritten.insert(path.clone(), last.series);
                     bundle.read_evidence.inputs.remove(path);
-                    end
+                    last.end.clone()
                 }
                 None => state.clone(),
             };
@@ -56,17 +56,19 @@ impl Transformed {
 }
 
 impl CachedStylesheets {
-    /// Find the files that only expected writes changed. The attempt reads each file one time, so
-    /// this comes before its first Vite request, which can write the files again.
+    /// Find the files that only expected writes changed. This comes before the first Vite request
+    /// of the attempt, which can write the files again. A later save of a file changes its state,
+    /// so the attempt keeps the state that it found.
     pub(crate) fn with_layout_writes(mut self, runtime: &Runtime) -> Self {
         if let Some(layouts) = &runtime.changed_layouts {
+            self.rewritten = layouts.writes();
             let state = |path: &str| self.tree.digest(&self.root.join(path)).ok();
-            self.rewritten = layouts.unchanged(state);
+            self.rewritten.retain(|path, last| state(path) == last.end);
         }
         self
     }
 
-    /// The record of `key` with the state that this attempt sees in each file that its own compile
+    /// The record of `key` with the state that this attempt found in each file that its own compile
     /// writes too, when only expected writes changed the file since. `source` holds the record,
     /// and keeps the new one.
     pub(super) fn follow_writes(
@@ -75,13 +77,12 @@ impl CachedStylesheets {
         record: Arc<Record>,
         source: &Mutex<StylesheetCache>,
     ) -> Arc<Record> {
-        let writes = record.rewritten.iter();
-        let states: Vec<_> = writes
-            .filter(|(name, series)| self.rewritten.get(*name) == Some(*series))
-            .map(|(name, _)| {
-                let path = self.root.join(name);
-                let state = self.tree.digest(&path).ok();
-                (path, state)
+        let states: Vec<_> = record
+            .rewritten
+            .iter()
+            .filter_map(|(name, series)| {
+                let writes = self.rewritten.get(name)?;
+                (writes.series == *series).then(|| (self.root.join(name), writes.end.clone()))
             })
             .filter(|(path, state)| record.stamp.files.get(path) != Some(state))
             .collect();

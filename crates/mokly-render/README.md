@@ -751,8 +751,9 @@ view after the edit and counts real process starts and hello calls.
   build writes the file. `ChangedLayouts` gives each series of expected writes a number.
   An attempt starts with a check of each such file. When the file still has the state of
   the last write, each record of that series takes this state. After any other change, such
-  as a save, the stylesheet compiles again. A root takes the state only when each of its
-  stylesheets that reads the file also writes it.
+  as a save, the stylesheet compiles again. A stylesheet that stops writing the file ends
+  the series, so its earlier records do not follow. A root takes the state only when each of
+  its stylesheets that reads the file also writes it.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.

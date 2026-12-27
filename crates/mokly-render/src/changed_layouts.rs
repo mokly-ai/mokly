@@ -51,10 +51,11 @@ struct Memory {
 }
 
 /// A series of expected writes to one file, with no other change between them.
-struct Writes {
-    series: u64,
+#[derive(Clone)]
+pub(crate) struct Writes {
+    pub(crate) series: u64,
     /// The state that the last write left.
-    end: Option<String>,
+    pub(crate) end: Option<String>,
 }
 
 #[derive(Default)]
@@ -84,30 +85,26 @@ impl ChangedLayouts {
         }
     }
 
-    /// The series of the last write to `path`, and the state that this write left.
-    pub(crate) fn last_write(&self, path: &str) -> Option<(u64, Option<String>)> {
-        let memory = self.memory();
-        let writes = memory.writes.get(path)?;
-        Some((writes.series, writes.end.clone()))
-    }
-
-    /// The series of each file that still has the state of its last write. `state` reads a file.
-    pub(crate) fn unchanged(
-        &self,
-        state: impl Fn(&str) -> Option<String>,
-    ) -> BTreeMap<String, u64> {
-        let memory = self.memory();
-        let writes = memory.writes.iter();
-        let writes = writes.filter(|(path, writes)| state(path) == writes.end);
-        writes.map(|(k, v)| (k.clone(), v.series)).collect()
+    /// The last expected write to each file.
+    pub(crate) fn writes(&self) -> BTreeMap<String, Writes> {
+        self.memory().writes.clone()
     }
 
     /// The files of `changed` that `request` was expected to change. `read` gives the states that
-    /// the request read.
+    /// the request read. A stylesheet that stops writing a file ends the series, because its
+    /// earlier results do not follow the later writes.
     fn repeated(&self, request: LayoutRequest, changed: &Digests, read: &Digests) -> Digests {
-        let mut memory = self.memory();
+        let mut guard = self.memory();
+        let memory = &mut *guard;
         let before = expected(&memory.last, &request);
-        memory.last.remove(&request);
+        let mut stopped = memory.last.remove(&request).unwrap_or_default();
+        stopped.retain(|path, _| request != LayoutRequest::Bundle && !changed.contains_key(path));
+        for path in stopped.keys() {
+            if let Some(writes) = memory.writes.get_mut(path) {
+                memory.series += 1;
+                writes.series = memory.series;
+            }
+        }
         if !changed.is_empty() {
             let changed = changed.keys().cloned();
             let changed = changed.map(|path| (path.clone(), before.contains(&path)));

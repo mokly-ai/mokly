@@ -253,10 +253,11 @@ impl Transform for RootStylesheets<'_> {
         }
         let (changed_layouts, replaced) =
             changed_layouts::settle_stylesheet(layouts, request, &mut result);
+        let writes = layouts.map(|layouts| layouts.writes()).unwrap_or_default();
         let rewritten = changed_layouts
             .keys()
             .filter(|path| !replaced.contains(path))
-            .filter_map(|path| Some((path.clone(), layouts?.last_write(path)?.0)))
+            .filter_map(|path| Some((path.clone(), writes.get(path)?.series)))
             .collect();
         input.replacing().extend(replaced);
         let stylesheet = Arc::new(Stylesheet {
