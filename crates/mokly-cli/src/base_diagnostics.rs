@@ -6,6 +6,7 @@ use mokly_compare::error::Error;
 use mokly_git::error::Error as GitError;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::changes_diagnostics::{command_failed, failure, failure_code, failure_detail};
 use crate::changes_diagnostics::{plain, scripts_hint, with_hint};
@@ -34,7 +35,7 @@ pub(crate) fn failure_of(error: &Error) -> Option<BaseFailure<'_>> {
     let Error::Base { commit, source, .. } = error else {
         return None;
     };
-    let (reason, diagnostics) = match limit(source) {
+    let (reason, diagnostics) = match limit(source, Message::new()) {
         Some(message) => (
             fixed!("comparison limit reached"),
             vec![ChangeDiagnostic {
@@ -42,7 +43,10 @@ pub(crate) fn failure_of(error: &Error) -> Option<BaseFailure<'_>> {
                 message,
             }],
         ),
-        None => (changes_policy::unavailable(source)?, details(source)),
+        None => (
+            changes_policy::unavailable(source)?,
+            details(source, Message::new()),
+        ),
     };
     Some(BaseFailure {
         commit,
@@ -52,12 +56,15 @@ pub(crate) fn failure_of(error: &Error) -> Option<BaseFailure<'_>> {
     })
 }
 
-/// The base line of one diagnostic: its full base commit, its code, and its text.
+/// The base line of one diagnostic: its full base commit, its code, and its text. The
+/// code is no text of the failure, so a secret that it splits still matches.
 pub(crate) fn line(commit: &str, diagnostic: &ChangeDiagnostic) -> Message {
-    commit_prefix(commit)
+    let code = Message::new()
         .fixed(fixed!("[mokly/"))
         .fixed(diagnostic.code.presentation().0)
-        .fixed(fixed!("] "))
+        .fixed(fixed!("] "));
+    commit_prefix(commit)
+        .in_place_of(&MessageText::new(), code)
         .append(diagnostic.message.clone())
 }
 
@@ -122,48 +129,47 @@ fn commit_prefix(commit: &str) -> Message {
         .fixed(fixed!(": "))
 }
 
-fn details(error: &Error) -> Vec<ChangeDiagnostic> {
+/// The diagnostics of the cause. Each one keeps the crate tags of the errors around it as
+/// text that does not print, so the redactor still matches a secret that starts in them.
+fn details(error: &Error, tags: Message) -> Vec<ChangeDiagnostic> {
+    let tags = with_crate_tag(tags, error);
+    let diagnostic = |code, message| ChangeDiagnostic {
+        code,
+        message: tags.clone().append(message),
+    };
     match error {
-        Error::Base { source, .. } => details(source),
+        Error::Base { source, .. } => details(source, tags),
         Error::Catalogue {
             source: CatalogueError::Invalid { issues, .. },
         } => issues
             .iter()
-            .map(|issue| ChangeDiagnostic {
-                code: Code::BuildInvalid,
-                message: issue_text(issue, Code::BuildInvalid),
-            })
+            .map(|issue| diagnostic(Code::BuildInvalid, issue_text(issue, Code::BuildInvalid)))
             .collect(),
         Error::Catalogue {
             source: CatalogueError::Config(issue),
-        } => vec![ChangeDiagnostic {
-            code: Code::ConfigInvalid,
-            message: issue_text(issue, Code::ConfigInvalid),
-        }],
+        } => vec![diagnostic(
+            Code::ConfigInvalid,
+            issue_text(issue, Code::ConfigInvalid),
+        )],
         Error::Catalogue {
             source: CatalogueError::Runtime { source, .. },
         } => {
-            let diagnostic = render_errors::runtime(source);
-            vec![ChangeDiagnostic {
-                code: diagnostic.code,
-                message: diagnostic.message,
-            }]
+            let runtime = render_errors::runtime(source);
+            vec![diagnostic(runtime.code, runtime.message)]
         }
         Error::Graph { source } => render_errors::diagnostics(source)
             .into_iter()
-            .map(|diagnostic| ChangeDiagnostic {
-                code: diagnostic.code,
-                message: diagnostic.message,
-            })
+            .map(|failure| diagnostic(failure.code, failure.message))
             .collect(),
         Error::Git {
             source: conversion @ GitError::Conversion { path, source },
         } => {
             let tag = leading_tag(&plain(&conversion.to_string()));
-            vec![ChangeDiagnostic {
-                code: Code::BuildInvalid,
-                message: unconverted(crate_tag(error).left_out_text(&tag), path, source),
-            }]
+            let message = Message::new().left_out_text(&tag);
+            vec![diagnostic(
+                Code::BuildInvalid,
+                unconverted(message, path, source),
+            )]
         }
         _ => vec![ChangeDiagnostic {
             code: Code::BuildInvalid,
@@ -172,13 +178,14 @@ fn details(error: &Error) -> Vec<ChangeDiagnostic> {
     }
 }
 
-fn limit(error: &Error) -> Option<Message> {
+fn limit(error: &Error, tags: Message) -> Option<Message> {
+    let tags = with_crate_tag(tags, error);
     match error {
         Error::Limit { path, source } => {
-            Some(at_path(crate_tag(error), path).text(&plain(&source.to_string())))
+            Some(at_path(tags, path).text(&plain(&source.to_string())))
         }
-        Error::Base { source, .. } => limit(source),
-        Error::SourceFailure { source } => limit(source),
+        Error::Base { source, .. } => limit(source, tags),
+        Error::SourceFailure { source } => limit(source, tags),
         _ => None,
     }
 }
@@ -193,10 +200,8 @@ fn unconverted(tags: Message, path: &str, source: &GitError) -> Message {
     }
 }
 
-/// The crate tag of a failure. It does not print, so the redactor still matches a
-/// secret that starts in it.
-fn crate_tag(error: &Error) -> Message {
-    Message::new().left_out_text(&leading_tag(&error.text()))
+fn with_crate_tag(tags: Message, error: &Error) -> Message {
+    tags.left_out_text(&leading_tag(&error.text()))
 }
 
 fn at_path(tags: Message, path: &str) -> Message {

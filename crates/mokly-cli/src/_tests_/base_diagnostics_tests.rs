@@ -1,6 +1,8 @@
 //! Serve shows each diagnostic of a base that makes Changes unavailable, as `build` and
 //! `publish` show it.
 
+use std::sync::Arc;
+
 use mokly_catalogue::diagnostic::{Code, Issue};
 use mokly_catalogue::error::CatalogueError;
 use mokly_compare::error::Error;
@@ -79,13 +81,11 @@ fn graph() -> Error {
 }
 
 fn limit() -> Error {
-    base(
-        false,
-        Error::Limit {
-            path: "specs/large.html".into(),
-            source: GitError::ByteLimit { limit: 64 },
-        },
-    )
+    let source = Arc::new(Error::Limit {
+        path: "specs/large.html".into(),
+        source: GitError::ByteLimit { limit: 64 },
+    });
+    base(false, Error::SourceFailure { source })
 }
 
 fn conversion(source: GitError) -> Error {
@@ -176,7 +176,7 @@ fn the_scripts_hint_does_not_change_the_last_location() {
 fn a_secret_that_starts_in_a_tag_of_a_base_failure_is_hidden() {
     for (secret, error, detail) in [
         (
-            "limit] specs/large",
+            "source] [mokly-compare/limit] specs/large",
             limit(),
             "[redacted].html: source bytes exceed 64 bytes",
         ),

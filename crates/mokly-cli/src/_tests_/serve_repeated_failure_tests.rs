@@ -14,11 +14,13 @@ use unimock::{MockFn, Unimock, matching};
 
 use super::serve_changes_tests::{comparison_result, source};
 use crate::allocator::PurgeDelayMock;
+use crate::serve_changes::ChangeSources;
 use crate::serve_warnings::WarningScopes;
+use crate::serve_watch::serve_watch_tests::prepared;
 use crate::terminal::TerminalMock;
 
-/// Finish one comparison after another in one Serve command. Each call returns what it
-/// printed to stderr and to stdout.
+/// Finish the comparison of one rebuild after another in one Serve command. Each call
+/// returns what it printed to stderr and to stdout.
 fn comparisons() -> impl FnMut(Result<&ComparisonResult, &ServerError>) -> (String, String) {
     let errors = Arc::new(Mutex::new(Vec::new()));
     let states = Arc::new(Mutex::new(Vec::new()));
@@ -44,9 +46,11 @@ fn comparisons() -> impl FnMut(Result<&ComparisonResult, &ServerError>) -> (Stri
         )
         .no_verify_in_drop(),
     );
+    let services = service.services;
     move |result: Result<&ComparisonResult, &ServerError>| {
-        service.warnings = scopes.begin();
-        service.finished(result, Duration::ZERO);
+        let rebuilt = prepared("/repo", Unimock::new(()));
+        let source = services.create(&rebuilt, scopes.begin());
+        source.finished(result, Duration::ZERO);
         let printed =
             |lines: &Mutex<Vec<String>>| std::mem::take(&mut *lines.lock().unwrap()).concat();
         (printed(&errors), printed(&states))
