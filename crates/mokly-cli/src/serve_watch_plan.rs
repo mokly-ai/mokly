@@ -165,7 +165,7 @@ impl PlanRecord {
             cache,
             namespace,
         );
-        plan.replacements(&inputs.blocked);
+        plan.block(&inputs.blocked);
         let targets = plan.targets();
         Ok(Self {
             inputs: inputs.into_owned(),

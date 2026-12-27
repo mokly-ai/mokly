@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
+import { linkSteps } from "../packages/mokly/src/sidecar/storybook-links.js";
 
 import {
   css,
@@ -17,7 +18,7 @@ import { consumer } from "./helpers/mokly_serve.js";
 import { link } from "./helpers/native_resolution.js";
 import { bundleParams } from "./helpers/sidecar.js";
 
-// Windows takes a folder and the ".." after it out of a target before it follows the link.
+// Windows never reads the file in these targets, as the test of the steps shows.
 const skip = process.platform === "win32";
 
 test("Serve follows each link on the way to the Storybook folder of a standalone stylesheet", async (context) => {
@@ -85,29 +86,45 @@ test("Serve follows a link on the way to the Storybook folder of one of two part
 });
 
 test(
-  "Serve sees a file on the way to the Storybook folder become a directory",
+  "Serve sees what replaces a file on the way to the Storybook folder",
   { skip },
   async (context) => {
-    const root = await consumer(context, {
-      "mokly.config.json": JSON.stringify({
-        compiler: "vite",
-        roots: [{ dir: "specs" }],
-        stylesheets: [{ match: "**", stylesheets: ["loose/site.css"] }],
-      }),
-      "specs/home.screen.html": htmlScreen,
-      "loose/site.css": css,
-      "postcss.config.cjs": postcss("olive"),
-      "store/navy/main.ts": folderColorMain,
-      notes: "a file",
-    });
-    const at = (file: string) => path.join(root, file);
-    await fs.symlink("notes/../store/navy", at(".storybook"));
-    const served = await servedStyles(context, root);
-    await served.shows(/color:\s*olive/u);
-    await fs.rm(at("notes"));
-    await fs.mkdir(at("notes"));
-    await served.shows(/color:\s*navy/u);
-    await served.close();
+    const replacements = {
+      directory: async (at: (file: string) => string) => {
+        await fs.rm(at("way/notes"));
+        await fs.mkdir(at("way/notes"));
+      },
+      link: async (at: (file: string) => string) => {
+        await fs.symlink("../ready/notes", at("way/new"));
+        await fs.rename(at("way/new"), at("way/notes"));
+      },
+      parent: async (at: (file: string) => string) => {
+        await fs.rename(at("way"), at("old"));
+        await fs.rename(at("ready"), at("way"));
+      },
+    };
+    for (const replace of Object.values(replacements)) {
+      const root = await consumer(context, {
+        "mokly.config.json": JSON.stringify({
+          compiler: "vite",
+          roots: [{ dir: "specs" }],
+          stylesheets: [{ match: "**", stylesheets: ["loose/site.css"] }],
+        }),
+        "specs/home.screen.html": htmlScreen,
+        "loose/site.css": css,
+        "postcss.config.cjs": postcss("olive"),
+        "store/navy/main.ts": folderColorMain,
+        "way/notes": "a file",
+        "ready/notes/kept.txt": "",
+      });
+      const at = (file: string) => path.join(root, file);
+      await fs.symlink("way/notes/../../store/navy", at(".storybook"));
+      const served = await servedStyles(context, root);
+      await served.shows(/color:\s*olive/u);
+      await replace(at);
+      await served.shows(/color:\s*navy/u);
+      await served.close();
+    }
   },
 );
 
@@ -198,4 +215,11 @@ test("a graph's stylesheet reports only the Storybook folder of its graph and th
       },
     });
   }
+});
+
+test("only Windows takes a name and the dots after it out of a link target", () => {
+  const target = "notes/../links/./current/";
+  assert.deepEqual(linkSteps(target, path.win32), ["links", "current"]);
+  const all = ["notes", "..", "links", ".", "current"];
+  assert.deepEqual(linkSteps(target, path.posix), all);
 });

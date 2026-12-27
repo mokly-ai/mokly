@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use mokly_server::error::ServerError;
 use mokly_watch::error::Error;
 use mokly_watch::event::{Action, Event, Kind};
+use mokly_watch::plan::Plan;
 
 use crate::serve_watch::failure;
 use crate::serve_watch_attempts::Change;
@@ -38,7 +39,7 @@ pub(super) fn drain(
                 directories |= event.kind == Kind::Directory
                     || plan.ancestors.contains_key(&event.path)
                     || plan.roots.contains(&event.path);
-                let action = plan.classify(&event).or_else(|| {
+                let action = classify(&plan, &event, files).or_else(|| {
                     let retry = retry.as_ref()?;
                     retry.accepts(&event).then_some(Action::Rebuild)
                 });
@@ -89,4 +90,14 @@ fn starts(state: &Mutex<State>, retry: &Retry, event: &Event, files: &dyn Observ
         time: files.touched(&event.path),
     };
     state().attempts.starts(&change)
+}
+
+/// The action of an event by itself. A file that blocks the way to a folder needs a look at the
+/// disk, because a new file there repairs nothing.
+fn classify(plan: &Plan, event: &Event, files: &dyn Observers) -> Option<Action> {
+    plan.classify(event).or_else(|| {
+        let mut replaced = plan.replaced(event);
+        let repaired = replaced.any(|file| files.leads_on(file));
+        repaired.then_some(Action::Rebuild)
+    })
 }

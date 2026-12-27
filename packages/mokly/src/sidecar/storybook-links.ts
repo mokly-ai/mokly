@@ -41,7 +41,7 @@ async function follow(
   const passed = new Map<string, string | null>();
   // `location` holds no link, so its parent is the native parent.
   let location = root;
-  const pending = steps(folder);
+  const pending = linkSteps(folder);
   let followed = 0;
   for (;;) {
     const step = pending.shift();
@@ -61,13 +61,22 @@ async function follow(
     followed += 1;
     const { root: start } = path.parse(target);
     if (start) location = path.resolve(location, start);
-    pending.unshift(...steps(target.slice(start.length)));
+    pending.unshift(...linkSteps(target.slice(start.length)));
   }
   return passed;
 }
 
-function steps(file: string): string[] {
-  return file.split(path.sep === "\\" ? /[\\/]/ : "/").filter(Boolean);
+/**
+ * The names that a target passes, in order. Windows takes a name and the `..`
+ * after it out of a target before it follows the link, so nothing has to exist
+ * there.
+ */
+export function linkSteps(
+  target: string,
+  { normalize, sep }: Pick<typeof path, "normalize" | "sep"> = path,
+): string[] {
+  const way = sep === "\\" ? normalize(target).replaceAll("\\", "/") : target;
+  return way.split("/").filter(Boolean);
 }
 
 /** The written target of a link, `undefined` for a directory, or `null` for a file or no entry. */

@@ -36,6 +36,7 @@ impl Plan {
             )
             .unwrap_or(Duration::from_secs(86_400))
             .min(Duration::from_secs(86_400)),
+            blocked: BTreeSet::new(),
             exact: HashMap::new(),
             ancestors: HashMap::new(),
             root_index: HashSet::new(),

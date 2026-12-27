@@ -30,6 +30,8 @@ pub struct Plan {
     pub(crate) dependency_roots: BTreeMap<PathBuf, PathBuf>,
     /// Directories whose file names can change a resolution, with their recorded names.
     pub resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
+    /// Files that end the way to a folder.
+    blocked: BTreeSet<PathBuf>,
     root_index: HashSet<PathBuf>,
     waypoints: HashSet<PathBuf>,
     source_roots: Vec<(PathBuf, GlobSet, bool)>,
@@ -82,14 +84,25 @@ impl Plan {
         }
     }
 
-    /// Watch the place of each of `files` for a directory. A write of the file gives no action.
-    pub fn replacements(&mut self, files: &BTreeSet<PathBuf>) {
+    /// Watch the place of each of `files`, which block the way to a folder. No event there has an
+    /// action of its own, because a write of the file repairs nothing.
+    pub fn block(&mut self, files: &BTreeSet<PathBuf>) {
         for file in files {
             self.roots.insert(file.clone());
             self.root_index.insert(file.clone());
             self.waypoints.extend(file.ancestors().map(Path::to_owned));
-            self.directories.push((file.clone(), GlobSet::empty()));
         }
+        self.blocked.extend(files.iter().cloned());
+    }
+
+    /// The blocking files that `event` can have replaced, by itself or with a folder above.
+    pub fn replaced(&self, event: &Event) -> impl Iterator<Item = &Path> {
+        let entry = matches!(event.kind, Kind::Directory | Kind::Membership);
+        let blocked = self.blocked.iter().filter(move |_| entry);
+        let top = event.path.clone();
+        blocked
+            .filter(move |file| file.starts_with(&top))
+            .map(PathBuf::as_path)
     }
 
     /// Keep the active generation's required paths attached until candidate adoption.

@@ -51,8 +51,9 @@ the root walk.
 `Plan::resolution` adds the resolution files of stylesheets, and the files and
 directories of modules. An input outside the repository needs the dependency
 folder that admits it, outside the cache locations.
-`Plan::replacements` watches the place of a file that blocks the way to a
-folder. Only a directory in that place gives an action.
+`Plan::block` watches the place of a file that blocks the way to a folder. No
+event there has an action. `Plan::replaced` names the blocking files that an
+event can have replaced, and Serve then looks for a directory or a link there.
 
 `dyn WatchFactory` and `dyn DirectoryWatch` own native handle creation and
 batched updates. Existing paths remain attached. The observer renews replaced
