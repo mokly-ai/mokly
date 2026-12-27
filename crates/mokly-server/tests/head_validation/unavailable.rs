@@ -1,7 +1,7 @@
 //! Historical conversion failures at a real source-tree boundary.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_source_interface::error::{Result, SourceError};
@@ -12,6 +12,9 @@ pub(super) struct Unavailable {
 }
 
 impl SourceTree for Unavailable {
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        WorkingTree.link(path)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         WorkingTree.project(path)
     }

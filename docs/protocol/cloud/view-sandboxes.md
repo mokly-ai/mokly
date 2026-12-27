@@ -183,7 +183,11 @@ sandbox's state, setup step or link, and a change of `headSha`. The
 [live channel](./live-channel.md#notices) gives the scope of the kind. While
 the app has no open socket, as for a reader with no credential, it reads the
 view sandbox every 3 seconds while the sandbox starts, and every 60 seconds
-otherwise, from a visible tab.
+otherwise, from a visible tab. With an open socket, these reads go on until
+the viewer has installed the live screens, also during an access check and
+behind its failed card. Reason: when the link comes back before the refusal
+arrives, no notice follows. A background start installs no live screens, so
+with an open socket its reads end once serve is ready.
 
 ## Session Host
 

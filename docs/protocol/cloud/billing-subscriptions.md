@@ -134,6 +134,12 @@ ends, so a reload or a change of width during the confirmation keeps the page.
   landing's address with the recorded page, without adding a history entry.
   The return ends there.
 
+A landing is for one workspace. While the plan is confirmed, the landing goes
+along with the open settings to another page of that workspace, such as the
+install step once the last GitHub account is removed. It never goes to a page
+of another workspace. A reader who cannot open the landing's workspace reaches
+the page that the URL grammar gives them without the landing.
+
 A landing without a live Checkout record that holds a page, such as one in the
 browser where the desktop app opened Checkout, follows the
 [URL grammar](./settings-dialog.md#url-grammar) of the settings routes.

@@ -55,7 +55,8 @@ a descendant in the set; a failed hint loads nothing, so each projection runs
 its own query and keeps its own error. Catalogue inventories and planning
 inputs request generation-wide prefetch sets before reading bytes. Reads retain
 a byte-bounded file LRU, and a miss reads only its requested path. Links and
-submodules supply no regular source bytes. HTML reads need no extraction or
+submodules supply no regular source bytes. `GitTree::link` reads the target of
+each link once. HTML reads need no extraction or
 package manager. `Sources::attach` gives `GitSources` a leased extraction of
 the same commit: it lists the whole tree once, and later reads and digests use
 the extracted files, with Git for each file that the extraction lacks or that
@@ -709,7 +710,8 @@ dependencies, and no test uses the internet.
   the commit-pinned source reader and its `SourceTree` adapter.
   [`src/git_directories.rs`](./src/git_directories.rs) builds the child lists
   of `GitTree` from the commit index, and lists the paths that `children`
-  leaves out on Windows.
+  leaves out on Windows. [`src/git_links.rs`](./src/git_links.rs) reads the
+  targets of its links.
 - [`src/extraction.rs`](./src/extraction.rs) defines `Extraction` and
   `CachedExtraction`, the on-demand commit extraction.
 - [`src/cache.rs`](./src/cache.rs) and

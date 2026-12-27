@@ -109,6 +109,10 @@ impl SourceTree for CancellableTree {
         self.check(path)?;
         self.inner.digest(path)
     }
+    fn link(&self, path: &Path) -> mokly_source_interface::error::Result<Option<PathBuf>> {
+        self.check(path)?;
+        self.inner.link(path)
+    }
     fn physical(&self, path: &Path) -> mokly_source_interface::error::Result<Option<PathBuf>> {
         self.check(path)?;
         self.inner.physical(path)

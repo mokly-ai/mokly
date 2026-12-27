@@ -1,7 +1,7 @@
 //! Typed source IO failures shared by every adapter.
 
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use thiserror::Error;
 #[cfg(windows)]
@@ -64,6 +64,19 @@ pub enum InternalError {
 }
 
 impl SourceError {
+    /// The error of the host for a path with a symbolic-link loop or with too many links.
+    pub fn link_loop(operation: &'static str, path: &Path) -> Self {
+        #[cfg(unix)]
+        let source = io::Error::from_raw_os_error(libc::ELOOP);
+        #[cfg(windows)]
+        let source = io::Error::from_raw_os_error(ERROR_CANT_RESOLVE_FILENAME as i32);
+        Self::Io {
+            operation,
+            path: path.into(),
+            source,
+        }
+    }
+
     /// Whether path resolution stopped at a symbolic link or a symbolic-link loop.
     pub fn is_symlink_error(&self) -> bool {
         let Self::Io { source, .. } = self else {

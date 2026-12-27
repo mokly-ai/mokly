@@ -170,9 +170,13 @@ Git metadata directories are never extracted. A name unsupported by the host
 is skipped with a trace: Windows cannot store colon or backslash names,
 reserved device names, or names with trailing dots or spaces.
 
-The [base dotenv lookup](./mokly-vite-adapter-inputs.md#the-base-side) reads
-committed link targets separately from extraction. A link target comes from
-the raw blob of the selected Git tree entry, without checkout conversion.
+The [base dotenv lookup](./mokly-vite-adapter-inputs.md#the-base-side) and the
+[stylesheet lookup](./mokly-imported-styles.md#roots-collection-and-deduplication) of the base side
+read committed link targets separately from extraction. A link target comes from
+the raw blob of the selected Git tree entry, without checkout conversion. The
+stylesheet lookup follows the links as a checkout of the commit does. A link
+that leads outside the repository gives no file. A link loop, and a chain with
+more links than the host follows, fail as in the working tree.
 
 The [base preparation contract](./mokly-base-preparation.md) owns base source
 reads and extraction. The [base cache](./mokly-base-cache.md) owns leases, and

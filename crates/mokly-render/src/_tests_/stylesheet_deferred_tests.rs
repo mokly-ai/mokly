@@ -39,6 +39,7 @@ fn plain_forks_defer_real_dependency_reads_on_success_and_partial_failure() {
             root: "/repo".into(),
             dependency_roots: vec!["/deps/node_modules".into()],
             repository_roots: vec![],
+            pinned: false,
         });
         let compiler = CapturingCompiler {
             tree: sources.clone(),
