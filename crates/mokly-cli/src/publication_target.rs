@@ -5,7 +5,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use mokly_catalogue::config::{ConfigLoader, relative};
+use mokly_catalogue::config::ConfigLoader;
 use mokly_cli::build::BuildError;
 use mokly_cli::output::Mode;
 use mokly_cli::publication::command::{Options, ResolveSettings};
@@ -17,7 +17,7 @@ use mokly_login::{
 };
 use mokly_model::fixed;
 use mokly_model::output::upload::Publication;
-use mokly_model::output::validation::portable_path;
+use mokly_model::output::upload_fields::ConfigPath;
 use mokly_publish::checkout::Inspection;
 use mokly_publish::error;
 use mokly_publish::exchange::RefreshToken;
@@ -164,12 +164,14 @@ impl ResolveSettings for Target<'_> {
             Ok(config) => config,
             Err(source) => return build_result(Err(BuildError::Catalogue { source })),
         };
-        let config_path = relative(&config.file, &inspection.root);
-        if portable_path(&config_path).is_err() {
-            return Err(Error::Exchange {
-                source: error::Error::InvalidBundle,
-            });
-        }
+        let config_path = match ConfigPath::new(&config.file, &inspection.root) {
+            Ok(path) => path,
+            Err(source) => {
+                return build_result(Err(BuildError::Static {
+                    source: mokly_static::error::Error::UploadField { source },
+                }));
+            }
+        };
         tokio::select! {
             biased;
             () = cancellation.cancelled() => Err(Error::Exchange { source: error::Error::Cancelled }),

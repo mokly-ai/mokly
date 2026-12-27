@@ -11,7 +11,8 @@ use mokly_git::command::{
 use mokly_git::error;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::Publication;
-use mokly_model::output::validation::{hexadecimal, text};
+use mokly_model::output::upload_fields::Branch;
+use mokly_model::output::validation::hexadecimal;
 
 use crate::error::{Error, OutputResult, Result};
 use crate::hints::OutputHints;
@@ -170,10 +171,10 @@ impl Checkout for GitCheckout {
             }) => "HEAD".to_owned(),
             Err(error) => return Err(error),
         };
-        let branch = actions.branch(&symbolic);
-        if !text(&branch, 255) {
-            return Err(Error::Repository);
-        }
+        let branch = match Branch::new(&actions.branch(&symbolic)) {
+            Ok(branch) => branch,
+            Err(source) => return Err(Error::Branch { source }),
+        };
         Ok(Publication {
             mokly_version: version.to_owned(),
             repository,

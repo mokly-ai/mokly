@@ -1,6 +1,18 @@
 //! Platform-independent path identity grammar.
 
+use std::path::{Path, is_separator};
+
 use crate::namespace;
+
+/// Spell a path with `/` in place of each separator of the platform, so a `\\`
+/// in a name stays on Linux and macOS. Repeated separators and dot segments stay.
+pub fn slash_separated(path: &Path) -> String {
+    path.to_string_lossy()
+        .split(is_separator)
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
 /// Whether a segment names a Windows device, without regard to case.
 pub fn is_windows_device_name(value: &str) -> bool {
     let value = value.to_ascii_lowercase();

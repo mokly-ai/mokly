@@ -115,13 +115,27 @@ export default { plugins: [{
         file
     }
 
+    pub(super) fn commit_config(&self, path: &str, text: &str) {
+        fs::write(self.root.join(path), text).unwrap();
+        commit(&self.root);
+    }
+
+    pub(super) fn branch(&self, name: &str) {
+        git(&self.root, &["branch", name]);
+    }
+
     pub(super) fn command(&self) -> Command {
+        self.command_with(&["--no-changes"])
+    }
+
+    pub(super) fn command_with(&self, arguments: &[&str]) -> Command {
         let binary = std::env::var_os("MOKLY_TEST_PUBLISH_BINARY")
             .unwrap_or_else(|| env!("CARGO_BIN_EXE_mokly").into());
         let mut command = Command::new(binary);
         command
             .current_dir(self.root.join("tools/specs"))
-            .args(["publish", "--no-changes"])
+            .arg("publish")
+            .args(arguments)
             .env("MOKLY_OUTPUT", "plain")
             .env(
                 "MOKLY_VIEWER_DIST",
