@@ -28,8 +28,8 @@ pub(crate) struct SideTree {
     pub(crate) root: PathBuf,
     pub(crate) dependency_roots: Vec<PathBuf>,
     pub(crate) repository_roots: Vec<PathBuf>,
-    /// Whether the sources are a commit. The links on disk below the repository are then those
-    /// of another version.
+    /// Whether the sources are a commit. Each committed link then has its target from the
+    /// commit, because the disk holds the links of another version.
     pub(crate) pinned: bool,
 }
 

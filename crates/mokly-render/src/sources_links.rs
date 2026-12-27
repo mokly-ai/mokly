@@ -72,8 +72,8 @@ impl SideTree {
         Ok(place)
     }
 
-    /// Follow the links of a path as in a checkout of the commit. A link on disk below the
-    /// repository is one of the working tree, so the commit gives each link there.
+    /// Follow the links of a path as in a checkout of the commit. Each committed link has its
+    /// target from the commit, and a link of the installation has its target from the disk.
     pub(crate) fn place(&self, path: &Path) -> Result<Place> {
         let (mut reached, mut steps) = self.start(path)?;
         let mut links = 0;

@@ -73,7 +73,12 @@ impl SourceTree for WorkingTree {
     }
 
     fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
-        match fs::read_link(path) {
+        let target = match fs::symlink_metadata(path) {
+            Ok(metadata) if metadata.is_symlink() => fs::read_link(path),
+            Ok(_) => return Ok(None),
+            Err(source) => Err(source),
+        };
+        match target {
             Ok(target) => Ok(Some(dunce::simplified(&target).into())),
             Err(source) => {
                 let error = SourceError::Io {
@@ -81,11 +86,10 @@ impl SourceTree for WorkingTree {
                     path: path.into(),
                     source,
                 };
-                // The host gives an error of its own for an entry that is no link.
-                match fs::symlink_metadata(path) {
-                    Ok(metadata) if metadata.is_symlink() => Err(error),
-                    Err(_) if !error.is_vanished() => Err(error),
-                    _ => Ok(None),
+                if error.is_vanished() {
+                    Ok(None)
+                } else {
+                    Err(error)
                 }
             }
         }

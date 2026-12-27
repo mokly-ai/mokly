@@ -37,13 +37,17 @@ impl GitTree {
             Ok(bytes) => bytes,
             Err(source) => return Err(self.failed("read link", path, source)),
         };
-        let target = String::from_utf8(bytes)
-            .ok()
-            .filter(|target| !target.is_empty() && !target.contains('\0'))
-            .map(PathBuf::from);
+        let target = written_target(bytes).map(PathBuf::from);
         links().insert(name, target.clone());
         Ok(target)
     }
+}
+
+/// The target that the bytes of a link give, or none when they name no path.
+pub(crate) fn written_target(bytes: Vec<u8>) -> Option<String> {
+    String::from_utf8(bytes)
+        .ok()
+        .filter(|target| !target.is_empty() && !target.contains('\0'))
 }
 
 #[cfg(test)]

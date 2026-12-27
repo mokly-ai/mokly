@@ -38,10 +38,10 @@ fn reads_each_link_target_once_and_gives_none_for_another_entry() {
             .each_call(matching!())
             .answers_arc(Arc::new(move |_| Ok(index.clone()))),
         SourcesMock::read_link
-            .next_call(matching!((path) if path.as_str() == "tokens"))
+            .some_call(matching!((path) if path.as_str() == "tokens"))
             .returns(Ok(b"libs/../libs".to_vec())),
         SourcesMock::read_link
-            .next_call(matching!((path) if path.as_str() == "unusable"))
+            .some_call(matching!((path) if path.as_str() == "unusable"))
             .returns(Ok(b"li\0bs".to_vec())),
     ));
     let tree: &dyn SourceTree = &GitTree::new(PathBuf::from("/repo"), Arc::new(sources), 4096);
