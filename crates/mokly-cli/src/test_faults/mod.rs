@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use mokly_cli::build::{BuildAttempt, BuildError, BuildService, BuildSummary, PassStage};
+use mokly_cli::build::{BuildError, BuildService, BuildSummary, PassStage};
+use mokly_cli::build_attempt::BuildAttempt;
 use mokly_cli::grammar::Build;
 use mokly_model::fixed;
 use mokly_platform::rename::Rename;

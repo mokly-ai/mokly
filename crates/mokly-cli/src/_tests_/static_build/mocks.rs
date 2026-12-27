@@ -11,7 +11,8 @@ use mokly_static::fingerprint::InputTreeMock;
 use mokly_static::transaction::TransactionMock;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::build::{BuildAttempt, BuildError, BuildServiceMock};
+use crate::build::{BuildError, BuildServiceMock};
+use crate::build_attempt::BuildAttempt;
 use crate::cancellation::{Cancellation, CancellationMock};
 use crate::static_build::{Builder, DrainMock, TimestampMock};
 

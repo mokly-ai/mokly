@@ -814,6 +814,8 @@ changed.
 - [`src/build.rs`](./src/build.rs) defines `BuildService` and
   `CatalogueBuild`, which validate and render the catalogue before static
   output.
+- [`src/build_attempt.rs`](./src/build_attempt.rs) defines `BuildAttempt`, the
+  outcome of one preparation beside its warnings, and the `--strict` check.
 - [`src/static_build.rs`](./src/static_build.rs) defines `StaticBuild`, the
   shared pipeline between rendered catalogues, static assembly, and
   transactions. It collects the preparation and assembly warnings of one

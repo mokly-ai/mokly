@@ -9,7 +9,8 @@ use mokly_model::axes::EntryKind;
 use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
-use crate::build::{BuildError, BuildSummary, strict_count};
+use crate::build::{BuildError, BuildSummary};
+use crate::build_attempt::strict_count;
 use crate::changes_diagnostics;
 use crate::codes::Code;
 use crate::error_blocks::{self, ErrorBlock};

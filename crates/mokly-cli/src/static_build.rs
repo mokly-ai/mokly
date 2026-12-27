@@ -17,7 +17,8 @@ use mokly_static::error;
 use mokly_static::fingerprint::InputTree;
 use mokly_static::transaction::Transaction;
 
-use crate::build::{BuildChanges, BuildError, BuildService, check_strict};
+use crate::build::{BuildChanges, BuildError, BuildService};
+use crate::build_attempt::check_strict;
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;

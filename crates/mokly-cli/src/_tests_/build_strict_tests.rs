@@ -10,7 +10,8 @@ use mokly_model::review::ReviewResultV8;
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 use unimock::Unimock;
 
-use crate::build::{BuildAttempt, BuildChanges, BuildError, BuildSummary, CatalogueBuild};
+use crate::build::{BuildChanges, BuildError, BuildSummary, CatalogueBuild};
+use crate::build_attempt::BuildAttempt;
 use crate::build_output::failure;
 use crate::build_prepare::PreparedHead;
 use crate::cancellation::BuildCancellation;

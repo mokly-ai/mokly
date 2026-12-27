@@ -20,7 +20,8 @@ use mokly_static::error;
 use mokly_static::fingerprint::{InputTree, InputTreeMock};
 use unimock::{Clause, MockFn, Unimock, matching};
 
-use crate::build::{BuildAttempt, BuildError, BuildService, CatalogueBuild};
+use crate::build::{BuildError, BuildService, CatalogueBuild};
+use crate::build_attempt::BuildAttempt;
 use crate::cancellation::BuildCancellation;
 
 use super::build_tests::{capture_head, config, options, prepared};
