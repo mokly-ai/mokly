@@ -149,8 +149,8 @@ export function SettingsRoute({
   }
 
   // While the session and then the scope load, the layer draws the requested
-  // pane's wait. Its bar keeps the way back that the pane will have, which is
-  // the index until the session names the account whose page it may be.
+  // pane's wait. Its bar goes back to the index until both reads say that the
+  // reader may have Billing's own way back.
   const scoped = scope.state.status === "ready" ? scope.state.value : undefined;
   const available = scoped
     ? availablePanes({
@@ -232,7 +232,7 @@ export function SettingsRoute({
             checkout: {
               visit: () => ({
                 userId: session.user.id,
-                page: visit.openedOver(),
+                page: visit.page,
               }),
               // The layer's return ends when it returns to the page.
               landingCleared: () => undefined,

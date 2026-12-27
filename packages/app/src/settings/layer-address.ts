@@ -49,7 +49,7 @@ export function useLayerAddress({
 }): void {
   const router = useRouter();
   const [redirecting, setRedirecting] = useState(false);
-  const { landing, landingPage, openedOver } = visit;
+  const { page } = visit;
   // The application renders one route at a time, so the route is shown
   // exactly while it is mounted.
   const shown = useRef(false);
@@ -75,9 +75,6 @@ export function useLayerAddress({
       return;
     }
     setRedirecting(true);
-    // A landing's page is its Checkout record's. Any other visit's page is the
-    // one that the dialog handed it over from, if any.
-    const page = landing === undefined ? openedOver() : landingPage;
     if (page !== undefined) {
       replaceAddress(router, reopenAddress(page, requested, search));
       return;
@@ -100,18 +97,7 @@ export function useLayerAddress({
         replaceAddress(router, paneQuery(destination.href, requested, search));
       })
       .catch(() => setRedirecting(false));
-  }, [
-    compact,
-    redirecting,
-    signedIn,
-    requested,
-    scope,
-    router,
-    search,
-    landing,
-    landingPage,
-    openedOver,
-  ]);
+  }, [compact, redirecting, signedIn, requested, scope, router, search, page]);
 
   useCompactReturn(compact, visit, scope);
 }
@@ -131,15 +117,15 @@ function useCompactReturn(
 ): void {
   const router = useRouter();
   const returned = useRef(false);
-  const { landing, landingPage, endReturn } = visit;
+  const { landing, page, endReturn } = visit;
   useEffect(() => {
-    if (!compact || landing === undefined || landingPage === undefined) return;
+    if (!compact || landing === undefined || page === undefined) return;
     if (returned.current || scope.status !== "ready") return;
     const workspace = scope.value.workspace;
     if (!workspace) return;
     if (landing === "success" && workspace.plan !== "team") return;
     returned.current = true;
     endReturn(workspace.id);
-    replaceAddress(router, landingPage.page);
-  }, [compact, landing, landingPage, endReturn, scope, router]);
+    replaceAddress(router, page.page);
+  }, [compact, landing, page, endReturn, scope, router]);
 }
