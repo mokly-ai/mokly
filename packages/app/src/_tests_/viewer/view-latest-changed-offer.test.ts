@@ -153,3 +153,26 @@ for (const [name, agents] of [
     assert.deepEqual(page.entry(), before);
     assert.deepEqual(page.offered(), ["2222222", "ready"]);
   });
+
+test("at a branch address, View latest is the agent's own while the catalogue still shows the branch without its agent", async (t) => {
+  const ref = { kind: "branch", name: "topic" } as const;
+  const page = await atProject(
+    t,
+    ["topic", sha("1")],
+    { topic: paused },
+    { ref },
+  );
+  page.state.before = {
+    kind: "publication",
+    publication: page.shown,
+    reference: ref,
+  };
+  const newer = page.publish("topic", sha("2"));
+  // The first poll draws the catalogue, and the second one asks for it.
+  await page.poll();
+  assert.equal((await page.poll())?.[1], "ready");
+  await page.press();
+  const entry = page.entry();
+  assert.equal(entry.kind, "agent-branch");
+  assert.deepEqual(entry.stage, { kind: "publication", publication: newer });
+});

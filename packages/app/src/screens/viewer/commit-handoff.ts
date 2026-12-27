@@ -89,9 +89,12 @@ export function useCommitHandoff(key: string) {
   const unchanged = useCallback(
     (entry: ViewerEntry | undefined) => {
       const change = held.current;
+      // An agent branch refreshes its own stage while a press at a project
+      // address reads. That press checks its answer itself.
       if (
         entry &&
         change &&
+        change.branch === undefined &&
         change.previous !== entry &&
         showsInstalled(change, entry)
       )
@@ -161,16 +164,16 @@ export function useStageLatest(input: {
     () => unchanged(screen.resolved),
     [screen.resolved, unchanged],
   );
-  // Over an agent branch, `latest` offers only another branch of the project,
-  // which the address shows before a newer commit of the agent branch.
-  const offer =
-    change.offer ??
-    latest.offer ??
-    (screen.onLatest && {
-      state: "ready" as const,
-      open: show(screen.latestCommit, screen.onLatest),
-    });
-  return { ...latest, offer };
+  const own: LatestOffer | undefined = screen.onLatest && {
+    state: "ready",
+    open: show(screen.latestCommit, screen.onLatest),
+  };
+  // At a project address over an agent branch, `latest` offers only another
+  // branch, which the address shows before a newer commit of the agent branch.
+  const [first, second] = screen.ofProject
+    ? [latest.offer, own]
+    : [own, latest.offer];
+  return { ...latest, offer: change.offer ?? first ?? second };
 }
 
 /** A failed candidate leaves the installed stage available. */

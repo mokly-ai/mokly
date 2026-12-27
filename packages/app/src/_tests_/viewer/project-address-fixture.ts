@@ -9,12 +9,14 @@ import { useEffect, useRef } from "react";
 import { api } from "../../api/client";
 import type { AgentBranch, Publication } from "../../api/types";
 import { ConfigurationProvider } from "../../data/configuration-provider";
+import type { PublicationRef } from "../../data/publications";
 import {
   useCommitHandoff,
   useStageLatest,
 } from "../../screens/viewer/commit-handoff";
 import { useScreenEntry } from "../../screens/viewer/screen-entry";
 import { useDraftGuard } from "../../viewer/comments/discard";
+import type { ViewerEntry } from "../../viewer/entry";
 import { shownRef } from "../../viewer/entry-parts";
 import { latestPollIntervalMs } from "../../viewer/latest";
 import { apiFailure } from "../api-responses";
@@ -38,7 +40,7 @@ export const liveSandbox: AgentBranch["sandbox"] = {
 };
 
 /**
- * Open the project's address over a repository that `publish` changes. Each
+ * Open the project's address, or the address of `named`, over a repository that `publish` changes. Each
  * branch that `agents` names is an agent branch with the given sandbox, and
  * the reader is then signed in.
  */
@@ -46,6 +48,7 @@ export async function atProject(
   t: TestContext,
   first: [branch: string, headSha: string],
   agents: Record<string, AgentBranch["sandbox"]> = {},
+  named: { ref?: PublicationRef } = {},
 ) {
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
   t.mock.getter(document, "visibilityState", () => "visible");
@@ -86,6 +89,8 @@ export async function atProject(
     failing: false,
     /** Whether the catalogue installs what the address resolves. */
     installs: true,
+    /** What the catalogue installed instead, before the address resolved. */
+    before: undefined as ViewerEntry | undefined,
     /** Holds each answer of a read until it resolves. */
     held: undefined as Promise<void> | undefined,
   };
@@ -148,7 +153,7 @@ export async function atProject(
       const screen = useScreenEntry({
         session: agentRows.length > 0 ? session : undefined,
         project,
-        named: {},
+        named,
         pullRequests: undefined,
       });
       const { entry } = screen;
@@ -156,7 +161,7 @@ export async function atProject(
       const guard = useDraftGuard(router);
       const catalogue = useRef(entry);
       if (state.installs) catalogue.current = entry;
-      const installed = catalogue.current;
+      const installed = state.before ?? catalogue.current;
       useEffect(() => change.installed(installed));
       const { offer } = useStageLatest({
         project,

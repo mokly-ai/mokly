@@ -55,3 +55,27 @@ test("View latest to another branch at the shown commit is over once the screens
   act(() => result.current.installed(on("main")));
   assert.equal(result.current.pending, false);
 });
+
+test("an agent branch that refreshes its stage does not end the press on another branch", () => {
+  const restored: string[] = [];
+  const { result } = renderHook(() => useCommitHandoff("project"));
+  const live = (): ViewerEntry => ({
+    kind: "agent-branch",
+    branch: agentBranch({ name: "topic" }),
+    stage: { kind: "live" },
+  });
+  const pressed = live();
+  act(() =>
+    result.current.begin(
+      pressed,
+      "2".repeat(40),
+      pressed,
+      () => void restored.push("topic"),
+      true,
+    ),
+  );
+  act(() => result.current.unchanged(live()));
+  assert.equal(result.current.pending, true);
+  act(() => void result.current.cancel());
+  assert.deepEqual(restored, ["topic"]);
+});
