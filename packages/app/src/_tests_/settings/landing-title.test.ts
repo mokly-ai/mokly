@@ -86,6 +86,8 @@ test("a Checkout's title serves neither Billing of another workspace nor another
   const { dialogCheckout } = await import("../../settings/dialog-opening");
   dialogCheckout(ada, step, landed).landingCleared(acme.id);
   assert.equal(opened()?.title, title);
+  await openDialogOver(step, "?settings=billing", { workspace: other });
+  assert.equal(opened()?.title, undefined);
   const bob = "01994f10-0000-7000-8000-000000000102";
   await openDialogOver(step, "?settings=billing", { userId: bob });
   assert.equal(opened(bob)?.title, undefined);

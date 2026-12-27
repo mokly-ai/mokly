@@ -73,7 +73,7 @@ function recordBeneath(
     id: workspaceId,
   });
   const title =
-    pageTitle(userId, pathname, now) ??
+    pageTitle(userId, pathname, now, workspaceId) ??
     (started && pathOf(started.page) === pathname ? started.title : undefined);
   const page = recordedPage(pathname, search, title);
   recordOpening(userId, workspaceId, page, routedEntryId(), now);

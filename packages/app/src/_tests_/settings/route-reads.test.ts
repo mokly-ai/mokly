@@ -133,6 +133,7 @@ async function openRoute(address: string, pane: SurfaceId = "billing") {
   return route;
 }
 
+const address = () => window.location.pathname + window.location.search;
 const failures = () => screen.queryAllByText("Settings couldn’t load");
 
 /** Press the retry of the one failure on screen. */
@@ -225,8 +226,7 @@ test("Close in a widened wait goes back to the page that Billing opened over", a
   // The scope can answer while the router still draws the route.
   release();
   await settle();
-  const { pathname, search } = window.location;
-  assert.equal(pathname + search, viewer);
+  assert.equal(address(), viewer);
   assert.deepEqual(seen.replaced, []);
 });
 
@@ -234,17 +234,14 @@ test("a pane pressed in a widened wait opens over the page that Billing opened o
   await widenedWait(t);
   fireEvent.click(screen.getByRole("link", { name: "Members" }));
   await settle();
-  assert.equal(window.location.pathname + window.location.search, viewer);
+  assert.equal(address(), viewer);
   // The router writes the entry that it landed on once it shows the page.
   act(() => window.history.replaceState({ id: "entry" }, "", viewer));
-  assert.equal(
-    window.location.pathname + window.location.search,
-    viewer + "&settings=members",
-  );
+  assert.equal(address(), viewer + "&settings=members");
   assert.deepEqual(seen.replaced, []);
   window.history.back();
   await settle();
-  assert.equal(window.location.pathname + window.location.search, viewer);
+  assert.equal(address(), viewer);
 });
 
 test("a home read that answers after another pane was pressed moves nobody", async (t) => {
@@ -260,14 +257,32 @@ test("a home read that answers after another pane was pressed moves nobody", asy
   ]);
 });
 
-test("a step forward before the page shows keeps the pressed pane from opening", async (t) => {
-  await widenedWait(t);
+test("a home read that answers after a step back moves nobody", async (t) => {
+  const { hold } = backend(t);
+  const release = hold(home);
+  resize(wide);
+  window.history.pushState({ id: "page" }, "", viewer);
+  window.history.pushState({ id: "entry" }, "", billing);
+  await openRoute(billing);
+  window.history.back();
+  await settle();
+  release();
+  await settle();
+  assert.equal(address(), viewer);
+  assert.deepEqual(seen.replaced, []);
+});
+
+test("a step forward before the page shows keeps the pressed pane from opening, and the route hands over", async (t) => {
+  const release = await widenedWait(t);
   fireEvent.click(screen.getByRole("link", { name: "Members" }));
   await settle();
   window.history.forward();
   await settle();
   act(() => window.history.replaceState({ id: "entry" }, "", billing));
-  assert.equal(window.location.pathname + window.location.search, billing);
+  assert.equal(address(), billing);
+  release();
+  await settle();
+  assert.deepEqual(seen.replaced, [viewer + "&settings=billing"]);
 });
 
 test("the ways out of a wait for a typed address stay as they are", async (t) => {
