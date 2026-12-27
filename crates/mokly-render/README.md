@@ -625,6 +625,9 @@ view after the edit and counts real process starts and hello calls.
 - [`src/sources_physical.rs`](./src/sources_physical.rs) gives `SideTree` the
   physical path of a dependency file, in its logical form inside an
   installation, while its projection keeps the path that the caller asked for.
+- [`src/sources_links.rs`](./src/sources_links.rs) follows the links of a path
+  of the base side, which can lead from the commit to the installation and back.
+  Each committed link has its target from the commit, not from the working tree.
 - [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
   graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
   `mokly-catalogue`. Each Vite folder graph gives its entries their import

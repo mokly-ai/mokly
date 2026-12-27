@@ -61,6 +61,7 @@ mod source_lease;
 mod source_paths;
 mod sources;
 mod sources_hint;
+mod sources_links;
 mod sources_physical;
 mod storybook_links;
 mod storybook_roots;

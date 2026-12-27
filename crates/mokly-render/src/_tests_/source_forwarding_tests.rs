@@ -43,6 +43,7 @@ fn mapped_public_hashes_bytes_shared_reads_and_prefetch_reach_the_dependency_tre
         root: "/repo".into(),
         dependency_roots: vec!["/deps/node_modules".into()],
         repository_roots: vec![],
+        pinned: false,
     };
     let path = Path::new("/repo/node_modules/theme/skin.css");
     assert_eq!(tree.digest(path).unwrap(), "hash");
@@ -64,6 +65,9 @@ fn nested_dependency_hashes_and_prefetch_use_the_selected_base_installation() {
                 Ok(None)
             })
             .n_times(2),
+        SourceTreeMock::link
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(None)),
         SourceTreeMock::digest
             .next_call(matching!(_))
             .answers(&|_, path| {
@@ -109,6 +113,7 @@ fn nested_dependency_hashes_and_prefetch_use_the_selected_base_installation() {
         root: "/head".into(),
         dependency_roots: vec![],
         repository_roots: vec![],
+        pinned: true,
     };
     let logical = Path::new("/head/packages/ui/node_modules/theme.css");
     assert_ne!(logical, physical);

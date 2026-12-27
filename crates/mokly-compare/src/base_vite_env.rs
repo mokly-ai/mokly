@@ -11,6 +11,7 @@ use mokly_source_interface::error::Result as SourceResult;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::{Error, GitResult, Result};
+use crate::git_links::written_target;
 use crate::sources::TreeIndex;
 
 /// The recorded index membership and working inputs of a base setup.
@@ -43,9 +44,7 @@ pub fn setup_sources(
             Option::<String>::clone(target)
         } else {
             let target = match repository.read_link(entry, Limits::default().blob) {
-                Ok(bytes) => String::from_utf8(bytes)
-                    .ok()
-                    .filter(|target| !target.is_empty() && !target.contains('\0')),
+                Ok(bytes) => written_target(bytes),
                 Err(error::Error::Cancelled) => return Err(Error::Cancelled),
                 Err(error) => {
                     tracing::debug!(path = %entry.path, %error, "base dotenv link target is unavailable");
