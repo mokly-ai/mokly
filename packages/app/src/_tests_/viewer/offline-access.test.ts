@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { act, fireEvent } from "@testing-library/react";
 
 import type { ViewerEntry } from "../../viewer/entry";
+import { liveScreensKey } from "../../viewer/live-screen-access";
 
 import { publication } from "./fixtures";
 import { liveSession, liveStage } from "./live-session-fixture";
@@ -76,6 +77,25 @@ test("an access check that an offline link refused starts again when the link is
   assert.ok(stage.queryByText(card) === null, "The card is gone");
   assert.ok(stage.shell());
   assert.equal(host.grants(), 2);
+});
+
+test("the viewer tells the reads of a sandbox once its live screens show, and not before", async (t) => {
+  for (const [read, sandbox] of [
+    [agentRead, { branchId: "agent-branch" }],
+    [storedRead, { viewSandboxId: "view" }],
+  ] as const)
+    await t.test(liveScreensKey(sandbox), async (t) => {
+      const host = liveSession(t, { confirmStatuses: [503] });
+      const stage = await host.mount(false, read(true));
+      const shows = () => stage.liveScreens.shows(liveScreensKey(sandbox));
+      assert.equal(shows(), false);
+
+      await stage.change(read(true));
+      assert.equal(shows(), true);
+
+      await stage.leave();
+      assert.equal(shows(), false);
+    });
 });
 
 test("over stored screens, an access check that an offline link refused starts again when the link is back", async (t) => {

@@ -1,32 +1,22 @@
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 
-import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { act, render } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
 import { api } from "../../api/client";
-import { useViewerCatalogue } from "../../screens/viewer/viewer-catalogue";
 import type { ViewerCatalogue } from "../../screens/viewer/viewer-catalogue";
-import { catalogueReads } from "../../viewer/catalogue-source.web";
 import type { ViewerEntry } from "../../viewer/entry";
-import { defaultSelection } from "../../viewer/host";
-import { CatalogueSourceContext } from "../../viewer/source-context";
-import { createCatalogueSources } from "../../viewer/source-store";
+import { LiveScreens } from "../../viewer/live-screens";
 
 import { agentBranch } from "./agent-fixtures";
 import { fixtureDetail, fixtureIndex } from "./catalogue-file-fixture";
 import { publication } from "./fixtures";
-import { owner, project as privateProject } from "./stage-view-fixtures";
-import { registerViewerModules } from "./viewer-modules";
+import { loadStage, reportRead, screen } from "./live-stage-fixture";
 
 const origin = "https://s-session.catalogues.example";
 const storedOrigin = "https://p-stored.catalogues.example";
-// A public project reads its stored screens with no access exchange.
-const project = { ...privateProject, visibility: "public" } as const;
-const screen = "guide";
 const generation = "7".repeat(64);
 
 export const sessionPaths = {
@@ -64,69 +54,6 @@ export const storedStage: ViewerEntry = {
     publication: publication({ catalogueUrl: storedOrigin }),
   },
 };
-const selection = { ...defaultSelection, screen, viewport: "desktop" } as const;
-
-async function loadStage(shows: (catalogue: ViewerCatalogue) => void) {
-  const modules = registerViewerModules();
-  const [{ ViewerHost }, { stageView }] = await Promise.all([
-    import("../../viewer/published.web"),
-    import("../../viewer/stage-view"),
-  ]).finally(() => modules.deregister());
-  const sources = createCatalogueSources(catalogueReads());
-  const noop = () => undefined;
-  const theme = paletteUiTheme("light");
-  interface StageProps {
-    entry: ViewerEntry;
-    holdReady: boolean;
-  }
-  function Inner({ entry, holdReady }: StageProps) {
-    const catalogue = useViewerCatalogue(project, entry, holdReady);
-    shows(catalogue);
-    const view = stageView({
-      entry,
-      project,
-      workspace: owner,
-      access: catalogue.access.state,
-      catalogue: catalogue.state,
-      liveOrigin: catalogue.liveOrigin,
-      isPullRequest: false,
-      named: false,
-      member: true,
-      build: { status: "idle" },
-      actions: {
-        onChoose: noop,
-        onRetryEntry: noop,
-        onRetryWorkspace: noop,
-        onRetryAccess: catalogue.access.retry,
-        onRetryBuild: noop,
-        onCancelled: noop,
-        onReload: noop,
-        onOpenBilling: noop,
-      },
-    });
-    return createElement(SharedUiThemeProvider, {
-      theme,
-      children: createElement(ViewerHost, {
-        catalogue: catalogue.hosted,
-        selection,
-        status: view.status,
-        stageMessage: view.message,
-        theme: "light",
-        holdReady,
-        liveStart: catalogue.liveStart,
-        sourceTag: catalogue.source?.tag,
-        onSourceChange: catalogue.source?.onSourceChange,
-        onSourceClear: catalogue.source?.clear,
-      }),
-    });
-  }
-  return function Stage(props: StageProps) {
-    return createElement(CatalogueSourceContext.Provider, {
-      value: sources,
-      children: createElement(Inner, props),
-    });
-  };
-}
 
 interface SessionOptions {
   confirmation?: Promise<void>;
@@ -256,11 +183,13 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
     },
     async mount(holdReady = false, entry = liveStage) {
       let catalogue: ViewerCatalogue;
-      const Stage = await loadStage((next) => (catalogue = next));
+      const liveScreens = new LiveScreens();
+      const Stage = await loadStage(liveScreens, (next) => (catalogue = next));
       const view = render(createElement(Stage, { entry, holdReady }));
       await act(async () => undefined);
       return {
         ...view,
+        liveScreens,
         shown: () => catalogue.shown,
         liveStart: () => catalogue.liveStart,
         installed: () => catalogue.source?.installed?.snapshot,
@@ -272,9 +201,10 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
           ),
         /** Give the same stage another source, as a change of entry does. */
         async change(next: ViewerEntry) {
-          await act(async () =>
-            view.rerender(createElement(Stage, { entry: next, holdReady })),
-          );
+          await act(async () => {
+            reportRead(liveScreens, next);
+            view.rerender(createElement(Stage, { entry: next, holdReady }));
+          });
         },
         async show() {
           await act(async () =>

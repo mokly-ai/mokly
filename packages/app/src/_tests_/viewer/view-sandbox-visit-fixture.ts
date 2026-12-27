@@ -14,6 +14,8 @@ import { carried } from "../error-data-fixtures";
 
 import { branchRow } from "./build-fixtures";
 import { publication } from "./fixtures";
+import { useInstalledScreens } from "./session-host-fixture";
+import type { Viewer } from "./session-host-fixture";
 
 export type Sandbox = ViewSandbox["sandbox"];
 type Refusal = "agent-minutes-spent" | "unavailable";
@@ -69,12 +71,14 @@ function refused(reason: Refusal): Response {
 
 /**
  * Open the branch, with or without stored screens, over a scripted view
- * sandbox. It counts the starts and the reads of the sandbox.
+ * sandbox. It counts the starts and the reads of the sandbox. `useStage` is
+ * what shows the entry; by default it installs live screens at once.
  */
 export async function openViewSandbox(
   t: TestContext,
   first: Sandbox,
   stored = false,
+  useStage: (viewer: Viewer) => void = useInstalledScreens,
 ) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let socket: LiveSubscription | undefined;
@@ -127,8 +131,8 @@ export async function openViewSandbox(
   t.after(() => api.eject(http));
   const visit = () =>
     renderHook(
-      ({ noticed }) =>
-        useViewerEntry(
+      ({ noticed }) => {
+        const viewer = useViewerEntry(
           {
             projectId: "proj",
             ref: reference,
@@ -140,7 +144,10 @@ export async function openViewSandbox(
           true,
           noticed,
           true,
-        ),
+        );
+        useStage(viewer);
+        return viewer;
+      },
       { initialProps: { noticed: false } },
     );
   let hook = visit();

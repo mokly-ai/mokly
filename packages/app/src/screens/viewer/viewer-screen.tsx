@@ -69,7 +69,7 @@ export function ViewerScreen({
     named,
     pullRequests,
   });
-  const { entry, reload, liveStart, behind } = screen;
+  const { entry, reload, liveScreens, liveStart, behind } = screen;
   const publicationRef = shownRef(addressRef, entry);
   const key = stageKey(project.id, named);
   const change = useCommitHandoff(key);
@@ -77,6 +77,7 @@ export function ViewerScreen({
     project,
     entry,
     handoff.holdReady,
+    liveScreens,
     liveStart,
     {
       key,

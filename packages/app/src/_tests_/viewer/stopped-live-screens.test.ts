@@ -53,6 +53,19 @@ for (const [name, stopped] of [
   });
 }
 
+test("an install that comes after the live screens stopped starts nothing", async (t) => {
+  const app = await openViewSandbox(t, running, true);
+  await act(async () => app.viewer().liveStart?.start());
+  await app.settle();
+  await app.read(serveStopped, 60_000);
+  app.viewer().liveScreens.install("view:view");
+
+  await app.read(serveStopped, 60_000);
+  assert.equal(app.viewer().liveStart?.state, "failed");
+  await app.read(paused, 60_000);
+  assert.equal(app.state.starts, 1);
+});
+
 test("Try again after stopped live screens starts the sandbox and follows its start", async (t) => {
   const app = await openViewSandbox(t, running, true);
   await act(async () => app.viewer().liveStart?.start());

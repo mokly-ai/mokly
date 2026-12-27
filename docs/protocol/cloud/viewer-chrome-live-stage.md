@@ -26,7 +26,9 @@ and while [the newest commit](#the-newest-commit) gets ready.
   publication. When the build publishes, the stage resolves again at the
   same branch address.
 - While the tab is visible, read the agent branch every 60 seconds when the
-  notice socket is down or live screens are absent. Resolve the publication
+  notice socket is down or live screens are absent. Live screens are absent
+  until the viewer has installed them, so also during an access check and
+  behind its failed card. Resolve the publication
   candidates when live screens are absent. If a poll, notice, or resync
   finds a newer publication, keep the current publication and selection
   and offer **View latest**. On an agent branch, **View latest** resolves
@@ -144,6 +146,9 @@ the agent reads serve's errors through its Mokly MCP server
   start route again. A start refused with `agent-minutes-spent` makes Props
   show the saved props, read-only, with "Live screens resume on {date}".
   A resume that is refused while the live screens start does the same.
+- A ready answer does not show the live screens yet: the access check and the
+  install of the viewer follow it. A sandbox that pauses before that install
+  resumes without a press.
 - While the live screens show, they stay while serve starts again or the
   link is offline. When serve stops or the sandbox stops running, the stage
   shows the stored screens of that commit again, keeps the prop edits, and

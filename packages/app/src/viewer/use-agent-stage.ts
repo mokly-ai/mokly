@@ -4,6 +4,8 @@ import { watchAgentBranch } from "./agent-branch-watch";
 import { resolveAgentEntry } from "./entry";
 import type { AgentBranchEntry, EntryReads } from "./entry";
 import { latestPollIntervalMs } from "./latest";
+import { liveScreensKey } from "./live-screen-access";
+import type { LiveScreens } from "./live-screens";
 
 interface StageUpdate {
   entry: AgentBranchEntry;
@@ -36,12 +38,17 @@ function nextStage(
   };
 }
 
-/** Follow a resolved agent address. The route owns its first read and retry. */
+/**
+ * Follow a resolved agent address. The route owns its first read and retry.
+ * While the socket is up, the reads of each minute stop only once
+ * `liveScreens` says that the viewer shows the branch's live screens.
+ */
 export function useAgentStage(
   initial: AgentBranchEntry | undefined,
   projectId: string,
   publishingAllowed: boolean,
   reads: EntryReads,
+  liveScreens: LiveScreens,
 ) {
   const [held, setHeld] = useState<
     StageUpdate & { initial: AgentBranchEntry }
@@ -64,6 +71,7 @@ export function useAgentStage(
     let retryDelay: number | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let connected = false;
+    const sandbox = liveScreensKey({ branchId: first.branch.id });
     const visible = () => document.visibilityState === "visible";
 
     function schedule() {
@@ -71,7 +79,7 @@ export function useAgentStage(
       if (stopped || reading || !visible()) return;
       const delay =
         retryDelay ??
-        (shown.stage.kind === "live" && connected
+        (shown.stage.kind === "live" && connected && liveScreens.shows(sandbox)
           ? undefined
           : latestPollIntervalMs);
       if (delay !== undefined) timer = setTimeout(wake, delay);
@@ -102,6 +110,7 @@ export function useAgentStage(
         const update = nextStage(shown, answer, replace);
         shown = update.entry;
         setHeld({ initial: first, ...update });
+        liveScreens.retry.read(sandbox, branch.sandbox.link?.online === true);
         retryDelay = undefined;
       } catch {
         if (stopped || started !== revision) return;
@@ -149,15 +158,17 @@ export function useAgentStage(
         schedule();
       },
     );
+    const unwatch = liveScreens.watch(schedule);
     document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
       stopped = true;
       clearTimeout(timer);
+      unwatch();
       document.removeEventListener("visibilitychange", visibilityChanged);
       unsubscribe();
       controls.current = undefined;
     };
-  }, [initial, projectId, publishingAllowed, reads]);
+  }, [initial, projectId, publishingAllowed, reads, liveScreens]);
 
   const refresh = useCallback(() => controls.current?.refresh(), []);
   const openLatest = useCallback(() => controls.current?.openLatest(), []);
