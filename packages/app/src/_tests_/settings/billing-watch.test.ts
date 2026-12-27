@@ -250,6 +250,29 @@ for (const { name, readMs, writtenAt, lastReads, answer } of [
   });
 }
 
+test("a reply that runs before the overdue limit does not count", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  for (const late of [
+    (reply: PromiseWithResolvers<Billing>) => reply.resolve(read("team")),
+    (reply: PromiseWithResolvers<Billing>) =>
+      reply.reject(new Error("unavailable")),
+  ]) {
+    t.mock.timers.setTime(0);
+    const reply = Promise.withResolvers<Billing>();
+    const accepted: Billing[] = [];
+    const wait = readUntilTeam(
+      () => reply.promise,
+      (value) => void accepted.push(value),
+      () => true,
+    );
+    // The computer slept: the clock moved on, and no timer ran yet.
+    t.mock.timers.setTime(30_001);
+    late(reply);
+    assert.equal(await wait, false);
+    assert.deepEqual(accepted, []);
+  }
+});
+
 test("a pause that runs past the thirty seconds starts no read", async (t) => {
   const subject = pane(t, ["free"]);
   await withWindowAsync(subject.page, async () => {

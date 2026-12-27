@@ -88,7 +88,7 @@ export function CheckoutUpgrade({
   testID?: string;
 }) {
   const { title } = checkout;
-  const { id, slug } = checkout.workspace;
+  const { id } = checkout.workspace;
   const pathname = useAddressPathname();
   const search = useAddressSearch();
   const { state } = useSession();
@@ -106,14 +106,14 @@ export function CheckoutUpgrade({
         const left = openStripe(write, await startCheckout(id));
         if (left && userId !== undefined) {
           recordCheckout(
-            { id, slug },
+            { id },
             { userId, page: recordedPage(pathname, search, title) },
             Date.now(),
           );
         }
         if (external) watchCheckout();
       }),
-    [external, id, pathname, search, slug, title, userId, watchCheckout, write],
+    [external, id, pathname, search, title, userId, watchCheckout, write],
   );
   // Billing that this deployment has not opened is not a refused write: no
   // retry can succeed, so the fragment is never handed it, and the control
