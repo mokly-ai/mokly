@@ -67,7 +67,7 @@ fn generated_asset_reads_the_recorded_digest_after_verification() {
     );
     let result = documents
         .asset_request("assets/font.woff2")
-        .capture()
+        .capture(&|_| {})
         .unwrap();
     assert!(result.is_some(), "a verified asset must be available");
     assert_eq!(
