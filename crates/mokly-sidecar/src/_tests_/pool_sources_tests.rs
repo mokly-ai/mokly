@@ -11,7 +11,7 @@ use crate::pool::{Pool, SidecarPool};
 use crate::pool_options::{Launch, PoolOptions};
 use crate::postcss_preparation::PrepareContext;
 use crate::wire::MethodResult;
-use crate::workers::{ControlMock, FactoryMock, Spawned, WorkerMock};
+use crate::workers::{ClockMock, ControlMock, FactoryMock, Spawned, WorkerMock};
 
 fn pool(factory: Unimock, size: usize) -> Pool {
     Pool::new(
@@ -35,6 +35,7 @@ fn pool(factory: Unimock, size: usize) -> Pool {
 enum Event {
     Spawn(PathBuf),
     Kill(PathBuf),
+    Exit(PathBuf),
 }
 
 fn css(root: &str) -> Call {
@@ -64,9 +65,10 @@ fn changing_source_roots_kills_the_old_process_before_spawning_in_the_new_root()
                     .lock()
                     .unwrap()
                     .push(Event::Spawn(launch.repository.clone()));
-                let ended = ordered.clone();
-                let root = launch.repository.clone();
-                let process = Unimock::new((
+                let (ended, exited) = (ordered.clone(), ordered.clone());
+                let (root, exited_root) = (launch.repository.clone(), launch.repository.clone());
+                let last = observed.lock().unwrap().len() == 3;
+                let lifecycle = (
                     WorkerMock::handshake
                         .next_call(matching!(30_000))
                         .returns(Ok(())),
@@ -82,7 +84,21 @@ fn changing_source_roots_kills_the_old_process_before_spawning_in_the_new_root()
                             ended.lock().unwrap().push(Event::Kill(root.clone()));
                             Ok(())
                         })),
-                ));
+                );
+                let exit = ControlMock::finish
+                    .next_call(matching!(2_100))
+                    .answers_arc(Arc::new(move |_, _| {
+                        exited
+                            .lock()
+                            .unwrap()
+                            .push(Event::Exit(exited_root.clone()));
+                        Ok(())
+                    }));
+                let process = if last {
+                    Unimock::new(lifecycle)
+                } else {
+                    Unimock::new((lifecycle, exit))
+                };
                 Ok(Spawned {
                     worker: Box::new(process.clone()),
                     control: Arc::new(process),
@@ -90,7 +106,10 @@ fn changing_source_roots_kills_the_old_process_before_spawning_in_the_new_root()
             }))
             .n_times(3),
     );
-    let pool = pool(factory, 1);
+    let mut pool = pool(factory, 1);
+    pool.clock = Arc::new(Unimock::new(
+        ClockMock::now_ms.each_call(matching!()).returns(100_u64),
+    ));
     for root in ["/head", "/head", "/base", "/base", "/head"] {
         pool.request(css(root)).unwrap();
     }
@@ -106,8 +125,10 @@ fn changing_source_roots_kills_the_old_process_before_spawning_in_the_new_root()
         [
             Event::Spawn("/head".into()),
             Event::Kill("/head".into()),
+            Event::Exit("/head".into()),
             Event::Spawn("/base".into()),
             Event::Kill("/base".into()),
+            Event::Exit("/base".into()),
             Event::Spawn("/head".into()),
             Event::Kill("/head".into()),
         ]

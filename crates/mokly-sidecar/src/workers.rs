@@ -46,6 +46,8 @@ pub trait Worker: Send {
     fn request(&mut self, request: &Request, deadline_ms: u64) -> Result<MethodResult>;
     /// Report sustained memory pressure once for one slot pressure episode.
     fn memory_pressure(&self);
+    /// Report once that the pool cannot confirm the exit of this ended process.
+    fn exit_unconfirmed(&self, error: &Error);
     /// Query the process's current resident set in bytes.
     fn resident_bytes(&self) -> Result<u64>;
 }

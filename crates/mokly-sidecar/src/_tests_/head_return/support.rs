@@ -18,6 +18,7 @@ pub(super) enum Event {
     Kill(usize),
     Reap(usize),
     Shutdown(usize),
+    Unconfirmed(usize),
 }
 
 #[derive(Default)]

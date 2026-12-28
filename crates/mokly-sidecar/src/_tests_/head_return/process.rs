@@ -24,6 +24,7 @@ pub(super) enum Mode {
     ShutdownHello,
     IdleShutdown,
     Retired,
+    Unconfirmed,
 }
 
 pub(super) struct Fault {
@@ -192,6 +193,12 @@ fn worker(
             shutdown_events.emit(Event::Shutdown(id));
             Ok(())
         }));
+    let report_events = events.clone();
+    let report = WorkerMock::exit_unconfirmed
+        .each_call(matching!(_))
+        .answers_arc(Arc::new(move |_, _| {
+            report_events.emit(Event::Unconfirmed(id));
+        }));
     match mode {
         Mode::Foreground => Unimock::new((hello, exchange, kill)),
         Mode::Base => Unimock::new((hello, exchange, kill, finish)),
@@ -200,5 +207,6 @@ fn worker(
         Mode::ShutdownHello => Unimock::new((hello, kill, finish, shutdown)),
         Mode::IdleShutdown => Unimock::new((hello, exchange, finish, shutdown)),
         Mode::Retired => Unimock::new((hello, exchange, kill, finish, shutdown)),
+        Mode::Unconfirmed => Unimock::new((hello, exchange, kill, finish, shutdown, report)),
     }
 }
