@@ -216,7 +216,7 @@ test("a bundle whose renderer misses a module names each place of the module, an
 });
 
 test("a renderer that still misses its module after another edit compiles when the module appears", async (context) => {
-  const { bundle, root } = await unusedRenderer(
+  const { bundle, root, second } = await unusedRenderer(
     context,
     'import "../kit/new/theme";',
   );
@@ -236,6 +236,12 @@ test("a renderer that still misses its module after another edit compiles when t
   assert.equal(removed.compiled.vite?.missingPlaces?.[place], null);
   await fs.writeFile(file, "export const theme = 2;");
   assert.equal((await bundle()).state, "ready");
+  await fs.rm(file);
+  assert.equal((await bundle()).state, "failed");
+  await fs.writeFile(path.join(root, second), renderer("second"));
+  const repaired = await bundle();
+  assert.equal(repaired.state, "ready");
+  assert.equal(repaired.compiled.vite?.missingPlaces, undefined);
 });
 
 test("a renderer that links to a file outside the project fails alone, and the bundle does not read that file", async (context) => {
