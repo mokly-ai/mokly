@@ -88,11 +88,10 @@ fn spawn(
             .stderr(Stdio::piped());
         // The browser also writes temporary files of its own. A relative or an
         // empty `TMPDIR` would put them into the working directory.
-        let replaced = root != tempfile::env::temp_dir();
-        if cfg!(target_os = "macos") && replaced {
-            command.env(MAC_TMPDIR, &root);
-        }
-        if replaced || environment.iter().any(|(name, _)| name == TMPDIR) {
+        if root != tempfile::env::temp_dir() || environment.iter().any(|(name, _)| name == TMPDIR) {
+            if cfg!(target_os = "macos") {
+                command.env(MAC_TMPDIR, &root);
+            }
             command.env(TMPDIR, root);
         }
         groups.configure(&mut command)?;

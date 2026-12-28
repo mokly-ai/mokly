@@ -135,7 +135,7 @@ descriptors 3 and 4 through `mokly_platform::descriptors::pass_descriptors`.
 `mokly_platform::private_directory::create_outside` makes the profile folder
 outside `ServerProcess::checkout`. When it cannot use the default temporary
 folder, the browser gets the other one as its `TMPDIR`, because Chromium also
-writes temporary files of its own. On macOS, it gets it as
+writes temporary files of its own. On macOS, it gets its `TMPDIR` as
 `MAC_CHROMIUM_TMPDIR` too, which Chromium reads there.
 The browser gets only these variables of `ServerProcess::environment`, each
 when it is set: `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`,
