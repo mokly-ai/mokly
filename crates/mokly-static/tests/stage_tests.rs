@@ -56,10 +56,13 @@ fn a_stage_that_is_gone_is_not_made_again() {
     fs::create_dir(&private).unwrap();
     let transaction = reserve(&private);
     let mut writer = transaction.open_stage(Arc::new(Active)).unwrap();
-    fs::remove_dir_all(&private).unwrap();
-    let written = writer.write("view/index.html", b"late");
-    assert!(matches!(written, Err(Error::Destination { .. })));
-    assert!(!private.exists());
+    let stage = transaction.recovery_path().join("stage");
+    for (path, gone) in [("a/index.html", &stage), ("b/index.html", &private)] {
+        fs::remove_dir_all(gone).unwrap();
+        let written = writer.write(path, b"late");
+        assert!(matches!(written, Err(Error::Destination { path }) if path == stage));
+        assert!(!gone.exists());
+    }
 }
 
 fn open(root: &Path) -> Box<dyn Transaction> {

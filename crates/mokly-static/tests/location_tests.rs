@@ -109,16 +109,17 @@ fn an_allowed_directory_that_is_gone_is_refused_and_not_made_again() {
         files: Arc::new(SystemFiles),
         rename: Arc::new(SystemRename),
     };
-    let opened = writer.open(
-        &private.join("site"),
-        Boundary {
-            allowed: private.clone(),
-            lexical_allowed: None,
-            roots: vec![],
-            inputs: vec![],
-        },
-    );
-    assert!(matches!(opened, Err(Error::Destination { path }) if path == private));
+    let output = private.join("site");
+    let boundary = Boundary {
+        allowed: private.clone(),
+        lexical_allowed: None,
+        roots: vec![],
+        inputs: vec![],
+    };
+    let checked = writer.check(&output, &boundary);
+    assert!(matches!(checked, Err(Error::Destination { path }) if path == output));
+    let opened = writer.open(&output, boundary);
+    assert!(matches!(opened, Err(Error::Destination { path }) if path == output));
     assert!(!private.exists());
 }
 

@@ -95,6 +95,7 @@ pub(crate) fn validate(
         || !lexical.starts_with(lexical_allowed)
         || real == allowed
         || !real.starts_with(&allowed)
+        || !matches!(files.entry(&allowed)?, Some(Entry::Directory(_)))
         || matches!(files.entry(&lexical)?, Some(Entry::Unsafe | Entry::File(_)))
     {
         return Err(Error::Destination {
