@@ -1011,7 +1011,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteRendererState` that `walkVite` gives for each deferred renderer import
   of the graph, by renderer module. When a renderer fails,
   [`vite-missing-places.ts`](./vite-missing-places.ts) gives the states of the paths
-  that can give its missing imports a target. The recipe of all graphs keeps them,
+  that can give its missing imports a target. While a renderer fails, it keeps the
+  earlier places too, because Vite looks for a missing import only once. The recipe
+  of all graphs keeps them,
   and `withPlaces` adds them to the reuse evidence, or drops the marker when another
   input of the same path contradicts one. Its `pluginSources` name the present files
   that plugins loaded or reported for a module. The recipe keeps them, and the
