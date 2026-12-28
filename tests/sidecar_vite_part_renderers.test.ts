@@ -166,10 +166,17 @@ async function unusedRenderer(
     fileParts: { [home]: 0 },
     viteInputs: { rebuildFiles: [] },
   };
-  const bundle = async () => {
-    const result = await fixture.worker.sidecar.call<BundleResult>("bundle", {
+  const request = () =>
+    fixture.worker.sidecar.call<BundleResult>("bundle", {
       ...params,
       capture: "serveEdit",
+    });
+  const bundle = async () => {
+    // The pool sends the request again to a new worker, as here.
+    const result = await request().catch(async (error: Error) => {
+      assert.match(error.message, /Vite needs a fresh worker process/);
+      await fixture.worker.replaceWorker();
+      return request();
     });
     const graphs = result.compiled?.vite?.folderGraphs ?? [];
     const graph = graphs.find(({ folder }) => folder === "./second");
@@ -205,6 +212,29 @@ test("a bundle whose renderer misses a module names each place of the module, an
   const file = path.join(root, place);
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, "export const theme = 1;");
+  assert.equal((await bundle()).state, "ready");
+});
+
+test("a renderer that still misses its module after another edit compiles when the module appears", async (context) => {
+  const { bundle, root } = await unusedRenderer(
+    context,
+    'import "../kit/new/theme";',
+  );
+  const place = "kit/new/theme.ts";
+  const file = path.join(root, place);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  assert.equal((await bundle()).state, "failed");
+  await fs.writeFile(path.join(root, home), screen("Edited"));
+  const edited = await bundle();
+  assert.equal(edited.reused, false);
+  assert.equal(edited.compiled.vite?.missingPlaces?.[place], null);
+  await fs.writeFile(file, "export const theme = 1;");
+  assert.equal((await bundle()).state, "ready");
+  await fs.rm(file);
+  const removed = await bundle();
+  assert.equal(removed.state, "failed");
+  assert.equal(removed.compiled.vite?.missingPlaces?.[place], null);
+  await fs.writeFile(file, "export const theme = 2;");
   assert.equal((await bundle()).state, "ready");
 });
 

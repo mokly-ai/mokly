@@ -8,25 +8,28 @@ import type { ModulePaths } from "./module-paths.js";
 
 type Evidence = ReuseEvidence["inputs"];
 
-/** Each place where a file can give a missing import of a failed renderer a target. */
+/**
+ * Each place where a file can give a missing import of a failed renderer a target. Vite looks for
+ * a missing import only once, so the `earlier` places stay while a renderer fails.
+ */
 export function missingPlaces(
   paths: ModulePaths,
   renderers: Readonly<Record<string, ViteRendererState>>,
+  earlier: ReadStates = new Map(),
 ): ReadStates {
   const failed = Object.values(renderers).some(
     ({ status }) => status === "failed",
   );
   if (!failed) return new Map();
-  return new Map(
-    [...missingImports(paths).files].filter(([file]) => {
-      try {
-        return paths.name(file);
-      } catch {
-        // A file outside the roots of the request has no name, so nothing can watch it.
-        return false;
-      }
-    }),
-  );
+  const places = [...missingImports(paths).files].filter(([file]) => {
+    try {
+      return paths.name(file);
+    } catch {
+      // A file outside the roots of the request has no name, so nothing can watch it.
+      return false;
+    }
+  });
+  return new Map([...earlier, ...places]);
 }
 
 /** The places of all graphs. A graph that found no file wins, because a later file repairs it. */

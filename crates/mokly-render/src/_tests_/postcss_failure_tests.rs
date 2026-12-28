@@ -12,7 +12,7 @@ use mokly_css::error::CssError;
 use mokly_css::resolver::ImportResolverMock;
 use mokly_css::types::CssProcessor;
 use mokly_sidecar::error::{Error, RemoteCode, RequestCode};
-use mokly_sidecar::failed_lookups::FailedLookups;
+use mokly_sidecar::failed_lookups::{FailedLookups, PostcssRepairs};
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::postcss_failure::PostcssFailure;
@@ -33,8 +33,7 @@ fn a_failed_input_fails_again_for_its_context_without_another_request() {
                     stylesheet: "a.css".into(),
                     detail: "broken".into(),
                 },
-                lookups: None,
-                folders: Vec::new(),
+                repairs: Default::default(),
             })
         }),
         PoolMock::release_context
@@ -64,10 +63,12 @@ fn each_root_of_a_failed_input_gets_the_files_that_can_repair_it() {
         ("postcss.mjs".into(), Some("1:1:2:3".into())),
     ]);
     let failures: [fn(FailedLookups) -> Error; 2] = [
-        |lookups| Error::Postcss {
+        |files| Error::Postcss {
             source: PostcssFailure::Plugins,
-            lookups: Some(lookups),
-            folders: Vec::new(),
+            repairs: Box::new(PostcssRepairs {
+                files,
+                ..PostcssRepairs::default()
+            }),
         },
         |lookups| Error::Remote {
             code: RemoteCode::Request(RequestCode::BundleFailed),

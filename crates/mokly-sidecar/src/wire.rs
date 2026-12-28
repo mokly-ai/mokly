@@ -13,7 +13,7 @@ use crate::bundle_reply::BundleReply;
 use crate::client_origins::Origins;
 use crate::definitions::Definitions;
 use crate::error::{Error, ProtocolError, RemoteCode, Result};
-use crate::failed_lookups::FailedLookups;
+use crate::failed_lookups::{FailedLookups, PostcssRepairs};
 use crate::methods::Call;
 use crate::operations::Operation;
 use crate::postcss_failure::PostcssFailure;
@@ -176,8 +176,10 @@ impl Response {
                 ..
             } => Err(Error::Postcss {
                 source,
-                lookups,
-                folders,
+                repairs: Box::new(PostcssRepairs {
+                    files: lookups.unwrap_or_default(),
+                    folders,
+                }),
             }),
             Self::Failure { error, .. } => Err(Error::Remote {
                 code: error.code,

@@ -14,10 +14,9 @@ use thiserror::Error;
 use ts_rs::TS;
 
 use crate::diagnostics::DefinitionCode;
-use crate::failed_lookups::FailedLookups;
+use crate::failed_lookups::{FailedLookups, PostcssRepairs};
 use crate::methods::Call;
 use crate::postcss_failure::PostcssFailure;
-use crate::results::Dependency;
 
 /// Sidecar client operation result.
 pub type Result<T> = std::result::Result<T, Error>;
@@ -29,10 +28,8 @@ pub enum Error {
     Postcss {
         /// Structured processor failure.
         source: PostcssFailure,
-        /// The files whose change can repair the failure.
-        lookups: Option<FailedLookups>,
-        /// The folders that the plugins reported before the failure.
-        folders: Vec<Dependency>,
+        /// The files and folders whose change can repair the failure.
+        repairs: Box<PostcssRepairs>,
     },
     /// A request's process crashed on both attempts.
     RequestCrashed {

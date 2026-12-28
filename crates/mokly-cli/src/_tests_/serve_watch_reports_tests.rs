@@ -108,6 +108,11 @@ async fn replayed(disk: Disk) -> (Vec<Event>, bool) {
             .answers_arc(Arc::new(move |_, path| {
                 path.ends_with(disk.file.0).then(|| at(disk.file.1))
             })),
+        ObserversMock::modified
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                path.ends_with(disk.file.0).then(|| at(disk.file.1))
+            })),
         ObserversMock::renamed
             .each_call(matching!(_))
             .returns(at(disk.folder)),

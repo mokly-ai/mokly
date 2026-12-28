@@ -7,6 +7,7 @@ use std::sync::Arc;
 use mokly_css::dependencies::{DirectoryDependency, PluginInput};
 use mokly_css::types::CssProcessor;
 use mokly_sidecar::error::Error;
+use mokly_sidecar::failed_lookups::PostcssRepairs;
 use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::postcss_failure::PostcssFailure;
 use mokly_sidecar::results::{Css, Dependency, DependencyKind};
@@ -115,8 +116,10 @@ fn each_root_of_a_failed_input_gets_its_reported_folders() {
         PoolMock::request.next_call(matching!(_)).answers(&|_, _| {
             Err(Error::Postcss {
                 source: PostcssFailure::Plugins,
-                lookups: None,
-                folders: vec![folder("/repo/linked", Some("*.txt"))],
+                repairs: Box::new(PostcssRepairs {
+                    folders: vec![folder("/repo/linked", Some("*.txt"))],
+                    ..PostcssRepairs::default()
+                }),
             })
         }),
         PoolMock::release_context

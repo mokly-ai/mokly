@@ -211,14 +211,10 @@ impl PostCss {
         let stylesheet = request.source_path.clone();
         let result = match self.pool.request(Call::ProcessCss(request)) {
             Ok(result) => result.into_css(),
-            Err(Error::Postcss {
-                source,
-                lookups,
-                folders,
-            }) => {
+            Err(Error::Postcss { source, repairs }) => {
                 *failed = Some(Repairs {
-                    files: lookups.unwrap_or_default(),
-                    folders: self.folders(&stylesheet, &folders),
+                    folders: self.folders(&stylesheet, &repairs.folders),
+                    files: repairs.files,
                 });
                 let setting = setting
                     .cloned()

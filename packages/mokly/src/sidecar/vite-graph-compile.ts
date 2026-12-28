@@ -98,7 +98,8 @@ export async function compileViteGraph(
     entry.previewProbe,
   );
   const kept = setup.snapshot?.directories;
-  setup.snapshot = snapshotViteInputs(input, metadata, setup.state);
+  const places = missingPlaces(paths, renderers, setup.snapshot?.missingPlaces);
+  setup.snapshot = snapshotViteInputs(input, metadata, setup.state, places);
   const mockModes = [...(mocks?.targets ?? [])]
     .filter(([file, mock]) => graphFiles.has(file) && !mock.redirect)
     .map(([file, { spy }]) => [paths.name(file), spy])
@@ -112,7 +113,7 @@ export async function compileViteGraph(
   return {
     recipe,
     renderers,
-    missingPlaces: missingPlaces(paths, renderers),
+    missingPlaces: places,
     modules,
     metadata: { ...metadata, kept },
     declaredExports: viteDeclaringExports(recipe, input),
