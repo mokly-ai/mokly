@@ -69,6 +69,31 @@ Decision: one command and one mode give one render behaviour for Serve,
 `build`, and both sides. The development JSX runtime also gives invocation
 source. A Vite command and mode that follow the Mokly command were rejected.
 
+## Setup Failures
+
+A setup fails when its config does not load, when Vite rejects one of its
+settings, or when a hook of its plugins throws while Vite starts. The message
+has the form `{place}: {plugin}: {message}`, with the installed Vite version and
+the tested range. `{plugin}` is `vite` when no plugin is known. `{place}` names
+what the author can correct:
+
+- the file that the error itself names, or else the config import whose code
+  threw;
+- without such a file, the Vite config file. When the
+  [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) returns
+  another object than the one that `app()` or `storybook()` gave it, the
+  optional file;
+- for a setup that `storybook()` or a Storybook folder gives, always the
+  Storybook folder, under the
+  [Storybook setup rules](./mokly-vite-adapter-storybook.md#storybooks-merged-setup).
+  The message then names the file of the first rule, when there is one;
+- `Vite setup` for a failure of `bundle` that has none of these places, such as
+  a setup without a Vite config file.
+
+A setup fails with the same message when a stylesheet transform is the first
+request that starts it. Decision: that message does not name the stylesheet,
+because an edit of the stylesheet cannot correct the setup.
+
 ## Related Docs
 
 - [Vite adapter](./mokly-vite-adapter.md)

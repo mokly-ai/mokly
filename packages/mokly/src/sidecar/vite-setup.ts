@@ -137,7 +137,7 @@ async function loadSetup(
   rebuild: string[],
   record: SetupRecord,
 ) {
-  const { config, root, main } = await loadViteProjectConfig(
+  const { config, root, main, failure } = await loadViteProjectConfig(
     vite,
     directory,
     folders,
@@ -168,7 +168,7 @@ async function loadSetup(
       css.capture(),
     ],
   };
-  const server = await postcss.run(async () => {
+  const start = async () => {
     const resolved = await vite.resolveConfig(
       inline,
       command,
@@ -184,6 +184,9 @@ async function loadSetup(
       (plugins) => hookViteCss(plugins, css, pluginReports, current),
     );
     return vite.createServer(resolved);
+  };
+  const server = await postcss.run(start).catch((error: unknown) => {
+    throw failure(error);
   });
   lookup.bind(vite, server.environments.ssr!);
   const { paths, setupLookups } = lookup;

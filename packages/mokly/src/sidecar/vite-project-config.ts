@@ -8,7 +8,10 @@ import { missingFile } from "./file-digests.js";
 import type { MainResults } from "./load-storybook-main.js";
 import { inside, logical } from "./path-scope.js";
 import { loadStorybookVite } from "./storybook-vite.js";
+import { viteErrorFile } from "./vite-config-errors.js";
 import { loadOptionalViteConfig, loadViteConfig } from "./vite-config.js";
+import type { LoadedSetup } from "./vite-config.js";
+import { viteSetupFailure } from "./vite-errors.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import type { SetupRecord } from "./vite-setup-record.js";
@@ -69,6 +72,8 @@ export interface SetupFolders {
  * Load the setup of `folders`: the optional file, called with the folders of
  * the setup, or else Storybook's merged setup of a Storybook folder, or the
  * app setup of the setup folder. `directory` is the configuration directory.
+ * `failure` gives an error of a later step the place that the author can
+ * correct: the config import that it names, else what gave the setup.
  */
 export async function loadViteProjectConfig(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
@@ -80,30 +85,48 @@ export async function loadViteProjectConfig(
   env: ViteEnv,
 ) {
   const main = new Map<string, Promise<MainResults["framework"]>>();
-  const app = async () =>
-    (await loadViteConfig(vite, root, lookup, record)) ?? {};
+  // A setup that the optional file loads and returns comes before that file.
+  const loaded: LoadedSetup[] = [];
+  const keep = (setup: LoadedSetup) => {
+    loaded.push(setup);
+    return setup.config;
+  };
+  const app = async () => {
+    const setup = await loadViteConfig(vite, root, lookup, record);
+    return setup ? keep(setup) : {};
+  };
   const storybook = async () => {
     if (folder === undefined)
       throw new Error("storybook() needs a Storybook folder.");
-    const loaded = await loadStorybookVite(vite, folder, lookup, record, env);
-    main.set(loaded.main, Promise.resolve(loaded.mainResult));
-    return loaded.config;
+    const setup = await loadStorybookVite(vite, folder, lookup, record, env);
+    main.set(setup.main, Promise.resolve(setup.mainResult));
+    return keep(setup);
   };
   const config =
     optional !== undefined
-      ? await loadOptionalViteConfig(
-          vite,
-          directory,
-          path.resolve(lookup.paths.sourceRoot, optional),
-          lookup,
-          record,
-          {
-            storybookFolder: folder,
-            setupFolder: root,
-            app,
-            storybook,
-          },
+      ? keep(
+          await loadOptionalViteConfig(
+            vite,
+            directory,
+            path.resolve(lookup.paths.sourceRoot, optional),
+            lookup,
+            record,
+            {
+              storybookFolder: folder,
+              setupFolder: root,
+              app,
+              storybook,
+            },
+          ),
         )
       : await (folder === undefined ? app() : storybook());
-  return { config, root, main };
+  const failure = (error: unknown) => {
+    let file = viteErrorFile(error);
+    for (const setup of loaded) file ??= setup.locate(error);
+    const source = loaded.find((setup) => setup.config === config);
+    return source
+      ? source.failure(error, file)
+      : viteSetupFailure(error, lookup.paths, file, vite.version);
+  };
+  return { config, root, main, failure };
 }

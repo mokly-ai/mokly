@@ -45,11 +45,13 @@ rejected.
 When Mokly cannot load the Storybook setup of a folder, `bundle` fails with
 `bundle-failed`, as for every setup that does not
 [load](./mokly-vite-adapter.md#loading-vite). An example is a framework that
-does not use Storybook's Vite builder. The message names the folder and says
-that the optional file can return `app()`. When Storybook's preset loader
-fails, the message also names the installed Storybook version and the tested
-Storybook range, `^10.6.2`. Decision: such a folder fails under the rule in
-force, and the message names the way out. A new error was rejected.
+does not use Storybook's Vite builder. The same holds when Vite rejects the
+merged setup or a hook of its plugins throws while Vite starts. The message
+names the folder and says that the optional file can return `app()`. When
+Storybook's preset loader fails, the message also names the installed Storybook
+version and the tested Storybook range, `^10.6.2`. Decision: such a folder
+fails under the rule in force, and the message names the way out. A new error
+was rejected.
 
 Mokly removes Storybook's browser-only plugins from the setup, such as the
 plugins of Storybook's browser entry, docgen, globals, and build statistics.

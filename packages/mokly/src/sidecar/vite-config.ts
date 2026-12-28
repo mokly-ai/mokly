@@ -4,10 +4,11 @@ import type { ConfigEnv, UserConfig } from "vite";
 
 import type { MoklyViteLoaders } from "../vite.js";
 
+import type { SidecarError } from "./errors.js";
 import { confinedFile } from "./paths.js";
 import { bundleViteConfig } from "./vite-config-bundle.js";
-import { viteConfigError } from "./vite-config-errors.js";
-import { viteFailure } from "./vite-errors.js";
+import { viteConfigFile } from "./vite-config-errors.js";
+import { viteSetupFailure } from "./vite-errors.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteSetupEnvironment } from "./vite-setup-environment.js";
@@ -16,6 +17,15 @@ import type { SetupRecord } from "./vite-setup-record.js";
 export const viteConfigFiles = ["js", "mjs", "ts", "cjs", "mts", "cts"].map(
   (extension) => `vite.config.${extension}`,
 );
+
+/** A loaded setup, with the names that the failures of the later steps need. */
+export interface LoadedSetup {
+  config: UserConfig;
+  /** The file that an error names, such as a config import whose hook threw. */
+  locate(error: unknown): string | undefined;
+  /** The failure at `file`, or at the place that gave the setup. */
+  failure(error: unknown, file: string | undefined): SidecarError;
+}
 
 /** Bundle local setup modules in memory and resolve installed packages for this side. */
 export async function loadViteConfig(
@@ -42,7 +52,7 @@ export async function loadOptionalViteConfig(
   lookup: ViteLookup,
   record: SetupRecord,
   loaders: MoklyViteLoaders,
-): Promise<UserConfig> {
+): Promise<LoadedSetup> {
   return loadConfig(vite, directory, file, lookup, record, loaders);
 }
 
@@ -53,8 +63,10 @@ async function loadConfig(
   lookup: ViteLookup,
   record: SetupRecord,
   argument: ConfigEnv | MoklyViteLoaders,
-) {
-  let locate = (error: unknown) => viteConfigError(error, file);
+): Promise<LoadedSetup> {
+  let locate = (error: unknown) => viteConfigFile(error, file);
+  const failure = (error: unknown, source = file) =>
+    viteSetupFailure(error, lookup.paths, source, vite.version);
   try {
     const optional = "app" in argument;
     const selected = optional
@@ -81,9 +93,9 @@ async function loadConfig(
       : exported);
     if (!isConfig(config))
       throw new Error("config must export or return an object.");
-    return config;
+    return { config, locate, failure };
   } catch (error) {
-    throw viteFailure(locate(error), lookup.paths, file, vite.version);
+    throw failure(error, locate(error));
   }
 }
 
