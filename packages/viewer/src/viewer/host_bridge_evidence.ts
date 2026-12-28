@@ -15,6 +15,7 @@ import {
   dropHighlight,
   endReplacedPick,
   useDepartedFrames,
+  useReplacedHighlight,
 } from "./host_bridge_departed_frames.js";
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import { refreshElementHighlight } from "./host_bridge_element_rematch.js";
@@ -62,6 +63,7 @@ export function useViewerEvidenceRestoration({
   sessions: readonly ShellFrameSession[],
 ) => void {
   useDepartedFrames({ geometry, picking, presentation, publish, registry });
+  useReplacedHighlight({ geometry, publish, registry });
   const restores = useRef(0);
   return useCallback(
     (changedSessions: readonly ShellFrameSession[]) => {

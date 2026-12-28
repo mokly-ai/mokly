@@ -1,4 +1,4 @@
-/** The end of a public inspection when one of its frames leaves. */
+/** The end of a public inspection that its frames or its claim leave. */
 
 import { useLayoutEffect } from "react";
 import type { MutableRefObject } from "react";
@@ -18,7 +18,7 @@ interface DepartedFramesInput {
   geometry: ViewerInspectionGeometryOwnership;
   picking: Picking;
   presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
-  publish(presentation: undefined): void;
+  publish(presentation: ViewerInspectionPresentation | undefined): void;
   registry: ShellFrameRegistry | undefined;
 }
 
@@ -62,6 +62,29 @@ export function useDepartedFrames({
       unsubscribe();
     };
   }, [geometry, picking, presentation, publish, registry]);
+}
+
+/**
+ * Drop the masks and the labels of the host's highlight once Highlight
+ * components took its claim for good, so that only one highlight draws. The
+ * bridge's own operations publish what they show themselves.
+ */
+export function useReplacedHighlight({
+  geometry,
+  publish,
+  registry,
+}: Pick<DepartedFramesInput, "geometry" | "publish" | "registry">): void {
+  useLayoutEffect(() => {
+    if (!registry) return;
+    const { inspection } = registry;
+    let workspace = false;
+    return inspection.subscribe(() => {
+      const { active } = inspection.getSnapshot();
+      const ended = workspace && !active;
+      workspace = active?.kind === "workspace";
+      if (ended || workspace) geometry.giveBack(publish);
+    });
+  }, [geometry, publish, registry]);
 }
 
 /**

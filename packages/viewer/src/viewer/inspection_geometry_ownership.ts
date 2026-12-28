@@ -6,11 +6,21 @@ import type {
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 
+import type { ViewerInspectionPresentation } from "./inspection_layer.js";
+
 /** Supersede only geometry generations previously claimed by the public view. */
 export class ViewerInspectionGeometryOwnership {
   private sessions: readonly ShellFrameSession[] = [];
   /** The claim of the highlight that owns the geometry. */
   private claim: ShellInspectionClaim | undefined;
+  /** What the host's highlight showed before an operation took its place. */
+  private aside:
+    | {
+        claim: ShellInspectionClaim;
+        presentation: ViewerInspectionPresentation;
+        sessions: readonly ShellFrameSession[];
+      }
+    | undefined;
 
   constructor(private readonly registry: ShellFrameRegistry | undefined) {}
 
@@ -21,6 +31,42 @@ export class ViewerInspectionGeometryOwnership {
     this.supersede(false);
     this.claim = claim;
     this.sessions = [...new Set(sessions)];
+    if (claim) this.aside = undefined;
+  }
+
+  /**
+   * Keep what the highlight draws while a clear or a pick takes its place,
+   * until that operation commits.
+   */
+  setAside(presentation: ViewerInspectionPresentation | undefined): void {
+    const { claim, sessions } = this;
+    if (claim && presentation && this.shows())
+      this.aside = { claim, presentation, sessions };
+  }
+
+  /**
+   * After an operation failed or another owner took over, draw the highlight
+   * that the inspection still keeps again, and drop one whose claim ended. A
+   * highlight that never left stays as it is. Tells whether one shows.
+   */
+  giveBack(
+    publish: (presentation: ViewerInspectionPresentation | undefined) => void,
+  ): boolean {
+    const { aside } = this;
+    if (aside && this.registry?.inspection.shows(aside.claim)) {
+      this.aside = undefined;
+      if (this.claim !== aside.claim) {
+        this.supersede(true);
+        this.claim = aside.claim;
+        this.sessions = aside.sessions;
+      }
+      publish(aside.presentation);
+    } else if (this.claim && !this.shows()) {
+      this.supersede(!this.replaced());
+      this.release();
+      publish(undefined);
+    }
+    return this.shows();
   }
 
   /** Follow the new claim of a restore, and keep the shown measurements. */
@@ -57,6 +103,7 @@ export class ViewerInspectionGeometryOwnership {
     const { claim } = this;
     this.sessions = [];
     this.claim = undefined;
+    this.aside = undefined;
     if (claim) this.registry?.inspection.forget(claim);
   }
 

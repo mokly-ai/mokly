@@ -130,14 +130,18 @@ export function useHostBridgeElementHighlight({
         };
         await work
           .run(() =>
-            publishElementHighlight(
-              registry,
-              scope,
-              references,
-              frames,
-              work.current,
-              show,
-              NEXT_LIST_LIMIT,
+            // Another owner's claim ends the call, also while a frame that
+            // listed its layers again is measured.
+            inspection.run(claim, (current) =>
+              publishElementHighlight(
+                registry,
+                scope,
+                references,
+                frames,
+                () => work.current() && current(),
+                show,
+                NEXT_LIST_LIMIT,
+              ),
             ),
           )
           .catch((error: unknown) => {
@@ -147,11 +151,7 @@ export function useHostBridgeElementHighlight({
         // A call that took over but never showed gives the inspection back.
         if (taken) {
           await registry.inspection.fail(taken);
-          const { active } = registry.inspection.getSnapshot();
-          if (operation.current === request && !active) {
-            geometry.clear();
-            publish(undefined);
-          }
+          if (operation.current === request) geometry.giveBack(publish);
         }
         throw report(error);
       } finally {

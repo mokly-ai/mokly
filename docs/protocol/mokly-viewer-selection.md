@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Imperative Use
 
-Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A late failure of a host highlight can still clear the claim of Highlight components, until the late host highlight item (`plans/follow-ups/workspace-highlight-cleared-by-late-host-highlight.md`) leaves another owner's claim alone. An obsolete `highlightElements` call can still end the activation of a new pick, until the three pick end paths item (`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`) gives the end at another owner one path. A value that `onPickEnd` or `onSelectionChange` throws can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) gives such a value back to the host unchanged.
+Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. An obsolete `highlightElements` call can still end the activation of a new pick, until the three pick end paths item (`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`) gives the end at another owner one path. A value that `onPickEnd` or `onSelectionChange` throws can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) gives such a value back to the host unchanged.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.
@@ -216,9 +216,12 @@ failure is ignored.
 An operation that fails before it shows, also because of new usage of its own
 frames, removes what it applied. The frames and the inspection go back to the
 highlight that showed before it, of a host or of Highlight components. That
-highlight clears instead when one of its instances is gone, or when a frame
-refuses its mode. Decision: a frame that refuses a clear fails the operation,
-because its old mode still takes clicks.
+highlight clears instead when one of its instances is gone, when a frame
+refuses its mode, or when a shown frame keeps a mode of the failed operation.
+A pick replaces it at `onPickStart`. The masks and the labels of a highlight
+show only while it holds the inspection or can come back to it, so Highlight
+components that takes over draws alone. Decision: a frame that refuses a clear
+fails the operation, because its old mode still takes clicks.
 
 ## Related Docs
 

@@ -9,7 +9,10 @@ import {
   currentFrameCapture,
   frameHasInstance,
 } from "./frame_instances.js";
-import type { ShellFrameRegistry } from "./frame_registry.js";
+import type {
+  ShellFrameRegistry,
+  ShellFrameSession,
+} from "./frame_registry.js";
 
 /**
  * Give the frames of the highlight of `claim` their modes again. A usage
@@ -22,10 +25,10 @@ export async function restoreHighlight(
   claim: ShellInspectionClaim,
   check: () => void,
 ): Promise<void> {
+  const holds = (session: ShellFrameSession) =>
+    registry.values().includes(session);
   const shown = [...highlightModes.framesOf(claim)];
-  const frames = shown.filter(([session]) =>
-    registry.values().includes(session),
-  );
+  const frames = shown.filter(([session]) => holds(session));
   // A host's highlight ends when one of its frames leaves. Highlight
   // components goes on with the other frames.
   if (claim.kind === "highlight" && frames.length < shown.length)
@@ -38,7 +41,7 @@ export async function restoreHighlight(
     )
   )
     throw new FrameError("missing-instance");
-  await highlightModes.restore(claim, check);
+  await highlightModes.restore(claim, check, holds);
   if (captures.some((capture) => !currentFrameCapture(registry, capture)))
     await restoreHighlight(registry, highlightModes, claim, check);
 }

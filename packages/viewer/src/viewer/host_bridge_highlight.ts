@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import type { viewerFailures } from "../host/failures.js";
 import type { InstanceRef, MoklyViewerHandle, PickEnd } from "../host/types.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
+import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import { matchesFrameInstance } from "../shell/frame_instances.js";
 import type {
   ShellFrameRegistry,
@@ -64,11 +65,13 @@ export function useHostBridgeHighlight({
       const pending = new Set(viewerInstanceSessions(inspection, instances));
       pendingSessions.current = pending;
       const newest = inspection.newest();
-      const previous = presentation.current;
+      let taken: ShellInspectionClaim | undefined;
       try {
         const presenting = inspection.highlightInstances(instances, undefined, {
           signal,
         });
+        const { active } = inspection.getSnapshot();
+        if (active && active.id > newest) taken = active;
         if (!instances.length) {
           // A clear takes the claim away from a pick as another owner does,
           // so it ends a pick of either target once with cancelled. The
@@ -76,6 +79,7 @@ export function useHostBridgeHighlight({
           void presenting.catch(() => undefined);
           picking.end({ reason: "cancelled" });
           // A restore of the highlight ends here, before it can clear again.
+          geometry.setAside(presentation.current);
           publishPresentation(undefined);
         }
         const activation = await presenting;
@@ -102,11 +106,10 @@ export function useHostBridgeHighlight({
         if (operation.current !== request) throw new ObsoleteInspection();
       } catch (error) {
         if (operation.current === request) {
-          // An earlier owner never lost the inspection, or got it back.
+          // Another owner never lost the inspection, got it back, or took it.
           const { active } = inspection.getSnapshot();
-          if (!active || active.id > newest) clearInspection();
-          else if (!instances.length && geometry.shows())
-            publishPresentation(previous);
+          if (!active || active.id === taken?.id) clearInspection();
+          else geometry.giveBack(publishPresentation);
         }
         throw report(error, "frame");
       } finally {

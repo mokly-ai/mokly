@@ -1262,6 +1262,9 @@ highlight before it stays in the snapshot as `kept`. `settle` commits the
 operation once the frames have their modes, and `fail` gives them and the claim
 back through `frame_highlight_restore.ts`, under the
 [frame mode rules](../../../../docs/protocol/mokly-viewer-selection.md#frame-modes).
+The host bridge keeps what its highlight draws in
+`inspection_geometry_ownership.ts` while a clear or a pick takes its place, and
+draws it again when the claim comes back.
 `frame_modes.ts` alone sends each instance mode and each element pick stop. It
 records per frame the mode that the frame can still answer in, so an operation
 waits only for the frames that it names and the ones whose mode it replaces.

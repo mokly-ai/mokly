@@ -216,15 +216,14 @@ export class ViewerElementPick {
           await Promise.race([begin(), left.get(session)]);
         }),
       );
-      if (!valid()) return;
-      inspection.settle(claim);
-      focus();
     };
     await inspection.run(claim, (running, signal) =>
       Promise.race([start(running, signal), emptied]),
     );
 
     return () => {
+      inspection.settle(claim);
+      focus();
       unwatch = registry.elements.watchPick(
         enabled.keys(),
         () => {

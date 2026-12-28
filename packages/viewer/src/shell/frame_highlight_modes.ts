@@ -32,7 +32,7 @@ export class ShellHighlightModes {
     PresentedHighlight
   >();
 
-  /** `current` tells whether a claim still owns the frames' presentation. */
+  /** `current` tells whether a claim owns the frames, or takes them back. */
   constructor(
     private readonly current: (claim: ShellInspectionClaim) => boolean,
     private readonly modes: FrameModes,
@@ -69,11 +69,21 @@ export class ShellHighlightModes {
   /**
    * Give the frames the modes of the earlier highlight of `claim` again. A
    * highlight that gave no mode, as an element highlight, leaves each `off`.
+   * A frame that `holds` denies left, and gets none.
    */
-  restore(claim: ShellInspectionClaim, check: () => void): Promise<void> {
+  restore(
+    claim: ShellInspectionClaim,
+    check: () => void,
+    holds: (session: ShellFrameSession) => boolean,
+  ): Promise<void> {
     const highlight = this.presented.get(claim);
     return this.modes.change({
-      modes: () => (highlight ? this.frameModes(highlight) : new Map()),
+      modes: () =>
+        new Map(
+          highlight
+            ? [...this.frameModes(highlight)].filter(([frame]) => holds(frame))
+            : [],
+        ),
       check,
       onCleared: () => {
         this.shown = claim;

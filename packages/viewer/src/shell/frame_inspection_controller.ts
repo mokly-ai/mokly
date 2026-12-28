@@ -140,16 +140,17 @@ export class ShellInspectionController extends ShellInspectionClaims {
 
   /**
    * Take the pick's claim at once, then activate the pick of `scope`, which
-   * a function can give after a wait under the claim.
+   * a function can give after a wait under the claim. The pick commits once
+   * its frames pick, unless the caller, which has more to do, settles it.
    */
-  startPick(scope: ShellPickScope): Promise<void> {
+  startPick(scope: ShellPickScope, commits = true): Promise<void> {
     const active = this.pick;
     if (active && this.current(active.claim)) return active.promise;
     if (this.getSnapshot().active?.kind === "pick") return Promise.resolve();
     const claim = this.claim("pick");
     const activation = this.run(claim, async (current, signal) => {
       await activateFramePick(this.registry, scope, current, signal);
-      this.settle(claim);
+      if (commits) this.settle(claim);
     }).catch(async (error: unknown) => {
       await this.fail(claim);
       throw error;

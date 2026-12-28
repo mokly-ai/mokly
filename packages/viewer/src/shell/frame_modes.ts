@@ -9,9 +9,15 @@
 import type { MountedFrame } from "@mokly/frame";
 
 import type { ElementMountedFrame } from "./frame_element_session.js";
-import { frameIsShown } from "./frame_instances.js";
+import {
+  attempt,
+  during,
+  hold,
+  isDisposed,
+  shown,
+} from "./frame_mode_waits.js";
 import type { ShellFrameSession } from "./frame_registry.js";
-import { ObsoleteInspection, untilObsolete } from "./inspection_work.js";
+import { ObsoleteInspection } from "./inspection_work.js";
 
 /** An instance mode of a frame, and the keys that it names. */
 export interface FrameMode {
@@ -29,9 +35,13 @@ interface FrameModeRecord {
   /** The mode of the newest request, and the usage revision that it met. */
   sent: FrameMode;
   revision: number;
+  /** Whether the frame took the mode of the newest request. */
+  applied: boolean;
   /** Whether the frame can still report in a mode other than `off`. */
   held: boolean;
-  /** Whether the operation of the held mode ended, which no work waits for. */
+  /** Whether the operation that gave the held mode did not commit it yet. */
+  uncommitted: boolean;
+  /** Whether the operation of the held mode ended. */
   ended: boolean;
   /** The element pick stops that the frame has not answered yet. */
   stopping: Promise<void> | undefined;
@@ -58,7 +68,7 @@ export interface FrameModeChange {
   left?(session: ShellFrameSession): Promise<void> | undefined;
   /**
    * Give an earlier presentation back: a frame that still has its mode gets
-   * no request, and a frame outside it that rejects its clear is ignored.
+   * no request. A frame that keeps a mode of the failed operation fails it.
    */
   restores?: boolean;
 }
@@ -79,23 +89,40 @@ export class FrameModes {
     const request = ++record.request;
     record.sent = mode;
     record.revision = session.usageRevision;
+    record.applied = false;
     if (mode.mode !== "off") {
       record.held = true;
+      record.uncommitted = true;
       record.ended = false;
     }
-    const newest = () => request === record.request;
-    const settled = (left: boolean) => {
-      if (left && newest()) record.held = false;
+    const settled = (applied: boolean, left: boolean) => {
+      if (request !== record.request) return;
+      record.applied = applied;
+      if (left) record.held = false;
     };
     return attempt(() => mounted.highlight(mode.keys, mode.mode)).then(
-      () => settled(mode.mode === "off"),
+      () => settled(true, mode.mode === "off"),
       (error: unknown) => {
         // A frame that refuses a highlight takes mode `off`. A frame that
         // refuses a clear keeps its mode, unless its mount ended.
-        settled(mode.mode !== "off" || isDisposed(error));
+        settled(false, mode.mode !== "off" || isDisposed(error));
         throw error;
       },
     );
+  }
+
+  /** Keep the modes of an operation that succeeded. */
+  commit(): void {
+    for (const record of this.present()) record.uncommitted = false;
+  }
+
+  /** End the modes of an operation that failed or gave way before it showed. */
+  abandon(): void {
+    for (const record of this.present())
+      if (record.uncommitted) {
+        record.uncommitted = false;
+        record.ended = true;
+      }
   }
 
   /**
@@ -103,7 +130,8 @@ export class FrameModes {
    * their modes after that. The change waits for the named frames, and for
    * each other frame whose earlier mode or element pick it replaces, so no
    * two modes work beside each other. Every other mounted frame gets its
-   * clear too, and nothing waits for it or hears its failure.
+   * clear too, and nothing waits for it or hears its failure. A frame can
+   * run host code in its request, so each request checks the operation first.
    */
   async change(change: FrameModeChange): Promise<void> {
     const { check, left, onCleared, onRejected, restores = false } = change;
@@ -113,23 +141,25 @@ export class FrameModes {
     for (const session of this.sessions()) {
       const named = first.get(session);
       const stop = this.stopping(session);
-      if (stop && (named || shown(session))) waits.push(during(session, stop));
+      if (stop && (named || shown(session))) hold(waits, during(session, stop));
       if (named && named.mode !== "off") continue;
       const { mounted } = session;
       if (!mounted) continue;
       if (restores && this.has(session, OFF)) continue;
+      check();
       const replaced = this.replaces(session);
       const cleared = this.send(session, mounted, OFF);
       const settled = cleared.catch((error: unknown) => {
-        if (restores || (!named && (!replaced || isDisposed(error)))) return;
+        if (!replaced && (!named || restores)) return;
+        if (!named && isDisposed(error)) return;
         if (replaced || !onRejected) throw error;
         onRejected(session, error);
       });
-      if (replaced) waits.push(during(session, settled));
+      if (replaced) hold(waits, during(session, settled));
       else if (named) {
         const leaves = left?.(session);
         const wait = during(session, settled);
-        waits.push(leaves ? Promise.race([wait, leaves]) : wait);
+        hold(waits, leaves ? Promise.race([wait, leaves]) : wait);
       }
     }
     if (waits.length) await Promise.all(waits);
@@ -141,7 +171,8 @@ export class FrameModes {
       if (restores && this.has(session, mode)) continue;
       const { mounted } = session;
       if (!mounted) throw new ObsoleteInspection();
-      given.push(during(session, this.send(session, mounted, mode)));
+      check();
+      hold(given, during(session, this.send(session, mounted, mode)));
     }
     if (given.length) await Promise.all(given);
     check();
@@ -174,9 +205,12 @@ export class FrameModes {
     });
   }
 
-  /** Wait until these frames answered their element pick stops, if any runs. */
+  /**
+   * Wait until these frames, or else the ones that the reader sees, answered
+   * their element pick stops, if any runs.
+   */
   picksStopped(
-    sessions: readonly ShellFrameSession[],
+    sessions: readonly ShellFrameSession[] = this.sessions().filter(shown),
   ): Promise<unknown> | undefined {
     const stops = sessions.flatMap((session) => {
       const stop = this.stopping(session);
@@ -196,7 +230,9 @@ export class FrameModes {
       request: 0,
       sent: OFF,
       revision: session.usageRevision,
+      applied: false,
       held: false,
+      uncommitted: false,
       ended: false,
       stopping: undefined,
     };
@@ -204,14 +240,16 @@ export class FrameModes {
     return record;
   }
 
-  /** The record of the session's present mount. */
-  private present(session: ShellFrameSession): FrameModeRecord | undefined {
-    const record = this.records.get(session);
-    return record?.mounted === session.mounted ? record : undefined;
+  /** The records of the present mounts of these sessions. */
+  private present(sessions = this.sessions()): readonly FrameModeRecord[] {
+    return sessions.flatMap((session) => {
+      const record = this.records.get(session);
+      return record && record.mounted === session.mounted ? [record] : [];
+    });
   }
 
   private stopping(session: ShellFrameSession): Promise<void> | undefined {
-    return this.present(session)?.stopping;
+    return this.present([session])[0]?.stopping;
   }
 
   /**
@@ -220,53 +258,22 @@ export class FrameModes {
    * frame that the reader still sees.
    */
   private replaces(session: ShellFrameSession): boolean {
-    const record = this.present(session);
+    const [record] = this.present([session]);
     return Boolean(record?.held && (!record.ended || shown(session)));
   }
 
   /** Whether the frame surely has this mode, for its present usage. */
   private has(session: ShellFrameSession, mode: FrameMode): boolean {
-    const record = this.present(session);
+    const [record] = this.present([session]);
     if (mode.mode === "off") return !record?.held;
     return (
       record !== undefined &&
       record.held &&
+      record.applied &&
       record.revision === session.usageRevision &&
       record.sent.mode === mode.mode &&
       record.sent.keys.length === mode.keys.length &&
       record.sent.keys.every((key, index) => key === mode.keys[index])
     );
   }
-}
-
-/** Whether the reader sees the frame; one outside a page is not seen. */
-function shown(session: ShellFrameSession): boolean {
-  return session.element.isConnected === true && frameIsShown(session);
-}
-
-/** Run a frame request, and turn its immediate failure into a rejection. */
-async function attempt(request: () => Promise<void>): Promise<void> {
-  await request();
-}
-
-/** Wait for an answer of a frame until the frame leaves. */
-async function during(
-  { controller: { signal } }: ShellFrameSession,
-  answer: Promise<unknown>,
-): Promise<void> {
-  try {
-    await untilObsolete([signal], () => answer);
-  } catch (error) {
-    if (!signal.aborted) throw error;
-  }
-}
-
-/** Whether a frame rejected a request because its mount ended. */
-function isDisposed(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "disposed"
-  );
 }

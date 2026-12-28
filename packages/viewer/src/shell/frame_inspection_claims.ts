@@ -36,8 +36,9 @@ export class ShellInspectionClaims {
   private sequence = 0;
   /** The id of the active claim once its operation succeeded. */
   private settled: number | undefined;
-  /** The end of a failed operation, until its frames are restored. */
-  private failing: { operation: object; ended: Promise<void> } | undefined;
+  /** The failed operation whose frames get the kept highlight back. */
+  private failing:
+    { operation: InspectionOperation; ended: Promise<void> } | undefined;
   private snapshot: ShellInspectionSnapshot = SERVER_SNAPSHOT;
   /** The applied mode and the element pick stop of each frame. */
   readonly modes: FrameModes;
@@ -47,7 +48,9 @@ export class ShellInspectionClaims {
   constructor(protected readonly registry: ShellFrameRegistry) {
     this.modes = new FrameModes(() => registry.values());
     this.highlightModes = new ShellHighlightModes(
-      (claim) => this.current(claim),
+      (claim) =>
+        this.current(claim) ||
+        (this.restoring() && this.snapshot.kept?.id === claim.id),
       this.modes,
     );
   }
@@ -78,7 +81,15 @@ export class ShellInspectionClaims {
     return this.sequence;
   }
 
+  /**
+   * Whether `claim` owns the inspection. A failed operation owns it no more,
+   * also while the highlight before it comes back.
+   */
   current(claim: ShellInspectionClaim): boolean {
+    return this.newestClaim(claim) && !this.restoring();
+  }
+
+  private newestClaim(claim: ShellInspectionClaim): boolean {
     return (
       !this.operation.cancellation.signal.aborted &&
       this.operation.id === claim.id &&
@@ -95,6 +106,7 @@ export class ShellInspectionClaims {
   settle(claim: ShellInspectionClaim): void {
     if (!this.current(claim)) return;
     this.settled = claim.id;
+    this.modes.commit();
     if (this.snapshot.kept) this.publish(claim);
   }
 
@@ -104,7 +116,7 @@ export class ShellInspectionClaims {
    * newer operation ends the wait, and keeps that highlight for itself.
    */
   async fail(claim: ShellInspectionClaim): Promise<void> {
-    if (this.current(claim)) await this.failOperation();
+    if (this.newestClaim(claim)) await this.failOperation();
   }
 
   /** Run `action` under `claim`; the end of the claim aborts `signal`. */
@@ -119,16 +131,18 @@ export class ShellInspectionClaims {
   }
 
   release(claim: ShellInspectionClaim): void {
-    if (this.current(claim)) void this.clear();
+    if (this.newestClaim(claim)) void this.clear();
     else this.forget(claim);
   }
 
   /**
    * Bring the highlight of `claim` not back when the operation that keeps it
-   * fails. The operation goes on.
+   * fails. The operation goes on, unless it failed already.
    */
   forget(claim: ShellInspectionClaim): void {
-    if (this.snapshot.kept?.id === claim.id) this.publish(this.snapshot.active);
+    if (this.snapshot.kept?.id !== claim.id) return;
+    if (this.restoring()) void this.clear();
+    else this.publish(this.snapshot.active);
   }
 
   /** End every inspection, also the highlight that an operation keeps. */
@@ -149,8 +163,9 @@ export class ShellInspectionClaims {
   }
 
   /**
-   * The host's clear. It waits for the frames whose mode it ends, and a
-   * frame that rejects its clear fails it, which keeps the highlight.
+   * The host's clear. It waits for the frames whose mode it ends, and for
+   * the element pick that the host ends in the same call. A frame that
+   * rejects its clear fails it, which keeps the highlight.
    */
   protected async clearHighlight(): Promise<void> {
     const kept = this.keptClaim();
@@ -161,12 +176,14 @@ export class ShellInspectionClaims {
       () => operation === this.operation,
     );
     try {
-      await work.run(() =>
-        this.modes.change({
+      await work.run(async () => {
+        await this.modes.change({
           modes: () => new Map(),
           check: () => work.check(),
-        }),
-      );
+        });
+        await this.modes.picksStopped();
+      });
+      work.check();
     } catch (error) {
       if (work.current()) await this.failOperation();
       throw error;
@@ -181,52 +198,64 @@ export class ShellInspectionClaims {
     return active.kind === "pick" ? undefined : active;
   }
 
-  /** End the failed operation once, also when two of its parts report it. */
-  private failOperation(): Promise<void> {
-    if (this.failing?.operation === this.operation) return this.failing.ended;
-    const ended = this.restoreKept();
-    this.failing = { operation: this.operation, ended };
-    return ended;
+  /** Whether the newest operation failed, and its frames are not back yet. */
+  private restoring(): boolean {
+    return this.failing?.operation === this.operation;
   }
 
-  private async restoreKept(): Promise<void> {
+  /** End the failed operation once, also when two of its parts report it. */
+  private failOperation(): Promise<void> {
+    const { failing } = this;
+    if (failing?.operation === this.operation) return failing.ended;
+    const { kept } = this.snapshot;
+    // The end of the caller waits for no frame.
+    if (!kept) {
+      void this.clear();
+      return Promise.resolve();
+    }
     // The late work of the failed operation ends, and its claim stays until
     // the frames have their earlier modes.
     this.operation.cancellation.abort();
+    this.modes.abandon();
     const operation = {
       cancellation: new AbortController(),
       id: this.operation.id,
     };
     this.operation = operation;
-    const { kept } = this.snapshot;
+    const next = { operation, ended: Promise.resolve() };
+    this.failing = next;
+    next.ended = this.restoreKept(operation, kept);
+    return next.ended;
+  }
+
+  private async restoreKept(
+    operation: InspectionOperation,
+    kept: ShellInspectionClaim,
+  ): Promise<void> {
     const work = new InspectionWork(
       operation.cancellation.signal,
-      () => operation === this.operation && this.snapshot.kept === kept,
+      () => operation === this.operation,
     );
-    if (kept) {
-      const restored = await work
-        .run(() =>
-          restoreHighlight(this.registry, this.highlightModes, kept, () =>
-            work.check(),
-          ),
-        )
-        .then(
-          () => true,
-          () => false,
-        );
-      if (operation !== this.operation) return;
-      if (restored) {
-        this.operation = { cancellation: new AbortController(), id: kept.id };
-        this.settled = kept.id;
-        return this.publish(kept);
-      }
+    try {
+      await work.run(() =>
+        restoreHighlight(this.registry, this.highlightModes, kept, () =>
+          work.check(),
+        ),
+      );
+    } catch {
+      if (operation === this.operation) void this.clear();
+      return;
     }
-    // The end of the caller waits for no frame.
-    void this.clear();
+    if (operation !== this.operation) return;
+    this.operation = { cancellation: new AbortController(), id: kept.id };
+    this.settled = kept.id;
+    this.modes.commit();
+    this.publish(kept);
   }
 
   private replaceOperation(): InspectionOperation {
     this.operation.cancellation.abort();
+    if (this.settled !== this.operation.id) this.modes.abandon();
     const operation = {
       cancellation: new AbortController(),
       id: ++this.sequence,
