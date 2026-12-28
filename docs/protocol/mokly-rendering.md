@@ -139,10 +139,9 @@ rule covers all synchronous work of the render, also an event listener that runs
 in another async context. For a story, it covers the React render, not its
 loaders and hooks. An error of the author's own code inside a `Suspense`
 boundary keeps the fallback, under the [instance rules](./mokly-instances.md).
-An error that a getter throws is an error of the author's own code when the
-getter is in the props of one of these helpers, of a
-[story component](./mokly-story-component-uses.md), or of an element in the
-props of a story component.
+An error that a getter in the props of one of these helpers throws is an error
+of the author's own code. So is an error of a getter in the props of a story
+component, or in the props of an element that those props hold.
 
 Decision: a caught error of Mokly's own code fails the render too, because it
 names a fault of the catalogue, and the fallback would hide that fault.

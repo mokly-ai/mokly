@@ -16,7 +16,7 @@ import { cases } from "./cases.js";
 export { Badge } from "./cases.js";
 export default defineScreen({
   path: "screen", title: "Screen", description: "",
-  props: { scenario: "quiet" },
+  props: { scenario: "own" },
   propSchema: { type: "object", additionalProperties: false,
     properties: { scenario: { type: "string" } }, required: ["scenario"] },
   render: ({ scenario }) => cases[scenario](),
@@ -35,17 +35,19 @@ export const link = page("link", "link");`;
 const stories = `
 import { cases } from "./cases.js";
 export default { title: "Stories" };
-export const Case = { args: { scenario: "quiet" }, render: ({ scenario }) => cases[scenario]() };`;
+export const Case = { args: { scenario: "own" }, render: ({ scenario }) => cases[scenario]() };`;
 
 const outer = [
   "own",
   "ownEarly",
   "ownClass",
   "ownClassEarly",
+  "ownOnce",
   "ownRef",
   "ownMade",
   "ownProxy",
   "story",
+  "storyOnce",
   "storyRef",
   "html",
   "plain",
@@ -54,15 +56,10 @@ const outer = [
   "object",
   "classContent",
   "later",
+  "inner",
+  "swapped",
 ].map((scenario) => [scenario, "<i>Outer</i>"] as const);
-const fallbacks = [
-  ...outer,
-  ["inner", "<section><i>Inner</i></section>"],
-  ["innerStory", "<section><i>Inner</i></section>"],
-  ["quiet", "<p>Quiet</p>"],
-  ["suspended", "<section><b>Ready</b><u>Ready</u></section>"],
-  ["nested", "<div><i>Outer</i></div>"],
-] as const;
+const fallbacks = [...outer, ["nested", "<div><i>Outer</i></div>"]] as const;
 
 const unknownLink = {
   code: "unknown-link-definition",
@@ -107,8 +104,8 @@ for (const vite of [false, true])
         "Field",
         "Item",
         "Made",
+        "Swap",
         "Guarded",
-        "Quiet",
       ]),
       "Menu.stories.tsx": `
         import { Menu } from "./parts.js";
@@ -174,6 +171,20 @@ for (const vite of [false, true])
         scenario: "countReads",
       });
       assert.match(reads, /<i>1,1,1<\/i>$/u);
+    });
+
+    await context.test("a getter that suspends", async () => {
+      const { html, instances } = await generation.screen({
+        scenario: "suspended",
+      });
+      assert.equal(
+        withoutUsageMarkers(html),
+        "<section><b>Ready</b><u>Ready</u></section>",
+      );
+      assert.deepEqual(
+        instances.map(({ id }) => id),
+        ["Card", "Item"],
+      );
     });
 
     await context.test("a use with a ref", async () => {

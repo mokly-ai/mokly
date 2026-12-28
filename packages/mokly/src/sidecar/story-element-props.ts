@@ -10,8 +10,6 @@ export type DeclaredTypeName = (type: object) => string | undefined;
 export interface StoryElementReader {
   isElement: IsElement;
   declaredName: DeclaredTypeName | undefined;
-  /** The element that holds the props which the use read. */
-  read?: ((element: Element) => Element) | undefined;
 }
 
 export function storyElement(
@@ -31,10 +29,9 @@ export function storyElement(
 }
 
 export function elementDescription(
-  element: Element,
-  { declaredName, read }: StoryElementReader,
+  { type, key, props }: Element,
+  declaredName?: DeclaredTypeName,
 ) {
-  const { type, key, props } = read ? read(element) : element;
   return {
     type: typeName(type, declaredName),
     key,

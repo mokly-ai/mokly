@@ -1,9 +1,11 @@
 import { types } from "node:util";
 
+import { projectStoryContent } from "./story-content-values.js";
+import type { IsElement } from "./story-element-props.js";
 import type { Element, Props } from "./story-use-invocation.js";
 
-/** Whether a read of each prop runs no code of the author. */
-export function dataProps(props: object): boolean {
+/** Whether a copy of the props runs no code of the author. */
+function dataProps(props: object): boolean {
   return (
     !types.isProxy(props) &&
     Reflect.ownKeys(props).every((key) => {
@@ -13,95 +15,60 @@ export function dataProps(props: object): boolean {
   );
 }
 
-/**
- * Copy props as a spread does, with one read of each prop. An error of a read
- * is the author's own, so the copy throws it where the author's code or React
- * reads the prop. With `retry`, the copy throws it once and then reads `retry`,
- * because React renders again after a getter that suspends.
- */
-export function readProps(
-  props: object | null | undefined,
-  retry?: object | null,
-): Props {
-  if (!props || dataProps(props)) return { ...props };
-  const copy: Props = {};
-  const set = (key: PropertyKey, property: PropertyDescriptor) =>
-    Object.defineProperty(copy, key, {
-      configurable: true,
-      enumerable: true,
-      ...property,
-    });
-  const attempt = (key: PropertyKey, read: () => void) => {
-    try {
-      read();
-    } catch (error) {
-      let thrown = false;
-      set(key, {
-        get() {
-          if (thrown && retry) return Reflect.get(retry, key);
-          thrown = true;
-          throw error;
-        },
-      });
-    }
-  };
-  // A proxy can also reject the read of its keys.
-  attempt("children", () => {
-    for (const key of Reflect.ownKeys(props))
-      attempt(key, () => {
-        if (Object.getOwnPropertyDescriptor(props, key)?.enumerable)
-          set(key, { value: Reflect.get(props, key), writable: true });
-      });
-  });
-  return copy;
-}
+type PropsCopy =
+  | { props: Props; failure?: undefined }
+  | { props?: undefined; failure: { error: unknown } };
 
-/** The props of a copy without those whose read failed. */
-export function settledProps(copy: Props): Props {
-  if (dataProps(copy)) return copy;
-  const settled: Props = {};
-  for (const key of Reflect.ownKeys(copy)) {
-    const property = Object.getOwnPropertyDescriptor(copy, key)!;
-    if ("value" in property) Object.defineProperty(settled, key, property);
+/** A copy of the props of a new element, or the author's error of a failed read. */
+export function copyProps(props: Props): PropsCopy {
+  try {
+    return { props: { ...props } };
+  } catch (error) {
+    return { failure: { error } };
   }
-  return settled;
 }
 
-/** The same element with other props. React's own factories and `cloneElement` read props. */
-export function withProps(
-  element: Element,
-  props: Props,
-  type: Element["type"] = element.type,
-): Element {
-  if (props === element.props && type === element.type) return element;
+/** The same element with other props, made without a read of its own props. */
+export function withProps(element: Element, props: Props): Element {
   const fields = Object.getOwnPropertyDescriptors(element);
   const copy: Element = Object.create(Object.getPrototypeOf(element), {
     ...fields,
-    type: { ...fields.type, value: type },
     props: { ...fields.props, value: props },
   });
   return copy;
 }
 
 /**
- * The elements in the props of one use. A use reads the props of each element
- * once, so its record holds the values that render.
+ * The props of a use, whose content elements hold data props. Each getter of
+ * these elements runs once here, so the record of the use holds the value that
+ * renders. Its error is the author's own, so no code that marks Mokly's errors
+ * may call this function. `keepUse` gives the use of one props object to its
+ * copy.
  */
-export class ContentElements {
-  private readonly reads = new Map<Element, Element>();
-
-  /** `keepUse` gives the use of the first props object to the second one. */
-  constructor(private readonly keepUse: (from: object, to: object) => void) {}
-
-  readonly read = (element: Element): Element => {
-    let read = this.reads.get(element);
-    if (read) return read;
-    read = element;
-    if (!dataProps(element.props)) {
-      read = withProps(element, readProps(element.props));
-      this.keepUse(element.props, read.props);
+export function readContent(
+  props: Props,
+  isElement: IsElement,
+  keepUse: (from: object, to: object) => void,
+): Props {
+  const reads = new Map<Element, Element>();
+  const read = (element: Element): Element => {
+    if (dataProps(element.props)) return element;
+    let copy = reads.get(element);
+    if (!copy) {
+      copy = withProps(element, { ...element.props });
+      keepUse(element.props, copy.props);
+      reads.set(element, copy);
     }
-    this.reads.set(element, read);
-    return read;
+    return copy;
   };
+  const output: Props = { ...props };
+  for (const [name, value] of Object.entries(props)) {
+    const content = projectStoryContent(value, isElement, read);
+    if (content)
+      Object.defineProperty(output, name, {
+        ...Object.getOwnPropertyDescriptor(output, name),
+        value: content,
+      });
+  }
+  return output;
 }

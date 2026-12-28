@@ -37,19 +37,20 @@ of these forms that fits it.
   enumerable fields in these forms, and the entries of a `Map` or a `Set` in
   their order.
 
+Before a component with implicit slots renders, Mokly reads the props of each
+element that is [content](./mokly-story-component-uses.md#content) of
+that use. Each getter of these props runs once, and its value goes to the
+record and to the render. An error of the getter is the author's own error. It
+comes from the use, so a `Suspense` boundary around the use shows its fallback,
+and a boundary inside the component does not. The record and the component each
+read a getter of a deeper element, and a getter in the content of a component
+without implicit slots.
+
 A prop value whose record would pass the nesting or node bounds of the plain
 data rule also records as a digest text, so the record of a use stays inside
 them. A value that changes on each render, such as `new Date()`, gives a new
 record on each render. The entry that renders the use then shows a change in
 each comparison.
-
-A use reads each prop of an element in its
-[content](./mokly-story-component-uses.md#content) once, so its record holds
-the value that renders. When that read throws, the element records as a digest
-text, and the component or React gets the error where it reads the prop. An
-element deeper in the props of such an element, and each element of a use
-without content slots, reaches the component as the caller passed it. So the
-component reads the props of that element again.
 
 Decision: every value records without a failure, because a product use cannot
 change its props for Mokly. A failure was rejected, because a screen that

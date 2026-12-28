@@ -1,6 +1,8 @@
 /** Story components, and `Plain`, which no stories file names. */
 export const parts = `
 import { Component, forwardRef, Suspense } from "react";
+import { jsx } from "react/jsx-runtime";
+import { broken } from "./props.js";
 export function Card({ label, icon, children }) {
   return <section title={label}>{icon}{children}</section>;
 }
@@ -18,7 +20,7 @@ export function Menu({ entry, rows }) { return <nav>{entry.icon}{rows}</nav>; }
 export function Guarded({ children }) {
   return <section><Suspense fallback={<i>Inner</i>}>{children}</Suspense></section>;
 }
-export function Quiet({ children }) { return <p>Quiet</p>; }
+export function Swap({ children }) { return jsx(children.type, broken({}, "title")); }
 export function Plain({ label }) { return <u>{label}</u>; }`;
 
 /** Props that throw, that change at each read, or that a proxy gives. */
@@ -37,6 +39,18 @@ export function suspending(name) {
     get() {
       if (!ready) throw { then(resolve) { ready = true; resolve(); } };
       return "Ready";
+    },
+  });
+}
+/** The error of the first read must reach the author's boundary. */
+export function failingOnce(name) {
+  let failed = false;
+  return Object.defineProperty({}, name, {
+    enumerable: true,
+    get() {
+      if (failed) return "Lost error";
+      failed = true;
+      throw new Error("Author error of " + name);
     },
   });
 }
@@ -64,8 +78,8 @@ import { Suspense } from "react";
 import { jsx } from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { defineComponent, defineScreen, MockLink, mockLink } from "@mokly/mokly";
-import { Card, Field, Guarded, Item, Made, Menu, Panel, Plain, Quiet } from "./parts.js";
-import { broken, brokenProxy, counted, proxied, suspending } from "./props.js";
+import { Card, Field, Guarded, Item, Made, Menu, Panel, Plain, Swap } from "./parts.js";
+import { broken, brokenProxy, counted, failingOnce, proxied, suspending } from "./props.js";
 
 const hidden = defineScreen({ path: "hidden", title: "Hidden", description: "", render: () => null });
 export const Badge = defineComponent({
@@ -75,6 +89,11 @@ export const Badge = defineComponent({
   props: { label: "Saved" }, render: ({ label }) => <b>{label}</b>,
 });
 const guard = (node) => <Suspense fallback={<i>Outer</i>}>{node}</Suspense>;
+/** Mokly reads the props of an element with a ref when the author's code creates it. */
+const guardUse = (make) => {
+  const Use = () => make();
+  return guard(<Use />);
+};
 /** An element at the top level of a module exists before Mokly knows its stories entry. */
 const early = {
   card: jsx(Card, broken({}, "label")),
@@ -89,20 +108,21 @@ export const cases = {
   ownEarly: () => guard(early.card),
   ownClass: () => guard(jsx(Panel, broken({}, "label"))),
   ownClassEarly: () => guard(early.panel),
-  ownRef: () => guard(jsx(Field, broken({ ref: { current: null } }, "label"))),
+  ownOnce: () => guard(jsx(Card, failingOnce("label"))),
+  ownRef: () => guardUse(() => jsx(Field, broken({ ref: { current: null } }, "label"))),
   ownMade: () => guard(jsx(Made, broken({}, "label"))),
   ownProxy: () => guard(jsx(Card, brokenProxy())),
   story: () => guard(<Card>{jsx(Item, broken({}, "label"))}</Card>),
-  storyRef: () => guard(<Card>{jsx(Field, broken({ ref: { current: null } }, "label"))}</Card>),
+  storyRef: () => guardUse(() => <Card>{jsx(Field, broken({ ref: { current: null } }, "label"))}</Card>),
   html: () => guard(<Card>{span()}</Card>),
+  storyOnce: () => guard(<Card>{jsx(Item, failingOnce("label"))}</Card>),
   plain: () => guard(<Card>{jsx(Plain, broken({}, "label"))}</Card>),
   proxy: () => guard(<Card>{jsx(Plain, brokenProxy())}</Card>),
   array: () => guard(<Menu entry={{}} rows={["Text", [span()]]} />),
   object: () => guard(<Menu entry={{ icon: span() }} />),
   classContent: () => guard(<Panel>{span()}</Panel>),
-  inner: () => <Guarded>{span()}</Guarded>,
-  innerStory: () => <Guarded>{jsx(Item, broken({}, "label"))}</Guarded>,
-  quiet: () => <Quiet>{span()}</Quiet>,
+  swapped: () => guard(<Swap><span>Text</span></Swap>),
+  inner: () => guard(<Guarded>{span()}</Guarded>),
   suspended: () => {
     const [item, plain] = [suspending("label"), suspending("label")];
     return guard(<Card>{jsx(Item, item)}{jsx(Plain, plain)}</Card>);
@@ -125,8 +145,9 @@ export const cases = {
   countDeep: () => <Menu entry={{ icon: jsx("i", counted("title")) }} rows={[[jsx(Plain, counted("label"))]]} />,
   countReads: () => {
     const [html, item, made] = [counted("title"), counted("label"), counted("label")];
+    const shared = jsx("span", html);
     const Reads = () => <i>{[html, item, made].map(({ reads }) => reads()).join()}</i>;
-    return <><Card>{jsx("span", html)}{jsx(Item, item)}</Card>{jsx(Made, made)}<Reads /></>;
+    return <><Card icon={shared}>{shared}{jsx(Item, item)}</Card>{jsx(Made, made)}<Reads /></>;
   },
   countShared: () => {
     const shared = jsx("span", { title: "Shared", key: "one" });

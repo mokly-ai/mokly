@@ -94,7 +94,10 @@ function digestFields(value: object, length: number | null) {
 }
 
 /** Hash the object graph without recursing through the input. */
-export function propDigest(input: unknown, reader: StoryElementReader): string {
+export function propDigest(
+  input: unknown,
+  { isElement, declaredName }: StoryElementReader,
+): string {
   const hash = createHash("sha256");
   const append = (token: unknown) => hash.update(JSON.stringify(token) + "\n");
   const ids = new Map<object, number>();
@@ -123,9 +126,9 @@ export function propDigest(input: unknown, reader: StoryElementReader): string {
   append(["mokly-story-prop-v1", reference(input)]);
   for (const value of pending) {
     try {
-      const element = storyElement(value, reader.isElement);
+      const element = storyElement(value, isElement);
       if (element) {
-        const { type, key, props } = elementDescription(element, reader);
+        const { type, key, props } = elementDescription(element, declaredName);
         append(["element", type, key, reference(props)]);
         continue;
       }
