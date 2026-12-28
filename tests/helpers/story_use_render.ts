@@ -1,6 +1,7 @@
 import type { TestContext } from "node:test";
 
 import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/BundleResult.js";
+import type { PageResult } from "../../packages/mokly/src/generated/sidecar/PageResult.js";
 import type { RenderResult } from "../../packages/mokly/src/generated/sidecar/RenderResult.js";
 import { viteFixture } from "../fixtures/vite/support.js";
 
@@ -56,6 +57,8 @@ export async function storyUseFixture(
           slots: {},
           ignoreScope: "enabled",
         }),
+      page: (handle: string) =>
+        sidecar.call<PageResult>("renderPage", { generation, handle }),
       story: (storyId: string, props: Record<string, unknown> = {}) =>
         sidecar.call("renderStory", { ...axes, storyId, props }),
     };

@@ -66,6 +66,9 @@ the instance is not selected:
   rendered value of that prop when it still fits. The other edits of the
   instance still render.
 - A prop without a control leaves the edit.
+- A prop that the reader unset can become required. Its field then shows its
+  empty control with an error, and the prop stays out of each render. The edit
+  stays until the reader enters a value or takes it back with Undo.
 - A select keeps the edited value at its new position in the list. A value that
   the list no longer has shows its error, and it applies again when a later
   list has it.
@@ -73,7 +76,9 @@ the instance is not selected:
   control takes the same value.
 - Until the new file arrives, and after a failed load, the edit stays out of
   each render. The edits of the other items still render. A Reset or an Undo of
-  another item takes effect at once.
+  another item takes effect at once. After a failed load, a later publication
+  with another file loads that file, as the
+  [fetch rules](./mokly-shell-fences.md#fetch-and-fences) say.
 - When the catalogue no longer lists the component, its edits go.
 
 In the [Layers tree](./mokly-viewer-layers.md#rows), an amber dot marks the

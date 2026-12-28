@@ -129,8 +129,8 @@ stylesheets instead.` A stylesheet reaches the CSS evidence only through an
   A renderer that throws or returns a value that is not a React node fails
   the render with `render-failed` under the sidecar contract.
 
-An error of Mokly's own code fails the render of a screen, a component, or a
-story with the first such error. Mokly's own code includes the `Component`
+An error of Mokly's own code fails the render of a screen, a component, a page,
+or a story with the first such error. Mokly's own code includes the `Component`
 wrapper of a registered component, `MockLink`, `mockLink`, and `ReviewIgnore`.
 The render fails also when the error never leaves the author's code: when a
 `Suspense` boundary shows its fallback in place of the error, when the author's

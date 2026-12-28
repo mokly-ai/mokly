@@ -113,7 +113,8 @@ export function changedFields(
  * an edited mark. In the `complete` scope, the changed fields are merged into
  * a fresh copy of the decoded saved props, so every field and the props
  * without a control get the whole-set validation too. In the `changed` scope,
- * no other prop can add an error, and only an optional prop can be unset.
+ * no other prop can add an error. A field without a value is an error of its
+ * own unless the prop is optional.
  */
 export function validateControlDraft(
   target: ControlTarget,
@@ -136,6 +137,8 @@ export function validateControlDraft(
     if (!field.supplied) {
       if (saved.get(key) !== undefined) overrides[key] = { kind: "unset" };
       delete merged[key];
+      if (!optionalProperty(target.propSchema, key))
+        errors[key] = fieldError(target, key, control, "");
       continue;
     }
     try {
@@ -146,14 +149,11 @@ export function validateControlDraft(
       if (!Object.is(value, saved.get(key)))
         overrides[key] = { kind: "set", value };
     } catch {
-      errors[key] = fieldError(target, key, control, field);
+      errors[key] = fieldError(target, key, control, field.value);
     }
   }
   const invalid = Object.keys(errors);
-  const together =
-    scope === "changed"
-      ? unsetsOptional(target, overrides)
-      : validTogether(target, merged);
+  const together = scope === "changed" || validTogether(target, merged);
   if (!invalid.length && !together)
     return {
       edited: new Set(Object.keys(overrides)),
@@ -167,17 +167,6 @@ export function validateControlDraft(
     errors,
     ...(invalid.length ? {} : { overrides }),
   };
-}
-
-/** Whether each prop that `overrides` unset is optional, as Serve asks. */
-function unsetsOptional(
-  target: ControlTarget,
-  overrides: Readonly<Record<string, ComponentOverride>>,
-): boolean {
-  return Object.entries(overrides).every(
-    ([key, { kind }]) =>
-      kind === "set" || optionalProperty(target.propSchema, key),
-  );
 }
 
 /** Whether the complete props of an entry fit its schema. */
@@ -194,16 +183,18 @@ export function validTogether(
 }
 
 /**
- * A field's error names what a valid value looks like. A value inside the
- * range of a step-1 field that is not whole asks for a whole number.
+ * A field's error names what a valid value looks like, also for a field
+ * without a value, whose `entered` is empty. A value inside the range of a
+ * step-1 field that is not whole asks for a whole number.
  */
 function fieldError(
   target: ControlTarget,
   key: string,
   control: ComponentControl,
-  field: ControlDraftField,
+  entered: ControlDraftField["value"],
 ): string {
-  if (control.kind === "select") return CONTROLS_COPY.chooseAvailable;
+  if (control.kind === "select" || control.kind === "boolean")
+    return CONTROLS_COPY.chooseAvailable;
   const property = propertySchema(target.propSchema, key);
   if (control.kind !== "number")
     return CONTROLS_COPY.textError(
@@ -212,9 +203,9 @@ function fieldError(
         property?.maxLength,
     );
   const { min, max } = numberInputBounds(control);
-  const value = Number(field.value);
+  const value = Number(entered);
   const inside =
-    String(field.value).trim() !== "" &&
+    String(entered).trim() !== "" &&
     Number.isFinite(value) &&
     (min === undefined || value >= min) &&
     (max === undefined || value <= max);
