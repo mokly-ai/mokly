@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use mokly_platform::rename::SystemRename;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::error::Error;
@@ -64,7 +65,8 @@ fn partial_marker_setup_cleans_once_and_preserves_failure_precedence() {
                     Ok(())
                 }),
         ));
-        let error = reservation::acquire(&mock, Path::new("/repo/site")).unwrap_err();
+        let error =
+            reservation::acquire(&mock, &SystemRename, Path::new("/repo/site")).unwrap_err();
         if cleanup_fails {
             let Error::Recovery {
                 primary,

@@ -112,6 +112,8 @@ it holds only a window of encoded families and writes their files, and their
 
 `OutputTransactions` implements `dyn Transactions` over injected `Files` and
 `mokly_platform::rename::Rename` boundaries. It accepts missing, empty, or owned output.
+It makes a reservation namespace complete under a private name and moves it into
+place, so writers that start together never see a part of it.
 It validates the captured backup before installation. Cleanup removes only the
 validated old files and empty directories. A destination that appears during
 installation or recovery survives. Cleanup errors retain their recovery paths. On Windows, directory identity
