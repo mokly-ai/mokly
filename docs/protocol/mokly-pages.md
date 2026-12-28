@@ -110,6 +110,9 @@ The core applies these rules to every page, whichever form produced it:
   document as one string. A throw, a promise, or a non-string value fails as
   `render-failed`, presented as `build-invalid` naming the page. The callback
   writes no files; the core owns every write.
+- An error of Mokly's own code in the callback fails the page also when the
+  callback or React catches it. The
+  [renderer rules](./mokly-rendering.md#renderer-module) name that code.
 - `mock:` links and `to` link controls are rewritten and validated under the
   [logical link](./mokly-navigation.md#logical-catalogue-links) and
   [link control](./mokly-link-controls.md) contracts, and anchors are checked

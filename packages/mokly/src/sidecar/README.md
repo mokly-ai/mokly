@@ -160,11 +160,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that failure again for each later story of that pair.
 - [`src/sidecar/render.ts`](./render.ts) holds `render`, which
   renders screens and Mokly components inside the renderer that
-  `handleRenderer` gives. It and `story-render.ts` run the React render in
-  `failOnAuthoringErrors` of
+  `handleRenderer` gives. It, `page-render.ts`, and `story-render.ts` run the
+  author's render in `failOnAuthoringErrors` of
   [`src/authoring/errors.ts`](../authoring/errors.ts), which fails the render
   with the first error of Mokly's own code, also when a `Suspense` boundary or
   the author's code caught that error.
+- [`src/sidecar/page-render.ts`](./page-render.ts) holds `renderPage`, which
+  runs the callback of a page definition and finishes its document.
 - [`src/sidecar/part-renderers.ts`](./part-renderers.ts) holds
   `partOfFile`, the one rule that gives the part of an entry module or a
   stories file, `filedParts`, the parts of the entry modules and stories files
