@@ -7,7 +7,9 @@ use std::time::SystemTime;
 
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs;
-use mokly_source_interface::read_states::{FileState, FileStatesMock, ReadStates};
+use mokly_source_interface::read_states::{
+    FileState, FileStatesMock, FollowedLinksMock, ReadStates,
+};
 use mokly_watch::event::{Action, Batch, Event, Kind};
 use mokly_watch::observer::ObserverMock;
 use mokly_watch::plan::Plan;
@@ -15,7 +17,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use super::serve_watch_coverage_tests::adoptable;
 use super::serve_watch_stale_tests::replayed;
-use super::serve_watch_tests::{prepared, watch};
+use super::serve_watch_tests::{config, prepared, watch};
 use super::{WatchInputs, WatchedInputs};
 use crate::serve_watch_files::ObserversMock;
 
@@ -91,6 +93,9 @@ fn watched(taken: Vec<Event>) -> Watched {
             .each_call(matching!(_))
             .returns(None),
         ObserversMock::touched.each_call(matching!(_)).returns(None),
+        ObserversMock::leads_on
+            .each_call(matching!(_))
+            .returns(true),
     ))
     .no_verify_in_drop();
     Watched {
@@ -106,10 +111,7 @@ fn holds(plan: &Plan, file: &str) -> bool {
 
 #[tokio::test]
 async fn a_new_folder_of_a_failed_import_rebuilds_until_a_candidate_is_adopted() {
-    let folder = Event {
-        path: "/repo/app/new".into(),
-        kind: Kind::Directory,
-    };
+    let folder = Event::new("/repo/app/new".into(), Kind::Directory);
     let watched = watched(vec![folder]);
     let reporter = || Arc::new(Unimock::new(()));
     watched
@@ -140,10 +142,7 @@ async fn only_the_lookups_of_a_failure_rebuild_in_a_folder_that_they_add() {
         ("cache/written.txt", false),
         ("specs/helper.ts", true),
     ] {
-        let event = Event {
-            path: Path::new("/repo").join(file),
-            kind: Kind::File,
-        };
+        let event = Event::new(Path::new("/repo").join(file), Kind::File);
         let watched = watched(vec![event]);
         watched
             .watch
@@ -152,6 +151,44 @@ async fn only_the_lookups_of_a_failure_rebuild_in_a_folder_that_they_add() {
         let reporter = Arc::new(Unimock::new(()));
         watched.watch.drain(&mut batch, reporter).await;
         assert_eq!(batch.action.is_some(), rebuilds, "{file}");
+    }
+}
+
+/// The observer already reports the files beside a root, to see a move of the root.
+#[tokio::test]
+async fn a_file_beside_a_root_rebuilds_also_when_a_lookup_adds_its_folder() {
+    let event = Event::new("/repo/tools/ready.flag".into(), Kind::File);
+    let watched = watched(vec![event]);
+    let plan = Plan::new(&config("tools/nested"), &[], &[], &BTreeSet::new()).unwrap();
+    watched.watch.state.lock().unwrap().plan = plan;
+    let lookups = lookups("tools/generated.cache", false);
+    watched.watch.failed(Some(&lookups), &[]);
+    let mut batch = Batch::default();
+    let reporter = Arc::new(Unimock::new(()));
+    watched.watch.drain(&mut batch, reporter).await;
+    assert_eq!(batch.action, Some(Action::Rebuild));
+}
+
+#[tokio::test]
+async fn a_folder_in_the_place_of_a_file_that_blocked_a_failed_build_rebuilds() {
+    for (kind, action) in [(Kind::Directory, Some(Action::Rebuild)), (Kind::File, None)] {
+        let blocker = Path::new("/repo/cache/notes");
+        let watched = watched(vec![Event::new(blocker.into(), kind)]);
+        let lookups = lookups("cache/deep/gone.css", false);
+        let links = Unimock::new((
+            FollowedLinksMock::moved
+                .each_call(matching!(_))
+                .returns(false),
+            FollowedLinksMock::blocked
+                .each_call(matching!())
+                .returns(BTreeSet::from([blocker.to_owned()])),
+        ));
+        lookups.reads.follow(Arc::new(links.no_verify_in_drop()));
+        watched.watch.failed(Some(&lookups), &[]);
+        let mut batch = Batch::default();
+        let reporter = Arc::new(Unimock::new(()));
+        watched.watch.drain(&mut batch, reporter).await;
+        assert_eq!(batch.action, action, "{kind:?}");
     }
 }
 
@@ -186,10 +223,7 @@ fn a_target_that_appeared_before_its_folder_had_a_watch_replays() {
 #[tokio::test]
 async fn the_expected_output_of_a_failure_starts_no_rebuild() {
     for expected in [false, true] {
-        let event = Event {
-            path: "/repo/specs/helper.ts".into(),
-            kind: Kind::File,
-        };
+        let event = Event::new("/repo/specs/helper.ts".into(), Kind::File);
         let watched = watched(vec![event]);
         let lookups = lookups("specs/gone.css", true);
         if expected {

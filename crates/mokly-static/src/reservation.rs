@@ -1,13 +1,19 @@
 //! Exclusive writer admission and non-recursive reservation cleanup.
 
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::process;
+use std::sync::atomic::{AtomicU64, Ordering};
 
+use mokly_model::fixed;
+use mokly_platform::rename::Rename;
 use serde::Serialize;
 
-use crate::error::{Error, Result};
+use crate::error::{Error, InternalError, IoResult, Result};
 use crate::filesystem::{Entry, Files};
 use crate::location;
 
+const NAMESPACE: &str = ".mokly-export-reservations";
 const OWNER: &[u8] = b"mokly-export-reservations-v1\n";
 const TRANSACTION: &str = ".mokly-export-transaction";
 
@@ -36,7 +42,7 @@ impl<'a> Paths<'a> {
                 path: output.into(),
             });
         };
-        let namespace = parent.join(".mokly-export-reservations");
+        let namespace = parent.join(NAMESPACE);
         let locks = namespace.join("locks");
         let reservation = locks.join(name);
         Ok(Self {
@@ -74,7 +80,7 @@ pub(crate) fn check(files: &dyn Files, output: &Path) -> Result<()> {
 /// basename in the namespace beside the output. The caller passes the native
 /// real path and the basename stays unmodified, so the output filesystem's own
 /// case and alias rules decide which outputs share a lock.
-pub(crate) fn acquire(files: &dyn Files, output: &Path) -> Result<PathBuf> {
+pub(crate) fn acquire(files: &dyn Files, rename: &dyn Rename, output: &Path) -> Result<PathBuf> {
     let Paths {
         parent,
         name,
@@ -84,10 +90,7 @@ pub(crate) fn acquire(files: &dyn Files, output: &Path) -> Result<PathBuf> {
     } = Paths::new(output)?;
     location::directories(files, parent)?;
     if files.entry(&namespace)?.is_none() {
-        match files.mkdir(&namespace) {
-            Ok(()) => files.write(&namespace.join(".owner"), OWNER)?,
-            Err(_) => check_namespace(files, &namespace)?,
-        }
+        create_namespace(files, rename, &namespace)?;
     }
     check_namespace(files, &namespace)?;
     location::directories(files, &locks)?;
@@ -110,6 +113,85 @@ pub(crate) fn acquire(files: &dyn Files, output: &Path) -> Result<PathBuf> {
         };
     }
     Ok(reservation)
+}
+
+/// Makes the namespace complete under a private name beside it and moves it into
+/// place, so no other writer sees it without its owner file. When another writer
+/// was first, its namespace stays. The caller checks the one that is there.
+fn create_namespace(files: &dyn Files, rename: &dyn Rename, namespace: &Path) -> Result<()> {
+    let private = private_directory(files, namespace)?;
+    let made = files.entry(&private)?;
+    let owner = private.join(".owner");
+    let mut owned = false;
+    let written = files.create_file(&owner).and_then(|mut file| {
+        owned = true;
+        file.write_all(OWNER).at(fixed!("write"), &owner)
+    });
+    let created = match written {
+        Ok(()) => match rename.exclusive(&private, namespace) {
+            Ok(()) => return Ok(()),
+            Err(source) => Err(InternalError::Rename { source }.into()),
+        },
+        failed => failed,
+    };
+    let removed = remove_private(files, &private, made.as_ref(), owned);
+    if files.entry(namespace)?.is_some() {
+        if let Err(error) = removed {
+            tracing::debug!(%error, "kept a private reservation directory");
+        }
+        return Ok(());
+    }
+    match (created, removed) {
+        (Err(primary), Err(cleanup)) => Err(Error::Recovery {
+            primary: Box::new(primary),
+            cleanup: Box::new(cleanup),
+            path: private,
+        }),
+        (created, _) => created,
+    }
+}
+
+/// Makes one new directory beside the namespace. A process of another container
+/// can have the same id, so a name that exists already is never used.
+fn private_directory(files: &dyn Files, namespace: &Path) -> Result<PathBuf> {
+    static SEQUENCE: AtomicU64 = AtomicU64::new(0);
+    loop {
+        let private = namespace.with_file_name(format!(
+            "{NAMESPACE}-{}-{}",
+            process::id(),
+            SEQUENCE.fetch_add(1, Ordering::Relaxed)
+        ));
+        match files.mkdir(&private) {
+            Ok(()) => return Ok(private),
+            Err(Error::Internal(InternalError::Io { source, .. }))
+                if source.kind() == ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+/// Removes the private directory that this writer made, with the owner file when the
+/// writer made that too. A directory that took its place stays, and so does each file
+/// in it that is not the whole owner file or the start of one.
+fn remove_private(
+    files: &dyn Files,
+    private: &Path,
+    made: Option<&Entry>,
+    owned: bool,
+) -> Result<()> {
+    if files.entry(private)?.as_ref() != made {
+        return Err(Error::Unexpected {
+            path: private.into(),
+        });
+    }
+    let owner = private.join(".owner");
+    if owned
+        && files.entry(&owner)?.is_some()
+        && OWNER.starts_with(&files.read(&owner, OWNER.len())?)
+    {
+        files.unlink(&owner)?;
+    }
+    files.rmdir(private)
 }
 
 fn check_namespace(files: &dyn Files, namespace: &Path) -> Result<()> {

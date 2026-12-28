@@ -9,7 +9,7 @@ use mokly_sidecar::results::{Css, Dependency, DependencyKind};
 use super::names;
 
 #[test]
-fn a_good_result_names_its_repository_files_and_directories_but_no_output_of_a_plugin() {
+fn a_good_result_names_its_repository_files_and_directories() {
     let dependency = |kind, path: &str| Dependency {
         source: None,
         kind,
@@ -43,10 +43,9 @@ fn a_good_result_names_its_repository_files_and_directories_but_no_output_of_a_p
         unmapped_dependency_directories: None,
     };
     assert_eq!(
-        names(&result, "app/view.css", Path::new("/repo"), &|path| {
-            path == Path::new("/repo/rules/read.txt")
-        }),
+        names(&result, "app/view.css", Path::new("/repo")),
         BTreeSet::from([
+            "cache/written.txt".into(),
             "plugins/gone.ts".into(),
             "postcss.mjs".into(),
             "rules/new".into(),

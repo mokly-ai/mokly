@@ -65,7 +65,7 @@ bypasses environment proxies.
 | `--no-base-install-scripts`      | Keep lifecycle scripts disabled during base dependency installation.         |
 | `--no-changes`                   | Publish current content without base history or comparisons.                 |
 | `--upload-concurrency {count}`   | Send 1 to 32 missing blobs at once. The default is 8.                        |
-| `--strict`                       | Fail on build warnings before output installation or upload.                 |
+| `--strict`                       | Fail on warnings, except base dependencies warnings, before upload.          |
 | `--sidecars {count}`             | Set the positive JavaScript worker count.                                    |
 | `--debug-timings`                | Select plain output and report timing records.                               |
 
@@ -143,8 +143,9 @@ private directory that remains, while the publication stays successful.
 ## Failures
 
 A build error stops publication before upload. Warnings stop publication only
-with `--strict`. When publish fails after it prints the `Mokly publish build`
-line, it keeps its private directory. The private directory is the
+with `--strict`, and base dependencies warnings never stop it. When publish
+fails after it prints the `Mokly publish build` line, it keeps its private
+directory. The private directory is the
 `mokly-publish-…` parent of the printed `site` path.
 After a failed upload, `site` holds the complete local build.
 A private directory in `/var/tmp` usually stays after a restart.

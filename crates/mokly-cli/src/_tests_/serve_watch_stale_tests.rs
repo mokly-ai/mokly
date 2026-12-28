@@ -77,10 +77,7 @@ pub(super) fn replayed(events: Arc<Mutex<Vec<Event>>>) -> impl Clause {
 }
 
 fn changed() -> Event {
-    Event {
-        path: "/repo/src/new.ts".into(),
-        kind: Kind::File,
-    }
+    Event::new("/repo/src/new.ts".into(), Kind::File)
 }
 
 #[test]

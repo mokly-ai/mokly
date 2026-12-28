@@ -43,15 +43,22 @@ fn a_moved_folder_has_the_strongest_action_of_the_roots_at_and_below_it() {
         ("ignored", None),
     ] {
         let path = Path::new("/repo").join(path);
-        let moved = |kind| {
-            plan.moved(&Event {
-                path: path.clone(),
-                kind,
-            })
-        };
+        let moved = |kind| plan.moved(&Event::new(path.clone(), kind));
         for kind in [Kind::Directory, Kind::Membership] {
             assert_eq!(moved(kind), action, "{path:?} {kind:?}");
         }
         assert_eq!(moved(Kind::File), None, "{path:?}");
+    }
+}
+
+#[test]
+fn a_path_belongs_to_the_deepest_root_above_it() {
+    let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    for (path, root) in [
+        ("/repo/specs/cards/new", "/repo/specs"),
+        ("/repo/tokens", "/repo/tokens"),
+        ("/outside/folder", "/outside/folder"),
+    ] {
+        assert_eq!(plan.root_of(Path::new(path)), Path::new(root));
     }
 }

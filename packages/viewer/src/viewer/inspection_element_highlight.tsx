@@ -11,6 +11,10 @@ import { HighlightLabel, LabelLayer } from "@mokly/ui/highlight-label";
 import { HighlightMask } from "@mokly/ui/highlight-mask";
 
 import type { FrameElementHighlight } from "../shell/frame_element_inspection.js";
+import {
+  elementBoundaries,
+  elementFailure,
+} from "../shell/frame_element_reads.js";
 import { frameHighlightMask } from "../shell/frame_inspection_mask.js";
 import type { FrameLayers } from "../shell/frame_layers.js";
 import type { ShellFrameRegistry } from "../shell/frame_registry.js";
@@ -121,11 +125,12 @@ export function ViewerElementHighlight({
       onUnavailable();
       return;
     }
-    for (const { session } of frames) {
+    for (const { elements, session } of frames) {
       const { cycle, result } = geometry.snapshot(session);
-      if (result?.kind !== "error" || reported.current.has(cycle)) continue;
+      const failure = elementFailure(result, elements);
+      if (!failure || reported.current.has(cycle)) continue;
       reported.current.add(cycle);
-      onError(result.error);
+      onError(failure.error);
     }
   });
 
@@ -136,17 +141,11 @@ export function ViewerElementHighlight({
   const measured = origin
     ? frames.flatMap(({ session, layers, elements, boundaries }) => {
         const result = geometry.snapshot(session).result;
-        if (result?.kind === "error") return [];
-        const complete =
-          result?.kind === "ready" &&
-          [...elements].every((element) =>
-            result.boundaries.some((boundary) => boundary.element === element),
-          );
+        if (elementFailure(result, elements)) return [];
+        const latest = elementBoundaries(result, elements);
         return [
           {
-            boundaries: complete
-              ? result.boundaries.filter(({ element }) => elements.has(element))
-              : boundaries,
+            boundaries: latest.length === elements.size ? latest : boundaries,
             layers,
             session,
           },

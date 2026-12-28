@@ -1115,11 +1115,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-config-context.ts`](./vite-config-context.ts) resolves dynamic `require`
   and `import()` from their own module and binds `import.meta.resolve` to that
   module's URL. [`vite-config-errors.ts`](./vite-config-errors.ts)
-  finds a failing config file or import from the id or the location of the error,
-  its stack and the source map, or its esbuild location. Each loaded setup is a
-  `LoadedSetup`, which keeps that search and the file or folder that gave the
-  setup. `loadViteProjectConfig` joins them in `failure`, and `vite-setup.ts`
-  gives it each error of Vite's config resolution and server start.
+  finds a failing module of the setup from the id or the location of the error,
+  its stack, or its esbuild location. It reads the stack once, in its order. A
+  frame of a config bundle gives the import that the source map of the bundle
+  names, and another frame gives its own file. `SetupRecord` holds the read files,
+  and the bundles until the setup starts. Only a repository module that it read
+  counts, or the source that a source map gives for one. A frame of
+  the config loader ends the search, because the frames after it belong to the
+  config that called the loader. Each loaded setup is a `LoadedSetup`, which keeps
+  the file or folder that gave the setup. `loadViteProjectConfig` joins both in
+  `failure`, and `vite-setup.ts` gives it each error of Vite's config resolution
+  and server start.
 - [`vite-resolution.ts`](./vite-resolution.ts) owns the shared `ViteLookup`.
   Setup loads, the Mokly plugin, runner fetches, stylesheet imports, React
   peers, and external imports use it on both sides. Its `withOwnerAlias`
@@ -1733,7 +1739,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that no Vite resolver finds, with the options of that resolver. `missingTarget`
   there does the same for a file that Vite selects and that does not exist.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
-  `postcssLookups`, the files of a failed PostCSS request, and
+  `postcssLookups`, the files of a failed PostCSS request. A file that changed after
+  the last read of a plugin gets no state, so Serve sees the change.
   [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
   `viteLookups`, the files of a failed Vite bundle or stylesheet transform and
   the links on the way to its Storybook folders.

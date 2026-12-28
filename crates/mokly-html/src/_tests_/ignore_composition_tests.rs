@@ -9,8 +9,10 @@ use unimock::{MockFn, Unimock, matching};
 use crate::composition::{ComposeRequest, Composed, Composer, HtmlComposer};
 use crate::error::Result;
 use crate::fragment::{Fragment, FragmentRendererMock};
-use crate::tree::{self, Node};
+use crate::serialize;
+use crate::tree::{self, Node, RegionKind};
 
+use super::noscript_tests::compose_document;
 use super::support;
 
 fn compose_page(wrapper: &str) -> Result<Composed> {
@@ -62,5 +64,49 @@ fn delivered_page_wrapper_link_attributes_are_not_validated() {
         let document =
             compose_page(&wrapper).unwrap_or_else(|error| panic!("{attribute}: {error}"));
         assert!(!has_wrapper(&document), "{attribute}");
+    }
+}
+
+#[test]
+fn an_ignore_region_that_holds_only_a_shadow_template_stays_around_it_on_the_host() {
+    let template = "<template shadowrootmode=\"open\">Shadow</template>";
+    for (children, light) in [
+        (
+            format!("<mokly-ignore id='a'>{template}</mokly-ignore>"),
+            "",
+        ),
+        (
+            format!(
+                "A<mokly-ignore id='b'><mokly-ignore id='a'>\n{template}\n</mokly-ignore></mokly-ignore>B"
+            ),
+            "A\n\nB",
+        ),
+        (
+            format!(
+                "<mokly-ignore id='a'><mokly-ignore id='c'><i mokly-viewport='desktop'>Desktop</i></mokly-ignore>{template}<mokly-ignore id='d'></mokly-ignore></mokly-ignore>"
+            ),
+            "",
+        ),
+    ] {
+        let catalogue = support::prepared_html(
+            &format!("<nobr><div>{children}<ui-note></ui-note></div></nobr>"),
+            "<nobr>Light</nobr>",
+        );
+        let document = compose_document(&catalogue);
+        let ignored = tree::walk(&document.tree)
+            .find_map(|node| match node {
+                Node::Region { region, children }
+                    if matches!(&region.kind, RegionKind::Ignore { id, .. } if id == "a") =>
+                {
+                    Some(children)
+                }
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(serialize::html(ignored), template, "{children}");
+        let html = serialize::html(&document.tree);
+        let start =
+            format!("<nobr></nobr><div>{template}<nobr>{light}</nobr><nobr>Light</nobr></div>");
+        assert!(html.contains(&start), "{html}");
     }
 }

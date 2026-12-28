@@ -42,9 +42,9 @@ looked for:
   they include the files that the setup read.
 - The PostCSS module fails to load, a plugin fails, or a later step rejects its
   result. The files are the repository modules of the plugins, the files that the
-  plugins read or reported, and the missing file that a failed read names. A file
-  that something wrote after the attempt started is not one of them, unless a
-  plugin whose result was good reported it.
+  plugins read or reported, and the missing file that a failed read names. When the
+  bytes of such a file changed after the failed plugin read them, the change counts as
+  one during the failed attempt.
 - A setting names a file, a package root, or its `package.json`, and nothing exists
   at that path. The file is that path, and its real path behind a linked folder.
 
@@ -60,9 +60,10 @@ watches the paths that Vite can use for it, with the extensions and the aliases 
 the Vite setup. The same rule holds for a file that Vite selects and that does not exist, such as the
 target of a package export. Serve does not watch the paths for a package that is not
 installed, a `#` import, or a target of a project plugin.
-Decision: a file that a failed plugin run also writes gets no watch, because the
-write of each attempt would start the next one. So Serve can miss a correction
-that a person saves while the failing attempt runs.
+Decision: a file that a failed plugin run also writes gets a watch too, because Serve
+cannot tell the write from a correction that a person saves during the attempt. The
+limits below end the attempts that such writes start. Rejected: no watch for a file that
+changed during the attempt, because Serve then misses that correction and each later one.
 
 A failed attempt can also write files itself, in a plugin or a module. An
 [expected write](#changes-during-a-vite-request) starts no attempt. Any other input of
@@ -73,7 +74,10 @@ no other change starts an attempt. So Serve stops after the same failure twice. 
 the same failure creates a file with a new name each time, and does not name it, Serve stops
 after the third failure. When the text of the failure or the file that it names is new each
 time, Serve stops after the tenth failure. An input of the last good candidate, and a file that
-changes after the failure, start these counts again.
+changes after the failure, start these counts again. A plugin can set the modification
+time of a file. So Serve reads the change time on Linux and macOS. Windows gives only the
+modification time. There Serve counts each change that it sees in its first look after an
+attempt as one of the attempt.
 Decision: a file that a person saves during a failed attempt starts an attempt too,
 because Serve cannot tell it from a file that the project writes. The other choice,
 to ignore each such file, misses the repair.
@@ -92,14 +96,31 @@ are dropped.
 A folder that appears, disappears, or gets another name at a watch root or above
 one starts the action of that root, also when no input lies below it. The watch
 roots are the source roots, the PostCSS directories, and the folders of the watch
-rules.
+rules. A new mode, owner, or time of a folder starts no action. When it follows a move
+of the same folder in one burst, the move still counts.
+
+A symbolic link inside the repository can lead to the folder of a watch rule. Serve
+then watches the real folder too, also when that folder appears later. A change in it, or
+a move of it or of a folder above it, starts the action of the rule. The rule matches the
+written path, and the terminal line names that path. A rule never watches the default
+output directory `mokly-static` through a link.
 
 A plugin can move such a folder in each compile, and a person can move it while a
 rebuild runs. Serve cannot tell the two apart. So the first move of a folder during
 a rebuild starts the next rebuild. A later move of the same folder during a rebuild
 starts none, unless the platform also reports a change of the root itself. A move
-outside a rebuild always starts one. After a failed attempt, the rules of
-[Rebuilds](#rebuilds) apply.
+outside a rebuild always starts one. The same limit holds for three other changes during
+a rebuild. The first is a move that a new mode, owner, or time of the folder hides, for
+each watch root. The second is a change that Serve sees only at the real folder of a rule,
+for each rule folder. The third is a write in a folder that Serve sees only because it
+found one of these moves, for each watch root. The third limit ends when the platform names
+a later move of the folder or of one above it. For a new folder, it also ends with the next
+named change of any watched folder. The first limit does not hold for a folder above a used
+file when the platform names the new mode, owner, or time. Each kind of change counts by
+itself. The times that a plugin gives to its files do not matter for these three, but a file
+time ahead of the clock always counts as one during a rebuild. After a failed attempt, the
+rules of [Rebuilds](#rebuilds) apply too, and a file beside the real folder of a rule starts
+no attempt.
 Decision: the first move counts as an edit. Rejected: each move counts as an edit,
 because such a plugin then starts rebuilds without end when Serve cannot reuse its
 stylesheet. Rejected: no move during a rebuild counts, because Serve then misses the

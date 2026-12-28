@@ -19,11 +19,15 @@ pub trait Observer: Send + Sync {
     fn replace(&self, plan: &Plan) -> Result<()>;
     /// Attach non-denied directories created under the active roots.
     fn rescan(&self, plan: &Plan) -> Result<()>;
+    /// Attach these directories too, but only for a move that a later change hid. The platform names
+    /// no reason for this scan, so each event of a directory that only it finds is `Recovered`.
+    fn recover(&self, plan: &Plan) -> Result<()>;
     /// Whether this observer already watches every directory that the roots of `plan`
-    /// need. A failed directory walk and a closed observer report `false`.
+    /// need, also without a recovery. A failed directory walk and a closed observer report `false`.
     fn covers(&self, plan: &Plan) -> bool;
     /// Whether this observer watches `directory` itself, so a change of a direct child
-    /// produces an event. A closed observer watches nothing.
+    /// produces an event. A closed observer watches nothing, and a directory that only `recover`
+    /// found does not count.
     fn observes(&self, directory: &Path) -> bool;
     /// Wait for at least one pending event without consuming it.
     async fn changed(&self);
@@ -45,11 +49,12 @@ pub(crate) struct Inbox {
 impl Inbox {
     pub(crate) fn send(&self, event: Result<Event>) {
         match event {
-            Ok(event) => {
-                self.events
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .insert(event.path.clone(), event);
+            Ok(mut event) => {
+                let mut events = self.events.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(earlier) = events.get(&event.path) {
+                    event = event.after(earlier);
+                }
+                events.insert(event.path.clone(), event);
             }
             Err(error) => self
                 .errors

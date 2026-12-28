@@ -50,7 +50,7 @@ impl OutputTransactions {
             output,
             identity,
         } = destination;
-        let reservation = reservation::acquire(self.files.as_ref(), &output)?;
+        let reservation = reservation::acquire(self.files.as_ref(), self.rename.as_ref(), &output)?;
         let transaction = OutputTransaction {
             files: self.files.clone(),
             rename: self.rename.clone(),

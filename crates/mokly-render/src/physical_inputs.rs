@@ -125,14 +125,33 @@ impl SystemPhysicalInputs {
 }
 
 /// Whether `path` is neither a directory nor a link, so that no way to a folder leads through it.
+/// The way led to `path` through real folders only. When a link replaced one of them, the way
+/// leads to another place, also when an equal name stands there.
 fn leads_nowhere(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
-        Ok(entry) => Ok(!entry.is_dir() && !entry.is_symlink()),
+        Ok(entry) => Ok(!entry.is_dir() && !entry.is_symlink() && !behind_link(path)?),
         Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
-            Ok(true)
+            Ok(!behind_link(path)?)
         }
         Err(error) => Err(error),
     }
+}
+
+/// Whether a link leads to the nearest folder above `path` that exists, or stands below that folder
+/// and leads nowhere.
+fn behind_link(path: &Path) -> io::Result<bool> {
+    for folder in path.ancestors().skip(1) {
+        match dunce::canonicalize(folder) {
+            Ok(real) => return Ok(real != folder),
+            Err(_) if fs::symlink_metadata(folder).is_ok_and(|entry| entry.is_symlink()) => {
+                return Ok(true);
+            }
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(false)
 }
 
 /// The written target of a link, or none for another entry and for a missing one. Windows gives

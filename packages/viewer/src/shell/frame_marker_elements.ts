@@ -135,18 +135,17 @@ export function elementMarkerMeasurement(
   const match = markerMatch(state, reference);
   if (match.kind === "unavailable")
     return { present: false, pending, cause: "absent" };
-  const boxes =
+  const measured =
     result?.kind === "ready"
-      ? result.boundaries.find((boundary) => boundary.element === match.element)
-          ?.boxes
-      : undefined;
+      ? result.boundaries.find(({ element }) => element === match.element)
+      : result;
   return {
     present: true,
     pending,
     match: match.kind,
-    ...(boxes ? { boxes } : {}),
-    ...(result?.kind === "error"
-      ? { failure: { cycle: snapshot.cycle, error: result.error } }
+    ...(measured && "boxes" in measured ? { boxes: measured.boxes } : {}),
+    ...(measured && "error" in measured
+      ? { failure: { cycle: snapshot.cycle, error: measured.error } }
       : {}),
   };
 }
