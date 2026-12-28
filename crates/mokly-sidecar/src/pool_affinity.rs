@@ -123,10 +123,12 @@ pub(super) fn bind_context(state: &mut State, call: &Call, index: usize, root: &
 }
 
 impl State {
-    /// The process of the slot answered a request of `context` and stays in the pool. A context
-    /// that was released during the request has no entry any more.
-    pub(super) fn hold_context(&mut self, context: &str) {
-        if let Some(affinity) = self.affinity.get_mut(context) {
+    /// The process of slot `index` answered a request of `context` and stays in the pool. A
+    /// context that was released during the request has no entry, or a later one of another slot.
+    pub(super) fn hold_context(&mut self, context: &str, index: usize) {
+        if let Some(affinity) = self.affinity.get_mut(context)
+            && affinity.index == index
+        {
             affinity.hold = Hold::Live;
         }
     }

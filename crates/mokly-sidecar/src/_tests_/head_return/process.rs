@@ -175,12 +175,13 @@ fn worker(
     );
     let kill_events = events.clone();
     let kill_hook = hook.clone();
+    let kill_fault = fault.clone();
     let kill = ControlMock::kill
         .each_call(matching!())
         .answers_arc(Arc::new(move |_| {
             kill_events.emit(Event::Kill(id));
             kill_hook(Event::Kill(id));
-            Ok(())
+            fail(&kill_fault, &Event::Kill(id))
         }));
     let reap_events = events.clone();
     let reap_hook = hook.clone();

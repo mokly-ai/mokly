@@ -116,7 +116,7 @@ impl Pool {
                 if let Some(context) = call.postcss_context()
                     && current.contexts.contains(context)
                 {
-                    self.lock().hold_context(context);
+                    self.lock().hold_context(context, index);
                 }
                 slot = Some(current);
             }

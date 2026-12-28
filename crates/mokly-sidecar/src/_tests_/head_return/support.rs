@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 use unimock::Unimock;
 
@@ -11,7 +12,11 @@ use crate::error::Result;
 use crate::methods::{Bundle, BundleRequest, Call, CssModules, ProcessCss, RenderPage};
 use crate::pool::{Pool, SidecarPool};
 use crate::pool_options::{Launch, PoolOptions};
+use crate::postcss_preparation::PostcssPreparation;
 use crate::wire::MethodResult;
+
+/// A request enters the queue long before this. The limit turns a lost request into a failure.
+const ALLOWANCE: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Event {
@@ -149,8 +154,9 @@ impl Harness {
         let state = self
             .pool
             .ready
-            .wait_while(state, |state| state.ticket == earlier)
-            .unwrap();
+            .wait_timeout_while(state, ALLOWANCE, |state| state.ticket == earlier)
+            .unwrap()
+            .0;
         Queued {
             request,
             waits: state.waiting.len(),
@@ -174,7 +180,7 @@ impl Queued {
     pub(super) fn open(self, gate: &Gate) -> JoinHandle<Result<MethodResult>> {
         let events = self.events.read();
         gate.open();
-        assert_eq!(self.waits, 1, "the request got a slot before the held step");
+        assert_eq!(self.waits, 1, "the request did not wait for the held step");
         assert_eq!(events, self.held, "an event passed the held step");
         self.request
     }
@@ -214,6 +220,18 @@ pub(super) fn bundle(root: &str, generation: &str) -> Call {
         end_service: false,
         expected_writes: None,
     })
+}
+
+/// A bundle that starts the PostCSS process of `context` before the first stylesheet.
+pub(super) fn prepared_bundle(root: &str, context: &str) -> Call {
+    let Call::Bundle(mut request) = bundle(root, context) else {
+        unreachable!("bundle gives a bundle call")
+    };
+    request.preparation = Some(PostcssPreparation {
+        context: context.into(),
+        modules: vec!["postcss.mjs".into()],
+    });
+    Call::Bundle(request)
 }
 
 pub(super) fn install(pool: &dyn SidecarPool, generation: &str) {

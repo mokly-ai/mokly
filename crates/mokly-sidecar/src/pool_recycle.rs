@@ -90,12 +90,14 @@ pub(super) fn replace(
     let stopped = {
         let mut state = pool_cleanup::lock(state);
         state.replacement_reasons.insert(index, Reason::Replacement);
-        state.end_contexts(index);
         state.stopped
     };
     if stopped {
-        control.kill()
+        control.kill()?;
     } else {
-        Reason::Replacement.kill(control)
+        Reason::Replacement.kill(control)?;
     }
+    // After a failed kill the process can still hold its contexts, so they stay on the slot.
+    pool_cleanup::lock(state).end_contexts(index);
+    Ok(())
 }
