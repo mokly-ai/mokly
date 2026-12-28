@@ -21,7 +21,9 @@ use super::capture::CaptureError;
 use super::cdp::Cdp;
 use super::error_output::{error_line, tail};
 use super::frames::MAX_MESSAGE;
+use super::slots::PictureSlot;
 use super::switches::{Sandbox, arguments};
+use super::temporary_folder;
 
 /// The variable that names the temporary folder of a program.
 const TMPDIR: &str = "TMPDIR";
@@ -42,7 +44,8 @@ pub(super) struct Started {
 
 /// Start `program` in its own process group with a private profile folder,
 /// with only the variables of `environment`, for the picture of `document`.
-/// The browser writes no temporary file into `checkout`.
+/// The browser writes no temporary file into `checkout`, and it holds `slot`
+/// until it has ended.
 pub(super) fn start(
     program: &Path,
     groups: &Arc<dyn ProcessGroups>,
@@ -50,8 +53,17 @@ pub(super) fn start(
     checkout: Option<&Path>,
     sandbox: Sandbox,
     document: &Url,
+    slot: &PictureSlot,
 ) -> Result<Started, CaptureError> {
-    match spawn(program, groups, environment, checkout, sandbox, document) {
+    match spawn(
+        program,
+        groups,
+        environment,
+        checkout,
+        sandbox,
+        document,
+        slot,
+    ) {
         Ok(started) => Ok(started),
         Err(source) => Err(CaptureError::Start {
             program: program.to_owned(),
@@ -67,11 +79,13 @@ fn spawn(
     checkout: Option<&Path>,
     sandbox: Sandbox,
     document: &Url,
+    slot: &PictureSlot,
 ) -> Result<Started, Box<dyn StdError + Send + Sync>> {
     let Outside {
         directory: profile,
         root,
     } = profile_folder(checkout)?;
+    let inside = temporary_folder::make(profile.path())?;
     let (browser_reads, server_writes) = io::pipe()?;
     let (server_reads, browser_writes) = io::pipe()?;
     // The command owns the browser's ends of the pipes. Its drop at the end of
@@ -88,11 +102,13 @@ fn spawn(
             .stderr(Stdio::piped());
         // The browser also writes temporary files of its own. A relative or an
         // empty `TMPDIR` would put them into the working directory.
-        if root != tempfile::env::temp_dir() || environment.iter().any(|(name, _)| name == TMPDIR) {
+        let named =
+            root != tempfile::env::temp_dir() || environment.iter().any(|(name, _)| name == TMPDIR);
+        if let Some(temporary) = inside.or(named.then_some(root)) {
             if cfg!(target_os = "macos") {
-                command.env(MAC_TMPDIR, &root);
+                command.env(MAC_TMPDIR, &temporary);
             }
-            command.env(TMPDIR, root);
+            command.env(TMPDIR, temporary);
         }
         groups.configure(&mut command)?;
         pass_descriptors(
@@ -121,6 +137,7 @@ fn spawn(
             tree,
             profile,
             stderr: None,
+            slot: slot.clone(),
         }),
     };
     let input = pipe::Receiver::from_owned_fd(OwnedFd::from(server_reads))?;
@@ -150,8 +167,8 @@ fn profile_folder(checkout: Option<&Path>) -> io::Result<Outside> {
     })
 }
 
-/// The processes and the profile folder of one browser. Its drop ends them,
-/// so a cancelled picture also ends its browser.
+/// The processes, the profile folder and the picture slot of one browser. Its
+/// drop ends them, so a cancelled picture also ends its browser.
 pub(super) struct BrowserRun {
     parts: Option<Parts>,
 }
@@ -160,18 +177,21 @@ struct Parts {
     tree: ProcessTree,
     profile: TempDir,
     stderr: Option<JoinHandle<Vec<u8>>>,
+    slot: PictureSlot,
 }
 
 impl BrowserRun {
-    /// End the browser: kill its process group, wait for the root, and then
-    /// delete the profile folder. Give the error line of its error output.
+    /// End the browser: kill its process group, wait for the root, delete the
+    /// profile folder, and then free the slot. A drop of this future does not
+    /// stop that work. Give the error line of the browser's error output.
     pub(super) async fn end(mut self) -> Option<String> {
         let Parts {
             tree,
             profile,
             stderr,
+            slot,
         } = self.parts.take()?;
-        let _ = task::spawn_blocking(move || stop(tree, profile)).await;
+        let _ = task::spawn_blocking(move || stop(tree, profile, slot)).await;
         let output = match stderr {
             Some(reader) => reader.await.unwrap_or_default(),
             None => Vec::new(),
@@ -186,19 +206,20 @@ impl Drop for BrowserRun {
             tree,
             profile,
             stderr,
+            slot,
         }) = self.parts.take()
         {
             if let Some(reader) = stderr {
                 reader.abort();
             }
-            stop(tree, profile);
+            stop(tree, profile, slot);
         }
     }
 }
 
-/// Kill the group, wait for the root, then delete the profile folder. The
-/// tree reaps the root when it drops at the end.
-fn stop(tree: ProcessTree, profile: TempDir) {
+/// Kill the group, wait for the root, then delete the profile folder. At the
+/// end, the slot is free and the drop of the tree reaps the root.
+fn stop(tree: ProcessTree, profile: TempDir, _slot: PictureSlot) {
     let killed = match tree.kill() {
         Ok(()) => true,
         Err(error) => {

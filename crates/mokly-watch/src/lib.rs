@@ -17,6 +17,9 @@ mod shared_watch;
 #[path = "_tests_/observer_tests.rs"]
 mod observer_tests;
 #[cfg(test)]
+#[path = "_tests_/own_writes_tests.rs"]
+mod own_writes_tests;
+#[cfg(test)]
 #[path = "_tests_/plan_links_tests.rs"]
 mod plan_links_tests;
 #[cfg(test)]

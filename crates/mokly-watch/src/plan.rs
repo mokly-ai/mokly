@@ -7,7 +7,6 @@ use std::time::Duration;
 use globset::GlobSet;
 use mokly_catalogue::config_types::WatchAction;
 use mokly_catalogue::discovery::SourceKind;
-use mokly_model::output::reservation::is_reservation_name;
 
 use crate::event::{Action, Event, Kind};
 use crate::pattern;
@@ -15,6 +14,7 @@ use crate::resolution_inputs::Admission;
 
 mod links;
 mod moves;
+mod own_writes;
 mod setup;
 
 /// Resolved watch inputs and precomputed ancestor lookup for one catalogue state.
@@ -150,29 +150,13 @@ impl Plan {
         if self.generated(path) {
             return true;
         }
-        let root = path
-            .ancestors()
-            .find(|ancestor| self.root_index.contains(*ancestor))
-            .unwrap_or(&self.repository);
-        let Ok(suffix) = path.strip_prefix(root) else {
+        let Some(suffix) = self.below_root(path) else {
             return true;
         };
         let parts: Vec<_> = suffix.iter().collect();
         parts.iter().enumerate().any(|(index, part)| {
             (directory || index + 1 < parts.len()) && pattern::denied(&part.to_string_lossy())
         })
-    }
-
-    /// Whether Mokly writes `path` itself. No written path of a rule admits it.
-    fn generated(&self, path: &Path) -> bool {
-        path.starts_with(&self.output) || self.reservation(path)
-    }
-
-    fn reservation(&self, path: &Path) -> bool {
-        path.strip_prefix(&self.repository)
-            .ok()
-            .and_then(|path| path.iter().next()?.to_str())
-            .is_some_and(is_reservation_name)
     }
 
     /// Whether `path` is a required path or an ancestor of one. The other paths that `classify`

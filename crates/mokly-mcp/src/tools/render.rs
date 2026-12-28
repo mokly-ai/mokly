@@ -8,10 +8,9 @@ use std::time::Duration;
 use mokly_model::axes::ColorScheme;
 use mokly_model::public_index::CatalogueReadModel;
 use serde_json::Value;
-use tokio::sync::{AcquireError, SemaphorePermit};
 use tokio::time::{Instant, timeout_at};
 
-use crate::browser::{CaptureError, Frame, Picture, PictureRequest};
+use crate::browser::{CaptureError, Frame, Picture, PictureRequest, PictureSlot};
 use crate::serve::ServeOrigin;
 
 use super::errors::ToolError;
@@ -36,7 +35,7 @@ pub(super) async fn render(context: &Context, arguments: Value) -> Result<ToolOu
     let origin = context.origin()?;
     let index = context.index(origin).await?;
     let request = checked(context, origin, &input, &index).await?;
-    let slot = context.pictures.acquire().await;
+    let slot = context.pictures.take().await;
     let deadline = Instant::now() + PICTURE_LIMIT;
     let mut attempt = before(deadline, take(context, slot, index, request)).await?;
     loop {
@@ -98,7 +97,7 @@ async fn again(
         Err(_) => context.index(origin).await?,
     };
     let request = checked(context, origin, input, &index).await?;
-    let slot = context.pictures.acquire().await;
+    let slot = context.pictures.take().await;
     take(context, slot, index, request).await
 }
 
@@ -147,18 +146,14 @@ enum Taken {
     Status(u16),
 }
 
-/// A picture slot, which a picture holds while its browser runs. The
-/// semaphore never closes, so each call gets its permit in turn.
-type Slot<'a> = Result<SemaphorePermit<'a>, AcquireError>;
-
 /// Make one picture in its slot.
 async fn take(
     context: &Context,
-    _slot: Slot<'_>,
+    slot: PictureSlot,
     index: CatalogueReadModel,
     request: PictureRequest,
 ) -> Result<Attempt, ToolError> {
-    let taken = match context.capture.capture(request.clone()).await {
+    let taken = match context.capture.capture(request.clone(), slot).await {
         Ok(picture) => Taken::Picture(picture),
         Err(CaptureError::Status { status, .. }) => Taken::Status(status),
         Err(source) => return Err(ToolError::Capture { source }),
