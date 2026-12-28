@@ -33,6 +33,7 @@ export function commandStore(
   const navigation = {
     navigateFrame() {},
     navigateLink() {},
+    linkRoute: () => undefined,
     onShellClick() {},
     openFrame() {},
     openExternal() {},

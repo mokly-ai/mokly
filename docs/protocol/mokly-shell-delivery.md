@@ -164,6 +164,8 @@ whose `documentKey` in the refreshed details changed reload, whether a frame
 shows a screen or component view, a page, a document, or a use-case step.
 Every stage frame shows the routed entry, its variant set or a use-case step,
 and the route already fetches their files.
+A [standby](./mokly-shell-standby.md) is not a stage frame: it loads again only
+when the `detailId` of its screen's family changed.
 When `live.generation` changed, the shell refetches the live descriptor and
 replaces the render capability; a current entry the index no longer lists
 shows the missing state under the kept URL until an index lists it again; no

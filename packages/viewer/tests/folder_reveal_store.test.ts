@@ -43,6 +43,7 @@ function harness(
     navigation: {
       navigateFrame() {},
       navigateLink() {},
+      linkRoute: () => undefined,
       onShellClick() {},
       openFrame() {},
       openExternal() {},

@@ -17,8 +17,10 @@ import type {
 import type { GeneratedComponentView } from "../components/views.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import { useCanvasLayout } from "./canvas_layout.js";
 import { useRouteDelivery } from "./data_context.js";
 import { framesWait } from "./data_requests.js";
+import { useFrameElements, useLivePaint } from "./frame_elements.js";
 import type { FrameAway } from "./frame_layout_context.js";
 import {
   useMountedShellFrame,
@@ -29,12 +31,17 @@ import {
   type ShellFrameIdentity,
 } from "./frame_registry.js";
 import {
-  useFrameGeneration,
   useFrameOpening,
   useFrameSource,
   useLoadSource,
 } from "./frame_source_hook.js";
+import {
+  shownStandby,
+  standbyTarget,
+  useStandbyMount,
+} from "./frame_standby.js";
 import { useRetryContent } from "./retry_focus.js";
+import { useCanvasKeys } from "./shell_key_sheet.js";
 import {
   frameSource,
   generatedFrameSource,
@@ -43,6 +50,8 @@ import {
   stageDocumentKey,
   temporaryView,
 } from "./stage_sources.js";
+import { useStandbyScreen } from "./standby_context.js";
+import { screenFamily } from "./standby_request.js";
 import { useShellStore } from "./store_context.js";
 
 /** A screen or a component, whose views stand in frames. */
@@ -70,6 +79,11 @@ export interface ViewFrameInput {
   preview: GeneratedComponentView | undefined;
   /** The documents of the frame's view in each scheme, for its adapter. */
   sources: readonly string[];
+  /**
+   * The scheme at which a canvas frame of a screen loads the standby of the
+   * screen that waits; absent, the frame loads none.
+   */
+  standby?: { scheme: "dark" | "light" } | undefined;
   /** The stage that clips the frame. */
   stage: RefObject<HTMLDivElement | null> | undefined;
   stepIndex?: number | undefined;
@@ -113,6 +127,7 @@ export function useViewFrame(input: ViewFrameInput) {
   );
   // While the route's delivery holds the frames, the frame keeps its
   // document of the same entry with that document's identity and usage.
+  const delivery = useRouteDelivery();
   const load = useLoadSource(
     {
       documentKey: stageDocumentKey(view, preview),
@@ -122,7 +137,7 @@ export function useViewFrame(input: ViewFrameInput) {
       temporary: temporaryView(preview),
       usage: preview ? generatedUsage(preview) : shellFrameUsage(view?.usage),
     },
-    framesWait(useRouteDelivery()),
+    framesWait(delivery),
     registry,
   );
   const source = load?.source;
@@ -133,21 +148,59 @@ export function useViewFrame(input: ViewFrameInput) {
     entry.kind === "screen"
       ? (load?.identity.entryPath ?? entry.path)
       : undefined;
-  const generation = useFrameGeneration(
-    source,
-    load?.documentKey,
-    registry,
-    page,
-  );
   const mounts = store.interactive && registry;
+  const canvas = { ...store.state, wide: useCanvasLayout() };
+  const target = standbyTarget(useStandbyScreen(), {
+    away: input.away !== undefined,
+    canvas,
+    catalogue: store.catalogue,
+    enabled: Boolean(mounts) && input.standby !== undefined,
+    entry,
+    registry,
+    scheme: input.standby?.scheme ?? "light",
+    viewport,
+  });
+  const { changed, generation, live, picture, standby } = useFrameElements({
+    away: input.away !== undefined,
+    source,
+    wanted,
+    documentKey: load?.documentKey,
+    owner: registry,
+    page,
+    refused: delivery?.status === "replaced",
+    target,
+    family: page ? screenFamily(store.catalogue, page)?.detailId : undefined,
+  });
+  // The live element of the standby's number takes the standby's page.
+  const taken =
+    standby?.generation === generation && standby.source === source
+      ? standby
+      : undefined;
   const opening = useFrameOpening(
     mounts ? (temporary ? previewAdapter : registry.adapter) : undefined,
     source,
     registry?.baseUrl,
     generation,
+    standby,
   );
+  const behind = shownStandby(
+    standby,
+    { generation, page, source },
+    mounts ? registry.adapter : undefined,
+    registry?.baseUrl,
+  );
+  const canvasKeys = useCanvasKeys();
+  // The mount lives while the frame renders the standby or takes it.
+  useStandbyMount(behind || taken ? standby : undefined, {
+    adapter: mounts ? registry.adapter : undefined,
+    baseUrl: registry?.baseUrl,
+    canvas: input.onCanvasInput
+      ? { canvasKeys, canvasScroll: input.forwardScroll ?? false }
+      : undefined,
+  });
   const mounted = useMountedShellFrame({
     ...(temporary ? { adapter: previewAdapter } : {}),
+    element: live,
     enabled: store.interactive,
     generation,
     identity: load?.identity ?? wantedIdentity,
@@ -157,6 +210,7 @@ export function useViewFrame(input: ViewFrameInput) {
     onReady: input.onReady,
     sources: load?.sources ?? input.sources,
     source,
+    standby: taken,
     usage: load?.usage ?? { status: "pending" },
     waiting,
   });
@@ -167,6 +221,11 @@ export function useViewFrame(input: ViewFrameInput) {
     temporary || Boolean(store.interactive && registry),
     generation,
   );
+  useLivePaint(live, mounted.status, changed);
+  if (source) {
+    live.src = opening?.src ?? initialSource;
+    live.sandbox = opening?.sandbox;
+  }
   // A held frame, one that loads or that Inspect holds, takes no focus yet,
   // so it claims the stage's recovery and takes focus once its page takes
   // input.
@@ -176,8 +235,10 @@ export function useViewFrame(input: ViewFrameInput) {
     generation,
     initialSource: opening?.src ?? initialSource,
     page,
+    picture,
     sandbox: opening?.sandbox,
     source,
+    standby: behind,
     target: wanted,
     waiting,
   };
