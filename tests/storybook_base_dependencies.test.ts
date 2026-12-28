@@ -5,7 +5,7 @@ import test, { type TestContext } from "node:test";
 import type { CatalogueReadModel } from "../packages/model/dist/index.js";
 
 import { coldBaseFixture } from "./helpers/cold_base_fixture.js";
-import { completed, serve } from "./helpers/mokly_serve.js";
+import { completed, consumer, serve } from "./helpers/mokly_serve.js";
 import { link, packageAt } from "./helpers/native_resolution.js";
 import { git, json, write } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
@@ -107,13 +107,41 @@ test("Changes counts main dependencies only when Storybook selects sources", asy
   assert.match(discovered.stderr, /lack "packages\/docs\/node_modules"/u);
 });
 
+/** Read each comparison of a running Serve with its complete diagnostics. */
+function comparisons(
+  running: Awaited<ReturnType<typeof serve>>,
+  host: string,
+  signal: AbortSignal,
+) {
+  let revision = 0;
+  let seen = 0;
+  return async () => {
+    const { index } = await completed(host, signal, "home", fetch, {
+      afterRevision: revision,
+      requireReady: true,
+    });
+    revision = index.revision;
+    const end = await running.wait(
+      "stderr",
+      /^\[mokly:timing\] (?=.*"event":"end")(?=.*"stage":"changes.classify").+\n/mu,
+      seen,
+    );
+    const from = seen;
+    seen += end.index + end[0].length;
+    const stderr = running.output.stderr.slice(from, seen);
+    return {
+      tiers: baseTiers(stderr),
+      removed: index.removedEntries.map(({ entry }) => entry.path),
+      stderr,
+    };
+  };
+}
+
+const home = (text: string) => `---\ntitle: Home\n---\n<p>${text}</p>`;
+
 test("Serve counts main dependencies only while Storybook selects sources", async (context) => {
   const { root, env, configure } = await storybookConsumer(context);
-  await write(
-    root,
-    "specs/home.screen.html",
-    "---\ntitle: Home\n---\n<p>Home</p>",
-  );
+  await write(root, "specs/home.screen.html", home("Home"));
   await configure(undefined);
   const running = await serve(
     context,
@@ -122,31 +150,90 @@ test("Serve counts main dependencies only while Storybook selects sources", asyn
     ["--base=HEAD", "--debug-timings"],
     true,
   );
-  const host = await running.ready();
-  let revision = 0;
-  let seen = 0;
-  const next = async () => {
-    const { index } = await completed(host, context.signal, "home", fetch, {
-      afterRevision: revision,
-      requireReady: true,
+  try {
+    const next = comparisons(running, await running.ready(), context.signal);
+    const discovered = await next();
+    assert.deepEqual(discovered.tiers, [3], discovered.stderr);
+    assert.match(discovered.stderr, /lack "packages\/docs\/node_modules"/u);
+
+    await configure(stories, url);
+    const linked = await next();
+    assert.deepEqual(linked.tiers, [2], linked.stderr);
+    assert.doesNotMatch(linked.stderr, /lack "packages/u);
+
+    await configure(undefined, url);
+    const again = await next();
+    assert.deepEqual(again.tiers, [3], again.stderr);
+  } finally {
+    await running.close();
+  }
+});
+
+test("Serve reuses a base until the install that selects its own Storybook sources changes", async (context) => {
+  const configuration = (part: string) =>
+    JSON.stringify({
+      parts: [
+        { roots: [{ dir: "specs" }] },
+        { roots: [{}], storybook: `packages/${part}/.storybook` },
+      ],
     });
-    revision = index.revision;
-    const stderr = running.output.stderr.slice(seen);
-    seen = running.output.stderr.length;
-    return { tier: baseTiers(stderr).at(-1), stderr };
-  };
+  const main = 'module.exports = { stories: [require("story-location")] };';
+  const story = `export default { render: () => <output>Card</output> };
+    export const Primary = {};`;
+  const root = await consumer(context, {
+    ".gitignore": "node_modules/\n.context/\n",
+    "mokly.config.json": configuration("history"),
+    "specs/home.screen.html": home("Original"),
+    "packages/history/.storybook/main.cjs": main,
+    "packages/history/one/history-one.stories.tsx": story,
+    "packages/history/two/history-two.stories.tsx": story,
+    "packages/working/.storybook/main.cjs": main,
+    "packages/working/current/working.stories.tsx": story,
+  });
+  const install = (part: string, folder: string) =>
+    packageAt(
+      path.join(root, `packages/${part}/node_modules/story-location`),
+      "story-location",
+      `module.exports = "../${folder}";`,
+      "index.cjs",
+    );
+  await install("history", "one");
+  await install("working", "current");
+  for (const args of [
+    ["init", "-q"],
+    ["config", "user.name", "Mokly Test"],
+    ["config", "user.email", "test@mokly.invalid"],
+    ["add", "-A"],
+    ["commit", "-qm", "base discovery"],
+  ])
+    await git(root, ...args);
+  await write(root, "mokly.config.json", configuration("working"));
+  const running = await serve(
+    context,
+    root,
+    process.env,
+    ["--base=HEAD", "--debug-timings"],
+    true,
+    3,
+  );
+  try {
+    const next = comparisons(running, await running.ready(), context.signal);
+    const eager = await next();
+    assert.deepEqual(eager.tiers, [1], eager.stderr);
+    assert.deepEqual(eager.removed, ["history-one"]);
 
-  const discovered = await next();
-  assert.equal(discovered.tier, 3, discovered.stderr);
-  assert.match(discovered.stderr, /lack "packages\/docs\/node_modules"/u);
+    await write(root, "specs/home.screen.html", home("First edit"));
+    const kept = await next();
+    assert.deepEqual(kept.tiers, [], kept.stderr);
+    assert.deepEqual(kept.removed, ["history-one"]);
 
-  await configure(stories, url);
-  const linked = await next();
-  assert.equal(linked.tier, 2, linked.stderr);
-  assert.doesNotMatch(linked.stderr, /lack "packages/u);
-
-  await configure(undefined, url);
-  const again = await next();
-  assert.equal(again.tier, 3, again.stderr);
-  await running.close();
+    await install("history", "two");
+    await write(root, "packages/history/node_modules/.package-lock.json", "{}");
+    await write(root, "specs/home.screen.html", home("Second edit"));
+    const refreshed = await next();
+    assert.deepEqual(refreshed.tiers, [1], refreshed.stderr);
+    assert.deepEqual(refreshed.removed, ["history-two"]);
+  } finally {
+    await running.close();
+  }
 });
