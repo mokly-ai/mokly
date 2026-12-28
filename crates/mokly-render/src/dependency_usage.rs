@@ -4,9 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Mutex;
 
+use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_compare::ancestor_roots::dependency_directory;
 use mokly_compare::base_freshness::LinkedReads;
 use mokly_source_interface::read_evidence::ReadBaseline;
+
+use crate::runtime::Runtime;
 
 /// Observed dependency reads used when selecting a historical installation.
 #[cfg_attr(test, unimock::unimock(api = DependencyUsageMock))]
@@ -23,6 +26,41 @@ pub trait DependencyUsage: Send + Sync {
     fn linked_read(&self, file: &Path, read: &ReadBaseline);
     /// The shared record of [`DependencyUsage::linked_read`], which also gets later reads.
     fn linked_reads(&self) -> LinkedReads;
+}
+
+/// The dependency directories that one configuration uses, sorted and without repeats.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UsedDirectories {
+    /// The repository-relative directories that a base install can hold.
+    pub directories: Vec<String>,
+    /// The directories outside the supported base lookup.
+    pub unmapped: Vec<String>,
+}
+
+impl Runtime {
+    /// The recorded directories, and those that `main.*` used to select the sources of `config`.
+    /// A later configuration can stop such a use, so the record does not hold them.
+    pub fn used_directories(&self, config: &ResolvedConfig) -> UsedDirectories {
+        let mut directories = BTreeSet::from_iter(self.dependency_usage.directories());
+        let mut unmapped = BTreeSet::from_iter(self.dependency_usage.unmapped_directories());
+        for directory in config.storybook_discovery_dependency_directories() {
+            let used = if supported(directory) {
+                &mut directories
+            } else {
+                &mut unmapped
+            };
+            used.insert(directory.into());
+        }
+        UsedDirectories {
+            directories: Vec::from_iter(directories),
+            unmapped: Vec::from_iter(unmapped),
+        }
+    }
+}
+
+/// Whether a base install can hold `directory`.
+fn supported(directory: &str) -> bool {
+    dependency_directory(directory).as_deref() == Some(directory)
 }
 
 #[derive(Default)]
@@ -60,7 +98,7 @@ impl DependencyUsage for UsedDependencies {
     }
 
     fn unmapped(&self, directory: &str) {
-        let directories = if dependency_directory(directory).as_deref() == Some(directory) {
+        let directories = if supported(directory) {
             &self.mapped
         } else {
             &self.unmapped

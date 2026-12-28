@@ -517,7 +517,8 @@ view after the edit and counts real process starts and hello calls.
 - [`src/dependency_usage.rs`](./src/dependency_usage.rs) defines
   `DependencyUsage`, which records the dependency directories that renders
   read, and the repository files that the base read through a link of the
-  install.
+  install. `Runtime::used_directories` adds the directories that `main.*` used to
+  select the sources of one configuration.
 - [`src/error.rs`](./src/error.rs) defines `RenderError`, which keeps the
   source of each subsystem failure. `RenderError::diagnostic` in
   [`src/failures.rs`](./src/failures.rs) gives the catalogued text of an expected
