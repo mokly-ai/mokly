@@ -60,7 +60,7 @@ async function editedShell(t: TestContext, last: "Action" | "Toolbar") {
   if (last === "Toolbar") await editAction();
   await editToolbar();
   if (last === "Action") await editAction();
-  await shell.waitForRender();
+  await shell.endDebounce();
   assert.deepEqual(shell.sent(), {
     [ACTION]: { label: set("Go on"), hint: set("Later"), size: set("l") },
     ...TITLE,

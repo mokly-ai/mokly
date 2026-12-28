@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 
-import { act, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 
 import {
   VIEWER_DIRECTORY,
@@ -17,6 +17,7 @@ import {
 
 import { decodeEntryDetail } from "../src/catalogue/detail_reader.js";
 import type { InstanceOverrides } from "../src/components/render_types.js";
+import { EDIT_DEBOUNCE_MS } from "../src/shell/component_edit_lifecycle.js";
 
 import { detailFileFixture } from "./catalogue_reader_fixture.js";
 import { flush, liveDescriptor } from "./data_fakes.js";
@@ -182,6 +183,7 @@ export async function mountInstanceEdits(t: TestContext) {
     live.descriptor().resolve(liveDescriptor(LIVE_GENERATION)),
   );
   fireEvent.click(view.getByRole("tab", { name: "Inspect" }));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const answer = (path: string, detail: EntryDetailV6) =>
     settle(() => source.detail(path).resolve(detail));
   const usage = decodeEntryDetail(screenDetail(0)[1])[0]!.views[0]!.usage;
@@ -229,11 +231,8 @@ export async function mountInstanceEdits(t: TestContext) {
       );
       await settle(() => {});
     },
-    /** Wait until the debounce of typed text ends and a render runs. */
-    waitForRender: () =>
-      waitFor(() =>
-        assert.ok(live.renders.some(({ signal }) => !signal.aborted)),
-      ),
+    /** End the debounce of typed text, so its render runs. */
+    endDebounce: () => settle(() => t.mock.timers.tick(EDIT_DEBOUNCE_MS)),
     /** The instance edits of the running renders, by component path. */
     sent() {
       const running = live.renders.filter(({ signal }) => !signal.aborted);
