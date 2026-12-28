@@ -27,8 +27,8 @@ const boxOf = (element: number): Box =>
  * A mount whose page the test changes. A list gives the page's layers, and a
  * request for an element that the page does not hold rejects with
  * `missing-instance`. The frame answers each request in a later task, and a
- * measurement after `page.hold` too, while the test sets one. `page.reads`
- * records each measurement when it arrives.
+ * measurement or a scroll after `page.hold` too, while the test sets one.
+ * `page.reads` and `page.scrolls` record each request when it arrives.
  */
 export function pageMount() {
   const page: {
@@ -54,6 +54,7 @@ export function pageMount() {
   mounted.scrollToElement = async (element) => {
     await flush();
     page.scrolls.push(element);
+    await page.hold;
     if (!holds(element)) throw new FrameError("missing-instance");
   };
   return { mounted, page };

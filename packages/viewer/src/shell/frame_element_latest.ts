@@ -19,8 +19,11 @@ import {
   matchFrameElements,
   StaleElementList,
 } from "./frame_element_descriptions.js";
-import { listFailed, type FrameElementState } from "./frame_element_session.js";
-import { prepareFrameElements } from "./frame_element_targets.js";
+import type { FrameElementState } from "./frame_element_session.js";
+import {
+  prepareFrameElements,
+  type FrameElementRead,
+} from "./frame_element_targets.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -63,17 +66,6 @@ export function nextFrameList(
   });
 }
 
-/** The listed state of a frame whose list changed, or a failed list's error. */
-async function latestState(
-  registry: ShellFrameRegistry,
-  session: ShellFrameSession,
-  current: () => boolean,
-): Promise<ListedState> {
-  if (listFailed(registry.elements.getState(session)))
-    throw new FrameError("unavailable");
-  return prepareFrameElements(registry, session, current);
-}
-
 /** The match of descriptions in a frame's latest list, with that list. */
 export interface LatestFrameMatch {
   state: ListedState;
@@ -85,6 +77,7 @@ export interface LatestFrameMatch {
  * Match descriptions in the latest list of a frame, under the stale rule. A
  * latest list that fails rejects with `unavailable`. With `limit`, a frame
  * whose next list does not come within it rejects with `missing-instance`.
+ * `read` is `latest` for a match after a wait of the same call.
  */
 export async function matchLatestFrameElements(
   registry: ShellFrameRegistry,
@@ -93,8 +86,9 @@ export async function matchLatestFrameElements(
   measured: boolean,
   current: () => boolean,
   limit?: number,
+  read: FrameElementRead = "prepare",
 ): Promise<LatestFrameMatch> {
-  let state = await prepareFrameElements(registry, session, current);
+  let state = await prepareFrameElements(registry, session, current, read);
   for (;;) {
     try {
       const matched = await matchFrameElements(
@@ -115,6 +109,6 @@ export async function matchLatestFrameElements(
         (await nextFrameList(registry, session, state, current, limit));
       if (!listed) throw new FrameError("missing-instance");
     }
-    state = await latestState(registry, session, current);
+    state = await prepareFrameElements(registry, session, current, "latest");
   }
 }

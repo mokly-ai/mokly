@@ -18,6 +18,7 @@ import {
   matchesFrameElement,
   prepareFrameElements,
   requireElements,
+  type FrameElementRead,
 } from "./frame_element_targets.js";
 import {
   captureFrame,
@@ -67,6 +68,7 @@ async function measureFrame(
   descriptions: readonly ElementRef[],
   current: () => boolean,
   limit: number | undefined,
+  read?: FrameElementRead,
 ): Promise<FrameElementHighlight> {
   const matched = await matchLatestFrameElements(
     registry,
@@ -75,6 +77,7 @@ async function measureFrame(
     true,
     current,
     limit,
+    read,
   );
   return {
     session,
@@ -121,6 +124,7 @@ async function latestFrames<T>(
           ),
           current,
           limit,
+          "latest",
         ),
       ),
     );
@@ -204,7 +208,8 @@ export function publishElementHighlight(
 /**
  * Scroll the element of a description into view in the frame of its scope.
  * A frame that answers the scroll with `missing-instance`, because its page
- * replaced the element, matches again in its next list.
+ * replaced the element, matches again in its next list. When that list
+ * fails, the call rejects with `unavailable`.
  */
 export async function scrollToFrameElement(
   registry: ShellFrameRegistry,
@@ -216,7 +221,7 @@ export async function scrollToFrameElement(
   const session = exactElementFrame(scope, target);
   const capture = captureFrame(session);
   const { inspection } = registry;
-  for (;;) {
+  for (let read: FrameElementRead = "prepare"; ; read = "latest") {
     const { state, element } = await inspection.runCurrent(async (current) => {
       const matched = await matchLatestFrameElements(
         registry,
@@ -225,6 +230,7 @@ export async function scrollToFrameElement(
         false,
         current,
         NEXT_LIST_LIMIT,
+        read,
       );
       if (!currentFrameCapture(registry, capture))
         throw new ObsoleteInspection();
