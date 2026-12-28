@@ -187,6 +187,7 @@ test("a frame without element details neither keeps a rejected element pick nor 
   const plain: MountedFrame = mobile.mounted;
   delete plain.listElements;
   const { pickElements } = desktop.mounted;
+  assert.ok(pickElements);
   rejectStart(desktop, "invalid-boundary");
   const host = await usageUpdateHost(t, desktop.mounted, { mobile });
   await act(async () => {
