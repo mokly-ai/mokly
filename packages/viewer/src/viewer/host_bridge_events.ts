@@ -75,14 +75,15 @@ export function useHostBridgeEvents({
   shownTarget,
   selectedEntryPath,
 }: HostBridgeEventInput) {
-  /** End the inspection, and name the target of the pick that it ends. */
+  /** End the inspection, and name what the frame shows: its pick, if any. */
   const fail = useCallback(
-    (code: FrameError["code"]) => {
-      const target = picking.target ?? shownTarget();
+    (session: ShellFrameSession, code: FrameError["code"]) => {
+      const picks = pickSessions.current?.has(session);
+      const target = (picks && picking.target) || shownTarget();
       clearInspection({ reason: "error" });
       report(new FrameError(code), "frame", target);
     },
-    [clearInspection, picking, report, shownTarget],
+    [clearInspection, picking, pickSessions, report, shownTarget],
   );
   const receiveInstance = useCallback(
     (
@@ -95,10 +96,10 @@ export function useHostBridgeEvents({
       // Frame events reach the bridge through the registry.
       if (!registry) return;
       if (key !== null && !frameHasInstance(session, key))
-        return fail("missing-instance");
+        return fail(session, "missing-instance");
       const instance =
         key === null ? null : (frameInstanceRef(session, key) ?? null);
-      if (key !== null && !instance) return fail("missing-instance");
+      if (key !== null && !instance) return fail(session, "missing-instance");
       const frame = {
         entryPath: selectedEntryPath ?? session.identity.entryPath,
         ...(session.identity.stepIndex === undefined
@@ -174,7 +175,7 @@ export function useHostBridgeEvents({
       const ownedPresentation = current && geometry.owns(session);
       if (event.type === "error") {
         if (!ownedPick && !ownedPresentation) return;
-        return fail(event.code);
+        return fail(session, event.code);
       }
       if (event.type === "pick-end") {
         if (!ownedPick) return;

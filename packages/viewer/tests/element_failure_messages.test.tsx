@@ -143,3 +143,26 @@ test("a failed measurement of an element highlight names the element while an in
   answer.resolve();
   await act(() => start);
 });
+
+for (const [target, message] of [
+  ["element", ELEMENT],
+  ["instance", INSTANCE],
+] as const)
+  test(`a frame error of a shown ${target} highlight names the ${target} while a pick of the other target starts`, async (t) => {
+    const mounted = hostMount();
+    mounted.listElementBoundaries = async (elements) =>
+      elements.map((element) => ({ element, boxes: [visibleBox] }));
+    const host = await elementHost(t, { mounted });
+    await act(() =>
+      target === "element"
+        ? host.handle().highlightElements([host.element])
+        : host.handle().highlightInstances([host.instance]),
+    );
+    const start = host
+      .handle()
+      .startPick(target === "element" ? "instance" : "element");
+    const rejected = assert.rejects(start, { code: "disposed" });
+    host.emit({ type: "error", code: "timeout" });
+    await act(() => rejected);
+    assert.deepEqual(host.errors, [{ code: "frame", message }]);
+  });
