@@ -1,7 +1,6 @@
 //! Real source-tree adapters prove configuration confinement and root aliases.
 
 use std::fs;
-#[cfg(unix)]
 use std::path::Path;
 use std::sync::Arc;
 
