@@ -110,13 +110,7 @@ function retryable({ refusal, failure }: NewThreadState): boolean {
 /** What the box says over the message after a refused create. */
 function causeOf(state: NewThreadState, limited: boolean): string | undefined {
   if (limited) return noticeCopy.limit.cause;
-  return (
-    state.failure &&
-    formError(state.failure, {
-      "branch-refused": { field: "start", says: copy.failed },
-      "start-branch-missing": { field: "start", says: copy.startMissing },
-    }).message
-  );
+  return state.failure && formError(state.failure, {}).message;
 }
 
 /** The message over the foot, in the package's composer without its box. */

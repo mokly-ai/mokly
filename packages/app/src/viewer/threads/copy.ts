@@ -30,8 +30,6 @@ export const threadCopy = {
   /** The route of a thread's address. */
   opening: "Opening the thread",
   openFailed: "This thread couldn’t load",
-  /** What a refused change of a thread says where the shared copy does not. */
-  branchTaken: "That branch belongs to another thread.",
   /** The New thread box. */
   box: {
     message: "Message Claude (optional)",
@@ -44,9 +42,6 @@ export const threadCopy = {
     createShort: "Create",
     creating: "Creating…",
     creatingHeard: "Creating the thread",
-    failed: "The branch couldn’t be created on GitHub.",
-    startMissing:
-      "The start branch is no longer on GitHub. Pick another branch.",
   },
   /** The Agent tab where no thread stands, such as on the default branch. */
   onMain: "Work with Claude in a thread",

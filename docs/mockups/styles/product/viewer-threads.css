@@ -130,8 +130,8 @@
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
-  display: flex;
-  align-items: center;
+  height: fit-content;
+  margin-block: auto;
 }
 /* The line of a row in the application always holds both the row's end and
    the menu. The menu shows while a pointer or the keyboard is on the line,
@@ -180,6 +180,11 @@
   }
 }
 @media (hover: none), (max-width: 767px) {
+  /* The touch target of the last row's menu ends inside the list, which then
+     has nothing to scroll. */
+  [data-color-scheme] .fo-threads-list {
+    padding-block-end: 9px;
+  }
   [data-color-scheme]
     .fo-thread-line
     > .fo-thread-row:not([aria-current="page"])

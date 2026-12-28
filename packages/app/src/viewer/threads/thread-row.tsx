@@ -61,11 +61,7 @@ function RowEnd({ thread, now }: { thread: Thread; now: number }) {
 /** What a refused change says over its row, and nothing without one. */
 function refusal(threads: ProjectThreads, thread: Thread) {
   const error = threads.failures.get(thread.id);
-  const cause =
-    error &&
-    formError(error, {
-      "thread-branch-taken": { field: "branch", says: threadCopy.branchTaken },
-    }).message;
+  const cause = error && formError(error, {}).message;
   return { error, cause };
 }
 
