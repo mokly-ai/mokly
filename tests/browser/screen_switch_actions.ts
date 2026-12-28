@@ -166,3 +166,23 @@ export async function expectPaintedSwitch(
   expect(ink.length).toBeGreaterThan(0);
   expect(ink.filter((count) => count < 40)).toEqual([]);
 }
+
+/**
+ * Watch the page for a picture of an old page from now on. The function
+ * that this gives says whether one showed at any moment.
+ */
+export async function watchPictures(
+  page: Page,
+): Promise<() => Promise<boolean>> {
+  await page.evaluate((selector) => {
+    const seen = { picture: false };
+    (window as unknown as { seen: typeof seen }).seen = seen;
+    new MutationObserver(() => {
+      if (document.querySelector(selector)) seen.picture = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  }, PICTURES);
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { seen: { picture: boolean } }).seen.picture,
+    );
+}

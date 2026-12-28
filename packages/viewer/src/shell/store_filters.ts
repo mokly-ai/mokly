@@ -39,10 +39,11 @@ export function withRoute(
   if (route.snapshot) selection.snapshotId = route.snapshot;
   else delete selection.snapshotId;
   selection.viewport = route.viewport ?? "both";
-  if (route.colorScheme)
-    selection.colorScheme = catalogue.hasDarkFragments
-      ? route.colorScheme
-      : "light";
+  selection.colorScheme = routeColorScheme(
+    route,
+    catalogue,
+    selection.colorScheme,
+  );
   selection = revealSelection(
     catalogue.publicModel,
     folderTitleLookup(catalogue.hierarchy),
@@ -56,6 +57,19 @@ export function withRoute(
     sections,
     "standalone",
   );
+}
+
+/**
+ * The preview scheme that a route shows: the scheme that it names, Light in
+ * a catalogue without dark fragments, and else the `kept` scheme.
+ */
+export function routeColorScheme(
+  route: { colorScheme?: ShellRoute["colorScheme"] | undefined },
+  catalogue: Pick<Catalogue, "hasDarkFragments">,
+  kept: ViewerSelection["colorScheme"],
+): ViewerSelection["colorScheme"] {
+  if (!route.colorScheme) return kept;
+  return catalogue.hasDarkFragments ? route.colorScheme : "light";
 }
 
 function withSelection(

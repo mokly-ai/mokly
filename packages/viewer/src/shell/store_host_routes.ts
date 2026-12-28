@@ -158,13 +158,17 @@ export function announceNavigation(
   });
 }
 
-export function hostClick(
+/**
+ * The link that an activation of an embedded viewer would open in place, with
+ * its route: a plain activation of a catalogue link in the viewer, outside
+ * the host's slots and the tag picker.
+ */
+export function hostLink(
   event: ShellClickEvent,
   catalogue: Catalogue,
   environment: EmbeddedShellEnvironment | undefined,
-  request: (route: ShellRoute) => void,
   elements?: ShellElements,
-): void {
+): { anchor: HTMLAnchorElement; route: ShellRoute } | undefined {
   const target = event.target instanceof Element ? event.target : undefined;
   if (!target || !environment) return;
   if (elements?.inTagPicker(target)) return;
@@ -177,10 +181,21 @@ export function hostClick(
   const url = new URL(href, environment.baseUrl);
   if (!ownedCatalogueUrl(url, environment.baseUrl, anchor.ownerDocument))
     return;
-  const route = routeFromUrl(catalogue, url);
+  return { anchor, route: routeFromUrl(catalogue, url) };
+}
+
+export function hostClick(
+  event: ShellClickEvent,
+  catalogue: Catalogue,
+  environment: EmbeddedShellEnvironment | undefined,
+  request: (route: ShellRoute) => void,
+  elements?: ShellElements,
+): void {
+  const link = hostLink(event, catalogue, environment, elements);
+  if (!link || !environment) return;
   event.preventDefault();
-  elements?.pressRoute(anchor, route);
-  requestHostLink(route, environment, request);
+  elements?.pressRoute(link.anchor, link.route);
+  requestHostLink(link.route, environment, request);
 }
 
 /** Request a link's route, or report a missing one, for a click or a key. */
