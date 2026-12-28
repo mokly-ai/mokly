@@ -95,6 +95,12 @@ fn a_nested_noscript_ends_before_later_content_when_the_parser_closed_the_elemen
         (
             1,
             "<div>u</div>",
+            "<ul><li><noscript>t<svg><g><ui-note></ui-note>[<noscript>n</noscript>]</g></svg></noscript></li></ul>",
+            "<ul><li><noscript>t<svg><g></g></svg><div>u</div><noscript>n</li></ul>",
+        ),
+        (
+            1,
+            "<div>u</div>",
             "<svg><g><noscript><ui-note></ui-note></noscript>[]</g></svg>",
             "<svg><g><noscript></g></svg><div>u</div>",
         ),
