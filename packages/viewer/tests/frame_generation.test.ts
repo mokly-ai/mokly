@@ -59,6 +59,21 @@ test("a switch to another screen's page gives a new element, and another source 
   assert.equal(nextFrameGeneration(start("/a", KEY), "/b", NEXT).generation, 0);
 });
 
+test("another source replaces an element that still loads its first page, also for the same page", () => {
+  const home = { ...start("/home/light", KEY), page: "home" };
+  const next = (
+    current: FrameGeneration,
+    source: string | undefined,
+    documentKey: string | undefined,
+    page?: string,
+  ) => nextFrameGeneration(current, source, documentKey, page, true).generation;
+  assert.equal(next(home, "/home/dark", NEXT, "home"), 1);
+  assert.equal(next(start("/a", KEY), "/b", NEXT), 1);
+  // The same source, and a source that is not known yet, keep the element.
+  assert.equal(next(home, "/home/light", KEY, "home"), 0);
+  assert.equal(next(home, undefined, undefined, "home"), 0);
+});
+
 test("a frame without a document key never reloads for it", () => {
   assert.equal(
     nextFrameGeneration(start("/preview"), "/preview", KEY).generation,

@@ -14,7 +14,7 @@ import type {
   FrameOpening,
   MountedFrame,
 } from "@mokly/frame";
-import { cancelFrameMount } from "@mokly/frame/internal";
+import { cancelFrameMount, loadsFirstPage } from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
 import { runCleanup } from "./cleanup.js";
@@ -30,6 +30,8 @@ export type FrameLoadState = "failed" | "loading" | "painted" | "ready";
 export interface FrameElement {
   /** The number of the element, its React key. */
   readonly generation: number;
+  /** The element, which stays recorded when React detaches the ref. */
+  element: HTMLIFrameElement | undefined;
   /** The screen whose page the element loads. */
   page: string | undefined;
   state: FrameLoadState;
@@ -53,6 +55,11 @@ export function shownElement(element: FrameElement): element is FramePicture {
   return element.state === "painted" && element.src !== undefined;
 }
 
+/** Whether a mount on another origin still loads the element's first page. */
+export function opensFirstPage(element: FrameElement | undefined): boolean {
+  return element?.element !== undefined && loadsFirstPage(element.element);
+}
+
 /** A new element with the number `generation` that loads `page`. */
 export function newFrameElement(
   generation: number,
@@ -60,6 +67,7 @@ export function newFrameElement(
 ): FrameElement {
   return {
     generation,
+    element: undefined,
     page,
     state: "loading",
     src: undefined,
@@ -90,8 +98,6 @@ export interface FrameStandby extends FrameElement, FrameStandbyTarget {
   page: string;
   /** The attributes of the element, once the frame asked the adapter. */
   opening?: { value: FrameOpening | undefined };
-  /** The element, which stays recorded when React detaches the ref. */
-  element: HTMLIFrameElement | undefined;
   readonly ref: (element: HTMLIFrameElement | null) => void;
   /** Ends the mount, and at the switch the session that takes it. */
   readonly controller: AbortController;

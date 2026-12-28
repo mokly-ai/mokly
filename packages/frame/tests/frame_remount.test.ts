@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { documentDouble } from "../../../tests/helpers/document_members.js";
 import { ownFrame } from "../dist/adapters/frame_mount.js";
+import type { FrameErrorCode } from "../dist/frame_adapter.js";
 import { watchSameOriginRemount } from "../dist/internal.js";
 
 test("remount recovery requires an unowned readable document of the assigned resource", () => {
@@ -89,4 +90,38 @@ test("a custom mount without a built-in owner gets no recovery watch", () => {
   frame.dispatchEvent(new Event("load"));
   assert.equal(remounts, 0);
   controller.abort();
+});
+
+test("a watch hears each end of its mount once and at once, with the code of the end", () => {
+  const url = new URL("https://app.test/static/screen.html");
+  const frame = new EventTarget() as HTMLIFrameElement;
+  const watch = (signal = new AbortController().signal) => {
+    const ends: FrameErrorCode[] = [];
+    watchSameOriginRemount(
+      frame,
+      url,
+      signal,
+      (code) => ends.push(code),
+      () => {},
+    );
+    return ends;
+  };
+  const release = ownFrame(frame, () => undefined);
+  const timedOut = watch();
+  release("timeout");
+  assert.deepEqual(timedOut, ["timeout"]);
+  frame.dispatchEvent(new Event("load"));
+  assert.deepEqual(timedOut, ["timeout"], "a later load");
+
+  // A mount that takes the frame disposes the mount before it.
+  const releaseFirst = ownFrame(frame, () => releaseFirst());
+  const taken = watch();
+  const releaseSecond = ownFrame(frame, () => releaseSecond());
+  assert.deepEqual(taken, ["disposed"]);
+
+  const controller = new AbortController();
+  const stopped = watch(controller.signal);
+  controller.abort();
+  releaseSecond();
+  assert.deepEqual(stopped, [], "a watch that the shell stopped");
 });

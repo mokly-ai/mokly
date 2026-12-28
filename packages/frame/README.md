@@ -196,7 +196,7 @@ of spelling them in source.
   the frame adapter types, `sameOriginAdapter`, and `postMessageAdapter`
 - [`src/internal.ts`](./src/internal.ts) — the entry for the frame operations
   that only the viewer uses: the frame session registry, `FrameError`,
-  `frameUsage`, `cancelFrameMount`, `watchSameOriginRemount`, `localFramePath`,
+  `frameUsage`, `cancelFrameMount`, `watchSameOriginRemount`, `loadsFirstPage`, `localFramePath`,
   `temporaryPreviewAdapter`, `temporaryPostMessageAdapter`, `clipNode`, `propertyOf`, the rectangle helpers, and the
   `LinkActivation` type. `measureContentBox` measures a document without a
   frame adapter.

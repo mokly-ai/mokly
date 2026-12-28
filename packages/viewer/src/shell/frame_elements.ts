@@ -34,6 +34,7 @@ import {
 import {
   newFrameElement,
   newFrameStandby,
+  opensFirstPage,
   shownElement,
   standbyUsable,
   type FrameElement,
@@ -154,6 +155,7 @@ function nextFrameElements(
     input.source,
     input.documentKey,
     input.page,
+    opensFirstPage(state.live),
   );
   const replaced = state.owner !== input.owner;
   const held = replaced ? undefined : state.standby;

@@ -1,7 +1,7 @@
 import { RENDERS_PATH, RENDER_ID, currentDocumentRoute } from "@mokly/model";
 
 import { propertyOf } from "../dom_methods.js";
-import type { FrameMount } from "../frame_adapter.js";
+import type { FrameErrorCode, FrameMount } from "../frame_adapter.js";
 import { origin } from "../probe/values.js";
 
 import { FrameError } from "./frame_error.js";
@@ -11,26 +11,36 @@ import { sameFrameResource } from "./same_origin_identity.js";
 /** The address of a mount, with or without the rest of its view. */
 export type AddressedView = Partial<FrameMount> & Pick<FrameMount, "url">;
 
-const mounts = new WeakMap<HTMLIFrameElement, () => void>();
+/** The built-in mount that owns a frame. */
+interface FrameOwner {
+  dispose(): void;
+  /** Hears the end of the mount, with the code of the end. */
+  ended?: (code: FrameErrorCode) => void;
+}
 
-/** Watch for recovery after a built-in mount loses its assigned document. */
+const mounts = new WeakMap<HTMLIFrameElement, FrameOwner>();
+
+/**
+ * Watch the built-in mount that owns the frame now. `end` hears the end of
+ * that mount once, whatever its cause, before the work that the end rejects
+ * settles. `remount` hears each later load of the assigned document while no
+ * built-in mount owns the frame. The abort of `signal` stops both.
+ */
 export function watchSameOriginRemount(
   frame: HTMLIFrameElement,
   url: URL,
   signal: AbortSignal,
-  end: () => void,
+  end: (code: FrameErrorCode) => void,
   remount: () => void,
 ): void {
-  if (!mounts.has(frame)) return;
-  let ended = false;
+  const owner = mounts.get(frame);
+  if (!owner) return;
+  owner.ended = (code) => {
+    if (!signal.aborted) end(code);
+  };
   frame.addEventListener(
     "load",
     () => {
-      if (mounts.has(frame)) return;
-      if (!ended) {
-        ended = true;
-        end();
-      }
       if (needsSameOriginRemount(frame, url)) remount();
     },
     { signal },
@@ -47,15 +57,21 @@ function needsSameOriginRemount(frame: HTMLIFrameElement, url: URL): boolean {
   }
 }
 
-/** One owner per immediate frame, including replacements across adapter kinds. */
+/**
+ * One owner per immediate frame, including replacements across adapter kinds.
+ * Each mount calls the returned release once, from its `dispose`, the one
+ * place that every end of the mount passes.
+ */
 export function ownFrame(
   frame: HTMLIFrameElement,
   dispose: () => void,
-): () => void {
-  mounts.get(frame)?.();
-  mounts.set(frame, dispose);
-  return () => {
-    if (mounts.get(frame) === dispose) mounts.delete(frame);
+): (code?: FrameErrorCode) => void {
+  mounts.get(frame)?.dispose();
+  const owner: FrameOwner = { dispose };
+  mounts.set(frame, owner);
+  return (code = "disposed") => {
+    if (mounts.get(frame) === owner) mounts.delete(frame);
+    owner.ended?.(code);
   };
 }
 
@@ -133,5 +149,5 @@ function validatedFrameUrl(
 
 /** Cancel an owned built-in mount even before its promise resolves. */
 export function cancelFrameMount(frame: HTMLIFrameElement): void {
-  mounts.get(frame)?.();
+  mounts.get(frame)?.dispose();
 }

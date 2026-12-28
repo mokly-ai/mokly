@@ -5,7 +5,11 @@ import type { RefObject } from "react";
 
 import type { FrameAdapter, FrameOpening } from "@mokly/frame";
 
-import type { FrameStandby } from "./frame_standby_record.js";
+import {
+  opensFirstPage,
+  type FrameElement,
+  type FrameStandby,
+} from "./frame_standby_record.js";
 import { resolvedFrameSource } from "./stage_sources.js";
 
 /** The document one frame element shows, and how often it was replaced. */
@@ -26,13 +30,17 @@ export interface FrameGeneration {
  * The new page then loads in a new element behind the old one, under
  * `frame_elements.ts`, and its first source keeps that generation. Another
  * source of the same page, such as a scheme swap, keeps the element and the
- * adapter navigates it.
+ * adapter navigates it, unless the element is `opening`: a cross-origin
+ * element that still loads its first page. A second navigation of such an
+ * element gives two loads, and the mount can take the first one as its own.
+ * An element that has shown a page keeps it in view, so it never gives way.
  */
 export function nextFrameGeneration(
   current: FrameGeneration,
   source: string | undefined,
   documentKey: string | undefined,
   page?: string,
+  opening = false,
 ): FrameGeneration {
   const next = (generation: number): FrameGeneration => ({
     source,
@@ -49,9 +57,10 @@ export function nextFrameGeneration(
     return next(current.generation + 1);
   if (
     current.source !== undefined &&
-    current.page !== undefined &&
-    page !== undefined &&
-    current.page !== page
+    ((current.page !== undefined &&
+      page !== undefined &&
+      current.page !== page) ||
+      (opening && source !== undefined && current.source !== source))
   )
     return next(current.generation + 1);
   if (
@@ -66,13 +75,15 @@ export function nextFrameGeneration(
 /**
  * The element generation of one mounted frame; see `nextFrameGeneration`.
  * Another `owner`, the frame registry of another source, also advances it,
- * so the frame opens a new element on the new source's origin.
+ * so the frame opens a new element on the new source's origin. `element` is
+ * the record of the frame's element.
  */
 export function useFrameGeneration(
   source: string | undefined,
   documentKey: string | undefined,
   owner?: object,
   page?: string,
+  element?: FrameElement,
 ): number {
   const state = useRef<FrameGeneration & { owner?: object | undefined }>({
     source,
@@ -82,7 +93,13 @@ export function useFrameGeneration(
     owner,
   });
   const held = state.current;
-  const next = nextFrameGeneration(held, source, documentKey, page);
+  const next = nextFrameGeneration(
+    held,
+    source,
+    documentKey,
+    page,
+    opensFirstPage(element),
+  );
   state.current =
     held.owner === owner
       ? { ...next, owner }

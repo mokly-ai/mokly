@@ -45,9 +45,10 @@ gives their requirements.
 - [`frame_navigation.ts`](./frame_navigation.ts) — `hostedFrameUrl`, the
   address of a cross-origin document with its `mokly-host` parameter,
   `frameOpening`, the opening with that address, `trackFrameLoads`, which
-  records when a frame has loaded, and `loadFrame`, which navigates a frame
-  unless it still loads that address, from its opening or from an earlier
-  mount
+  records when a frame has loaded, `loadsFirstPage`, which says whether a
+  mounted cross-origin frame still loads its first page, and `loadFrame`,
+  which navigates a frame unless it still loads that address, from its opening
+  or from an earlier mount
 - [`temporary_post_message_adapter.ts`](./temporary_post_message_adapter.ts)
   — `temporaryPostMessageAdapter` mounts a control preview on a separate
   origin.
@@ -91,9 +92,10 @@ gives their requirements.
   into frame probe metadata and the allowed events of a wire version
 - [`frame_mount.ts`](./frame_mount.ts) — `ownFrame`,
   which keeps one owner for each frame across adapter kinds, and
-  `cancelFrameMount`. `watchSameOriginRemount` installs a session's load watch
+  `cancelFrameMount`. Each mount releases its ownership from its `dispose` with
+  the code of the end. `watchSameOriginRemount` watches a session's frame
   only when a built-in mount owns the frame at registration. It reports the
-  first later load that ends that built-in mount, then reports a later load
+  end of that mount at the release, then reports a later load
   whose readable document matches the assigned resource. It reads through
   `localFrameAccess` and compares the URL with `sameFrameResource`. Custom
   mounts get no watch. Inaccessible documents trigger no return callback. The
