@@ -76,7 +76,10 @@ export function useDrawnPanel(
   useLayoutEffect(() => {
     if (!panel.current || !list.current) return;
     const height = panel.current.offsetHeight;
-    const rows = height - list.current.offsetHeight + list.current.scrollHeight;
+    const head =
+      list.current.getBoundingClientRect().top -
+      panel.current.getBoundingClientRect().top;
+    const rows = Math.round(head) + list.current.scrollHeight;
     if (height === 0) return;
     setDrawn((held) =>
       held?.panel === height && held.rows === rows
@@ -115,11 +118,17 @@ function percent(height: number, whole: number): number {
   return Math.round((height / whole) * 100);
 }
 
-/** The slider's control, on the lower edge of the panel that it sizes. */
+/**
+ * The slider's control, on the lower edge of the panel that it sizes. A move
+ * starts at the height that the page draws then, because a change of the rows
+ * can move the bound under a kept share after the last measure.
+ */
 export function ThreadsSlider({
+  panel,
   drawn,
   size,
 }: {
+  panel: RefObject<HTMLElement | null>;
   drawn: Drawn | undefined;
   size: ThreadsShare;
 }) {
@@ -159,10 +168,11 @@ export function ThreadsSlider({
       data-dragging={dragging ? "" : undefined}
       onDoubleClick={() => size.keep(undefined)}
       onKeyDown={(event) => {
-        if (!drawn) return;
+        if (!panel.current) return;
+        const current = panel.current.offsetHeight;
         const target = {
-          ArrowUp: drawn.panel - step,
-          ArrowDown: drawn.panel + step,
+          ArrowUp: current - step,
+          ArrowDown: current + step,
           Home: lowest,
           End: most,
         }[event.key];
@@ -170,16 +180,16 @@ export function ThreadsSlider({
         event.preventDefault();
         // A key at a bound moves nothing, so the panel still follows its rows.
         const height = bounded(target);
-        if (Math.round(height) !== drawn.panel) size.keep(height / whole);
+        if (Math.round(height) !== current) size.keep(height / whole);
       }}
       onPointerDown={(event) => {
-        if (!drawn || !event.isPrimary || event.button !== 0) return;
+        if (!panel.current || !event.isPrimary || event.button !== 0) return;
         event.preventDefault();
         event.currentTarget.focus({ preventScroll: true });
         drag.current = {
           pointer: event.pointerId,
           from: event.clientY,
-          height: drawn.panel,
+          height: panel.current.offsetHeight,
         };
         moved.current = undefined;
         event.currentTarget.setPointerCapture(event.pointerId);

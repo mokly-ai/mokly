@@ -205,7 +205,7 @@ export function ThreadsPanel({ input }: { input: ThreadsPanelInput }) {
         (compact ? (
           <span className="fo-threads-slider" aria-hidden="true" />
         ) : (
-          <ThreadsSlider drawn={drawn} size={size} />
+          <ThreadsSlider panel={panel} drawn={drawn} size={size} />
         ))}
     </section>
   );

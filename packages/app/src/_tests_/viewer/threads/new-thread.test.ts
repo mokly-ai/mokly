@@ -180,19 +180,21 @@ test("while Mokly cannot use the reader's GitHub token, the sign-in notice stand
   );
 });
 
-for (const [reason, says] of [
-  ["branch-refused", "The branch couldn’t be created on GitHub."],
+for (const [reason, says, action] of [
+  ["branch-refused", "The branch couldn’t be created on GitHub.", "Try again"],
   [
     "start-branch-missing",
     "The start branch is no longer on GitHub. Pick another branch.",
+    "Create thread",
   ],
-] as const satisfies [ApiReason, string][])
+] as const satisfies [ApiReason, string, string][])
   test(`after ${reason} the box says the cause and keeps both fields`, async (t) => {
     const page = await box(t, {}, refused(reason));
     page.write("title", "One height");
     page.write("message", "Do it");
     await page.create();
     assert.ok(screen.getByRole("alert").textContent?.includes(says));
+    assert.ok(screen.getByRole("button", { name: action }));
     const values = [page.title(), page.message()].map((field) =>
       field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
         ? field.value

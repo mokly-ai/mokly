@@ -80,6 +80,7 @@ export const nonRetryable: ReadonlySet<ApiReason> = new Set([
   "last-owner",
   "already-member",
   "invitation-expired",
+  "start-branch-missing",
 ]);
 
 /** Whether the same request could go through on another try. */

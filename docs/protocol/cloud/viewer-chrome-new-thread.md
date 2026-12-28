@@ -63,10 +63,10 @@ This is the New thread sub-contract of
 
 ## Refusals
 
-- A refusal keeps the title and the message, and Create thread reads Try
-  again. It reports its cause by the
+- A refusal keeps the title and the message. It reports its cause by the
   [Write failure](./folio-chrome.md#compositions) rule, directly above the
-  message.
+  message. Create thread reads Try again only after a refusal that the same
+  request can pass.
 - `branch-refused` says "The branch couldn’t be created on GitHub."
 - `start-branch-missing` says "The start branch is no longer on GitHub. Pick
   another branch."

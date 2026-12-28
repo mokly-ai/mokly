@@ -16,6 +16,7 @@ import { parseFragment } from "parse5";
 import { agentCopy } from "../fixtures/agent-copy";
 import { pricingPrompt, pricingThread, threadCopy } from "../fixtures/threads";
 
+import { rightPanel } from "./agent-tab-page";
 import type { Viewport } from "./catalogue-paths";
 import {
   attribute,
@@ -157,8 +158,14 @@ test("a thread with a message opens the Agent tab on a phone, and its row shows 
     [pricingThread.time],
   );
   assert.equal(byClass(main, "mbk-agent-prompt").length, 1);
-  const listed = (name: string) =>
-    drawnPage(threads + name, "mobile").html.includes('data-drawer="open"');
-  assert.equal(listed(""), true);
-  assert.equal(listed("/starting"), false);
+  const phone = (name: string) => {
+    const page = drawnPage(threads + name, "mobile").html;
+    const agent = rightPanel(parseFragment(page), threads + name);
+    return {
+      list: page.includes('data-drawer="open"'),
+      agent: attribute(agent, "data-sheet-open") !== undefined,
+    };
+  };
+  assert.deepEqual(phone(""), { list: true, agent: false });
+  assert.deepEqual(phone("/starting"), { list: false, agent: true });
 });

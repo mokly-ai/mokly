@@ -2,134 +2,24 @@ import "../../dom";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 
-import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   within,
 } from "@testing-library/react";
-import { createElement, useState } from "react";
 
 import { ApiError } from "../../../api/errors";
-import type { Project } from "../../../api/types";
-import type { ThreadChange } from "../../../data/threads";
-import type {
-  ProjectThreads,
-  ThreadControl,
-} from "../../../viewer/threads/scope";
-import type { NewThreadPlace } from "../../../viewer/threads/threads-panel";
-import { thread } from "../../data/thread-fixtures";
-import { building, reviewer } from "../stage-view-fixtures";
-import { registerViewerModules } from "../viewer-modules";
+import { reviewer } from "../stage-view-fixtures";
+
+import { base, cards, drawn, footer } from "./threads-panel-fixtures";
 
 /*
  * The Threads panel in a DOM: its rows, its +, the row's menu with Rename and
- * Archive, a refused change, and the slider over the package's catalogue.
+ * Archive, and a refused change.
  */
-registerViewerModules();
-// A pointer viewport, which React Native for Web reads from the document.
-for (const [side, size] of [
-  ["clientWidth", 1280],
-  ["clientHeight", 900],
-] as const)
-  Object.defineProperty(document.documentElement, side, { value: size });
-window.dispatchEvent(new Event("resize"));
-
-const base = "/workspace/private-project";
-const now = Date.now();
-const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
-const cards = thread({ activityAt: ago(5) });
-const footer = thread({
-  id: "thread-2",
-  shortId: "b2c3d4e5",
-  title: "Rework the footer",
-  branch: "alex/footer",
-  createdById: "alex",
-  createdByName: "Alex",
-  activityAt: ago(120),
-  working: true,
-});
-
-interface Case {
-  state?: ProjectThreads["state"];
-  failures?: ProjectThreads["failures"];
-  project?: Project;
-  branch?: string;
-  newThread?: NewThreadPlace;
-  source?: "package" | "fallback";
-}
-
-/** Draw the panel, and record what its rows open and change. */
-async function drawn(t: TestContext, shown: Case = {}) {
-  const { ThreadsPanel } =
-    await import("../../../viewer/threads/threads-panel");
-  const { ViewerSlotSourceBoundary } =
-    await import("../../../viewer/slot-source");
-  const opened: [string, string][] = [];
-  const changes: [string, ThreadChange][] = [];
-  let retries = 0;
-  function Panel() {
-    const [control, setControl] = useState<ThreadControl>();
-    return createElement(ThreadsPanel, {
-      input: {
-        project: shown.project ?? building,
-        threads: {
-          state: shown.state ?? { status: "ready", value: [cards, footer] },
-          failures: shown.failures ?? new Map(),
-          refresh: () => (retries += 1),
-          put: () => undefined,
-          change: (id, change) => changes.push([id, change]),
-          control,
-          setControl,
-        },
-        onOpen: (href, branch) => opened.push([href, branch]),
-        defaultBranch: "main",
-        branch: shown.branch,
-        newThread: shown.newThread ?? { kind: "hidden" },
-      },
-    });
-  }
-  render(
-    createElement(SharedUiThemeProvider, {
-      theme: paletteUiTheme("light"),
-      children: createElement(ViewerSlotSourceBoundary, {
-        source: shown.source ?? "fallback",
-        children: createElement(Panel),
-      }),
-    }),
-  );
-  await act(async () => undefined);
-  t.after(() => localStorage.clear());
-  const links = () => screen.getAllByRole("link");
-  return {
-    opened,
-    changes,
-    retries: () => retries,
-    links,
-    current: () =>
-      links()
-        .filter((link) => link.getAttribute("aria-current") === "page")
-        .map((link) => link.getAttribute("href")),
-    async menu(title: string) {
-      await act(async () =>
-        fireEvent.click(
-          screen.getByRole("button", { name: `More for ${title}` }),
-        ),
-      );
-    },
-    async choose(label: string) {
-      const row = await screen.findByRole("menuitem", { name: label });
-      await act(async () => fireEvent.click(row));
-    },
-    field: () => screen.queryByRole("textbox", { name: "Thread title" }),
-  };
-}
 
 test("the default branch leads the threads, each row opens its own address, and the row of the shown branch is current", async (t) => {
   const panel = await drawn(t, { branch: footer.branch });
@@ -240,53 +130,4 @@ test("a failed read keeps the default branch and offers Try again", async (t) =>
   assert.ok(screen.getByText("Threads couldn’t load"));
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   assert.equal(panel.retries(), 1);
-});
-
-test("the slider stands only over the package's catalogue, moves by key, keeps its height on this device, and a double-click gives it back", async (t) => {
-  await drawn(t);
-  assert.equal(screen.queryByRole("separator"), null);
-  cleanup();
-  t.mock.getter(HTMLElement.prototype, "offsetHeight", () => 300);
-  await drawn(t, { source: "package" });
-  const slider = screen.getByRole("separator", { name: "Resize threads" });
-  const panel = screen.getByTestId("threads-panel");
-  assert.equal(panel.style.maxHeight, "");
-  fireEvent.keyDown(slider, { key: "ArrowDown" });
-  const whole = 900 - 64;
-  const share = Number(localStorage.getItem("mokly.threads-share"));
-  assert.equal(Math.round(share * whole), 316);
-  assert.equal(panel.style.maxHeight, "none");
-  assert.equal(
-    slider.getAttribute("aria-valuenow"),
-    String(Math.round((316 / whole) * 100)),
-  );
-  fireEvent.doubleClick(slider);
-  assert.equal(localStorage.getItem("mokly.threads-share"), null);
-  assert.equal(panel.style.maxHeight, "");
-});
-
-test("a panel with fewer than three rows says its drawn height, moves by the step, and keeps no height at its bound", async (t) => {
-  // The head and the default branch alone, as the stylesheet draws them.
-  const [head, rows] = [44, 43];
-  t.mock.getter(
-    HTMLElement.prototype,
-    "offsetHeight",
-    function (this: HTMLElement) {
-      return this.tagName === "UL" ? rows : head + rows;
-    },
-  );
-  t.mock.getter(Element.prototype, "scrollHeight", () => rows);
-  await drawn(t, { source: "package", state: { status: "ready", value: [] } });
-  const slider = screen.getByRole("separator", { name: "Resize threads" });
-  const whole = 900 - 64;
-  const share = String(Math.round(((head + rows) / whole) * 100));
-  assert.equal(slider.getAttribute("aria-valuemin"), share);
-  assert.equal(slider.getAttribute("aria-valuenow"), share);
-  for (const key of ["ArrowUp", "Home"]) {
-    fireEvent.keyDown(slider, { key });
-    assert.equal(localStorage.getItem("mokly.threads-share"), null, key);
-  }
-  fireEvent.keyDown(slider, { key: "ArrowDown" });
-  const kept = Number(localStorage.getItem("mokly.threads-share"));
-  assert.equal(Math.round(kept * whole), head + rows + 16);
 });
