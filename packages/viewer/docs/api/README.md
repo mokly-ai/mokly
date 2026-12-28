@@ -212,6 +212,12 @@ in the same way. When one of these owners takes over before `onPickStart`, it
 cancels the activation. The `startPick` promise then rejects with the
 `disposed` code, and no start or end event fires.
 
+An error that your `onPickEnd` throws does not fail the call that ended the
+pick. It reaches the page's `error` event unchanged. `cancelPick()` throws it to
+you directly, and `select()` throws an error of your `onSelectionChange`. When
+a new source ends the pick, the error reaches the React error boundary around
+the viewer.
+
 `highlightElements` and `scrollToElement` can reject with these frame adapter
 error codes.
 

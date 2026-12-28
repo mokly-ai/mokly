@@ -131,6 +131,25 @@ export function fittingOverrides(
   );
 }
 
+/**
+ * The overrides of the last render that a later render can still use. When a
+ * draft leaves a required prop without a value, the reader took its earlier
+ * value out, so that value never comes back.
+ */
+export function keptOverrides(
+  last: Overrides,
+  target: ControlTarget,
+  draft: ControlDraft,
+): Overrides {
+  return Object.fromEntries(
+    Object.entries(last).filter(
+      ([name]) =>
+        draft[name]?.supplied !== false ||
+        optionalProperty(target.propSchema, name),
+    ),
+  );
+}
+
 /** The saved props of an entry under these overrides. */
 function given(target: ControlTarget, overrides: Overrides) {
   const props = new Map<string, unknown>(

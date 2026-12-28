@@ -7,6 +7,7 @@ use std::process;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use mokly_model::fixed;
+use mokly_model::output::reservation::{NAMESPACE, private_name};
 use mokly_platform::rename::Rename;
 use serde::Serialize;
 
@@ -14,7 +15,6 @@ use crate::error::{Error, InternalError, IoResult, Result};
 use crate::filesystem::{Entry, Files};
 use crate::location;
 
-const NAMESPACE: &str = ".mokly-export-reservations";
 const OWNER: &[u8] = b"mokly-export-reservations-v1\n";
 const TRANSACTION: &str = ".mokly-export-transaction";
 
@@ -160,10 +160,9 @@ fn create_namespace(files: &dyn Files, rename: &dyn Rename, namespace: &Path) ->
 fn private_directory(files: &dyn Files, namespace: &Path) -> Result<PathBuf> {
     static SEQUENCE: AtomicU64 = AtomicU64::new(0);
     loop {
-        let private = namespace.with_file_name(format!(
-            "{NAMESPACE}-{}-{}",
+        let private = namespace.with_file_name(private_name(
             process::id(),
-            SEQUENCE.fetch_add(1, Ordering::Relaxed)
+            SEQUENCE.fetch_add(1, Ordering::Relaxed),
         ));
         match files.mkdir(&private) {
             Ok(()) => return Ok(private),

@@ -1,5 +1,7 @@
 # Watch Runtime And Recovery
 
+Status: Two changes during a failed build start no fresh attempt: a person deletes a file that a plugin read before it failed, or saves a file that the plugins read before a later step rejects their result. The failed build item (`plans/follow-ups/failed-build-misses-a-deleted-or-late-checked-input.md`) fixes it.
+
 Continuation of [Watched Catalogue Development](./mokly-watch.md).
 
 ## Actions And Coalescing
@@ -231,12 +233,11 @@ completion of every operation a caller groups into one edit.
 ## Shutdown
 
 Shutdown follows the [runtime order](./mokly-runtime.md#shutdown), including
-before readiness. A stopped process never reports readiness. The active
-observer closes in the watcher step. An unadopted candidate drops
-when cancellation drains its preparation in the work step. The listener stays
-reserved until the sidecars end. No later action starts. No orphan process
-survives normal shutdown, failed startup, or interruption, and the port is
-reusable afterwards.
+before readiness. A stopped process never reports readiness. The active observer
+closes in the watcher step. An unadopted candidate drops when cancellation drains its
+preparation in the work step. The listener stays reserved until the sidecars end. No later
+action starts. No orphan process survives normal shutdown, failed startup, or interruption,
+and the port is reusable afterwards.
 
 ## Terminal Presentation
 
@@ -246,5 +247,4 @@ refresh, and failure boundaries as lifecycle or change lines. The presentation
 adds no watch action. Candidate paths accumulate across a coalesced burst and
 the completed line names up to three.
 
-See [the catalogue runtime](./mokly-runtime.md) and
-[Changes](./mokly-changes.md).
+See [the catalogue runtime](./mokly-runtime.md) and [Changes](./mokly-changes.md).

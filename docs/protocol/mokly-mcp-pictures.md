@@ -139,11 +139,17 @@ about 150 MB, and the machine of the agent can install one. A bundled browser
 was rejected for that reason.
 
 Each picture starts its own headless browser with a private profile folder.
-The server deletes the folder after the picture. The server controls the
-browser over a private pipe, not a network port. No other local process can
-then control it. The browser ends when the server ends. When a picture ends,
-fails or is cancelled, the server ends the browser and each process that the
-browser started.
+The folder has mode `0700`, and the server deletes it after the picture. It is
+in the system temporary folder. When that folder is inside the checkout of the
+server's working directory, the profile folder is in `/tmp` instead, or else in
+`/var/tmp`, and the browser writes its other temporary files there too. When the
+checkout holds each of them, the browser does not start. Decision: no browser
+file goes into the checkout, because Git and the watch of Serve would see it.
+
+The server controls the browser over a private pipe, not a network port. No
+other local process can then control it. The browser ends when the server ends.
+When a picture ends, fails or is cancelled, the server ends the browser and
+each process that the browser started.
 
 The browser runs in the sandbox of Chromium. When a browser with the sandbox
 stops before it answers, the server starts the browser again without the
@@ -178,8 +184,9 @@ sandbox turns nothing off, because its cause is not the sandbox.
 The browser gets only the variables of the server's environment that it needs:
 `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`, `XDG_` and
 `FONTCONFIG_` variables, `DISPLAY`, `WAYLAND_DISPLAY`, and the proxy
-variables. Decision: the other variables, such as a credential of the agent,
-stay out of the browser, so that content from other sites cannot read them.
+variables. A relative or empty `TMPDIR` becomes the system temporary folder.
+Decision: the other variables, such as a credential of the agent, stay out of
+the browser, so that content from other sites cannot read them.
 
 A picture has a limit of 120 seconds, its retries included. The limit starts
 when the call gets its first picture slot. It covers each retry as a whole: its

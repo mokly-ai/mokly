@@ -59,6 +59,11 @@ shows that state only after each of its details has arrived, failed, or been
 replaced. Until then its section stays, and an embedded host still
 receives the `onError` of each failure at once. Separate delivery for Used by was
 rejected because it adds delivery state without reducing the first load's data.
+A failed load counts only for the file that failed. When a new index names
+another file for the entry, or lists the entry again, the shell loads that
+file without a retry. While each new index names the failed file, only a retry
+or a [publication refresh](./mokly-shell-delivery.md#updates-in-serve) of its
+route loads it again. A file that arrives ends its earlier failure.
 A route that still waits for a detail has the replaced delivery status: in both
 hosts its stage keeps the frames that it shows, never the unavailable state,
 until the new data arrives with a page load, live reload, or `index` from the

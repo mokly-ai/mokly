@@ -220,6 +220,9 @@ hold a low number that it did not open. So the targets are 3 and 4 in a
 process with only its standard descriptors, and higher in another one, which
 `bash` can name. The file has one test, because the test places descriptors
 on low numbers of its own process.
+`tests/private_directory_tests.rs` runs on each host. It checks the default
+temporary folder, a checkout that is that folder, and a checkout that is the
+root of the file system and so holds every folder.
 `tests/programs_tests.rs` checks the program lookup against real files in
 temporary folders, with relative and empty entries in the search path.
 Consumers enable the `mock` feature to use every public trait with unimock.
@@ -237,6 +240,10 @@ dev-dependency on the crate itself.
   acquire nonblocking shared and exclusive `FileLock` guards.
 - [`src/private_directory.rs`](./src/private_directory.rs) defines `create`,
   which makes a temporary directory with a new name and, on Unix, mode 0700.
+  `create_outside` makes one outside a checkout: in the default temporary
+  folder, or on Unix in `/tmp` or `/var/tmp` when that folder is inside the
+  checkout. Its `Outside` also gives the temporary folder, for the `TMPDIR` of
+  a child program.
 - [`src/processes.rs`](./src/processes.rs) defines `ProcessGroups` and
   `SystemProcessGroups`. They configure a child before spawn and attach it to
   a `ProcessTree` whose `ProcessGroup` guard terminates or kills the whole

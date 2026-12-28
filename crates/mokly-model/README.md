@@ -476,6 +476,9 @@ detail fixture as `EntryDetail` values, to tests.
   the shared ownership marker.
 - [`src/output/paths.rs`](./src/output/paths.rs) defines `Paths`, the shared
   portable-path, collision, and file-size check.
+- [`src/output/reservation.rs`](./src/output/reservation.rs) defines the two
+  names of the reservation folder beside an output. The build writes them, and
+  publish, the input walk, and the watch leave the folders out.
 - [`src/output/semver.rs`](./src/output/semver.rs) provides `mokly_version`,
   the `moklyVersion` rule of the upload manifest and the link.
 - [`src/output/upload_fields.rs`](./src/output/upload_fields.rs) defines
@@ -487,6 +490,8 @@ detail fixture as `EntryDetail` values, to tests.
   `cargo xtask generate-types` writes.
 - [`src/shell.rs`](./src/shell.rs) provides `html`, the data-free shell stub
   that Serve and the static writer share.
+- [`src/loopback.rs`](./src/loopback.rs) defines `is_loopback`, the one rule for
+  a URL host that names the computer itself.
 - [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the
   serialized host origin with its `FromStr` parser, and `HostOriginError`,
   the three refusals of the parser.

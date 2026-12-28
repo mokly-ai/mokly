@@ -60,7 +60,8 @@ impl RunnerInputs {
         checkout_root: &Path,
         executable: &Path,
     ) -> io::Result<Self> {
-        let run_folder = Self::create_run_folder(checkout_root)?;
+        let run_folder =
+            private_directory::create_outside(checkout_root, "mokly-connect-")?.directory;
         let attachments_dir = run_folder.path().join("attachments");
         DirBuilder::new().mode(0o700).create(&attachments_dir)?;
         fs::set_permissions(&attachments_dir, Permissions::from_mode(0o700))?;
@@ -73,26 +74,6 @@ impl RunnerInputs {
             env_file: None,
             run_folder,
         })
-    }
-
-    fn create_run_folder(checkout_root: &Path) -> io::Result<TempDir> {
-        let create = |root: &Path| private_directory::create(root, "mokly-connect-");
-        let preferred = tempfile::env::temp_dir().canonicalize()?;
-        if !preferred.starts_with(checkout_root) {
-            return create(&preferred);
-        }
-
-        for fallback in ["/tmp", "/var/tmp"] {
-            if let Ok(root) = fs::canonicalize(fallback)
-                && !root.starts_with(checkout_root)
-                && let Ok(folder) = create(&root)
-            {
-                return Ok(folder);
-            }
-        }
-        Err(io::Error::other(
-            "could not create a temporary folder outside the checkout",
-        ))
     }
 
     /// Write the `gh` wrapper of the agent processes into the run folder, for

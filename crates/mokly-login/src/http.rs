@@ -1,15 +1,14 @@
 //! OAuth metadata and bounded, redirect-free HTTP requests.
 
-use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use reqwest::{Certificate, Client, ClientBuilder, redirect, retry};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use url::form_urlencoded;
 
 use crate::receiver::OAuthUrl;
+use crate::transport::{DirectLoopback, HttpClients};
 use crate::{Error, Operation, Receiver, Refusal, Result};
 
 const RESPONSE_LIMIT: usize = 1024 * 1024;
@@ -70,47 +69,15 @@ pub(crate) trait Http: Send + Sync {
     ) -> Result<Response>;
 }
 
-pub(crate) struct ReqwestHttp {
-    https: Client,
-    loopback: Client,
-}
+pub(crate) struct ReqwestHttp(HttpClients);
 
 impl ReqwestHttp {
     pub(crate) fn new() -> Result<Self> {
-        let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
-            .iter()
-            .map(|root| Certificate::from_der(root.as_ref()))
-            .collect::<std::result::Result<Vec<_>, _>>();
-        let Ok(roots) = roots else {
-            return Err(Error::Transport(Operation::Discovery));
-        };
-        let https = client_builder()
-            .tls_certs_merge(roots)
-            .https_only(true)
-            .build();
-        let loopback = client_builder()
-            .no_proxy()
-            .resolve_to_addrs(
-                "localhost",
-                &[
-                    SocketAddr::from((Ipv6Addr::LOCALHOST, 0)),
-                    SocketAddr::from((Ipv4Addr::LOCALHOST, 0)),
-                ],
-            )
-            .build();
-        let (Ok(https), Ok(loopback)) = (https, loopback) else {
-            return Err(Error::Transport(Operation::Discovery));
-        };
-        Ok(Self { https, loopback })
+        match HttpClients::new(DirectLoopback::Http, Duration::from_secs(120)) {
+            Ok(clients) => Ok(Self(clients)),
+            Err(_) => Err(Error::Transport(Operation::Discovery)),
+        }
     }
-}
-
-fn client_builder() -> ClientBuilder {
-    Client::builder()
-        .redirect(redirect::Policy::none())
-        .retry(retry::never())
-        .referer(false)
-        .timeout(Duration::from_secs(120))
 }
 
 #[async_trait]
@@ -122,11 +89,7 @@ impl Http for ReqwestHttp {
         form: Option<&[(&str, &str)]>,
     ) -> Result<Response> {
         let url = url.as_url();
-        let client = if url.scheme() == "https" {
-            &self.https
-        } else {
-            &self.loopback
-        };
+        let client = self.0.client(url);
         let request = match form {
             Some(fields) => {
                 let mut form = form_urlencoded::Serializer::new(String::new());

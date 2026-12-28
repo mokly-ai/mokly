@@ -41,6 +41,24 @@ async fn a_dropped_picture_ends_its_browser_and_leaves_nothing() {
 }
 
 #[tokio::test]
+async fn a_checkout_that_holds_each_temporary_folder_gets_no_browser() {
+    let browser = FakeBrowser::write(Ending::Fails);
+    let capture = browser.capture(ServerProcess {
+        checkout: Some("/".into()),
+        ..server()
+    });
+    let picture = capture.capture(request()).await;
+    assert_eq!(
+        picture.map_err(|error| error.message()),
+        Err(format!(
+            "The browser {} could not start: could not create a temporary folder outside the checkout.",
+            browser.program().display()
+        ))
+    );
+    assert_eq!(browser.starts(), Vec::<String>::new());
+}
+
+#[tokio::test]
 async fn each_browser_gets_only_the_variables_of_the_server_that_it_needs() {
     let path = env::var("PATH").unwrap();
     let variable = |name: &str, value: &str| (OsString::from(name), OsString::from(value));
@@ -56,6 +74,7 @@ async fn each_browser_gets_only_the_variables_of_the_server_that_it_needs() {
             variable("no_proxy", "localhost"),
         ],
         root: false,
+        checkout: None,
     });
     capture.capture(request()).await.unwrap_err();
     let environment = browser.environment();

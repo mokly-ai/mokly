@@ -2,7 +2,8 @@
 
 use std::fmt::{self, Display};
 
-use url::{Host, Url};
+use mokly_model::loopback::is_loopback;
+use url::Url;
 
 use crate::{Error, Result};
 
@@ -27,11 +28,6 @@ impl Receiver {
     /// The canonical origin and persistent store key.
     pub fn origin(&self) -> &str {
         self.0.as_url().as_str().trim_end_matches('/')
-    }
-
-    /// Whether the receiver names a loopback IP address or localhost.
-    pub fn is_loopback(&self) -> bool {
-        self.0.as_url().host().is_some_and(is_loopback)
     }
 
     pub(crate) fn discovery(&self) -> OAuthUrl {
@@ -67,13 +63,5 @@ impl OAuthUrl {
 
     pub(crate) fn as_url(&self) -> &Url {
         &self.0
-    }
-}
-
-fn is_loopback(host: Host<&str>) -> bool {
-    match host {
-        Host::Domain(name) => name == "localhost",
-        Host::Ipv4(ip) => ip.is_loopback(),
-        Host::Ipv6(ip) => ip.is_loopback(),
     }
 }

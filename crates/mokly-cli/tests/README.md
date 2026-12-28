@@ -76,8 +76,14 @@ still open, and expects exit 0. The fourth case serves the index fixture of
 `mokly-mcp` from a local listener and points `MOKLY_BROWSER` at a fake
 browser that stops in Chromium's sandbox and answers without it. It expects
 the tool error of the picture, exit 0, and the warning that the browser runs
-without the sandbox as the only line on standard error. Each exit has a hang
-guard of 10 seconds.
+without the sandbox as the only line on standard error. The
+[browser folder case](./mcp_command/browser_folder_tests.rs) starts the server
+in a folder of a checkout, with `TMPDIR` inside and outside that checkout, and
+reads the profile folder and the `TMPDIR` that the fake browser records. The
+[panic case](./mcp_command/panic_tests.rs) sets `MOKLY_TEST_MCP_PANIC`, which
+makes each picture of a debug binary panic with that text. It expects the
+protocol error, exit 0, and only redacted warning lines on standard error. Each
+exit has a hang guard of 10 seconds.
 
 Each process test that starts Serve gives its child a temporary home through
 `Cache` in [`process_support/cache.rs`](./process_support/cache.rs). It sets

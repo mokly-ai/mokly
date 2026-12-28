@@ -1,6 +1,7 @@
 import type { TestContext } from "node:test";
 
 import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/BundleResult.js";
+import type { PageResult } from "../../packages/mokly/src/generated/sidecar/PageResult.js";
 import type { RenderResult } from "../../packages/mokly/src/generated/sidecar/RenderResult.js";
 import { viteFixture } from "../fixtures/vite/support.js";
 
@@ -56,6 +57,8 @@ export async function storyUseFixture(
           slots: {},
           ignoreScope: "enabled",
         }),
+      page: (handle: string) =>
+        sidecar.call<PageResult>("renderPage", { generation, handle }),
       story: (storyId: string, props: Record<string, unknown> = {}) =>
         sidecar.call("renderStory", { ...axes, storyId, props }),
     };
@@ -92,6 +95,13 @@ export async function storyUseFixture(
       const { generation } = bundle;
       return {
         ...(await render(sidecar, generation)),
+        /** Compile again with these changed files in the same sidecar. */
+        async edited(changes: Record<string, string>) {
+          for (const [file, source] of Object.entries(changes))
+            await write(root, file, source);
+          const next = await sidecar.call<BundleResult>("bundle", settings);
+          return render(sidecar, next.generation);
+        },
         async restore() {
           const restored = await start();
           await restored.call("restoreGeneration", {

@@ -2,8 +2,6 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { PickEnd } from "../host/types.js";
 import type { ElementMountedFrame } from "../shell/frame_element_session.js";
-import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
-import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -29,13 +27,10 @@ interface ElementPickInput {
   /** The frames of the pick, which the pick reads after its wait. */
   scope(): readonly ShellFrameSession[];
   setSessions(sessions: ReadonlySet<ShellFrameSession>): void;
+  /** Ends the pick when another owner takes the inspection. */
+  taken: (() => void) | undefined;
   /** Wait, under the pick's claim, until the shown frames can take the pick. */
   wait(signal: AbortSignal): Promise<void>;
-  /** Watch the pick's claim from the call that takes it. */
-  watchClaim(
-    inspection: ShellInspectionController,
-    claim: ShellInspectionClaim,
-  ): void;
 }
 
 interface ActiveElementPick {
@@ -89,15 +84,14 @@ export class ViewerElementPick {
     registry,
     scope: readScope,
     setSessions,
+    taken,
     wait,
-    watchClaim,
   }: ElementPickInput) {
     const inspection = registry.inspection;
     const enabled = new Map<ShellFrameSession, ElementMountedFrame>();
     const held = new Set<ShellFrameSession>();
     // The claim holds from the call on, also through the wait.
-    const claim = inspection.claim("pick");
-    watchClaim(inspection, claim);
+    const claim = inspection.claim("pick", { onTaken: taken });
     const valid = () => current() && inspection.current(claim);
     let scope: readonly ShellFrameSession[] = [];
     /** The frames of the scope that the pick did not leave out. */

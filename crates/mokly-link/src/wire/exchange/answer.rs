@@ -3,11 +3,11 @@
 use std::fmt;
 
 use mokly_model::host_origin::HostOrigin;
+use mokly_model::loopback::is_loopback;
 use serde::Serialize;
 use thiserror::Error;
 use url::Url;
 
-use super::endpoint::is_loopback;
 use super::{ExchangeEndpoint, LinkToken};
 use crate::wire::fields::Fields;
 

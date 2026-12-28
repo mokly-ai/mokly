@@ -238,8 +238,10 @@ impl Session {
                 Some(Answer::call(id, output))
             }
             Err(error) => {
+                // The panic hook of the process writes the panic text. The debug form in
+                // `error` would hide a secret from a redactor.
                 if error.is_panic() {
-                    tracing::error!(%error, "a tool call failed");
+                    tracing::error!(task = %error.id(), "a tool call failed");
                 }
                 let (id, _) = self
                     .running

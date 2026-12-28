@@ -22,6 +22,7 @@ import type {
   PickEnd,
   ViewerError,
   ViewerMarker,
+  ViewerSelection,
 } from "../src/host/types.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
@@ -109,6 +110,7 @@ export async function elementHost(
     mobileMounted = hostMount(page.list),
     tab = "Browse",
     viewport = "desktop",
+    onSelectionChange,
     onStageViewChange,
     detailGate,
     checked = false,
@@ -118,6 +120,7 @@ export async function elementHost(
     mobileMounted?: MountedFrame;
     tab?: "Browse" | "Inspect";
     viewport?: "desktop" | "both";
+    onSelectionChange?: (selection: ViewerSelection) => void;
     onStageViewChange?: (event: StageViewEvent) => void;
     /** Holds each detail until it settles. */
     detailGate?: Promise<void>;
@@ -184,6 +187,7 @@ export async function elementHost(
       onPickEnd={(end) => picks.push(end)}
       onPickStart={() => picks.push("start")}
       ref={ref}
+      {...(onSelectionChange ? { onSelectionChange } : {})}
       {...(onStageViewChange ? { onStageViewChange } : {})}
       {...(markers ? { markers } : {})}
       {...(listens

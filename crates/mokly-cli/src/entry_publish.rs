@@ -130,12 +130,7 @@ pub(super) fn run(
         owned_paths: Vec::new(),
     };
     let login = credential.stored().cloned();
-    let http = if receiver.is_some_and(|receiver| receiver.is_loopback()) {
-        ReqwestHttp::direct_loopback()
-    } else {
-        ReqwestHttp::new()
-    };
-    let http: Arc<dyn Http> = match http {
+    let http: Arc<dyn Http> = match ReqwestHttp::new() {
         Ok(http) => Arc::new(http),
         Err(_) => {
             timing.exit();

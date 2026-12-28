@@ -20,7 +20,6 @@ import {
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import { refreshElementHighlight } from "./host_bridge_element_rematch.js";
 import { restoreViewerEvidence } from "./host_bridge_evidence_restore.js";
-import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
 import type { Picking } from "./picking.js";
@@ -35,7 +34,6 @@ interface EvidenceRestorationHookInput {
   inspection: ShellInspectionController | undefined;
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
-  pickClaim: ViewerPickClaim;
   picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
@@ -53,7 +51,6 @@ export function useViewerEvidenceRestoration({
   inspection,
   pendingOperation,
   pendingSessions,
-  pickClaim,
   picking,
   pickSessions,
   presentation,
@@ -147,9 +144,9 @@ export function useViewerEvidenceRestoration({
         current,
         geometry,
         inspection,
-        pickClaim,
         presentation: currentPresentation,
         registry,
+        taken: picking.taken,
       }).then((restoration) => {
         if (!current()) return;
         const picks = currentPresentation.kind === "pick";
@@ -172,7 +169,6 @@ export function useViewerEvidenceRestoration({
       inspection,
       pendingOperation,
       pendingSessions,
-      pickClaim,
       picking,
       pickSessions,
       presentation,

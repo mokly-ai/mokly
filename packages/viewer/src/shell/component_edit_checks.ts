@@ -104,6 +104,36 @@ export function dueChecks(
   return due.length ? JSON.stringify(due) : "";
 }
 
+/** The edits without those of a component that the catalogue no longer lists. */
+function withoutGone(
+  edits: ComponentEdits,
+  schemas: ComponentSchemas,
+): ComponentEdits {
+  let listed = edits;
+  for (const [key, standing] of editStandings(edits, schemas))
+    if (standing === "gone") listed = withoutTarget(listed, key);
+  return listed;
+}
+
+/**
+ * The edits while the page has no file. Without an edit of a component that is
+ * gone, no notice stays, and the previews go only when they show such an edit.
+ */
+export function waitingEdits(
+  edits: ComponentEdits,
+  schemas: ComponentSchemas,
+): ComponentEdits {
+  const listed = withoutGone(edits, schemas);
+  if (listed === edits) return edits;
+  const current = [...edits.rendered.keys()].every((key) =>
+    listed.targets.has(key),
+  );
+  return {
+    ...(current ? listed : withoutPreviews(listed)),
+    notice: undefined,
+  };
+}
+
 /**
  * Check every edit whose schema is installed. An edit of a component that the
  * catalogue no longer lists goes. An edit whose schema loads, or failed to
@@ -114,15 +144,14 @@ export function checkedEdits(
   entry: ControlTarget | undefined,
   schemas: ComponentSchemas,
 ): ComponentEdits {
-  let checked = edits;
-  for (const [key, { path }] of edits.targets) {
+  let checked = withoutGone(edits, schemas);
+  for (const [key, { path }] of checked.targets) {
     if (key === ENTRY_EDIT) {
       if (entry) checked = revalidated(checked, key, entry);
       continue;
     }
     const state = schemas(path);
-    if (state?.status === "gone") checked = withoutTarget(checked, key);
-    else if (state?.status === "ready")
+    if (state?.status === "ready")
       checked = revalidated(
         checked,
         key,

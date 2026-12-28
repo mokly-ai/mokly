@@ -4,7 +4,6 @@ import type { MutableRefObject, RefObject } from "react";
 import { flushSync } from "react-dom";
 
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
-import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -24,13 +23,10 @@ interface PublicPickActivationInput {
   publish(presentation: ViewerInspectionPresentation): void;
   registry: ShellFrameRegistry | undefined;
   root: RefObject<HTMLElement | null>;
+  /** Ends the pick when another owner takes the inspection. */
+  taken: (() => void) | undefined;
   /** Wait, under the pick's claim, until the shown frames can take the pick. */
   wait(signal: AbortSignal): Promise<void>;
-  /** Watch the pick's claim from the call that takes it. */
-  watchClaim(
-    inspection: ShellInspectionController,
-    claim: ShellInspectionClaim,
-  ): void;
 }
 
 /**
@@ -47,8 +43,8 @@ export async function activateViewerPick({
   publish,
   registry,
   root,
+  taken,
   wait,
-  watchClaim,
 }: PublicPickActivationInput): Promise<(() => void) | undefined> {
   if (!inspection) throw new Error("The viewer is not ready.");
   let sessions: readonly ShellFrameSession[] = [];
@@ -63,7 +59,7 @@ export async function activateViewerPick({
   try {
     // The claim holds from this call on, also through the wait, and the
     // shown frames are read after the wait.
-    const started = inspection.startPick(async (claimed, signal) => {
+    const scope = async (claimed: () => boolean, signal: AbortSignal) => {
       await wait(signal);
       if (!current() || !claimed() || signal.aborted)
         throw new ObsoleteInspection();
@@ -73,11 +69,8 @@ export async function activateViewerPick({
       if (pickSessions.current === picked)
         for (const session of inspection.sessions()) picked.add(session);
       return sessions;
-    }, false);
-    // The controller takes the pick's claim before `startPick` returns.
-    const taken = inspection.getSnapshot().active;
-    if (taken?.kind === "pick") watchClaim(inspection, taken);
-    await started;
+    };
+    await inspection.startPick(scope, { commits: false, onTaken: taken });
     if (!current()) return;
     geometry.setAside(presentation.current);
     geometry.begin(sessions);

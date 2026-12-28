@@ -9,10 +9,11 @@ use mokly_git::error;
 use mokly_model::output::upload_fields::{FieldError, TextFault};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::checkout::{Checkout, GitCheckout, Inspection, status_paths};
+use crate::checkout::{Checkout, GitCheckout, Inspection};
 use crate::error::Error;
 use crate::hints::OutputHintsMock;
 use crate::identity::ActionsContext;
+use crate::status::status_paths;
 
 fn output(value: &[u8]) -> Output {
     Output {
