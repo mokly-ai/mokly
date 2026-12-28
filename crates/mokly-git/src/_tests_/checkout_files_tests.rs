@@ -10,8 +10,8 @@ fn a_directory_stores_no_byte_past_its_space_and_clear_frees_it() {
     let stored = || {
         let files = fs::read_dir(directory.path()).unwrap();
         files
-            .map(|file| file.unwrap().metadata().unwrap().len())
-            .sum::<u64>()
+            .map(|file| fs::read(file.unwrap().path()).unwrap().len())
+            .sum::<usize>()
     };
     let scratch = Scratch {
         directory: directory.path(),
