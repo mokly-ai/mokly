@@ -108,11 +108,13 @@ async function groups(
 /** An open of references that records each one and runs nothing. */
 function recorded() {
   const opened: OpenedReference[] = [];
+  const restored: string[] = [];
   const opening: ThreadOpening = {
     ...noOpening,
     open: (_row, reference) => opened.push(reference),
+    restore: (_row, threadId) => restored.push(threadId),
   };
-  return { opened, opening };
+  return { opened, restored, opening };
 }
 
 test("the default branch leads the threads, and only the references of no thread stand under them", async () => {
@@ -156,29 +158,27 @@ test("a thread's row leads to its address, and the shown thread says Current", a
   );
 });
 
-test("a reader who can start opens a loose reference and an archived thread as a thread, and a fork's pull request at its own address", async () => {
-  const { opened, opening } = recorded();
+test("a reader who can start opens a loose reference as a thread, restores an archived thread by its ID, and opens a fork's pull request at its own address", async () => {
+  const { opened, restored, opening } = recorded();
   const { place, moves } = placed();
   const [, , loose] = await groups("", place, opening);
   for (const row of loose?.rows ?? []) row.onFollow?.();
   const [, archived] = await groups("banner", place, opening);
   archived?.rows[0]?.onFollow?.();
-  assert.deepEqual(opened, [
-    { branch: "loose" },
-    { pullRequest: 9 },
-    { branch: "alex/banner" },
-  ]);
+  assert.deepEqual(opened, [{ branch: "loose" }, { pullRequest: 9 }]);
+  assert.deepEqual(restored, [past.id]);
   assert.deepEqual(moves, [base + "/pull-requests/10"]);
 });
 
 test("a reviewer follows a loose reference and an archived thread, and makes no thread", async () => {
-  const { opened, opening } = recorded();
+  const { opened, restored, opening } = recorded();
   const { place, moves } = placed({ canOpen: false });
   const [, , loose] = await groups("", place, opening);
   for (const row of loose?.rows ?? []) row.onFollow?.();
   const [, archived] = await groups("banner", place, opening);
   archived?.rows[0]?.onFollow?.();
   assert.deepEqual(opened, []);
+  assert.deepEqual(restored, []);
   assert.deepEqual(moves, [
     base + "/branches/loose",
     base + "/pull-requests/9",
@@ -215,6 +215,21 @@ test("an open goes to the thread that the server made, once it answers", async (
   assert.deepEqual(await page.requests[0]?.json(), { branch: "loose" });
   assert.deepEqual(page.put, [footer]);
   assert.deepEqual(page.moves, [base + "/threads/b2c3d4e5"]);
+});
+
+test("a restore names the thread, and goes to it on the branch that it has now", async (t) => {
+  const moved = { ...past, branch: "jo/table", archivedAt: null };
+  const page = await openings(t, Response.json(moved));
+  await act(async () => {
+    page.hook.result.current.restore("row", past.id);
+    await setImmediate();
+  });
+  const [request] = page.requests;
+  assert.equal(request?.method, "PATCH");
+  assert.match(request.url, new RegExp(`/threads/${past.id}$`));
+  assert.deepEqual(await request.json(), { archived: false });
+  assert.deepEqual(page.put, [moved]);
+  assert.deepEqual(page.moves, [base + "/threads/" + past.shortId]);
 });
 
 test("a refused open says its cause and moves nobody, and a reader who closed the palette stays", async (t) => {

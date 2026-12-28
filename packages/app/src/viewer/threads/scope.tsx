@@ -65,7 +65,7 @@ const loading: ThreadsShown = {
 interface Scope {
   /** The project that the scope follows. */
   followed: string | undefined;
-  follow: (projectId: string) => void;
+  follow: (projectId: string | undefined) => void;
   threads: ProjectThreads;
 }
 
@@ -94,29 +94,35 @@ export function ProjectThreadsScope({
     key: string | undefined;
     control: ThreadControl | undefined;
   }>();
-  const watch = useRef<ThreadWatch>(undefined);
+  const owner = useRef<{ key: string; watch: ThreadWatch }>(undefined);
   const used = useRef(parts);
   used.current = parts;
   useEffect(() => {
     if (!key || !projectId) return;
-    const started = watchThreads({
+    const watch = watchThreads({
       projectId,
       ...used.current,
       show: (shown) => setHeld({ key, shown }),
     });
-    watch.current = started;
+    owner.current = { key, watch };
     return () => {
-      started.stop();
-      watch.current = undefined;
+      watch.stop();
+      owner.current = undefined;
     };
   }, [key, projectId]);
 
-  const refresh = useCallback(() => watch.current?.refresh(), []);
-  const put = useCallback((thread: Thread) => watch.current?.put(thread), []);
+  // A write can answer after the reader opened another project, whose list
+  // must not take the thread, so each function reaches its own project alone.
+  const own = useCallback(
+    () => (owner.current?.key === key ? owner.current?.watch : undefined),
+    [key],
+  );
+  const refresh = useCallback(() => own()?.refresh(), [own]);
+  const put = useCallback((thread: Thread) => own()?.put(thread), [own]);
   const change = useCallback(
     (threadId: string, wanted: ThreadChange) =>
-      void watch.current?.change(threadId, wanted),
-    [],
+      void own()?.change(threadId, wanted),
+    [own],
   );
   const setControl = useCallback(
     (control: ThreadControl | undefined) => setOpened({ key, control }),
@@ -163,7 +169,7 @@ export function useProjectThreads(
   const scope = useContext(Context);
   const follow = scope?.follow;
   useEffect(() => {
-    if (projectId !== undefined) follow?.(projectId);
+    follow?.(projectId);
   }, [projectId, follow]);
   return scope && projectId !== undefined && scope.followed === projectId
     ? scope.threads

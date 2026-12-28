@@ -13,7 +13,12 @@ import { useNow } from "../comments/drafts";
 import { useViewerSlotSource } from "../slot-source";
 
 import { threadCopy } from "./copy";
-import { shareHeight, ThreadsSlider, useThreadsShare } from "./slider";
+import {
+  shareHeight,
+  ThreadsSlider,
+  useDrawnPanel,
+  useThreadsShare,
+} from "./slider";
 import { ThreadRow } from "./thread-row";
 import type { ThreadRowPlace } from "./thread-row";
 
@@ -138,6 +143,10 @@ export function ThreadsPanel({ input }: { input: ThreadsPanelInput }) {
   const panel = useRef<HTMLElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const size = useThreadsShare();
+  const drawn = useDrawnPanel(panel, list, {
+    rows: threads,
+    share: size.share,
+  });
   const now = useNow();
   const compact = useCompact();
   const split = useViewerSlotSource() === "package";
@@ -173,7 +182,7 @@ export function ThreadsPanel({ input }: { input: ThreadsPanelInput }) {
       className={"fo-threads" + (split ? " fo-threads-split" : "")}
       style={
         sized && size.share !== undefined
-          ? { height: shareHeight(size.share), maxHeight: "none" }
+          ? { height: shareHeight(size.share, drawn), maxHeight: "none" }
           : undefined
       }
       aria-labelledby={title}
@@ -196,7 +205,7 @@ export function ThreadsPanel({ input }: { input: ThreadsPanelInput }) {
         (compact ? (
           <span className="fo-threads-slider" aria-hidden="true" />
         ) : (
-          <ThreadsSlider panel={panel} size={size} />
+          <ThreadsSlider drawn={drawn} size={size} />
         ))}
     </section>
   );

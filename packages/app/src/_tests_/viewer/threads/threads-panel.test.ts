@@ -264,3 +264,29 @@ test("the slider stands only over the package's catalogue, moves by key, keeps i
   assert.equal(localStorage.getItem("mokly.threads-share"), null);
   assert.equal(panel.style.maxHeight, "");
 });
+
+test("a panel with fewer than three rows says its drawn height, moves by the step, and keeps no height at its bound", async (t) => {
+  // The head and the default branch alone, as the stylesheet draws them.
+  const [head, rows] = [44, 43];
+  t.mock.getter(
+    HTMLElement.prototype,
+    "offsetHeight",
+    function (this: HTMLElement) {
+      return this.tagName === "UL" ? rows : head + rows;
+    },
+  );
+  t.mock.getter(Element.prototype, "scrollHeight", () => rows);
+  await drawn(t, { source: "package", state: { status: "ready", value: [] } });
+  const slider = screen.getByRole("separator", { name: "Resize threads" });
+  const whole = 900 - 64;
+  const share = String(Math.round(((head + rows) / whole) * 100));
+  assert.equal(slider.getAttribute("aria-valuemin"), share);
+  assert.equal(slider.getAttribute("aria-valuenow"), share);
+  for (const key of ["ArrowUp", "Home"]) {
+    fireEvent.keyDown(slider, { key });
+    assert.equal(localStorage.getItem("mokly.threads-share"), null, key);
+  }
+  fireEvent.keyDown(slider, { key: "ArrowDown" });
+  const kept = Number(localStorage.getItem("mokly.threads-share"));
+  assert.equal(Math.round(kept * whole), head + rows + 16);
+});

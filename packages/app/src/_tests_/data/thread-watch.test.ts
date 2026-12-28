@@ -39,6 +39,8 @@ async function watcher(t: TestContext, refusal?: ApiReason) {
     /** Holds the answer of a list read that has started. */
     hold: undefined as Promise<void> | undefined,
     write: async (): Promise<Thread> => older,
+    /** Whether the answer of a write is the thread that the server has now. */
+    keeps: true,
   };
   const watch = watchThreads({
     projectId: "project",
@@ -61,7 +63,14 @@ async function watcher(t: TestContext, refusal?: ApiReason) {
         if (refusal) throw refused(refusal);
         return { items, truncated: false };
       },
-      updateThread: () => api.write(),
+      updateThread: async () => {
+        const answer = await api.write();
+        if (!api.keeps) return answer;
+        api.listed = api.listed.map((item) =>
+          item.id === answer.id ? answer : item,
+        );
+        return answer;
+      },
     },
     show: (next) => {
       shown = next;
@@ -131,17 +140,37 @@ test("the answer of a write wins over a list read that started before it", async
   const hold = Promise.withResolvers<void>();
   page.api.hold = hold.promise;
   page.watch.refresh();
+  const next = Promise.withResolvers<void>();
+  page.api.hold = next.promise;
   page.watch.put({ ...older, title: "Cards" });
   hold.resolve();
   await setImmediate();
   assert.equal(page.title("older"), "Cards");
-  // A read that starts after the write is the newer answer.
-  page.api.hold = undefined;
+  // The read that the write starts is the newer answer.
+  assert.equal(page.api.reads, 3);
   page.api.listed = [{ ...older, title: "Cards again" }];
+  next.resolve();
   page.watch.refresh();
   await setImmediate();
   assert.equal(page.title("older"), "Cards again");
   assert.deepEqual(page.ids(), ["older"]);
+});
+
+test("a late answer of a change gives way to a newer change of another tab", async (t) => {
+  const page = await watcher(t);
+  const answer = Promise.withResolvers<Thread>();
+  page.api.write = () => answer.promise;
+  const change = page.watch.change("older", { title: "Cards" });
+  const newest = { ...older, title: "Cards of another tab" };
+  page.api.listed = [newest, newer];
+  page.watch.refresh();
+  await setImmediate();
+  // The server stored this answer before the change of the other tab.
+  page.api.keeps = false;
+  answer.resolve({ ...older, title: "Cards" });
+  await change;
+  await setImmediate();
+  assert.equal(page.title("older"), newest.title);
 });
 
 test("a notice reads the list again, and the poll reads only while no socket is open", async (t) => {

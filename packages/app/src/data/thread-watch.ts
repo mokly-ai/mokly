@@ -33,7 +33,7 @@ export interface ThreadWatchInput {
 export interface ThreadWatch {
   /** Read the list again, such as after a failed read. */
   refresh: () => void;
-  /** Show the thread that a write answered. */
+  /** Show the thread that a write answered, and read the list again. */
   put: (thread: Thread) => void;
   /**
    * Change one thread. The change shows at once, and a refusal takes it back
@@ -81,9 +81,10 @@ function changed(thread: Thread, change: ThreadChange | undefined): Thread {
 /**
  * Follow the active threads of a project: the list, the notices of the
  * project, and the poll while no socket is open. The answer of a write wins
- * over a list read that started before it. A read that fails after a good one
- * keeps the list, and the poll reads it again. A reader whom the first read
- * refuses hears no notice and polls nothing.
+ * over a list read that started before it, and starts one more, because the
+ * answers of two writes can arrive in the other order. A read that fails after
+ * a good one keeps the list, and the poll reads it again. A reader whom the
+ * first read refuses hears no notice and polls nothing.
  */
 export function watchThreads(input: ThreadWatchInput): ThreadWatch {
   const { projectId, reads, schedule, live, show } = input;
@@ -145,6 +146,7 @@ export function watchThreads(input: ThreadWatchInput): ThreadWatch {
   function put(thread: Thread) {
     written.set(thread.id, { thread, at: (clock += 1) });
     update();
+    void readList();
   }
 
   async function change(threadId: string, wanted: ThreadChange): Promise<void> {

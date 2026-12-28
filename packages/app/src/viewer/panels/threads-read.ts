@@ -41,12 +41,14 @@ function together(
     archived.status !== "ready"
   )
     return { status: "loading" };
+  // Another person can restore a thread after the read of the archived ones.
+  const listed = new Set(active.value.map(({ id }) => id));
   return {
     status: "ready",
     value: {
       refs: refs.value,
       active: active.value,
-      archived: archived.value,
+      archived: archived.value.filter(({ id }) => !listed.has(id)),
     },
   };
 }

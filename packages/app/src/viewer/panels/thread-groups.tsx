@@ -101,7 +101,7 @@ function threadRow(
   };
   return leads(row, here, href, () => {
     if (archived && canOpen) {
-      opening.open(id, { branch: thread.branch });
+      opening.restore(id, thread.id);
       return;
     }
     onFollowAgent?.(thread.branch);

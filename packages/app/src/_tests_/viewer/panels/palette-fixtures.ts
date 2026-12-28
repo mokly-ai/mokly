@@ -62,6 +62,7 @@ export function branch(name: string, time?: string): BranchEntry {
 /** No open of a reference as a thread runs or failed. */
 export const noOpening: ThreadOpening = {
   open: () => undefined,
+  restore: () => undefined,
   opening: undefined,
   error: undefined,
   cause: undefined,

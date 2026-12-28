@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { useWindowDimensions } from "react-native";
 
@@ -22,12 +22,10 @@ const outside = 64;
 
 /**
  * The least height of each part, in px, as `viewer-threads.css` draws it: the
- * head, three rows, and the padding around them.
+ * head, three rows, and the padding around them. A panel with fewer rows is
+ * at least as high as its rows.
  */
 const least = 44 + 3 * 27 + 16;
-
-/** The share of the panel that has none kept: the rows' height, up to half. */
-const starting = 0.5;
 
 /** The browser storage key of the share. */
 const shareKey = "mokly.threads-share";
@@ -52,10 +50,47 @@ function keepShare(share: number | undefined): void {
   }
 }
 
-/** The CSS height of a share, inside the bounds that keep three rows. */
-export function shareHeight(share: number): string {
+/** The heights of the panel, in px, as the page draws it. */
+interface Drawn {
+  panel: number;
+  /** The head and every row, which the panel takes without a share. */
+  rows: number;
+}
+
+/** The least height of a panel, which its rows can be under. */
+function leastOf(drawn: Drawn | undefined): number {
+  return Math.min(least, drawn?.rows ?? least);
+}
+
+/**
+ * Measure the panel after each draw that can change its height: `rows` stands
+ * for what its rows draw, and `share` for the height that the reader chose.
+ */
+export function useDrawnPanel(
+  panel: RefObject<HTMLElement | null>,
+  list: RefObject<HTMLElement | null>,
+  { rows: content, share }: { rows: unknown; share: number | undefined },
+): Drawn | undefined {
+  const { width, height: windowHeight } = useWindowDimensions();
+  const [drawn, setDrawn] = useState<Drawn>();
+  useLayoutEffect(() => {
+    if (!panel.current || !list.current) return;
+    const height = panel.current.offsetHeight;
+    const rows = height - list.current.offsetHeight + list.current.scrollHeight;
+    if (height === 0) return;
+    setDrawn((held) =>
+      held?.panel === height && held.rows === rows
+        ? held
+        : { panel: height, rows },
+    );
+  }, [panel, list, content, share, width, windowHeight]);
+  return drawn;
+}
+
+/** The CSS height of a share, inside the bounds of the two parts. */
+export function shareHeight(share: number, drawn: Drawn | undefined): string {
   const whole = `(100dvh - ${outside}px)`;
-  return `clamp(${least}px, ${whole} * ${share}, ${whole} - ${least}px)`;
+  return `clamp(${leastOf(drawn)}px, ${whole} * ${share}, ${whole} - ${least}px)`;
 }
 
 /** The share that the reader chose, and the way to change it. */
@@ -76,42 +111,28 @@ export function useThreadsShare(): ThreadsShare {
   return { share, show, keep };
 }
 
-/** The heights that a move of the slider starts from, in px. */
-interface Heights {
-  whole: number;
-  /** The height of the panel as it is drawn. */
-  panel: number;
-  /** The least and the greatest height of the panel. */
-  least: number;
-  most: number;
-}
-
 function percent(height: number, whole: number): number {
   return Math.round((height / whole) * 100);
 }
 
 /** The slider's control, on the lower edge of the panel that it sizes. */
 export function ThreadsSlider({
-  panel,
+  drawn,
   size,
 }: {
-  panel: RefObject<HTMLElement | null>;
+  drawn: Drawn | undefined;
   size: ThreadsShare;
 }) {
   const { height: windowHeight } = useWindowDimensions();
-  const drag = useRef<{ pointer: number; from: number; heights: Heights }>(
+  const drag = useRef<{ pointer: number; from: number; height: number }>(
     undefined,
   );
   const moved = useRef<number>(undefined);
   const [dragging, setDragging] = useState(false);
   const whole = Math.max(1, windowHeight - outside);
-  const most = Math.max(least, whole - least);
-  const measure = (): Heights | undefined => {
-    const drawn = panel.current?.offsetHeight;
-    return drawn ? { whole, panel: drawn, least, most } : undefined;
-  };
-  const shareOf = (heights: Heights, height: number) =>
-    Math.min(heights.most, Math.max(heights.least, height)) / heights.whole;
+  const lowest = leastOf(drawn);
+  const most = Math.max(lowest, whole - least);
+  const bounded = (height: number) => Math.min(most, Math.max(lowest, height));
   const finish = (handle: HTMLElement, pointer: number) => {
     if (drag.current?.pointer !== pointer) return;
     drag.current = undefined;
@@ -120,17 +141,16 @@ export function ThreadsSlider({
       handle.releasePointerCapture(pointer);
     if (moved.current !== undefined) size.keep(moved.current);
   };
-  const now = percent(
-    Math.min(most, Math.max(least, (size.share ?? starting) * whole)),
-    whole,
-  );
+  const height =
+    size.share === undefined ? (drawn?.panel ?? lowest) : size.share * whole;
+  const now = percent(bounded(height), whole);
   return (
     <div
       className="fo-threads-slider"
       role="separator"
       aria-label={threadCopy.resize}
       aria-orientation="horizontal"
-      aria-valuemin={percent(least, whole)}
+      aria-valuemin={percent(lowest, whole)}
       aria-valuemax={percent(most, whole)}
       aria-valuenow={now}
       aria-valuetext={`${now} percent`}
@@ -139,27 +159,27 @@ export function ThreadsSlider({
       data-dragging={dragging ? "" : undefined}
       onDoubleClick={() => size.keep(undefined)}
       onKeyDown={(event) => {
-        const heights = measure();
-        if (!heights) return;
+        if (!drawn) return;
         const target = {
-          ArrowUp: heights.panel - step,
-          ArrowDown: heights.panel + step,
-          Home: heights.least,
-          End: heights.most,
+          ArrowUp: drawn.panel - step,
+          ArrowDown: drawn.panel + step,
+          Home: lowest,
+          End: most,
         }[event.key];
         if (target === undefined) return;
         event.preventDefault();
-        size.keep(shareOf(heights, target));
+        // A key at a bound moves nothing, so the panel still follows its rows.
+        const height = bounded(target);
+        if (Math.round(height) !== drawn.panel) size.keep(height / whole);
       }}
       onPointerDown={(event) => {
-        const heights = measure();
-        if (!heights || !event.isPrimary || event.button !== 0) return;
+        if (!drawn || !event.isPrimary || event.button !== 0) return;
         event.preventDefault();
         event.currentTarget.focus({ preventScroll: true });
         drag.current = {
           pointer: event.pointerId,
           from: event.clientY,
-          heights,
+          height: drawn.panel,
         };
         moved.current = undefined;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -168,8 +188,8 @@ export function ThreadsSlider({
       onPointerMove={(event) => {
         const active = drag.current;
         if (active?.pointer !== event.pointerId) return;
-        const height = active.heights.panel + event.clientY - active.from;
-        moved.current = shareOf(active.heights, height);
+        const height = active.height + event.clientY - active.from;
+        moved.current = bounded(height) / whole;
         size.show(moved.current);
       }}
       onPointerUp={(event) => finish(event.currentTarget, event.pointerId)}
