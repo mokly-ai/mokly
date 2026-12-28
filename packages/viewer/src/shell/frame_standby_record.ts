@@ -35,6 +35,8 @@ export interface FrameElement {
   state: FrameLoadState;
   /** Whether the canvas showed the frame after the page of this load painted. */
   seen: boolean;
+  /** The seen document while new mounts load, until one of them is ready. */
+  seenDocument?: Document | undefined;
   /** The attributes that the element opened with, which a picture keeps. */
   src: string | undefined;
   sandbox: FrameOpening["sandbox"] | undefined;
@@ -61,17 +63,20 @@ export function shownElement(element: FrameElement): element is FramePicture {
 
 /**
  * Start a load of the element's page with a new mount. The returned function
- * ends the load once the mount is ready. The page stays seen when the mount
- * kept its document, as a same-origin mount of another fragment does.
+ * ends the load once the mount is ready. The page stays seen when this mount
+ * and those that it replaced kept its document, as same-origin mounts of
+ * other fragments do.
  */
 export function startPageLoad(
   record: FrameElement,
   element: HTMLIFrameElement,
 ): () => void {
-  const seen = record.seen ? element.contentDocument : null;
+  if (record.seen) record.seenDocument = element.contentDocument ?? undefined;
   record.state = "loading";
   record.seen = false;
   return () => {
+    const seen = record.seenDocument;
+    record.seenDocument = undefined;
     if (seen && element.contentDocument === seen) record.seen = true;
   };
 }

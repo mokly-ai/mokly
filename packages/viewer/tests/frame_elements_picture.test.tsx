@@ -19,6 +19,10 @@ import { StrictMode, type ReactNode } from "react";
 
 import { useFrameElements, useLivePaint } from "../src/shell/frame_elements.js";
 import type { ShellFrameStatus } from "../src/shell/frame_session_usage.js";
+import {
+  newFrameElement,
+  startPageLoad,
+} from "../src/shell/frame_standby_record.js";
 
 import { unregisterDom } from "./dom_teardown.js";
 
@@ -257,4 +261,21 @@ test("a page whose paint joins the render of the next switch stays under the ear
     });
   });
   assert.equal(frame.picture(), 0);
+});
+
+test("a seen page stays seen after mounts that keep its document, also when one replaces another, and not after a new document", () => {
+  const element = { contentDocument: {} } as unknown as HTMLIFrameElement;
+  const record = newFrameElement(0, "home");
+  record.seen = true;
+  startPageLoad(record, element);
+  const endSecond = startPageLoad(record, element);
+  assert.equal(record.seen, false, "while the mounts load");
+  endSecond();
+  assert.equal(record.seen, true, "the same document");
+
+  startPageLoad(record, element);
+  const endLast = startPageLoad(record, element);
+  Object.assign(element, { contentDocument: {} });
+  endLast();
+  assert.equal(record.seen, false, "a new document");
 });
