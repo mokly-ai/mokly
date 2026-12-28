@@ -1,25 +1,24 @@
-//! The installed output stays open for its last reader only.
+//! The upload of an installed output holds its directory until its last owner ends.
 
 use std::fs;
 use std::sync::Arc;
 use std::thread;
 
-use mokly_cli::publication::source::InstalledBlobs;
-use mokly_publish::snapshot::{BlobSource, Prepared};
+use mokly_cli::publication::build::Installed;
 use tempfile::TempDir;
 use tokio::sync::oneshot::error::TryRecvError;
 
 use super::install;
 
 #[test]
-fn the_last_owner_of_the_installed_output_releases_its_directory() {
+fn the_last_owner_of_the_upload_releases_the_installed_output() {
     let directory = TempDir::new().unwrap();
-    let artifact = install(directory.path());
-    let (source, mut released) = InstalledBlobs::open(&artifact.directory).unwrap();
-    let source: Arc<dyn BlobSource> = Arc::new(source);
-    let read = Arc::clone(&source);
-    let prepared = Prepared::new(artifact, source).unwrap();
+    let Installed {
+        prepared,
+        mut released,
+    } = Installed::open(install(directory.path())).unwrap();
     let output = prepared.directory.clone();
+    let read = Arc::clone(&prepared);
     drop(prepared);
     assert_eq!(released.try_recv(), Err(TryRecvError::Empty));
     let reader = thread::spawn(move || drop(read));

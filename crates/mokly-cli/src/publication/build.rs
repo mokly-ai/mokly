@@ -9,12 +9,14 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use mokly_model::output::artifact::Artifact;
 use mokly_model::output::upload::Publication;
 use mokly_publish::runtime::Cancellation;
 use mokly_publish::snapshot::Prepared;
 use tokio::sync::oneshot;
 
 use crate::publication::error::{DirectoryFailure, Error, Result};
+use crate::publication::source::InstalledBlobs;
 
 /// Inputs pinned before static output generation.
 #[derive(Clone, Debug)]
@@ -43,6 +45,17 @@ pub struct Installed {
     pub prepared: Arc<Prepared>,
     /// Ends when nothing holds the installed output open any more.
     pub released: oneshot::Receiver<()>,
+}
+
+impl Installed {
+    /// Prepare the upload of an artifact that the static build installed.
+    pub fn open(artifact: Artifact) -> Result<Self> {
+        let (source, released) = InstalledBlobs::open(&artifact.directory)?;
+        Ok(Self {
+            prepared: Arc::new(Prepared::new(artifact, Arc::new(source))?),
+            released,
+        })
+    }
 }
 
 /// Static output transaction composed from mokly-static at the CLI root.
