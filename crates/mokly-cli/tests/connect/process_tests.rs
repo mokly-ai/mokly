@@ -118,13 +118,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
                 .to_bytes()
                 .is_empty()
         );
-        exercise_helpers(
-            link.link.as_ref(),
-            checkout.path(),
-            &expected_path,
-            &child.run_folder(),
-        )
-        .await;
+        exercise_helpers(link.link.as_ref(), checkout.path(), &expected_path, &child).await;
 
         child.terminate();
         while status.next().await.expect("status ended before goodbye") != StatusLine::Goodbye {}

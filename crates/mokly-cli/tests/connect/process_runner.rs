@@ -18,17 +18,18 @@ use tokio::sync::mpsc;
 
 use super::claude;
 use super::http::{full, listen};
+use super::process_fixture::Owned;
 use super::runner_backend::{TURN_TOKEN, hello, open, ready, turn, turn_end, welcome};
 
 const GITHUB_TOKEN: &str = "fixture-github-token";
 
 /// Run one Claude turn that calls the real MCP and Git credential helpers, and
-/// `gh` by name, while Connect keeps `run_folder`.
+/// `gh` by name, while `connect` keeps its run folder.
 pub(super) async fn exercise_helpers(
     link: &dyn HostLink,
     checkout: &Path,
     expected_path: &OsStr,
-    run_folder: &Path,
+    connect: &Owned,
 ) {
     let (requests, mut received) = mpsc::unbounded_channel();
     let gateway = listen(service_fn(move |request: Request<Incoming>| {
@@ -83,8 +84,10 @@ pub(super) async fn exercise_helpers(
 
     let record = claude::record(checkout);
     assert_helpers(&record);
-    let wrapper = assert_search_paths(&record, expected_path, run_folder);
-    assert_gh(&record, &wrapper, run_folder);
+    let run_folder = connect.run_folder();
+    let wrapper = assert_search_paths(&record, expected_path, &run_folder);
+    assert_gh(&record);
+    connect.while_stopped(|| assert_no_github_token(&wrapper, &run_folder));
     let mut requests = Vec::new();
     while let Ok((method, headers)) = received.try_recv() {
         let authorization = headers
@@ -166,9 +169,8 @@ fn assert_search_paths(record: &Value, expected_path: &OsStr, run_folder: &Path)
     PathBuf::from(wrapper)
 }
 
-/// Check what the real `gh` got through the wrapper, and that no file of the
-/// run folder holds the GitHub token.
-fn assert_gh(record: &Value, wrapper: &Path, run_folder: &Path) {
+/// Check what the real `gh` got through the wrapper.
+fn assert_gh(record: &Value) {
     let gh = &record["gh"];
     assert_eq!(
         (&gh["status"], &gh["stderr"]),
@@ -186,6 +188,11 @@ fn assert_gh(record: &Value, wrapper: &Path, run_folder: &Path) {
             "GITHUB_ENTERPRISE_TOKEN": null,
         })
     );
+}
+
+/// Check that no file of the run folder holds the GitHub token. Connect must
+/// be stopped, so that each listed file is still there for the read.
+fn assert_no_github_token(wrapper: &Path, run_folder: &Path) {
     let files = regular_files(run_folder);
     assert!(files.contains(&wrapper.join("gh")), "{files:?}");
     let holding: Vec<_> = files
