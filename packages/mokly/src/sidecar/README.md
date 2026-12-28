@@ -164,7 +164,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   author's render in `failOnAuthoringErrors` of
   [`src/authoring/errors.ts`](../authoring/errors.ts), which fails the render
   with the first error of Mokly's own code, also when a `Suspense` boundary or
-  the author's code caught that error.
+  the author's code caught that error. It keeps the record of the running render
+  in a module variable, because a render is synchronous and an
+  `AsyncLocalStorage` is empty in a listener of another async context. A helper
+  reads its props outside `withAuthoringErrors`, so an error of an author's
+  getter gets no mark.
 - [`src/sidecar/page-render.ts`](./page-render.ts) holds `renderPage`, which
   runs the callback of a page definition and finishes its document.
 - [`src/sidecar/part-renderers.ts`](./part-renderers.ts) holds

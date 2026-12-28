@@ -41,8 +41,8 @@ export function linkHelpers(runtime: AuthoringRuntime, source?: string) {
     });
   }
   function MockLink(props: MockLinkProps): ReactNode {
+    const { to, fragment, asChild, children, ...attributes } = props;
     return withAuthoringErrors(() => {
-      const { to, fragment, asChild, children, ...attributes } = props;
       if (asChild !== undefined && typeof asChild !== "boolean")
         throw new Error("MockLink.asChild must be boolean");
       validateDestination(to, fragment);
