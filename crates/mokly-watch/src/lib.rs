@@ -27,5 +27,9 @@ mod plan_moved_tests;
 mod plan_tests;
 
 #[cfg(test)]
+#[path = "_tests_/plan_reported_tests.rs"]
+mod plan_reported_tests;
+
+#[cfg(test)]
 #[path = "_tests_/resolution_tests.rs"]
 mod resolution_tests;

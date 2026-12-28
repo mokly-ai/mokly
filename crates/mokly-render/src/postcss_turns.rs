@@ -5,7 +5,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
-use mokly_sidecar::failed_lookups::FailedLookups;
+
+use crate::postcss_lookups::Repairs;
 
 /// The request queue of one PostCSS context.
 #[derive(Default)]
@@ -15,11 +16,11 @@ pub(crate) struct Turns {
     pub(crate) tickets: AtomicU64,
 }
 
-/// One failure, with the files whose change can repair it.
+/// One failure, with the changes that can repair it.
 #[derive(Clone)]
 pub(crate) struct Failure {
     pub(crate) diagnostic: RuntimeDiagnostic,
-    pub(crate) lookups: Option<Arc<FailedLookups>>,
+    pub(crate) repairs: Option<Arc<Repairs>>,
 }
 
 /// Failures that later requests of the context receive without a sidecar request.

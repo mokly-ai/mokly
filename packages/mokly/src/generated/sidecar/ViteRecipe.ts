@@ -51,6 +51,11 @@ declaredExports?: { [key in string]: Array<string> },
  */
 pluginSources?: Array<string>,
 /**
+ * The state of each place where a file can give a missing import of a failed renderer a
+ * target, or none for no file, by its logical name. The reuse evidence proves these states.
+ */
+missingPlaces?: { [key in string]: string | null },
+/**
  * Built-in module identifiers of the compile runtime.
  */
 builtins?: Array<string>,

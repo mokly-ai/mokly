@@ -1,7 +1,7 @@
 //! Initialize source roots, exact configuration inputs, and watch rules.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -78,20 +78,11 @@ impl Plan {
             plan.required(config.repo_root.join(path), Action::Config);
         }
         for directory in directories {
-            let path = config.repo_root.join(&directory.path);
-            plan.root(&path, Action::Rebuild);
-            plan.open_roots.insert(path.clone());
-            plan.directories.push((
-                path,
-                pattern::compile(std::slice::from_ref(&directory.glob), GlobSyntax::Postcss)?,
-            ));
+            plan.directory(directory)?;
         }
-        plan.root_index = plan.roots.iter().cloned().collect();
-        plan.waypoints = plan
-            .roots
-            .iter()
-            .flat_map(|root| root.ancestors().map(Path::to_owned))
-            .collect();
+        for root in &plan.roots {
+            index(&mut plan.root_index, &mut plan.waypoints, root);
+        }
         for rule in config
             .input
             .watch
@@ -115,8 +106,31 @@ impl Plan {
         Ok(plan)
     }
 
+    /// Watch the files of a reported PostCSS directory that match its pattern.
+    pub fn directory(&mut self, directory: &DirectoryDependency) -> Result<()> {
+        let glob = std::slice::from_ref(&directory.glob);
+        let globs = pattern::compile(glob, GlobSyntax::Postcss)?;
+        let path = self.repository.join(&directory.path);
+        self.open_root(&path);
+        self.directories.push((path, globs));
+        Ok(())
+    }
+
+    /// Watch a PostCSS directory, also one that an outer root leaves out.
+    pub(super) fn open_root(&mut self, path: &Path) {
+        self.root(path, Action::Rebuild);
+        index(&mut self.root_index, &mut self.waypoints, path);
+        self.open_roots.insert(path.to_owned());
+    }
+
     pub(super) fn root(&mut self, path: &Path, action: Action) {
         self.roots.insert(path.to_owned());
         strengthen(&mut self.movable, path.ancestors(), action);
     }
+}
+
+/// Let the denied names count from `root`, and keep the way to it.
+fn index(roots: &mut HashSet<PathBuf>, waypoints: &mut HashSet<PathBuf>, root: &Path) {
+    roots.insert(root.to_owned());
+    waypoints.extend(root.ancestors().map(Path::to_owned));
 }

@@ -231,7 +231,7 @@ impl WatchInputs for WatchedInputs {
         Ok(())
     }
     fn failed(&self, lookups: Option<&CompileLookups>, failure: &[BuildDiagnostic]) {
-        serve_watch_state::failed(&self.state, lookups, failure, self.factory.now());
+        serve_watch_state::failed(&self.state, lookups, failure, self.factory.as_ref());
     }
     fn plan(&self) -> Plan {
         self.state

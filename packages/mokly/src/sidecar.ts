@@ -83,6 +83,9 @@ try {
           ...(error instanceof SidecarError && error.lookups
             ? { lookups: error.lookups }
             : {}),
+          ...(error instanceof SidecarError && error.folders?.length
+            ? { folders: error.folders }
+            : {}),
           ...(error instanceof SidecarError && error.changedLayouts
             ? { changedLayouts: error.changedLayouts }
             : {}),

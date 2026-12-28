@@ -233,6 +233,11 @@ impl Observer for NativeObserver {
             .as_ref()
             .is_some_and(|state| needed.iter().all(|path| state.observes(path)))
     }
+    fn missing(&self, plan: &Plan) -> BTreeSet<PathBuf> {
+        let mut needed = native_scan::directories(self.tree.as_ref(), plan).unwrap_or_default();
+        needed.retain(|path| !self.observes(path));
+        needed
+    }
     async fn changed(&self) {
         self.inbox.changed().await;
     }

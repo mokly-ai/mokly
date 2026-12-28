@@ -932,6 +932,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   becomes a `noFile` input. So `PhysicalInputs.file` gives `noFile` for a folder
   or a link that reaches nothing. Without `PathSpellings` it fails for a link to
   a folder, which `folderLink` finds.
+  [`src/sidecar/skipped-files.ts`](./skipped-files.ts) tells whether esbuild skips
+  a path, because it reaches a folder or nothing.
   `physicalEntry` in [`src/sidecar/physical-entry.ts`](./physical-entry.ts)
   gives the facts of a folder member. `PathSpellings` in
   [`src/sidecar/path-spellings.ts`](./path-spellings.ts) records the entries
@@ -950,7 +952,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   handle. The module loads of an esbuild compile, `verifyViteInputs` in
   [`src/sidecar/vite-inputs.ts`](./vite-inputs.ts), and the input check of
   `reuse` take it before a read. The `bundle` reply returns the states of the
-  modules in `readStates`.
+  read files in `readStates`.
 - [`src/sidecar/capture-durability.ts`](./capture-durability.ts)
   holds `CaptureDurability`, which decides the `durable` flag of the reuse
   evidence when `hello` carries a `capture` hint. Before the first observation
@@ -1011,8 +1013,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each importer, its written specifier, the module that the specifier selects
   with its query variant, and the file of that module. It also returns the
   `ViteRendererState` that `walkVite` gives for each deferred renderer import
-  of the graph, by renderer module. Its `pluginSources` name the present files
-  that plugins loaded or reported for a module. The recipe keeps them, and the
+  of the graph, by renderer module. When a renderer fails,
+  [`vite-missing-places.ts`](./vite-missing-places.ts) gives the states of the
+  paths that can give its missing imports a target. While a renderer fails, it
+  keeps the earlier places too, because Vite looks for a missing import only
+  once. The recipe of all graphs keeps them, and `withPlaces` adds them to the
+  reuse evidence, or drops the marker when another input of the same path
+  contradicts one. Its `pluginSources` name the present files that plugins
+  loaded or reported for a module. The recipe keeps them, and the
   core adds them to the source inventory. It adds the file that supplies the code
   of a mocked module to the consumed files. Its setup digest adds the
   automock or spy mode of each module of the graph that a mock replaces
@@ -1755,6 +1763,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
   `postcssLookups`, the files of a failed PostCSS request. A file that changed after
   the last read of a plugin gets no state, so Serve sees the change.
+  [`src/sidecar/postcss-reports.ts`](./postcss-reports.ts) holds `PostcssReports`,
+  the files and folders in the messages of a PostCSS run, also of a failed one. A
+  failed run gives its folders to the `folders` of the error.
   [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
   `viteLookups`, the files of a failed Vite bundle or stylesheet transform and
   the links on the way to its Storybook folders.

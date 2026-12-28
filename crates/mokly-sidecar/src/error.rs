@@ -14,7 +14,7 @@ use thiserror::Error;
 use ts_rs::TS;
 
 use crate::diagnostics::DefinitionCode;
-use crate::failed_lookups::FailedLookups;
+use crate::failed_lookups::{FailedLookups, PostcssRepairs};
 use crate::methods::Call;
 use crate::postcss_failure::PostcssFailure;
 
@@ -28,8 +28,8 @@ pub enum Error {
     Postcss {
         /// Structured processor failure.
         source: PostcssFailure,
-        /// The files whose change can repair the failure.
-        lookups: Option<FailedLookups>,
+        /// The files and folders whose change can repair the failure.
+        repairs: Box<PostcssRepairs>,
     },
     /// A request's process crashed on both attempts.
     RequestCrashed {

@@ -100,7 +100,7 @@ pub struct Bundle {
     pub modules: Arc<Vec<Module>>,
     /// Whether the sidecar answered from an earlier compilation, so this request compiled nothing.
     pub reused: bool,
-    /// The file state of each module that the compile or the reuse proof read, by its logical
+    /// The file state of each file that the compile or the reuse proof read, by its logical
     /// name, taken before the read.
     #[serde(
         default,
