@@ -30,9 +30,9 @@ use tracing_subscriber::{Registry, layer::SubscriberExt};
 
 use crate::terminal::Terminal;
 
-/// The longest wait for blocking work when the command ends, such as a read
-/// of standard input that does not end after standard output failed or after
-/// a signal.
+/// The longest wait for blocking work when the command ends: a read of standard
+/// input that does not end after standard output failed or after a signal, or
+/// a write of an answer that the client does not read.
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
 
 /// Writes each warning of the server as one plain, redacted warning line on

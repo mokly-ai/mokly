@@ -70,7 +70,8 @@ struct RpcError {
     message: String,
 }
 
-/// A request that the server refuses with a protocol error.
+/// A request that the server refuses, or fails to answer, with a protocol
+/// error.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ProtocolError {
     /// A line is not JSON.
@@ -91,6 +92,8 @@ pub(super) enum ProtocolError {
     InvalidParams,
     /// A tool call names a tool that the server does not have.
     UnknownTool { name: String },
+    /// A tool call panicked.
+    Internal,
 }
 
 impl ProtocolError {
@@ -104,6 +107,7 @@ impl ProtocolError {
             | Self::IdInUse => -32600,
             Self::MethodNotFound => -32601,
             Self::InvalidParams | Self::UnknownTool { .. } => -32602,
+            Self::Internal => -32603,
         }
     }
 
@@ -118,6 +122,7 @@ impl ProtocolError {
             Self::MethodNotFound => "Method not found.".into(),
             Self::InvalidParams => "Invalid request parameters.".into(),
             Self::UnknownTool { name } => format!("Unknown tool: {name}."),
+            Self::Internal => "The tool failed inside the server.".into(),
         }
     }
 }

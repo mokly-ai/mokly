@@ -1,7 +1,5 @@
 # Comparison Tree Model
 
-Status: A Review-ignore region that holds the first content of a `pre` or a `listing` still drops a leading line feed, until the pre line feed item (`plans/follow-ups/ignore-region-drops-pre-line-feed.md`) keeps it. The end comment of a Review-ignore region still adds a wrapper around a nested `noscript`, until the private comments item (`plans/follow-ups/private-comments-force-noscript-replacement.md`) writes the fallback without it.
-
 The [comparison contract](./mokly-comparison.md) uses the following tree model.
 
 A deeply nested rendered tree never aborts comparison. Canonical equality,
@@ -71,8 +69,10 @@ that runs scripts ends the outer element at the first `</noscript` end tag,
 and a browser without scripts parses the content as elements. Serialization
 omits the inner end tag when an end tag of an enclosing element closes the
 inner element, with no other node or marker between them, so the parse keeps
-the authored tree. Otherwise an empty SVG or MathML element named `noscript`
-closes in its start tag. Any other inner element keeps its name, its
+the authored tree. An end tag does not count when parser repair has already
+closed its element. Otherwise an empty SVG or MathML element named `noscript`
+closes in its start tag. A Review-ignore region writes no marker, so only its
+content counts for these rules. Any other inner element keeps its name, its
 attributes, and its children inside a wrapper of its namespace: an HTML
 `applet`, an SVG `g`, or a MathML `mrow`. The wrapper adds one parent to the
 parsed tree. The end tag of a wrapper closes the inner element and no authored
@@ -104,4 +104,5 @@ Serialization omits private markers and attributes inside plaintext mode. Other
 HTML text modes follow the parser-context namespace, including component grafts
 inside SVG and MathML. Foreign raw-text tag names keep text escaped.
 `pre`, `textarea`, and `listing`
-preserve the leading line feed that the HTML parser would otherwise remove.
+preserve the leading line feed that the HTML parser would otherwise remove,
+also when a Review-ignore region holds it.
