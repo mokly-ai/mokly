@@ -7,10 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::Value;
-use tokio::io::{
-    AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, Lines, ReadHalf, WriteHalf, duplex,
-    split,
-};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, Lines, duplex};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
@@ -20,6 +17,12 @@ use super::{McpServer, ServerError, StdioServer};
 
 /// The `initialize` request of a client of protocol version 2025-06-18.
 pub(super) const INITIALIZE: &str = r#"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#;
+
+/// The size of an in-memory pipe that no test fills.
+const WIDE: usize = 1 << 22;
+
+/// The size of an output pipe that no answer fits in.
+const NARROW: usize = 8;
 
 /// The polling deadline of one answer.
 const ANSWER_WAIT: Duration = Duration::from_secs(10);
@@ -31,8 +34,8 @@ pub(super) type Log = Arc<Mutex<Vec<&'static str>>>;
 
 /// The client end of a running server.
 pub(super) struct Client {
-    writer: WriteHalf<DuplexStream>,
-    answers: Lines<BufReader<ReadHalf<DuplexStream>>>,
+    writer: DuplexStream,
+    answers: Lines<BufReader<DuplexStream>>,
     server: JoinHandle<Result<(), ServerError>>,
     stop: Option<oneshot::Sender<()>>,
 }
@@ -46,8 +49,12 @@ impl Client {
     /// Start a server of version 1.2.3 with these tools, and write its return
     /// in `log`.
     pub(super) fn logged(tools: Unimock, log: Log) -> Self {
-        let (client, server) = duplex(1 << 22);
-        let (server_reads, mut server_writes) = split(server);
+        Self::connected(tools, log, WIDE)
+    }
+
+    fn connected(tools: Unimock, log: Log, output: usize) -> Self {
+        let (writer, server_reads) = duplex(WIDE);
+        let (mut server_writes, client_reads) = duplex(output);
         let (stop, stopped) = oneshot::channel();
         let stdio = StdioServer::new(Arc::new(tools), "1.2.3");
         let server = tokio::spawn(async move {
@@ -62,7 +69,6 @@ impl Client {
             log.lock().unwrap().push("server returned");
             served
         });
-        let (client_reads, writer) = split(client);
         Self {
             writer,
             answers: BufReader::new(client_reads).lines(),
@@ -78,10 +84,20 @@ impl Client {
 
     /// Start a server that writes its return in `log`, and initialize it.
     pub(super) async fn initialized_logged(tools: Unimock, log: Log) -> Self {
-        let mut client = Self::logged(tools, log);
-        client.send(INITIALIZE).await;
-        assert_eq!(client.answer().await["id"], 0);
-        client
+        Self::logged(tools, log).initialize().await
+    }
+
+    /// Start a server that writes its return in `log`, and initialize it. Its
+    /// output holds only the first bytes of an answer, so the write of each
+    /// answer waits until the client reads it.
+    pub(super) async fn initialized_narrow(tools: Unimock, log: Log) -> Self {
+        Self::connected(tools, log, NARROW).initialize().await
+    }
+
+    async fn initialize(mut self) -> Self {
+        self.send(INITIALIZE).await;
+        assert_eq!(self.answer().await["id"], 0);
+        self
     }
 
     /// Write one line.
@@ -102,12 +118,32 @@ impl Client {
         serde_json::from_str(&line).unwrap()
     }
 
-    /// Send the stop, and keep the input open. Give the result of the server,
-    /// which must return within a polling deadline of 10 seconds.
-    pub(super) async fn stop(mut self) -> Result<(), ServerError> {
+    /// Read the first bytes of the next answer. Behind a narrow output, the
+    /// write of that answer then waits for the next read. A missing answer
+    /// fails the test after a polling deadline of 10 seconds.
+    pub(super) async fn answer_begins(&mut self) {
+        let Ok(bytes) = timeout(ANSWER_WAIT, self.answers.get_mut().fill_buf()).await else {
+            panic!("the server began no answer in {ANSWER_WAIT:?}");
+        };
+        assert_ne!(bytes.unwrap(), b"");
+    }
+
+    /// End the input, and read nothing.
+    pub(super) async fn end_input(&mut self) {
+        self.writer.shutdown().await.unwrap();
+    }
+
+    /// Send the stop, and do not wait for the server.
+    pub(super) fn send_stop(&mut self) {
         if let Some(stop) = self.stop.take() {
             stop.send(()).unwrap();
         }
+    }
+
+    /// Send the stop, and keep the input open. Give the result of the server,
+    /// which must return within a polling deadline of 10 seconds.
+    pub(super) async fn stop(mut self) -> Result<(), ServerError> {
+        self.send_stop();
         let Ok(served) = timeout(ANSWER_WAIT, &mut self.server).await else {
             panic!("the server did not stop in {ANSWER_WAIT:?}");
         };
@@ -117,7 +153,7 @@ impl Client {
     /// End the input. Give each answer that came after the last read, and the
     /// result of the server.
     pub(super) async fn finish(mut self) -> (Vec<Value>, Result<(), ServerError>) {
-        self.writer.shutdown().await.unwrap();
+        self.end_input().await;
         let mut rest = Vec::new();
         while let Some(line) = self.answers.next_line().await.unwrap() {
             rest.push(serde_json::from_str(&line).unwrap());

@@ -3,12 +3,16 @@
 
 use std::collections::HashMap;
 use std::io;
+use std::pin::pin;
 use std::sync::Arc;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use thiserror::Error;
 use tokio::io::{AsyncBufRead, AsyncWrite, AsyncWriteExt};
+use tokio::sync::mpsc::{self, UnboundedReceiver};
 use tokio::task::{self, AbortHandle, JoinError, JoinSet};
+use tokio::time::timeout;
 
 use crate::BoxFuture;
 use crate::tools::{ToolOutput, Tools};
@@ -18,12 +22,17 @@ use super::id::RequestId;
 use super::lines::{Line, Lines};
 use super::protocol::{self, Message, Method};
 
+/// The longest wait after a stop for a client that still reads its answers.
+const STOP_WAIT: Duration = Duration::from_secs(1);
+
 /// Serves the MCP tools on a pair of streams.
 #[async_trait]
 pub trait McpServer: Send + Sync {
     /// Read the requests and write the answers until the input ends or
     /// `stop` completes, such as at a signal. Then stop each running call and
-    /// return.
+    /// write the answers that are ready. After a `stop`, that write has a
+    /// limit of one second, so a client that does not read its answers cannot
+    /// hold the server.
     async fn serve(
         &self,
         input: &mut (dyn AsyncBufRead + Send + Unpin),
@@ -81,6 +90,7 @@ struct Session {
 
 /// What the session waits for.
 enum Event {
+    Written(Result<(), ServerError>),
     Line(io::Result<Line>),
     Ended(Result<(task::Id, (RequestId, ToolOutput)), JoinError>),
     Stop,
@@ -92,41 +102,73 @@ impl McpServer for StdioServer {
         &self,
         input: &mut (dyn AsyncBufRead + Send + Unpin),
         output: &mut (dyn AsyncWrite + Send + Unpin),
-        mut stop: BoxFuture<'_, ()>,
+        stop: BoxFuture<'_, ()>,
     ) -> Result<(), ServerError> {
-        let mut lines = Lines::new(input);
         let mut session = Session {
             initialized: false,
             calls: JoinSet::new(),
             running: HashMap::new(),
         };
-        let result = loop {
-            let event = tokio::select! {
-                line = lines.next() => Event::Line(line),
-                Some(ended) = session.calls.join_next_with_id() => Event::Ended(ended),
-                () = &mut stop => Event::Stop,
-            };
-            let answer = match event {
-                Event::Line(Ok(Line::End)) | Event::Stop => break Ok(()),
-                Event::Line(Ok(Line::TooLarge)) => {
-                    Some(Answer::error(None, ProtocolError::TooLarge))
-                }
-                Event::Line(Ok(Line::Message(bytes))) => self.read(&mut session, &bytes),
-                Event::Line(Err(source)) => break Err(ServerError::Input { source }),
-                Event::Ended(ended) => session.ended(ended),
-            };
-            if let Some(answer) = answer
-                && let Err(error) = write(output, &answer).await
-            {
-                break Err(error);
-            }
-        };
+        let result = self.run(&mut session, input, output, stop).await;
         session.calls.shutdown().await;
         result
     }
 }
 
 impl StdioServer {
+    /// Wait for each event of the session in one place, so that no write of an
+    /// answer hides another event. The first branches win a tie: a failed
+    /// output ends the session before a stop does, and a call that ended gets
+    /// its answer before the end of the input.
+    async fn run(
+        &self,
+        session: &mut Session,
+        input: &mut (dyn AsyncBufRead + Send + Unpin),
+        output: &mut (dyn AsyncWrite + Send + Unpin),
+        mut stop: BoxFuture<'_, ()>,
+    ) -> Result<(), ServerError> {
+        let mut lines = Lines::new(input);
+        let (ready, answers) = mpsc::unbounded_channel();
+        let mut writer = pin!(write(output, answers));
+        let (ended, stopped) = loop {
+            let event = tokio::select! {
+                biased;
+                written = &mut writer => Event::Written(written),
+                () = &mut stop => Event::Stop,
+                Some(ended) = session.calls.join_next_with_id() => Event::Ended(ended),
+                line = lines.next() => Event::Line(line),
+            };
+            let answer = match event {
+                Event::Written(written) => return written,
+                Event::Stop => break (Ok(()), true),
+                Event::Ended(ended) => session.ended(ended),
+                Event::Line(Ok(Line::Message(bytes))) => self.read(session, &bytes),
+                Event::Line(Ok(Line::TooLarge)) => {
+                    Some(Answer::error(None, ProtocolError::TooLarge))
+                }
+                Event::Line(Ok(Line::End)) => break (Ok(()), false),
+                Event::Line(Err(source)) => {
+                    break (Err(ServerError::Input { source }), false);
+                }
+            };
+            if let Some(answer) = answer {
+                // The receiver lives in the writer, so the send cannot fail.
+                let _ = ready.send(answer);
+            }
+        };
+        session.calls.shutdown().await;
+        drop(ready);
+        if !stopped {
+            tokio::select! {
+                biased;
+                written = &mut writer => return written.and(ended),
+                () = stop => {}
+            }
+        }
+        let _ = timeout(STOP_WAIT, writer).await;
+        ended
+    }
+
     /// Answer one line at once, or start its tool call.
     fn read(&self, session: &mut Session, line: &[u8]) -> Option<Answer> {
         let (id, method) = match protocol::read(line) {
@@ -174,8 +216,9 @@ impl StdioServer {
 }
 
 impl Session {
-    /// The answer of a call that ended. A cancelled call gets no answer, also
-    /// when it ended before its cancellation took effect.
+    /// The answer of a call that ended, or the internal error of a call that
+    /// panicked. A cancelled call gets no answer, also when it ended before its
+    /// cancellation took effect.
     fn ended(
         &mut self,
         ended: Result<(task::Id, (RequestId, ToolOutput)), JoinError>,
@@ -196,31 +239,37 @@ impl Session {
                 if error.is_panic() {
                     tracing::error!(%error, "a tool call failed");
                 }
-                self.running.retain(|_, handle| handle.id() != error.id());
-                None
+                let (id, _) = self
+                    .running
+                    .extract_if(|_, handle| handle.id() == error.id())
+                    .next()?;
+                Some(Answer::error(Some(id), ProtocolError::Internal))
             }
         }
     }
 }
 
-/// Write one answer and its LF.
+/// Write each answer and its LF, in the order of the queue, until the queue
+/// closes or a write fails.
 async fn write(
     output: &mut (dyn AsyncWrite + Send + Unpin),
-    answer: &Answer,
+    mut answers: UnboundedReceiver<Answer>,
 ) -> Result<(), ServerError> {
-    let mut line = match serde_json::to_vec(answer) {
-        Ok(line) => line,
-        Err(source) => return Err(ServerError::Encode { source }),
-    };
-    line.push(b'\n');
-    let written = match output.write_all(&line).await {
-        Ok(()) => output.flush().await,
-        Err(source) => Err(source),
-    };
-    match written {
-        Ok(()) => Ok(()),
-        Err(source) => Err(ServerError::Output { source }),
+    while let Some(answer) = answers.recv().await {
+        let mut line = match serde_json::to_vec(&answer) {
+            Ok(line) => line,
+            Err(source) => return Err(ServerError::Encode { source }),
+        };
+        line.push(b'\n');
+        let written = match output.write_all(&line).await {
+            Ok(()) => output.flush().await,
+            Err(source) => Err(source),
+        };
+        if let Err(source) = written {
+            return Err(ServerError::Output { source });
+        }
     }
+    Ok(())
 }
 
 #[cfg(test)]
