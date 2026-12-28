@@ -177,6 +177,12 @@ settles, so an asynchronous stale snapshot cannot lose a geometry wake-up.
 Replacement or disposal cancels scheduled work and prevents late results,
 errors or callbacks from reaching the host.
 
+The element markers and the element highlight of a frame share one element
+boundary read. When the frame rejects its list with `limit`, the viewer splits
+the list and sends the parts one after the other, so the error reaches only
+the markers and the highlight of an element that is over the limit itself. The
+later reads for the same usage measure such an element in a list of its own.
+
 Highlight masks, workspace inspection labels, host markers, and the outlines
 of selected instances that take boundary boxes, those of other readers
 included, share one instance boundary read when they target the same session
