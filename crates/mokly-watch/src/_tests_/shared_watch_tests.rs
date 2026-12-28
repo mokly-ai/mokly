@@ -229,3 +229,21 @@ fn a_link_that_changes_during_the_registration_gets_the_watch_of_its_new_target(
         ]
     );
 }
+
+/// The platform watches the path of a directory, so only a new target of a link changes that.
+#[test]
+fn a_watch_is_current_until_its_link_gets_another_target() {
+    let link = target("/repo/real");
+    let update = DirectoryWatchMock::update
+        .each_call(matching!(_, _))
+        .answers(&|_, add, _| Ok(add.clone()));
+    let mut watch = shared(Unimock::new(update), link.clone());
+    let watched = paths(&["/repo/link", "/repo/src"]);
+    watch.update(&watched, &BTreeSet::new()).unwrap();
+    let current = |watch: &SharedWatch| {
+        ["/repo/link", "/repo/src", "/repo/other"].map(|path| watch.current(path.as_ref()))
+    };
+    assert_eq!(current(&watch), [true, true, false]);
+    *link.lock().unwrap() = "/repo/next";
+    assert_eq!(current(&watch), [false, true, false]);
+}

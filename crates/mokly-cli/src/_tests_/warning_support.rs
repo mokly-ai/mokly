@@ -76,7 +76,7 @@ pub(crate) fn record() -> Arc<PlanRecord> {
             warnings: vec![],
         },
     };
-    Arc::new(PlanRecord::new(PlanInputs::of(&prepared)).unwrap())
+    Arc::new(PlanRecord::new(PlanInputs::of(&prepared, BTreeMap::new())).unwrap())
 }
 
 /// Prepared metadata for a successful scripted pass.

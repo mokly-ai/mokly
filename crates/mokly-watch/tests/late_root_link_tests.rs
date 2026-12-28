@@ -31,10 +31,10 @@ fn replace_with_link(directory: PathBuf, target: PathBuf) -> Step {
 
 /// Makes the next look of `observer` renew every watch, as after a lost event.
 fn renew(observer: &NativeObserver, plan: &Plan) {
-    observer.replay(vec![Ok(Event {
-        path: plan.repository.clone(),
-        kind: Kind::Directory,
-    })]);
+    observer.replay(vec![Ok(Event::new(
+        plan.repository.clone(),
+        Kind::Directory,
+    ))]);
     observer.take();
 }
 

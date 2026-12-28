@@ -50,6 +50,7 @@ fn an_unknown_applied_prefix_keeps_previous_attachment_state_for_retry() {
         watcher: Box::new(native),
         recursive: false,
         attached: paths(&["/repo/old"]),
+        identities: Default::default(),
         tree: Arc::new(Unimock::new(())),
     };
     let add = paths(&["/repo/a", "/repo/b"]);
@@ -81,6 +82,7 @@ fn missing_removals_and_vanished_additions_do_not_stop_the_remaining_batch() {
         watcher: Box::new(native),
         recursive: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
+        identities: Default::default(),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
                 .next_call(matching!((path) if path == &PathBuf::from("/repo/b")))
@@ -127,6 +129,7 @@ fn a_directory_that_returns_during_the_batch_is_tried_one_more_time() {
             watcher: Box::new(native),
             recursive: false,
             attached: BTreeSet::new(),
+            identities: Default::default(),
             tree: Arc::new(Unimock::new(
                 SourceTreeMock::project
                     .next_call(matching!((path) if path == &PathBuf::from("/repo/a")))
@@ -176,6 +179,7 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
         watcher: Box::new(native),
         recursive: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
+        identities: Default::default(),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
                 .next_call(matching!((path) if path == &PathBuf::from("/repo/b")))
@@ -229,9 +233,28 @@ fn a_recursive_handle_removes_the_directories_of_a_tree_before_the_tree() {
         watcher: Box::new(native),
         recursive: true,
         attached: BTreeSet::new(),
+        identities: Default::default(),
         tree: Arc::new(Unimock::new(())),
     };
     let (none, tree) = (BTreeSet::new(), paths(&["/repo", "/repo/a", "/repo/a/b"]));
     assert_eq!(watcher.update(&tree, &none).unwrap(), tree);
     assert_eq!(watcher.update(&none, &tree).unwrap(), none);
+}
+
+/// No directory of this test exists, so no identity is known.
+#[test]
+fn a_watch_of_an_unknown_directory_counts_as_current() {
+    let native = PathUpdatesMock::apply
+        .next_call(matching!(_))
+        .returns(Ok(()));
+    let mut watcher = NotifyWatch {
+        watcher: Box::new(Unimock::new(native)),
+        recursive: false,
+        attached: BTreeSet::new(),
+        identities: Default::default(),
+        tree: Arc::new(Unimock::new(())),
+    };
+    let add = paths(&["/repo/missing"]);
+    assert_eq!(watcher.update(&add, &BTreeSet::new()).unwrap(), add);
+    assert!(watcher.current(Path::new("/repo/missing")));
 }

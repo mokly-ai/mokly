@@ -92,14 +92,31 @@ are dropped.
 A folder that appears, disappears, or gets another name at a watch root or above
 one starts the action of that root, also when no input lies below it. The watch
 roots are the source roots, the PostCSS directories, and the folders of the watch
-rules.
+rules. A new mode, owner, or time of a folder starts no action. When it follows a move
+of the same folder in one burst, the move still counts.
+
+A symbolic link inside the repository can lead to the folder of a watch rule. Serve
+then watches the real folder too, also when that folder appears later. A change in it, or
+a move of it or of a folder above it, starts the action of the rule. The rule matches the
+written path, and the terminal line names that path. A rule never watches the default
+output directory `mokly-static` through a link.
 
 A plugin can move such a folder in each compile, and a person can move it while a
 rebuild runs. Serve cannot tell the two apart. So the first move of a folder during
 a rebuild starts the next rebuild. A later move of the same folder during a rebuild
 starts none, unless the platform also reports a change of the root itself. A move
-outside a rebuild always starts one. After a failed attempt, the rules of
-[Rebuilds](#rebuilds) apply.
+outside a rebuild always starts one. The same limit holds for three other changes during
+a rebuild. The first is a move that a new mode, owner, or time of the folder hides, for
+each watch root. The second is a change that Serve sees only at the real folder of a rule,
+for each rule folder. The third is a write in a folder that Serve sees only because it
+found one of these moves, for each watch root. The third limit ends when the platform names
+a later move of the folder or of one above it. For a new folder, it also ends with the next
+named change of any watched folder. The first limit does not hold for a folder above a used
+file when the platform names the new mode, owner, or time. Each kind of change counts by
+itself. The times that a plugin gives to its files do not matter for these three, but a file
+time ahead of the clock always counts as one during a rebuild. After a failed attempt, the
+rules of [Rebuilds](#rebuilds) apply too, and a file beside the real folder of a rule starts
+no attempt.
 Decision: the first move counts as an edit. Rejected: each move counts as an edit,
 because such a plugin then starts rebuilds without end when Serve cannot reuse its
 stylesheet. Rejected: no move during a rebuild counts, because Serve then misses the
