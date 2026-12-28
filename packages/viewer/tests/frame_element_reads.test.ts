@@ -138,3 +138,36 @@ test("an error other than the limit fails the whole read without a split", async
     lists: [[1, 2]],
   });
 });
+
+for (const code of ["limit", "missing-instance"] as const)
+  test(`a late ${code} for an element that no consumer needs any more leaves the other elements to measure`, async () => {
+    const wanted = new Set([1, 2]);
+    const { read } = reader((elements) => {
+      if (elements.length === 2) throw new FrameError("limit");
+      if (!elements.includes(1)) return;
+      wanted.delete(1);
+      throw new FrameError(code);
+    });
+    assert.deepEqual(await read(wanted), {
+      result: [2],
+      lists: [[1, 2], [1], [2]],
+    });
+  });
+
+test("a late answer to a read that no consumer needs any more changes no later read", async () => {
+  let held = true;
+  let long = true;
+  const { read } = reader((elements) => {
+    // The answer to the empty list, or to the element alone, comes late.
+    if (elements.length === 0 || (!long && elements[0] === 2)) held = false;
+    limited(long && elements.includes(2));
+  });
+  await read([1, 2], () => held);
+  held = true;
+  assert.deepEqual((await read([1, 2])).lists[0], [1, 2]);
+
+  long = false;
+  await read([1, 2], () => held);
+  long = true;
+  assert.deepEqual((await read([1, 2])).lists, [[1], [2]]);
+});

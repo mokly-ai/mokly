@@ -81,8 +81,12 @@ export class FrameElementReads {
       if (first === undefined) continue;
       try {
         measured.push(...(await list(listed)));
-        if (!others.length) over.delete(first);
+        if (!others.length && held()) over.delete(first);
       } catch (error) {
+        // The failure of a list that no consumer needs any more must not hold
+        // or end the read of the other lists.
+        const kept = wanted();
+        if (!listed.some((element) => kept.has(element))) continue;
         if (!isLimit(error)) throw error;
         if (others.length) {
           const half = Math.ceil(listed.length / 2);
@@ -97,7 +101,7 @@ export class FrameElementReads {
           // A frame with too many pending requests rejects with `limit` too.
           // It then rejects this empty list, whose error ends the read.
           await list([]);
-          over.add(first);
+          if (held()) over.add(first);
         }
         measured.push({ element: first, error });
       }
