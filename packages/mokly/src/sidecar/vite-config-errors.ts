@@ -12,7 +12,7 @@ import { viteFile } from "./vite-urls.js";
  * give it. A relative `loc` names a file under `root`. A virtual module, a
  * folder, or a URL of another host names no file.
  */
-export function viteErrorFile(
+function viteErrorFile(
   error: unknown,
   root?: string,
 ): string | undefined {
@@ -59,7 +59,7 @@ export function bundleSources(
     const entry = sources.findEntry(line - 1 - offset, column - 1);
     if (!("originalSource" in entry) || !entry.originalSource) return;
     return entry.originalSource.startsWith("file:")
-      ? fileURLToPath(entry.originalSource)
+      ? frameFile(entry.originalSource)
       : path.resolve(directory, entry.originalSource);
   };
 }
@@ -81,7 +81,8 @@ const loaders = new Set(
 /**
  * The authored module of the first stack frame that has one, whichever loader
  * loaded it: Mokly, in a config bundle, or Node. A frame of a bundle without an
- * authored source gives its config file when no other frame gives a module.
+ * authored source belongs to a helper of the bundle, whose caller is in the same
+ * bundle. Without that caller, it gives the config file.
  */
 function frameModule(stack: string, record: SetupRecord): string | undefined {
   let config: string | undefined;
@@ -92,8 +93,10 @@ function frameModule(stack: string, record: SetupRecord): string | undefined {
     const sources = record.bundles.get(file);
     const module = sources ? sources(Number(line), Number(column)) : file;
     // A URL keeps a `#` or a `?` of a file name apart from a query.
-    if (module !== undefined && record.authored(module, !!sources))
+    if (module !== undefined && record.authored(module, !!sources)) {
+      if (config !== undefined && config !== file) break;
       return pathToFileURL(module).href;
+    }
     if (sources) config ??= file;
   }
   return config;
@@ -104,7 +107,7 @@ function frameFile(place: string): string | undefined {
   try {
     return fileURLToPath(place);
   } catch {
-    // A frame can name a URL of another host.
+    // A frame or a source map can name a URL of another host.
     return;
   }
 }
@@ -112,14 +115,15 @@ function frameFile(place: string): string | undefined {
 /**
  * The file that a failure of a setup names: a file in the `id` or the `loc` of
  * the error, the authored module of its stack, or the file of its esbuild
- * location. `file` is the config that failed to load.
+ * location. `file` is the config that failed to load. A relative `loc` starts at
+ * `root`.
  */
 export function viteSetupFile(
   error: unknown,
   record: SetupRecord,
-  file?: string,
+  { file, root }: { file?: string; root?: string },
 ): string | undefined {
-  const named = viteErrorFile(error);
+  const named = viteErrorFile(error, root);
   if (named !== undefined || !error || typeof error !== "object") return named;
   if ("stack" in error && typeof error.stack === "string") {
     const module = frameModule(error.stack, record);
@@ -145,6 +149,6 @@ export function viteConfigError(
 ): unknown {
   // An error can be frozen, and then keeps no file.
   if (error && typeof error === "object")
-    Reflect.set(error, "id", viteSetupFile(error, record, file) ?? file);
+    Reflect.set(error, "id", viteSetupFile(error, record, { file }) ?? file);
   return error;
 }

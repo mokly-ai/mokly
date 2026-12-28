@@ -12,7 +12,7 @@ import { isRecord } from "./load-storybook-main.js";
 import type { MainResults } from "./load-storybook-main.js";
 import { inside, logical } from "./path-scope.js";
 import { loadStorybookVite } from "./storybook-vite.js";
-import { viteErrorFile, viteSetupFile } from "./vite-config-errors.js";
+import { viteSetupFile } from "./vite-config-errors.js";
 import { loadOptionalViteConfig, loadViteConfig } from "./vite-config.js";
 import type { LoadedSetup } from "./vite-config.js";
 import { viteSetupFailure } from "./vite-errors.js";
@@ -149,9 +149,7 @@ export async function loadViteProjectConfig(
     viteSetupFailure(
       error,
       lookup.paths,
-      viteErrorFile(error, lookup.paths.sourceRoot) ??
-        viteSetupFile(error, record) ??
-        source,
+      viteSetupFile(error, record, { root: lookup.paths.sourceRoot }) ?? source,
       vite.version,
     );
   return { config, root, main, failure };

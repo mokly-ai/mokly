@@ -35,15 +35,12 @@ const optional = (setup: string, imports = "") =>
    ${imports}
    export default defineMoklyVite(${setup});`;
 
-/** Generated code whose inline source map names `config/fail.ts`. */
-const generated = `${FAIL}\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(
-  JSON.stringify({
-    version: 3,
-    sources: ["fail.ts"],
-    names: [],
-    mappings: "AAAA",
-  }),
-).toString("base64")}`;
+/** Generated code whose inline source map names `source`. */
+const generated = (source: string) => {
+  const map = { version: 3, sources: [source], names: [], mappings: "AAAA" };
+  const data = Buffer.from(JSON.stringify(map)).toString("base64");
+  return `${FAIL}\n//# sourceMappingURL=data:application/json;base64,${data}`;
+};
 
 /** Each broken setup, with the start of its failure. */
 const cases: readonly [string, Record<string, string>, string][] = [
@@ -103,10 +100,31 @@ const cases: readonly [string, Record<string, string>, string][] = [
     {
       "vite.config.ts": `import { fail } from "./config/fail.mjs";
         export default { plugins: [${plugin("fail()")}] };`,
-      "config/fail.mjs": generated,
+      "config/fail.mjs": generated("fail.ts"),
       [SOURCE]: FAIL,
     },
     "config/fail.ts: vite: hook failed (Vite ",
+  ],
+  [
+    "the config whose generated import has a source on another host",
+    {
+      "vite.config.ts": `import { fail } from "./config/fail.mjs";
+        export default { plugins: [${plugin("fail()")}] };`,
+      "config/fail.mjs": generated("file://host/fail.ts"),
+    },
+    "vite.config.ts: vite: hook failed (Vite ",
+  ],
+  [
+    "a config that Node loads too, not the optional file that calls it",
+    {
+      "vite.config.mjs": `${FAIL} export default {};`,
+      [configFile]: optional(`async ({ app }) => {
+        await app();
+        const source = "../vite.config.mjs";
+        (await import(source)).fail();
+      }`),
+    },
+    "vite.config.mjs: vite: hook failed (Vite ",
   ],
   [
     "a config that does not load, not the optional file that loads it",

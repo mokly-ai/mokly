@@ -83,7 +83,7 @@ export class SetupRecord {
   authored(file: string, mapped: boolean): boolean {
     return (
       this.paths.repositoryOwned(file) &&
-      (this.wasRead(file) || (mapped && fs.existsSync(file)))
+      (this.wasRead(file) || (mapped && reached(file)?.kind === "file"))
     );
   }
 

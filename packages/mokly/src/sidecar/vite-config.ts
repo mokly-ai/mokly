@@ -90,7 +90,7 @@ async function loadConfig(
     throw viteSetupFailure(
       error,
       lookup.paths,
-      viteSetupFile(error, record, file) ?? file,
+      viteSetupFile(error, record, { file }) ?? file,
       vite.version,
     );
   }
