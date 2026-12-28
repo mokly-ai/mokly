@@ -927,8 +927,8 @@ in Inspect. [Viewer presence](../../../../docs/protocol/mokly-viewer-presence.md
 `stage_cursor_feed.ts` gives `remote_cursor_layer.tsx` the stage's layout and
 the frames that take part, and `remote_cursor_places.ts` maps each pointer
 into the reader's stage: the reader's own scroll of its frame, the offset
-shortened to the gap beside the frame, and no pointer outside the shown part
-of its document or the stage. `remote_selections.tsx` draws the selections of
+shortened to the gap beside the frame and then to its path before another
+frame, and no pointer outside the shown part of its document or the stage. `remote_selections.tsx` draws the selections of
 other readers in a frame's overlay, and `nav_leaf_rows.ts` gives each row its
 readers.
 
