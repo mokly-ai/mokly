@@ -8,8 +8,8 @@ export class AuthoringError extends Error {}
 
 /** One synchronous render: its session and its first error of Mokly's own code. */
 interface RunningRender {
-  runtime?: AuthoringRuntime | undefined;
-  session?: RenderSession | undefined;
+  runtime: AuthoringRuntime;
+  session: RenderSession;
   first?: SidecarError | AuthoringError;
   /** The render that runs this one inside it. */
   outer: RunningRender | undefined;
@@ -64,7 +64,7 @@ export function withAuthoringErrors<T>(body: () => T): T {
  */
 export function failOnAuthoringErrors<T>(
   render: () => T,
-  owner: Pick<RunningRender, "runtime" | "session"> = {},
+  owner: Pick<RunningRender, "runtime" | "session">,
 ): T {
   const outer = running;
   const record: RunningRender = { ...owner, outer };

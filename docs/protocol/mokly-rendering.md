@@ -138,6 +138,8 @@ code catches it, or when it stays in a nested `renderToStaticMarkup` call. The
 rule covers all synchronous work of the render, also an event listener that runs
 in another async context. A helper in such a listener belongs to the render that
 runs, so a valid link works there, and an error names the entry of that render.
+A listener that an earlier compile left in the process keeps the definitions of
+that compile.
 For a story, the rule covers the React render, not its loaders and hooks. An
 error of the author's own code inside a `Suspense`
 boundary keeps the fallback, under the [instance rules](./mokly-instances.md).

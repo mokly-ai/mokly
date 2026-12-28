@@ -4,32 +4,16 @@ import test from "node:test";
 
 import { withAuthoringErrors } from "../packages/mokly/src/authoring/errors.js";
 import { AuthoringRuntime } from "../packages/mokly/src/authoring/runtime.js";
-import type { RenderSession } from "../packages/mokly/src/authoring/runtime.js";
-import type { Generation } from "../packages/mokly/src/sidecar/bundle.js";
-import { renderSession } from "../packages/mokly/src/sidecar/render-session.js";
+
+import { namedSession } from "./helpers/render_session.js";
 
 const runtime = new AuthoringRuntime();
-
-function namedSession(location: string): RenderSession {
-  const generation = {
-    params: { sourceRoot: "/project" },
-    dependencyRoots: [],
-  } as unknown as Generation;
-  const scope = { runtime, exports: {}, folder: "" } as Parameters<
-    typeof renderSession
-  >[3];
-  return renderSession(
-    generation,
-    { viewport: "desktop", colorScheme: "light" },
-    location,
-    scope,
-  );
-}
+const named = (location: string) => namedSession(runtime, location);
 const location = () => runtime.currentSession()?.location;
 
 test("a render inside a render has its own session and gives back the outer one", () => {
-  const outer = namedSession("outer");
-  const inner = namedSession("inner");
+  const outer = named("outer");
+  const inner = named("inner");
   const seen = runtime.render(outer, () => {
     const locations = [location()];
     runtime.render(inner, () => locations.push(location()));
@@ -59,8 +43,8 @@ test("a render keeps the first Mokly error with its own session", () => {
   };
   assert.throws(
     () =>
-      runtime.render(namedSession("outer"), () => {
-        assert.throws(() => runtime.render(namedSession("inner"), fail), {
+      runtime.render(named("outer"), () => {
+        assert.throws(() => runtime.render(named("inner"), fail), {
           message: "Failed in inner",
         });
         fail();
@@ -71,9 +55,9 @@ test("a render keeps the first Mokly error with its own session", () => {
 
 test("a render of another runtime does not give its session away", () => {
   const other = new AuthoringRuntime();
-  const outer = namedSession("outer");
+  const outer = named("outer");
   runtime.render(outer, () =>
-    other.render(namedSession("other"), () => {
+    other.render(named("other"), () => {
       assert.equal(location(), "outer");
       assert.equal(other.currentSession()?.location, "other");
     }),
@@ -83,8 +67,8 @@ test("a render of another runtime does not give its session away", () => {
 
 test("work of another async context finds the running render, and none after it", () => {
   const early = new AsyncResource("author");
-  runtime.withSession(namedSession("screen"), () => {
-    const seen = runtime.render(namedSession("screen"), () =>
+  runtime.withSession(named("screen"), () => {
+    const seen = runtime.render(named("screen"), () =>
       early.runInAsyncScope(location),
     );
     assert.equal(seen, "screen");
@@ -99,7 +83,7 @@ test("asynchronous work keeps its session while another session works and render
   });
   const seen: [string, string | undefined][] = [];
   const prepare = (name: string, wait: () => Promise<void> | void) =>
-    runtime.withSession(namedSession(name), async () => {
+    runtime.withSession(named(name), async () => {
       seen.push([name, location()]);
       await wait();
       seen.push([name, location()]);
