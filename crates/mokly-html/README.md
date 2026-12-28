@@ -228,6 +228,8 @@ aligned byte must equal its source byte or be an LF from a CR.
   token pass.
 - [`src/html_sink.rs`](./src/html_sink.rs) implements the html5ever
   `TreeSink` and the `DriverSink` hooks for the tree arena.
+- [`src/shadow_host.rs`](./src/shadow_host.rs) names the elements that host a
+  declarative shadow root, and the children that stay on such a host.
 - [`src/serialize.rs`](./src/serialize.rs) provides `html`, which writes
   deterministic document bytes with the instance and slot markers.
 - [`src/props.rs`](./src/props.rs) provides `coerce`, `substitute`, and
