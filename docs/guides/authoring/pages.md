@@ -108,9 +108,10 @@ The page is `documents/account-statement`, delivered at
 declare `slug: "index"`, to make the page the folder's own page. Pages are one
 light document regardless of the catalogue's color schemes.
 
-An error from Mokly's own components and helpers, such as a link to an unknown
-screen, fails the build also when a `Suspense` boundary or your own code
-catches it.
+An error from `mockLink`, `MockLink`, `ReviewIgnore`, or the `Component` of a
+registered component fails the build also when a `Suspense` boundary or your own
+code catches it. An example is a link to a definition that no entry module
+exports.
 
 ## What a page shares with a screen
 
