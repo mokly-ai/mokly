@@ -23,7 +23,7 @@ interface EvidenceRestorationInput {
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController;
   /** Ends the pick when another owner takes the inspection. */
-  taken(): void;
+  taken: (() => void) | undefined;
   presentation: Exclude<ViewerInspectionPresentation, { kind: "elements" }>;
   registry: ShellFrameRegistry;
 }
@@ -93,8 +93,10 @@ async function reapplyPresentation({
   checkCurrent(current);
   if (presentation.kind === "pick") {
     const sessions = inspection.visibleSessions();
-    // The pick gives its claim up and takes a new one: no other owner.
+    // The pick gives its claim up and takes a new one: no other owner. A
+    // frame can run host code in the requests between them.
     inspection.cancelPick();
+    checkCurrent(current);
     await inspection.startPick(sessions, { onTaken: taken });
     checkCurrent(current);
     const claim = inspection.getSnapshot().active;

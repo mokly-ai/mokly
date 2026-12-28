@@ -25,8 +25,9 @@ export interface ShellClaimOptions {
   /** The operation shows the highlight again that shows now. */
   readonly restores?: boolean;
   /**
-   * Hears once that another owner took the inspection, by its claim or by
-   * the host's clear. The owner's own end, a failure included, tells nothing.
+   * Hears that another owner took the inspection, by its claim or by the
+   * host's clear. It names the owner: a new claim with the same function is
+   * no other owner. An owner that ended can still hear it, and ignores it.
    */
   readonly onTaken?: (() => void) | undefined;
 }

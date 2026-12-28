@@ -161,9 +161,8 @@ export function ViewerHostBridge({
   }, [geometry, inspection, publishPresentation]);
   const shownTarget = useCallback(
     () =>
-      picking.target ??
-      (presentationRef.current?.kind === "elements" ? "element" : "instance"),
-    [picking],
+      presentationRef.current?.kind === "elements" ? "element" : "instance",
+    [],
   );
   const failInspection = useInspectionFailure(
     picking,

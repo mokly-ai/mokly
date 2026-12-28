@@ -18,6 +18,7 @@ import {
   visibleBox,
 } from "./frame_element_host_fixture.js";
 import { settle } from "./frame_element_page_fixture.js";
+import { deferred } from "./frame_inspection_fixture.js";
 
 type Host = Awaited<ReturnType<typeof elementHost>>;
 
@@ -115,4 +116,30 @@ test("a failed request that ends an active element pick names the element", asyn
     }),
   );
   assert.deepEqual(host.errors, [{ code: "frame", message: ELEMENT }]);
+});
+
+test("an event of an unknown instance that ends an element pick names the element", async (t) => {
+  const host = await elementHost(t);
+  await act(() => host.handle().startPick("element"));
+  host.emit({ type: "hover", key: "gone", boxes: [] });
+  await act(flush);
+  assert.deepEqual(host.picks, ["start", { reason: "error" }]);
+  assert.deepEqual(host.errors, [{ code: "frame", message: ELEMENT }]);
+});
+
+test("a failed measurement of an element highlight names the element while an instance pick starts", async (t) => {
+  const mounted = hostMount();
+  mounted.listElementBoundaries = async (elements) =>
+    elements.map((element) => ({ element, boxes: [visibleBox] }));
+  const host = await elementHost(t, { mounted });
+  await act(() => host.handle().highlightElements([host.element]));
+  const answer = deferred<void>();
+  mounted.highlight = () => answer.promise;
+  const start = host.handle().startPick();
+  mounted.listElementBoundaries = refused;
+  host.emit({ type: "geometry" });
+  await act(() => settle());
+  assert.deepEqual(host.errors, [{ code: "frame", message: ELEMENT }]);
+  answer.resolve();
+  await act(() => start);
 });

@@ -40,7 +40,7 @@ interface HostBridgeEventInput {
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   registry: ShellFrameRegistry | undefined;
   report(error: unknown, code: "frame", target?: PickTarget): Error;
-  /** The kind of target that the shown pick or highlight names. */
+  /** The kind of target that the shown inspection names. */
   shownTarget(): PickTarget;
   selectedEntryPath: string | null;
 }
@@ -75,6 +75,15 @@ export function useHostBridgeEvents({
   shownTarget,
   selectedEntryPath,
 }: HostBridgeEventInput) {
+  /** End the inspection, and name the target of the pick that it ends. */
+  const fail = useCallback(
+    (code: FrameError["code"]) => {
+      const target = picking.target ?? shownTarget();
+      clearInspection({ reason: "error" });
+      report(new FrameError(code), "frame", target);
+    },
+    [clearInspection, picking, report, shownTarget],
+  );
   const receiveInstance = useCallback(
     (
       session: ShellFrameSession,
@@ -85,18 +94,11 @@ export function useHostBridgeEvents({
     ) => {
       // Frame events reach the bridge through the registry.
       if (!registry) return;
-      if (key !== null && !frameHasInstance(session, key)) {
-        clearInspection({ reason: "error" });
-        report(new FrameError("missing-instance"), "frame");
-        return;
-      }
+      if (key !== null && !frameHasInstance(session, key))
+        return fail("missing-instance");
       const instance =
         key === null ? null : (frameInstanceRef(session, key) ?? null);
-      if (key !== null && !instance) {
-        clearInspection({ reason: "error" });
-        report(new FrameError("missing-instance"), "frame");
-        return;
-      }
+      if (key !== null && !instance) return fail("missing-instance");
       const frame = {
         entryPath: selectedEntryPath ?? session.identity.entryPath,
         ...(session.identity.stepIndex === undefined
@@ -155,10 +157,10 @@ export function useHostBridgeEvents({
       callbacks,
       clearInspection,
       elementPick,
+      fail,
       picking,
       pickSessions,
       registry,
-      report,
       selectedEntryPath,
     ],
   );
@@ -172,10 +174,7 @@ export function useHostBridgeEvents({
       const ownedPresentation = current && geometry.owns(session);
       if (event.type === "error") {
         if (!ownedPick && !ownedPresentation) return;
-        const target = shownTarget();
-        clearInspection({ reason: "error" });
-        report(new FrameError(event.code), "frame", target);
-        return;
+        return fail(event.code);
       }
       if (event.type === "pick-end") {
         if (!ownedPick) return;
@@ -195,13 +194,12 @@ export function useHostBridgeEvents({
     },
     [
       clearInspection,
+      fail,
       geometry,
       inspection,
       picking,
       pickSessions,
       receiveInstance,
-      report,
-      shownTarget,
     ],
   );
 

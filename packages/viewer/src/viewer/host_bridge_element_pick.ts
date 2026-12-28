@@ -28,7 +28,7 @@ interface ElementPickInput {
   scope(): readonly ShellFrameSession[];
   setSessions(sessions: ReadonlySet<ShellFrameSession>): void;
   /** Ends the pick when another owner takes the inspection. */
-  taken(): void;
+  taken: (() => void) | undefined;
   /** Wait, under the pick's claim, until the shown frames can take the pick. */
   wait(signal: AbortSignal): Promise<void>;
 }

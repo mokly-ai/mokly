@@ -16,7 +16,7 @@ export function useInspectionFailure(
   picking: Picking,
   clearInspection: (reason?: PickEnd) => void,
   report: ReturnType<typeof viewerFailures>,
-  /** The kind of target that the shown pick or highlight names. */
+  /** The kind of target that the shown inspection names. */
   shownTarget: () => PickTarget,
 ): (error: unknown) => void {
   return useCallback(

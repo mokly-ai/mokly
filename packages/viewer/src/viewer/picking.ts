@@ -15,6 +15,8 @@ export class Picking {
   private cancellation: AbortController | undefined;
   private pending: Promise<void> | undefined;
   private requested: PickTarget | undefined;
+  /** Ends the newest activation when another owner takes the inspection. */
+  taken: (() => void) | undefined;
   constructor(
     private events: () => ViewerEvents,
     private available: () => boolean,
@@ -45,6 +47,9 @@ export class Picking {
     if (this.pending) return this.pending;
     this.requested = target;
     const epoch = ++this.epoch;
+    this.taken = () => {
+      if (epoch === this.epoch) this.end({ reason: "cancelled" });
+    };
     const cancellation = new AbortController();
     this.cancellation = cancellation;
     const valid = () => this.available() && epoch === this.epoch;
@@ -110,8 +115,6 @@ export class Picking {
       },
     };
   }
-  /** Another owner took the inspection from the pick. */
-  taken = (): void => this.end({ reason: "cancelled" });
   end(event?: PickEnd, cause: unknown = new ObsoleteInspection()): void {
     if (!this.active && !this.pending) return;
     this.epoch++;
