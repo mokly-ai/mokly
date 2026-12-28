@@ -10,10 +10,11 @@ the nested `noscript` rule.
 ## Text modes and plaintext
 
 The serializer preserves the leading newline in `pre`, `textarea`, and
-`listing`. `plaintext` consumes the rest of the bytes. It has no synthetic end
-tag, and its ancestors have no end tags after it. Parsing applies one extra
-browser repair to documents with `plaintext`, including composed content that
-already carries private metadata. Formatting clones and later foster-parented
+`listing`, also when a region without a published marker holds it.
+`plaintext` consumes the rest of the bytes. It has no synthetic end tag, and
+its ancestors have no end tags after it. Parsing applies one extra browser
+repair to documents with `plaintext`, including composed content that already
+carries private metadata. Formatting clones and later foster-parented
 nodes become stable literal text. While plaintext mode is active, serialization
 omits private normalization attributes from cloned tags and private markers.
 It writes all text raw, including text inside formatting clones and later
@@ -56,6 +57,14 @@ Every raw-text tag uses the namespace returned by the parser-context helper.
 An HTML tag grafted into foreign content therefore keeps its text escaped.
 
 ## Normalization
+
+The annotation pass keeps each region as a tree node with a private identity,
+and the private serialization writes the two repair comments of each region.
+The tag choice of both passes reads the published bytes through
+`src/published_nodes.rs`, so a repair comment changes no tag. An enclosing end
+tag can close a nested `noscript` after a repair comment. The parser then puts
+that comment inside the `noscript`, and normalization moves it back to its
+recorded parent before it restores the regions.
 
 Normalization checks the predicted plaintext start against its reparsed repair
 identity in both the full document and the prefix through that start tag.

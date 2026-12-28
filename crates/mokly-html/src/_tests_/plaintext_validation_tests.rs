@@ -62,7 +62,7 @@ fn repaired(nodes: Vec<Node>) -> Vec<Node> {
         .iter()
         .find(|entry| entry.metadata.path == "home")
         .unwrap();
-    reparse(nodes, entry, &catalogue).0
+    reparse(nodes, entry, &catalogue).unwrap().0
 }
 
 fn literal() -> Node {
@@ -128,7 +128,7 @@ fn raw_style_literal(nodes: Vec<Node>) -> Vec<Node> {
         .iter()
         .find(|entry| entry.metadata.path == "home")
         .unwrap();
-    reparse(nodes, entry, &catalogue).0
+    reparse(nodes, entry, &catalogue).unwrap().0
 }
 
 fn assert_style_literal(nodes: Vec<Node>) {

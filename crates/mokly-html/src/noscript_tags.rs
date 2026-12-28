@@ -3,9 +3,10 @@
 
 use crate::foreign_content::Namespace;
 use crate::normalization::ATTRIBUTE;
+use crate::published_nodes::{first_written, writes_bytes};
 use crate::serialize::escape;
 use crate::text_mode::{TextMode, Token};
-use crate::tree::{Element, Node, RegionKind, walk};
+use crate::tree::{Element, Node};
 
 /// How the serialized tag closes.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -37,22 +38,18 @@ impl<'a> Tag<'a> {
     }
 
     /// Choose the tags for an element in the effective parser context.
+    /// A `private` pass also writes a repair marker for each region without published bytes.
     pub(crate) fn for_element(
         element: &'a Element,
         mode: &TextMode,
         following: Closers,
-        annotating: bool,
+        private: bool,
     ) -> Self {
         if mode.inside_noscript()
             && !mode.plaintext()
             && element.name.eq_ignore_ascii_case("noscript")
         {
-            Self::nested(
-                element,
-                mode.namespace_for("noscript"),
-                following,
-                annotating,
-            )
+            Self::nested(element, mode.namespace_for("noscript"), following, private)
         } else {
             Self::paired(&element.name)
         }
@@ -77,11 +74,15 @@ impl<'a> Tag<'a> {
         } else {
             ">"
         });
-        if element.is_html()
-            && matches!(element.name.as_str(), "pre" | "textarea" | "listing")
-            && matches!(element.children.first(), Some(Node::Text(text)) if text.starts_with('\n'))
-        {
-            output.push('\n');
+        if element.is_html() && matches!(element.name.as_str(), "pre" | "textarea" | "listing") {
+            let first = if plaintext {
+                element.children.first()
+            } else {
+                first_written(&element.children)
+            };
+            if matches!(first, Some(Node::Text(text)) if text.starts_with('\n')) {
+                output.push('\n');
+            }
         }
     }
 
@@ -90,7 +91,7 @@ impl<'a> Tag<'a> {
         element: &'a Element,
         namespace: Namespace,
         following: Closers,
-        annotating: bool,
+        private: bool,
     ) -> Self {
         let name = element.name.as_str();
         if following.closes(namespace) {
@@ -99,15 +100,14 @@ impl<'a> Tag<'a> {
                 end: End::Omitted,
             };
         }
-        let writes_child = if annotating {
-            writes_annotated_bytes
-        } else {
-            writes_bytes
-        };
-        if namespace != Namespace::Html && !element.children.iter().any(writes_child) {
+        if namespace != Namespace::Html && !element.children.iter().any(writes_bytes) {
             return Self {
                 name,
-                end: End::SelfClosing,
+                end: if private && !element.children.is_empty() {
+                    End::Written
+                } else {
+                    End::SelfClosing
+                },
             };
         }
         Self {
@@ -165,30 +165,6 @@ pub(crate) fn write_end(name: &str, output: &mut String) {
     output.push_str("</");
     output.push_str(name);
     output.push('>');
-}
-
-/// The annotator adds boundary comments to every region.
-pub(crate) fn writes_annotated_bytes(node: &Node) -> bool {
-    !matches!(node, Node::Text(text) if text.is_empty())
-}
-
-/// Whether a node contributes content or a marker between two end tags.
-pub(crate) fn writes_bytes(node: &Node) -> bool {
-    writes_at_node(node)
-        || matches!(node, Node::Region { children, .. } if walk(children).any(writes_at_node))
-}
-
-fn writes_at_node(node: &Node) -> bool {
-    match node {
-        Node::Text(text) => !text.is_empty(),
-        Node::Region { region, .. } => {
-            matches!(
-                region.kind,
-                RegionKind::Instance { .. } | RegionKind::Slot { .. }
-            )
-        }
-        _ => true,
-    }
 }
 
 fn void(name: &str) -> bool {

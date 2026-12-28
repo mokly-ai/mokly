@@ -4,8 +4,43 @@ use std::collections::BTreeMap;
 use std::mem;
 use std::vec::IntoIter;
 
+use crate::error::Result;
 use crate::normalization::{self, ATTRIBUTE, NOSCRIPT_WRAPPER_MARK, Repair};
 use crate::tree::Node;
+use crate::tree_transform;
+
+/// Name of the private comments that carry each region through the final parse.
+pub(crate) const REGION_MARKER: &str = "normalize";
+
+/// Move region markers out of each fallback element that only an enclosing end tag closes.
+/// The parser puts them inside that element, after its last child.
+pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> Result<Vec<Node>> {
+    if repair.unclosed.is_empty() {
+        return Ok(nodes);
+    }
+    tree_transform::postorder(nodes, &mut |mut node| {
+        let mut released = Vec::new();
+        if let Node::Element(element) = &mut node
+            && let Some(id) = element
+                .get(ATTRIBUTE)
+                .and_then(|id| repair.unclosed.get(id))
+        {
+            let outside = |node: &Node| {
+                normalization::marker(node)
+                    .and_then(|(region, _)| repair.regions.get(region))
+                    .is_some_and(|placement| &placement.parent != id)
+            };
+            let kept = element
+                .children
+                .iter()
+                .rposition(|child| !outside(child))
+                .map_or(0, |last| last + 1);
+            released = element.children.split_off(kept);
+        }
+        released.insert(0, node);
+        Ok(released)
+    })
+}
 
 /// Compare recorded parents and keep physical sibling boundaries for region markers.
 pub(crate) fn classify(nodes: &[Node], repair: &mut Repair) {

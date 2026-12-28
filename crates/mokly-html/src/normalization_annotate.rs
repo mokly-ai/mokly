@@ -3,8 +3,9 @@
 use std::mem;
 use std::vec::IntoIter;
 
-use crate::normalization::{ATTRIBUTE, Metadata, PREFIX, Placement, Repair};
-use crate::noscript_tags::{Closers, End, Tag, writes_annotated_bytes};
+use crate::normalization::{ATTRIBUTE, Metadata, Placement, Repair};
+use crate::noscript_tags::{Closers, End, Tag};
+use crate::published_nodes::{publishes_marker, writes_bytes};
 use crate::text_mode::{TextMode, Token};
 use crate::tree::Node;
 
@@ -16,7 +17,7 @@ enum Finish {
         written: bool,
         wrapper: Option<Token>,
     },
-    Region(String),
+    Region(Box<Node>),
 }
 
 struct Frame {
@@ -27,6 +28,20 @@ struct Frame {
     output: Vec<Node>,
     finish: Finish,
     closers: Closers,
+}
+
+impl Frame {
+    /// The enclosing ends that follow the current node before any later published content.
+    fn following(&self, mode: &TextMode) -> Closers {
+        if mode.inside_noscript()
+            && !mode.plaintext()
+            && !self.remaining.as_slice().iter().any(writes_bytes)
+        {
+            self.closers
+        } else {
+            Closers::default()
+        }
+    }
 }
 
 pub(crate) fn annotate(nodes: Vec<Node>, repair: &mut Repair) -> Vec<Node> {
@@ -67,17 +82,19 @@ pub(crate) fn annotate_with_plaintext(
                             enclosing: frame.owner.clone(),
                         },
                     );
-                    frame
-                        .output
-                        .push(Node::Comment(format!("{PREFIX}{id}:start")));
+                    region.id.clone_from(&id);
                     let nested = Frame {
                         parent: frame.parent.clone(),
                         parent_name: frame.parent_name.clone(),
-                        owner: Some(id.clone()),
+                        owner: Some(id),
                         remaining: mem::take(children).into_iter(),
                         output: Vec::new(),
-                        finish: Finish::Region(id),
-                        closers: Closers::default(),
+                        closers: if publishes_marker(region) {
+                            Closers::default()
+                        } else {
+                            frame.following(&mode)
+                        },
+                        finish: Finish::Region(Box::new(node)),
                     };
                     frames.push(nested);
                 }
@@ -104,18 +121,11 @@ pub(crate) fn annotate_with_plaintext(
                         id
                     };
                     let inside_noscript = mode.inside_noscript() && !mode.plaintext();
-                    let mut closers = if inside_noscript
-                        && !frame
-                            .remaining
-                            .as_slice()
-                            .iter()
-                            .any(writes_annotated_bytes)
-                    {
-                        frame.closers
-                    } else {
-                        Closers::default()
-                    };
+                    let mut closers = frame.following(&mode);
                     let tag = Tag::for_element(element, &mode, closers, true);
+                    if tag.end == End::Omitted {
+                        repair.unclosed.insert(id.clone());
+                    }
                     let wrapper = tag.open_wrapper(element, &mut mode, &mut closers);
                     let token = mode.enter(element, None);
                     let token = if tag.closes_at_start(element) {
@@ -169,16 +179,17 @@ pub(crate) fn annotate_with_plaintext(
                     if let Some(children) = node.children_mut() {
                         *children = frame.output;
                     }
-                    vec![*node]
+                    *node
                 }
-                Finish::Region(id) => {
-                    let mut children = frame.output;
-                    children.push(Node::Comment(format!("{PREFIX}{id}:end")));
-                    children
+                Finish::Region(mut node) => {
+                    if let Some(children) = node.children_mut() {
+                        *children = frame.output;
+                    }
+                    *node
                 }
             };
             if let Some(parent) = frames.last_mut() {
-                parent.output.extend(result);
+                parent.output.push(result);
             }
         }
     }

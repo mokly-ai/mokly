@@ -16,12 +16,12 @@ use mokly_model::usage::CatalogueUsage;
 use crate::composition::Composed;
 use crate::error::Result;
 use crate::links::{self, Reference};
+use crate::normalized_regions::REGION_MARKER;
 use crate::tree::{self, Element, Node, Region, RegionKind};
 use crate::{normalization_annotate, normalized_plaintext, normalized_regions};
 use crate::{normalized_usage, parse, regions, serialize};
 
 pub(crate) const ATTRIBUTE: &str = "data-mokly-normalize";
-pub(crate) const PREFIX: &str = "mokly-normalize:";
 
 /// Mark a fallback wrapper added after the annotator assigns element IDs.
 pub(crate) const NOSCRIPT_WRAPPER_MARK: &str = "noscript-wrapper";
@@ -48,6 +48,8 @@ pub(crate) struct Placement {
 pub(crate) struct Repair {
     pub(crate) elements: BTreeMap<String, Metadata>,
     pub(crate) regions: BTreeMap<String, Placement>,
+    /// Fallback elements that an enclosing end tag closes.
+    pub(crate) unclosed: BTreeSet<String>,
     pub(crate) moved: BTreeSet<String>,
     pub(crate) valid: BTreeSet<String>,
 }
@@ -58,7 +60,7 @@ pub fn composed(
     entry: &ModelEntry,
     catalogue: &PreparedCatalogue,
 ) -> Result<()> {
-    let (tree, warnings) = reparse(mem::take(&mut document.tree), entry, catalogue);
+    let (tree, warnings) = reparse(mem::take(&mut document.tree), entry, catalogue)?;
     document.tree = tree;
     document.warnings.extend(warnings);
     if let CatalogueUsage::Ready {
@@ -94,7 +96,7 @@ fn reparse(
     nodes: Vec<Node>,
     entry: &ModelEntry,
     catalogue: &PreparedCatalogue,
-) -> (Vec<Node>, Vec<Warning>) {
+) -> Result<(Vec<Node>, Vec<Warning>)> {
     let source = nodes.clone();
     let mut repair = Repair::default();
     let marked = normalization_annotate::annotate(nodes, &mut repair);
@@ -117,6 +119,7 @@ fn reparse(
     } else if let Some(start) = &serialized.plaintext {
         normalized_plaintext::close_root(&mut parsed, &repair, &start.id);
     }
+    parsed = normalized_regions::release(parsed, &repair)?;
     normalized_regions::classify(&parsed, &mut repair);
     parsed = normalized_regions::restore(parsed, &mut repair);
     let warnings = repair
@@ -157,7 +160,7 @@ fn reparse(
             })
         })
         .collect();
-    (parsed, warnings)
+    Ok((parsed, warnings))
 }
 
 fn confirmed_plaintext(nodes: &[Node], id: &str) -> bool {
@@ -187,8 +190,17 @@ pub(crate) fn marker(node: &Node) -> Option<(&str, bool)> {
     let Node::Comment(text) = node else {
         return None;
     };
-    let (id, edge) = text.strip_prefix(PREFIX)?.split_once(':')?;
-    Some((id, edge == "start"))
+    let (edge, id) = text
+        .strip_prefix("mokly-")?
+        .strip_prefix(REGION_MARKER)?
+        .strip_prefix(':')?
+        .split_once(" id=\"")?;
+    Some((id.split_once('"')?.0, edge == "start"))
+}
+
+/// The end marker that the serializer writes for a region.
+pub(crate) fn end_marker(id: &str) -> Node {
+    Node::Comment(format!("mokly-{REGION_MARKER}:end id=\"{id}\""))
 }
 
 pub(crate) fn metadata(element: &mut Element, repair: &Repair) {
