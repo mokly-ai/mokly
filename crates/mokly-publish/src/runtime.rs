@@ -10,14 +10,16 @@ use tokio_util::sync::CancellationToken;
 
 use crate::accounting::Progress;
 
-/// Timer purpose recorded by the retry policy for deterministic tests.
+/// Timer purpose, recorded for deterministic tests.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Timer {
     /// A retry wait.
     Backoff,
+    /// The limit of the wait for open reads before the build is removed.
+    Release,
 }
 
-/// Time and jitter boundary used by the exchange state machine.
+/// Time and jitter boundary used by the exchange state machine and the final cleanup.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ClockMock))]
 pub trait Clock: Send + Sync {
     /// Current UTC epoch milliseconds.

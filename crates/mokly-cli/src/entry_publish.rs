@@ -177,6 +177,7 @@ pub(super) fn run(
             cache,
         }),
         reporter: lines.clone(),
+        clock: Arc::new(SystemClock),
         exchange: Arc::new(Uploading {
             phases: lines.clone(),
             login,

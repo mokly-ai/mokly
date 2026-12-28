@@ -4,3 +4,4 @@ mod command_tests;
 mod support;
 
 mod cancellation_tests;
+mod release_tests;

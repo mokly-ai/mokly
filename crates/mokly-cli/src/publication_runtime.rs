@@ -6,15 +6,13 @@ use std::sync::{Arc, Mutex};
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::grammar::{Build, Common};
 use mokly_cli::output::Style;
-use mokly_cli::publication::build::{BuildRequest, StaticOutput};
+use mokly_cli::publication::build::{BuildRequest, Installed, StaticOutput};
 use mokly_cli::publication::error::Result;
 use mokly_cli::publication::mapping;
-use mokly_cli::publication::source::InstalledBlobs;
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_graph::cache::RenderCache;
 use mokly_publish::runtime;
-use mokly_publish::snapshot::Prepared;
 use mokly_sidecar::pool::SidecarPool;
 
 use crate::static_runtime::{self, Context, PublicationInput};
@@ -29,11 +27,7 @@ pub(super) struct Output {
     pub(super) cache: Arc<dyn RenderCache>,
 }
 impl StaticOutput for Output {
-    fn build(
-        &self,
-        request: &BuildRequest,
-        _: &dyn runtime::Cancellation,
-    ) -> Result<Arc<Prepared>> {
+    fn build(&self, request: &BuildRequest, _: &dyn runtime::Cancellation) -> Result<Installed> {
         let options = Build {
             common: Common {
                 config: request
@@ -67,8 +61,7 @@ impl StaticOutput for Output {
         );
         let artifact = mapping::build_result(built)?.0;
         self.phases.start(Phase::PreparingUpload);
-        let source = Arc::new(InstalledBlobs::open(&artifact.directory)?);
-        Ok(Arc::new(Prepared::new(artifact, source)?))
+        Installed::open(artifact)
     }
 }
 

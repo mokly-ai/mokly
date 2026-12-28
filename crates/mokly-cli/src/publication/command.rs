@@ -3,19 +3,25 @@
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use mokly_model::output::upload::Publication;
 use mokly_publish::accounting::Receipt;
 use mokly_publish::checkout::{Checkout, Inspection};
 use mokly_publish::identity::ActionsContext;
-use mokly_publish::runtime::Cancellation;
+use mokly_publish::runtime::{Cancellation, Clock, Timer};
 use mokly_publish::settings::Settings;
 use mokly_publish::snapshot::Prepared;
+use tokio::sync::oneshot;
 
-use crate::publication::build::{BuildRequest, Directories, StaticOutput};
+use crate::publication::build::{BuildRequest, Directories, Installed, StaticOutput};
 use crate::publication::error::{Error, Result};
 use crate::publication::mapping::checkout_result;
+
+/// Longest wait for open reads of the installed output before its removal. A read
+/// holds one file of at most 64 MiB.
+const RELEASE_LIMIT: Duration = Duration::from_secs(10);
 
 /// Normalized build inputs. Credentials are resolved separately.
 #[derive(Clone, Debug)]
@@ -107,6 +113,21 @@ pub struct Command {
     pub reporter: Arc<dyn BuildReporter>,
     /// Exchange v1 coordinator.
     pub exchange: Arc<dyn Upload>,
+    /// Limit of the wait before cleanup.
+    pub clock: Arc<dyn Clock>,
+}
+
+impl Command {
+    /// Wait until no read of an ended upload round holds the installed output. Windows
+    /// cannot remove a directory that a read holds open.
+    async fn release(&self, released: oneshot::Receiver<()>) {
+        let limit = async { self.clock.sleep(Timer::Release, RELEASE_LIMIT).await };
+        tokio::select! {
+            biased;
+            _ = released => {}
+            () = limit => {}
+        }
+    }
 }
 
 #[async_trait]
@@ -156,8 +177,8 @@ impl Publish for Command {
             strict: options.strict,
             publication,
         };
-        let receipt = {
-            let prepared = self.output.build(&request, cancellation)?;
+        let (receipt, released) = {
+            let Installed { prepared, released } = self.output.build(&request, cancellation)?;
             let final_state =
                 self.checkout
                     .inspect(&initial.root, &options.owned_paths, cancellation)?;
@@ -171,10 +192,13 @@ impl Publish for Command {
                     build_directories: final_state.build_directories,
                 });
             }
-            self.exchange
+            let receipt = self
+                .exchange
                 .publish(prepared.as_ref(), &settings, cancellation)
-                .await?
+                .await?;
+            (receipt, released)
         };
+        self.release(released).await;
         if self.directories.remove(&private_directory).is_err() {
             self.reporter.retained_directory(&private_directory);
         }

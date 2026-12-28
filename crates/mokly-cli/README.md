@@ -362,7 +362,10 @@ outside the repository and returns the installed bytes with their typed
 ownership and upload metadata to one cached upload preparation.
 `mokly-publish` owns the exchange. The
 [upload contract](../../docs/protocol/mokly-upload.md) owns the checkout
-checks, the private directory, and its cleanup.
+checks, the private directory, and its cleanup. `InstalledBlobs` holds that
+directory open for the reads of the upload. The adapter returns the receiver
+that ends with its last owner, and `Command` waits for it before the cleanup,
+for at most 10 seconds.
 
 Build and publish install signal handling before command work. Cancellation
 reaches Git, cache waits, installation, source reads, graph planning,
@@ -586,7 +589,7 @@ The [CLI guides](../../docs/guides/cli/serve.md) show each command in use.
 
 See the [CLI test guide](./tests/README.md) for crate tests, the design matrix,
 and process-recovery fixtures. Publish cleanup tests cover the allocated
-private directory and symbolic-link boundaries. The Windows MSVC binary
+private directory, symbolic-link boundaries, and the wait for open reads. The Windows MSVC binary
 reserves an 8 MiB main-thread stack through its linker settings in
 [`build.rs`](./build.rs), matching Linux and macOS main-thread headroom.
 `build.rs` also embeds `MOKLY_NATIVE_BUILD`, a new nonce for each native build,

@@ -97,6 +97,14 @@ Strict mode is opt-in so recoverable authoring warnings do not block publication
 After a successful publication or an already-published response, delete exactly
 the private directory created by this publication, including its site and
 reservation directory. Do not follow symbolic links.
+A file read of an earlier round can still run at that time, because a refresh of
+the Plan does not stop a started read. Before the deletion, wait until each such
+read has closed the installed output, for at most 10 seconds. Without an open
+read there is no wait. The [forced exit](./mokly-terminal-errors.md#plain-compatibility)
+still ends the command during the wait.
+Decision: wait for the reads, because Windows cannot delete a directory that a
+read holds open. A retry of a failed deletion was rejected, because a longer
+read outlasts it.
 If removal fails, warn with the private directory path and keep publication
 successful. The receiver has already accepted it. Removing only the snapshot
 would leave the reservation directory behind.

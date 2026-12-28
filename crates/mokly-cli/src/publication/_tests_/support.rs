@@ -15,8 +15,10 @@ use mokly_publish::redaction::Secret;
 use mokly_publish::settings::Settings;
 use mokly_publish::snapshot::{BlobSourceMock, Prepared};
 use serde_json::json;
+use tokio::sync::oneshot;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::publication::build::Installed;
 use crate::publication::command::ResolveSettingsMock;
 
 pub(super) fn publication() -> Publication {
@@ -83,6 +85,12 @@ pub(super) fn prepared(comparison: bool) -> Arc<Prepared> {
             .returns(Ok(index)),
     ));
     Arc::new(Prepared::new(artifact, source).unwrap())
+}
+
+/// An installed output that no read holds open.
+pub(super) fn installed(prepared: Arc<Prepared>) -> Installed {
+    let (_, released) = oneshot::channel();
+    Installed { prepared, released }
 }
 
 pub(super) fn settings(concurrency: u8) -> Unimock {
