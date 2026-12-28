@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Imperative Use
 
-Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A late failure of a host highlight can still clear the claim of Highlight components, until the late host highlight item (`plans/follow-ups/workspace-highlight-cleared-by-late-host-highlight.md`) leaves another owner's claim alone. An obsolete `highlightElements` call can still end the activation of a new pick, until the three pick end paths item (`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`) gives the end at another owner one path. A value that `onPickEnd` or `onSelectionChange` throws can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) gives such a value back to the host unchanged.
+Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. An obsolete `highlightElements` call can still end the activation of a new pick, until the three pick end paths item (`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`) gives the end at another owner one path. A value that `onPickEnd` or `onSelectionChange` throws can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) gives such a value back to the host unchanged.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.
@@ -156,7 +156,8 @@ detail of its entry loads, and its usage is pending until the detail arrives.
 A pick that starts in that time waits until each shown frame that did not fail
 has its usage. The pick holds its inspection claim from its call on, so a
 cancel or another inspection owner also ends it during the wait, and the
-end clears an earlier highlight. A pick that starts while a switch waits for
+end clears an earlier highlight. A pick that fails before `onPickStart` keeps
+[that highlight](#frame-modes). A pick that starts while a switch waits for
 a [deployment check](./mokly-shell-fences.md#fetch-and-fences) waits for the frames of the
 destination. After another deployment replaced the catalogue, it does not
 wait, and a pick with no usable frame fails at once, also while a frame
@@ -201,6 +202,26 @@ product-safe `onError` without private paths. Unmount cancels without later
 callbacks, user callback exceptions are not reclassified as viewer errors, and
 during teardown every frame and runtime cleanup runs even when a host callback
 throws, after which the original exception is rethrown unchanged.
+
+## Frame Modes
+
+A highlight or a pick of either target, a clear included, takes the frames
+over in one step. The viewer first clears each frame that the operation does
+not name or whose mode it changes, and then gives the named frames their mode.
+It waits for the frames that the operation names, and for each frame whose
+earlier highlight or pick it replaces, so no hover or click works in two modes
+at once. A hidden frame whose earlier operation ended, and every other frame,
+holds nothing up, and its failure is ignored.
+
+An operation that fails before it shows, also because of new usage of its own
+frames, removes what it applied. The frames and the inspection go back to the
+highlight that showed before it, of a host or of Highlight components. That
+highlight clears instead when one of its instances is gone, when a frame
+refuses its mode, or when a shown frame keeps a mode of the failed operation.
+A pick replaces it at `onPickStart`. The masks and the labels of a highlight
+show only while it holds the inspection or can come back to it, so Highlight
+components that takes over draws alone. Decision: a frame that refuses a clear
+fails the operation, because its old mode still takes clicks.
 
 ## Related Docs
 

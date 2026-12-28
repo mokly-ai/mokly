@@ -1,6 +1,6 @@
 # Element Host Features
 
-Status: While an instance pick restores after a usage update, a click in the updated frame still picks, and its other frames leave mode `pick`, until the instance pick restore item (`plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`) holds the click. An element highlight still clears when a new list holds its elements and the measurement of the new match fails, until the stored match item (`plans/follow-ups/element-highlight-stores-matches.md`) keeps it. An element pick that starts while the pointer rests on a frame shows its hover outline only after the next pointer move, until the pick outline item (`plans/follow-ups/element-pick-outline-waits-for-pointer.md`) draws it at once. A `scrollToElement` call whose frame fails its next list still lists the frame again, and can succeed, until the scroll list item (`plans/follow-ups/scroll-relists-after-a-failed-list.md`) makes it reject with `unavailable`.
+Status: While an instance pick restores after a usage update, a click in the updated frame still picks, and its other frames leave mode `pick`, until the instance pick restore item (`plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`) holds the click. An element highlight still clears when a new list holds its elements and the measurement of the new match fails, until the stored match item (`plans/follow-ups/element-highlight-stores-matches.md`) keeps it. A `scrollToElement` call whose frame fails its next list still lists the frame again, and can succeed, until the scroll list item (`plans/follow-ups/scroll-relists-after-a-failed-list.md`) makes it reject with `unavailable`.
 
 This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
 It defines the element features of a host.
@@ -50,7 +50,8 @@ component through the element pick.
 `startPick("element")` starts a pick of an element on an inspectable Current
 view, and lists the layers of each Current frame. While it is active, in every
 tab, the [hover outline](./mokly-viewer-selection-presentation.md#hover-outline)
-shows the element under the pointer, also over the selection, and the outline
+shows the element under the pointer, at the start of the pick also under a
+pointer that rests, and also over the selection, and the outline
 of what a click selects does not show. An instance pick keeps its own
 presentation and draws no hover outline. The compact layout draws no hover
 outline during a pick. The first accepted click on an element emits
@@ -73,12 +74,15 @@ rejected. An outline during a pick in the compact layout was rejected too,
 because the rule that a phone draws no hover has no exception.
 
 A frame whose list of layers fails is a frame without element details, which
-offers no element to pick. Until `onPickStart`, a frame whose list fails or
-that rejects the start of its pick leaves only itself out: the viewer stops the
-pick in that frame, and the other frames start without it. The frame then stays
-out of the pick until the pick ends. The call rejects when no frame is left, with the
-error of the first frame that rejected its start, or with `unavailable`. While
-the pick is active, the viewer lists the
+offers no element to pick. Until `onPickStart`, a frame whose list fails, or
+that rejects the start of its pick or its clear before that start, leaves only
+itself out: the viewer stops the pick in that frame, and the other frames start
+without it. The frame then stays out of the pick until the pick ends. The call
+rejects when no frame is left, with the error of the first frame that rejected
+a request, or with `unavailable`. A frame that shows an earlier highlight and
+rejects its clear fails the call, under the
+[frame modes](./mokly-viewer-selection.md#frame-modes), because its old mode
+would answer beside the pick. While the pick is active, the viewer lists the
 layers of each frame again under the
 [layer reads](./mokly-viewer-element-selection.md#layer-reads). A later list
 that fails ends an active element pick once with `reason: "evidence"`.

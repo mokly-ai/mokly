@@ -46,7 +46,10 @@ export async function restartFramePick({
     const state = await registry.elements.prepare(session);
     if (!current()) return;
     if (state.kind === "ready") {
-      await state.mounted.highlight([], "off");
+      await registry.inspection.modes.send(session, state.mounted, {
+        keys: [],
+        mode: "off",
+      });
       if (!current()) return;
       enabled.set(session, state.mounted);
       await state.mounted.pickElements(true);
