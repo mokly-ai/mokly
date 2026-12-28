@@ -167,6 +167,25 @@ dialog,
 }
 .skip-link:focus {
   left: max(var(--mk-space-4), var(--fo-window-inset, 0px));
+  anchor-name: --fo-focused-skip-link;
+}
+/* The viewer package's bar follows the cloud's skip link in the document, and
+   the Mac app applies the areas that move the window in document order. So
+   the free room of that bar would take each press on the focused cloud link
+   that lies over it. This box has the place and the size of the focused link
+   and follows the bar, so the window leaves those presses to the link. The
+   box draws nothing and takes no press itself. It must stay visible, because
+   Chromium leaves out the area of a hidden box. */
+.fo-skip-link-area {
+  display: none;
+}
+.skip-link:focus ~ .fo-skip-link-area {
+  display: block;
+  position: absolute;
+  position-anchor: --fo-focused-skip-link;
+  inset: anchor(inside);
+  pointer-events: none;
+  -webkit-app-region: no-drag;
 }
 /* The product chrome root: `ui` is the document default and tabular numerals
    are on throughout; `.numeric` and `.mono-value` carry them outside it. */
