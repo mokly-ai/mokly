@@ -9,6 +9,7 @@ use mokly_css::watch_inputs::WatchInputs;
 
 use crate::stylesheet_compiler::{CapturingCompiler, Compilation, RootCompiler};
 use crate::vite_stylesheets::ViteStylesheets;
+use crate::watch_mapping::Name;
 
 pub(crate) struct ViteRootCompiler {
     pub(crate) base: CapturingCompiler,
@@ -40,7 +41,12 @@ impl RootCompiler for ViteRootCompiler {
     }
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
+        let files = files.iter().map(Name::from);
         self.base.watched(files, None, &self.transform.replaced())
+    }
+
+    fn watch_folders(&self, folders: &BTreeSet<String>) -> Result<WatchInputs> {
+        self.base.watch_folders(folders)
     }
 
     fn watch_directories(

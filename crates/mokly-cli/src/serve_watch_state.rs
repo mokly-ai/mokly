@@ -118,7 +118,7 @@ impl Retry {
             && !self.active.denied(&event.path, false)
             && event.path.parent().is_none_or(|directory| {
                 !self.adopted.only_linked(directory)
-                    && (self.adopted.covers(directory) || !self.active.covers(directory))
+                    && (self.adopted.attends(directory) || !self.active.covers(directory))
             })
     }
 }
@@ -149,6 +149,7 @@ impl Repairs {
             self.cache_root.as_deref(),
             self.cache_namespace.as_deref(),
         );
+        plan.block(&self.reads.blocked());
     }
 }
 

@@ -20,7 +20,8 @@ use crate::changed_layouts::{self, Digests, LayoutRequest};
 use crate::error::RenderError;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
-use crate::stylesheet_compiler::{Compilation, TransformedInputs};
+use crate::stylesheet_compiler::Compilation;
+use crate::transformed_inputs::TransformedInputs;
 
 pub(crate) struct ViteStylesheets {
     pub(crate) runtime: Runtime,
@@ -119,16 +120,17 @@ impl RootStylesheets<'_> {
 
     pub(crate) fn inputs(&self) -> TransformedInputs {
         let mut inputs = BTreeSet::new();
+        let mut way = BTreeSet::new();
         for result in self.used().iter() {
             let stylesheet = &result.stylesheet;
             let files = stylesheet.dependencies.keys();
-            let files = files.chain(stylesheet.metadata.keys());
-            inputs.extend(files.chain(result.storybook_setups.keys()).cloned());
+            inputs.extend(files.chain(stylesheet.metadata.keys()).cloned());
+            way.extend(result.storybook_setups.keys().cloned());
             if let Some(links) = &self.stylesheets.runtime.folder_links {
                 let root = &self.stylesheets.root;
                 let folders = result.storybook_setups.keys();
                 let folders: Vec<_> = folders.map(|folder| root.join(folder)).collect();
-                inputs.extend(
+                way.extend(
                     links
                         .paths(&folders)
                         .iter()
@@ -139,6 +141,7 @@ impl RootStylesheets<'_> {
         let failed = self.failed.lock().unwrap_or_else(|e| e.into_inner());
         TransformedInputs {
             files: inputs,
+            folders: way,
             failed: failed.clone(),
             replaced: self.stylesheets.replaced(),
         }
@@ -182,7 +185,6 @@ impl RootStylesheets<'_> {
                     .storybook_setups
                     .insert(root.join(path), target.clone());
                 same_folders &= current.is_none_or(|current| current == target);
-                compilation.bundle.resolution_files.insert(path.clone());
             }
         }
         compilation.capture.consistent &= same_folders;

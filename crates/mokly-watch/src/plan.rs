@@ -250,6 +250,11 @@ impl Plan {
         self.ancestors.contains_key(directory) || self.scanned(directory, &mut HashMap::new())
     }
 
+    /// Whether `directory` also counts as watched when only a root below it needs a watch there.
+    pub fn attends(&self, directory: &Path) -> bool {
+        self.movable.contains_key(directory) || self.covers(directory)
+    }
+
     /// Whether the scan of a root enters `directory`. `known` keeps each answer.
     fn scanned<'p>(&self, directory: &'p Path, known: &mut HashMap<&'p Path, bool>) -> bool {
         if let Some(scanned) = known.get(directory) {

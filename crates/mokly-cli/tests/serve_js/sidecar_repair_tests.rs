@@ -1,6 +1,7 @@
 //! A failure that the sidecar finds publishes when a file that it read or missed changes.
 
 use std::fs;
+use std::time::Duration;
 
 use super::stylesheet_repair_tests::{FAILURE, revision};
 use super::support::{Serve, source, write};
@@ -86,8 +87,6 @@ async fn a_file_that_a_failed_plugin_reads_or_misses_publishes_without_another_e
               Once(root, { result }) {
                 const css = root.source.input.css;
                 const rules = (name) => path.join(import.meta.dirname, 'rules', name);
-                const cache = path.join(import.meta.dirname, 'cache/runs.txt');
-                fs.writeFileSync(cache, fs.readFileSync(cache, 'utf8') + '.');
                 if (css.includes('rejects') && fs.readFileSync(rules('read.txt'), 'utf8') !== 'good')
                   throw new Error('rejected');
                 if (css.includes('misses')) fs.readFileSync(rules('gone.txt'));
@@ -97,8 +96,6 @@ async fn a_file_that_a_failed_plugin_reads_or_misses_publishes_without_another_e
             };
             export default { plugins: [plugin] };",
         );
-        fs::create_dir(root.join("cache")).unwrap();
-        write(&root.join("cache/runs.txt"), "");
         fs::create_dir(root.join("rules")).unwrap();
         write(&root.join("rules/read.txt"), "bad");
     })
@@ -121,6 +118,55 @@ async fn a_file_that_a_failed_plugin_reads_or_misses_publishes_without_another_e
         ],
     )
     .await;
+    serve.stop().await;
+}
+
+/// The plugin waits after its read until the test saved the file, so the save lies in the attempt.
+#[tokio::test]
+async fn a_save_while_a_plugin_fails_with_the_older_text_publishes_without_another_edit() {
+    let mut serve = Serve::configured(&source("Home"), &|root, _| {
+        write(
+            &root.join("mokly.config.json"),
+            r#"{"postcss":"postcss.mjs"}"#,
+        );
+        write(
+            &root.join("postcss.mjs"),
+            "import fs from 'node:fs';
+            const at = (name) => import.meta.dirname + '/' + name;
+            export default { plugins: [{
+              postcssPlugin: 'rules',
+              async Once(root) {
+                if (!root.source.input.css.includes('rejects')) return;
+                if (fs.readFileSync(at('rules/read.txt'), 'utf8') === 'good') return;
+                fs.writeFileSync(at('cache/read'), '');
+                while (!fs.existsSync(at('cache/saved'))) await new Promise((done) => setTimeout(done, 5));
+                throw new Error('rejected');
+              },
+            }] };",
+        );
+        fs::create_dir(root.join("cache")).unwrap();
+        fs::create_dir(root.join("rules")).unwrap();
+        write(&root.join("rules/read.txt"), "bad");
+    })
+    .await;
+    serve.listening().await;
+    let first = serve.ready(0, "Home").await;
+    write(
+        &serve.path("specs/view.module.css"),
+        "/* rejects */ .card { color: red }",
+    );
+    let read = serve.path("cache/read");
+    tokio::time::timeout(Duration::from_secs(20), async {
+        while !read.exists() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    write(&serve.path("rules/read.txt"), "good");
+    write(&serve.path("cache/saved"), "");
+    let previous = first["revision"].as_u64().unwrap();
+    serve.ready(previous, "Home").await;
     serve.stop().await;
 }
 

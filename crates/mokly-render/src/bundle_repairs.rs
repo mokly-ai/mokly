@@ -13,12 +13,13 @@ use mokly_sidecar::results;
 use mokly_source_interface::error;
 use mokly_source_interface::read_states::ReadStates;
 
+use crate::bundle_watch::Lookups;
 use crate::changed_layouts::{self, LayoutRequest};
 use crate::error::{RenderError, Result};
 use crate::listed_projections::ListedProjections;
 use crate::runtime::Runtime;
 use crate::side::dependency_roots;
-use crate::watch_mapping::{self, Reads};
+use crate::watch_mapping::{self, Name, Reads};
 use crate::{bundle, bundle_attempt, bundle_watch};
 
 /// Describe the bundle. A failure of a Serve head keeps the files of the failed bundle request,
@@ -82,18 +83,10 @@ fn mapped(
     let side = runtime.side(config);
     let bounds = [root.clone()].into_iter().chain(dependency_roots(&side));
     let sources = ListedProjections::new(runtime.inventory_tree.clone(), bounds);
-    let mut names: BTreeSet<_> = failed
-        .into_iter()
-        .flat_map(BTreeMap::keys)
-        .cloned()
-        .collect();
-    if let Some(bundled) = bundled {
-        names.extend(bundle_watch::files(
-            runtime,
-            &bundle_attempt::stamp(bundled, root),
-            root,
-        ));
-    }
+    let bundled_names = bundled
+        .map(|bundled| bundle_watch::files(runtime, &bundle_attempt::stamp(bundled, root), root));
+    let failed_names = failed.into_iter().flat_map(BTreeMap::keys).map(Name::from);
+    let names = failed_names.chain(bundled_names.iter().flat_map(Lookups::names));
     let reads = Reads {
         states,
         consumed: bundled.and_then(|bundled| bundled.read_states.as_ref()),
@@ -101,5 +94,5 @@ fn mapped(
         moved: Vec::new(),
         replaced: BTreeSet::new(),
     };
-    watch_mapping::inputs(&names, root, &side, &sources, Some(&reads))
+    watch_mapping::inputs(names, root, &side, &sources, Some(&reads))
 }
