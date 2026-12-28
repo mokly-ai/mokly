@@ -4,13 +4,12 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::io;
-#[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::upload::Publication;
+use mokly_platform::private_directory;
 use mokly_publish::runtime::Cancellation;
 use mokly_publish::snapshot::Prepared;
 use tokio::sync::oneshot;
@@ -160,11 +159,7 @@ fn create_in_root(root: &Path, repository_root: &Path) -> Result<PathBuf> {
             reason: DirectoryFailure::InsideRepository,
         });
     }
-    let mut builder = tempfile::Builder::new();
-    builder.prefix("mokly-publish-");
-    #[cfg(unix)]
-    builder.permissions(fs::Permissions::from_mode(0o700));
-    let directory = match builder.tempdir_in(&parent) {
+    let directory = match private_directory::create(&parent, "mokly-publish-") {
         Ok(directory) => directory,
         Err(source) => return Err(directory_error(parent, source)),
     };
