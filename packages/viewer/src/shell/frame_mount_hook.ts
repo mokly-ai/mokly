@@ -193,7 +193,12 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           element,
           url,
           watchController.signal,
-          endSession,
+          (code) => {
+            // The failed session of a timeout stays until the next load.
+            if (code === "timeout") return;
+            if (session.status === "loading") setStatus("ready");
+            endSession();
+          },
           replace,
         );
         if (canvasInput)

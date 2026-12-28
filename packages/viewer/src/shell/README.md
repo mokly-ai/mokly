@@ -1236,12 +1236,17 @@ path-keyed identity, readiness, validated usage revisions and disposal cannot cr
 independent embedded viewer. `frame_mount_hook.ts` mounts each frame and mounts
 it again when the reader presses Try again after a failed load. After a mount
 resolves, its session calls `watchSameOriginRemount` from `@mokly/frame/internal`.
-The helper listens for frame loads only when a built-in mount owns the frame
-at registration. It ends the shell session at the first later load after that
-ownership ends. The shell rejects readiness, aborts the session signal, drops
+The helper works only when a built-in mount owns the frame at registration.
+It tells the shell of each end of that mount at once, with the code of the
+end. Only an end at the host page's `pagehide` waits for the next load, because
+the page can return from the browser's cache with its markers. The shell
+then rejects readiness, aborts the session signal, drops
 the subscription and mount, removes the registry session, and sends
-`canvas-blur`, while its rendered status stays ready. The effect's signal
-keeps the watch alive for recovery. A custom adapter gets no recovery watch.
+`canvas-blur`, while its rendered status stays ready or becomes ready. A
+`timeout` end changes none of this: its error event has failed the frame, and
+the failed session stays until the next load, so markers and inspection
+report the failure. The effect's signal keeps the watch alive for recovery.
+A custom adapter gets no recovery watch.
 The watch starts a fresh mount when no built-in mount owns the frame and its
 same-origin document matches the assignment again, such as after Back. Another
 resource stays visible without a status change. An adopted reload ends nothing,
