@@ -94,7 +94,7 @@ export function sameRules(
 /**
  * The overrides of a draft that a publication asks to check again. Each valid
  * field gives its own. An invalid field keeps the override of its last render
- * while that fits. The props of an entry must also fit together, or else the
+ * while that fits, unless the reader unset the prop. The props of an entry must also fit together, or else the
  * entry keeps its whole last render while that fits.
  */
 export function recheckedOverrides(
@@ -103,7 +103,7 @@ export function recheckedOverrides(
   kept: Overrides,
   scope: ControlDraftScope,
 ): Overrides {
-  const last = fittingOverrides(kept, target);
+  const last = fittingOverrides(kept, target, draft);
   const overrides = Object.fromEntries(
     Object.entries(draft).flatMap(([name, field]) => {
       const own = validateControlDraft(target, { [name]: field }, "changed");
@@ -116,18 +116,24 @@ export function recheckedOverrides(
   return [overrides, last].find(fits) ?? {};
 }
 
-/** The overrides that Serve accepts under the schema and controls of `target`. */
+/**
+ * The overrides of an earlier render that Serve accepts under the schema and
+ * controls of `target`. A required prop that the `draft` leaves without a value
+ * gets none, because the reader took its earlier value out.
+ */
 export function fittingOverrides(
   overrides: Overrides,
   target: ControlTarget,
+  draft: ControlDraft,
 ): Overrides {
   return Object.fromEntries(
-    Object.entries(overrides).filter(([name, override]) =>
-      override.kind === "set"
-        ? fitsControl(target, name, override.value)
-        : Object.hasOwn(target.controls, name) &&
-          optionalProperty(target.propSchema, name),
-    ),
+    Object.entries(overrides).filter(([name, override]) => {
+      const optional = optionalProperty(target.propSchema, name);
+      return override.kind === "set"
+        ? (optional || draft[name]?.supplied !== false) &&
+            fitsControl(target, name, override.value)
+        : Object.hasOwn(target.controls, name) && optional;
+    }),
   );
 }
 

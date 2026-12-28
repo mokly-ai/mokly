@@ -142,6 +142,29 @@ test("an unset prop that is now required shows its empty input with an error unt
   assert.equal(shell.form().queryByText("Enter an allowed value."), null);
 });
 
+test("a value that the reader took out never renders again when its prop becomes required", async (t) => {
+  const shell = await editedShell(t, "Action");
+  await shell.settle(() =>
+    fireEvent.click(shell.form().getByLabelText("Set Hint")),
+  );
+  // The render without the hint has no answer when the publication arrives.
+  await shell.publishNext();
+  await shell.answerAction(
+    changed((shape) => {
+      shape.required = ["label", "hint"];
+    }),
+  );
+  const without = { label: set("Go on"), size: set("l") };
+  assert.deepEqual(shell.sent()?.[ACTION], without);
+  await shell.settle(() =>
+    fireEvent.input(shell.form().getByLabelText("Label"), {
+      target: { value: "Much too long" },
+    }),
+  );
+  await shell.endDebounce();
+  assert.deepEqual(shell.sent()?.[ACTION], without);
+});
+
 test("a selected option follows its value to its new position", async (t) => {
   const shell = await editedShell(t, "Action");
   await shell.publishNext();
@@ -201,6 +224,18 @@ for (const last of ["Action", "Toolbar"] as const)
       ...TITLE,
     });
   });
+
+test("the first file again after a failed one brings the edit back", async (t) => {
+  const shell = await editedShell(t, "Action");
+  await shell.publishNext();
+  await shell.failAction();
+  assert.deepEqual(shell.sent(), TITLE);
+  await shell.publishNext(true, "first");
+  assert.deepEqual(shell.sent(), {
+    [ACTION]: { label: set("Go on"), hint: set("Later"), size: set("l") },
+    ...TITLE,
+  });
+});
 
 test("Try again stays after a publication that keeps the failed file", async (t) => {
   const shell = await editedShell(t, "Action");

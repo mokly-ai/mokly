@@ -215,7 +215,7 @@ function withDraft(
       overrides:
         overrides ??
         (!earlier
-          ? fittingOverrides(rendered, target)
+          ? fittingOverrides(rendered, target, entered)
           : sameRules(earlier.rules, target)
             ? earlier.overrides
             : recheckedOverrides(target, entered, kept, scope)),
