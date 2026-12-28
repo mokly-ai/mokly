@@ -3,8 +3,8 @@
  * lets the pointer through to the preview, and in it one button for each
  * instance, at the place that the host measured. A press selects the
  * instance. A static depiction that runs no script draws a label as a link to
- * an address, or as a picture of itself. A label that only draws can also
- * let the pointer through to the preview.
+ * an address, or as a picture of itself. A label that only draws lets the
+ * pointer through to the preview too.
  */
 
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -141,9 +141,10 @@ export function HighlightLabel({
   /** The key of the workspace instance, as `data-instance-key`. */
   instanceKey?: string | undefined;
   /**
-   * Whether a label without an address is a button, as it is by default. A
-   * static depiction that runs no script sets `false`, which draws such a
-   * label as a picture of itself.
+   * Whether a label without an address is a button, as it is by default.
+   * `false` draws such a label as a picture of itself, for a label that only
+   * draws and for a static depiction that runs no script. The pointer passes
+   * through the picture to the preview under it.
    */
   interactive?: boolean;
   /**
@@ -158,8 +159,8 @@ export function HighlightLabel({
   /**
    * `auto` also states the label's pointer events in its own style, as the
    * labels of a host's inspection do, so that no rule of the layer turns them
-   * off. `none` lets the pointer pass through the label to the preview under
-   * it, for a label that only draws.
+   * off. A picture with `auto` takes the pointer, and `none` lets the pointer
+   * pass through a button or a link.
    */
   pointerEvents?: "auto" | "none" | undefined;
   /** The instance's name, such as "Button · primary". */

@@ -347,7 +347,11 @@ widget with one tab stop: Up, Down, Home, and End move between the rows, Right
 opens a row or moves into an open one, Left closes it or moves to its parent,
 and Enter does what a press does. A press on a frame row, a component row, or
 an element row reaches `onSelect`, a press on a slot row or on a disclosure reaches
-`onDisclosure`, and the pointer on a row reaches `onHover`. A new marked row
+`onDisclosure`, and the pointer on a row reaches `onHover`. After each change of the rows, and
+when the tree goes, `onHover` hears the row under the pointer again, or
+`undefined` when that row is gone, because a browser reports no leave of a
+removed row. A new `rows` array is a change of the rows, so a host keeps the
+same array while no row changes what it names. A new marked row
 takes the tab stop, and while a row holds the focus, the focus too, so the
 keys act from the new marked row. A cleared selection leaves the focus and
 the tab stop on the focused row. After each change of the rows, and at each size change
@@ -824,8 +828,9 @@ compatible viewer, or when the requested view is unavailable, as the
 `EmptyState` of the standalone root or of an embedded root, with the root class
 and the root's appearance. `LabelLayer` and
 `HighlightLabel` draw the labels of highlighted instances. A label is a button
-over the preview, and `interactive={false}` with `pointerEvents="none"` draws
-a label that only draws and lets the pointer through to the preview under it.
+over the preview, and `interactive={false}` draws a label that only draws and
+lets the pointer through to the preview under it. `pointerEvents="auto"` makes
+such a label take the pointer.
 `LabelLayer` gives its layer to `ref`, and `labelLayerBoxes` gives the boxes of
 its labels that show, each with its `instanceKey` and its `labelKey`, for a
 host that places the labeled instances in view or measures its labels. Every

@@ -1199,7 +1199,10 @@ outline until the next hover. A Layers row under the pointer takes the place
 of the frame's hover: `canvas_hover.ts` gives what a press of the row
 selects, its own copy or its element, whatever Highlight components does,
 under the hover's own rules, and a `geometry` event of the row's frame
-measures it again, because the row still names the same layer. A workspace reads the outline through
+measures it again, because the row still names the same layer. The tree of
+`@mokly/ui` reports the row again after each change of its rows, which
+`workspace_layers.tsx` maps through the new rows, so a row that goes ends its
+outline and the frame's hover shows again. A workspace reads the outline through
 `workspace_element.ts`, in the canvas mode that its clicks read, and draws it
 over its frame beside the selection, cut to the frame's edges.
 `selected_element.ts` gives what Selection says of a selected element: its
