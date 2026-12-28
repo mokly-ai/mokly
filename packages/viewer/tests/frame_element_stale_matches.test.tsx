@@ -218,6 +218,43 @@ for (const method of ["scrollToElement", "highlightElements"] as const)
       assert.equal(next, 3);
     });
 
+test("a scroll whose frame lists again after a failed list, before its missing-instance answer, uses that latest list", async (t) => {
+  const { mounted, page } = pageMount();
+  const latest = deferred<typeof replaced>();
+  const results = [
+    async () => fixtureLayers,
+    () => Promise.reject(new FrameError("limit")),
+    () => latest.promise,
+  ];
+  let lists = 0;
+  mounted.listElements = () => results[lists++]!();
+  const host = await elementHost(t, { mounted });
+  const hold = deferred<void>();
+  page.hold = hold.promise;
+  let call!: Promise<void>;
+  await act(async () => {
+    call = host.handle().scrollToElement(host.element);
+    call.catch(() => undefined);
+  });
+  await settle();
+  page.layers = replaced;
+  // The second event comes while the list of the first one runs.
+  host.emit({ type: "layers" });
+  host.emit({ type: "layers" });
+  await settle();
+  page.hold = undefined;
+  hold.resolve();
+  await settle();
+  const listing = await settled(call);
+  latest.resolve(replaced);
+  await act(() => call);
+  assert.equal(listing, "pending");
+  assert.deepEqual(
+    { lists, scrolls: page.scrolls },
+    { lists: 3, scrolls: [1, 5] },
+  );
+});
+
 test("a highlight call waits five seconds for the next list of a frame that rejects its element, then rejects with missing-instance", async (t) => {
   // The frame sends no `layers` event after its page replaced the `main`.
   const { mounted, page } = replacingMount();
