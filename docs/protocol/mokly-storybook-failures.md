@@ -43,9 +43,9 @@ rejected, because a story that hangs would then cost the deadline twice for
 each of its views.
 
 An error of Mokly's own code is not the story's own work either, and it stops
-the build. Mokly's own code includes the `Component` wrapper of a registered
-component, `MockLink`, and `ReviewIgnore`. The `render` function of a
-registered component is the story's own work. An error with a Mokly code keeps
+the build, also when the story catches it, under the
+[renderer rules](./mokly-rendering.md#renderer-module). The `render` function of
+a registered component is the story's own work. An error with a Mokly code keeps
 that code. Examples are `component-props`, for props that fail the schema of a
 registered component, and `unknown-link-definition`, for a link to a
 definition that no entry module exports.

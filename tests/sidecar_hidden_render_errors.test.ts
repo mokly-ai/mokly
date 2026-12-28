@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { storyUseFixture } from "./helpers/story_use_render.js";
+
+const cases = `
+import { Suspense } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { defineComponent, defineScreen, MockLink, mockLink, ReviewIgnore } from "@mokly/mokly";
+
+const fallback = <i>Fallback</i>;
+const hidden = defineScreen({ path: "hidden", title: "Hidden", description: "", render: () => null });
+export const Badge = defineComponent({
+  path: "badge", title: "Badge", description: "",
+  propSchema: { type: "object", additionalProperties: false,
+    properties: { label: { type: "string" } }, required: ["label"] },
+  props: { label: "Saved" }, render: ({ label }) => <b>{label}</b>,
+});
+const invalid = <Badge.Component label={3} />;
+
+function Boom() { throw new Error("Product error"); }
+function Caught() {
+  try { return <a href={mockLink(hidden)}>Hidden</a>; } catch { return <i>Caught</i>; }
+}
+function Nested() {
+  const html = renderToStaticMarkup(<Suspense fallback={fallback}>{invalid}</Suspense>);
+  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+}
+/** React renders the content again when the thrown promise settles in the same render. */
+function again(content) {
+  let ready = false;
+  function Content() {
+    if (!ready) throw { then(resolve) { ready = true; resolve(); } };
+    return content;
+  }
+  return <Suspense fallback={fallback}><Content /></Suspense>;
+}
+export const cases = {
+  props: () => <Suspense fallback={fallback}>{invalid}</Suspense>,
+  link: () => <Suspense fallback={fallback}><MockLink to={hidden}>Hidden</MockLink></Suspense>,
+  ignore: () => <Suspense fallback={fallback}><ReviewIgnore id="Bad id" /></Suspense>,
+  caught: () => <Caught />,
+  nested: () => <Nested />,
+  invalidAgain: () => again(invalid),
+  healthyAgain: () => again(<Badge.Component label="Ready" />),
+  author: () => <Suspense fallback={fallback}><Boom /></Suspense>,
+  authorAfterProps: () => <><Suspense fallback={fallback}>{invalid}</Suspense><Boom /></>,
+  failing: () => <Boom />,
+};`;
+
+const screen = `
+import { defineScreen } from "@mokly/mokly";
+import { cases } from "./cases.js";
+export { Badge } from "./cases.js";
+export default defineScreen({
+  path: "screen", title: "Screen", description: "",
+  props: { scenario: "author" },
+  propSchema: { type: "object", additionalProperties: false,
+    properties: { scenario: { type: "string" } }, required: ["scenario"] },
+  render: ({ scenario }) => cases[scenario](),
+});`;
+
+const stories = `
+import { cases } from "./cases.js";
+export default { title: "Stories" };
+export const Case = { args: { scenario: "author" }, render: ({ scenario }) => cases[scenario]() };`;
+
+const renderer = `
+import { Suspense } from "react";
+import { cases } from "./cases.js";
+export default ({ entry, node }) =>
+  entry.path === "badge" ? <>{node}{cases.props()}</> : node;`;
+
+const invalidProps = { code: "component-props", message: /label/u };
+const unknownLink = {
+  code: "unknown-link-definition",
+  message: /referenced definition Hidden/u,
+};
+const failures = [
+  ["props", invalidProps],
+  ["link", unknownLink],
+  ["ignore", { code: "render-failed", message: /ReviewIgnore\.id must be/u }],
+  ["caught", unknownLink],
+  ["nested", invalidProps],
+  ["invalidAgain", invalidProps],
+  ["authorAfterProps", invalidProps],
+] as const;
+
+test("an error of Mokly's own code that React or the author's code catches fails the render", async (context) => {
+  const fixture = await storyUseFixture(context, {
+    "cases.tsx": cases,
+    "screen.mockup.tsx": screen,
+    "Case.stories.tsx": stories,
+    "renderer.tsx": renderer,
+  });
+  const generation = await fixture.compile(false, true, "renderer.tsx");
+  const story = (scenario: string) =>
+    generation.story("Case.stories.tsx#Case", { scenario });
+
+  for (const [scenario, expected] of failures)
+    await context.test(scenario, async () => {
+      await assert.rejects(generation.screen({ scenario }), expected);
+      await assert.rejects(story(scenario), expected);
+    });
+
+  await context.test("a component page", async () => {
+    await assert.rejects(
+      generation.component("screen.mockup.tsx#Badge", { label: "Saved" }),
+      invalidProps,
+    );
+  });
+
+  await context.test("an author's error keeps its fallback", async () => {
+    const { html } = await generation.screen({ scenario: "author" });
+    assert.equal(html, "<i>Fallback</i>");
+    assert.partialDeepStrictEqual(await story("author"), {
+      html: "<i>Fallback</i>",
+    });
+  });
+
+  await context.test("content that React renders again stays", async () => {
+    const { html, instances } = await generation.screen({
+      scenario: "healthyAgain",
+    });
+    assert.match(html, /<b>Ready<\/b>/u);
+    assert.deepEqual(
+      instances.map(({ id }) => id),
+      ["badge"],
+    );
+  });
+
+  await context.test("a story that fails itself is a failed view", async () => {
+    assert.deepEqual(await story("failing"), {
+      storyId: "Case.stories.tsx#Case",
+      name: "Case",
+      reason: "Product error",
+    });
+  });
+});
