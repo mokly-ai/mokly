@@ -7,7 +7,7 @@ use mokly_model::review_affected::{
 };
 
 use crate::lookup::{Destination, Lookup};
-use crate::projection_context::EntryKey;
+use crate::projection_changes::EntryKey;
 
 /// One current or retained historical destination.
 #[derive(Clone, Copy)]

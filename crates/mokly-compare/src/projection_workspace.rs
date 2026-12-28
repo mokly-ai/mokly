@@ -3,13 +3,14 @@
 use std::collections::BTreeMap;
 
 use mokly_model::axes::EntryKind;
-use mokly_model::public_detail::{EntryDetail, Workspace};
+use mokly_model::public_detail::{EntryDetail, VisualKind, Workspace};
 use mokly_model::usage::CatalogueUsage;
 
 use crate::comparison_types::ComparisonResult;
 use crate::error::Result;
 use crate::projection_affected::Affected;
-use crate::projection_context::{Context, EntryKey};
+use crate::projection_changes::{Changes, EntryKey};
+use crate::projection_context::Context;
 use crate::{projection_affected, projection_inputs};
 
 /// Base usage retained by a caller that already validated the views it read.
@@ -91,31 +92,35 @@ impl<'a> WorkspaceProjection<'a> {
             return Ok(None);
         }
         let key = EntryKey::of(path, detail);
-        let Some(classification) = context.classifications.get(&key) else {
+        let Some(classification) = context.changes.get(key, detail.entry.kind) else {
             return Ok(workspace);
         };
         let Some(mut workspace) = workspace else {
             return Ok(None);
         };
-        workspace.comparison_eligible = Context::can_compare(key.side, detail.entry.kind)
-            && (context.eligible(key.side, classification) || affected.consumers.contains(&key));
+        workspace.comparison_eligible = Changes::can_compare(key.side, detail.entry.kind)
+            && (context.changes.eligible(key.side, classification)
+                || affected.consumers.contains(&key));
         if let Some(used_by) = workspace.used_by.as_mut() {
             for usage in used_by {
                 let key = EntryKey::new(usage.removed, &usage.entry_path);
-                usage.comparison_eligible =
-                    context.classifications.get(&key).is_some_and(|entry| {
-                        Context::can_compare(key.side, entry.kind)
-                            && (context.eligible(key.side, entry)
-                                || affected.consumers.contains(&key))
+                let kind = match usage.entry_kind {
+                    VisualKind::Screen => EntryKind::Screen,
+                    VisualKind::Component => EntryKind::Component,
+                };
+                usage.comparison_eligible = Changes::can_compare(key.side, kind)
+                    && context.changes.get(key, kind).is_some_and(|entry| {
+                        context.changes.eligible(key.side, entry)
+                            || affected.consumers.contains(&key)
                     });
             }
         }
         workspace.related_components = affected.related.get(&key).cloned().unwrap_or_default();
         if workspace.affected.is_some() {
             workspace.affected = Some(
-                affected
-                    .rows
-                    .get(context.rows_path(key, detail.entry.kind))
+                context
+                    .rows_path(key, detail.entry.kind)
+                    .and_then(|path| affected.rows.get(path))
                     .cloned()
                     .unwrap_or_default(),
             );

@@ -9,7 +9,8 @@ use mokly_model::review::ReviewState;
 use mokly_model::review_affected::{ConsumerKind, ReviewSide};
 
 use crate::comparison_types::{ComparisonResult, ViewKey};
-use crate::projection_context::{Context, EntryKey};
+use crate::projection_changes::{Changes, EntryKey};
+use crate::projection_context::Context;
 use crate::projection_reference::References;
 
 #[derive(Default)]
@@ -38,10 +39,12 @@ pub(crate) fn index<'a>(result: &'a ComparisonResult, context: &Context<'a>) -> 
                 continue;
             };
             let consumer = target.key();
-            let comparison_eligible = Context::can_compare(consumer.side, kind)
+            let comparison_eligible = Changes::can_compare(consumer.side, kind)
                 && context
+                    .changes
                     .shown_view(
                         consumer,
+                        kind,
                         evidence.context.viewport,
                         evidence.context.color_scheme,
                     )

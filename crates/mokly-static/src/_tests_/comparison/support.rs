@@ -6,6 +6,7 @@ use std::sync::Arc;
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_compare::comparison_types::{ComparisonResult, EntryClassification};
+use mokly_compare::move_types::EntryPair;
 use mokly_graph::cache::Artifact;
 use mokly_graph::key::NodeKey;
 use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
@@ -100,7 +101,29 @@ pub(super) fn result() -> ComparisonResult {
             .each_call(matching!())
             .returns(catalogue("home")),
     ));
-    comparison(before, after)
+    let mut result = comparison(before, after);
+    pair(&mut result);
+    result
+}
+
+/// Give each classification the pair of its entry on both sides, as the engine does.
+pub(super) fn pair(result: &mut ComparisonResult) {
+    let position = |side: &dyn RenderGeneration, path: &str| {
+        let entries = &side.catalogue().model.entries;
+        entries.iter().position(|entry| entry.metadata.path == path)
+    };
+    result.pairing.entries = result
+        .entries
+        .iter()
+        .map(|entry| EntryPair {
+            before: position(
+                result.before.as_ref(),
+                entry.previous_path.as_ref().unwrap_or(&entry.path),
+            ),
+            after: position(result.after.as_ref(), &entry.path),
+            moved: entry.previous_path.is_some(),
+        })
+        .collect();
 }
 
 pub(super) fn comparison(

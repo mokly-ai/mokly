@@ -175,7 +175,7 @@ fn removed_components_keep_the_record_and_desktop_view_eligible() {
     let model = &result.before.catalogue().model;
     let publication = projection_index::publication("mokly.config.json".into(), "base");
     let mut index = projection::index(model, &keys, &publication);
-    projection_index::apply(&mut index, &result);
+    projection_index::apply_side(&mut index, &result, ReviewSide::Before);
     let removed = projection_removed::records(&result, index);
     let RemovedCatalogueRecord::Component(component) = &removed[0].entry else {
         panic!("expected a removed component");

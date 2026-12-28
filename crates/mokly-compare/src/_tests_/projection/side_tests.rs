@@ -3,16 +3,18 @@
 use std::sync::Arc;
 
 use mokly_model::axes::EntryKind;
+use mokly_model::projection;
 use mokly_model::public_detail::Workspace;
-use mokly_model::review::ReviewState;
-use mokly_model::review_affected::{AffectedConsumer, ConsumerKind};
+use mokly_model::public_metadata::{CatalogueChanges, ChangeKind, ComparisonSelection};
+use mokly_model::review::{EntryChangeReason, ReviewState};
+use mokly_model::review_affected::{AffectedConsumer, ConsumerKind, ReviewSide};
 
 use crate::comparison_types::ComparisonResult;
 use crate::move_types::{EntryPair, MovePair, Pairing};
-use crate::{projection_removed, projection_workspace};
+use crate::{projection_detail, projection_index, projection_removed, projection_workspace};
 
 use super::historical_support::historical;
-use super::support::{classified, details, entry, paired_result};
+use super::support::{classified, details, entry, keys, paired_result};
 use super::workspace_tests::effect;
 
 fn pair(before: Option<usize>, after: Option<usize>, moved: bool) -> EntryPair {
@@ -150,5 +152,121 @@ fn a_removed_variant_and_the_screen_at_its_path_keep_their_own_facts() {
         assert!(!screen.comparison_eligible, "{removed_last}");
         assert!(screen.related_components.is_empty(), "{removed_last}");
         assert_eq!(consumers(screen), [""; 0], "{removed_last}");
+    }
+}
+
+#[test]
+fn a_removed_screen_variant_takes_no_rows_of_the_component_at_its_parent_path() {
+    let mut result = paired_result(
+        vec![
+            entry("card", EntryKind::Screen, None),
+            entry("card/legacy", EntryKind::Screen, Some("card")),
+            entry("checkout", EntryKind::Screen, None),
+        ],
+        vec![
+            entry("card", EntryKind::Component, None),
+            entry("checkout", EntryKind::Screen, None),
+        ],
+        vec![
+            classified("card", EntryKind::Component, ReviewState::Added),
+            classified("checkout", EntryKind::Screen, ReviewState::Changed),
+            classified("card/legacy", EntryKind::Screen, ReviewState::Removed),
+        ],
+        Pairing {
+            entries: vec![
+                pair(None, Some(0), false),
+                pair(Some(2), Some(1), false),
+                pair(Some(1), None, false),
+            ],
+            ..Default::default()
+        },
+    );
+    result.review.affected.push(checkout_use("card", "card"));
+
+    let mut current = details(&result.after.catalogue().model);
+    projection_workspace::apply(&mut current, &result).unwrap();
+    assert_eq!(
+        consumers(current["card"].workspace.as_ref().unwrap()),
+        ["checkout"]
+    );
+    let removed = removed_workspace(&result, "card/legacy");
+    assert_eq!(consumers(&removed), [""; 0]);
+}
+
+#[test]
+fn a_removed_and_an_added_screen_at_one_path_keep_their_own_index_and_detail_facts() {
+    for removed_last in [false, true] {
+        let mut removed = classified("checkout", EntryKind::Screen, ReviewState::Removed);
+        removed.reasons = vec![EntryChangeReason::Removed];
+        let mut added = classified("checkout", EntryKind::Screen, ReviewState::Added);
+        added.reasons = vec![EntryChangeReason::Added];
+        let mut entries = vec![removed, added];
+        let mut pairs = vec![pair(Some(0), None, false), pair(None, Some(0), false)];
+        if removed_last {
+            entries.reverse();
+            pairs.reverse();
+        }
+        let screen = entry("checkout", EntryKind::Screen, None);
+        let result = paired_result(
+            vec![screen.clone()],
+            vec![screen],
+            entries,
+            Pairing {
+                entries: pairs,
+                ..Default::default()
+            },
+        );
+        for (side, kind, state, reason) in [
+            (
+                ReviewSide::After,
+                ChangeKind::Added,
+                ReviewState::Added,
+                EntryChangeReason::Added,
+            ),
+            (
+                ReviewSide::Before,
+                ChangeKind::Removed,
+                ReviewState::Removed,
+                EntryChangeReason::Removed,
+            ),
+        ] {
+            let generation = match side {
+                ReviewSide::After => &result.after,
+                ReviewSide::Before => &result.before,
+            };
+            let catalogue = &generation.catalogue().model;
+            let publication = projection_index::publication("mokly.config.json".into(), "base");
+            let own = result.entries.iter().find(|entry| entry.state == state);
+            let keys = keys(own.unwrap(), side);
+            let mut index = projection::index(catalogue, &keys, &publication);
+            let mut details = projection::pending_details(catalogue, &index, &keys);
+            let detail = details.get_mut("checkout").unwrap();
+            detail.entry.snapshot_id = (side == ReviewSide::Before)
+                .then(|| result.snapshot.removed_entries[0].snapshot_id.clone());
+            projection_index::apply_side(&mut index, &result, side);
+            let record = index.screens[0].fields();
+            assert_eq!(
+                record.entry.changes,
+                CatalogueChanges::Ready {
+                    kind,
+                    included: true
+                },
+                "{removed_last}"
+            );
+            assert!(
+                record.visual.views.iter().any(|view| matches!(
+                    view.comparison,
+                    ComparisonSelection::Ready { kind: shown, .. } if shown == kind
+                )),
+                "{removed_last}"
+            );
+            projection_detail::apply_evidence(&mut details, &result);
+            let detail = &details["checkout"];
+            assert_eq!(detail.reasons, Some(vec![reason]), "{removed_last}");
+            assert!(
+                detail.views.iter().any(|view| view.state == Some(state)),
+                "{removed_last}"
+            );
+        }
     }
 }

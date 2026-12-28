@@ -8,7 +8,8 @@ use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 use crate::comparison_error::CompareResult;
 use crate::comparison_types::{ComparisonResult, EntryClassification};
 use crate::error::{InternalError, Result};
-use crate::projection_context::{Context, EntryKey};
+use crate::projection_changes::EntryKey;
+use crate::projection_context::Context;
 use crate::projection_workspace::BeforeUsage;
 
 /// Append the caller input changes of the paired views of one entry.

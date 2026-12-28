@@ -492,12 +492,13 @@ owns which files count and the message.
 
 The projection functions publish one retained result, and neither Serve nor
 `mokly-static` changes the render bytes. `projection_index::apply` projects the
-classification onto current or historical public records of the same retained
-catalogue state, with every published record classified, and names the base
-commit. `projection_detail::apply_evidence` supplies included entry reasons,
-each view's state, ignore ids, and resource evidence, and a current screen's or
-component's base side, for current and removed details. These records carry
-every public fact of the review result, which no file holds.
+classification onto the current public records, with every published record
+classified, and names the base commit. `projection_index::base_index` gives the
+base records the classifications of the removed entries.
+`projection_detail::apply_evidence` supplies included entry reasons, each view's
+state, ignore ids, and resource evidence, and a current screen's or component's
+base side, for current and removed details. These records carry every public
+fact of the review result, which no file holds.
 `projection_workspace::apply` joins ready usage rows with indexed affected
 rows and caller-owned input changes. Static output supplies the base usage from
 the pass. Serve reads base usage through `RenderGeneration::comparison_usage`.
@@ -526,7 +527,8 @@ different kind at the parent's path cannot receive the row. Each row opens
 the first use of its group. The projection reads each fact of an entry from the
 side of that entry: a removed entry from the base, and every other entry from the
 current catalogue. A removed component variant shows the affected rows of its
-resolved parent, also after that parent moved or changed letter case. See the
+resolved parent, also after that parent moved or changed letter case. It shows
+none when no eligible parent exists. See the
 [usage row contract](../../docs/protocol/mokly-live-evidence.md#usage-rows) and
 the [Changes controls contract](../../docs/protocol/mokly-changes-controls.md).
 
