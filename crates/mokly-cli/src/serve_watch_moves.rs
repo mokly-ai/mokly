@@ -16,7 +16,7 @@ pub(super) enum Way {
     Hidden,
     /// A watch rule matches the change only behind a link.
     Linked,
-    /// Only a hidden or a linked move gave the watch that tells of the change.
+    /// Only the recovery of a hidden move gave the watch that tells of the change.
     Recovered,
 }
 
@@ -66,8 +66,12 @@ impl Moves {
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_moves_tests.rs"]
-pub(crate) mod serve_watch_moves_tests;
+mod serve_watch_moves_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_hidden_tests.rs"]
 mod serve_watch_hidden_tests;
+
+#[cfg(all(test, unix))]
+#[path = "_tests_/serve_watch_native_tests.rs"]
+mod serve_watch_native_tests;

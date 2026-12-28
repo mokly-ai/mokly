@@ -8,16 +8,19 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use mokly_source_interface::tree::SourceTree;
 
-use crate::backend::{DirectoryWatch, NotifyFactory, WatchFactory, is_directory};
+use crate::backend::{DirectoryWatch, NotifyFactory, WatchFactory};
 use crate::error::Result;
-use crate::event::{Event, Kind};
+use crate::event::Event;
 use crate::native_events::Receiver;
 use crate::native_scan::Request;
 use crate::observer::{Inbox, Observer};
 use crate::plan::Plan;
 use crate::{native_attachment, native_scan};
 
+mod events;
 mod moves;
+
+use moves::{Recovered, Scan};
 
 /// Composition root for the platform observer and injected source reader.
 pub struct NativeObserver {
@@ -35,6 +38,10 @@ struct State {
     registrations: BTreeMap<PathBuf, (Request, BTreeSet<PathBuf>)>,
     directories: BTreeSet<PathBuf>,
     replaced: BTreeSet<PathBuf>,
+    /// Those of `replaced` whose move the platform names.
+    named: BTreeSet<PathBuf>,
+    recovered: Recovered,
+    own_roots: BTreeSet<PathBuf>,
 }
 
 impl NativeObserver {
@@ -60,7 +67,7 @@ impl NativeObserver {
         Ok(observer)
     }
 
-    fn update(&self, plan: &Plan, scan: bool) -> Result<()> {
+    fn update(&self, plan: &Plan, scan: Scan) -> Result<()> {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if self.closed.load(Ordering::SeqCst) {
             return Ok(());
@@ -80,8 +87,15 @@ impl NativeObserver {
                     registrations: BTreeMap::new(),
                     directories: BTreeSet::new(),
                     replaced: BTreeSet::new(),
+                    named: BTreeSet::new(),
+                    recovered: Recovered::default(),
+                    own_roots: plan.own_roots().cloned().collect(),
                 };
-                replacement.attach(self.tree.as_ref(), plan, true, &self.inbox)?;
+                replacement.attach(self.tree.as_ref(), plan, Scan::Named, &self.inbox)?;
+                let last = state.as_ref();
+                if let Some(last) = last.filter(|last| last.own_roots == replacement.own_roots) {
+                    replacement.follow(last, scan);
+                }
                 *state = Some(replacement);
                 Ok(())
             }
@@ -96,12 +110,13 @@ impl State {
     /// replace a directory in that time, and the registration follows it. A batch of its own then
     /// removes that watch and its events, also when a later check fails. A directory that is back
     /// by then gets one more registration.
-    fn attach(
+    fn attach_all(
         &mut self,
         tree: &dyn SourceTree,
         plan: &Plan,
         scan: bool,
         inbox: &Inbox,
+        own: &mut BTreeSet<PathBuf>,
     ) -> Result<()> {
         if scan {
             self.root_directories = native_scan::directories(tree, plan)?;
@@ -111,8 +126,12 @@ impl State {
         for path in targets {
             let request = Request::of(&path, plan);
             let known = self.registrations.get(&path);
-            if scan || known.is_none_or(|(known, _)| *known != request) {
+            let new = known.is_none_or(|(known, _)| *known != request);
+            if scan || new {
                 let registered = request.directories(tree, plan);
+                if new {
+                    own.extend(registered.iter().cloned());
+                }
                 self.registrations.insert(path, (request, registered));
             }
         }
@@ -172,7 +191,9 @@ impl State {
             .cloned()
             .collect();
         let mut remove: BTreeSet<_> = self.directories.difference(&directories).cloned().collect();
-        add.extend(self.replaced.intersection(&directories).cloned());
+        let renewed: BTreeSet<_> = self.replaced.intersection(&directories).cloned().collect();
+        self.renew(&renewed);
+        add.extend(renewed);
         remove.extend(self.replaced.iter().cloned());
         let attached =
             native_attachment::update(self.watcher.as_mut(), &add, &remove, &advisory, inbox)?;
@@ -180,6 +201,7 @@ impl State {
         directories.extend(attached);
         self.directories = directories;
         self.replaced.clear();
+        self.named.clear();
         Ok(add)
     }
 }
@@ -187,27 +209,20 @@ impl State {
 #[async_trait]
 impl Observer for NativeObserver {
     fn replace(&self, plan: &Plan) -> Result<()> {
-        self.update(plan, false)
+        self.update(plan, Scan::Targets)
     }
     fn rescan(&self, plan: &Plan) -> Result<()> {
-        self.update(plan, true)
+        self.update(plan, Scan::Named)
+    }
+    fn recover(&self, plan: &Plan) -> Result<()> {
+        self.update(plan, Scan::Recovery)
     }
     fn observes(&self, directory: &Path) -> bool {
         self.state
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .as_ref()
-            .is_some_and(|state| state.directories.contains(directory))
-    }
-    fn watched(&self) -> BTreeSet<PathBuf> {
-        self.below(Path::new(""))
-    }
-    fn left_behind(&self, path: &Path) -> BTreeSet<PathBuf> {
-        if self.names_places() {
-            BTreeSet::new()
-        } else {
-            self.below(path)
-        }
+            .is_some_and(|state| state.observes(directory))
     }
     fn covers(&self, plan: &Plan) -> bool {
         let Ok(needed) = native_scan::directories(self.tree.as_ref(), plan) else {
@@ -216,51 +231,25 @@ impl Observer for NativeObserver {
         let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         state
             .as_ref()
-            .is_some_and(|state| needed.is_subset(&state.directories))
+            .is_some_and(|state| needed.iter().all(|path| state.observes(path)))
     }
     async fn changed(&self) {
         self.inbox.changed().await;
     }
     fn take(&self) -> Vec<Result<Event>> {
-        let mut events = Vec::new();
-        for result in self.inbox.take() {
-            let mut event = match result {
-                Ok(event) => event,
-                Err(error) => {
-                    events.push(Err(error));
-                    continue;
-                }
-            };
-            if matches!(event.kind, Kind::Modify | Kind::Metadata) {
-                if !is_directory(self.tree.as_ref(), &event.path) {
-                    event.kind = Kind::File;
-                } else if !event.moved {
-                    continue;
-                }
-            }
-            let renames = matches!(event.kind, Kind::Rename | Kind::Directory);
-            if event.kind == Kind::Rename {
-                event.kind = if is_directory(self.tree.as_ref(), &event.path) {
-                    Kind::Directory
-                } else {
-                    Kind::Membership
-                };
-            }
-            // An atomic save also moves its path, and no folder is or was there.
-            event.moved = event.moved
-                && event.kind != Kind::Directory
-                && (is_directory(self.tree.as_ref(), &event.path)
-                    || !self.below(&event.path).is_empty());
-            if event.moved || renames {
-                self.renew(&event.path);
-            }
-            events.push(Ok(event));
-        }
+        let recovered = self.recovered();
+        let events = self.inbox.take().into_iter();
         events
+            .filter_map(|event| {
+                event
+                    .map(|event| self.resolve(event, &recovered))
+                    .transpose()
+            })
+            .collect()
     }
     fn replay(&self, events: Vec<Result<Event>>) {
         for event in events {
-            self.inbox.send(event);
+            self.inbox.send(event.map(Event::replayed));
         }
     }
     fn close(&self) {
@@ -269,6 +258,10 @@ impl Observer for NativeObserver {
         self.inbox.take();
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/native_recovered_tests.rs"]
+mod native_recovered_tests;
 
 #[cfg(test)]
 #[path = "_tests_/native_registration_tests.rs"]

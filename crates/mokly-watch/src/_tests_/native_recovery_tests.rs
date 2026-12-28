@@ -250,6 +250,7 @@ fn a_folder_with_a_hidden_move_gets_a_new_watch_with_the_next_plan() {
     let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
     let watch = Unimock::new((
         DirectoryWatchMock::update.next_call(matching!(_, _)).returns(Ok(paths(&["/repo", "/repo/specs"]))),
+        DirectoryWatchMock::current.each_call(matching!(_)).returns(false),
         DirectoryWatchMock::update.next_call(matching!((add, remove) if **add == paths(&["/repo/specs"]) && **remove == paths(&["/repo/specs"])) ).returns(Ok(paths(&["/repo/specs"]))),
     ));
     let observer = NativeObserver::with_factory(tree(), &plan, factory(vec![watch])).unwrap();

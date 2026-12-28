@@ -18,7 +18,6 @@ use mokly_watch::plan::Plan;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
-use crate::serve_watch_recovered::Recovered;
 
 pub(super) struct State {
     /// The inputs of the adopted generation.
@@ -29,7 +28,6 @@ pub(super) struct State {
     pub(super) refresh: bool,
     /// A rebuild ended and no drain followed yet. So the next drain gives what came during it.
     pub(super) ended: bool,
-    pub(super) recovered: Recovered,
     pub(super) failed: bool,
     pub(super) attempts: Attempts,
     pub(super) moves: Moves,
@@ -53,7 +51,6 @@ impl State {
             pending: BTreeSet::new(),
             refresh: false,
             ended: false,
-            recovered: Recovered::default(),
             failed: false,
             attempts: Attempts::default(),
             moves: Moves::default(),
@@ -203,6 +200,6 @@ pub(super) fn failed(
     }
 }
 
-pub(super) fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
+fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
     state.lock().unwrap_or_else(|error| error.into_inner())
 }

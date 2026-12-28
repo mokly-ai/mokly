@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::io;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use mokly_css::dependencies::{DirectoryDependency, PluginInput};
 use mokly_source_interface::error::SourceError;
@@ -132,39 +132,4 @@ fn observes_reports_each_registered_directory_until_close() {
     assert!(!observer.observes(&path("/repo/outside")));
     observer.close();
     assert!(!observer.observes(&path("/repo/specs")));
-}
-
-/// The watch of a path goes on when another folder takes the path.
-#[test]
-fn only_a_watched_path_follows_the_next_folder_there() {
-    for names_places in [false, true] {
-        let watch = Unimock::new((
-            DirectoryWatchMock::update
-                .each_call(matching!(_, _))
-                .answers(&|_, add, _| Ok(add.clone())),
-            DirectoryWatchMock::names_places
-                .each_call(matching!())
-                .returns(names_places),
-        ))
-        .no_verify_in_drop();
-        let watch = Mutex::new(Some(Box::new(watch) as Box<dyn DirectoryWatch>));
-        let factory = Unimock::new(
-            WatchFactoryMock::create
-                .each_call(matching!(_))
-                .answers_arc(Arc::new(move |_, _| {
-                    Ok(watch.lock().unwrap().take().unwrap())
-                })),
-        );
-        let plan = configured();
-        let observer = NativeObserver::with_factory(tree(false), &plan, Arc::new(factory)).unwrap();
-        let watched = observer.watched();
-        assert!(watched.contains(&path("/repo")) && watched.contains(&path("/repo/specs/src")));
-        let left = |directory: &str| observer.left_behind(&path(directory));
-        let below = BTreeSet::from(["/repo/specs", "/repo/specs/src"].map(path));
-        let below = if names_places { BTreeSet::new() } else { below };
-        assert_eq!(left("/repo/specs"), below);
-        assert!(left("/repo/outside").is_empty());
-        observer.close();
-        assert!(left("/repo/specs").is_empty() && observer.watched().is_empty());
-    }
 }
