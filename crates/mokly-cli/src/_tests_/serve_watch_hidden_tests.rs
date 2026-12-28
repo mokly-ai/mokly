@@ -120,7 +120,7 @@ async fn failed_rebuilds_with_the_same_change_end() {
 #[tokio::test]
 async fn a_write_that_only_a_recovered_watch_shows_counts_once_during_rebuilds() {
     let path = "linked/folder/out.txt";
-    let recovered: fn(&Moving) = |moving| moving.recovered("linked/folder/out.txt");
+    let recovered: fn(&Moving) = |moving| moving.recovered("linked/folder/out.txt", Kind::File);
     let named: fn(&Moving) = |moving| moving.event("linked/folder/out.txt", Kind::File);
     for (write, fails, used, expected) in [
         (recovered, false, false, [true, false, false]),
@@ -152,7 +152,7 @@ async fn a_recovered_write_that_no_rule_matches_ends_after_a_failure() {
     moving.disk.lock().unwrap().kept = Some(1);
     let mut started = Vec::new();
     for _ in 0..3 {
-        moving.rebuild_with(true, &|| moving.recovered("beside/trace.log"));
+        moving.rebuild_with(true, &|| moving.recovered("beside/trace.log", Kind::File));
         started.push(moving.action().await.is_some());
     }
     assert_eq!(started, [true, false, false]);
@@ -176,6 +176,10 @@ async fn only_a_change_that_the_platform_names_asks_for_a_named_scan() {
         (&|| moving.hidden(ROOT), "recover"),
         (&|| moving.event("real/sub", Kind::Directory), "recover"),
         (&|| moving.event("real", Kind::Membership), "recover"),
+        (
+            &|| moving.recovered("other/new", Kind::Directory),
+            "recover",
+        ),
     ] {
         scan(change);
         moving.action().await;
