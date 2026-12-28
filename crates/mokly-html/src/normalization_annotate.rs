@@ -25,6 +25,8 @@ struct Frame {
     parent_name: String,
     owner: Option<String>,
     remaining: IntoIter<Node>,
+    /// Number of nodes after the last one with published content.
+    unwritten: usize,
     output: Vec<Node>,
     finish: Finish,
     closers: Closers,
@@ -33,15 +35,20 @@ struct Frame {
 impl Frame {
     /// The enclosing ends that follow the current node before any later published content.
     fn following(&self, mode: &TextMode) -> Closers {
-        if mode.inside_noscript()
-            && !mode.plaintext()
-            && !self.remaining.as_slice().iter().any(writes_bytes)
-        {
+        if mode.inside_noscript() && !mode.plaintext() && self.remaining.len() <= self.unwritten {
             self.closers
         } else {
             Closers::default()
         }
     }
+}
+
+fn unwritten(nodes: &[Node]) -> usize {
+    nodes
+        .iter()
+        .rev()
+        .take_while(|node| !writes_bytes(node))
+        .count()
 }
 
 pub(crate) fn annotate(nodes: Vec<Node>, repair: &mut Repair) -> Vec<Node> {
@@ -58,6 +65,7 @@ pub(crate) fn annotate_with_plaintext(
         parent: "document".into(),
         parent_name: "document".into(),
         owner: None,
+        unwritten: unwritten(&nodes),
         remaining: nodes.into_iter(),
         output: Vec::new(),
         finish: Finish::Root,
@@ -87,6 +95,7 @@ pub(crate) fn annotate_with_plaintext(
                         parent: frame.parent.clone(),
                         parent_name: frame.parent_name.clone(),
                         owner: Some(id),
+                        unwritten: unwritten(children),
                         remaining: mem::take(children).into_iter(),
                         output: Vec::new(),
                         closers: if publishes_marker(region) {
@@ -143,6 +152,7 @@ pub(crate) fn annotate_with_plaintext(
                         parent: id,
                         parent_name: element.name.clone(),
                         owner: frame.owner.clone(),
+                        unwritten: unwritten(&element.children),
                         remaining: mem::take(&mut element.children).into_iter(),
                         output: Vec::new(),
                         finish: Finish::Element {

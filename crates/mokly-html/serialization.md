@@ -63,8 +63,9 @@ and the private serialization writes the two repair comments of each region.
 The tag choice of both passes reads the published bytes through
 `src/published_nodes.rs`, so a repair comment changes no tag. An enclosing end
 tag can close a nested `noscript` after a repair comment. The parser then puts
-that comment inside the `noscript`, and normalization moves it back to its
-recorded parent before it restores the regions.
+that comment inside the `noscript`, also when it ignored other end tags before
+the comment. Normalization moves the comment back to its recorded parent before
+it restores the regions.
 
 Normalization checks the predicted plaintext start against its reparsed repair
 identity in both the full document and the prefix through that start tag.

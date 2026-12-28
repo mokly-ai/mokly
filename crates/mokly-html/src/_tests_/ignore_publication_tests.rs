@@ -41,6 +41,16 @@ fn an_ignore_region_adds_no_wrapper_to_a_nested_noscript_and_keeps_its_place() {
             "svg(noscript(a[]) rect())",
         ),
         (
+            "<div><mokly-ignore id='a'><span><noscript>one</noscript></span></mokly-ignore><mokly-ignore id='b'></mokly-ignore></div>",
+            "<div><span><noscript>one</span></div>",
+            "div(a[span(noscript(one))] b[])",
+        ),
+        (
+            "<ul><li><mokly-ignore id='a'><form><label><mokly-ignore id='b'><noscript>one</noscript></mokly-ignore></label></form></mokly-ignore></li></ul>",
+            "<ul><li><form><label><noscript>one</label></form></li></ul>",
+            "ul(li(a[form(label(b[noscript(one)]))]))",
+        ),
+        (
             "<div><mokly-ignore id='a'><noscript>one</noscript></mokly-ignore>two</div>",
             "<div><applet><noscript>one</applet>two</div>",
             "div(a[applet(noscript(one))] two)",

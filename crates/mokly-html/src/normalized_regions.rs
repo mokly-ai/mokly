@@ -4,42 +4,91 @@ use std::collections::BTreeMap;
 use std::mem;
 use std::vec::IntoIter;
 
-use crate::error::Result;
 use crate::normalization::{self, ATTRIBUTE, NOSCRIPT_WRAPPER_MARK, Repair};
 use crate::tree::Node;
-use crate::tree_transform;
 
 /// Name of the private comments that carry each region through the final parse.
 pub(crate) const REGION_MARKER: &str = "normalize";
 
+struct Host {
+    node: Option<Node>,
+    remaining: IntoIter<Node>,
+    output: Vec<Node>,
+    /// Markers that belong after the child that the walk is inside.
+    released: Vec<Node>,
+}
+
 /// Move region markers out of each fallback element that only an enclosing end tag closes.
-/// The parser puts them inside that element, after its last child.
-pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> Result<Vec<Node>> {
+/// The parser puts them inside that element, after its last child. It also ignores some end
+/// tags before the closing one, so each marker returns to its recorded parent.
+pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> Vec<Node> {
     if repair.unclosed.is_empty() {
-        return Ok(nodes);
+        return nodes;
     }
-    tree_transform::postorder(nodes, &mut |mut node| {
-        let mut released = Vec::new();
-        if let Node::Element(element) = &mut node
-            && let Some(id) = element
-                .get(ATTRIBUTE)
-                .and_then(|id| repair.unclosed.get(id))
-        {
-            let outside = |node: &Node| {
-                normalization::marker(node)
-                    .and_then(|(region, _)| repair.regions.get(region))
-                    .is_some_and(|placement| &placement.parent != id)
-            };
-            let kept = element
-                .children
+    let mut hosts = vec![Host::new(None, nodes)];
+    while let Some(host) = hosts.last_mut() {
+        if let Some(mut node) = host.remaining.next() {
+            if let Some(children) = node.children_mut() {
+                let children = mem::take(children);
+                hosts.push(Host::new(Some(node), children));
+            } else {
+                host.output.push(node);
+            }
+            continue;
+        }
+        let Some(mut host) = hosts.pop() else { break };
+        let Some(mut node) = host.node.take() else {
+            return host.output;
+        };
+        if let Some(id) = host_id(&node).filter(|id| repair.unclosed.contains(*id)) {
+            let outside =
+                |node: &Node| recorded_parent(node, repair).is_some_and(|parent| parent != id);
+            let kept = host
+                .output
                 .iter()
                 .rposition(|child| !outside(child))
                 .map_or(0, |last| last + 1);
-            released = element.children.split_off(kept);
+            for marker in host.output.split_off(kept) {
+                let parent = recorded_parent(&marker, repair);
+                let target = hosts
+                    .iter()
+                    .rposition(|host| host.node.as_ref().and_then(host_id) == parent)
+                    .unwrap_or(hosts.len() - 1);
+                hosts[target].released.push(marker);
+            }
         }
-        released.insert(0, node);
-        Ok(released)
-    })
+        if let Some(children) = node.children_mut() {
+            *children = host.output;
+        }
+        if let Some(parent) = hosts.last_mut() {
+            parent.output.push(node);
+            parent.output.append(&mut parent.released);
+        }
+    }
+    Vec::new()
+}
+
+impl Host {
+    fn new(node: Option<Node>, children: Vec<Node>) -> Self {
+        Self {
+            node,
+            remaining: children.into_iter(),
+            output: Vec::new(),
+            released: Vec::new(),
+        }
+    }
+}
+
+fn host_id(node: &Node) -> Option<&str> {
+    match node {
+        Node::Element(element) => element.get(ATTRIBUTE),
+        _ => None,
+    }
+}
+
+fn recorded_parent<'a>(node: &Node, repair: &'a Repair) -> Option<&'a str> {
+    let (region, _) = normalization::marker(node)?;
+    Some(repair.regions.get(region)?.parent.as_str())
 }
 
 /// Compare recorded parents and keep physical sibling boundaries for region markers.

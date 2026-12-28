@@ -60,7 +60,7 @@ pub fn composed(
     entry: &ModelEntry,
     catalogue: &PreparedCatalogue,
 ) -> Result<()> {
-    let (tree, warnings) = reparse(mem::take(&mut document.tree), entry, catalogue)?;
+    let (tree, warnings) = reparse(mem::take(&mut document.tree), entry, catalogue);
     document.tree = tree;
     document.warnings.extend(warnings);
     if let CatalogueUsage::Ready {
@@ -96,7 +96,7 @@ fn reparse(
     nodes: Vec<Node>,
     entry: &ModelEntry,
     catalogue: &PreparedCatalogue,
-) -> Result<(Vec<Node>, Vec<Warning>)> {
+) -> (Vec<Node>, Vec<Warning>) {
     let source = nodes.clone();
     let mut repair = Repair::default();
     let marked = normalization_annotate::annotate(nodes, &mut repair);
@@ -119,7 +119,7 @@ fn reparse(
     } else if let Some(start) = &serialized.plaintext {
         normalized_plaintext::close_root(&mut parsed, &repair, &start.id);
     }
-    parsed = normalized_regions::release(parsed, &repair)?;
+    parsed = normalized_regions::release(parsed, &repair);
     normalized_regions::classify(&parsed, &mut repair);
     parsed = normalized_regions::restore(parsed, &mut repair);
     let warnings = repair
@@ -160,7 +160,7 @@ fn reparse(
             })
         })
         .collect();
-    Ok((parsed, warnings))
+    (parsed, warnings)
 }
 
 fn confirmed_plaintext(nodes: &[Node], id: &str) -> bool {

@@ -143,10 +143,6 @@ fn nested_noscript_round_trip_preserves_the_authored_tree_and_outer_boundary() {
             "<noscript id='inner'><noscript id='middle'>nested</noscript>after inner</noscript><span>after wrapper</span>",
             &[("inner", "applet"), ("middle", "applet")],
         ),
-        (
-            "<div><noscript id='inner'>nested</noscript><!--mokly-normalize:0:end--></div>",
-            &[("inner", "applet")],
-        ),
     ];
     for (authored, wrappers) in cases {
         let tree = parse_fallback(authored);

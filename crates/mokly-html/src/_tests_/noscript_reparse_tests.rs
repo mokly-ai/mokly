@@ -214,7 +214,7 @@ fn reparse_body(children: Vec<Node>, catalogue: &PreparedCatalogue) -> (Vec<Node
         .iter()
         .find(|entry| entry.metadata.path == "home")
         .unwrap();
-    reparse(vec![element("body", &[], children)], entry, catalogue).unwrap()
+    reparse(vec![element("body", &[], children)], entry, catalogue)
 }
 
 fn parent_of<'a>(nodes: &'a [Node], child_id: &str) -> Option<(&'a str, Option<&'a str>)> {
