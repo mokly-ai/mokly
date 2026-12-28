@@ -19,6 +19,7 @@ import {
   titles,
   WELCOME,
 } from "./shell_route_fixture.js";
+import { shownFrames } from "./shown_frames.js";
 
 test("a failed catalogue read shows its failure state, and Try again installs the catalogue", async ({
   page,
@@ -53,7 +54,7 @@ test("a failed catalogue read shows its failure state, and Try again installs th
   release();
   await expect(page.locator("#mb-main h2")).toHaveText(names.get(WELCOME)!);
   await expect(navigation).toBeVisible();
-  await expect(page.locator("#mb-main iframe")).toHaveCount(CANVAS_FRAMES);
+  await expect(shownFrames(page)).toHaveCount(CANVAS_FRAMES);
   expect(reads).toBe(2);
 });
 

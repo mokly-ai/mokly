@@ -183,6 +183,7 @@ function standaloneStore() {
     navigation: {
       navigateFrame() {},
       navigateLink() {},
+      linkRoute: () => undefined,
       onShellClick() {},
       openFrame() {},
       openExternal() {},
