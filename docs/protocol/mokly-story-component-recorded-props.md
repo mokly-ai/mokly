@@ -42,7 +42,8 @@ element that is [content](./mokly-story-component-uses.md#content) of
 that use. Each getter of these props runs once, and its value goes to the
 record and to the render. An error of the getter is the author's own error. It
 comes from the use, so a `Suspense` boundary around the use shows its fallback,
-and a boundary inside the component does not. The record and the component each
+and a boundary inside the component does not. An edit of the use applies
+after this read. The record and the component each
 read a getter of a deeper element, and a getter in the content of a component
 without implicit slots.
 

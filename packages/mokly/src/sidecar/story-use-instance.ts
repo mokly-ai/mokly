@@ -15,7 +15,7 @@ import {
 import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 
 import type { Generation } from "./bundle.js";
-import { readContent } from "./story-prop-reads.js";
+import { type FailedReads, readContent } from "./story-prop-reads.js";
 import {
   forwardedSlots,
   originalSlot,
@@ -52,13 +52,10 @@ export function prepareStoryUse(
   instrumented: (type: object) => boolean,
   create: CreateSuppliedElement,
   readInvocation: (props: object) => Invocation | undefined,
+  failed: FailedReads,
   keepUse: (from: object, to: object) => void,
 ): PreparedStoryUse {
-  const { failure } = use;
-  if (failure) {
-    use.failure = undefined;
-    throw failure.error;
-  }
+  failed.check(input);
   const { [storyInvocation]: _invocation, ...props } = input;
   const React = scope.runtime.react;
   const { session, component } = withAuthoringErrors(() => {
@@ -76,7 +73,7 @@ export function prepareStoryUse(
   if (!session)
     return { props, run: (body) => body(), finish: (output) => output };
   const clean = component?.contentSlots
-    ? readContent(props, React.isValidElement, keepUse)
+    ? readContent(props, React.isValidElement, failed, keepUse)
     : props;
   return withAuthoringErrors(() =>
     placeStoryUse(

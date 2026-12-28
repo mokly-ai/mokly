@@ -15,9 +15,13 @@ function dataProps(props: object): boolean {
   );
 }
 
+interface Failure {
+  error: unknown;
+}
+
 type PropsCopy =
   | { props: Props; failure?: undefined }
-  | { props?: undefined; failure: { error: unknown } };
+  | { props?: undefined; failure: Failure };
 
 /** A copy of the props of a new element, or the author's error of a failed read. */
 export function copyProps(props: Props): PropsCopy {
@@ -25,6 +29,32 @@ export function copyProps(props: Props): PropsCopy {
     return { props: { ...props } };
   } catch (error) {
     return { failure: { error } };
+  }
+}
+
+/** Props that a factory takes unread: React copies props that hold a key. */
+export function withoutKey(props: Props): Props {
+  if (!Object.hasOwn(props, "key")) return props;
+  const { key: _key, ...fields } = Object.getOwnPropertyDescriptors(props);
+  const output: Props = Object.create(Object.getPrototypeOf(props), fields);
+  return output;
+}
+
+/** The author's errors of failed reads, by the props of the new element. */
+export class FailedReads {
+  private readonly failures = new WeakMap<object, Failure>();
+
+  keep(element: Element, failure: Failure | undefined): Element {
+    if (failure) this.failures.set(element.props, failure);
+    return element;
+  }
+
+  /** Throw the error of these props once, so a retry reads them again. */
+  check(props: object): void {
+    const failure = this.failures.get(props);
+    if (!failure) return;
+    this.failures.delete(props);
+    throw failure.error;
   }
 }
 
@@ -48,10 +78,12 @@ export function withProps(element: Element, props: Props): Element {
 export function readContent(
   props: Props,
   isElement: IsElement,
+  failed: FailedReads,
   keepUse: (from: object, to: object) => void,
 ): Props {
   const reads = new Map<Element, Element>();
   const read = (element: Element): Element => {
+    failed.check(element.props);
     if (dataProps(element.props)) return element;
     let copy = reads.get(element);
     if (!copy) {

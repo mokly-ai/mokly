@@ -10,8 +10,6 @@ export interface Invocation {
   source: unknown;
   slots: readonly SlotPlacement[];
   replaced?: boolean;
-  /** The author's error of the read of the props, which the next render throws. */
-  failure?: { error: unknown } | undefined;
 }
 
 export type Props = Record<string, unknown> & {

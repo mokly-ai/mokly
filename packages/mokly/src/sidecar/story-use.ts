@@ -7,7 +7,12 @@ import { JsxSites } from "./jsx-sites.js";
 import { logical } from "./path-scope.js";
 import { StoryClassRenders } from "./story-class-renders.js";
 import { storyComponentType } from "./story-components.js";
-import { copyProps, withProps } from "./story-prop-reads.js";
+import {
+  copyProps,
+  FailedReads,
+  withoutKey,
+  withProps,
+} from "./story-prop-reads.js";
 import {
   bindingProxy,
   BodyBindings,
@@ -84,6 +89,8 @@ export class StoryUses {
 
   private readonly readInvocation = (props: object): Invocation | undefined =>
     invocation(props) ?? this.factoryCopies.get(props);
+
+  private readonly failed = new FailedReads();
 
   private readonly keepUse = (from: object, to: object): void => {
     for (const uses of [this.early, this.factoryCopies]) {
@@ -177,9 +184,7 @@ export class StoryUses {
     const named = retained !== undefined || this.bodies.named(type);
     const direct = named || this.bodies.instrumented(type);
     const copy = direct && (known || retained) ? copyProps(props) : undefined;
-    // A failed read leaves the author's props, and the render gives its error.
-    use.failure = copy?.failure;
-    if (use.failure && refKind === "forwardRef") throw use.failure.error;
+    if (copy?.failure && refKind === "forwardRef") throw copy.failure.error;
     const element = create(
       type,
       copy?.props
@@ -202,13 +207,10 @@ export class StoryUses {
           this.scope.runtime.currentSession(),
           retained,
         );
-      return element;
+      return this.failed.keep(element, copy?.failure);
     }
     const supplied = copyProps(element.props);
-    use.failure = supplied.failure;
-    const original = supplied.props
-      ? withProps(element, supplied.props)
-      : element;
+    const original = withProps(element, supplied.props ?? {});
     const StoryUse = mirrorStatics((input) => {
       const prepared = this.prepare(input, use);
       const output = this.scope.runtime.react.cloneElement(
@@ -217,11 +219,9 @@ export class StoryUses {
       );
       return withAuthoringErrors(() => prepared.finish(output));
     }, type);
-    return this.jsx()(
-      StoryUse,
-      supplied.props ?? element.props,
-      element.key ?? undefined,
-    );
+    const given = supplied.props ?? withoutKey(element.props);
+    const output = this.jsx()(StoryUse, given, element.key ?? undefined);
+    return this.failed.keep(output, supplied.failure);
   }
 
   body(
@@ -291,6 +291,7 @@ export class StoryUses {
       (type) => this.bodies.instrumented(type),
       this.createSupplied,
       this.readInvocation,
+      this.failed,
       this.keepUse,
     );
   }
