@@ -166,6 +166,7 @@ test("a late answer to a read that no consumer needs any more changes no later r
   held = true;
   assert.deepEqual((await read([1, 2])).lists[0], [1, 2]);
 
+  held = true;
   long = false;
   await read([1, 2], () => held);
   long = true;
