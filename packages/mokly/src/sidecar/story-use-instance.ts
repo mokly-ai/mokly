@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { withAuthoringErrors } from "../authoring/errors.js";
 import { editedValues, instanceEdit } from "../authoring/instance-edits.js";
 import { resolveInstanceId } from "../authoring/instance-names.js";
 import type { AuthoringRuntime, RenderSession } from "../authoring/runtime.js";
@@ -14,6 +15,7 @@ import {
 import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 
 import type { Generation } from "./bundle.js";
+import { type FailedReads, readContent } from "./story-prop-reads.js";
 import {
   forwardedSlots,
   originalSlot,
@@ -38,32 +40,72 @@ export interface StoryUseScope {
   folder: string;
 }
 
+/**
+ * Prepare one use. A read of the props can run the author's code, so each read
+ * comes before the code that marks Mokly's own errors.
+ */
 export function prepareStoryUse(
   generation: Generation,
-  { runtime, folder }: StoryUseScope,
+  scope: StoryUseScope,
   input: Props,
+  use: Invocation,
+  instrumented: (type: object) => boolean,
+  create: CreateSuppliedElement,
+  readInvocation: (props: object) => Invocation | undefined,
+  failed: FailedReads,
+  keepUse: (from: object, to: object) => void,
+): PreparedStoryUse {
+  failed.check(input);
+  const { [storyInvocation]: _invocation, ...props } = input;
+  const React = scope.runtime.react;
+  const { session, component } = withAuthoringErrors(() => {
+    const session = React.use(scope.runtime.contexts.session);
+    const component =
+      session && generation.bindings
+        ? generation.storyComponents.entry(
+            scope.folder,
+            use.type,
+            session.storyComponentHandle,
+          )
+        : undefined;
+    return { session, component };
+  });
+  if (!session)
+    return { props, run: (body) => body(), finish: (output) => output };
+  const clean = component?.contentSlots
+    ? readContent(props, React.isValidElement, failed, keepUse)
+    : props;
+  return withAuthoringErrors(() =>
+    placeStoryUse(
+      generation,
+      scope,
+      session,
+      component,
+      clean,
+      use,
+      instrumented,
+      create,
+      readInvocation,
+    ),
+  );
+}
+
+function placeStoryUse(
+  generation: Generation,
+  { runtime, folder }: StoryUseScope,
+  session: RenderSession,
+  component: ReturnType<Generation["storyComponents"]["entry"]>,
+  clean: Props,
   use: Invocation,
   instrumented: (type: object) => boolean,
   create: CreateSuppliedElement,
   readInvocation: (props: object) => Invocation | undefined,
 ): PreparedStoryUse {
   const React = runtime.react;
-  const { [storyInvocation]: _invocation, ...clean } = input;
-  const session = React.use(runtime.contexts.session);
   const surrounding = React.use(runtime.contexts.owner);
   const capture = React.use(runtime.contexts.styles);
-  if (!session)
-    return { props: clean, run: (body) => body(), finish: (output) => output };
-
   const supplier = originalSlot(use.slots);
   const parent = supplier ?? surrounding;
-  const component =
-    generation.bindings &&
-    generation.storyComponents.entry(
-      folder,
-      use.type,
-      session.storyComponentHandle,
-    );
   let props = clean;
   let draft: InstanceDraft | undefined;
   if (component) {

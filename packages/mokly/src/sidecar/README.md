@@ -161,12 +161,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/render.ts`](./render.ts) holds `render`, which
   renders screens and Mokly components inside the renderer that
   `handleRenderer` gives. It, `page-render.ts`, and `story-render.ts` run the
-  author's render in `failOnAuthoringErrors` of
+  author's render in `AuthoringRuntime.render`. It calls
+  `failOnAuthoringErrors` of
   [`src/authoring/errors.ts`](../authoring/errors.ts), which fails the render
   with the first error of Mokly's own code, also when a `Suspense` boundary or
-  the author's code caught that error. It keeps the record of the running render
-  in a module variable, because a render is synchronous and an
-  `AsyncLocalStorage` is empty in a listener of another async context. A helper
+  the author's code caught that error. It keeps one record of the running render
+  in a module variable, with the session and that error, because a render is
+  synchronous and an `AsyncLocalStorage` is empty or out of date in a listener
+  of another async context. `AuthoringRuntime.currentSession` reads this record
+  first. Outside a render, such as in a loader of a story, it reads the
+  `AsyncLocalStorage` that `withSession` fills. A helper
   reads its props outside `withAuthoringErrors`, so an error of an author's
   getter gets no mark.
 - [`src/sidecar/page-render.ts`](./page-render.ts) holds `renderPage`, which
@@ -1963,7 +1967,17 @@ and its location in development JSX.
   It records the instance with its recorded props and its invocation source.
   The component receives the props of the use with implicit slots from
   `storyUseContent`, or the caller's props when the entry sets `contentSlots`
-  to `false`. Outside a render session, it only removes the hidden prop.
+  to `false`. Outside a render session, it only removes the hidden prop. It
+  reads the props before the code that marks Mokly's own errors, so an error of
+  a getter stays the author's own.
+- [`src/sidecar/story-prop-reads.ts`](./story-prop-reads.ts) holds the reads of
+  props that can run the author's code. `copyProps` copies the props of a new
+  element, and it returns the error of a failed read. `FailedReads` keeps that
+  error, and the next render that reads the element throws it. `withoutKey`
+  gives a factory props that it does not read. `readContent` gives a copy with
+  data props to each content element of a use whose props hold a getter or are
+  a `Proxy`, so the record and the component get the same value. `withProps`
+  makes such a copy without a read of the props that it replaces.
 - [`src/sidecar/story-use-content.ts`](./story-use-content.ts) holds
   `storyUseContent`, which gives each element in the content of a use its
   implicit slot and its slot name. An element of a component that Mokly

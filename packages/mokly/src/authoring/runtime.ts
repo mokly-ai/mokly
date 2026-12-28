@@ -9,6 +9,7 @@ import type { InstanceEdit } from "../generated/sidecar/InstanceEdit.js";
 import type { RemovedField } from "../generated/sidecar/RemovedField.js";
 import type { SlotDraft } from "../generated/sidecar/SlotDraft.js";
 
+import { failOnAuthoringErrors, runningSession } from "./errors.js";
 import type { RenderContext } from "./types.js";
 import type { SourcePaths } from "./usage.js";
 
@@ -148,8 +149,13 @@ export class AuthoringRuntime {
     });
   }
 
+  /**
+   * The session of the running render. The async storage serves the
+   * asynchronous work around a render, such as the loaders of a story. In a
+   * listener, it is that of the emitter, so it can be empty or out of date.
+   */
   currentSession(): RenderSession | undefined {
-    return this.active.getStore();
+    return runningSession(this) ?? this.active.getStore();
   }
 
   session(): RenderSession {
@@ -159,12 +165,21 @@ export class AuthoringRuntime {
     return session;
   }
 
+  /** Run asynchronous work of a session. */
   withSession<T>(session: RenderSession, callback: () => T): T {
     return this.active.run(session, callback);
   }
 
+  /**
+   * Run one synchronous render of a session, which fails with the first error
+   * of Mokly's own code in it.
+   */
+  render<T>(session: RenderSession, render: () => T): T {
+    return failOnAuthoringErrors(render, { runtime: this, session });
+  }
+
   definitionLink(target: unknown, fragment?: string, source?: string): string {
-    const active = this.active.getStore();
+    const active = this.currentSession();
     if (active) return active.link(target, fragment, source);
     const token = `mock:mokly-reference-${randomBytes(24).toString("hex")}`;
     this.links.set(token, {

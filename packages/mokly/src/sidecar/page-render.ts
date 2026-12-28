@@ -1,4 +1,3 @@
-import { failOnAuthoringErrors } from "../authoring/errors.js";
 import { definitionData } from "../authoring/runtime.js";
 import type { PageResult } from "../generated/sidecar/PageResult.js";
 
@@ -21,7 +20,9 @@ export function renderPage(generation: Generation, handle: string): PageResult {
       scope,
     );
     const html = scope.runtime.withSession(session, () =>
-      failOnAuthoringErrors(() => pageDocument(input as { render(): unknown })),
+      scope.runtime.render(session, () =>
+        pageDocument(input as { render(): unknown }),
+      ),
     );
     return {
       html: finishMarkup(new HtmlInput(html), session, false).html,
