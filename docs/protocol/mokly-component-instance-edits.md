@@ -61,14 +61,19 @@ then checks each edit of that component against its new detail file, also when
 the instance is not selected:
 
 - After a publication, an instance keeps its last rendered props only when they
-  fit the new schema. A value that does not fit stays in its field with its
-  error, and the other edits of the instance still render.
+  fit the new schema. The check covers each prop on its own. A value that does
+  not fit stays in its field with its error, and the render uses the last
+  rendered value of that prop when it still fits. The other edits of the
+  instance still render.
 - A prop without a control leaves the edit.
-- A select keeps the edited value at its new position in the list. When the
-  kind of a control changes, the prop leaves the edit unless the new control
-  takes the same value.
+- A select keeps the edited value at its new position in the list. A value that
+  the list no longer has shows its error, and it applies again when a later
+  list has it.
+- When the kind of a control changes, the prop leaves the edit unless the new
+  control takes the same value.
 - Until the new file arrives, and after a failed load, the edit stays out of
-  each render. The edits of the other items still render.
+  each render. The edits of the other items still render. A Reset or an Undo of
+  another item takes effect at once.
 - When the catalogue no longer lists the component, its edits go.
 
 In the [Layers tree](./mokly-viewer-layers.md#rows), an amber dot marks the

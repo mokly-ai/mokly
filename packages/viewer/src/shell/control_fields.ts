@@ -15,6 +15,8 @@ import { propertySchema } from "../components/props.js";
 export interface ControlDraftField {
   supplied: boolean;
   value: boolean | string;
+  /** The value that a select keeps while its options do not hold it. */
+  lost?: unknown;
 }
 
 /** The field that shows `value`, or an unset field for `undefined`. */

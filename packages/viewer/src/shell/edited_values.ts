@@ -1,6 +1,9 @@
 /** The values that the edited props of each instance had before their edit. */
 
-import type { ComponentWireValue } from "../components/prop_types.js";
+import type {
+  ComponentWireProps,
+  ComponentWireValue,
+} from "../components/prop_types.js";
 
 import type { ComponentEdits } from "./component_edits.js";
 import type { ControlTarget } from "./control_values.js";
@@ -14,6 +17,28 @@ export type ValuesBefore = ReadonlyMap<
   string,
   ReadonlyMap<string, ComponentWireValue | undefined>
 >;
+
+/**
+ * The props of a target before its edit: `props`, which the shown view gives
+ * it, with each edited prop at the value that it had.
+ */
+export function propsBefore(
+  edits: ComponentEdits,
+  key: string,
+  props: ComponentWireProps,
+): ComponentWireProps {
+  const saved = edits.saved.get(key);
+  if (!saved?.size) return props;
+  const before = new Map<string, ComponentWireValue | undefined>([
+    ...Object.entries(props),
+    ...saved,
+  ]);
+  return Object.fromEntries(
+    [...before].flatMap(([name, value]) =>
+      value === undefined ? [] : [[name, value]],
+    ),
+  );
+}
 
 /** Keep the value of each newly edited prop of an instance. */
 export function capturedValues(

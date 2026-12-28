@@ -99,7 +99,8 @@ export function changedFields(
       return (
         old !== undefined &&
         (old.supplied !== field.supplied ||
-          (field.supplied && old.value !== field.value))
+          (field.supplied &&
+            (old.value !== field.value || field.lost !== undefined)))
       );
     }),
   );
@@ -180,7 +181,7 @@ function unsetsOptional(
 }
 
 /** Whether the complete props of an entry fit its schema. */
-function validTogether(
+export function validTogether(
   target: ControlTarget,
   props: Readonly<Record<string, unknown>>,
 ): boolean {

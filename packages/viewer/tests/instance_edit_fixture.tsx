@@ -213,12 +213,15 @@ export async function mountInstanceEdits(t: TestContext) {
       await settle(() => source.detail(ACTION).reject(new Error("offline")));
     },
     /**
-     * Install the next revision: with another Action file, with the same one,
-     * or without an Action.
+     * Install the next revision, without an Action, or with one whose file is
+     * a new one, the same one, or the first one again.
      */
-    async publishNext(hasAction = true, sameFile = false) {
+    async publishNext(
+      hasAction = true,
+      next: "first" | "new" | "same" = "new",
+    ) {
       revision += 1;
-      if (!sameFile) file = actionId(revision);
+      if (next !== "same") file = actionId(next === "first" ? 0 : revision);
       const id = hasAction ? file : undefined;
       await shell.publish(
         indexOf(revision, id),

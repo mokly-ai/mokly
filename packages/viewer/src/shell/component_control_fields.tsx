@@ -88,7 +88,7 @@ export function ComponentControlFields({
             label={label}
             name={key}
             onChange={(value, immediate) =>
-              onChange(key, { ...field, value }, immediate)
+              onChange(key, { supplied: field.supplied, value }, immediate)
             }
             onSupply={(supplied) => onChange(key, { ...field, supplied }, true)}
             onUndo={() => onUndo(key)}

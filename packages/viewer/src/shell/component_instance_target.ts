@@ -15,9 +15,10 @@ import {
   type ComponentSchemaState,
   type KnownSchema,
 } from "./component_details.js";
-import { propsBefore, type ComponentEdits } from "./component_edits.js";
+import type { ComponentEdits } from "./component_edits.js";
 import type { ControlTarget } from "./control_values.js";
 import { ENTRY_EDIT } from "./edit_overrides.js";
+import { propsBefore } from "./edited_values.js";
 import { instanceSlots, selectedInstanceRecord } from "./selection_details.js";
 
 /** How the schema of the component at a path stands. */

@@ -176,13 +176,30 @@ test("the edit of a component that the catalogue no longer lists goes", async (t
   await shell.publishNext(false);
   assert.deepEqual(shell.sent(), TITLE);
   await shell.accept();
+  // The first file comes back, whose schema the page knows without a load.
+  await shell.publishNext(true, "first");
+  assert.deepEqual(shell.sent(), TITLE);
+});
+
+test("the edit of a component that is not selected renders again after its new file arrives", async (t) => {
+  const shell = await editedShell(t, "Toolbar");
   await shell.publishNext();
   assert.deepEqual(shell.sent(), TITLE);
+  await shell.answerAction(
+    changed(({ controls, properties }) => {
+      delete controls.hint;
+      delete properties.hint;
+    }),
+  );
+  assert.deepEqual(shell.sent(), {
+    [ACTION]: { label: set("Go on"), size: set("l") },
+    ...TITLE,
+  });
 });
 
 test("a publication that keeps the Action's file renders its edit at once", async (t) => {
   const shell = await editedShell(t, "Toolbar");
-  await shell.publishNext(true, true);
+  await shell.publishNext(true, "same");
   assert.deepEqual(shell.sent(), {
     [ACTION]: { label: set("Go on"), hint: set("Later"), size: set("l") },
     ...TITLE,

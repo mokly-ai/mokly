@@ -4,17 +4,17 @@
  * edit belongs to a target: the entry, or one component instance by its key.
  */
 
-import type {
-  ComponentWireProps,
-  ComponentWireValue,
-} from "../components/prop_types.js";
 import type { ComponentRenderSuccess } from "../components/render_types.js";
 
 import {
   draftNotice,
   type ControlsNotice,
 } from "./component_controls_state.js";
-import { carriedDraft, fittingOverrides } from "./component_schema_change.js";
+import {
+  carriedDraft,
+  fittingOverrides,
+  recheckedOverrides,
+} from "./component_schema_change.js";
 import type { ControlDraftField } from "./control_fields.js";
 import {
   changedFields,
@@ -44,6 +44,8 @@ interface TargetEdit extends TargetOverrides {
   /** The changed props whose value differs from the saved one, or is not valid. */
   edited: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
+  /** The overrides of the last render that held this edit. */
+  kept: TargetOverrides["overrides"];
 }
 
 /** The edits of one scope: one shown entry, with or without a compare mode. */
@@ -91,28 +93,6 @@ export function noEdits(scope: string, deploymentId?: string): ComponentEdits {
 /** Whether any target holds an edit. */
 export function hasEdits(edits: ComponentEdits): boolean {
   return [...edits.targets.values()].some((edit) => edit.edited.size > 0);
-}
-
-/**
- * The props of a target before its edit: `props`, which the shown view gives
- * it, with each edited prop at the value that it had.
- */
-export function propsBefore(
-  edits: ComponentEdits,
-  key: string,
-  props: ComponentWireProps,
-): ComponentWireProps {
-  const saved = edits.saved.get(key);
-  if (!saved?.size) return props;
-  const before = new Map<string, ComponentWireValue | undefined>([
-    ...Object.entries(props),
-    ...saved,
-  ]);
-  return Object.fromEntries(
-    [...before].flatMap(([name, value]) =>
-      value === undefined ? [] : [[name, value]],
-    ),
-  );
 }
 
 /** What the form of `target` shows: its saved props under the reader's edit. */
@@ -194,7 +174,7 @@ export function revalidated(
   const { last, restored } = edits;
   const draft = heldDraft(edits, key, target);
   return {
-    ...withDraft(edits, key, target, draft, edit.overrides),
+    ...withDraft(edits, key, target, draft, true),
     last,
     restored,
   };
@@ -203,22 +183,25 @@ export function revalidated(
 /**
  * A target's edit with `draft` as its changed fields. A field that shows its
  * saved value again leaves the edit. With an invalid value the target keeps
- * its `valid` overrides that fit its schema: those that the previews show, or
- * after a publication those that it had.
+ * the overrides that the previews show. A check after a publication, `again`,
+ * decides each prop on its own.
  */
 function withDraft(
   edits: ComponentEdits,
   key: string,
   target: ControlTarget,
   draft: ControlDraft,
-  valid = edits.rendered.get(key)?.overrides,
+  again = false,
 ): ComponentEdits {
   const entered = Object.fromEntries(changedFields(target, draft));
+  const scope = key === ENTRY_EDIT ? "complete" : "changed";
   const { edited, errors, overrides } = validateControlDraft(
     target,
     entered,
-    key === ENTRY_EDIT ? "complete" : "changed",
+    scope,
   );
+  const rendered = edits.rendered.get(key)?.overrides ?? {};
+  const kept = edits.targets.get(key)?.kept ?? rendered;
   const targets = new Map(edits.targets);
   if (Object.keys(entered).length)
     targets.set(key, {
@@ -227,7 +210,12 @@ function withDraft(
       draft: entered,
       edited,
       errors,
-      overrides: overrides ?? fittingOverrides(valid ?? {}, target),
+      kept,
+      overrides:
+        overrides ??
+        (again
+          ? recheckedOverrides(target, entered, kept, scope)
+          : fittingOverrides(rendered, target)),
       path: target.path,
     });
   else targets.delete(key);
@@ -272,6 +260,12 @@ export function withAccepted(
     previews: new Map([...edits.previews, ...results]),
     rendered,
     saved: keptValues(edits, rendered),
+    targets: new Map(
+      [...edits.targets].map(([key, edit]) => [
+        key,
+        { ...edit, kept: rendered.get(key)?.overrides ?? edit.kept },
+      ]),
+    ),
   };
 }
 
