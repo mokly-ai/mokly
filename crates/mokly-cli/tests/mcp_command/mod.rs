@@ -3,6 +3,8 @@
 //! start in the sandbox of Chromium.
 
 mod answers;
+mod browser_folder_tests;
+mod panic_tests;
 mod process;
 
 use std::fs;
@@ -130,8 +132,8 @@ pub fn exit(mut child: Child) -> (ExitStatus, String) {
     (status.unwrap(), text)
 }
 
-/// A fake browser in its own temporary folder. Without `--no-sandbox`, it
-/// writes [`NO_SANDBOX`] and exits 1. With it, it answers its first DevTools
+/// A fake browser in its own temporary folder. At each start, it records its
+/// profile folder and its `TMPDIR`. Without `--no-sandbox`, it then writes [`NO_SANDBOX`] and exits 1. With it, it answers its first DevTools
 /// command and exits 1 with no error output.
 pub struct FakeBrowser {
     folder: TempDir,
@@ -146,6 +148,12 @@ impl FakeBrowser {
         let script = format!(
             r#"#!/bin/sh
 for argument in "$@"; do
+  case "$argument" in
+    --user-data-dir=*) echo "${{argument#--user-data-dir=}}" >> "$0.profiles" ;;
+  esac
+done
+echo "${{TMPDIR-}}" >> "$0.temporary"
+for argument in "$@"; do
   if [ "$argument" = --no-sandbox ]; then
     dd bs=1 count=1 <&3 >/dev/null 2>&1
     printf '{{"id":1,"result":{{}}}}\000' >&4
@@ -159,6 +167,18 @@ exit 1
         fs::write(browser.program(), script).unwrap();
         fs::set_permissions(browser.program(), fs::Permissions::from_mode(0o755)).unwrap();
         browser
+    }
+
+    /// The profile folder and the `TMPDIR` of each start, in order.
+    pub fn folders(&self) -> Vec<(PathBuf, PathBuf)> {
+        let lines = |extension: &str| {
+            let text = fs::read_to_string(self.program().with_extension(extension)).unwrap();
+            text.lines().map(PathBuf::from).collect::<Vec<_>>()
+        };
+        lines("profiles")
+            .into_iter()
+            .zip(lines("temporary"))
+            .collect()
     }
 
     /// The absolute path of the script, the value of `MOKLY_BROWSER`.

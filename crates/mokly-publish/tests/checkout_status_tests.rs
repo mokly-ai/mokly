@@ -10,9 +10,18 @@ use std::io::Write;
 #[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 use std::process::Command;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use checkout_support::{checkout, git, init};
+use mokly_git::command::{Runner, RunnerMock};
+use mokly_git::control;
+use mokly_git::system::SystemRunner;
+use mokly_platform::processes::SystemProcessGroups;
+use mokly_publish::checkout::{Checkout, GitCheckout};
+use mokly_publish::hints::SystemOutputHints;
 use mokly_publish::runtime::CommandCancellation;
+use unimock::{MockFn, Unimock, matching};
 
 #[test]
 fn only_exact_regular_reservation_owners_exclude_status_paths() {
@@ -74,6 +83,66 @@ fn only_the_owner_file_of_a_private_reservation_directory_is_excluded() {
             ".mokly-export-reservations-7-1/.owner",
             ".mokly-export-reservations-backup/.owner",
         ]
+    );
+}
+
+/// A first build moves its folder between the status of Git and the read of the owner file.
+#[test]
+fn a_private_reservation_directory_that_moves_after_the_status_is_no_change() {
+    let directory = tempfile::tempdir().unwrap();
+    init(directory.path(), false);
+    let namespace = directory.path().join(".mokly-export-reservations");
+    let private = directory.path().join(".mokly-export-reservations-7-0");
+    fs::create_dir(&private).unwrap();
+    fs::write(private.join(".owner"), "mokly-export-reservations-v1\n").unwrap();
+    let git = SystemRunner {
+        clock: Arc::new(control::SystemClock::default()),
+        cancellation: Arc::new(control::Token::default()),
+        groups: Arc::new(SystemProcessGroups),
+    };
+    let statuses = Arc::new(AtomicUsize::new(0));
+    let counted = statuses.clone();
+    let runner = Unimock::new(
+        RunnerMock::run_cancellable
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, request, cancellation| {
+                let output = git.run_cancellable(request, cancellation);
+                if request.args[0] == "status" && counted.fetch_add(1, Ordering::Relaxed) == 0 {
+                    fs::rename(&private, &namespace).unwrap();
+                }
+                output
+            })),
+    );
+    let checkout: &dyn Checkout = &GitCheckout {
+        hints: Arc::new(SystemOutputHints),
+        runner: Arc::new(runner),
+    };
+    let inspection = checkout
+        .inspect(directory.path(), &[], &CommandCancellation::default())
+        .unwrap();
+    assert_eq!(inspection.changed_paths, Vec::<String>::new());
+    assert_eq!(statuses.load(Ordering::Relaxed), 2);
+}
+
+#[test]
+fn a_deleted_tracked_owner_file_of_a_private_reservation_directory_is_a_change() {
+    let directory = tempfile::tempdir().unwrap();
+    init(directory.path(), false);
+    let private = directory.path().join(".mokly-export-reservations-7-0");
+    fs::create_dir(&private).unwrap();
+    fs::write(private.join(".owner"), "mokly-export-reservations-v1\n").unwrap();
+    git(directory.path(), &["add", "."]);
+    git(
+        directory.path(),
+        &["commit", "-qm", "track a private folder"],
+    );
+    fs::remove_dir_all(&private).unwrap();
+    assert_eq!(
+        checkout()
+            .inspect(directory.path(), &[], &CommandCancellation::default())
+            .unwrap()
+            .changed_paths,
+        [".mokly-export-reservations-7-0/.owner"]
     );
 }
 

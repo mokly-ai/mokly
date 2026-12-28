@@ -7,6 +7,7 @@ use std::time::Duration;
 use globset::GlobSet;
 use mokly_catalogue::config_types::WatchAction;
 use mokly_catalogue::discovery::SourceKind;
+use mokly_model::output::reservation::is_reservation_name;
 
 use crate::event::{Action, Event, Kind};
 use crate::pattern;
@@ -165,7 +166,11 @@ impl Plan {
     /// Whether Mokly writes `path` itself. No written path of a rule admits it.
     fn generated(&self, path: &Path) -> bool {
         path.starts_with(&self.output)
-            || path.starts_with(self.repository.join(".mokly-export-reservations"))
+            || path
+                .strip_prefix(&self.repository)
+                .ok()
+                .and_then(|path| path.iter().next()?.to_str())
+                .is_some_and(is_reservation_name)
     }
 
     /// Whether `path` is a required path or an ancestor of one. The other paths that `classify`

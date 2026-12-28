@@ -2,7 +2,7 @@
 //! it where the sandbox cannot start.
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -31,6 +31,8 @@ pub(super) struct Launcher {
     environment: Vec<(OsString, OsString)>,
     /// The server runs as root, where Chromium refuses its sandbox.
     root: bool,
+    /// The checkout that gets no file of a browser.
+    checkout: Option<PathBuf>,
     /// The browsers of the rest of the run start without the sandbox.
     without_sandbox: AtomicBool,
 }
@@ -51,6 +53,7 @@ impl Launcher {
             groups,
             environment: browser_environment(server.environment),
             root: server.root,
+            checkout: server.checkout,
             without_sandbox: AtomicBool::new(false),
         }
     }
@@ -115,8 +118,14 @@ impl Launcher {
         sandbox: Sandbox,
         document: &Url,
     ) -> Result<Start, CaptureError> {
-        let mut started =
-            launch::start(program, &self.groups, &self.environment, sandbox, document)?;
+        let mut started = launch::start(
+            program,
+            &self.groups,
+            &self.environment,
+            self.checkout.as_deref(),
+            sandbox,
+            document,
+        )?;
         match started
             .cdp
             .call::<IgnoredAny>(None, &Command::Version {})

@@ -194,6 +194,9 @@ pub struct ServerProcess {
     /// Whether the effective user of the server is root. Chromium refuses its
     /// sandbox as root, so each browser then starts without it.
     pub root: bool,
+    /// The root of the checkout that the server works in, without symbolic links, when it
+    /// works in one. The browsers write their temporary files outside it.
+    pub checkout: Option<PathBuf>,
 }
 
 /// Starts one headless Chromium for each picture, in the sandbox of Chromium

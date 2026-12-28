@@ -61,7 +61,9 @@ receiver rejections keep their fixed safe messages.
 checks committed HEAD and complete fixed-argv status. It excludes only pinned
 owned paths, and reservation namespaces whose regular `.owner` contains the
 exact ownership signature. It also excludes the `.owner` of a private directory
-that becomes a namespace, because a stopped build can leave one. The CLI owns static build orchestration and
+that becomes a namespace, because a stopped build can leave one. When such a
+file is gone after the status, a build moved the directory into place, so
+`GitCheckout` asks Git once more. The CLI owns static build orchestration and
 private-directory allocation. Neither the static crate nor this crate depends
 on the other; both use `mokly-model` output shapes.
 
@@ -117,6 +119,7 @@ trait mocks to downstream tests.
   `Cancellation`, and `Reporter` traits.
 - [`src/checkout.rs`](./src/checkout.rs) defines `Checkout` and `GitCheckout`,
   which check committed `HEAD` and a clean checkout.
+  [`src/status.rs`](./src/status.rs) reads the status records of Git.
 - [`src/accounting.rs`](./src/accounting.rs) defines `Receipt` and
   `Progress`, the digest-based upload accounting.
 - [`src/redaction.rs`](./src/redaction.rs) defines `Secret`, which holds a

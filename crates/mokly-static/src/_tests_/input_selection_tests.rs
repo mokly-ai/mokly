@@ -80,6 +80,30 @@ fn root_selection_excludes_unrelated_files_and_unreached_repository_trees() {
     assert!(!selection.selected(0, Path::new("/repo/other/_folder.json")));
 }
 
+/// The first build beside an output makes its reservation folder under a private name.
+#[test]
+fn a_private_reservation_folder_is_not_walked_and_a_folder_with_a_similar_name_is() {
+    let selection = Selection::new(&config("/repo/specs", "/repo/specs"), &[]).unwrap();
+    let tree = Unimock::new((
+        SourceTreeMock::children
+            .some_call(matching!((path) if *path == Path::new("/repo/specs")))
+            .returns(Ok(vec![
+                child(".mokly-export-reservations-41-0", FileKind::Directory),
+                child(".mokly-export-reservations-backup", FileKind::Directory),
+            ])),
+        SourceTreeMock::children
+            .each_call(matching!((path) if path.ends_with(".mokly-export-reservations-41-0")))
+            .answers(&|_, _| Ok(vec![child("private.screen.html", FileKind::File)])),
+        SourceTreeMock::children
+            .some_call(matching!((path) if path.ends_with(".mokly-export-reservations-backup")))
+            .returns(Ok(vec![child("home.screen.html", FileKind::File)])),
+    ));
+    assert_eq!(
+        fingerprint_walk::capture(&tree, &selection).files,
+        BTreeSet::from(["/repo/specs/.mokly-export-reservations-backup/home.screen.html".into()]),
+    );
+}
+
 #[test]
 fn a_projected_root_keeps_logical_names_and_excludes_physical_output() {
     let selection = Selection::new(

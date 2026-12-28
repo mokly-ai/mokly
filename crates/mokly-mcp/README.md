@@ -131,6 +131,10 @@ diagnostic, if present, with the same character bound.
 name by name, then the app bundles on macOS. It starts the browser with a
 private profile folder, in its own process group, with the DevTools pipe on
 descriptors 3 and 4 through `mokly_platform::descriptors::pass_descriptors`.
+`mokly_platform::private_directory::create_outside` makes the profile folder
+outside `ServerProcess::checkout`. When it cannot use the default temporary
+folder, the browser gets the other one as its `TMPDIR`, because Chromium also
+writes temporary files of its own.
 The browser gets only these variables of `ServerProcess::environment`, each
 when it is set: `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`,
 `XDG_` and `FONTCONFIG_` variables, `DISPLAY`, `WAYLAND_DISPLAY`, and the
@@ -206,10 +210,12 @@ async fn serve_stdio() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(SystemExecutables),
     );
     // Each browser gets only the variables that it needs. Set `root` when the
-    // effective user is root, such as from `rustix::process::geteuid()`.
+    // effective user is root, such as from `rustix::process::geteuid()`. Set
+    // `checkout` to the root of the checkout that the server works in.
     let server = ServerProcess {
         environment: std::env::vars_os().collect(),
         root: false,
+        checkout: None,
     };
     let capture = ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups), server);
     let tools = McpTools::new(origin, Arc::new(HttpServe::new()?), Arc::new(capture));
@@ -270,7 +276,8 @@ it starts. It has one ending for a start in the sandbox and one for a start
 with `--no-sandbox`: it fails, waits, aborts with a FATAL line and a stack
 trace as Chromium does, answers its first DevTools command, or answers each
 command of a picture. A browser that stops early and a dropped picture each
-leave no process and no profile folder. Each browser gets only the variables
+leave no process and no profile folder. A checkout that holds each temporary
+folder gets an error and no browser. Each browser gets only the variables
 that it needs. A browser that aborts in the sandbox gets a start without it
 for the rest of the run, with one warning that the `tracing` capture of
 `mokly-test-support` reads. A browser that also aborts without the sandbox

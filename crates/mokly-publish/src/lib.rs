@@ -19,6 +19,7 @@ mod retry;
 pub mod runtime;
 pub mod settings;
 pub mod snapshot;
+mod status;
 pub mod targets;
 
 #[cfg(test)]

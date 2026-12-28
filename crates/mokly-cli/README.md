@@ -1121,12 +1121,14 @@ changed.
   the variable.
 - [`src/entry_mcp.rs`](./src/entry_mcp.rs) runs the hidden `mcp` command. It
   first installs the `WarningLayer` with `PlainWarnings`, which writes each
-  warning in the plain mode through the redactor to standard error. It builds
+  warning in the plain mode through the redactor to standard error. Its panic
+  hook writes the message and the place of a panic as such a line. It builds
   a runtime with two worker threads, reads the three variables, composes
   `McpTools` with `HttpServe`, `ChromiumCapture`, and `SystemProcessGroups`, and
   serves standard input and output with `StdioServer`. `ChromiumCapture` gets
-  a `ServerProcess` with the environment of the process and the root check of
-  `rustix::process::geteuid`. Before the serve, it takes SIGTERM, SIGINT and
+  a `ServerProcess` with the environment of the process, the root check of
+  `rustix::process::geteuid`, and the nearest folder from the working directory
+  upward that holds a `.git` entry. Before the serve, it takes SIGTERM, SIGINT and
   SIGHUP with the signal handlers of Tokio, and the first of them completes
   the stop future of the server. After the serve, it gives blocking work up to
   two seconds, so that a read of standard input that never ends cannot hold
@@ -1219,7 +1221,8 @@ changed.
   to remove the private files of each one. It has no time limit.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
   `PathClaude`, and `RunnerInputs`. `RunnerInputs` prepares the state and MCP
-  paths in the private run folder. It creates `attachments` there with mode
+  paths in the private run folder, which
+  `mokly_platform::private_directory::create_outside` makes. It creates `attachments` there with mode
   `0700`. `PathClaude::find` finds `claude` with `mokly_platform::programs::find`.
   The `settings` function builds the runner `Settings` from `Prepared`. It sets
   `files.attachments_dir` to the absolute path of the `attachments` folder and

@@ -3076,6 +3076,7 @@ dependencies = [
  "globset",
  "mokly-catalogue",
  "mokly-css",
+ "mokly-model",
  "mokly-source-interface",
  "notify",
  "tempfile",

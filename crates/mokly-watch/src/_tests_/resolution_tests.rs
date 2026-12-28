@@ -157,6 +157,39 @@ fn static_output_and_reservations_are_denied_without_reading_markers() {
     }
 }
 
+/// The first build beside an output makes its reservation folder under a private name.
+#[test]
+fn a_private_reservation_folder_is_left_out_and_a_folder_with_a_similar_name_is_not() {
+    let mut config = config();
+    let mut root = config.roots[0].clone();
+    root.directory = "/repo".into();
+    root.identity = "/repo".into();
+    config.roots = vec![root];
+    let plan = Plan::new(&config, &[], &[], &BTreeSet::new()).unwrap();
+    for (folder, left_out) in [
+        (".mokly-export-reservations-41-0", true),
+        (".mokly-export-reservations-", false),
+        (".mokly-export-reservations-41", false),
+        (".mokly-export-reservations-41-", false),
+        (".mokly-export-reservations-41-0-old", false),
+        (".mokly-export-reservations-backup", false),
+        (".mokly-export-reservations2", false),
+        ("mokly-export-reservations-41-0", false),
+        ("specs/.mokly-export-reservations-41-0", false),
+    ] {
+        let folder = Path::new("/repo").join(folder);
+        assert_eq!(plan.pruned(&folder, true), left_out, "{folder:?}");
+        assert_eq!(plan.denied(&folder, true), left_out, "{folder:?}");
+        let page = folder.join("home.screen.html");
+        assert_eq!(plan.denied(&page, false), left_out, "{page:?}");
+        assert_eq!(
+            plan.classify(&Event::new(page.clone(), Kind::Membership)),
+            (!left_out).then_some(Action::Rebuild),
+            "{page:?}"
+        );
+    }
+}
+
 #[test]
 fn repository_resolution_membership_keeps_configuration_rescan_precedence() {
     let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
