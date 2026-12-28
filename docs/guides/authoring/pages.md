@@ -108,6 +108,10 @@ The page is `documents/account-statement`, delivered at
 declare `slug: "index"`, to make the page the folder's own page. Pages are one
 light document regardless of the catalogue's color schemes.
 
+An error from Mokly's own components and helpers, such as a link to an unknown
+screen, fails the build also when a `Suspense` boundary or your own code
+catches it.
+
 ## What a page shares with a screen
 
 Paths, `slug`, `path` and `movedFrom`, links, tags, Changes, the source guards
