@@ -212,6 +212,9 @@ impl Pool {
             slot = None;
         }
         let mut state = self.lock();
+        if state.retired.contains(&index) {
+            return;
+        }
         state.slots[index] = if state.stopped { None } else { slot };
         if state.slots[index].is_none() {
             state.controls.remove(&index);

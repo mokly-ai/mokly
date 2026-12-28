@@ -27,7 +27,10 @@ fn a_recycled_compiler_does_not_rank_the_new_process_in_its_slot() {
 
 #[test]
 fn a_root_replacement_cannot_inherit_the_newest_compilation() {
-    let harness = Harness::plain(2, &[Mode::Foreground; 4]);
+    let harness = Harness::plain(
+        2,
+        &[Mode::Foreground, Mode::Base, Mode::Base, Mode::Foreground],
+    );
     let pool = &harness.pool;
     prime(pool);
     let newest = hold_newest(pool);
@@ -48,7 +51,7 @@ fn a_reaped_compiler_does_not_rank_its_replacement() {
     let pool = &harness.pool;
     prime(pool);
     let newest = hold_newest(pool);
-    pool.retire_return(newest.0, newest.1.as_ref().unwrap().control.as_ref())
+    pool.retire_return(newest.0, newest.1.unwrap().into_process())
         .unwrap();
     let older = hold(pool, "/head");
     pool.release(newest.0, None, newest.2);
@@ -73,7 +76,7 @@ fn a_retired_compiler_leaves_the_surviving_compiler_preferred() {
     let older = hold(pool, "/head");
     pool.request(css("/head", "uncompiled")).unwrap();
     release(pool, older);
-    let failure = pool.retire_return(newest.0, newest.1.as_ref().unwrap().control.as_ref());
+    let failure = pool.retire_return(newest.0, newest.1.unwrap().into_process());
     let retired = pool.lock().retired.iter().copied().collect::<Vec<_>>();
     let record = pool.lock().slots[1]
         .as_ref()

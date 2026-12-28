@@ -80,6 +80,8 @@ pub(super) struct State {
     pub(super) ticket: u64,
     pub(super) serving: u64,
     pub(super) stopped: bool,
+    /// The loss of the last usable slot stopped the pool, and no caller did.
+    pub(super) exhausted: bool,
 }
 
 impl State {

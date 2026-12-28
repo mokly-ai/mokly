@@ -1,7 +1,5 @@
 # Layers Tree
 
-Status: A row's outline can stay on the canvas after its row goes, or names a layer that the row no longer names, while the pointer rests. The follow-up item for the row outline (`plans/follow-ups/layers-row-outline-outlives-row.md`) ends it.
-
 This continues the [inspector design](./mokly-component-inspector-design.md#inspect)
 and the [element selection contract](./mokly-viewer-element-selection.md). The
 Layers tree lists the frames that the canvas shows and, under each frame, the
@@ -177,7 +175,9 @@ A row under the pointer takes a hover fill. On a component row or an element
 row, the canvas then draws the hover outline and the tag of the row's
 component or element, as a hover on the frame does, so the reader finds the
 layer on the page. The pointer on a frame row or a slot row draws no outline on
-the canvas. The outline shows what a press of the row
+the canvas. A change of the tree under a resting pointer ends the outline when
+the row goes, and moves it when the row names another layer. The outline shows
+what a press of the row
 selects, also while Highlight components is on. As on the frame, the compact
 layout and a host's pick draw no such outline, and a row of what is selected
 already draws none. Decision of the element inspection orchestrator on

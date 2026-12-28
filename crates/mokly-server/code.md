@@ -52,9 +52,18 @@ The [crate README](./README.md) describes the public entry points and usage.
 - [`src/authored_assets.rs`](./src/authored_assets.rs) defines
   `AuthoredAssets`, the [authored file](./delivery.md#authored-files) validator
   records of one generation. `AuthoredRequest` holds the route gate before a
-  worker prepares its copy.
+  worker reads its file.
+- [`src/authored_file.rs`](./src/authored_file.rs) defines `AuthoredFile`,
+  which validates or copies the live bytes of one route, and `AuthoredRecord`,
+  the validators of one version.
+- [`src/authored_delivery.rs`](./src/authored_delivery.rs) defines
+  `Workers::authored_delivery`, which orders the jobs of one authored request.
+  Its `AuthoredAnswer` holds a file only for a body.
+- [`src/file_pass.rs`](./src/file_pass.rs) defines `FilePass`, the reader of
+  every whole-file pass. The stop of Serve ends it between two chunks.
 - [`src/asset_file.rs`](./src/asset_file.rs) defines `CaptureWriter`, which
-  can hash bytes while it writes a temporary copy.
+  can hash bytes while it writes a temporary copy, and `TagWriter`, which only
+  counts and hashes them.
 - [`src/validator.rs`](./src/validator.rs) computes the strong SHA-256 `ETag`
   of a resource, and `validator::deliver` answers a matching `If-None-Match`
   with 304. A `*` or the weak form of the tag also matches. The 304 names the
@@ -69,8 +78,8 @@ The [crate README](./README.md) describes the public entry points and usage.
   reserves before worker admission. The generation's digest supplies its
   `ETag` after verification.
 - [`src/asset_response.rs`](./src/asset_response.rs) defines
-  `asset_response::deliver`, which revalidates or streams an asset capture.
-  Authored JSON can use a request-owned gzip copy.
+  `asset_response::generated` and `asset_response::authored`, which revalidate
+  an asset, stream its private copy, or send its headers alone.
 - [`src/background.rs`](./src/background.rs) and
   [`src/changes_background.rs`](./src/changes_background.rs) define
   `UsagePass` and `ChangesPass`, the background usage and Changes work.

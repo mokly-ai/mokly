@@ -17,7 +17,7 @@ export interface Deferred<T> {
   resolve(value: T): void;
 }
 
-interface Presentation {
+export interface Presentation {
   keys: readonly string[];
   mode: "off" | "highlight" | "pick";
 }

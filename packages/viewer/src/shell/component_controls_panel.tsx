@@ -29,11 +29,8 @@ import type {
   ShownProps,
 } from "./component_controls_state.js";
 import type { ComponentEditorState } from "./component_edits.js";
-import {
-  controlEntries,
-  type ControlDraftField,
-  type ControlTarget,
-} from "./control_values.js";
+import type { ControlDraftField } from "./control_fields.js";
+import { controlEntries, type ControlTarget } from "./control_values.js";
 import { propValues } from "./workspace_props.js";
 
 export type { ControlsFocus } from "@mokly/ui/controls-panel";
