@@ -13,6 +13,7 @@ import {
 import {
   carriedDraft,
   fittingOverrides,
+  keptOverrides,
   recheckedOverrides,
   sameRules,
 } from "./component_schema_change.js";
@@ -202,7 +203,8 @@ function withDraft(
     scope,
   );
   const rendered = edits.rendered.get(key)?.overrides ?? {};
-  const kept = edits.targets.get(key)?.kept ?? rendered;
+  const last = edits.targets.get(key)?.kept ?? rendered;
+  const kept = keptOverrides(last, target, entered);
   const targets = new Map(edits.targets);
   if (Object.keys(entered).length)
     targets.set(key, {
@@ -215,7 +217,7 @@ function withDraft(
       overrides:
         overrides ??
         (!earlier
-          ? fittingOverrides(rendered, target)
+          ? fittingOverrides(edits.rendered.has(key) ? kept : {}, target)
           : sameRules(earlier.rules, target)
             ? earlier.overrides
             : recheckedOverrides(target, entered, kept, scope)),

@@ -24,7 +24,8 @@ export interface KnownSchema {
 
 /**
  * The schema of a component in the installed publication, or how its load
- * stands. While it loads, `last` is the schema of an earlier publication. The
+ * stands. While it loads, `last` is the schema of an earlier publication, or
+ * none after a failed load, so the form shows how the new load stands. The
  * catalogue does not list a component that is `gone`. A page without detail
  * loads has no state.
  */
@@ -38,8 +39,8 @@ export type ComponentSchemaState =
 /**
  * Load the details of these components while the caller asks for them. A
  * publication drops the held details. The index names the detail file of each
- * component by its content, so a schema that this page read before stays ready
- * while the index names its file.
+ * component by its content, so the last schema that this page read is ready
+ * whenever the index names its file, also after the load of another file failed.
  */
 export function useComponentSchemas(
   paths: readonly string[],
@@ -54,6 +55,7 @@ export function useComponentSchemas(
   }, [key, want]);
   useEffect(() => () => want?.([]), [want]);
   const known = useRef(new Map<string, KnownSchema>());
+  const failed = useRef(new Set<string>());
   return (path) => {
     if (!extra) return undefined;
     const component = components.find((candidate) => candidate.path === path);
@@ -64,10 +66,17 @@ export function useComponentSchemas(
       known.current.set(path, { detailId, schema });
     }
     const last = known.current.get(path);
-    if (last?.detailId === detailId) return { status: "ready", ...last };
+    if (last?.detailId === detailId) {
+      failed.current.delete(path);
+      return { status: "ready", ...last };
+    }
     const request = detailKey({ path });
-    if (!extra.failed.has(request)) return { status: "loading", last };
-    known.current.delete(path);
+    if (!extra.failed.has(request))
+      return {
+        status: "loading",
+        last: failed.current.has(path) ? undefined : last,
+      };
+    failed.current.add(path);
     return { status: "failed", retry: () => extra.retry([request]) };
   };
 }

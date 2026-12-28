@@ -469,7 +469,9 @@ each file under the fences of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md#fetch-and-fences),
 decodes it after its fence accepts it, and loads a publication refresh;
 `data_refresh.ts` runs one such refresh at a time for the controller and keeps
-the route whose refresh failed. `held_details.ts` in `../catalogue` holds each
+the route whose refresh failed. `data_detail_loader.ts` keeps each failed load
+with the id of its file, and forgets it when the installed index names another
+file. `held_details.ts` in `../catalogue` holds each
 accepted file with its decoded entries by path.
 `data_commit.ts` adopts a new index and its details as one snapshot and
 rebinds the route and the disclosures to it;
