@@ -41,6 +41,9 @@ fn policy_stop_errors_survive_successful_fallback_kill() {
                     .next_call(matching!())
                     .returns(Err(Error::Crashed)),
                 ControlMock::kill.next_call(matching!()).returns(Ok(())),
+                ControlMock::finish
+                    .next_call(matching!(2_000))
+                    .returns(Ok(())),
             )),
             Failure::Finish | Failure::FallbackKill => Unimock::new((
                 common,
@@ -55,14 +58,13 @@ fn policy_stop_errors_survive_successful_fallback_kill() {
                         Ok(())
                     },
                 ),
+                WorkerMock::exit_unconfirmed
+                    .next_call(matching!(_))
+                    .returns(()),
             )),
         };
         let factory = factory(&[&worker]);
-        let clock = if matches!(failure, Failure::Shutdown) {
-            Unimock::new(())
-        } else {
-            Unimock::new(ClockMock::now_ms.next_call(matching!()).returns(0u64))
-        };
+        let clock = Unimock::new(ClockMock::now_ms.next_call(matching!()).returns(0u64));
         let records = capture(|| {
             let caller = tracing::info_span!("css.postcss");
             let _scope = caller.enter();

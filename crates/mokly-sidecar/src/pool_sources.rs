@@ -6,6 +6,7 @@ use crate::error::Result;
 use crate::methods::Call;
 use crate::pool::Pool;
 use crate::pool_requests::generation;
+use crate::pool_retirement::Signal;
 use crate::pool_state::Slot;
 use crate::pool_timing::Reason;
 
@@ -39,21 +40,29 @@ impl Pool {
         slot: &mut Option<Slot>,
         root: Option<&Path>,
     ) -> Result<()> {
-        if let (Some(current), Some(root)) = (slot.as_ref(), root)
-            && root != current.source_root
-        {
-            if self.lock().stopped {
-                current.control.kill()?;
-            } else {
-                Reason::RootSwitch.kill(current.control.as_ref())?;
+        let Some(root) = root else {
+            return Ok(());
+        };
+        let Some(current) = slot.take_if(|current| current.source_root != root) else {
+            return Ok(());
+        };
+        let previous_root = current.source_root.clone();
+        if let Err(failure) = self.retire(
+            index,
+            current.into_process(),
+            Signal::Kill,
+            Reason::RootSwitch,
+        ) {
+            if !failure.confirmed {
+                return Err(failure.error);
             }
-            self.lock()
-                .replacement_reasons
-                .insert(index, Reason::RootSwitch);
-            tracing::debug!(slot = index, previous_root = %current.source_root.display(), source_root = %root.display(), "sidecar source root replaced");
-            *slot = None;
-            self.forget_other_roots(index, root);
+            tracing::warn!(error = %failure.error, "sidecar root switch kill failed");
         }
+        self.lock()
+            .replacement_reasons
+            .insert(index, Reason::RootSwitch);
+        tracing::debug!(slot = index, previous_root = %previous_root.display(), source_root = %root.display(), "sidecar source root replaced");
+        self.forget_other_roots(index, root);
         Ok(())
     }
 

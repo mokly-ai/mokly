@@ -27,7 +27,7 @@ export function instanceControls({
   instance: InstanceEditTarget | undefined;
 }): ReactNode {
   const controls = instance?.controls;
-  if (!instance || !controls) return undefined;
+  if (!instance || !controls || controls.status === "gone") return undefined;
   if (instance.target)
     return instance.target.controlOrder.length
       ? form(instance.key, instance.target)
