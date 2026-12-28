@@ -5,9 +5,11 @@ import path from "node:path";
 import test from "node:test";
 
 import { pathState } from "../packages/mokly/src/sidecar/file-states.js";
+import type { ModulePaths } from "../packages/mokly/src/sidecar/module-paths.js";
 import { PhysicalInputReader } from "../packages/mokly/src/sidecar/physical-input-reader.js";
 import {
   mergedPlaces,
+  missingPlaces,
   withPlaces,
 } from "../packages/mokly/src/sidecar/vite-missing-places.js";
 
@@ -16,6 +18,12 @@ async function temporaryDirectory(context: test.TestContext) {
   context.after(() => fs.rm(root, { recursive: true, force: true }));
   return root;
 }
+
+test("a request without a failed renderer keeps no earlier place", () => {
+  const earlier = new Map([["/repo/theme.ts", null]]);
+  const renderers = { "renderer.tsx": { status: "ready" } } as const;
+  assert.equal(missingPlaces({} as ModulePaths, renderers, earlier).size, 0);
+});
 
 test("a graph that found no file at a place wins over a graph that found one", () => {
   const found = new Map([["/repo/theme.ts", "1:2:3:4"]]);
