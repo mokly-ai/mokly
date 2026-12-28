@@ -1,14 +1,15 @@
 //! Exclusive writer admission and non-recursive reservation cleanup.
 
-use std::io::ErrorKind;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use mokly_model::fixed;
 use mokly_platform::rename::Rename;
 use serde::Serialize;
 
-use crate::error::{Error, InternalError, Result};
+use crate::error::{Error, InternalError, IoResult, Result};
 use crate::filesystem::{Entry, Files};
 use crate::location;
 
@@ -120,14 +121,20 @@ pub(crate) fn acquire(files: &dyn Files, rename: &dyn Rename, output: &Path) -> 
 fn create_namespace(files: &dyn Files, rename: &dyn Rename, namespace: &Path) -> Result<()> {
     let private = private_directory(files, namespace)?;
     let made = files.entry(&private)?;
-    let created = match files.write(&private.join(".owner"), OWNER) {
+    let owner = private.join(".owner");
+    let mut owned = false;
+    let written = files.create_file(&owner).and_then(|mut file| {
+        owned = true;
+        file.write_all(OWNER).at(fixed!("write"), &owner)
+    });
+    let created = match written {
         Ok(()) => match rename.exclusive(&private, namespace) {
             Ok(()) => return Ok(()),
             Err(source) => Err(InternalError::Rename { source }.into()),
         },
         failed => failed,
     };
-    let removed = remove_private(files, &private, made.as_ref());
+    let removed = remove_private(files, &private, made.as_ref(), owned);
     if files.entry(namespace)?.is_some() {
         if let Err(error) = removed {
             tracing::debug!(%error, "kept a private reservation directory");
@@ -163,17 +170,25 @@ fn private_directory(files: &dyn Files, namespace: &Path) -> Result<PathBuf> {
     }
 }
 
-/// Removes the private directory that this writer made. A directory that took its
-/// place stays, and so does each file in it that is not the whole owner file or the
-/// start of one.
-fn remove_private(files: &dyn Files, private: &Path, made: Option<&Entry>) -> Result<()> {
+/// Removes the private directory that this writer made, with the owner file when the
+/// writer made that too. A directory that took its place stays, and so does each file
+/// in it that is not the whole owner file or the start of one.
+fn remove_private(
+    files: &dyn Files,
+    private: &Path,
+    made: Option<&Entry>,
+    owned: bool,
+) -> Result<()> {
     if files.entry(private)?.as_ref() != made {
         return Err(Error::Unexpected {
             path: private.into(),
         });
     }
     let owner = private.join(".owner");
-    if files.entry(&owner)?.is_some() && OWNER.starts_with(&files.read(&owner, OWNER.len())?) {
+    if owned
+        && files.entry(&owner)?.is_some()
+        && OWNER.starts_with(&files.read(&owner, OWNER.len())?)
+    {
         files.unlink(&owner)?;
     }
     files.rmdir(private)

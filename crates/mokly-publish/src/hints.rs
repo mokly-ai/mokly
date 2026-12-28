@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
-use std::io::{ErrorKind, Read};
+use std::io::Read;
 use std::path::Path;
 
 use mokly_model::output::ownership::Ownership;
@@ -50,7 +50,7 @@ impl OutputHints for SystemOutputHints {
                 let directory = parts[..=index].join("/");
                 if private_name(segment) {
                     if parts[index + 1..] == [".owner"] {
-                        checked.insert(path.clone(), private_owner(&root.join(directory)));
+                        checked.insert(path.clone(), reservation(&root.join(directory)));
                     }
                     continue;
                 }
@@ -99,12 +99,6 @@ fn owned(directory: &Path) -> bool {
         .read_to_end(&mut bytes)
         .is_ok()
         && Ownership::parse(&bytes).is_ok()
-}
-
-/// A build that still runs can move its private directory into place after Git listed it.
-fn private_owner(directory: &Path) -> bool {
-    let owner = fs::symlink_metadata(directory.join(".owner"));
-    reservation(directory) || owner.is_err_and(|error| error.kind() == ErrorKind::NotFound)
 }
 
 fn reservation(directory: &Path) -> bool {

@@ -137,8 +137,12 @@ fn a_namespace_that_cannot_move_into_place_leaves_no_directory() {
 }
 
 #[test]
-fn a_directory_that_took_the_private_name_stays() {
-    for replaced in [false, true] {
+fn a_directory_or_a_file_that_mokly_did_not_make_stays_under_the_private_name() {
+    for (replaced, text) in [
+        (true, None),
+        (true, Some("authored")),
+        (false, Some("authored")),
+    ] {
         let temporary = TempDir::new().unwrap();
         let root = dunce::canonicalize(temporary.path()).unwrap();
         let author = Before(move |private: &Path, _: &Path| {
@@ -146,13 +150,19 @@ fn a_directory_that_took_the_private_name_stays() {
                 fs::rename(private, private.with_file_name("moved")).unwrap();
                 fs::create_dir(private).unwrap();
             }
-            fs::write(private.join(".owner"), "authored").unwrap();
+            if let Some(text) = text {
+                fs::write(private.join(".owner"), text).unwrap();
+            }
             Err(error::Error::io(io::Error::other("refused")))
         });
         let error = open(&root, "site", Arc::new(author)).err().unwrap();
         let Error::Recovery { path, .. } = error else {
             panic!("the kept directory must be named: {error}")
         };
-        assert_eq!(fs::read(path.join(".owner")).unwrap(), b"authored");
+        assert!(path.is_dir());
+        assert_eq!(
+            fs::read_to_string(path.join(".owner")).ok().as_deref(),
+            text
+        );
     }
 }

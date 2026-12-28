@@ -10,10 +10,8 @@ use std::io::Write;
 #[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 use std::process::Command;
-use std::slice;
 
 use checkout_support::{checkout, git, init};
-use mokly_publish::hints::{OutputHints, SystemOutputHints};
 use mokly_publish::runtime::CommandCancellation;
 
 #[test]
@@ -76,17 +74,6 @@ fn only_the_owner_file_of_a_private_reservation_directory_is_excluded() {
             ".mokly-export-reservations-7-1/.owner",
             ".mokly-export-reservations-backup/.owner",
         ]
-    );
-}
-
-#[test]
-fn a_private_reservation_directory_that_moved_after_the_status_is_excluded() {
-    let directory = tempfile::tempdir().unwrap();
-    let owner = ".mokly-export-reservations-7-0/.owner".to_owned();
-    let hints = SystemOutputHints;
-    assert_eq!(
-        hints.reservations(directory.path(), slice::from_ref(&owner)),
-        [owner]
     );
 }
 
