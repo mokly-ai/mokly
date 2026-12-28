@@ -3,7 +3,9 @@
  * that it gives, which the readers of a selected instance and of a selected
  * element share. A reader measures its target when the caller selects it,
  * and again after each `geometry` event of the target's frame. It keeps one
- * request in flight and one trailing measurement, and it fences each result
+ * measurement of a target in flight and one trailing measurement. Another
+ * target, session, or revision ends the wait for the running measurement and
+ * starts its own at once, whatever the adapter does. The reader fences each result
  * to the session revision that asked for it: a result applies only while the
  * target, the session, its readiness, its mount, its usage revision, and the
  * evidence that the measurement read stay the same.
@@ -53,8 +55,8 @@ export abstract class FrameBoxReader<Target> {
   private readonly listeners = new Set<() => void>();
   private connected = false;
   private pending = false;
-  private inFlight = false;
-  private request = 0;
+  /** Ends the wait of the running measurement. */
+  private running: AbortController | undefined;
   /** The moment of the latest selection or `geometry` event. */
   protected since = 0;
 
@@ -67,13 +69,15 @@ export abstract class FrameBoxReader<Target> {
    * Measure `target` on a ready session's mount, and give the reading to
    * `apply`, which drops it when it is late. A measurement that cannot
    * start, such as for a target that the frame no longer holds, applies
-   * nothing.
+   * nothing. `ended` aborts once a later selection replaces the measurement,
+   * and each wait on the frame must end with it.
    */
   protected abstract measureTarget(
     session: ShellFrameSession,
     mounted: Mount,
     target: Target,
     apply: (reading: BoxReading | undefined) => void,
+    ended: AbortSignal,
   ): Promise<void>;
 
   /**
@@ -110,8 +114,7 @@ export abstract class FrameBoxReader<Target> {
       unsubscribeEvents();
       this.connected = false;
       this.pending = false;
-      this.request += 1;
-      this.publish(undefined);
+      this.end();
     };
   }
 
@@ -142,9 +145,15 @@ export abstract class FrameBoxReader<Target> {
     this.status = session?.status;
     this.mounted = session?.mounted;
     this.evidenceToken = evidence;
-    this.request += 1;
-    this.publish(undefined);
+    this.end();
     this.refresh();
+  }
+
+  /** End the running measurement and its reading. */
+  private end(): void {
+    this.running?.abort();
+    this.running = undefined;
+    this.publish(undefined);
   }
 
   /** The reading of `target` on a session, while it is current. */
@@ -173,7 +182,7 @@ export abstract class FrameBoxReader<Target> {
   }
 
   private async measure(): Promise<void> {
-    if (!this.connected || this.inFlight || !this.pending) return;
+    if (!this.connected || this.running || !this.pending) return;
     this.pending = false;
     const { session, target } = this;
     const mounted = session?.mounted;
@@ -187,10 +196,10 @@ export abstract class FrameBoxReader<Target> {
     )
       return;
     const capture = captureFrame(session);
-    const request = this.request;
+    const running = new AbortController();
     const apply = (reading: BoxReading | undefined) => {
       if (
-        request === this.request &&
+        running === this.running &&
         target === this.target &&
         session === this.session &&
         session.status === "ready" &&
@@ -201,14 +210,16 @@ export abstract class FrameBoxReader<Target> {
         this.publish(reading);
       }
     };
-    this.inFlight = true;
+    this.running = running;
     try {
-      await this.measureTarget(session, mounted, target, apply);
+      await this.measureTarget(session, mounted, target, apply, running.signal);
     } catch {
       apply(undefined);
     } finally {
-      this.inFlight = false;
-      if (this.pending) void this.measure();
+      if (running === this.running) {
+        this.running = undefined;
+        if (this.pending) void this.measure();
+      }
     }
   }
 }

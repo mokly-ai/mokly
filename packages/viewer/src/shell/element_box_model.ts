@@ -45,19 +45,24 @@ export class ElementBoxModelReader extends FrameBoxReader<number> {
     _mounted: NonNullable<ShellFrameSession["mounted"]>,
     element: number,
     apply: (reading: BoxReading | undefined) => void,
+    ended: AbortSignal,
   ): Promise<void> {
     const listed = sessionListedElements(this.registry, session);
     if (!listed?.layers.positions.has(element)) return;
     const { mounted } = listed;
-    const model = await this.registry.elements.inspect(session, () =>
-      mounted.elementBoxModel(element),
+    const model = await this.registry.elements.inspect(
+      session,
+      () => mounted.elementBoxModel(element),
+      { ended },
     );
     if (model) {
       apply({ box: model.box, model, sizes: instanceBoxSizes(model) });
       return;
     }
-    const boundaries = await this.registry.elements.inspect(session, () =>
-      mounted.listElementBoundaries([element]),
+    const boundaries = await this.registry.elements.inspect(
+      session,
+      () => mounted.listElementBoundaries([element]),
+      { ended },
     );
     const box = elementBoundaryBox(boundaries, element);
     apply(box ? { box } : undefined);

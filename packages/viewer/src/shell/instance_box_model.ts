@@ -69,6 +69,7 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
     mounted: NonNullable<ShellFrameSession["mounted"]>,
     { copy, key }: InstanceTarget,
     apply: (reading: BoxReading | undefined) => void,
+    ended: AbortSignal,
   ): Promise<void> {
     if (!appliedUsage(session) || !frameHasInstance(session, key)) return;
     const copies = copiesOf(readyFrameRanges(session), key);
@@ -78,6 +79,7 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
         ? await this.registry.elements.inspect(
             session,
             () => mounted.boxModel?.(key) ?? Promise.resolve(null),
+            { ended },
           )
         : null;
     if (model) {
@@ -88,6 +90,7 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
     const boundaries = await this.registry.geometry.lists.read(
       session,
       this.since,
+      { ended },
     );
     const box = boundaryBox(boundaries, key, chosen);
     apply(box ? { box } : undefined);

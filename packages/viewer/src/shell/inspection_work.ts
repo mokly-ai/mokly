@@ -7,6 +7,36 @@ export class ObsoleteInspection extends FrameError {
   }
 }
 
+/**
+ * Wait for `action` until one of `signals` aborts, and then reject at once
+ * with `ObsoleteInspection`, also when the action settles late or never.
+ */
+export async function untilObsolete<T>(
+  signals: readonly AbortSignal[],
+  action: () => Promise<T>,
+): Promise<T> {
+  const check = () => {
+    if (signals.some(({ aborted }) => aborted)) throw new ObsoleteInspection();
+  };
+  check();
+  let abort = () => {};
+  const obsolete = new Promise<never>((_resolve, reject) => {
+    abort = () => reject(new ObsoleteInspection());
+  });
+  for (const signal of signals)
+    signal.addEventListener("abort", abort, { once: true });
+  try {
+    const result = await Promise.race([action(), obsolete]);
+    check();
+    return result;
+  } catch (error) {
+    check();
+    throw error;
+  } finally {
+    for (const signal of signals) signal.removeEventListener("abort", abort);
+  }
+}
+
 /** A request fences both effects and caller completion, even for custom adapters. */
 export class InspectionWork {
   constructor(
@@ -22,20 +52,13 @@ export class InspectionWork {
     fail?: (error: unknown) => Error,
   ): Promise<T> {
     this.check();
-    let abort = () => {};
-    const cancelled = new Promise<never>((_resolve, reject) => {
-      abort = () => reject(new ObsoleteInspection());
-      this.signal.addEventListener("abort", abort, { once: true });
-    });
     try {
-      const result = await Promise.race([action(), cancelled]);
+      const result = await untilObsolete([this.signal], action);
       this.check();
       return result;
     } catch (error) {
       this.check();
       throw error instanceof ObsoleteInspection || !fail ? error : fail(error);
-    } finally {
-      this.signal.removeEventListener("abort", abort);
     }
   }
 }

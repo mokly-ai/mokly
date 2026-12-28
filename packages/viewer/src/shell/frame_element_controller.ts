@@ -7,6 +7,7 @@ import {
 } from "./frame_element_session.js";
 import { frameIsShown } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
+import { FrameRequests, type FrameWait } from "./frame_requests.js";
 
 interface FrameElementDemand {
   inspect: boolean;
@@ -28,6 +29,7 @@ export class ShellFrameElementController {
   private pick: ElementPick | undefined;
   private stoppingPick: Promise<void> | undefined;
   private readonly pickErrors = new WeakSet<object>();
+  private readonly requests = new FrameRequests();
 
   constructor(
     /** Hears each change of whether the right panel shows Inspect. */
@@ -149,13 +151,15 @@ export class ShellFrameElementController {
 
   /**
    * Run a frame request, and report an error that ends an active pick to it.
-   * `held` tells whether the caller still waits for the answer: the error of
-   * a read that newer work replaced reaches no pick.
+   * The wait ends with `ObsoleteInspection` when the frame leaves or `ended`
+   * aborts, also when the adapter settles late. `held` tells whether the
+   * caller still waits for the answer: the error of a read that newer work
+   * replaced reaches no pick.
    */
   async inspect<T>(
     session: ShellFrameSession,
     request: () => Promise<T>,
-    held: () => boolean = () => true,
+    { held = () => true, ended }: FrameWait = {},
   ): Promise<T> {
     const pick = this.pick;
     const frame = this.frames.get(session);
@@ -164,7 +168,7 @@ export class ShellFrameElementController {
       frame === this.frames.get(session) &&
       !session.controller.signal.aborted;
     try {
-      return await request();
+      return await this.requests.run(session, request, ended);
     } catch (error) {
       if (
         pick?.onRequestError &&

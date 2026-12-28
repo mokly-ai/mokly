@@ -169,3 +169,32 @@ test("an element measures once its frame's first list settles with layers, and a
   await setImmediate();
   assert.equal(reader.read(session, 2), undefined);
 });
+
+test("another selected element and an element of another frame show their boxes while earlier box models still wait", async (t) => {
+  const { models, page, reader, registry, session } = elementReaderFixture(t);
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  const other = addFrame(registry, {
+    mounted: session.mounted!,
+    usage: page.usage,
+  }).session;
+  assert.equal((await registry.elements.prepare(other)).kind, "ready");
+  const selections = [
+    [session, 4],
+    [session, 2],
+    [other, 4],
+  ] as const;
+  for (const [index, [frame, element]] of selections.entries()) {
+    reader.select(frame, element);
+    assert.deepEqual(
+      models.map((request) => request.element),
+      [4, 2, 4].slice(0, index + 1),
+    );
+  }
+  models[2]!.result.resolve(model);
+  await setImmediate();
+  assert.deepEqual(reader.read(other, 4)?.box, model.box);
+  models[0]!.result.resolve(null);
+  models[1]!.result.resolve(null);
+  await setImmediate();
+  assert.deepEqual(reader.read(other, 4)?.box, model.box);
+});

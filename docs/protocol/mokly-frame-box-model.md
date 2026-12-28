@@ -22,6 +22,15 @@ usage rejects with `missing-instance`, and unavailable usage rejects as the
 other inspection requests do. A result describes the document when the adapter
 measured it, so the viewer measures again after a `geometry` event.
 
+A new selection starts its own measurement at once, also while an adapter still
+holds the measurement of an earlier selection, on the same frame or on another
+one. The viewer waits without a limit for the measurement of the current
+selection. The measurements of one selection run one after the other. At most
+four measurements that no selection waits for run in one frame. The next
+selection on that frame then waits until one of them settles. Decision: this
+limit keeps free the few requests that a cross-origin frame answers at once. A
+time limit was rejected, because a slow adapter would lose its box.
+
 Both built-in adapters implement `boxModel` and give the same result for the
 same document. A custom adapter that omits it shows no box model, and the rest
 of inspection stays available. Decision: the adapter reports these bounded
