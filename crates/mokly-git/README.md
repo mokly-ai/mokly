@@ -113,7 +113,8 @@ no file content can predict it. The decoder validates the blob id, the NUL
 framing, and the batch byte bound. A read keeps the converted files in memory
 within its byte bound. The extraction streams each file into a private
 directory beside its destination, and removes that directory after each batch.
-On Unix, the directory has mode 0700. The caller keeps the destination outside
+On Unix, it asks for mode 0700 for that directory. The converted and the placed
+files stay within the byte bound of the extraction together. The caller keeps the destination outside
 the repository. A path that starts with a space or a
 tab converts alone, because Git strips that whitespace from a batch line. A
 single file also converts alone with `--filters`. Every file of a call above

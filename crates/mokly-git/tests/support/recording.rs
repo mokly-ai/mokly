@@ -10,6 +10,7 @@ use mokly_git::error::Result;
 
 pub struct Recorded {
     pub inner: Arc<dyn Runner>,
+    /// Each request. A streamed one holds the limit of its stream as its output limit.
     pub requests: Mutex<Vec<Request>>,
 }
 
@@ -52,7 +53,10 @@ impl Runner for Recorded {
         output: &mut (dyn Write + Send),
         limit: usize,
     ) -> Result<()> {
-        self.record(request);
+        self.record(&Request {
+            output_limit: limit,
+            ..request.clone()
+        });
         self.inner.stream_cancellable_with_environment_timeout(
             request,
             cancellation,

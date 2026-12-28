@@ -7,7 +7,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
-tempfile = "3.27.0"
+tempfile = { version = "3.27.0", default-features = false, features = ["getrandom"] }
 thiserror = "2.0.21"
 tracing = "0.1.44"
 unimock = { version = "0.6.8", optional = true }

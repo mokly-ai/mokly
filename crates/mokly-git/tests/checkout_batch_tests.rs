@@ -191,3 +191,35 @@ fn a_failing_filter_inside_a_batch_affects_only_its_file() {
         );
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn converted_files_share_the_byte_bound_with_the_placed_files() {
+    let fixture = Fixture::new();
+    let attributes = b"*.big filter=grow\n";
+    fixture.write(".gitattributes", attributes);
+    fixture.write("a.big", b"a");
+    fixture.write("b.big", b"b");
+    fixture.git(&["config", "filter.grow.clean", "cat"]);
+    fixture.git(&["config", "filter.grow.smudge", "cat >&2; printf %040d 0"]);
+    let base = fixture.commit();
+    let (recorded, repository) = recorded(&fixture);
+    let temporary = tempfile::tempdir().unwrap();
+    let bytes = attributes.len() + 79;
+    let limits = Limits {
+        bytes,
+        ..Limits::default()
+    };
+    let extracted = repository.extract(&base, &temporary.path().join("sources"), limits);
+    assert!(
+        matches!(extracted, Err(mokly_git::error::Error::ByteLimit { limit }) if limit == bytes)
+    );
+    let requests = recorded.requests.lock().unwrap();
+    let alone: Vec<_> = requests
+        .iter()
+        .filter(|request| request.args.iter().any(|arg| arg == "--filters"))
+        .filter(|request| !request.args.iter().any(|arg| arg == "--batch"))
+        .map(|request| request.output_limit)
+        .collect();
+    assert_eq!(alone, [bytes, 79, 39]);
+}

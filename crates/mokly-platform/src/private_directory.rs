@@ -8,9 +8,9 @@ use tempfile::{Builder, TempDir};
 /// Create an empty directory with a new name below `parent`. Its value removes it on
 /// drop, unless the caller keeps it.
 ///
-/// On Unix, the directory gets mode 0700, whatever the umask is. A volume that ignores
-/// Unix modes applies its own mode. On Windows, the directory gets the access rules of
-/// `parent`.
+/// On Unix, the call asks for mode 0700, so no other account gets access. The umask can
+/// only take more away. A volume that ignores Unix modes applies its own mode. On Windows,
+/// the directory gets the access rules of `parent`.
 pub fn create(parent: &Path, prefix: &str) -> io::Result<TempDir> {
     let mut builder = Builder::new();
     builder.prefix(prefix);

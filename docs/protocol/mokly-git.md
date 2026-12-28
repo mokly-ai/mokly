@@ -26,9 +26,10 @@ This preserves CI overrides such as `safe.directory`. Other environment
 values stay inherited. Checkout conversion preserves the user's repository
 working-directory context for filters. Converted output stays in memory or in
 the staged entry of the [source cache](./mokly-base-cache.md), which is outside
-the repository. Mokly moves each converted file to its place there. On Unix, the
-directory of the converted files has mode 0700, so that only its owner can read
-them. Git and LFS downloads retain their normal
+the repository. Mokly converts a batch in a temporary directory of that entry and
+then moves each file to its place. On Unix, Mokly creates that directory with mode
+0700, so that only its owner can read a batch while it converts. A volume that
+ignores Unix modes applies its own mode. Git and LFS downloads retain their normal
 object stores. An inherited attribute source cannot replace
 the pinned commit's attributes.
 

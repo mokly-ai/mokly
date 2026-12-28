@@ -53,28 +53,34 @@ impl GitRepository {
                 end += 1;
             }
             let batch = &entries[start..end];
-            let remaining = limits;
-            match self.checkout(batch, commit, remaining, scratch) {
+            match self.checkout(batch, commit, remaining(limits, bytes), scratch) {
                 Ok(checkout) => place_batch(
                     &checkout,
                     batch,
                     archive.as_mut(),
                     &mut bytes,
-                    limits.bytes,
                     self.runner.as_ref(),
                 )?,
                 Err(Error::Conversion { .. }) => {
                     for entry in batch {
                         let one = std::slice::from_ref(entry);
-                        match self.checkout(one, commit, limits, scratch) {
+                        let left = remaining(limits, bytes);
+                        match self.checkout(one, commit, left, scratch) {
                             Ok(checkout) => place_batch(
                                 &checkout,
                                 one,
                                 archive.as_mut(),
                                 &mut bytes,
-                                limits.bytes,
                                 self.runner.as_ref(),
                             )?,
+                            Err(Error::Conversion { source, .. })
+                                if bytes > 0
+                                    && matches!(*source, Error::ByteLimit { limit } if limit == left.bytes) =>
+                            {
+                                return Err(Error::ByteLimit {
+                                    limit: limits.bytes,
+                                });
+                            }
                             Err(error @ Error::Conversion { .. }) => {
                                 self.unavailable
                                     .lock()
@@ -100,21 +106,25 @@ impl GitRepository {
     }
 }
 
+/// The limits of the next conversion, so that its files and the placed files stay
+/// within the byte bound of the extraction together.
+fn remaining(limits: Limits, placed: usize) -> Limits {
+    Limits {
+        bytes: limits.bytes.saturating_sub(placed),
+        ..limits
+    }
+}
+
 fn place_batch(
     checkout: &Checkout,
     entries: &[Entry],
     archive: &mut dyn Archive,
     total: &mut usize,
-    limit: usize,
     runner: &dyn Runner,
 ) -> Result<()> {
     for entry in entries {
         let source = checkout.file(&entry.path)?;
-        let size = fs::metadata(&source).git()?.len();
-        if size > limit.saturating_sub(*total) as u64 {
-            return Err(Error::ByteLimit { limit });
-        }
-        *total += size as usize;
+        *total += fs::metadata(&source).git()?.len() as usize;
         runner.checkpoint()?;
         archive.place(&entry.path, &source, entry.mode.executable())?;
     }

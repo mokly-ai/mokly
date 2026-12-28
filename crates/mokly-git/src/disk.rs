@@ -14,7 +14,8 @@ use crate::identity::RepoPath;
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ArchiveMock))]
 pub trait Archive: Send + Sync {
     /// Move a finished file of the same volume to its new path. A path that the host
-    /// cannot store is skipped, and an existing file is never replaced.
+    /// cannot store is skipped, and an existing file is refused. The archive has no other
+    /// writer, so the check and the move need no exclusive rename, which some volumes lack.
     fn place(&mut self, path: &RepoPath, file: &Path, executable: bool) -> Result<()>;
     /// Keep the complete extraction.
     fn finish(&mut self) -> Result<()>;
