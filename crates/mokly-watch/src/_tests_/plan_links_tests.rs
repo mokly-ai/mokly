@@ -182,3 +182,21 @@ fn only_the_folders_of_rules_that_start_an_action_need_a_lookup() {
     config.input.watch = None;
     assert!(Plan::rule_folders(&config).is_empty());
 }
+
+#[test]
+fn a_folder_above_two_real_folders_has_the_stronger_action_of_their_rules() {
+    for actions in [
+        [WatchAction::Reload, WatchAction::Rebuild],
+        [WatchAction::Rebuild, WatchAction::Reload],
+    ] {
+        let config = ruled(&[(actions[0], "one/**"), (actions[1], "two/**")]);
+        let mut plan = Plan::new(&config, &[], &[], &BTreeSet::new()).unwrap();
+        plan.link_rules(&BTreeMap::from([
+            (at("one"), at("shared/one")),
+            (at("two"), at("shared/two")),
+        ]));
+        let moved = Event::new(at("shared"), Kind::Directory);
+        let linked = plan.behind_link(&moved).unwrap();
+        assert_eq!(linked.action, Action::Rebuild);
+    }
+}

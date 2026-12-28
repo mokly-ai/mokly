@@ -179,3 +179,21 @@ async fn a_file_beside_the_real_folder_of_a_rule_starts_no_failed_build_again() 
         assert_eq!(moving.action().await, action, "{path}");
     }
 }
+
+/// The event of a write can come after the first look that follows its rebuild. A time ahead of the
+/// clock then hides that the write came during the rebuild.
+#[tokio::test]
+async fn a_write_behind_a_link_with_a_time_ahead_of_the_clock_counts_once() {
+    for (own, expected) in [(0, [true, true]), (9_000, [true, false])] {
+        let moving = &Moving::new();
+        moving.disk.lock().unwrap().own = own;
+        moving.rebuild_with(false, &|| {});
+        assert_eq!(moving.action().await, None);
+        let mut started = Vec::new();
+        for _ in 0..2 {
+            moving.event("real/late.txt", Kind::File);
+            started.push(moving.action().await.is_some());
+        }
+        assert_eq!(started, expected, "{own}");
+    }
+}
