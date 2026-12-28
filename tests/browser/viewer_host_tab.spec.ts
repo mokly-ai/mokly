@@ -1,7 +1,7 @@
 /**
  * The host tabs of an embedded viewer's right panel, under the host tab rules
- * of the viewer API: the host's content fills the panel and scrolls its own
- * parts, content taller than the panel scrolls the tab's slot, every tab
+ * of the viewer API: the host's content fills the panel, which ends with short
+ * content, and scrolls its own parts, content taller than the panel scrolls the tab's slot, every tab
  * shares the panel's one width and its separator, and in the compact layout the
  * dock names the current host tab and opens the sheet on it at its height.
  */
@@ -12,6 +12,7 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
 
 import { test } from "./browser_test.js";
+import { panelRests } from "./panel_actions.js";
 import { awaitViewerWork } from "./viewer_work.js";
 
 import type {} from "./viewer_harness.js";
@@ -91,11 +92,29 @@ test("the host's content fills the right panel and scrolls its own log", async (
   const body = root.locator('[data-floating-panel="right"] .mbk-float-body');
   const composer = root.locator("[data-host-composer]");
   await expect(composer).toBeVisible();
+  await panelRests(root);
   // The composer stands at the foot of the panel's body, the log scrolls
   // itself, and the panel's body has nothing to scroll.
   expect(await bottom(composer)).toBeCloseTo(await bottom(body), 0);
   expect(await overflows(root.locator("[data-host-log]"))).toBe(true);
   expect(await overflows(body)).toBe(false);
+});
+
+test("the panel ends with a host tab's short content, and its log does not scroll", async ({
+  page,
+}) => {
+  await start(page, 1440, [agent({ content: "short" })]);
+  const root = page.locator("#one");
+  await root.getByRole("tab", { name: "Agent", exact: true }).click();
+  await panelRests(root);
+  const panel = root.getByRole("region", { name: "Panel", exact: true });
+  const end = await bottom(panel);
+  expect(await bottom(root.locator("[data-host-composer]"))).toBeCloseTo(
+    end,
+    0,
+  );
+  expect(end).toBeLessThan((await bottom(root)) / 2);
+  expect(await overflows(root.locator("[data-host-log]"))).toBe(false);
 });
 
 test("content taller than the panel scrolls the host tab's slot", async ({
@@ -107,6 +126,7 @@ test("content taller than the panel scrolls the host tab's slot", async ({
   const body = root.locator('[data-floating-panel="right"] .mbk-float-body');
   const slot = root.locator('[data-mokly-slot="hostTab"]');
   await expect(slot).toBeVisible();
+  await panelRests(root);
   expect(await bottom(slot)).toBeCloseTo(await bottom(body), 0);
   expect(await overflows(slot)).toBe(true);
   expect(await overflows(body)).toBe(false);

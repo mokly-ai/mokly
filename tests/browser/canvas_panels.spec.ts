@@ -37,7 +37,8 @@ async function openWelcome(page: Page, width: number): Promise<void> {
 
 /**
  * Expect the panels to float over the full-bleed canvas, each 8px from its
- * top, bottom and outer edge, at their widths, and the section to stand
+ * top and outer edge, at their widths, the catalogue to its full height and
+ * the right panel no farther, and the section to stand
  * centred between them, with the zoom pill centred below it.
  */
 async function expectFloating(
@@ -52,10 +53,10 @@ async function expectFloating(
   const right = await box(panel);
   near(left.x, area.x + 8);
   near(right.x + right.width, area.x + area.width - 8);
-  for (const floating of [left, right]) {
-    near(floating.y, area.y + 8);
-    near(floating.y + floating.height, area.y + area.height - 8);
-  }
+  for (const floating of [left, right]) near(floating.y, area.y + 8);
+  const end = area.y + area.height - 8;
+  near(left.y + left.height, end);
+  expect(right.y + right.height).toBeLessThanOrEqual(end + 1);
   near(left.width, widths.catalogue);
   near(right.width, widths.panel);
   for (const floating of [catalogue, panel])

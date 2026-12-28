@@ -119,7 +119,7 @@ const frameCount = (frames: number) =>
  * its grip. A compact canvas that shows one frame alone lists that frame, so
  * the rows of the others and the wide count hide there. The wrapper is the
  * tree's part of the mockups' own split of Inspect: where the reader dragged
- * the separator, the tree takes that share of the height.
+ * the separator, the tree takes that share of the panel's greatest height.
  */
 export function LayersTreeView({
   alone = false,
@@ -136,7 +136,7 @@ export function LayersTreeView({
   const holds = layers.length > 0;
   const split:
     (CSSProperties & Record<"--cv-layers-share", string>) | undefined =
-    share === undefined ? undefined : { "--cv-layers-share": `${share}%` };
+    share === undefined ? undefined : { "--cv-layers-share": `${share / 100}` };
   const open = {
     disclosure: holds ? "open" : "none",
     marked: selected,

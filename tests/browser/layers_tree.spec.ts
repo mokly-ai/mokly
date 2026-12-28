@@ -5,9 +5,10 @@
  * the Props tab edits on every frame, a canvas click marks its row on the opened path, a press on
  * an element row selects the element, which the canvas and Selection show,
  * the row under the pointer outlines its layer on the canvas, and the keys
- * move and select. The separator splits Inspect's height, one half at the
- * start, whatever the tree's rows, and a standalone shell keeps the
- * reader's split for its origin until a double click forgets it. On a
+ * move and select. The tree starts at the height of its rows, up to one half
+ * of Inspect's height, the separator then sets its share, whatever its rows,
+ * and a standalone shell keeps the reader's split for its origin until a
+ * double click forgets it. On a
  * phone, the Inspect sheet draws no separator, and its tree takes up to two
  * fifths of the sheet's body at each sheet height, also with a share kept
  * from a wide window. `static_layers_tree.spec.ts` and
@@ -95,22 +96,26 @@ test("Down moves the tree's one tab stop to the next row, and Enter selects that
   await expect(drawnSelection(page, "section.example-toolbar")).toBeVisible();
 });
 
-test("the tree takes its share whatever its rows, the separator moves by drag and by key, a standalone shell keeps the split across a reload, and a double click restores one half", async ({
+test("the tree starts at the height of its rows and then takes the reader's share, the separator moves by drag and by key, a standalone shell keeps the split across a reload, and a double click restores the start", async ({
   page,
 }) => {
   await openWelcome(page);
   await expect(layersTree(page)).toBeVisible();
-  await expect.poll(() => share(page)).toBe(50);
+  await expectElementDetails(page);
+  // A window whose half holds every open row.
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  // The tree ends with its last row, before one half of Inspect's height.
+  await expect.poll(() => share(page)).toBeLessThan(50);
   const tree = page.getByRole("region", { name: "Layers" });
-  const split = page.locator(".mbk-inspect-split");
+  const region = page.locator(".mbk-layers-scroll");
   const before = (await tree.boundingBox())!.height;
-  // The tree takes one half of the split.
+  const fitted = await share(page);
   expect(
-    Math.abs(before - (await split.boundingBox())!.height / 2),
-  ).toBeLessThan(1);
+    await region.evaluate((rows) => rows.scrollHeight - rows.clientHeight),
+  ).toBe(0);
   await separator(page).focus();
   await page.keyboard.press("ArrowDown");
-  await expect.poll(() => share(page)).toBeGreaterThan(50);
+  await expect.poll(() => share(page)).toBeGreaterThan(fitted);
   const stepped = await share(page);
   // A drag down by 120px lengthens the tree by as much, past its rows.
   const grip = (await separator(page).boundingBox())!;
@@ -123,16 +128,16 @@ test("the tree takes its share whatever its rows, the separator moves by drag an
   const kept = await share(page);
   const height = (await tree.boundingBox())!.height;
   expect(Math.abs(before + 16 + 120 - height)).toBeLessThan(1);
-  const rows = (await page.locator(".mbk-layers-scroll").boundingBox())!;
+  const rows = (await region.boundingBox())!;
   expect(rows.height).toBeLessThan(height - 120);
   await page.reload();
   await openPanelTab(page, "Inspect");
   await expect.poll(() => share(page)).toBe(kept);
   await separator(page).dblclick();
-  await expect.poll(() => share(page)).toBe(50);
+  await expect.poll(() => share(page)).toBe(fitted);
   await page.reload();
   await openPanelTab(page, "Inspect");
-  await expect.poll(() => share(page)).toBe(50);
+  await expect.poll(() => share(page)).toBe(fitted);
 });
 
 /**

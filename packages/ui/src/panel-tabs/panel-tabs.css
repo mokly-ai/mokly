@@ -147,6 +147,10 @@ span.mbk-panel-tab {
   overscroll-behavior: contain;
 }
 
+[data-float-moving] .mbk-panel-host-body > [data-mokly-slot="hostTab"] {
+  overflow-y: hidden;
+}
+
 /* A narrowed panel takes narrower tabs, and a sheet larger ones. A strip of
    five tabs takes tighter space round each label, and a smaller label in a
    narrowed panel, so all five fit with no scroll. In a sheet, the space and

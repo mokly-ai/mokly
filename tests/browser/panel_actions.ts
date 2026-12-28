@@ -173,3 +173,20 @@ async function closeVisibleCatalogue(scope: Page | Locator): Promise<boolean> {
   await close.click();
   return true;
 }
+
+/**
+ * Wait until the motion of the right panel's height ends. A change of the
+ * panel starts its motion after the layout of the next frame.
+ */
+export async function panelRests(scope: Page | Locator): Promise<void> {
+  const panel = scope.getByRole("region", { name: "Panel", exact: true });
+  await expect
+    .poll(() =>
+      panel.evaluate(async (element) => {
+        for (let frame = 0; frame < 2; frame += 1)
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        return element.getAnimations().length;
+      }),
+    )
+    .toBe(0);
+}

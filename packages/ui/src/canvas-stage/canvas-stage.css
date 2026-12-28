@@ -49,7 +49,7 @@
 
 /* A fixed canvas has no zoom pill, so its stage takes the pill's room. The
    stage reaches 8px past the canvas's insets, so Fit's 16px margin stands the
-   section in line with the floating panels, 8px from the canvas's edges. */
+   section in line with the catalogue, 8px from the canvas's edges. */
 .mbk-canvas[data-canvas-fixed] > .mbk-canvas-stage,
 .mbk-canvas[data-canvas-fixed] > .mbk-canvas-overlay {
   top: calc(var(--mbk-canvas-inset-top, 0px) - 8px);

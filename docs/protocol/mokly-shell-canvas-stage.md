@@ -17,12 +17,13 @@ frame that scrolls its document with the wheel.
   panels. It draws a grid of small dots at a 24px pitch, in the palette's dot
   colour on its background colour. The grid moves with the canvas when it pans.
 - The catalogue floats at the left edge and the right panel at the right edge,
-  each 8px from the canvas's top, bottom and outer edges, with a 12px radius, a
-  hairline and a soft shadow. The catalogue starts at 252px and the right
+  each 8px from the canvas's top and outer edges, with a 12px radius, a
+  hairline and a soft shadow. The catalogue ends 8px from the bottom edge, and
+  the right panel [fits its content](./mokly-shell-right-panel-size.md#height). The catalogue starts at 252px and the right
   panel at 312px. Below 73.75rem (1180px), they start at 224px and 284px.
   The reader can resize the catalogue under the
   [navigation design](./mokly-shell-design-navigation.md) and the
-  [right panel](#right-panel-width) under the rules below.
+  [right panel](./mokly-shell-right-panel-size.md#width) under its size rules.
 - The right panel shows only while an entry is selected. With nothing selected,
   the canvas holds the home guidance of the
   [shell design](./mokly-shell-design.md#layout) and no section.
@@ -45,25 +46,6 @@ frame that scrolls its document with the wheel.
 Decision: the full canvas with pan and zoom, not a restyled one-frame stage or
 a fitted view without zoom, because a reader compares every viewport and scheme
 of a screen at once, as frames in a design file.
-
-### Right Panel Width
-
-On the wide layout, a separator on the right panel's left edge resizes it
-from 240px to 480px without exceeding half the shell. In a shell narrower
-than 480px, the 240px minimum wins and the separator shows only its grip.
-A narrower shell keeps the reader's chosen width for when it widens again.
-The separator is named `Resize panel` and names the panel that it resizes.
-It shares the [catalogue separator](./mokly-shell-design-navigation.md#catalogue-panel)'s
-grip, drag, keys, double click, and remembered width. Left widens the panel.
-
-Every tab of the panel, also a
-[host tab](./mokly-viewer-api.md#host-tab), shares this width and the
-separator. A change of the current tab never changes the width.
-
-Decision by Cal on 2026-12-11: the right panel resizes as the catalogue
-does, because a deep Layers tree or a long prop value needs the width. Its
-240px minimum fits the tabs and prop fields. The catalogue's 192px minimum
-would crowd those controls.
 
 ## Section
 
@@ -214,8 +196,9 @@ pan or zoom, in the wide and the compact layout. A page keeps the canvas's pan
 and zoom.
 
 - Fit places the section, also when the stage changes size. There is no zoom
-  pill, and the wide section takes the pill's room, so its box stands in line
-  with the top and bottom edges of the floating panels. The text wraps to the
+  pill, and the wide section takes the pill's room, so its box stands 8px
+  from the canvas's top and bottom edges, in line with the catalogue, whatever
+  the right panel's height. The text wraps to the
   frame's width and keeps its size while the stage has room for it.
 - The wheel over the canvas or the frame scrolls the document vertically,
   without a press first, once the frame has loaded. The frame is always

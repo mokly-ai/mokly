@@ -13,11 +13,14 @@
  * In a static depiction that runs no script, the grabber and the close
  * control are pictures of themselves. The right panel with `resize` takes
  * the reader's width through a separator on its left edge, which the sheet
- * does not draw.
+ * does not draw. The right panel fits its content, up to its full height,
+ * and animates each change of that height, where the catalogue always takes
+ * its full height.
  */
 
 import {
   useId,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -25,8 +28,11 @@ import {
 } from "react";
 
 import { CanvasIcon } from "../icons/canvas-icons.js";
+import { useMergedRef } from "../merged-ref/merged-ref.js";
 
+import { usePanelFit } from "./panel-fit.js";
 import { PanelResize, type ResizeActions } from "./panel-resize.js";
+import { PanelRoomContext } from "./panel-room.js";
 import { SheetGrab, SheetGrabPicture } from "./sheet-grab.js";
 
 export { compactSheetTop, compactSheetTopIn } from "./sheet-heights.js";
@@ -162,6 +168,9 @@ export function FloatingPanel({
   side: FloatingPanelSide;
 }) {
   const [dragHeight, setDragHeight] = useState<number>();
+  const own = useRef<HTMLElement>(null);
+  const panelRef = useMergedRef(own, ref);
+  const room = usePanelFit(own, side === "right");
   const resizable = resize !== undefined && side === "right";
   // Only a panel that its separator names needs an id: the host's, or a
   // generated one. A panel without either keeps no id, so a host that
@@ -180,7 +189,7 @@ export function FloatingPanel({
       data-sheet-expanded={sheet.expanded ? "" : undefined}
       data-sheet-open={sheet.open ? "" : undefined}
       id={panelId}
-      ref={ref}
+      ref={panelRef}
       style={style}
     >
       {interactive ? (
@@ -205,7 +214,9 @@ export function FloatingPanel({
         className="mbk-float-body mbk-reset"
         data-floating-scroll={scroll ? "" : undefined}
       >
-        {children}
+        <PanelRoomContext.Provider value={room}>
+          {children}
+        </PanelRoomContext.Provider>
       </div>
       {resizable ? (
         <PanelResize
