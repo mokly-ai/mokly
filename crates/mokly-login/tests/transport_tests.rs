@@ -25,14 +25,14 @@ const TEST: &str = "a_redirect_between_a_loopback_url_and_another_host_is_not_fo
 const IN_CHILD: &str = "MOKLY_TEST_REDIRECT_CHILD";
 
 /// The client of the environment proxies reads the variables of its process, so the test runs
-/// in a child process without the proxy variables of the developer.
+/// in a child process that uses no proxy of the developer or of the system for its hosts.
 #[tokio::test]
 async fn a_redirect_between_a_loopback_url_and_another_host_is_not_followed() {
     if env::var_os(IN_CHILD).is_none() {
         let mut child = Command::new(env::current_exe().unwrap());
         child.args([TEST, "--exact"]).env(IN_CHILD, "1");
-        for variable in ["HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"] {
-            child.env_remove(variable);
+        for variable in ["NO_PROXY", "no_proxy"] {
+            child.env(variable, "127.0.0.1,::ffff:127.0.0.1");
         }
         let output = child.output().unwrap();
         let text = String::from_utf8_lossy(&output.stdout);
