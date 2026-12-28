@@ -16413,6 +16413,7 @@
           "publishingAllowed",
           "automaticBuilds",
           "repositoryConnected",
+          "defaultBranch",
           "buildsAvailable",
           "canRequestBuilds",
           "canStartAgents",
@@ -16473,6 +16474,13 @@
           "repositoryConnected": {
             "type": "boolean",
             "description": "The repository access rule holds: an installation still selects the linked repository,\nand that installation is connected, not suspended and bound to this workspace."
+          },
+          "defaultBranch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The default branch of the linked repository. Null for a project with no linked repository."
           },
           "buildsAvailable": {
             "type": "boolean",
@@ -16607,6 +16615,7 @@
           "publishingAllowed",
           "automaticBuilds",
           "repositoryConnected",
+          "defaultBranch",
           "buildsAvailable",
           "canRequestBuilds",
           "canStartAgents",
@@ -16669,6 +16678,13 @@
           "repositoryConnected": {
             "type": "boolean",
             "description": "The repository access rule holds: an installation still selects the linked repository,\nand that installation is connected, not suspended and bound to this workspace."
+          },
+          "defaultBranch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The default branch of the linked repository. Null for a project with no linked repository."
           },
           "buildsAvailable": {
             "type": "boolean",

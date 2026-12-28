@@ -3718,6 +3718,8 @@ export interface components {
              *     and that installation is connected, not suspended and bound to this workspace.
              */
             repositoryConnected: boolean;
+            /** @description The default branch of the linked repository. Null for a project with no linked repository. */
+            defaultBranch: string | null;
             /** @description Builds are configured and the repository is connected. */
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
@@ -3785,6 +3787,8 @@ export interface components {
              *     and that installation is connected, not suspended and bound to this workspace.
              */
             repositoryConnected: boolean;
+            /** @description The default branch of the linked repository. Null for a project with no linked repository. */
+            defaultBranch: string | null;
             /** @description Builds are configured and the repository is connected. */
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */

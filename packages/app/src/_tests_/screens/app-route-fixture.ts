@@ -36,6 +36,7 @@ export const project: Project = {
   name: "Web",
   repository: "acme/web",
   repositoryConnected: true,
+  defaultBranch: "main",
   configPath: "mokly.config.json",
   visibility: "public",
   requireApproval: false,

@@ -23,7 +23,8 @@ The local npm viewer shows no threads.
   branch's address and a pull request's address. An archived thread and a
   branch with no thread have no current row.
 - The panel shows for a reader with [member access](./agent-sessions.md#roles).
-  A public reader has the catalogue alone.
+  A public reader has the catalogue alone. A project with no linked
+  repository has no panel, because it can have no thread.
 - The panel has a + named "New thread" at its head, which opens the
   [New thread box](./viewer-chrome-new-thread.md).
 - While the list loads, the panel shows the default branch and one placeholder
