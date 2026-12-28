@@ -12,6 +12,9 @@ use crate::location::{self, Boundary};
 use crate::stage_writer::StageWriter;
 use crate::{ownership, reservation};
 
+mod factory;
+pub use self::factory::OutputTransactions;
+
 /// The production memory limit for before documents held until the embed scan finishes.
 pub(crate) const BEFORE_DOCUMENT_MEMORY_LIMIT: usize = 16 * 1024 * 1024;
 
@@ -31,8 +34,6 @@ pub trait Transaction: Send + Sync {
     fn recovery_path(&self) -> &Path;
     /// Validate added source protections before rendering or installation.
     fn protect(&mut self, inputs: Vec<PathBuf>) -> Result<()>;
-    /// Validate the roots and configuration inputs that discovery will use.
-    fn protect_roots(&mut self, roots: Vec<PathBuf>, inputs: Vec<PathBuf>) -> Result<()>;
     /// Open the private stage for exclusive writes before assembly.
     fn open_stage(&self, cancellation: Arc<dyn Cancellation>) -> Result<StageWriter>;
     /// Commit the prepared stage; all recovery is settled before returning.
@@ -46,19 +47,32 @@ pub trait Transaction: Send + Sync {
     fn abandon(&self) -> Result<()>;
 }
 
+/// A destination that passed the checks that write nothing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Destination {
+    /// Requested output path.
+    pub requested: PathBuf,
+    /// Physical output path at the time of the check.
+    pub output: PathBuf,
+    /// Identity of the output directory, or none when the output was absent.
+    pub identity: Option<Identity>,
+}
+
 /// Output admission boundary.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = TransactionsMock))]
 pub trait Transactions: Send + Sync {
-    /// Validate ownership and reserve a safe destination before consumer code runs.
+    /// Validate a destination and its ownership, and refuse a reserved one, without a
+    /// write. Consumer code that names more roots can run after this check.
+    fn check(&self, output: &Path, boundary: &Boundary) -> Result<Destination>;
+    /// Validate ownership and reserve a safe destination.
     fn open(&self, output: &Path, boundary: Boundary) -> Result<Box<dyn Transaction>>;
-}
-
-/// Transaction factory with independently mockable filesystem and rename primitives.
-pub struct OutputTransactions {
-    /// Non-following filesystem boundary.
-    pub files: Arc<dyn Files>,
-    /// OS-enforced exclusive rename.
-    pub rename: Arc<dyn Rename>,
+    /// Open a checked destination with its complete boundary. A destination that
+    /// changed since its check is refused before the first write.
+    fn open_checked(
+        &self,
+        destination: Destination,
+        boundary: Boundary,
+    ) -> Result<Box<dyn Transaction>>;
 }
 
 struct OutputTransaction {
@@ -70,37 +84,6 @@ struct OutputTransaction {
     identity: Option<Identity>,
     boundary: Boundary,
     stage_complete: Arc<AtomicBool>,
-}
-
-impl Transactions for OutputTransactions {
-    fn open(&self, requested: &Path, mut boundary: Boundary) -> Result<Box<dyn Transaction>> {
-        if boundary.lexical_allowed.is_none() && !requested.starts_with(&boundary.allowed) {
-            let real_root = self.files.project(&boundary.allowed)?;
-            for ancestor in requested.ancestors().skip(1) {
-                if self.files.project(ancestor)? == real_root {
-                    boundary.lexical_allowed = Some(ancestor.into());
-                }
-            }
-        }
-        let output = location::validate(self.files.as_ref(), requested, &boundary)?;
-        let owned = ownership::validate(self.files.as_ref(), &output)?;
-        let identity = owned.map(|owned| owned.identity);
-        let reservation = reservation::acquire(self.files.as_ref(), &output)?;
-        let transaction = OutputTransaction {
-            files: self.files.clone(),
-            rename: self.rename.clone(),
-            requested: requested.into(),
-            output,
-            reservation,
-            identity,
-            boundary,
-            stage_complete: Arc::new(AtomicBool::new(false)),
-        };
-        if let Err(error) = transaction.recheck() {
-            return transaction.failure(error);
-        }
-        Ok(Box::new(transaction))
-    }
 }
 
 impl OutputTransaction {
@@ -170,10 +153,6 @@ impl Transaction for OutputTransaction {
     fn protect(&mut self, inputs: Vec<PathBuf>) -> Result<()> {
         self.boundary.inputs.extend(inputs);
         self.recheck()
-    }
-    fn protect_roots(&mut self, roots: Vec<PathBuf>, inputs: Vec<PathBuf>) -> Result<()> {
-        self.boundary.roots.extend(roots);
-        self.protect(inputs)
     }
     fn open_stage(&self, cancellation: Arc<dyn Cancellation>) -> Result<StageWriter> {
         StageWriter::open(

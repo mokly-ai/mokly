@@ -18,22 +18,71 @@ struct Marker<'a> {
     output: &'a str,
 }
 
+struct Paths<'a> {
+    parent: &'a Path,
+    name: &'a str,
+    namespace: PathBuf,
+    locks: PathBuf,
+    reservation: PathBuf,
+}
+
+impl<'a> Paths<'a> {
+    fn new(output: &'a Path) -> Result<Self> {
+        let (Some(parent), Some(name)) = (
+            output.parent(),
+            output.file_name().and_then(|name| name.to_str()),
+        ) else {
+            return Err(Error::Destination {
+                path: output.into(),
+            });
+        };
+        let namespace = parent.join(".mokly-export-reservations");
+        let locks = namespace.join("locks");
+        let reservation = locks.join(name);
+        Ok(Self {
+            parent,
+            name,
+            namespace,
+            locks,
+            reservation,
+        })
+    }
+}
+
+/// Refuses an output that another writer holds, without a write. Only `acquire`
+/// admits a writer, because another one can start after this check.
+pub(crate) fn check(files: &dyn Files, output: &Path) -> Result<()> {
+    let paths = Paths::new(output)?;
+    if files.entry(&paths.namespace)?.is_none() {
+        location::missing(files, paths.parent)?;
+        return Ok(());
+    }
+    check_namespace(files, &paths.namespace)?;
+    match files.entry(&paths.locks)? {
+        None => Ok(()),
+        Some(Entry::Directory(_)) => match files.entry(&paths.reservation)? {
+            None => Ok(()),
+            Some(_) => Err(Error::Reserved {
+                path: paths.reservation,
+            }),
+        },
+        Some(_) => Err(Error::Unexpected { path: paths.locks }),
+    }
+}
+
 /// Admits one writer with an atomic `mkdir` of `locks/` plus the output
 /// basename in the namespace beside the output. The caller passes the native
 /// real path and the basename stays unmodified, so the output filesystem's own
 /// case and alias rules decide which outputs share a lock.
 pub(crate) fn acquire(files: &dyn Files, output: &Path) -> Result<PathBuf> {
-    let parent = output.parent().ok_or_else(|| Error::Destination {
-        path: output.into(),
-    })?;
-    let name = output
-        .file_name()
-        .and_then(|name| name.to_str())
-        .ok_or_else(|| Error::Destination {
-            path: output.into(),
-        })?;
+    let Paths {
+        parent,
+        name,
+        namespace,
+        locks,
+        reservation,
+    } = Paths::new(output)?;
     location::directories(files, parent)?;
-    let namespace = parent.join(".mokly-export-reservations");
     if files.entry(&namespace)?.is_none() {
         match files.mkdir(&namespace) {
             Ok(()) => files.write(&namespace.join(".owner"), OWNER)?,
@@ -41,9 +90,7 @@ pub(crate) fn acquire(files: &dyn Files, output: &Path) -> Result<PathBuf> {
         }
     }
     check_namespace(files, &namespace)?;
-    let locks = namespace.join("locks");
     location::directories(files, &locks)?;
-    let reservation = locks.join(name);
     if files.mkdir(&reservation).is_err() {
         return Err(Error::Reserved { path: reservation });
     }

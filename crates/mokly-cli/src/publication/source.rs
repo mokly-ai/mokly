@@ -9,15 +9,21 @@ use mokly_model::output::validation::{INDEX, digest};
 use mokly_publish::error::{Error, Result};
 use mokly_publish::snapshot::BlobSource;
 use mokly_static::file_read::{open_confined, open_root};
+use tokio::sync::oneshot;
 
-/// The installed output directory of one publication build.
+/// The installed output directory of one publication build. An upload round can end
+/// while one of its reads still runs, and that read keeps this value.
+///
+/// Fields drop in order, so the directory closes before its release shows.
 pub struct InstalledBlobs {
     directory: Dir,
+    _open: oneshot::Sender<()>,
 }
 
 impl InstalledBlobs {
-    /// Bind reads to the directory that the static build installed.
-    pub fn open(path: &Path) -> Result<Self> {
+    /// Bind reads to the directory that the static build installed. The receiver ends
+    /// when the last owner drops this value.
+    pub fn open(path: &Path) -> Result<(Self, oneshot::Receiver<()>)> {
         let directory = match open_root(path) {
             Ok(directory) => directory,
             Err(source) => {
@@ -27,7 +33,14 @@ impl InstalledBlobs {
                 });
             }
         };
-        Ok(Self { directory })
+        let (open, released) = oneshot::channel();
+        Ok((
+            Self {
+                directory,
+                _open: open,
+            },
+            released,
+        ))
     }
 }
 

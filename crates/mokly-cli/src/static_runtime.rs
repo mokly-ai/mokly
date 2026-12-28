@@ -19,14 +19,11 @@ use mokly_cli::output::Style;
 use mokly_cli::pre_installation;
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_admission::{Admission, OutputAdmission};
-use mokly_cli::static_build::{
-    self, Drain, Phases, PublicationContext, Request, StaticBuild, Timestamp,
-};
+use mokly_cli::static_build::{self, Phases, PublicationContext, Request, StaticBuild, Timestamp};
 use mokly_graph::cache::RenderCache;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::upload::Publication;
 use mokly_platform::rename::{Rename, SystemRename};
-use mokly_render::runtime::Runtime;
 use mokly_sidecar::pool::SidecarPool;
 use mokly_source_interface::tree::SourceTree;
 use mokly_static::assembly::CatalogueAssembler;
@@ -35,12 +32,13 @@ use mokly_static::fingerprint::CapturedTree;
 use mokly_static::modules::preview_calls_mock;
 use mokly_static::transaction::{OutputTransactions, Transaction, Transactions};
 
-use crate::pool_drain::PoolDrain;
+use crate::static_services::{BuildServices, Running};
 #[cfg(debug_assertions)]
 use crate::test_faults;
 use crate::{changes_runtime, static_setup, viewer_assets};
 use mokly_cli::options;
 
+#[derive(Clone)]
 pub(super) struct Context {
     pub(super) style: Style,
     pub(super) redactor: Arc<Redactor>,
@@ -85,14 +83,24 @@ pub(super) fn run(
         .chain(env::var_os("MOKLY_PACKAGE_ROOT").map(PathBuf::from))
         .chain(viewer_assets::dist())
         .collect();
+    let services = Arc::new(BuildServices::new(
+        cwd,
+        &options.common,
+        context,
+        tree.clone(),
+    ));
     let admission: &dyn Admission = &OutputAdmission {
-        config: Arc::new(Loader { tree: tree.clone() }),
+        config: Arc::new(Loader { tree }),
+        storybook: services.clone(),
         transactions,
         cancellation: context.cancellation.clone(),
         runtime_roots,
     };
     let git_root = publication.as_ref().map(|input| input.repository.as_path());
-    let admitted = admission.open(cwd, options, git_root)?;
+    let admitted = match admission.open(cwd, options, git_root) {
+        Ok(admitted) => admitted,
+        Err(primary) => return Err(services.stop(primary)),
+    };
     let mut config = admitted.config;
     options::apply_base_install_scripts(
         &mut config,
@@ -108,7 +116,7 @@ pub(super) fn run(
     let result = prepare(
         cwd,
         options,
-        context,
+        services.as_ref(),
         &config,
         captured,
         publication,
@@ -121,45 +129,25 @@ pub(super) fn run(
 fn prepare(
     cwd: &Path,
     options: &Build,
-    context: &Context,
+    build_services: &BuildServices,
     config: &ResolvedConfig,
     captured: Arc<CapturedTree>,
     publication: Option<PublicationContext>,
     transaction: &mut dyn Transaction,
 ) -> Result<Artifact, BuildError> {
+    let context = &build_services.context;
     let tree: Arc<dyn SourceTree> = captured.clone();
     let setup = pre_installation::settle(
-        static_setup::setup(cwd, options, context, config, tree.clone()),
+        static_setup::setup(options, config, build_services),
         context.cancellation.as_ref(),
     );
     let static_setup::Setup {
-        services,
+        running: Running { services, drain },
         viewer,
         pinned,
     } = match setup {
         Ok(value) => value,
-        Err(primary) => return abandon(context, transaction, primary),
-    };
-    *context
-        .pool
-        .lock()
-        .unwrap_or_else(|error| error.into_inner()) = Some(services.pool.clone());
-    let drain: Arc<dyn Drain> = Arc::new(PoolDrain::new(services.pool.clone()));
-    let config = match pre_installation::settle(
-        expand(config.clone(), services.runtime.as_ref(), transaction),
-        context.cancellation.as_ref(),
-    ) {
-        Ok(config) => config,
-        Err(primary) => {
-            let primary = match drain.stop() {
-                Ok(()) => primary,
-                Err(shutdown) => BuildError::Shutdown {
-                    primary: Box::new(primary),
-                    shutdown: Box::new(shutdown),
-                },
-            };
-            return abandon(context, transaction, primary);
-        }
+        Err(primary) => return abandon(context, transaction, build_services.stop(primary)),
     };
     let render: Arc<dyn BuildService> = Arc::new(CatalogueBuild {
         inputs: Some(captured.clone()),
@@ -197,45 +185,13 @@ fn prepare(
     service.build(
         Request {
             cwd,
-            config: &config,
+            config,
             options,
             viewer,
             publication,
         },
         transaction,
     )
-}
-
-fn expand(
-    mut config: ResolvedConfig,
-    runtime: &Runtime,
-    transaction: &mut dyn Transaction,
-) -> Result<ResolvedConfig, BuildError> {
-    if config.needs_storybook() {
-        runtime
-            .expand_storybook_roots(&mut config)
-            .map_err(|source| BuildError::Catalogue { source })?;
-        let roots = config
-            .roots
-            .iter()
-            .filter(|root| root.from_storybook_main())
-            .flat_map(|root| [root.directory.clone(), root.identity.clone()])
-            .collect();
-        let protected = config
-            .authored_inputs
-            .iter()
-            .cloned()
-            .chain(
-                config
-                    .storybook_read_paths()
-                    .map(|path| config.repo_root.join(path)),
-            )
-            .collect();
-        transaction
-            .protect_roots(roots, protected)
-            .map_err(|source| BuildError::Static { source })?;
-    }
-    Ok(config)
 }
 
 fn abandon<T>(

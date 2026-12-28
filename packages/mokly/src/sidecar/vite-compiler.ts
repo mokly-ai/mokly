@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import type { build } from "esbuild";
 
 import type { BundleCapture } from "../generated/sidecar/BundleCapture.js";
@@ -19,6 +17,7 @@ import { viteEntries } from "./vite-entries.js";
 import {
   FreshViteWorker,
   viteFailure,
+  ViteSetupError,
   viteStylesheetFailure,
 } from "./vite-errors.js";
 import { viteLookups } from "./vite-failed-lookups.js";
@@ -166,12 +165,7 @@ export class ViteCompiler {
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
       const evidence = await this.failed(started, params, writes);
       throw Object.assign(
-        viteFailure(
-          error,
-          paths,
-          path.resolve(paths.sourceRoot, params.configurationDirectory),
-          version,
-        ),
+        viteFailure(error, paths, undefined, version),
         evidence,
       );
     }
@@ -246,7 +240,9 @@ export class ViteCompiler {
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
       const evidence = await this.failed(started, params, writes);
       throw Object.assign(
-        viteStylesheetFailure(error, paths, request.stylesheet),
+        error instanceof ViteSetupError
+          ? error
+          : viteStylesheetFailure(error, paths, request.stylesheet),
         evidence,
       );
     }
