@@ -7,12 +7,26 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { encodeProps } from "../src/components/codec.js";
 import { ComponentControlFields } from "../src/shell/component_control_fields.js";
+import { withField, withoutPreviews } from "../src/shell/component_edits.js";
+import { instanceTarget } from "../src/shell/component_instance_target.js";
 import {
   controlDraft,
   validateControlDraft,
   type ControlDraft,
   type ControlTarget,
 } from "../src/shell/control_values.js";
+
+import {
+  accepted,
+  ACTION,
+  after,
+  edited,
+  KEY,
+  overridesOf,
+  ready,
+  SAVED,
+  text,
+} from "./component_edit_state.js";
 
 const target: ControlTarget = {
   path: "components/action",
@@ -40,6 +54,15 @@ const target: ControlTarget = {
   suppliedSlots: [],
   removed: false,
 };
+
+/** The Action when it requires a count of so many characters. */
+function counted(detailId: string, maxLength: number) {
+  const action = ready(detailId, {
+    count: ["string", { kind: "text", maxLength }],
+  });
+  const propSchema = { ...action.schema.propSchema, required: ["count"] };
+  return { ...action, schema: { ...action.schema, propSchema } };
+}
 
 /** Each prop unset, while its field keeps the value from before. */
 const unset: ControlDraft = Object.fromEntries(
@@ -99,4 +122,32 @@ test("each unset field shows its empty control in place of Not set", () => {
   }
   assert.match(html, /<option[^>]*value="" selected="">Choose a value</u);
   assert.doesNotMatch(html, /Not set|>Set</u);
+});
+
+test("a value that the reader took out stays out through later errors and rules", () => {
+  const enter = (
+    edits: ReturnType<typeof edited>,
+    state: ReturnType<typeof ready>,
+    field: { supplied: boolean; value: string },
+  ) =>
+    withField(
+      edits,
+      KEY,
+      instanceTarget(edits, KEY, ACTION, state, encodeProps(SAVED)),
+      "count",
+      field,
+    );
+  const optional = ready("1", { count: ["string", { kind: "text" }] });
+  const shown = accepted(edited("count", "2"));
+  const unset = enter(shown, optional, { supplied: false, value: "2" });
+  const required = counted("2", 3);
+  const checked = after(unset, required);
+  assert.equal(overridesOf(checked, required), undefined);
+  // The render without the value waits, has its answer, or was not needed.
+  for (const edits of [checked, accepted(checked), withoutPreviews(checked)]) {
+    const typed = enter(edits, required, text("Too long"));
+    assert.equal(overridesOf(typed, required), undefined);
+    const next = counted("3", 4);
+    assert.equal(overridesOf(after(typed, next), next), undefined);
+  }
 });
