@@ -1424,7 +1424,8 @@ removed a listed element, is no error: the read waits for the frame's next
 list, whose refresh reads again. `frame_element_reads.ts` sends the lists of
 one read, one at a time. It splits a list that the frame rejects with `limit`,
 so that the error reaches only the elements over the limit, and it measures
-each of them alone at the later reads of the same usage revision. An empty list
+each of them alone at the later reads of the same usage revision, until one
+fits. A split leaves out the elements that no consumer needs any more. An empty list
 tells such an element from a frame with too many pending requests, whose error
 fails the whole read. Another failed read, and a failed element of the
 highlight, hide an element highlight on its frame until the next good read, as

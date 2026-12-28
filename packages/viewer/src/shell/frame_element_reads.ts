@@ -24,7 +24,8 @@ const LIST_LIMIT = 1024;
 
 interface ElementRead {
   session: ShellFrameSession;
-  elements: readonly number[];
+  /** The elements that a consumer needs at this moment. */
+  wanted(): ReadonlySet<number>;
   /** Whether a consumer still needs the answer. */
   held(): boolean;
   list(elements: readonly number[]): Promise<readonly ElementBoundary[]>;
@@ -48,17 +49,19 @@ export class FrameElementReads {
 
   /**
    * Measure the elements in one list, and each element that an earlier split
-   * found over the limit in a list of its own. The lists go one after the
-   * other, so a read holds one request of the frame at a time. The result is
-   * undefined once no consumer needs it.
+   * found over the limit in a list of its own, until it fits. The lists go
+   * one after the other, so a read holds one request of the frame at a time,
+   * and a list leaves out the elements that no consumer needs any more. The
+   * result is undefined once no consumer needs it.
    */
   async read({
     session,
-    elements,
+    wanted,
     held,
     list,
   }: ElementRead): Promise<readonly ElementMeasurement[] | undefined> {
     const over = this.overLimit(session);
+    const elements = [...wanted()];
     const shared = elements.filter((element) => !over.has(element));
     const lists: { elements: readonly number[]; split: boolean }[] = [];
     for (let start = 0; start < shared.length; start += LIST_LIMIT)
@@ -72,19 +75,24 @@ export class FrameElementReads {
     const measured: ElementMeasurement[] = [];
     for (let next = lists.shift(); next; next = lists.shift()) {
       if (!held()) return undefined;
-      const [first, ...others] = next.elements;
+      const needed = wanted();
+      const listed = next.elements.filter((element) => needed.has(element));
+      const [first, ...others] = listed;
+      if (first === undefined) continue;
       try {
-        measured.push(...(await list(next.elements)));
+        measured.push(...(await list(listed)));
+        if (!others.length) over.delete(first);
       } catch (error) {
-        if (first === undefined || !isLimit(error)) throw error;
+        if (!isLimit(error)) throw error;
         if (others.length) {
-          const half = Math.ceil(next.elements.length / 2);
+          const half = Math.ceil(listed.length / 2);
           lists.unshift(
-            { elements: next.elements.slice(0, half), split: true },
-            { elements: next.elements.slice(half), split: true },
+            { elements: listed.slice(0, half), split: true },
+            { elements: listed.slice(half), split: true },
           );
           continue;
         }
+        if (!held()) return undefined;
         if (next.split) {
           // A frame with too many pending requests rejects with `limit` too.
           // It then rejects this empty list, whose error ends the read.

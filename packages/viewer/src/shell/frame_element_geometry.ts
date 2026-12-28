@@ -61,15 +61,17 @@ export class ShellFrameElementGeometry extends FrameGeometryController<ElementMe
       if (!listFailed(state)) void elements.prepare(session);
       return;
     }
-    const listed = new Set<number>();
-    for (const demand of this.targets.values())
-      for (const element of demand().get(session) ?? [])
-        if (state.layers.positions.has(element)) listed.add(element);
-    if (!listed.size) return [];
+    const wanted = () => {
+      const listed = new Set<number>();
+      for (const demand of this.targets.values())
+        for (const element of demand().get(session) ?? [])
+          if (state.layers.positions.has(element)) listed.add(element);
+      return listed;
+    };
     try {
       return await this.reads.read({
         session,
-        elements: [...listed],
+        wanted,
         held,
         list: (elements) =>
           requestListedElements(

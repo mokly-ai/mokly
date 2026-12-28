@@ -9,17 +9,17 @@ import { addFrame, elementRegistry } from "./frame_elements_fixture.js";
 
 /**
  * The reader over one frame. `answer` rejects a list of the frame, or lets it
- * measure, and `read` gives the length of each list that one read sent.
+ * measure, and `read` gives the lists that one read sent, and its elements.
  */
 function reader(answer: (elements: readonly number[]) => void) {
   const { session } = addFrame(elementRegistry().registry);
   const reads = new FrameElementReads();
-  const read = async (elements: readonly number[], held = () => true) => {
+  const read = async (elements: Iterable<number>, held = () => true) => {
     const lists: (readonly number[])[] = [];
     const result = reads
       .read({
         session,
-        elements,
+        wanted: () => new Set(elements),
         held,
         list: async (requested) => {
           lists.push(requested);
@@ -28,7 +28,10 @@ function reader(answer: (elements: readonly number[]) => void) {
         },
       })
       .then(
-        (measured) => measured?.map(({ element }) => element),
+        (measured) =>
+          measured?.map((read) =>
+            "error" in read ? { failed: read.element } : read.element,
+          ),
         (error: unknown) => (error as FrameError).code,
       );
     return { result: await result, lists };
@@ -51,16 +54,53 @@ test("a frame that takes no more requests fails the whole read and leaves the ne
   });
 });
 
-test("a new usage revision measures an element that was over the limit with the others again", async () => {
+test("an element that was over the limit is measured with the others again after it fits, or at a new usage revision", async () => {
   let long = true;
   const { read, session } = reader((elements) =>
     limited(long && elements.includes(2)),
   );
   await read([1, 2]);
-  long = false;
   assert.deepEqual((await read([1, 2])).lists, [[1], [2]]);
   session.usageRevision++;
+  long = false;
   assert.deepEqual((await read([1, 2])).lists, [[1, 2]]);
+
+  long = true;
+  await read([1, 2]);
+  long = false;
+  assert.deepEqual((await read([1, 2])).lists, [[1], [2]]);
+  assert.deepEqual((await read([1, 2])).lists, [[1, 2]]);
+});
+
+test("a list with too many boxes in total is split and fails no element", async () => {
+  // 130 elements of 64 boxes pass the 8,192 boxes of one list.
+  const { read } = reader(({ length }) => limited(length * 64 > 8192));
+  const elements = Array.from({ length: 130 }, (_, index) => index + 1);
+  const { lists, result } = await read(elements);
+  assert.deepEqual(
+    lists.map(({ length }) => length),
+    [130, 65, 65],
+  );
+  assert.deepEqual(result, elements);
+});
+
+test("a split leaves out an element that no consumer needs any more", async () => {
+  const wanted = new Set([1, 2, 3, 4]);
+  const { read } = reader((elements) => {
+    if (elements.length === 4)
+      for (const gone of [1, 2, 4]) wanted.delete(gone);
+    limited(elements.includes(4));
+  });
+  assert.deepEqual((await read(wanted)).lists, [[1, 2, 3, 4], [3]]);
+});
+
+test("a split that no consumer needs after its last list sends no empty list", async () => {
+  let held = true;
+  const { read } = reader((elements) => {
+    if (elements.length === 1) held = false;
+    limited(true);
+  });
+  assert.deepEqual((await read([1, 2], () => held)).lists, [[1, 2], [1]]);
 });
 
 test("a read of more elements than one list can name sends full lists of 1,024", async () => {
