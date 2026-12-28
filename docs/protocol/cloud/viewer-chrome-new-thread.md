@@ -1,7 +1,5 @@
 # Viewer Chrome: New Thread
 
-Status: The app still draws the New branch dialog. Milestone 7 of the threads plan (`plans/threads.md#milestone-7-new-thread-and-the-palette-in-the-app`) builds this page.
-
 This is the New thread sub-contract of
 [Viewer chrome: threads](./viewer-chrome-threads.md): the box that makes a
 [thread](./threads.md) with its branch, and with a first message to Claude.

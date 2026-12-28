@@ -1,6 +1,6 @@
 # Viewer Chrome: Command Palette
 
-Status: The blocked-cookie state of the Screens tab still offers **Open catalogue in a new tab**, as the stage card does, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives both their words. The Threads tab waits for Milestone 7 of the threads plan (`plans/threads.md#milestone-7-new-thread-and-the-palette-in-the-app`), and the app draws the Branches tab until then.
+Status: The blocked-cookie state of the Screens tab still offers **Open catalogue in a new tab**, as the stage card does, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives both their words.
 
 This is the command palette sub-contract of
 [Viewer chrome](./viewer-chrome.md#chrome-and-publication-identity): one

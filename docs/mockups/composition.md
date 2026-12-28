@@ -60,9 +60,8 @@ control that the drawing draws open.
 `viewer.css`,
 which the application links, imports the stage, panel, settings, menu,
 check, cloud and presence sheets, `viewer-threads.css`, the Threads panel, a thread's pill and menu and the
-New thread box, `viewer-new-branch.css` and `agents-new-branch.css`, the New
-branch control and dialog that the application draws until it takes the
-threads,
+New thread box, `viewer-message-box.css`, the frame of a dialog that sends a
+message, which Send feedback takes,
 `agents-refusals.css`, the refusals that the cloud places in the Agent tab
 under its own classes, `agents-stage.css`, what the live stage adds: the cover
 over the start branch's dimmed screens, and

@@ -1,7 +1,5 @@
 # Viewer Chrome
 
-Status: The Threads panel and the pill of a thread wait for Milestone 6 of the threads plan (`plans/threads.md#milestone-6-threads-panel-in-the-app`), and the New thread box for Milestone 7 (`plans/threads.md#milestone-7-new-thread-and-the-palette-in-the-app`).
-
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of [Viewer
 host](./viewer-host.md). The account trigger, the account menu and its Theme

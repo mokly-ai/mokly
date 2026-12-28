@@ -30,6 +30,7 @@ import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
 import { noFiles } from "./files-fixture";
+import { madeBranch } from "./made-branch-fixture";
 
 /*
  * The reader's own composer while the operator pauses agent messages, in a
@@ -139,7 +140,7 @@ async function drawn(
             view: agentView({
               access,
               follow,
-              start: { status: "loading" },
+              shown: madeBranch,
               readerId: reader.id,
               choice: tab.choice,
               refusal: tab.refusal,
@@ -149,7 +150,8 @@ async function drawn(
             refresh: nothing,
             skipped: undefined,
             onRetryWorkspace: nothing,
-            onRetryStart: nothing,
+            onRetryListed: nothing,
+            onNewThread: nothing,
             tab,
             field: { current: null },
             exits: {

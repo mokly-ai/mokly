@@ -30,7 +30,7 @@ import type { MessageContextState } from "./use-message-context";
  * The reader's own state of the Agent tab: the tab that they chose and the
  * draft tab, the text of each place's composer, the model choice, and the
  * one write that sends a message, starts a session from the draft tab or
- * starts an agent branch from the draft on a branch that Mokly did not make.
+ * starts Claude from the draft on a branch with no sessions.
  */
 export interface AgentTabState {
   choice: TabChoice;
@@ -77,7 +77,7 @@ export function useAgentTab(input: {
   /** The branch read's ID, which a session from the draft tab needs. */
   branchId: string | undefined;
   apply: (write: AgentFollowWrite) => void;
-  /** A start from a draft on a branch that Mokly did not make. */
+  /** A start from the draft on a branch with no sessions. */
   onStarted: (created: AgentBranchCreated) => void;
   /** Write a spent refusal's fact into the viewer's project read. */
   onSpent: (spent: Spent) => void;
@@ -202,9 +202,7 @@ export function useAgentTab(input: {
         } else {
           onStarted(
             await createAgentBranch(projectId, {
-              ...(place.adopt
-                ? { branch: place.branch }
-                : { startBranch: place.branch }),
+              branch: place.branch,
               message,
               ...given,
               model: chosen,

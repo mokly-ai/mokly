@@ -1,9 +1,9 @@
 import type { Build, PublicationPullRequest } from "../../../api/types";
 import type { SlotInput } from "../../../screens/viewer/slots";
 import { chromeSubject } from "../../../screens/viewer/subject";
+import type { ShownThread } from "../../../screens/viewer/subject";
 import { emptyLog } from "../../../viewer/build-log";
 import type { AgentBranchEntry } from "../../../viewer/entry";
-import type { NewBranchPlace } from "../../../viewer/new-branch-trigger";
 import "../../server-render";
 import { publication } from "../../viewer/fixtures";
 import { project } from "../../viewer/stage-view-fixtures";
@@ -31,7 +31,8 @@ export interface Drawn {
   pullRequest: PublicationPullRequest | null;
   /** An agent branch's address, whose stage decides what the pill says. */
   agent?: AgentBranchEntry;
-  newBranch?: NewBranchPlace;
+  /** The thread of the shown branch. */
+  thread?: ShownThread;
   /** A build that the branch's address shows while it runs. */
   build?: Build;
   overlayOpen?: boolean;
@@ -84,8 +85,7 @@ export async function slotInput(drawn: Drawn): Promise<SlotInput> {
       workspaceIds: [],
     },
     project,
-    subject: subjectOf(drawn),
-    newBranch: drawn.newBranch ?? { kind: "hidden" },
+    subject: { ...subjectOf(drawn), thread: drawn.thread },
     overlayOpen: drawn.overlayOpen ?? false,
     agentCurrent: drawn.agentCurrent ?? false,
     placement: barPlacement(false),
@@ -96,8 +96,8 @@ export async function slotInput(drawn: Drawn): Promise<SlotInput> {
     shareable: true,
     refs: {
       projects: ref,
-      switcher: ref,
-      newBranch: ref,
+      threads: ref,
+      newThread: ref,
       history: ref,
       share: ref,
       account: ref,

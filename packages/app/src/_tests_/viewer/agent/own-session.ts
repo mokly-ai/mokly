@@ -33,6 +33,7 @@ import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
 import { failedTurn, reader } from "./failed-turn-fixture";
+import { madeBranch } from "./made-branch-fixture";
 
 /*
  * The Agent tab on the reader's own session after a failed turn, in a DOM,
@@ -198,7 +199,7 @@ export async function drawOwnSession(
       view: agentView({
         access,
         follow,
-        start: { status: "loading" },
+        shown: madeBranch,
         readerId: reader.id,
         choice: tab.choice,
         refusal: tab.refusal,
@@ -207,7 +208,8 @@ export async function drawOwnSession(
       apply: nothing,
       refresh: nothing,
       onRetryWorkspace: nothing,
-      onRetryStart: nothing,
+      onRetryListed: nothing,
+      onNewThread: nothing,
       tab,
       field: { current: null },
       exits: {
@@ -238,8 +240,8 @@ export async function drawOwnSession(
 }
 
 /** The text of the composer's message field. */
-export function fieldText(): string | undefined {
-  const field = screen.getByRole("textbox", { name: "Message Claude" });
+export function fieldText(name = "Message Claude"): string | undefined {
+  const field = screen.getByRole("textbox", { name });
   return field instanceof HTMLTextAreaElement ? field.value : undefined;
 }
 

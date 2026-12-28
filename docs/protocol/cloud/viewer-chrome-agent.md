@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: In rare cases, a screen reader misses "Working" or hears it twice. The working announcement item (`plans/follow-ups/working-announcement-misses-rare-orders.md`) decides whether and how the tab changes that. New thread on the default branch waits for Milestone 7 of the threads plan (`plans/threads.md#milestone-7-new-thread-and-the-palette-in-the-app`).
+Status: In rare cases, a screen reader misses "Working" or hears it twice. The working announcement item (`plans/follow-ups/working-announcement-misses-rare-orders.md`) decides whether and how the tab changes that.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the

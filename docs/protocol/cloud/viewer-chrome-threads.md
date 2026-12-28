@@ -1,7 +1,5 @@
 # Viewer Chrome: Threads
 
-Status: The app draws no thread yet. Milestone 6 of the threads plan (`plans/threads.md#milestone-6-threads-panel-in-the-app`) builds this page.
-
 This is the threads sub-contract of [Viewer chrome](./viewer-chrome.md): the
 Threads panel in the viewer's left panel, the menu of a thread, and the
 address and the pill of a thread. [Threads](./threads.md) owns the threads.
@@ -49,8 +47,8 @@ The local npm viewer shows no threads.
   bottom sheet. Reason: a touch reader has no hover.
 - The menu shows only to an owner, an admin or a member. A reviewer sees every
   thread and opens each one.
-- Rename puts the title's field in the row. Enter keeps the new title, and
-  Escape keeps the old one.
+- Rename puts the title's field in the row. Enter keeps the new title, and so
+  does a press elsewhere. Escape keeps the old one, and so does a blank field.
 - Change branch opens the project's branches, with a search and the thread's
   own branch checked. A branch of another thread says "In {title}" and cannot
   be picked. The list has no default branch.

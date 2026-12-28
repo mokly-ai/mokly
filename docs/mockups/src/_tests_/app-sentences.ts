@@ -212,6 +212,18 @@ export const sentences: Partial<
   "app/viewer/branch/notice/blue": ["Close notice"],
   "app/viewer/branch/notice/green": ["Close notice"],
   "app/viewer/branch/notice/amber": ["Close notice"],
+  // The Threads panel draws names, links and glyphs, so its drawings are
+  // compared by its heading, and its row's menu, field and list by their own
+  // words.
+  "app/viewer/threads/many": ["Threads"],
+  "app/viewer/threads/reader": ["Threads"],
+  "app/viewer/threads/started": ["Threads"],
+  "app/viewer/threads/starting": ["Threads"],
+  "app/viewer/threads/unpublished": ["Threads"],
+  "app/viewer/threads/menu": ["Rename", "Change branch", "Archive"],
+  "app/viewer/threads/menu/rename": ["Thread title"],
+  "app/viewer/threads/menu/branch": ["Search branches"],
+  "app/viewer/menus/command-palette/threads/search": ["Threads", "Archived"],
 };
 
 /** What a free workspace's projects were said to be before the choice. */

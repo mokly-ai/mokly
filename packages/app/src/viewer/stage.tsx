@@ -20,7 +20,7 @@ export function ChooseAnother({
 }) {
   return (
     <Action
-      label="Choose another branch"
+      label="Choose another thread"
       tone={tone}
       size="md"
       onPress={onChoose}
@@ -33,7 +33,7 @@ export function ChooseAnother({
  * A private project on the free plan, which takes no new publication. An owner
  * is offered the way on, Upgrade, which starts Stripe's Checkout from this
  * page; everyone else is given the one thing they can do about it. The branch
- * beside it may still hold a publication this project kept, so the switcher
+ * beside it may still hold a publication this project kept, so the command palette
  * stays where every other unpublished stage keeps it.
  */
 export function PublishingOnTeam({
@@ -79,7 +79,7 @@ export function PublishingOnTeam({
 /**
  * A pull request that is closed or merged, with nothing published and no build
  * still running. A closed pull request gets no new build, so the card names
- * how it closed and offers the switcher, never a way to publish it.
+ * how it closed and offers the command palette, never a way to publish it.
  */
 export function ClosedPullRequest({
   state,
@@ -103,7 +103,7 @@ export function ClosedPullRequest({
   );
 }
 
-/** An expired, deleted or unreadable publication; the switcher recovers it. */
+/** An expired, deleted or unreadable publication; the command palette recovers it. */
 export function UnavailablePublication({ onChoose }: { onChoose: () => void }) {
   return (
     <StageCard>

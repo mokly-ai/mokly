@@ -135,7 +135,12 @@ export function viewerPage(pathname: string, search = ""): ViewerPage {
   const [kind] = rest;
   const plain = { path: pathname, holdsScreen: false, query, moved: false };
   if (parts.length < 3) return plain;
-  const own = kind === "branches" ? 1 : kind === "pull-requests" ? 2 : 0;
+  const own =
+    kind === "branches"
+      ? 1
+      : kind === "pull-requests" || kind === "threads"
+        ? 2
+        : 0;
   if (own === 2 && rest.length < 2) return plain;
   const after = rest.slice(own);
   const marker =

@@ -6,13 +6,12 @@ import type { PanelRow } from "./panel-rows";
 
 /**
  * The tabs of the command palette, in their order, by the `panel` value of
- * the viewer's address that opens each: All is `search`, Branches is the
- * switcher's `switcher` and History is `history`, so the addresses of the
- * panels that the palette replaced open its tabs.
+ * the viewer's address that opens each: All is `search`, and every other tab has
+ * its own name.
  */
 export const paletteTabs = [
   "search",
-  "switcher",
+  "threads",
   "history",
   "screens",
   "actions",
@@ -27,7 +26,7 @@ export function isPaletteTab(panel: PanelId): panel is PaletteTab {
 
 export const paletteTabLabels: Readonly<Record<PaletteTab, string>> = {
   search: "All",
-  switcher: "Branches",
+  threads: "Threads",
   history: "History",
   screens: "Screens",
   actions: "Actions",
@@ -38,16 +37,18 @@ export const paletteTitle = "Search";
 
 /**
  * What the empty field of each tab says it finds. The compact sheet has no
- * room for the long words of All, so it says only "Search".
+ * room for the long words of All and Threads.
  */
 export function palettePlaceholder(tab: PaletteTab, compact: boolean): string {
   if (tab === "search") {
     return compact
       ? paletteTitle
-      : "Search branches, history, screens and actions";
+      : "Search threads, branches, screens and actions";
   }
   return {
-    switcher: "Search branches and pull requests",
+    threads: compact
+      ? "Search threads and branches"
+      : "Search threads, branches and pull requests",
     history: "Search history",
     screens: "Search screens",
     actions: "Search actions",
@@ -56,11 +57,15 @@ export function palettePlaceholder(tab: PaletteTab, compact: boolean): string {
 
 /** What a search that matches nothing says, on the tab it was typed on. */
 export const paletteNoMatch: Readonly<
-  Record<Exclude<PaletteTab, "switcher">, { title: string; line: string }>
+  Record<PaletteTab, { title: string; line: string }>
 > = {
   search: {
     title: "Nothing matches",
     line: "Try another word, or clear the search.",
+  },
+  threads: {
+    title: "No thread or branch matches",
+    line: "Clear the search to see every thread.",
   },
   history: {
     title: "No commit matches",

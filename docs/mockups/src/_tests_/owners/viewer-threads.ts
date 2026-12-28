@@ -1,32 +1,26 @@
 import type { Owner } from "../app-regions";
 
 /**
- * The drawings of the threads, which the app does not draw yet, as the plan
- * `plans/threads.md` of `mokly-ai/mokly-cloud` says: the panel over the
- * catalogue will come in `viewer/threads/threads-panel.tsx`, the New thread
- * box in `viewer/threads/new-thread.tsx`, and the command palette's Threads
- * tab in `viewer/panels/palette-threads.tsx`. The palette's History tab waits
- * with it, because its empty state leads to that tab. Until then the app
- * parity check waits for them.
+ * The application files that draw the threads. Every word of the panel and of
+ * the New thread box is in `viewer/threads/copy.ts`, and the notices and the
+ * attachments of the box say the words of the Agent tab's composer.
  */
-const panel = {
-  region: "panel",
-  pending: "viewer/threads/threads-panel.tsx",
-} as const;
+const words = "viewer/threads/copy.ts";
+const panel = { region: "threads", files: [words] } as const;
 const box = {
   region: "dialog",
-  pending: "viewer/threads/new-thread.tsx",
+  files: [words, "viewer/agent/copy.ts"],
 } as const;
 const palette = {
   region: "panel",
-  pending: "viewer/panels/palette-threads.tsx",
+  files: [words, "viewer/panels/palette-tabs.ts"],
 } as const;
 
 export const viewerThreadsOwners = {
-  "app/viewer/threads": panel,
-  "app/viewer/threads/empty": panel,
-  "app/viewer/threads/loading": panel,
-  "app/viewer/threads/error": panel,
+  "app/viewer/threads": {
+    region: "threads",
+    files: [words, "viewer/threads/threads-panel.tsx"],
+  },
   "app/viewer/threads/many": panel,
   "app/viewer/threads/reader": panel,
   "app/viewer/threads/started": panel,
@@ -44,7 +38,10 @@ export const viewerThreadsOwners = {
   "app/viewer/threads/new/failed": box,
   "app/viewer/threads/new/failed/limit": box,
   "app/viewer/threads/new/failed/spent": box,
-  "app/viewer/threads/new/failed/sign-in": box,
+  "app/viewer/threads/new/failed/sign-in": {
+    region: "dialog",
+    files: ["viewer/agent/copy.ts"],
+  },
   "app/viewer/threads/new/branches": box,
   "app/viewer/threads/new/branches/failed": box,
   "app/viewer/threads/new/attachments": box,
@@ -55,11 +52,17 @@ export const viewerThreadsOwners = {
   "app/viewer/threads/new/attachments/paste": box,
   "app/viewer/threads/new/attachments/drop": box,
   "app/viewer/threads/new/context": box,
-  "app/viewer/menus/command-palette/threads": palette,
-  "app/viewer/menus/command-palette/threads/empty": palette,
-  "app/viewer/menus/command-palette/threads/loading": palette,
-  "app/viewer/menus/command-palette/threads/error": palette,
+  "app/viewer/menus/command-palette/threads": {
+    region: "panel",
+    files: [...palette.files, "viewer/panels/palette-threads.tsx"],
+  },
   "app/viewer/menus/command-palette/threads/search": palette,
-  "app/viewer/menus/command-palette/threads/no-branches": palette,
-  "app/viewer/menus/command-palette/history": palette,
+  "app/viewer/menus/command-palette/threads/no-branches": {
+    region: "panel",
+    files: ["viewer/panels/palette-threads.tsx"],
+  },
+  "app/viewer/menus/command-palette/history": {
+    region: "panel",
+    files: ["viewer/panels/history.tsx", "components/resource-state.tsx"],
+  },
 } as const satisfies Record<string, Owner>;

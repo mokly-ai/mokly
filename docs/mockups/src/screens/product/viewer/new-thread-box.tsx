@@ -104,7 +104,7 @@ function Create({
         ? { to: message ? threadStartingPath : pricingThread.to }
         : {})}
       content={
-        <span className="fo-new-branch-create">
+        <span className="fo-message-box-send">
           <ToneLabel label={label} tone="primary" size="sm" />
           <AgentGlyph name="enter" size={14} />
         </span>
@@ -266,7 +266,7 @@ export function NewThreadBox({
             }
           : {})}
       >
-        <div className="fo-new-branch-body">{body}</div>
+        <div className="fo-message-box-body">{body}</div>
       </Panel>
     </ThreadsLayer>
   );

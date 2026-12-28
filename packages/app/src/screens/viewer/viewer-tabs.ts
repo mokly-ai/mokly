@@ -11,9 +11,13 @@ import { shownCommit } from "../../viewer/shown-commit";
 
 import type { ViewerAddressState } from "./address-state";
 import { useCommentEntries } from "./comment-entries";
+import type { ViewerThreads } from "./threads-host";
 import type { ViewerCatalogue } from "./viewer-catalogue";
 
-type AgentInput = Omit<Parameters<typeof useViewerAgent>[0], "panel">;
+type AgentInput = Omit<
+  Parameters<typeof useViewerAgent>[0],
+  "panel" | "branch" | "branchReading" | "threaded"
+>;
 
 /**
  * The host tabs of the viewer's right panel, Comments and then Agent, with
@@ -24,6 +28,8 @@ type AgentInput = Omit<Parameters<typeof useViewerAgent>[0], "panel">;
 export function useViewerTabs(
   input: AgentInput & {
     catalogue: ViewerCatalogue;
+    /** The threads, with the branch that the viewer shows. */
+    threads: ViewerThreads;
     entry: ViewerEntry;
     /** The reference that the viewer shows, from `shownRef`. */
     publicationRef: PublicationRef | undefined;
@@ -39,7 +45,7 @@ export function useViewerTabs(
   comments: ViewerComments;
   panel: ReturnType<typeof panelProps>;
 } {
-  const { session, project, catalogue, address } = input;
+  const { session, project, catalogue, address, threads } = input;
   const source = catalogue.source;
   const installed = source?.installed;
   const snapshot = installed?.snapshot;
@@ -58,6 +64,10 @@ export function useViewerTabs(
     project,
     projectRead: input.projectRead,
     workspace: input.workspace,
+    branch: threads.branch,
+    branchReading: threads.branchReading,
+    threaded: threads.thread !== undefined,
+    onNewThread: input.onNewThread,
     publicationRef: input.publicationRef,
     publication: input.publication,
     onRetryWorkspace: input.onRetryWorkspace,

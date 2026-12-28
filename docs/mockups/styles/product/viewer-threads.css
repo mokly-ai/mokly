@@ -121,7 +121,8 @@
   color: var(--mk-color-accent-solid);
 }
 /* The row's menu takes the place of the time. Its glyph ends where the
-   times end, and its fill stays inside the row's. */
+   times end, and its fill stays inside the row's. `fo-thread-with-more` is a
+   row whose menu shows at rest, such as while it is open. */
 [data-color-scheme] .fo-thread-with-more .fo-thread-row {
   padding-inline-end: 32px;
 }
@@ -131,6 +132,89 @@
   inset-inline-end: 0;
   display: flex;
   align-items: center;
+}
+/* The line of a row in the application always holds both the row's end and
+   the menu. The menu shows while a pointer or the keyboard is on the line,
+   and while it is open. A touch reader has no hover, so there it shows on the
+   open thread alone. */
+[data-color-scheme] .fo-thread-line {
+  position: relative;
+}
+[data-color-scheme] .fo-thread-line > .fo-thread-more {
+  opacity: 0;
+}
+[data-color-scheme]
+  :is(
+    .fo-thread-with-more .fo-thread-line,
+    .fo-thread-line:has(> .fo-thread-more):has(:focus-visible)
+  )
+  > .fo-thread-row {
+  padding-inline-end: 32px;
+}
+[data-color-scheme]
+  :is(
+    .fo-thread-with-more .fo-thread-line,
+    .fo-thread-line:has(> .fo-thread-more):has(:focus-visible)
+  )
+  :is(.fo-thread-time, .fo-thread-working) {
+  display: none;
+}
+[data-color-scheme]
+  :is(.fo-thread-with-more .fo-thread-line, .fo-thread-line:has(:focus-visible))
+  > .fo-thread-more {
+  opacity: 1;
+}
+@media (hover: hover) and (min-width: 768px) {
+  [data-color-scheme]
+    .fo-thread-line:has(> .fo-thread-more):hover
+    > .fo-thread-row {
+    padding-inline-end: 32px;
+  }
+  [data-color-scheme]
+    .fo-thread-line:has(> .fo-thread-more):hover
+    :is(.fo-thread-time, .fo-thread-working) {
+    display: none;
+  }
+  [data-color-scheme] .fo-thread-line:hover > .fo-thread-more {
+    opacity: 1;
+  }
+}
+@media (hover: none), (max-width: 767px) {
+  [data-color-scheme]
+    .fo-thread-line
+    > .fo-thread-row:not([aria-current="page"])
+    + .fo-thread-more {
+    display: none;
+  }
+  [data-color-scheme]
+    .fo-thread-line:has(> .fo-thread-more)
+    > .fo-thread-row[aria-current="page"] {
+    padding-inline-end: 32px;
+  }
+  [data-color-scheme]
+    .fo-thread-line:has(> .fo-thread-more)
+    > .fo-thread-row[aria-current="page"]
+    :is(.fo-thread-time, .fo-thread-working) {
+    display: none;
+  }
+  [data-color-scheme]
+    .fo-thread-line
+    > .fo-thread-row[aria-current="page"]
+    + .fo-thread-more {
+    opacity: 1;
+  }
+}
+/* A refused change of a thread, over the row that it brought back. */
+[data-color-scheme] .fo-thread > .fo-write-failure {
+  gap: var(--mk-space-1);
+  padding-block: var(--mk-space-1);
+}
+[data-color-scheme] .fo-thread > .fo-write-failure > :not(.fo-thread-line) {
+  margin-inline: 8px;
+  font-size: 13px;
+}
+[data-color-scheme] .fo-thread > .fo-write-failure > .fo-thread-line {
+  width: 100%;
 }
 /* The title's field, in the row that it renames. */
 [data-color-scheme] .fo-thread-field {
@@ -191,6 +275,21 @@
     var(--mk-color-surface)
   );
   content: "";
+}
+
+/* The slider's grip takes the accent under a pointer and while it moves, and
+   the keyboard's focus draws the focus outline on it. */
+[data-color-scheme]
+  .fo-threads-slider[role="separator"]:is(
+    :hover,
+    :focus-visible,
+    [data-dragging]
+  )::after {
+  background: var(--mk-color-accent-solid);
+}
+[data-color-scheme] .fo-threads-slider[role="separator"]:focus-visible {
+  outline: 2px solid var(--mk-color-focus);
+  outline-offset: -2px;
 }
 
 /* In the phone's sheet the panel's first head keeps clear of the sheet's
@@ -317,7 +416,7 @@
    over it, keeps the same room under the title. */
 [data-color-scheme]
   .fo-new-thread
-  .fo-new-branch-body:not(:has(> .mbk-agent-composer-plain)) {
+  .fo-message-box-body:not(:has(> .mbk-agent-composer-plain)) {
   padding-top: 10px;
 }
 /* The chips over the message stand between the title and the text, with one
@@ -369,7 +468,7 @@
   }
   /* The title stands in the middle of the 44px of Close, so the body moves
      up to it, and the clip's touch target is wider. */
-  [data-color-scheme] .fo-new-thread .fo-new-branch-body {
+  [data-color-scheme] .fo-new-thread .fo-message-box-body {
     margin-top: -10px;
   }
   [data-color-scheme] .fo-new-thread .mbk-agent-composer-foot {

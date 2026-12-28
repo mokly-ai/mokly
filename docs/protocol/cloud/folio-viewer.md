@@ -1,6 +1,6 @@
 # Viewer Compositions
 
-Status: A held touch on the publication pill still draws the press fill with the Button's rounded corners, and on a phone the fill reaches 2px past the frame, until the follow-up item for the press fill (`plans/follow-ups/pill-press-fill-misses-frame.md`) draws it in the frame's shape. The pill of a thread waits for Milestone 6 of the threads plan (`plans/threads.md#milestone-6-threads-panel-in-the-app`).
+Status: A held touch on the publication pill still draws the press fill with the Button's rounded corners, and on a phone the fill reaches 2px past the frame, until the follow-up item for the press fill (`plans/follow-ups/pill-press-fill-misses-frame.md`) draws it in the frame's shape.
 
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the

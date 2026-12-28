@@ -61,7 +61,7 @@ export function messageField(page: DrawnPage, where: string): Element {
 /** Create thread, by its name, and whether it is disabled. */
 export function create(page: DrawnPage): [string, boolean][] {
   const { create, createShort } = threadCopy.box;
-  return controlStates(only(page.main, "fo-new-branch-body")).filter(
+  return controlStates(only(page.main, "fo-message-box-body")).filter(
     ([name]) => name === create || name === createShort,
   );
 }

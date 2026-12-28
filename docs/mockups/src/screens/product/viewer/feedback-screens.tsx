@@ -100,7 +100,7 @@ function SendControl({ state }: { state: FeedbackState }) {
       size="sm"
       {...(state === "blank" || state === "refused" ? { disabled: true } : {})}
       content={
-        <span className="fo-new-branch-create">
+        <span className="fo-message-box-send">
           <ToneLabel label={label} tone="primary" size="sm" />
           <AgentGlyph name="enter" size={14} />
         </span>
@@ -175,7 +175,7 @@ function FeedbackDialog({
       <div
         id="main"
         role="main"
-        className="fo-viewer-surface fo-canvas-panel fo-new-branch fo-feedback"
+        className="fo-viewer-surface fo-canvas-panel fo-message-box fo-feedback"
       >
         <Panel
           moklyInstance="panel-feedback"
@@ -193,7 +193,7 @@ function FeedbackDialog({
             />
           }
         >
-          <div className="fo-new-branch-body">
+          <div className="fo-message-box-body">
             {state === "limit" ? (
               <div className="fo-agent-send-failure">
                 <WriteFailure

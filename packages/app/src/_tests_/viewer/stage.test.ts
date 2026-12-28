@@ -9,7 +9,7 @@ import { draw, recordingPage } from "../server-render";
 /**
  * The card of a pull request that closed or merged with nothing published:
  * the title names how it closed and is the whole message, and the one way on
- * is the switcher.
+ * is Threads.
  */
 test("a closed or merged pull request's card names how it closed", async () => {
   const { ClosedPullRequest } = await import("../../viewer/stage");
@@ -33,7 +33,7 @@ test("a closed or merged pull request's card names how it closed", async () => {
     assert.doesNotMatch(html, /fo-state-detail/, state);
     assert.deepEqual(
       buttons.map((button) => button.label),
-      ["Choose another branch"],
+      ["Choose another thread"],
       state,
     );
     for (const button of buttons) button.onPress?.();
