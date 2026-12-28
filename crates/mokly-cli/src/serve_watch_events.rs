@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 
 use mokly_server::error::ServerError;
 use mokly_watch::error::Error;
@@ -9,7 +10,7 @@ use mokly_watch::event::{Action, Event, Kind, Source};
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch::failure;
-use crate::serve_watch_attempts::Change;
+use crate::serve_watch_attempts::{Attempts, Change, Seen};
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::Way;
 use crate::serve_watch_state::{Retry, State};
@@ -50,7 +51,7 @@ pub(super) fn drain(
                 if let Some((action, written)) = look.action(&mut event)
                     && retry
                         .as_ref()
-                        .is_none_or(|retry| starts(&state, retry, &event, files))
+                        .is_none_or(|retry| look.starts(retry, &event))
                 {
                     // One save has one name, also when another path of the file reports it.
                     event.path = written.unwrap_or(event.path);
@@ -189,12 +190,50 @@ impl Look<'_> {
         let now = self.files.now();
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let wrote = if state.failed {
-            state.attempts.wrote(touched)
+            let time = self.time(&state.attempts, touched, now);
+            state.attempts.wrote(time)
         } else {
-            state.moves.during(time)
+            self.ended || state.moves.during(time)
         };
-        let during = self.ended || wrote || time.is_some_and(|time| time > now);
+        let during = wrote || time.is_some_and(|time| time > now);
         !during || state.moves.first(way, place)
+    }
+
+    /// When a change with the time `touched` came after a failure, seen at `now`.
+    fn time(
+        &self,
+        attempts: &Attempts,
+        touched: Option<SystemTime>,
+        now: SystemTime,
+    ) -> Option<SystemTime> {
+        let seen = Seen {
+            during: self.ended,
+            settable: cfg!(not(unix)),
+        };
+        touched.map(|time| attempts.time(time, now, seen))
+    }
+
+    /// Whether an accepted event after a failure starts the next rebuild.
+    fn starts(&self, retry: &Retry, event: &Event) -> bool {
+        let state = || self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if state().repeats(&event.path) {
+            return false;
+        }
+        if retry.adopted(event) {
+            state().attempts.input();
+            return true;
+        }
+        let (touched, now) = (self.files.touched(&event.path), self.files.now());
+        let regular = self.files.modified(&event.path).is_some();
+        let mut state = state();
+        let time = self.time(&state.attempts, touched, now);
+        state.attempts.starts(&Change {
+            path: &event.path,
+            named: retry.named(event),
+            // Only a regular file has a time here, so a folder counts as present.
+            present: event.kind == Kind::Directory || regular,
+            time,
+        })
     }
 }
 
@@ -203,26 +242,6 @@ fn moves(state: &Mutex<State>, event: &Event, files: &dyn Observers) -> bool {
     let time = files.renamed(&event.path);
     let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
     state.moves.starts(&event.path, time)
-}
-
-/// Whether an accepted event after a failure starts the next rebuild.
-fn starts(state: &Mutex<State>, retry: &Retry, event: &Event, files: &dyn Observers) -> bool {
-    let state = || state.lock().unwrap_or_else(|e| e.into_inner());
-    if state().repeats(&event.path) {
-        return false;
-    }
-    if retry.adopted(event) {
-        state().attempts.input();
-        return true;
-    }
-    let change = Change {
-        path: &event.path,
-        named: retry.named(event),
-        // Only a regular file has a time here, so a folder counts as present.
-        present: event.kind == Kind::Directory || files.modified(&event.path).is_some(),
-        time: files.touched(&event.path),
-    };
-    state().attempts.starts(&change)
 }
 
 /// The action of an event by itself. A file that blocks the way to a folder needs a look at the

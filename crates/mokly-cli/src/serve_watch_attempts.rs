@@ -55,6 +55,15 @@ pub(super) struct Change<'a> {
     pub(super) time: Option<SystemTime>,
 }
 
+/// How Serve saw a change after a failure.
+#[derive(Clone, Copy)]
+pub(super) struct Seen {
+    /// The first events after the failed rebuild named it.
+    pub(super) during: bool,
+    /// A program can set the time of the file, as on Windows.
+    pub(super) settable: bool,
+}
+
 impl Attempts {
     /// A rebuild begins at `now`. A rebuild that prepares twice keeps its first time.
     pub(super) fn begin(&mut self, now: SystemTime) {
@@ -119,8 +128,26 @@ impl Attempts {
         self.own |= starts;
         starts
     }
+
+    /// When a change with the file time `time` came, seen at `now`. A change that Serve saw `during`
+    /// the last failed rebuild counts as one at its end. Only a time that no program can set proves
+    /// that a change came after that end.
+    pub(super) fn time(&self, time: SystemTime, now: SystemTime, seen: Seen) -> SystemTime {
+        match &self.failed {
+            Some(failed)
+                if seen.during && (seen.settable || time <= failed.ended || time > now) =>
+            {
+                failed.ended
+            }
+            _ => time,
+        }
+    }
 }
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_attempts_tests.rs"]
 mod serve_watch_attempts_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_ahead_tests.rs"]
+mod serve_watch_ahead_tests;

@@ -4,7 +4,6 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::error::Result;
 
@@ -18,10 +17,6 @@ impl FileState {
     /// The state from its native parts. `object` holds the device and the file.
     pub fn new(object: &str, length: u64, modified: i128) -> Self {
         Self(format!("{object}:{length}:{modified}"))
-    }
-
-    fn modified(&self) -> Option<i128> {
-        self.0.rsplit(':').next()?.parse().ok()
     }
 }
 
@@ -61,7 +56,6 @@ enum Seen {
 /// so a change after it gives another state, whatever its modification time says.
 pub struct ReadStates {
     files: Arc<dyn FileStates>,
-    started: SystemTime,
     seen: Mutex<HashMap<PathBuf, Seen>>,
     expected: Mutex<HashMap<PathBuf, Option<FileState>>>,
     links: OnceLock<Arc<dyn FollowedLinks>>,
@@ -72,7 +66,6 @@ impl ReadStates {
     pub fn new(files: Arc<dyn FileStates>) -> Self {
         Self {
             files,
-            started: SystemTime::now(),
             seen: Mutex::default(),
             expected: Mutex::default(),
             links: OnceLock::new(),
@@ -162,16 +155,6 @@ impl ReadStates {
         self.files
             .state(path)
             .is_ok_and(|current| current != recorded)
-    }
-
-    /// Whether `path` holds a file that nothing wrote since this preparation started.
-    pub fn settled(&self, path: &Path) -> bool {
-        let started = self.started.duration_since(UNIX_EPOCH);
-        let started = started.map_or(0, |elapsed| elapsed.as_nanos() as i128);
-        let state = self.files.state(path).ok().flatten();
-        state
-            .and_then(|state| state.modified())
-            .is_some_and(|modified| modified < started)
     }
 
     fn record(&self, path: &Path, state: Option<FileState>) {

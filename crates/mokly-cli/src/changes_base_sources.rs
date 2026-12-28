@@ -102,7 +102,6 @@ impl NativeBase {
         });
         let early = self.early_sources(request)?;
         let loader: &dyn ConfigLoader = &Loader { tree: tree.clone() };
-        let file = request.working_config.file.to_string_lossy();
         let mut config = if matches!(tree.project(&request.working_config.file), Ok(None)) {
             ResolvedConfig {
                 input: Config::default(),
@@ -112,7 +111,10 @@ impl NativeBase {
                 ..request.working_config.clone()
             }
         } else {
-            match loader.load(&request.working_config.repo_root, Some(&file)) {
+            match loader.load(
+                &request.working_config.repo_root,
+                Some(&request.working_config.file),
+            ) {
                 Ok(config) => config,
                 Err(source) => return Err(Error::Catalogue { source }),
             }

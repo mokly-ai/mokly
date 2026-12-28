@@ -681,8 +681,7 @@ view after the edit and counts real process starts and hello calls.
   PostCSS transform of one stylesheet root. `PostCss::for_root` makes it. It
   keeps the requests of the root in the `RootLookups` of
   [`src/postcss_lookups.rs`](./src/postcss_lookups.rs), which gives a failed root
-  the files that its plugins read, reported, or did not find. It leaves out a file
-  that is not `settled`, which can be an output of a plugin.
+  the files that its plugins read, reported, or did not find.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
   generation. The graph name of a renderer or a preview is the key of its
@@ -803,7 +802,10 @@ view after the edit and counts real process starts and hello calls.
 - [`src/watch_mapping.rs`](./src/watch_mapping.rs) maps the logical
   paths that a stylesheet record or a bundle captured to the exact lexical,
   physical, and canonical paths that Serve watches on the current side. It returns `WatchInputs`,
-  which also holds the admitting folder of each dependency candidate. With
+  which also holds the admitting folder of each dependency candidate. A `Name` says
+  whether its path is a file or a candidate Storybook folder with the links on its way.
+  A folder path that reaches a file gives only its own link, so a write of that file
+  starts no rebuild. With
   `Runtime::with_read_states`, it records the state of each mapped file, and
   the state that the sidecar gave for a module that it read counts first. An
   input below a link of `physical_inputs::moved_links` counts as replaced.

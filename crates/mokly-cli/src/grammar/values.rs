@@ -1,5 +1,8 @@
 //! Value parsers for command-line arguments.
 
+use std::path::PathBuf;
+
+use clap::builder::{OsStringValueParser, TypedValueParser};
 use mokly_model::host_origin::{HostOrigin, HostOriginError};
 use mokly_publish::redaction::Secret;
 use mokly_server::host_origin::{HostHeaders, HostHeadersError};
@@ -11,6 +14,17 @@ pub(crate) fn nonempty(value: &str) -> std::result::Result<String, String> {
     } else {
         Ok(value.into())
     }
+}
+
+/// Parse a required non-empty path. A name can hold bytes that are not UTF-8.
+pub(super) fn nonempty_path() -> impl TypedValueParser<Value = PathBuf> {
+    OsStringValueParser::new().try_map(|value| {
+        if value.is_empty() {
+            Err("value must not be empty")
+        } else {
+            Ok(PathBuf::from(value))
+        }
+    })
 }
 
 pub(super) fn secret(value: &str) -> std::result::Result<Secret, String> {

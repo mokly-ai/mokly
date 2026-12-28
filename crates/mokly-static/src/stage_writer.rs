@@ -54,7 +54,7 @@ impl StageWriter {
         complete: Arc<AtomicBool>,
         before_document_memory_limit: usize,
     ) -> Result<Self> {
-        let mut output = WrittenFiles::new(root);
+        let mut output = WrittenFiles::new(root.clone(), root);
         output.paths.insert(&pending_path()).admit()?;
         files.mkdir(&output.root)?;
         Ok(Self {
@@ -182,7 +182,7 @@ impl StageWriter {
         output.pending = true;
         Ok(PendingComparison {
             stage: Arc::clone(&self.stage),
-            output: WrittenFiles::new(root),
+            output: WrittenFiles::new(output.files.root.clone(), root),
         })
     }
 }

@@ -1,6 +1,7 @@
 //! Argument forms checked before clap's immediate help and version actions.
 
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 
 use clap::Parser;
 use clap::error::{ContextKind, ErrorKind};
@@ -56,9 +57,13 @@ pub enum ParseError {
     Invalid(Failure),
 }
 
-/// Parse the CLI with strict short-flag syntax.
-pub fn parse(arguments: &[String]) -> Result<Cli, ParseError> {
-    let words = match preflight(arguments) {
+/// Parse the CLI with strict short-flag syntax. A path option keeps its exact bytes.
+pub fn parse(arguments: &[OsString]) -> Result<Cli, ParseError> {
+    let shown: Vec<_> = arguments
+        .iter()
+        .map(|argument| argument.to_string_lossy().into_owned())
+        .collect();
+    let words = match preflight(&shown) {
         Ok(words) => words,
         Err(failure) => return Err(ParseError::Invalid(failure)),
     };
@@ -70,7 +75,7 @@ pub fn parse(arguments: &[String]) -> Result<Cli, ParseError> {
         Err(error) if error.kind() == ErrorKind::DisplayVersion => Err(ParseError::Version),
         Err(error) => Err(ParseError::Invalid(classify(
             error,
-            arguments.get(1).map(String::as_str),
+            shown.get(1).map(String::as_str),
             &words,
         ))),
     }

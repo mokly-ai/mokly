@@ -41,6 +41,32 @@ export async function fileDigest(
   return digestFile(file, digestBuffer, false, states);
 }
 
+/** Hash up to `length` bytes of a file from `offset`, or the rest of it without a length. */
+export function rangeDigest(
+  file: string,
+  offset: number,
+  length = Infinity,
+): string {
+  const handle = fs.openSync(
+    file,
+    fs.constants.O_RDONLY | fs.constants.O_NONBLOCK,
+  );
+  try {
+    const hash = createHash("sha256");
+    for (let left = length; left > 0;) {
+      const size = Math.min(left, digestBuffer.length);
+      const read = fs.readSync(handle, digestBuffer, 0, size, offset);
+      if (!read) break;
+      hash.update(digestBuffer.subarray(0, read));
+      offset += read;
+      left -= read;
+    }
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(handle);
+  }
+}
+
 function firstRead(handle: number, buffer: Buffer): Promise<number> {
   return new Promise((resolve, reject) => {
     fs.read(handle, buffer, 0, buffer.length, null, (error, length) => {

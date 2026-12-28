@@ -1,5 +1,6 @@
 //! CSS watch inputs retain every authored alias of selected dependency roots.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -18,7 +19,7 @@ pub(super) fn attempt(consumer: &Consumer) -> Result<Arc<dyn RenderGeneration>> 
         tree: Arc::new(WorkingTree),
     };
     let config = loader
-        .load(consumer.root(), Some("app/mokly.config.json"))
+        .load(consumer.root(), Some(Path::new("app/mokly.config.json")))
         .unwrap();
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: Arc::new(WorkingTree),

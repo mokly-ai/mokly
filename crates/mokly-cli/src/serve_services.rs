@@ -289,7 +289,7 @@ impl ConfigLoader for PreparedConfig {
     fn load(
         &self,
         _cwd: &Path,
-        _config: Option<&str>,
+        _config: Option<&Path>,
     ) -> mokly_catalogue::error::Result<mokly_catalogue::config_types::ResolvedConfig> {
         Ok(self.0.clone())
     }

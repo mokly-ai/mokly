@@ -78,6 +78,7 @@ mod stylesheet_store;
 mod stylesheet_usage;
 mod stylesheet_weight;
 mod stylesheets;
+mod transformed_inputs;
 mod transport_values;
 mod vite_base_env;
 mod vite_folder_graphs;

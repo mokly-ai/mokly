@@ -4,11 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use mokly_catalogue::config::relative;
+use mokly_css::error::InternalError;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_source_interface::error::Result;
 use mokly_source_interface::read_states::{FileState, ReadStates};
-use mokly_source_interface::tree::SourceTree;
+use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::side::SideInputs;
 use crate::source_paths::{self, INSTALLED_INPUT_PREFIX};
@@ -16,6 +17,29 @@ use crate::watch_candidate::optional;
 
 /// The real path of a watch path, none for an absent path, or a failed projection.
 type Target = Option<Option<PathBuf>>;
+
+/// The logical name of a watch input, with the rule that its watch follows.
+pub(crate) struct Name<'n> {
+    text: &'n str,
+    /// A candidate Storybook folder, or a link on the way to one. Only a directory there gives a
+    /// setup, so a write of a file that the path reaches changes nothing.
+    folder: bool,
+}
+
+impl<'n> Name<'n> {
+    pub(crate) fn folder(text: &'n String) -> Self {
+        Self { text, folder: true }
+    }
+}
+
+impl<'n> From<&'n String> for Name<'n> {
+    fn from(text: &'n String) -> Self {
+        Self {
+            text,
+            folder: false,
+        }
+    }
+}
 
 /// The record of a preparation that gets the state of each mapped file.
 pub(crate) struct Reads<'a> {
@@ -66,7 +90,7 @@ impl Reads<'_> {
 
 /// The lexical, physical, and canonical watch paths of each logical name.
 pub(crate) fn inputs<'n>(
-    logical: impl IntoIterator<Item = &'n String>,
+    logical: impl IntoIterator<Item = impl Into<Name<'n>>>,
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
@@ -97,7 +121,7 @@ pub(crate) fn directories(
 /// The same paths, with the real path that each one has now, or none for an absent path. A
 /// path whose projection failed has no entry.
 pub(crate) fn targeted<'n>(
-    logical: impl IntoIterator<Item = &'n String>,
+    logical: impl IntoIterator<Item = impl Into<Name<'n>>>,
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
@@ -113,7 +137,7 @@ pub(crate) fn targeted<'n>(
 }
 
 fn visit<'n>(
-    logical: impl IntoIterator<Item = &'n String>,
+    logical: impl IntoIterator<Item = impl Into<Name<'n>>>,
     root: &Path,
     side: &SideInputs,
     sources: &dyn SourceTree,
@@ -122,7 +146,8 @@ fn visit<'n>(
 ) -> Result<WatchInputs> {
     let mut inputs = WatchInputs::default();
     for name in logical {
-        let name = name.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(name);
+        let Name { text, folder } = name.into();
+        let name = text.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(text);
         if name == "node_modules/.mokly-roots" {
             continue;
         }
@@ -133,7 +158,12 @@ fn visit<'n>(
                 None => None,
             };
             let (target, canonical) = canonical(sources, &candidate.path)?;
-            for path in [Some(candidate.path), canonical].into_iter().flatten() {
+            let paths = if folder && reaches_file(sources, &candidate.path)? {
+                [link(sources, candidate.path)?, None]
+            } else {
+                [Some(candidate.path), canonical]
+            };
+            for path in paths.into_iter().flatten() {
                 if let Some(name) = insert(&mut inputs, root, &path, dependency_root.as_deref()) {
                     mapped(&name, &target);
                     places.insert(path);
@@ -147,6 +177,38 @@ fn visit<'n>(
         }
     }
     Ok(inputs)
+}
+
+/// Whether `path` reaches an entry that is no directory. The watch plan has a rule of its own for
+/// such an entry on the way to a Storybook folder.
+fn reaches_file(sources: &dyn SourceTree, path: &Path) -> Result<bool> {
+    let node = optional(sources.project(path))?.flatten();
+    Ok(node.is_some_and(|node| node.kind != FileKind::Directory))
+}
+
+/// The entry at `path` in its real folder, when a link is there. A look through another link
+/// above it would count a write of the reached file as a change of the link.
+fn link(sources: &dyn SourceTree, path: PathBuf) -> Result<Option<PathBuf>> {
+    let node = optional(sources.project(&path))?.flatten();
+    if node.is_none_or(|node| node.lexical_kind != FileKind::Symlink) {
+        return Ok(None);
+    }
+    let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else {
+        return Ok(None);
+    };
+    let folder = optional(sources.project(folder))?.flatten();
+    Ok(folder.map(|folder| folder.identity.join(name)))
+}
+
+/// Keep a failed source read as the failure of an injected provider.
+pub(crate) fn provided(mapped: Result<WatchInputs>) -> mokly_css::error::Result<WatchInputs> {
+    match mapped {
+        Ok(inputs) => Ok(inputs),
+        Err(source) => Err(InternalError::Provider {
+            source: Box::new(source),
+        }
+        .into()),
+    }
 }
 
 /// The target of `path`, and its path below its nearest ancestor that resolves.
