@@ -1,156 +1,12 @@
 //! Repeated saves during rebuilds, with the native observer on a real folder.
 
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::time::Duration;
+use std::path::Path;
 
-use mokly_catalogue::config_types::{ResolvedConfig, WatchAction, WatchConfig, WatchRule};
-use mokly_catalogue::working_tree::WorkingTree;
-use mokly_watch::event::{Batch, Event, Source};
-use unimock::Unimock;
+use serve_watch_native_support::{Change, Serving, numbered};
 
-use crate::serve_watch::serve_watch_coverage_tests::adoptable;
-use crate::serve_watch::serve_watch_tests::{config, prepared};
-use crate::serve_watch::{WatchInputs, WatchedInputs};
-
-/// A change in the repository during a rebuild with this number.
-type Change = fn(&Path, usize);
-
-/// A watch of three rules in a new repository. Each rebuild ends well.
-struct Serving {
-    _folder: tempfile::TempDir,
-    root: PathBuf,
-    config: ResolvedConfig,
-    watch: Arc<WatchedInputs>,
-    marks: usize,
-}
-
-impl Serving {
-    fn new() -> Self {
-        let folder = tempfile::tempdir().unwrap();
-        let root = folder.path().canonicalize().unwrap();
-        for directory in ["src", "marks", "real/content", "group/x"] {
-            fs::create_dir_all(root.join(directory)).unwrap();
-        }
-        std::os::unix::fs::symlink("real", root.join("linked")).unwrap();
-        let mut config = config("src");
-        config.repo_root.clone_from(&root);
-        config.file = root.join("mokly.config.json");
-        for source in &mut config.roots {
-            source.directory = root.join("src");
-            source.identity = root.join("src");
-        }
-        let paths = ["marks/**", "group/**", "linked/content/**"];
-        config.input.watch = Some(WatchConfig {
-            debounce_ms: None,
-            rules: Some(vec![WatchRule {
-                action: WatchAction::Rebuild,
-                paths: paths.map(Into::into).into(),
-            }]),
-        });
-        let watch = Arc::new(WatchedInputs::new(Arc::new(WorkingTree), &config).unwrap());
-        Self {
-            _folder: folder,
-            root,
-            config,
-            watch,
-            marks: 0,
-        }
-    }
-
-    /// Save a file that always counts, and give its path.
-    fn mark(&mut self) -> PathBuf {
-        self.marks += 1;
-        let mark = self.root.join(format!("marks/{}", self.marks));
-        fs::write(&mark, "mark").unwrap();
-        mark
-    }
-
-    /// Run a rebuild that makes `change`. Its events can come before or after the end.
-    fn rebuild(&mut self, change: &dyn Fn(&Path)) {
-        self.watch.begin();
-        change(&self.root);
-        let mut prepared = prepared("src", Unimock::new(adoptable()));
-        prepared.config = self.config.clone();
-        let candidate = self.watch.candidate(&prepared).unwrap();
-        self.watch.clone().adopt(candidate, &prepared);
-    }
-
-    /// What the observer gives for a save of `path`.
-    async fn source(&mut self, path: &Path) -> Source {
-        fs::write(path, "probe").unwrap();
-        let mark = self.mark();
-        let observer = self.watch.state.lock().unwrap().observer.clone();
-        let mut events: Vec<Event> = Vec::new();
-        let arrived = async {
-            while !events.iter().any(|event| event.path == mark) {
-                observer.changed().await;
-                events.extend(observer.take().into_iter().flatten());
-            }
-        };
-        tokio::time::timeout(Duration::from_secs(15), arrived)
-            .await
-            .unwrap();
-        let event = events.iter().find(|event| event.path == path);
-        event.map_or(Source::Named, |event| event.source)
-    }
-
-    /// What Serve takes of all events until now.
-    async fn taken(&mut self) -> Batch {
-        let mark = self.mark();
-        let mut batch = Batch::default();
-        let reporter = Arc::new(Unimock::new(()));
-        let arrived = async {
-            while !batch.events.contains_key(&mark) {
-                self.watch.changed().await;
-                self.watch.drain(&mut batch, reporter.clone()).await;
-            }
-        };
-        tokio::time::timeout(Duration::from_secs(15), arrived)
-            .await
-            .unwrap();
-        batch
-    }
-
-    /// Whether Serve takes a change of `path`.
-    async fn takes(&mut self, path: &str) -> bool {
-        let path = self.root.join(path);
-        self.taken().await.events.contains_key(&path)
-    }
-
-    /// Run rebuilds that make `change` until only the recovery tells of the writes in `folder`, and
-    /// give the number of the last one. The observer can take a move before the change that hides
-    /// it. macOS can name each of these changes, so one rebuild is enough there.
-    async fn recover(&mut self, change: Change, folder: &str) -> usize {
-        for attempt in 0..100 {
-            self.rebuild(&|root| change(root, attempt));
-            self.taken().await;
-            let probe = self.root.join(numbered(folder, attempt)).join("probe");
-            let source = self.source(&probe).await;
-            if source == Source::Recovered || cfg!(target_os = "macos") {
-                return attempt;
-            }
-        }
-        panic!("each rebuild gave the move its name");
-    }
-
-    /// Whether each of three saves of `path` during a rebuild of its own starts another one.
-    async fn saves(&mut self, path: &str, written: &str) -> [bool; 3] {
-        let mut started = [false; 3];
-        for started in &mut started {
-            self.rebuild(&|root| fs::write(root.join(path), "save").unwrap());
-            *started = self.takes(written).await;
-            self.rebuild(&|_| {});
-            assert!(!self.takes(written).await);
-        }
-        started
-    }
-}
-
-fn numbered(path: &str, attempt: usize) -> String {
-    path.replace("{attempt}", &attempt.to_string())
-}
+#[path = "serve_watch_native_support.rs"]
+mod serve_watch_native_support;
 
 /// Replace the folder `place`.
 fn replace(root: &Path, place: &str) {
@@ -199,7 +55,7 @@ async fn each_save_below_a_rule_link_during_a_rebuild_starts_one() {
         ("the link is made again", same_target),
         ("the real folder and the link move", moved),
     ] {
-        let serving = &mut Serving::new();
+        let serving = &mut Serving::new().await;
         serving.rebuild(&|root| change(root, 0));
         serving.taken().await;
         let started = serving.saves("real/content/a.txt", "linked/content/a.txt");
@@ -238,7 +94,7 @@ async fn each_save_in_a_recovered_folder_starts_a_rebuild_after_a_named_move() {
         ),
     ];
     for (name, during, after, folder) in cases {
-        let serving = &mut Serving::new();
+        let serving = &mut Serving::new().await;
         let attempt = serving.recover(during, folder).await;
         after(&serving.root, attempt);
         serving.taken().await;
@@ -255,7 +111,7 @@ async fn a_save_that_only_the_recovery_shows_counts_once_during_rebuilds() {
         ("a replaced folder", replace_hidden as Change, "group/x"),
         ("a new folder", create_hidden, "group/{attempt}"),
     ] {
-        let serving = &mut Serving::new();
+        let serving = &mut Serving::new().await;
         let attempt = serving.recover(change, folder).await;
         let path = numbered(folder, attempt) + "/a.txt";
         let started = serving.saves(&path, &path).await;
@@ -267,7 +123,7 @@ async fn a_save_that_only_the_recovery_shows_counts_once_during_rebuilds() {
 #[cfg(not(target_os = "macos"))]
 #[tokio::test]
 async fn a_save_behind_a_link_with_a_new_target_counts_once_during_rebuilds() {
-    let serving = &mut Serving::new();
+    let serving = &mut Serving::new().await;
     fs::create_dir_all(serving.root.join("next/content")).unwrap();
     serving.taken().await;
     serving.rebuild(&|root| link(root, "next"));
@@ -280,7 +136,7 @@ async fn a_save_behind_a_link_with_a_new_target_counts_once_during_rebuilds() {
 #[tokio::test]
 async fn a_new_observer_ends_the_limit_of_a_replaced_folder() {
     for late in [false, true] {
-        let serving = &mut Serving::new();
+        let serving = &mut Serving::new().await;
         serving.recover(replace_hidden, "group/x").await;
         let source = serving.root.join("other");
         fs::create_dir(&source).unwrap();
