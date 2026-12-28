@@ -143,6 +143,7 @@ function RowLayer({
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="threads"
       screen={screen}
       threads={<ThreadsPanel current={heroThread.id} edit={edit} />}
       layer={
@@ -186,6 +187,7 @@ export function ThreadRenameScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="threads"
       screen={renamePath}
       threads={
         <ThreadsPanel

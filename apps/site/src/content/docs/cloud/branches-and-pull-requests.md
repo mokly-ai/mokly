@@ -36,7 +36,8 @@ is reading stays readable while a build is being fixed.
 A branch with no publication shows its build while one runs. Otherwise, in a
 project that builds, members see Publish this branch; administrators of a
 project that publishes from CI see Set up publishing; and everyone else sees
-that nothing is published yet, with the switcher to choose another branch.
+that nothing is published yet. To open another branch, press the branch name in
+the bar.
 
 ## History
 

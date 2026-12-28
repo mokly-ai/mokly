@@ -54,9 +54,13 @@ export function CreditNotice({ line }: { line: CreditLine }) {
  * messages, with the warning ink on its glyph and no action. Send is off,
  * and a turn that runs still finishes.
  */
-export function PausedNotice() {
+export function PausedNotice({ frame }: { frame?: AgentNoticeFrame }) {
   return (
-    <AgentLine glyph={<Icon name="problem" size={14} />} tone="warning">
+    <AgentLine
+      frame={frame}
+      glyph={<Icon name="problem" size={14} />}
+      tone="warning"
+    >
       {agentCopy.paused}
     </AgentLine>
   );

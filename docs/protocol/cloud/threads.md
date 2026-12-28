@@ -26,7 +26,9 @@ makes one. A conversation of comments is a
   is gone.
 - The newest activity of a thread is the newest of its creation, a stored push
   to its branch, a message to Claude on its branch, and a comment on its
-  branch or on a pull request of its branch.
+  branch or on a pull request of its branch. A thread that takes another
+  branch keeps its time, or takes the newest stored activity of that branch
+  when it is newer.
 - A thread works while a turn runs in a session of its branch.
 
 ## What Makes A Thread
@@ -174,10 +176,11 @@ interface Thread {
 
 ## The First Message
 
-- The first message on a branch that Mokly made for a thread uses the thread's
-  `startBranch` as the start branch of its agent branch. The branch read then
-  gives `adopted` false. Reason: the pull request of the branch targets the
-  branch that it came from.
+- The first message on a branch that Mokly made for a thread uses the branch
+  that Mokly made it from as the start branch of its agent branch, also after
+  the thread moved to another branch. The branch read then gives `adopted`
+  false. Reason: the pull request of the branch targets the branch that it came
+  from. A branch that GitHub deletes loses its start branch.
 
 ## Live Notices
 
@@ -194,3 +197,7 @@ read, as the [live channel](./live-channel.md#notices) says.
 On a `thread` notice and on each [resync](./live-channel.md#resync), the app
 reads the list again. While a visible tab has no open socket, the app reads
 the list every 15 seconds.
+
+The answer of a write wins over a list read that started before it, and it
+starts one more read. Reason: the answers of two writes can arrive in the
+other order.

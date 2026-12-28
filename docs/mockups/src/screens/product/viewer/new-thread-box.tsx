@@ -3,28 +3,29 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { ToneLabel } from "../../../components/button-parts";
 import { staticNoop } from "../../../components/static-controls";
 import { Panel } from "../../../entries/layout/panel.mockup";
 import { WriteFailure } from "../../../entries/status/write-failure.mockup";
+import { agentCopy } from "../../../fixtures/agent-copy";
 import { failureReference } from "../../../fixtures/product-states";
 import {
+  mainBranchName,
   newThreadPath,
   pricingPrompt,
   pricingThread,
   threadCopy,
   threadsPath,
-  threadStartingPath,
 } from "../../../fixtures/threads";
-import { useMockupRenderContext } from "../../../render-context";
-import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
 import { holdsSend } from "./agent-attachment-chips";
 import { ComposerFrame, MessageField } from "./agent-composer";
 import type { ComposerAttachments } from "./agent-composer";
-import { LimitRefusal } from "./agent-notices";
+import { LimitRefusal, PausedNotice } from "./agent-notices";
 import { StopNoticeBlock } from "./agent-stop-notices";
+import type { StopNotice } from "./agent-stop-notices";
+import { Create } from "./new-thread-create";
+import type { BoxState } from "./new-thread-create";
 import { StartFrom } from "./new-thread-start";
 import type { StartList } from "./new-thread-start";
 import { ThreadsLayer } from "./threads-layer";
@@ -43,75 +44,6 @@ const copy = threadCopy.box;
 
 /** The drawing of the files that the clip picked. */
 export const newThreadFilesPath = newThreadPath + "/attachments";
-
-/**
- * What stands around the box's message:
- *
- * - `ready` and `blank`: Create thread waits disabled while both the title
- *   and the message are blank, or while an attachment holds the message.
- * - `creating`: the write runs, and both fields keep their text, disabled.
- * - `failed`: GitHub refused the new branch.
- * - `limit`: the workspace's two running turns refuse the first message.
- * - `spent`: no message can start a turn, so the notice takes its place, and
- *   the title alone still creates the thread.
- * - `sign-in`: no branch can be made with the reader's GitHub token, so the
- *   notice takes the whole box.
- */
-export type BoxState =
-  "ready" | "blank" | "creating" | "failed" | "limit" | "spent" | "sign-in";
-
-/** Create thread, the box's one filled action, with its Enter glyph. */
-function Create({
-  state,
-  message,
-  files = false,
-}: {
-  state: BoxState;
-  message: boolean;
-  /**
-   * Whether files or a context go with the message, which the drawing of the
-   * started thread does not hold, so Create thread leads nowhere.
-   */
-  files?: boolean;
-}) {
-  const { viewport } = useMockupRenderContext();
-  if (state === "creating")
-    return (
-      <Action
-        instance="new-thread-create"
-        label={copy.creating}
-        tone="primary"
-        size="sm"
-        busy={copy.creatingHeard}
-      />
-    );
-  const again = state === "failed" || state === "limit";
-  // A phone's foot has room for one word beside its other controls.
-  const label = again
-    ? threadCopy.retry
-    : viewport === "mobile"
-      ? copy.createShort
-      : copy.create;
-  return (
-    <Action
-      instance="new-thread-create"
-      label={label}
-      {...(label === copy.createShort ? { whole: copy.create } : {})}
-      tone="primary"
-      size="sm"
-      {...(state === "blank" ? { disabled: true } : {})}
-      {...(state === "ready" && !files
-        ? { to: message ? threadStartingPath : pricingThread.to }
-        : {})}
-      content={
-        <span className="fo-message-box-send">
-          <ToneLabel label={label} tone="primary" size="sm" />
-          <AgentGlyph name="enter" size={14} />
-        </span>
-      }
-    />
-  );
-}
 
 /** The thread's title, the box's first field. */
 function TitleField({ value, disabled }: { value: string; disabled: boolean }) {
@@ -134,28 +66,39 @@ function TitleField({ value, disabled }: { value: string; disabled: boolean }) {
   );
 }
 
-/** The message over the foot, or the foot alone under the spent notice. */
+/** The notice that takes the message's place, over a foot that still creates. */
+const stops: Partial<Record<BoxState, StopNotice>> = {
+  spent: { kind: "spent", plan: "team" },
+  "no-login": { kind: "no-login", detail: agentCopy.noLogin.detail },
+};
+
+/** What the box says over the message after a refused create. */
+const causes: Partial<Record<BoxState, string>> = {
+  failed: copy.failed,
+  "no-start": copy.startGone,
+};
+
+/** The message over the foot, or the foot alone under a notice. */
 function MessagePart({
   state,
   message,
+  from,
   list,
   attachments,
 }: {
   state: BoxState;
   message: string;
+  from: string;
   list: StartList;
   attachments: ComposerAttachments | undefined;
 }) {
-  if (state === "spent")
+  const stop = stops[state];
+  if (stop !== undefined)
     return (
       <>
-        <StopNoticeBlock
-          frame="plain"
-          notice={{ kind: "spent", plan: "team" }}
-          tone="secondary"
-        />
+        <StopNoticeBlock frame="plain" notice={stop} tone="secondary" />
         <div className="fo-new-thread-foot">
-          <StartFrom list={list} />
+          <StartFrom from={from} list={list} />
           <Create state={state} message={false} />
         </div>
       </>
@@ -179,7 +122,7 @@ function MessagePart({
         : state === "creating"
           ? {}
           : { clip: newThreadFilesPath })}
-      after={<StartFrom list={list} />}
+      after={<StartFrom from={from} list={list} />}
       end={
         <Create
           state={state}
@@ -191,12 +134,20 @@ function MessagePart({
   );
   if (state === "limit")
     return <LimitRefusal frame="plain" composer={composer} />;
-  if (state === "failed")
+  if (state === "paused")
+    return (
+      <>
+        <PausedNotice frame="plain" />
+        {composer}
+      </>
+    );
+  const cause = causes[state];
+  if (cause !== undefined)
     return (
       <div className="fo-agent-send-failure">
         <WriteFailure
           moklyInstance="new-thread-failure"
-          cause={copy.failed}
+          cause={cause}
           reference={failureReference}
           control={composer}
         />
@@ -212,6 +163,7 @@ export function NewThreadBox({
   state = "ready",
   title = pricingThread.title,
   message = pricingPrompt,
+  from = mainBranchName,
   list = "closed",
   attachments,
 }: {
@@ -220,6 +172,8 @@ export function NewThreadBox({
   state?: BoxState;
   title?: string;
   message?: string;
+  /** The start branch, which is the default branch until the reader picks. */
+  from?: string;
   list?: StartList;
   /**
    * The chips over the message, or the drop zone. A chip that holds the
@@ -236,6 +190,7 @@ export function NewThreadBox({
       <MessagePart
         state={held ? "blank" : state}
         message={message}
+        from={from}
         list={list}
         attachments={attachments}
       />

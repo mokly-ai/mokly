@@ -66,10 +66,12 @@ function NoLoginNotice({
   detail,
   billing = false,
   frame,
+  tone,
 }: {
   detail: string;
   billing?: boolean;
   frame: AgentNoticeFrame;
+  tone: "primary" | "secondary";
 }) {
   return (
     <Notice
@@ -82,7 +84,7 @@ function NoLoginNotice({
             instance="agent-connect"
             label={agentCopy.noLogin.action}
             to="app/settings/agents"
-            tone="primary"
+            tone={tone}
             size="sm"
           />
           {billing && (
@@ -196,7 +198,7 @@ export function StopNoticeBlock({
 }: {
   notice: StopNotice;
   frame?: AgentNoticeFrame;
-  /** The spent notice's action, which a filled action beside it outranks. */
+  /** The notice's own action, which a filled action beside it outranks. */
   tone?: "primary" | "secondary";
 }) {
   switch (notice.kind) {
@@ -216,6 +218,7 @@ export function StopNoticeBlock({
         <NoLoginNotice
           detail={notice.detail}
           frame={frame}
+          tone={tone}
           {...(notice.billing === undefined ? {} : { billing: notice.billing })}
         />
       );

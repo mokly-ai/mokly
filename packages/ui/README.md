@@ -1130,8 +1130,9 @@ override the desktop layout rules.
   the steps of a start, which asks for a glyph and a word for each state
 - [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)
   — `AgentNotice`, `AgentLine`, `AgentAside`, and `AgentRefusal`: the
-  notice, the quiet line over the composer, the aside under the log, and the
-  frame of a refused send around its control
+  notice, the quiet line over the composer, both in the panel's frame or in a
+  host's own, the aside under the log, and the frame of a refused send around
+  its control
 - [`src/agent-composer/agent-composer.tsx`](./src/agent-composer/agent-composer.tsx)
   — `AgentComposer` and `AgentModelFace`: the composer's frame in its three
   frames and the model menu's face, with `AgentComposerAttachments` and

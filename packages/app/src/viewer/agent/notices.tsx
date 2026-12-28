@@ -195,9 +195,13 @@ export function SkippedLoginLine({
  * The line over the reader's composer while the operator pauses agent
  * messages, with no action. A turn that runs still finishes.
  */
-export function PausedLine() {
+export function PausedLine({ frame }: { frame?: AgentNoticeFrame }) {
   return (
-    <AgentLine glyph={<Icon name="problem" size={14} />} tone="warning">
+    <AgentLine
+      frame={frame}
+      glyph={<Icon name="problem" size={14} />}
+      tone="warning"
+    >
       {noticeCopy.paused}
     </AgentLine>
   );

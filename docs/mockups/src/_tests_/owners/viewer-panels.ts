@@ -217,7 +217,7 @@ export const viewerPanelOwners = {
     ],
   },
   // The card a closed or merged pull request's alias shows: a title that names
-  // how it closed, and the switcher.
+  // how it closed, and the way to another thread.
   "app/viewer/pull-request/closed": {
     region: "stage",
     files: ["viewer/stage.tsx"],
@@ -227,8 +227,8 @@ export const viewerPanelOwners = {
     files: ["viewer/stage.tsx"],
   },
   // The card a fork's alias shows: the fact as its title and what the reader
-  // can do as its line, which `fork-card.tsx` writes, and the switcher
-  // `stage.tsx` already writes.
+  // can do as its line, which `fork-card.tsx` writes, and the way to
+  // another thread, which `stage.tsx` already writes.
   "app/viewer/pull-request/fork": {
     region: "stage",
     files: ["viewer/fork-card.tsx", "viewer/stage.tsx"],

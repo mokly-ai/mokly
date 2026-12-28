@@ -35,6 +35,9 @@ The local npm viewer shows no threads.
 - A separator named "Resize threads" stands between the threads and the
   catalogue. The panel takes the height of its rows, at most half of the left
   panel, until the reader moves the separator. Each part scrolls on its own.
+- The separator leaves each part at least three rows high. A panel with fewer
+  threads can be as low as its rows. A double-click gives the panel the height
+  of its rows again.
 - The separator follows the keys, the double-click and the grip of the
   [separator of Layers](../mokly-viewer-layers-layout.md).
 - A phone has no separator. Its sheet holds the threads and then the

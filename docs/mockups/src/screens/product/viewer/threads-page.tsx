@@ -19,9 +19,15 @@ import { ViewerScreen } from "./screen";
 /**
  * The ready viewer with the Threads panel over its catalogue. A desktop
  * shows both in the left panel, beside the open Agent tab. A phone holds
- * both in one sheet, which the dock's catalogue control opens, so the
- * drawings of the panel open that sheet there.
+ * both in one sheet, which the dock's catalogue control opens, and it shows
+ * one sheet at a time, so each drawing names the one that it opens there.
  */
+
+/**
+ * The sheet that a phone's drawing opens: the threads over the catalogue, or
+ * the Agent tab.
+ */
+export type PhoneSheet = "threads" | "agent";
 
 /** Cal's thread on the stage, with its branch's live screens. */
 export const heroStage: AgentStage = { kind: "live", edited: true };
@@ -63,6 +69,7 @@ export function ThreadsPage({
   viewport,
   screen,
   threads,
+  phone,
   stage = heroStage,
   thread = heroThread.title,
   onMain = false,
@@ -74,6 +81,7 @@ export function ThreadsPage({
   viewport: Viewport;
   screen: string;
   threads: ReactNode;
+  phone: PhoneSheet;
   stage?: AgentStage;
   /** The open thread's title. */
   thread?: string;
@@ -87,7 +95,10 @@ export function ThreadsPage({
   layer?: ReactNode;
 }) {
   const shown = onMain ? mainStage : stage;
-  const view: ThreadsView = { panel: threads, sheet: viewport === "mobile" };
+  const view: ThreadsView = {
+    panel: threads,
+    sheet: viewport === "mobile" && phone === "threads",
+  };
   const tab =
     panel ??
     (onMain ? (

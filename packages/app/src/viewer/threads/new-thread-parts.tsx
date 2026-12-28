@@ -132,7 +132,7 @@ export function MessagePart({
   const { create, files } = state;
   return (
     <>
-      {paused && <PausedLine />}
+      {paused && <PausedLine frame="plain" />}
       <AgentRefusal
         frame="plain"
         rows={limit && <LimitRows branches={limit.branches} />}

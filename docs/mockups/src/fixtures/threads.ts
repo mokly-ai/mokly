@@ -193,6 +193,7 @@ export const threadCopy = {
     creating: "Creating…",
     creatingHeard: "Creating the thread",
     failed: "The branch couldn’t be created on GitHub.",
+    startGone: "The start branch is no longer on GitHub. Pick another branch.",
     close: "Close",
   },
   /** The Agent tab on the default branch, where no thread stands. */

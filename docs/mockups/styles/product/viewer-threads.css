@@ -413,15 +413,27 @@
   min-width: 0;
 }
 /* The foot's quiet controls reach into the gutter by their own padding, so
-   the clip's glyph stands on the text column. */
+   the clip's glyph stands on the text column. A long start branch is cut, so
+   the foot stays on one line. */
 [data-color-scheme] .fo-new-thread .mbk-agent-composer-foot {
+  flex-wrap: nowrap;
   margin-inline-start: -8px;
 }
-/* The message field leads with its own 10px. What stands in its place, or
-   over it, keeps the same room under the title. */
 [data-color-scheme]
   .fo-new-thread
-  .fo-message-box-body:not(:has(> .mbk-agent-composer-plain)) {
+  .mbk-agent-composer-foot
+  > :not(.fo-new-thread-start) {
+  flex: none;
+}
+/* The message field leads with its own 10px. A line, a notice or a cause that
+   stands in its place, or over it, keeps the same room under the title. */
+[data-color-scheme]
+  .fo-new-thread
+  .fo-message-box-body:has(
+    .mbk-agent-line,
+    .mbk-agent-notice,
+    .fo-write-failure
+  ) {
   padding-top: 10px;
 }
 /* The chips over the message stand between the title and the text, with one
@@ -441,6 +453,9 @@
   position: relative;
   display: flex;
   min-width: 0;
+}
+[data-color-scheme] .fo-new-thread-start > :first-child {
+  flex-shrink: 1;
 }
 [data-color-scheme] .fo-new-thread-from {
   display: inline-flex;

@@ -1,10 +1,6 @@
 import { OptionsList } from "../../../entries/forms/options-list.mockup";
 import { branches } from "../../../fixtures/publications";
-import {
-  mainBranchName,
-  newThreadPath,
-  threadCopy,
-} from "../../../fixtures/threads";
+import { newThreadPath, threadCopy } from "../../../fixtures/threads";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
@@ -69,19 +65,19 @@ function StartRows({ list }: { list: Exclude<StartList, "closed"> }) {
 }
 
 /** The start branch, and the list of the project's branches it opens. */
-export function StartFrom({ list }: { list: StartList }) {
+export function StartFrom({ from, list }: { from: string; list: StartList }) {
   return (
     <span className="fo-new-thread-start">
       <Action
         instance="new-thread-start"
-        label={copy.start(mainBranchName)}
+        label={copy.start(from)}
         tone="quiet"
         size="sm"
         singleLine
         to={list === "closed" ? startFromPath : newThreadPath}
         content={
           <span className="fo-new-thread-from">
-            {copy.from} <b>{mainBranchName}</b>
+            {copy.from} <b>{from}</b>
             <AgentGlyph name="chevron" size={12} />
           </span>
         }

@@ -11,6 +11,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { parseFragment } from "parse5";
+
 import { agentCopy } from "../fixtures/agent-copy";
 import { pricingPrompt, pricingThread, threadCopy } from "../fixtures/threads";
 
@@ -36,7 +38,7 @@ const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 /**
  * Each drawing of the box at rest: its title, its message, where the start
  * branch leads and where Create thread leads, or nowhere while both fields
- * are blank.
+ * are blank. Paused messages leave a title alone to create.
  */
 const drawings = [
   [box, pricingThread.title, pricingPrompt, "/start-from", "/starting"],
@@ -44,6 +46,7 @@ const drawings = [
   [box + "/message", "", pricingPrompt, "/start-from", "/starting"],
   [box + "/start-from", pricingThread.title, pricingPrompt, "", "/starting"],
   [box + "/blank", "", "", "/start-from", undefined],
+  [box + "/paused", pricingThread.title, "", "/start-from", "/started"],
 ] as const;
 
 /** Each link of the box, as its name and the drawing it leads to. */
@@ -117,4 +120,45 @@ test("a thread with a message shows it as Claude's first message, and a thread w
         prompts,
         viewport + name,
       );
+});
+
+// Catches a retry that can only fail again: the start branch is gone.
+test("a refused branch offers Try again, and a start branch that is gone keeps Create thread", () => {
+  for (const viewport of viewports)
+    for (const [name, cause, retry] of [
+      ["/failed", threadCopy.box.failed, true],
+      ["/failed/no-start-branch", threadCopy.box.startGone, false],
+    ] as const) {
+      const surface = only(
+        drawnPage(box + name, viewport).main,
+        "fo-new-thread",
+      );
+      const text = textContent(surface);
+      const where = viewport + name;
+      assert.ok(text.includes(cause), where);
+      assert.equal(text.includes(threadCopy.retry), retry, where);
+    }
+});
+
+// Catches a phone that opens a new thread on the list, where its first
+// message is out of sight, and a row that says that Claude works too early.
+test("a thread with a message opens the Agent tab on a phone, and its row shows a time until the turn runs", () => {
+  const { html, main } = drawnPage(threads + "/starting");
+  const rows = elements(
+    parseFragment(html),
+    (element) =>
+      (attribute(element, "class") ?? "")
+        .split(" ")
+        .includes("fo-thread-row") &&
+      attribute(element, "aria-current") !== undefined,
+  );
+  assert.deepEqual(
+    rows.map((row) => label(only(row, "fo-thread-time"))),
+    [pricingThread.time],
+  );
+  assert.equal(byClass(main, "mbk-agent-prompt").length, 1);
+  const listed = (name: string) =>
+    drawnPage(threads + name, "mobile").html.includes('data-drawer="open"');
+  assert.equal(listed(""), true);
+  assert.equal(listed("/starting"), false);
 });

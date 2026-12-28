@@ -28,7 +28,7 @@ export const viewerStageOwners = {
     files: ["viewer/stage.tsx", "components/checkout-upgrade.tsx"],
   },
   // The same card read by everyone who cannot upgrade themselves: the
-  // switcher is the one control on it, which the stage already writes.
+  // way to another thread is its one control, which the stage already writes.
   "app/viewer/branch/plan-reader": {
     region: "stage",
     files: ["viewer/stage.tsx"],

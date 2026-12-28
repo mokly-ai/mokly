@@ -1,14 +1,15 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { newThreadPath } from "../../../fixtures/threads";
+import { bunThread, newThreadPath } from "../../../fixtures/threads";
 
 import { NewThreadBox } from "./new-thread-box";
 
 /**
  * The drawings of the New thread box: with a title and a message, with a
  * title alone, with a message alone, with the list of start branches open,
- * while its write runs, and the four answers that stop or refuse it. Each is
- * one screen component that renders in both viewports.
+ * while its write runs, and with each answer that stops or refuses the thread
+ * or its first message. Each is one screen component that renders in both
+ * viewports.
  */
 
 /** The box with its title and a first message. */
@@ -102,6 +103,42 @@ export function NewThreadFailedScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       screen={newThreadPath + "/failed"}
       state="failed"
+    />
+  );
+}
+
+/** The start branch that Cal picked is gone from GitHub. */
+export function NewThreadNoStartScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/failed/no-start-branch"}
+      state="no-start"
+      from={bunThread.branch}
+    />
+  );
+}
+
+/** The operator pauses agent messages: the title alone creates the thread. */
+export function NewThreadPausedScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/paused"}
+      state="paused"
+      message=""
+    />
+  );
+}
+
+/** No login can run a turn: the title alone still creates the thread. */
+export function NewThreadNoLoginScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/paused/no-login"}
+      state="no-login"
+      message=""
     />
   );
 }

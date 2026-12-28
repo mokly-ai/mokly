@@ -189,7 +189,7 @@ export const sentences: Partial<
   "app/viewer/menus/command-palette/history/older": ["Current"],
   "app/viewer/menus/command-palette/history/uploads": ["Upload failed"],
   // The key sheet over the viewer draws only the package's controls, so the
-  // labels of the cloud's keys for the Branches and History tabs are its
+  // labels of the cloud's keys for the Threads and History tabs are its
   // subject. They match the labels that the app gives the viewer.
   "app/viewer/branch/keys": ["Switch branch", "History"],
   // The command palette's search drawings draw only rows, and no control:

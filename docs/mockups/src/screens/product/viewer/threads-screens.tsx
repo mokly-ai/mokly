@@ -36,6 +36,7 @@ export function ThreadsScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="threads"
       screen={threadsPath}
       threads={<ThreadsPanel current={heroThread.id} />}
     />
@@ -47,6 +48,7 @@ export function ThreadsEmptyScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="threads"
       screen={threadsPath + "/empty"}
       threads={<ThreadsPanel rows={[]} current="main" />}
       onMain
@@ -59,6 +61,7 @@ export function ThreadsLoadingScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="threads"
       screen={threadsPath + "/loading"}
       threads={<ThreadsPanel current="main" read="reading" />}
       onMain
@@ -71,6 +74,7 @@ export function ThreadsErrorScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="threads"
       screen={threadsPath + "/error"}
       threads={<ThreadsPanel current="main" read="failed" />}
       onMain
@@ -83,6 +87,7 @@ export function ThreadsManyScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="threads"
       screen={threadsPath + "/many"}
       threads={<ThreadsPanel rows={manyThreads} current={heroThread.id} />}
     />
@@ -94,6 +99,7 @@ export function ThreadsReaderScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="threads"
       screen={threadsPath + "/reader"}
       threads={<ThreadsPanel current={heroThread.id} write={false} />}
       account={namedReader(members[2])}
@@ -118,6 +124,7 @@ export function ThreadStartedScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="threads"
       screen={pricingThread.to}
       threads={
         <ThreadsPanel
@@ -146,7 +153,9 @@ export function ThreadStartedScreen({ viewport }: { viewport: Viewport }) {
 
 /**
  * A new thread with a first message: its branch exists, its sandbox starts,
- * and the stage keeps the start branch's screens until the live screens.
+ * and the stage keeps the start branch's screens until the live screens. Its
+ * row shows the time of the message until the first turn runs. A phone opens
+ * the Agent tab's sheet on the message.
  */
 export function ThreadStartingScreen({ viewport }: { viewport: Viewport }) {
   const branch = { name: pricingThread.branch, from: defaultBranch.name };
@@ -154,10 +163,11 @@ export function ThreadStartingScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ThreadsPage
       viewport={viewport}
+      phone="agent"
       screen={screen}
       threads={
         <ThreadsPanel
-          rows={[{ ...pricingThread, working: true }, ...threads]}
+          rows={[pricingThread, ...threads]}
           current={pricingThread.id}
         />
       }
@@ -168,7 +178,6 @@ export function ThreadStartingScreen({ viewport }: { viewport: Viewport }) {
           viewport={viewport}
           screen={screen}
           thread={{ from: branch.from, prompt: pricingPrompt }}
-          {...(viewport === "mobile" ? { sheet: "closed" as const } : {})}
         />
       }
     />
