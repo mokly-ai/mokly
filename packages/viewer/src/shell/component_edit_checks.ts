@@ -105,7 +105,7 @@ export function dueChecks(
 }
 
 /** The edits without those of a component that the catalogue no longer lists. */
-export function withoutGone(
+function withoutGone(
   edits: ComponentEdits,
   schemas: ComponentSchemas,
 ): ComponentEdits {
@@ -113,6 +113,25 @@ export function withoutGone(
   for (const [key, standing] of editStandings(edits, schemas))
     if (standing === "gone") listed = withoutTarget(listed, key);
   return listed;
+}
+
+/**
+ * The edits while the page has no file. Without an edit of a component that is
+ * gone, no notice stays, and the previews go only when they show such an edit.
+ */
+export function waitingEdits(
+  edits: ComponentEdits,
+  schemas: ComponentSchemas,
+): ComponentEdits {
+  const listed = withoutGone(edits, schemas);
+  if (listed === edits) return edits;
+  const current = [...edits.rendered.keys()].every((key) =>
+    listed.targets.has(key),
+  );
+  return {
+    ...(current ? listed : withoutPreviews(listed)),
+    notice: undefined,
+  };
 }
 
 /**

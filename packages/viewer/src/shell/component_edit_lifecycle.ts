@@ -13,13 +13,9 @@ import { controlViewKey } from "./component_controls_state.js";
 import {
   checkedEdits,
   dueChecks,
-  withoutGone,
+  waitingEdits,
 } from "./component_edit_checks.js";
-import {
-  hasEdits,
-  withoutPreviews,
-  type ComponentEdits,
-} from "./component_edits.js";
+import { hasEdits, type ComponentEdits } from "./component_edits.js";
 import type { ComponentSchemas } from "./component_instance_target.js";
 import type { ControlTarget } from "./control_values.js";
 import type { TemporaryPreviews } from "./data_context.js";
@@ -143,8 +139,8 @@ export function useContextRerender({
     const previous = previousContext.current;
     previousContext.current = editable ? contextKey : undefined;
     if (!editable) {
-      const listed = withoutGone(edits, shown.current.schemas);
-      if (listed !== edits) update(() => withoutPreviews(listed));
+      const waiting = waitingEdits(edits, shown.current.schemas);
+      if (waiting !== edits) update(() => waiting);
       return;
     }
     const changed = previousDue.current !== due && due !== "";
