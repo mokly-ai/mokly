@@ -476,6 +476,9 @@ detail fixture as `EntryDetail` values, to tests.
   the shared ownership marker.
 - [`src/output/paths.rs`](./src/output/paths.rs) defines `Paths`, the shared
   portable-path, collision, and file-size check.
+- [`src/output/reservation.rs`](./src/output/reservation.rs) defines the two
+  names of the reservation folder beside an output. The build writes them, and
+  publish, the input walk, and the watch leave the folders out.
 - [`src/output/semver.rs`](./src/output/semver.rs) provides `mokly_version`,
   the `moklyVersion` rule of the upload manifest and the link.
 - [`src/output/upload_fields.rs`](./src/output/upload_fields.rs) defines

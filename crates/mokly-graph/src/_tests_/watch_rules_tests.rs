@@ -53,6 +53,53 @@ fn nested_watch_input_hashes_have_the_same_posix_keys_on_every_host() {
     );
 }
 
+/// The first build beside an output makes its reservation folder under a private name.
+#[test]
+fn a_private_reservation_folder_is_not_searched_and_a_folder_with_a_similar_name_is() {
+    let folder = |name: &str| Child {
+        name: name.into(),
+        kind: FileKind::Directory,
+    };
+    let tree = Unimock::new((
+        SourceTreeMock::children
+            .some_call(matching!((path) if *path == Path::new("/repo")))
+            .returns(Ok(vec![
+                folder(".mokly-export-reservations"),
+                folder(".mokly-export-reservations-41-0"),
+                folder(".mokly-export-reservations-backup"),
+            ])),
+        SourceTreeMock::children
+            .each_call(matching!(_))
+            .answers(&|_, _| {
+                Ok(vec![Child {
+                    name: "home.screen.html".into(),
+                    kind: FileKind::File,
+                }])
+            }),
+    ));
+    let config = ResolvedConfig {
+        input: Config {
+            watch: Some(WatchConfig {
+                debounce_ms: None,
+                rules: Some(vec![WatchRule {
+                    action: WatchAction::Rebuild,
+                    paths: vec!["**".into()],
+                }]),
+            }),
+            ..Default::default()
+        },
+        file: "/repo/mokly.config.json".into(),
+        repo_root: "/repo".into(),
+        modules: Default::default(),
+        authored_inputs: Vec::new(),
+        roots: Vec::new(),
+    };
+    assert_eq!(
+        watch_rules::rebuild_files(&config, &tree, &[]),
+        [".mokly-export-reservations-backup/home.screen.html"]
+    );
+}
+
 #[test]
 fn rebuild_files_leaves_known_sources_out_of_the_setup() {
     let tree = Unimock::new(

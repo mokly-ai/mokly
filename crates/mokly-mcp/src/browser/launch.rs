@@ -10,6 +10,7 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 
 use mokly_platform::descriptors::pass_descriptors;
+use mokly_platform::private_directory::{self, Outside};
 use mokly_platform::processes::{ProcessGroup, ProcessGroups, ProcessTree, Unattached};
 use tempfile::TempDir;
 use tokio::net::unix::pipe;
@@ -22,6 +23,10 @@ use super::error_output::{error_line, tail};
 use super::frames::MAX_MESSAGE;
 use super::switches::{Sandbox, arguments};
 
+/// The variable that names the temporary folder of a program.
+const TMPDIR: &str = "TMPDIR";
+/// The variable that Chromium on macOS reads in place of `TMPDIR`.
+const MAC_TMPDIR: &str = "MAC_CHROMIUM_TMPDIR";
 /// The descriptor that the browser reads the commands from.
 const BROWSER_READS: RawFd = 3;
 /// The descriptor that the browser writes the answers and the events to.
@@ -37,14 +42,16 @@ pub(super) struct Started {
 
 /// Start `program` in its own process group with a private profile folder,
 /// with only the variables of `environment`, for the picture of `document`.
+/// The browser writes no temporary file into `checkout`.
 pub(super) fn start(
     program: &Path,
     groups: &Arc<dyn ProcessGroups>,
     environment: &[(OsString, OsString)],
+    checkout: Option<&Path>,
     sandbox: Sandbox,
     document: &Url,
 ) -> Result<Started, CaptureError> {
-    match spawn(program, groups, environment, sandbox, document) {
+    match spawn(program, groups, environment, checkout, sandbox, document) {
         Ok(started) => Ok(started),
         Err(source) => Err(CaptureError::Start {
             program: program.to_owned(),
@@ -57,12 +64,14 @@ fn spawn(
     program: &Path,
     groups: &Arc<dyn ProcessGroups>,
     environment: &[(OsString, OsString)],
+    checkout: Option<&Path>,
     sandbox: Sandbox,
     document: &Url,
 ) -> Result<Started, Box<dyn StdError + Send + Sync>> {
-    let profile = tempfile::Builder::new()
-        .prefix("mokly-mcp-browser-")
-        .tempdir()?;
+    let Outside {
+        directory: profile,
+        root,
+    } = profile_folder(checkout)?;
     let (browser_reads, server_writes) = io::pipe()?;
     let (server_reads, browser_writes) = io::pipe()?;
     // The command owns the browser's ends of the pipes. Its drop at the end of
@@ -77,6 +86,14 @@ fn spawn(
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
+        // The browser also writes temporary files of its own. A relative or an
+        // empty `TMPDIR` would put them into the working directory.
+        if root != tempfile::env::temp_dir() || environment.iter().any(|(name, _)| name == TMPDIR) {
+            if cfg!(target_os = "macos") {
+                command.env(MAC_TMPDIR, &root);
+            }
+            command.env(TMPDIR, root);
+        }
         groups.configure(&mut command)?;
         pass_descriptors(
             &mut command,
@@ -116,6 +133,20 @@ fn spawn(
         cdp: Cdp::new(Box::new(input), Box::new(output), MAX_MESSAGE),
         run,
         sandbox,
+    })
+}
+
+/// Make the profile folder outside `checkout`, or in the default temporary folder
+/// when the server works in no checkout.
+fn profile_folder(checkout: Option<&Path>) -> io::Result<Outside> {
+    const PREFIX: &str = "mokly-mcp-browser-";
+    if let Some(checkout) = checkout {
+        return private_directory::create_outside(checkout, PREFIX);
+    }
+    let root = tempfile::env::temp_dir();
+    Ok(Outside {
+        directory: private_directory::create(&root, PREFIX)?,
+        root,
     })
 }
 

@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use mokly_catalogue::protection::SourcePolicy;
+use mokly_model::output::reservation::is_reservation_name;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::Result;
@@ -53,7 +54,7 @@ pub(crate) fn capture(tree: &dyn SourceTree, selection: &Selection) -> Membershi
             match child.kind {
                 FileKind::Directory
                     if SourcePolicy::searches_directory(&child.name)
-                        && child.name != ".mokly-export-reservations" =>
+                        && !is_reservation_name(&child.name) =>
                 {
                     pending.push((index, path, physical.join(child.name)));
                 }

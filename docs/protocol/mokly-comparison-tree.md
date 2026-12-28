@@ -1,5 +1,7 @@
 # Comparison Tree Model
 
+Status: A `form` that is not correctly nested in a `noscript` can keep that `noscript` open past its end tag. The content after the `noscript` then becomes a part of it in the published bytes, and a browser with scripts hides that content. The misnested form item (`plans/follow-ups/misnested-form-in-noscript-hides-later-content.md`) fixes it.
+
 The [comparison contract](./mokly-comparison.md) uses the following tree model.
 
 A deeply nested rendered tree never aborts comparison. Canonical equality,
