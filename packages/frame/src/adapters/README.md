@@ -95,7 +95,8 @@ gives their requirements.
   `cancelFrameMount`. Each mount releases its ownership from its `dispose` with
   the code of the end. `watchSameOriginRemount` watches a session's frame
   only when a built-in mount owns the frame at registration. It reports the
-  end of that mount at the release, then reports a later load
+  end of that mount at the release, or at the next load when the browser hid
+  the host page. It then reports a later load
   whose readable document matches the assigned resource. It reads through
   `localFrameAccess` and compares the URL with `sameFrameResource`. Custom
   mounts get no watch. Inaccessible documents trigger no return callback. The

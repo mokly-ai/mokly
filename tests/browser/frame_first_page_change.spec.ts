@@ -68,15 +68,18 @@ test("another scheme while the first cross-origin page loads opens a new element
   await expect.poll(() => images.length).toBe(1);
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "loading");
 
-  // The first page ends its load while the viewer's page is busy, so its
-  // `load` event waits when the scheme changes.
-  await page.exposeFunction("endFirstLoad", () => images[0]!.fulfill(IMAGE));
+  // A synchronous request keeps the viewer's page busy until the first page
+  // has loaded, so its `load` event waits when the scheme changes.
+  const first = (await (await frame.elementHandle())!.contentFrame())!;
+  await page.route("**/busy", async (route) => {
+    await images[0]!.fulfill(IMAGE);
+    await first.waitForLoadState("load");
+    await route.fulfill({ body: "" });
+  });
   await page.evaluate(() => {
-    void (
-      window as unknown as { endFirstLoad(): Promise<void> }
-    ).endFirstLoad();
-    const end = performance.now() + 300;
-    while (performance.now() < end);
+    const request = new XMLHttpRequest();
+    request.open("GET", "/busy", false);
+    request.send();
     document
       .querySelector<HTMLInputElement>('#one input[data-frames-toggle="dark"]')!
       .click();

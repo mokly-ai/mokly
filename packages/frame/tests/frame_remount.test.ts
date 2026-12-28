@@ -125,3 +125,26 @@ test("a watch hears each end of its mount once and at once, with the code of the
   releaseSecond();
   assert.deepEqual(stopped, [], "a watch that the shell stopped");
 });
+
+test("a watch hears of a mount that ended with the hidden host page only at the next load", () => {
+  const url = new URL("https://app.test/static/screen.html");
+  const host = new EventTarget();
+  const frame = Object.assign(new EventTarget(), {
+    contentDocument: null,
+    ownerDocument: { defaultView: host },
+  }) as unknown as HTMLIFrameElement;
+  const release = ownFrame(frame, () => release());
+  const ends: FrameErrorCode[] = [];
+  watchSameOriginRemount(
+    frame,
+    url,
+    new AbortController().signal,
+    (code) => ends.push(code),
+    () => {},
+  );
+  host.dispatchEvent(new Event("pagehide"));
+  assert.deepEqual(ends, []);
+  frame.dispatchEvent(new Event("load"));
+  frame.dispatchEvent(new Event("load"));
+  assert.deepEqual(ends, ["disposed"]);
+});

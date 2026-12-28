@@ -263,7 +263,6 @@ export function mountLocalDocument(
     }
     frame.setAttribute("sandbox", "allow-same-origin");
     release = ownFrame(frame, dispose);
-    win.addEventListener("pagehide", dispose, { signal });
     try {
       const current = localFrameAccess(frame).document();
       mountAuthentication = createMountAuthentication(frame, current, url);

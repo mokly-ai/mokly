@@ -23,8 +23,9 @@ const mounts = new WeakMap<HTMLIFrameElement, FrameOwner>();
 /**
  * Watch the built-in mount that owns the frame now. `end` hears the end of
  * that mount once, whatever its cause, before the work that the end rejects
- * settles. `remount` hears each later load of the assigned document while no
- * built-in mount owns the frame. The abort of `signal` stops both.
+ * settles, or at the next load when the browser hid the host page.
+ * `remount` hears each later load of the assigned document while no built-in
+ * mount owns the frame. The abort of `signal` stops both.
  */
 export function watchSameOriginRemount(
   frame: HTMLIFrameElement,
@@ -35,12 +36,18 @@ export function watchSameOriginRemount(
 ): void {
   const owner = mounts.get(frame);
   if (!owner) return;
-  owner.ended = (code) => {
-    if (!signal.aborted) end(code);
+  let ended = false;
+  const finish = (code: FrameErrorCode) => {
+    if (ended || signal.aborted) return;
+    ended = true;
+    end(code);
   };
+  owner.ended = finish;
   frame.addEventListener(
     "load",
     () => {
+      if (mounts.has(frame)) return;
+      finish("disposed");
       if (needsSameOriginRemount(frame, url)) remount();
     },
     { signal },
@@ -59,6 +66,9 @@ function needsSameOriginRemount(frame: HTMLIFrameElement, url: URL): boolean {
 
 /**
  * One owner per immediate frame, including replacements across adapter kinds.
+ * It disposes of the mount when the browser hides the host page. That page can
+ * return from the browser's cache with the frame's page and its markers, so
+ * the watch of the mount hears nothing of this end.
  * Each mount calls the returned release once, from its `dispose`, the one
  * place that every end of the mount passes.
  */
@@ -69,7 +79,14 @@ export function ownFrame(
   mounts.get(frame)?.dispose();
   const owner: FrameOwner = { dispose };
   mounts.set(frame, owner);
+  const win = frame.ownerDocument?.defaultView;
+  const hide = () => {
+    delete owner.ended;
+    dispose();
+  };
+  win?.addEventListener("pagehide", hide);
   return (code = "disposed") => {
+    win?.removeEventListener("pagehide", hide);
     if (mounts.get(frame) === owner) mounts.delete(frame);
     owner.ended?.(code);
   };

@@ -101,7 +101,6 @@ export function createPostMessageAdapter(
         view.signal?.removeEventListener("abort", unload);
         win.clearTimeout(timer);
         win.removeEventListener("message", receive);
-        win.removeEventListener("pagehide", unload);
         frame.removeEventListener("load", load);
         transport.dispose(code);
         release(code);
@@ -285,7 +284,6 @@ export function createPostMessageAdapter(
       release = ownFrame(frame, unload);
       view.signal?.addEventListener("abort", unload, { once: true });
       win.addEventListener("message", receive);
-      win.addEventListener("pagehide", unload);
       frame.addEventListener("load", load);
       try {
         loadFrame(frame, url.href);
