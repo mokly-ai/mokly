@@ -6,7 +6,7 @@ use std::vec::IntoIter;
 
 use crate::foreign_content::Namespace;
 use crate::normalization::{ATTRIBUTE, Metadata, Placement, Repair};
-use crate::noscript_holders::{Holders, Unclosed, WRAPPED};
+use crate::noscript_holders::{Holders, WRAPPED};
 use crate::noscript_tags::{Closers, End, Tag};
 use crate::published_nodes::{publishes_marker, writes_bytes};
 use crate::text_mode::{TextMode, Token};
@@ -34,6 +34,8 @@ struct Frame {
     finish: Finish,
     closers: Closers,
     holders: Holders,
+    /// Number of the nearest unclosed HTML noscript. Its wrapper can keep its content inside.
+    fallback: Option<usize>,
 }
 
 impl Frame {
@@ -78,6 +80,7 @@ pub(crate) fn annotate_with_choices(
         finish: Finish::Root,
         closers: Closers::default(),
         holders: Holders::default(),
+        fallback: None,
     }];
     let mut mode = if allow_plaintext {
         TextMode::default()
@@ -113,6 +116,7 @@ pub(crate) fn annotate_with_choices(
                         output: Vec::new(),
                         closers,
                         holders,
+                        fallback: frame.fallback,
                         finish: Finish::Region(Box::new(node)),
                     };
                     frames.push(nested);
@@ -138,6 +142,7 @@ pub(crate) fn annotate_with_choices(
                                 previous,
                                 parent: frame.parent.clone(),
                                 owner: frame.owner.clone(),
+                                fallback: frame.fallback,
                             },
                         );
                         element.set(ATTRIBUTE, &id);
@@ -147,13 +152,14 @@ pub(crate) fn annotate_with_choices(
                     let (mut closers, mut holders) = frame.following(&mode);
                     let tag = Tag::for_element(element, &mode, closers, true);
                     let namespace = mode.namespace_for("noscript");
+                    let mut fallback = frame.fallback;
                     if tag.end == End::Omitted
                         && let Some(holder) = holders.first(namespace)
                     {
-                        let html = namespace == Namespace::Html;
-                        repair
-                            .unclosed
-                            .insert(id.clone(), Unclosed { holder, html });
+                        repair.unclosed.insert(id.clone(), holder);
+                        if namespace == Namespace::Html {
+                            fallback = Some(number);
+                        }
                     }
                     let wrapper = tag.open_wrapper(element, &mut mode, &mut closers);
                     if let Some(wrapper) = &wrapper {
@@ -190,6 +196,7 @@ pub(crate) fn annotate_with_choices(
                         },
                         closers,
                         holders,
+                        fallback,
                     };
                     frames.push(nested);
                 }

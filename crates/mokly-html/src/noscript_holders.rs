@@ -11,14 +11,6 @@ pub(crate) fn number(id: &str) -> Option<usize> {
     id.strip_suffix(WRAPPED).unwrap_or(id).parse().ok()
 }
 
-/// A nested noscript without an end tag of its own.
-pub(crate) struct Unclosed {
-    /// Position of its first holder in the list.
-    pub(crate) holder: usize,
-    /// Whether it is an HTML element. A wrapper keeps the content of only such an element inside.
-    pub(crate) html: bool,
-}
-
 /// An enclosing element whose end tag can close a nested noscript.
 pub(crate) struct Holder {
     /// Number of the element in the annotation.

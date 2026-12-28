@@ -36,14 +36,11 @@ pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> (Vec<Node>, BTreeSet
         if let Some(mut node) = host.remaining.next() {
             if let Some(children) = node.children_mut() {
                 let children = mem::take(children);
-                if let Some(id) = host_id(&node)
-                    && let Some(fallback) = fallback(id, repair)
-                    && !number(fallback).is_some_and(|number| {
-                        open.get(&number)
-                            .is_some_and(|positions| !positions.is_empty())
-                    })
+                if let Some(fallback) =
+                    host_id(&node).and_then(|id| repair.elements.get(id)?.fallback)
+                    && open.get(&fallback).is_none_or(Vec::is_empty)
                 {
-                    stale.insert(fallback.to_owned());
+                    stale.insert(fallback.to_string());
                 }
                 let host = Host::new(Some(node), children);
                 if let Some(number) = host.number {
@@ -64,9 +61,9 @@ pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> (Vec<Node>, BTreeSet
         }
         let position = |number: usize| open.get(&number)?.last().copied();
         if let Some(id) = host_id(&node)
-            && let Some(unclosed) = repair.unclosed.get(id)
+            && let Some(holder) = repair.unclosed.get(id)
         {
-            if noscript_holders::stale(unclosed.holder, &repair.holders, |number| {
+            if noscript_holders::stale(*holder, &repair.holders, |number| {
                 position(number).is_some()
             }) {
                 stale.insert(id.to_owned());
@@ -107,19 +104,6 @@ impl Host {
             released: Vec::new(),
         }
     }
-}
-
-/// The nearest unclosed HTML noscript around an element before the parse.
-fn fallback<'a>(id: &str, repair: &'a Repair) -> Option<&'a str> {
-    let mut parent = repair.elements.get(id)?.parent.as_str();
-    while !repair
-        .unclosed
-        .get(parent)
-        .is_some_and(|unclosed| unclosed.html)
-    {
-        parent = repair.elements.get(parent)?.parent.as_str();
-    }
-    Some(parent)
 }
 
 fn host_id(node: &Node) -> Option<&str> {

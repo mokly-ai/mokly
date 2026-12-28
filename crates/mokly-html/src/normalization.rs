@@ -17,7 +17,7 @@ use crate::composition::Composed;
 use crate::error::Result;
 use crate::links::{self, Reference};
 use crate::normalized_regions::REGION_MARKER;
-use crate::noscript_holders::{Holder, Unclosed};
+use crate::noscript_holders::Holder;
 use crate::serialize::Serialized;
 use crate::tree::{self, Element, Node, Region, RegionKind};
 use crate::{normalization_annotate, normalized_plaintext, normalized_regions};
@@ -37,6 +37,8 @@ pub(crate) struct Metadata {
     pub(crate) previous: Option<String>,
     pub(crate) parent: String,
     pub(crate) owner: Option<String>,
+    /// Number of the nearest unclosed HTML noscript around the element.
+    pub(crate) fallback: Option<usize>,
 }
 
 pub(crate) struct Placement {
@@ -50,8 +52,8 @@ pub(crate) struct Placement {
 pub(crate) struct Repair {
     pub(crate) elements: BTreeMap<String, Metadata>,
     pub(crate) regions: BTreeMap<String, Placement>,
-    /// Fallback elements that an enclosing end tag closes.
-    pub(crate) unclosed: BTreeMap<String, Unclosed>,
+    /// Fallback elements that an enclosing end tag closes, each with its first holder.
+    pub(crate) unclosed: BTreeMap<String, usize>,
     pub(crate) holders: Vec<Holder>,
     pub(crate) moved: BTreeSet<String>,
     pub(crate) valid: BTreeSet<String>,
