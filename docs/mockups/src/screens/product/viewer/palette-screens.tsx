@@ -38,6 +38,8 @@ export const PaletteThreadsLoadingScreen = paletteScreen("threads", "loading");
 export const PaletteThreadsErrorScreen = paletteScreen("threads", "error");
 export const PaletteThreadsSearchScreen = paletteScreen("threads", "search");
 
+export const PaletteNoBranchesScreen = paletteScreen("threads", "no-branches");
+
 export const PaletteHistoryScreen = paletteScreen("history", "default");
 export const PaletteHistoryEmptyScreen = paletteScreen("history", "empty");
 export const PaletteHistoryLoadingScreen = paletteScreen("history", "loading");

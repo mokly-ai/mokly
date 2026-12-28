@@ -8,6 +8,7 @@ import {
   mainBranchName,
   newThreadPath,
   threadCopy,
+  threadOf,
   threads,
   threadsPath,
 } from "../../../fixtures/threads";
@@ -169,6 +170,12 @@ function ReadState({ read }: { read: Exclude<ThreadsRead, "ready"> }) {
   );
 }
 
+/** The row of a reference: the default branch's, its thread's, or none. */
+function currentRow(reference: string | undefined): string | undefined {
+  if (reference === undefined) return undefined;
+  return reference === mainBranchName ? "main" : threadOf(reference)?.id;
+}
+
 /**
  * The panel. `split` draws the slider under it, over the catalogue; beside a
  * stage with no catalogue the panel stands alone. `write` says whether the
@@ -176,15 +183,21 @@ function ReadState({ read }: { read: Exclude<ThreadsRead, "ready"> }) {
  */
 export function ThreadsPanel({
   rows = threads,
-  current,
+  reference,
+  current = currentRow(reference),
   read = "ready",
   write = true,
   edit,
   split = true,
 }: {
   rows?: readonly Thread[];
-  /** The id of the open thread, or `main`. */
-  current: string;
+  /** The branch or the pull request that the viewer shows. */
+  reference?: string;
+  /**
+   * The id of the open thread, or `main`, which the reference decides. A
+   * reference that belongs to no thread has no current row.
+   */
+  current?: string | undefined;
   read?: ThreadsRead;
   write?: boolean;
   edit?: ThreadEdit;

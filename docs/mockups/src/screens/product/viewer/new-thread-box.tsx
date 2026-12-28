@@ -5,25 +5,28 @@ import type { Viewport } from "@mokly/mokly";
 
 import { ToneLabel } from "../../../components/button-parts";
 import { staticNoop } from "../../../components/static-controls";
-import { OptionsList } from "../../../entries/forms/options-list.mockup";
 import { Panel } from "../../../entries/layout/panel.mockup";
 import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { failureReference } from "../../../fixtures/product-states";
-import { branches } from "../../../fixtures/publications";
 import {
-  mainBranchName,
   newThreadPath,
+  pricingPrompt,
   pricingThread,
   threadCopy,
   threadsPath,
+  threadStartingPath,
 } from "../../../fixtures/threads";
 import { useMockupRenderContext } from "../../../render-context";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
+import { holdsSend } from "./agent-attachment-chips";
 import { ComposerFrame, MessageField } from "./agent-composer";
+import type { ComposerAttachments } from "./agent-composer";
 import { LimitRefusal } from "./agent-notices";
 import { StopNoticeBlock } from "./agent-stop-notices";
+import { StartFrom } from "./new-thread-start";
+import type { StartList } from "./new-thread-start";
 import { ThreadsLayer } from "./threads-layer";
 
 /**
@@ -38,18 +41,14 @@ import { ThreadsLayer } from "./threads-layer";
 
 const copy = threadCopy.box;
 
-/** The first message that the drawings type into the box. */
-const firstMessage =
-  "Stack the pricing columns on phones, with the Team plan first";
-
-/** The drawing of the open list of start branches. */
-const startFromPath = newThreadPath + "/start-from";
+/** The drawing of the files that the clip picked. */
+export const newThreadFilesPath = newThreadPath + "/attachments";
 
 /**
  * What stands around the box's message:
  *
  * - `ready` and `blank`: Create thread waits disabled while both the title
- *   and the message are blank.
+ *   and the message are blank, or while an attachment holds the message.
  * - `creating`: the write runs, and both fields keep their text, disabled.
  * - `failed`: GitHub refused the new branch.
  * - `limit`: the workspace's two running turns refuse the first message.
@@ -62,7 +61,19 @@ export type BoxState =
   "ready" | "blank" | "creating" | "failed" | "limit" | "spent" | "sign-in";
 
 /** Create thread, the box's one filled action, with its Enter glyph. */
-function Create({ state, message }: { state: BoxState; message: boolean }) {
+function Create({
+  state,
+  message,
+  files = false,
+}: {
+  state: BoxState;
+  message: boolean;
+  /**
+   * Whether files or a context go with the message, which the drawing of the
+   * started thread does not hold, so Create thread leads nowhere.
+   */
+  files?: boolean;
+}) {
   const { viewport } = useMockupRenderContext();
   if (state === "creating")
     return (
@@ -89,7 +100,9 @@ function Create({ state, message }: { state: BoxState; message: boolean }) {
       tone="primary"
       size="sm"
       {...(state === "blank" ? { disabled: true } : {})}
-      {...(state === "ready" && !message ? { to: pricingThread.to } : {})}
+      {...(state === "ready" && !files
+        ? { to: message ? threadStartingPath : pricingThread.to }
+        : {})}
       content={
         <span className="fo-new-branch-create">
           <ToneLabel label={label} tone="primary" size="sm" />
@@ -97,42 +110,6 @@ function Create({ state, message }: { state: BoxState; message: boolean }) {
         </span>
       }
     />
-  );
-}
-
-/** The start branch, and the list of the project's branches it opens. */
-function StartFrom({ open }: { open: boolean }) {
-  return (
-    <span className="fo-new-thread-start">
-      <Action
-        instance="new-thread-start"
-        label={copy.start(mainBranchName)}
-        tone="quiet"
-        size="sm"
-        singleLine
-        to={open ? newThreadPath : startFromPath}
-        content={
-          <span className="fo-new-thread-from">
-            {copy.from} <b>{mainBranchName}</b>
-            <AgentGlyph name="chevron" size={12} />
-          </span>
-        }
-      />
-      {open && (
-        <span className="fo-new-thread-list">
-          <OptionsList
-            moklyInstance="new-thread-start-from"
-            label={copy.startFrom}
-            search={threadCopy.searchBranches}
-            anchored
-            selected="main"
-            options={branches
-              .slice(0, 5)
-              .map(({ id, name }) => ({ id, label: name }))}
-          />
-        </span>
-      )}
-    </span>
   );
 }
 
@@ -162,10 +139,12 @@ function MessagePart({
   state,
   message,
   list,
+  attachments,
 }: {
   state: BoxState;
   message: string;
-  list: boolean;
+  list: StartList;
+  attachments: ComposerAttachments | undefined;
 }) {
   if (state === "spent")
     return (
@@ -176,7 +155,7 @@ function MessagePart({
           tone="secondary"
         />
         <div className="fo-new-thread-foot">
-          <StartFrom open={list} />
+          <StartFrom list={list} />
           <Create state={state} message={false} />
         </div>
       </>
@@ -195,8 +174,19 @@ function MessagePart({
           disabled={state === "creating"}
         />
       }
-      after={<StartFrom open={list} />}
-      end={<Create state={state} message={message !== ""} />}
+      {...(attachments !== undefined
+        ? { attachments }
+        : state === "creating"
+          ? {}
+          : { clip: newThreadFilesPath })}
+      after={<StartFrom list={list} />}
+      end={
+        <Create
+          state={state}
+          message={message !== ""}
+          files={attachments !== undefined}
+        />
+      }
     />
   );
   if (state === "limit")
@@ -221,22 +211,34 @@ export function NewThreadBox({
   screen,
   state = "ready",
   title = pricingThread.title,
-  message = firstMessage,
-  list = false,
+  message = pricingPrompt,
+  list = "closed",
+  attachments,
 }: {
   viewport: Viewport;
   screen: string;
   state?: BoxState;
   title?: string;
   message?: string;
-  /** Whether the list of start branches is open. */
-  list?: boolean;
+  list?: StartList;
+  /**
+   * The chips over the message, or the drop zone. A chip that holds the
+   * send, or a blank message under a file, makes Create thread wait.
+   */
+  attachments?: ComposerAttachments;
 }) {
+  const chips = attachments?.chips ?? [];
+  const held = holdsSend(chips) || (chips.length > 0 && message === "");
   const body: ReactNode =
     state === "sign-in" ? (
       <StopNoticeBlock frame="plain" notice={{ kind: "sign-in" }} />
     ) : (
-      <MessagePart state={state} message={message} list={list} />
+      <MessagePart
+        state={held ? "blank" : state}
+        message={message}
+        list={list}
+        attachments={attachments}
+      />
     );
   return (
     <ThreadsLayer viewport={viewport} screen={screen} className="fo-new-thread">

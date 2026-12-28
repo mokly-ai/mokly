@@ -69,12 +69,6 @@ export const viewerPanelOwners = {
   "app/viewer/menus/send-feedback/sending": feedback,
   "app/viewer/menus/send-feedback/limit": feedback,
   "app/viewer/menus/send-feedback/drop": feedback,
-  // A project with nothing observed yet draws no rows and offers no retry, so
-  // the panel alone answers for it.
-  "app/viewer/menus/switcher/no-branches": {
-    region: "panel",
-    files: ["viewer/panels/switcher.tsx"],
-  },
   // What the bar calls the reader is the slot bar's, which no screen owns; the
   // stage this page answers for holds the catalogue, so its region is blank.
   // The bar is this page's whole subject: what the cloud calls a reader who
@@ -256,10 +250,6 @@ export const viewerPanelOwners = {
   "app/viewer/menus/projects": {
     region: "panel",
     files: ["viewer/panels/projects.tsx", "components/resource-state.tsx"],
-  },
-  "app/viewer/menus/switcher": {
-    region: "panel",
-    files: ["viewer/panels/switcher.tsx", "components/resource-state.tsx"],
   },
   "app/viewer/menus/share": {
     region: "panel",

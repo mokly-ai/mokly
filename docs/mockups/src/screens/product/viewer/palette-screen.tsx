@@ -5,11 +5,10 @@ import {
   paletteQueries,
   paletteTabPaths,
 } from "../../../fixtures/command-palette";
-import { failureReference } from "../../../fixtures/product-states";
 import { sydneyThread, threads } from "../../../fixtures/threads";
 import { viewerCatalogue } from "../../../fixtures/viewer-catalogue";
 import { useMockupRenderContext } from "../../../render-context";
-import { Action, Pending, StateMessage } from "../page-parts";
+import { Action, StateMessage } from "../page-parts";
 
 import { PaletteScreen } from "./palette-frame";
 import {
@@ -17,16 +16,15 @@ import {
   PaletteGroup,
   PaletteLooseRefs,
   PaletteThreads,
-  waitingRow,
 } from "./palette-groups";
 import {
   CommitGroups,
   historyViewers,
   OlderCommitGroups,
   UploadGroups,
-  waitingCommitRow,
 } from "./palette-history";
 import { actionRow, paletteActions, screenRows } from "./palette-rows";
+import { Failed, NoReferences, noMatch, Waiting } from "./palette-states";
 import type { PanelRow } from "./panel-rows";
 
 /**
@@ -34,9 +32,18 @@ import type { PanelRow } from "./panel-rows";
  * of its tab. `empty` types a query that nothing matches, except on History,
  * where it is a branch with no earlier commit. History also draws `older`, a
  * commit older than its page, and `uploads`, a project with no GitHub link.
+ * Threads also draws `no-branches`, a project whose repository Mokly has not
+ * seen.
  */
 export type PaletteState =
-  "default" | "search" | "empty" | "loading" | "error" | "older" | "uploads";
+  | "default"
+  | "search"
+  | "empty"
+  | "loading"
+  | "error"
+  | "older"
+  | "uploads"
+  | "no-branches";
 
 /** The drawing of one tab in one situation. */
 function screenPath(tab: PaletteTab, state: PaletteState): string {
@@ -57,90 +64,6 @@ function queryOf(tab: PaletteTab, state: PaletteState): string {
   if (state === "empty" && tab !== "history") return paletteQueries.noMatch;
   if (state !== "search") return "";
   return tab === "screens" ? paletteQueries.screens : paletteQueries.search;
-}
-
-/** What a search that matches nothing says, for the open tab. */
-const noMatch: Readonly<Record<PaletteTab, { title: string; line: string }>> = {
-  all: {
-    title: "Nothing matches",
-    line: "Try another word, or clear the search.",
-  },
-  threads: {
-    title: "No thread or branch matches",
-    line: "Clear the search to see every thread.",
-  },
-  history: {
-    title: "No commit matches",
-    line: "Clear the search to see this branch’s commits.",
-  },
-  screens: {
-    title: "No screen matches",
-    line: "Clear the search to see every screen.",
-  },
-  actions: {
-    title: "No action matches",
-    line: "Clear the search to see every action.",
-  },
-};
-
-/** The read that the open tab waits for, which its region names. */
-const waits: Readonly<Record<PaletteTab, string>> = {
-  all: "Loading",
-  threads: "Loading threads",
-  history: "Loading history",
-  screens: "Loading screens",
-  actions: "Loading actions",
-};
-
-/** The failure of the open tab's read. */
-const failures: Readonly<Record<PaletteTab, string>> = {
-  all: "Search couldn’t load",
-  threads: "Threads couldn’t load",
-  history: "History couldn’t load",
-  screens: "Screens couldn’t load",
-  actions: "Actions couldn’t load",
-};
-
-/** The tab's body while its read runs: one placeholder row in each group. */
-function Waiting({ tab }: { tab: PaletteTab }) {
-  return (
-    <Pending label={waits[tab]} labelMode="screen-reader-only">
-      {(tab === "threads" || tab === "all") && (
-        <>
-          <PaletteGroup label="" waiting="6em" rows={[waitingRow]} />
-          <PaletteGroup label="" waiting="9em" rows={[waitingRow]} />
-        </>
-      )}
-      {tab !== "threads" && (
-        <PaletteGroup
-          label=""
-          waiting="6em"
-          rows={[tab === "history" ? waitingCommitRow : waitingRow]}
-        />
-      )}
-    </Pending>
-  );
-}
-
-/** The tab's body after its read failed: the failure and one retry. */
-function Failed({ tab }: { tab: PaletteTab }) {
-  return (
-    <StateMessage
-      title={failures[tab]}
-      error
-      reference={failureReference}
-      action={
-        <Action
-          instance={"palette-" + tab + "-retry"}
-          label="Try again"
-          to={paletteTabPaths[tab]}
-          tone="primary"
-          size="md"
-          icon="retry"
-        />
-      }
-    />
-  );
 }
 
 /** The rows of All with an empty field, and with the search's query. */
@@ -253,7 +176,7 @@ export function PaletteTabScreen({
   state: PaletteState;
   viewport: Viewport;
 }) {
-  const listed = state !== "empty" && state !== "loading" && state !== "error";
+  const listed = !["empty", "loading", "error", "no-branches"].includes(state);
   const active = listed && viewport === "desktop";
   const beneath =
     tab === "history" &&
@@ -291,6 +214,8 @@ export function PaletteTabScreen({
             />
           }
         />
+      ) : state === "no-branches" ? (
+        <NoReferences />
       ) : state === "older" ? (
         <OlderCommitGroups active={active} />
       ) : state === "uploads" ? (

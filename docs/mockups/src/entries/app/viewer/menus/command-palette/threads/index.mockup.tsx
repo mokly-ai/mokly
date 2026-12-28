@@ -6,7 +6,7 @@ import {
   PaletteThreadsLoadingScreen,
   PaletteThreadsErrorScreen,
   PaletteThreadsSearchScreen,
-} from "../../../../../screens/product/viewer/palette-screens";
+} from "../../../../../../screens/product/viewer/palette-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
@@ -22,6 +22,7 @@ export default defineScreen({
   description:
     "Command palette · Threads — main and the project's threads, the newest activity first, then the branches and pull requests that belong to no thread. Opening one of those adds it as a thread, named after it. The thread the reader is on says Current, and the keys start on it. The pill opens the palette on this tab.",
   tags: ["product", "canvas", "viewer", "default"],
+  useCasePaths: ["app/flows/browse", "app/flows/threads"],
   propSchema: {
     type: "object",
     additionalProperties: false,

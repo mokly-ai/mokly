@@ -18,7 +18,7 @@ export function ViewerStage({
   children,
 }: {
   bar?: ReactNode;
-  /** The Threads panel, floating at the canvas's start. */
+  /** The Threads panel, floating over the canvas's start. */
   rail?: ReactNode;
   children?: ReactNode;
 }) {
@@ -34,9 +34,9 @@ export function ViewerStage({
           ))}
         </div>
       )}
-      <div className="fo-stage-canvas">
+      <div className="fo-stage-body">
         {rail && <aside className="fo-stage-rail">{rail}</aside>}
-        {children}
+        <div className="fo-stage-canvas">{children}</div>
       </div>
     </div>
   );

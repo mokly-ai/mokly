@@ -29,7 +29,7 @@ const title = "Search";
 
 /**
  * The one search field of the palette, in the bar in place of a visible
- * title, as the switcher's search is: the package's plain field with the
+ * title: the package's plain field with the
  * search glyph. Its placeholder names what the open tab finds. It draws no
  * ring of its own, because the active row draws the focus. While the open
  * tab's read runs or after it failed, the field stays enabled, because the

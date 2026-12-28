@@ -57,7 +57,9 @@ export function WorkingPanel({
 }
 
 /**
- * The first message of the new branch while its sandbox starts. The
+ * The first message of the new branch while its sandbox starts: Cal's on his
+ * agent branch, or `thread`, a new thread's own message, whose session has
+ * no title yet. The
  * composer is ready, with Send disabled while its field is blank, and a
  * message sent now joins the first turn. A screen reader hears that Claude
  * works.
@@ -65,19 +67,36 @@ export function WorkingPanel({
 export function StartingPanel({
   viewport,
   screen,
+  thread,
+  sheet,
 }: {
   viewport: Viewport;
   screen: string;
+  thread?: { from: string; prompt: string };
+  /** Whether a phone's sheet is open on the tab, as by default, or closed. */
+  sheet?: "open" | "closed";
 }) {
+  const head = newHead(screen, true);
   return (
     <BranchPanel
       viewport={viewport}
-      head={newHead(screen, true)}
+      head={
+        thread === undefined
+          ? head
+          : {
+              ...head,
+              tabs: [{ session: "draft", running: true }],
+              from: thread.from,
+            }
+      }
       under={blankComposerAtRest}
       status={agentCopy.working}
+      {...(sheet === undefined ? {} : { sheet })}
     >
       <SessionLog>
-        <StartingTurn />
+        <StartingTurn
+          {...(thread === undefined ? {} : { prompt: thread.prompt })}
+        />
       </SessionLog>
     </BranchPanel>
   );

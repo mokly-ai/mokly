@@ -1,14 +1,12 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { defaultBranch, publicProject } from "../../../fixtures/agent-session";
+import { publicProject } from "../../../fixtures/agent-session";
 import { unnamedMember } from "../../../fixtures/product-states";
 
 import { addressReader } from "./account-trigger";
 import { FinishedPanel } from "./agent-branch-panel";
 import { AgentPage, endedStage, pausedStage } from "./agent-page";
-import { mainBranch } from "./agent-screens";
 import { DraftTabPanel } from "./agent-session-panels";
-import { BranchDraftPanel } from "./agent-start-panels";
 import { agentPath } from "./agent-tabs";
 import {
   LimitPanel,
@@ -174,35 +172,9 @@ export function AgentDraftSignInScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The same token on the default branch, which Mokly did not make: the
- * sign-in notice takes the place of the composer and of its line that the
- * first message starts a new branch.
- */
-export function AgentSignInDefaultBranchScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={agentPath + "/sign-in/default-branch"}
-      stage={{ kind: "published", branch: mainBranch }}
-      panel={
-        <BranchDraftPanel
-          viewport={viewport}
-          branch={defaultBranch.name}
-          notice={{ kind: "sign-in" }}
-        />
-      }
-    />
-  );
-}
-
-/**
- * The ready viewer of a member with no connected GitHub account: the bar
- * has no + beside the branch selector, and the right panel no Agent tab. A
- * member has the Comments tab.
+ * The ready viewer of a member with no connected GitHub account: the
+ * Threads panel has no +, and the right panel no Agent tab. A member has the
+ * Comments tab.
  */
 export function AgentNoGitHubScreen({ viewport }: { viewport: Viewport }) {
   return (

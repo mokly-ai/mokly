@@ -97,7 +97,9 @@ test("a version conflict reads the thread, keeps the reader's text, and a second
   assert.deepEqual(did, ["read t"]);
   assert.equal(field("Edit comment").value, "Wider");
   assert.ok(
-    screen.getByText("This thread changed. Check your text, then save again."),
+    screen.getByText(
+      "This conversation changed. Check your text, then save again.",
+    ),
   );
   press("Save");
   assert.deepEqual(edit.sent[1], ["own", { body: "Wider", version: 2 }]);
@@ -120,7 +122,9 @@ test("a conflicted edit says so again after the reader left the thread", async (
   enter();
   assert.equal(field("Edit comment").value, "Wider");
   assert.ok(
-    screen.getByText("This thread changed. Check your text, then save again."),
+    screen.getByText(
+      "This conversation changed. Check your text, then save again.",
+    ),
   );
   press("Save");
   assert.deepEqual(edit.sent[1], ["own", { body: "Wider", version: 2 }]);

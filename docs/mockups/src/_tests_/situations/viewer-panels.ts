@@ -2,13 +2,6 @@ import type { ProductSituation } from "../product-situation";
 
 export const viewerPanelSituations = [
   {
-    path: "app/viewer/menus/switcher/no-branches",
-    family: "viewer",
-    screen: "menus/switcher",
-    name: "no-branches",
-    states: ["default"],
-  },
-  {
     path: "app/viewer/menus/share/catalogue",
     family: "viewer",
     screen: "menus/share",
@@ -37,6 +30,15 @@ export const viewerPanelSituations = [
     name: "search",
     states: ["default"],
     parent: "app/viewer/menus/command-palette/threads",
+  },
+  {
+    path: "app/viewer/menus/command-palette/threads/no-branches",
+    family: "viewer",
+    screen: "menus/command-palette",
+    name: "no-branches",
+    states: ["default"],
+    parent: "app/viewer/menus/command-palette/threads",
+    sibling: true,
   },
   {
     path: "app/viewer/menus/command-palette/history",

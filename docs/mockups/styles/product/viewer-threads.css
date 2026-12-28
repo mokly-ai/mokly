@@ -212,12 +212,12 @@
   display: none;
 }
 @media (width >= 56.25rem) {
-  [data-color-scheme] .fo-stage-canvas:has(> .fo-stage-rail) {
-    position: relative;
+  [data-color-scheme] .fo-stage-rail + .fo-stage-canvas {
     padding-inline-start: 268px;
   }
   [data-color-scheme] .fo-stage-rail {
     position: absolute;
+    z-index: 1;
     inset-block: 8px;
     inset-inline-start: 8px;
     display: flex;
@@ -232,7 +232,8 @@
   }
 }
 
-/* The pill of a thread: its title, then its branch, which gives way first. */
+/* The pill of a thread: its title, then its branch, which gives way first and
+   keeps its hairline at each width of the full bar. */
 [data-color-scheme] .fo-canvas-pill-thread {
   flex: 0 1 auto;
   font-weight: var(--mk-font-semibold);
@@ -243,6 +244,14 @@
   align-items: center;
   gap: var(--mk-space-2);
   min-width: 0;
+}
+[data-color-scheme]
+  .fo-viewer-screen
+  .fo-canvas-pill
+  .fo-canvas-pill-content
+  .fo-canvas-pill-of
+  .fo-canvas-pill-rule {
+  display: block;
 }
 [data-color-scheme] .fo-canvas-pill-of-branch {
   min-width: 0;
@@ -310,6 +319,11 @@
   .fo-new-thread
   .fo-new-branch-body:not(:has(> .mbk-agent-composer-plain)) {
   padding-top: 10px;
+}
+/* The chips over the message stand between the title and the text, with one
+   distance to each. The list's own margin holds the focus ring. */
+[data-color-scheme] .fo-new-thread .mbk-agent-composer-attachments {
+  margin-block: 7px -13px;
 }
 [data-color-scheme] .fo-new-thread-foot {
   display: flex;

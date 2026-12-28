@@ -22,6 +22,7 @@ export default defineScreen({
   description:
     "New thread — the + of the Threads panel opened the box: the title, a first message to Claude, and the clip, the model, the start branch and Create thread in the foot.",
   tags: ["product", "canvas", "viewer", "threads", "default"],
+  useCasePaths: ["app/flows/threads"],
   propSchema: {
     type: "object",
     additionalProperties: false,

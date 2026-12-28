@@ -56,7 +56,7 @@ export default defineScreen({
       slug: "error",
       title: "Build · Error",
       description:
-        "Build — an unknown build, one on another project or one the reader may not see; the switcher recovers.",
+        "Build — an unknown build, one on another project or one the reader may not see; the list of threads recovers.",
       tags: ["product", "canvas", "viewer", "error"],
       props: { state: "error" },
     },

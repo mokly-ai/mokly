@@ -27,9 +27,8 @@
  * of More, to the hairline over More's own rows.
  *
  * `dialog` is a panel whose bar holds its own row in place of its title, the
- * New branch dialog, from the start of that bar to the end of the page: its
- * top row, the Start from list that the row opens and the waits of both name
- * their reads there, which `panel` would leave out.
+ * New thread box, from the start of that bar to the end of the page: its
+ * title stands there, which `panel` would leave out.
  */
 export const regions = {
   bar: "fo-top-bar",
@@ -47,7 +46,7 @@ export const regions = {
 
 /** Where a region stops, for each region that is not the last on its page. */
 export const regionEnds: Partial<Record<keyof typeof regions, string>> = {
-  bar: "fo-stage-canvas",
+  bar: "fo-stage-body",
   cloud: "fo-canvas-menu-rule",
   notice: "fo-viewer-screen",
 };

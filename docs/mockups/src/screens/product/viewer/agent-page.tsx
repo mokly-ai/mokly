@@ -38,7 +38,8 @@ export interface ShownBranch extends StagePublication {
  * - `live`: the agent branch's live screens, as the session changed them or
  *   not, with the part of the first frame that the reader selected.
  * - `starting`: the start branch's screens, dimmed under their note, while
- *   the sandbox starts.
+ *   the sandbox starts: Cal's agent branch by default, or `branch`, which
+ *   started from `from`.
  * - `paused`: the publication that a paused or lost sandbox leaves on the
  *   stage, the branch's newest or, while it has none, its start branch's,
  *   with its short SHA in the pill. A sandbox that `ended` leaves no cloud
@@ -49,7 +50,7 @@ export interface ShownBranch extends StagePublication {
  */
 export type AgentStage =
   | { kind: "live"; edited: boolean; selected?: SampleSelection }
-  | { kind: "starting" }
+  | { kind: "starting"; branch?: { name: string; from: string } }
   | { kind: "paused"; publication: StagePublication; ended?: true }
   | { kind: "published"; branch: ShownBranch };
 
@@ -99,7 +100,10 @@ export function stageSubject(
     };
   const state = stageCloud(stage);
   return {
-    label: agentBranch.name,
+    label:
+      stage.kind === "starting" && stage.branch !== undefined
+        ? stage.branch.name
+        : agentBranch.name,
     kind: "branch",
     ...(state === undefined ? {} : { cloud: { state, open } }),
     meta: stage.kind === "paused" ? { sha: stage.publication.sha } : {},
@@ -129,7 +133,7 @@ export function agentTab(stage: AgentStage, panel: ReactNode): AgentTab {
       ? { selected: stage.selected }
       : {}),
     ...(stage.kind === "starting"
-      ? { cover: <StartCover from={agentBranch.from} /> }
+      ? { cover: <StartCover from={stage.branch?.from ?? agentBranch.from} /> }
       : {}),
   };
 }

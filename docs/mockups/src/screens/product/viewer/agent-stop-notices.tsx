@@ -10,14 +10,14 @@ import { Action } from "../page-parts";
 /**
  * The notices that stop the next message, in the package's notice frame,
  * with the registered controls in its slot of actions: under the log of the
- * Agent tab in place of the reader's composer, or in the New branch dialog
+ * Agent tab in place of the reader's composer, or in the New thread box
  * in place of its field.
  */
 
 /**
  * A notice of what stops the next message: its title, one line of why
  * where the title does not say it, and the way on. Under the log it keeps
- * the panel's inset, and in the New branch dialog, `plain`, the dialog's.
+ * the panel's inset, and in the New thread box, `plain`, the dialog's.
  */
 function Notice({
   title,
@@ -116,7 +116,7 @@ const spentNotices = {
 
 /**
  * The notice that takes the composer's place, or the message field's in the
- * New branch dialog, while the workspace gets no new sandbox time: when
+ * New thread box, while the workspace gets no new sandbox time: when
  * sessions resume and the minutes that the workspace used. An owner gets
  * the one way on, in the primary tone, and every other starter reads the
  * sentence that asks an owner in its place.
@@ -187,7 +187,7 @@ function SignInNotice({ frame }: { frame: AgentNoticeFrame }) {
 
 /**
  * One notice that stops the next message, under the log with the panel's
- * inset, or `plain` in the New branch dialog, in place of its field.
+ * inset, or `plain` in the New thread box, in place of its field.
  */
 export function StopNoticeBlock({
   notice,

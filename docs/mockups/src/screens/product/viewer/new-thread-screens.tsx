@@ -44,7 +44,29 @@ export function NewThreadStartFromScreen({ viewport }: { viewport: Viewport }) {
     <NewThreadBox
       viewport={viewport}
       screen={newThreadPath + "/start-from"}
-      list
+      list="open"
+    />
+  );
+}
+
+/** The same list while the read of Cal's search runs. */
+export function NewThreadReadingScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/branches"}
+      list="reading"
+    />
+  );
+}
+
+/** The same list after its read failed, with its one row, Try again. */
+export function NewThreadUnreadScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <NewThreadBox
+      viewport={viewport}
+      screen={newThreadPath + "/branches/failed"}
+      list="failed"
     />
   );
 }

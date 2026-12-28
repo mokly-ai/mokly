@@ -111,7 +111,7 @@ export function SkippedLoginNotice({ login }: { login: LoginScope }) {
  * stands above the fragment, so that nothing parts the cause from the
  * composer, in the package's refusal frame. The composer keeps the message,
  * and its send control reads Try again, because the same send passes once a
- * turn ends. The Agent tab and the New branch dialog share this drawing:
+ * turn ends. The Agent tab and the New thread box share this drawing:
  * `composer` is the composer that sent the message, the tab's under its log,
  * or the dialog's field and foot, whose start the limit refuses, in the
  * dialog's plain `frame`.

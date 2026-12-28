@@ -88,11 +88,6 @@ export const allowedStates: readonly StateAllowance[] = [
     title: "This project couldn’t load",
     todo: "viewer-unresolved-project-lacks-mockup.md draws the stage before it has resolved a reference",
   },
-  {
-    file: "viewer/panels/switcher.tsx",
-    title: "More branches and pull requests",
-    todo: "switcher-truncated-list-lacks-mockup.md draws the switcher's list stopping at its cap",
-  },
 ];
 
 /** One declared sentence the product does not write yet, and what closes it. */

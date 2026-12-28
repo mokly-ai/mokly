@@ -67,7 +67,7 @@ export const commentCopy = {
   /** The name of an element whose tag has no word of its own. */
   element: "Element",
   /** A version conflict: the thread reloaded and kept the reader's text. */
-  conflict: "This thread changed. Check your text, then save again.",
+  conflict: "This conversation changed. Check your text, then save again.",
   /** Leaving the screen with a draft that is not sent. */
   discardQuestion: "Discard this draft?",
   discard: "Discard",

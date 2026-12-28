@@ -20,6 +20,7 @@ export default defineScreen({
   description:
     "Threads — the project's threads over the catalogue in the viewer's left panel: main first, then each thread with who started it, its title, and the time since its newest activity or the working glyph while Claude runs a turn. Cal's thread is open, and the pill names it and its branch. A phone holds the threads and the catalogue in one sheet.",
   tags: ["product", "canvas", "viewer", "threads", "default"],
+  useCasePaths: ["app/flows/threads"],
   propSchema: {
     type: "object",
     additionalProperties: false,

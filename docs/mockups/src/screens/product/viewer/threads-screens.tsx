@@ -6,13 +6,15 @@ import {
   bunThread,
   heroThread,
   manyThreads,
+  pricingPrompt,
   pricingThread,
   threads,
   threadsPath,
+  threadStartingPath,
 } from "../../../fixtures/threads";
 
 import { namedReader } from "./account-trigger";
-import { ReviewerPanel } from "./agent-session-panels";
+import { ReviewerPanel, StartingPanel } from "./agent-session-panels";
 import { BranchDraftPanel } from "./agent-start-panels";
 import { slotBars } from "./published-bar";
 import { ReferenceTrigger } from "./reference-trigger";
@@ -135,8 +137,37 @@ export function ThreadStartedScreen({ viewport }: { viewport: Viewport }) {
       panel={
         <BranchDraftPanel
           viewport={viewport}
-          branch={pricingThread.branch}
-          onBranch
+          {...(viewport === "mobile" ? { sheet: "closed" as const } : {})}
+        />
+      }
+    />
+  );
+}
+
+/**
+ * A new thread with a first message: its branch exists, its sandbox starts,
+ * and the stage keeps the start branch's screens until the live screens.
+ */
+export function ThreadStartingScreen({ viewport }: { viewport: Viewport }) {
+  const branch = { name: pricingThread.branch, from: defaultBranch.name };
+  const screen = threadStartingPath;
+  return (
+    <ThreadsPage
+      viewport={viewport}
+      screen={screen}
+      threads={
+        <ThreadsPanel
+          rows={[{ ...pricingThread, working: true }, ...threads]}
+          current={pricingThread.id}
+        />
+      }
+      thread={pricingThread.title}
+      stage={{ kind: "starting", branch }}
+      panel={
+        <StartingPanel
+          viewport={viewport}
+          screen={screen}
+          thread={{ from: branch.from, prompt: pricingPrompt }}
           {...(viewport === "mobile" ? { sheet: "closed" as const } : {})}
         />
       }

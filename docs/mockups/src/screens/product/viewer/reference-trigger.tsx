@@ -1,3 +1,4 @@
+import { paletteTabPaths } from "../../../fixtures/command-palette";
 import { Action } from "../page-parts";
 
 import {
@@ -13,14 +14,14 @@ import type { PillMeta, ReferenceKind } from "./pill";
 import { compactLabel } from "./published-bar";
 import type { SlotBar } from "./published-bar";
 
-/** The drawing of the open switcher, which every publication pill opens. */
-export const switcherPath = "app/viewer/menus/switcher";
+/** The palette's Threads tab, which every publication pill opens. */
+export const threadsTabPath = paletteTabPaths.threads;
 
 /**
  * The publication pill of one bar composition, which the fallback and the
  * published drawings share: one quiet registered Button that draws the
  * reference and what the stage shows of it as its own content, so a press
- * anywhere on the pill opens the switcher. The full pill draws the
+ * anywhere on the pill opens the palette's Threads tab. The full pill draws the
  * reference's glyph, the whole reference, the short SHA of the commit that the
  * stage shows and the chevron; the compact pill draws the glyph, the
  * reference's compact name and the chevron. Neither names a state. In both,

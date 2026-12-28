@@ -1,25 +1,16 @@
 import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
-import { AgentTabState } from "@mokly/ui/agent-tab";
 
 import { sample } from "../../../fixtures/product";
-import {
-  heroThread,
-  mainBranchName,
-  newThreadPath,
-  threadCopy,
-} from "../../../fixtures/threads";
-import { AgentGlyph } from "../agent-icons";
-import { iconSize } from "../icons";
-import { Action } from "../page-parts";
+import { heroThread, mainBranchName } from "../../../fixtures/threads";
 
 import type { AccountLabel } from "./account-trigger";
 import { FinishedPanel } from "./agent-branch-panel";
 import { agentTab, stageSubject } from "./agent-page";
 import type { AgentStage } from "./agent-page";
-import { AgentPanel } from "./agent-panel";
 import { mainBranch } from "./agent-screens";
+import { MainBranchPanel } from "./agent-start-panels";
 import { agentPath } from "./agent-tabs";
 import type { PublishedSubject } from "./published-slots";
 import type { AgentAccess, ThreadsView } from "./published-viewer-types";
@@ -66,44 +57,6 @@ export function HeroPanel({
   );
 }
 
-/**
- * The Agent tab on the default branch, which holds no session: New thread is
- * its one way on, for a reader who can add one.
- */
-export function MainPanel({
-  viewport,
-  write = true,
-}: {
-  viewport: Viewport;
-  write?: boolean;
-}) {
-  return (
-    <AgentPanel
-      viewport={viewport}
-      under={{ kind: "none" }}
-      {...(viewport === "mobile" ? { sheet: "closed" as const } : {})}
-    >
-      <AgentTabState
-        glyph={<AgentGlyph name="agent" size={iconSize.state} />}
-        title={threadCopy.onMain}
-        {...(write
-          ? {
-              action: (
-                <Action
-                  instance="agent-new-thread"
-                  label={threadCopy.add}
-                  tone="primary"
-                  size="md"
-                  to={newThreadPath}
-                />
-              ),
-            }
-          : {})}
-      />
-    </AgentPanel>
-  );
-}
-
 /** One drawing of the Threads panel. */
 // status: "ahead" (threads)
 export function ThreadsPage({
@@ -138,7 +91,10 @@ export function ThreadsPage({
   const tab =
     panel ??
     (onMain ? (
-      <MainPanel viewport={viewport} />
+      <MainBranchPanel
+        viewport={viewport}
+        {...(viewport === "mobile" ? { sheet: "closed" as const } : {})}
+      />
     ) : (
       <HeroPanel viewport={viewport} screen={agentPath} />
     ));

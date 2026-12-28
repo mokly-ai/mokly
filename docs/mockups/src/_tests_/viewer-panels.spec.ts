@@ -8,17 +8,11 @@ import { sample } from "../fixtures/product";
 import { publicationLink } from "../fixtures/publication-screens";
 
 import { screenFile } from "./catalogue-paths";
-import {
-  expectPhoneSwitcher,
-  expectSwitcherKeyboardCues,
-  expectSwitcherReferences,
-  expectSwitcherWithoutRows,
-  switcherSearch,
-} from "./viewer-switcher-checks";
+import { expectPaletteKeys, expectThreadsTab } from "./palette-threads-checks";
 
 /**
- * The panels the viewer's slots open over the stage: the switcher, Share
- * and the projects panel, and where each of their rows leads. History has
+ * The panels the viewer's slots open over the stage: the command palette's
+ * Threads tab, Share and the projects panel, and where each of their rows leads. History has
  * its own spec, `viewer-history.spec.ts`.
  * Last, the touch targets of the Agent tab's attachment chips on a phone.
  */
@@ -59,35 +53,29 @@ for (const viewport of ["desktop", "mobile"] as const)
     };
 
     test(
-      "the switcher groups references by kind: " + label,
+      "the palette lists the threads, then each reference that is no thread: " +
+        label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("menus/switcher"));
-        await expectSwitcherReferences(page);
-        await page.goto(url("menus/switcher", "empty"));
-        await expect(switcherSearch(page)).toHaveValue("settings");
-        await expect(
-          page.getByRole("heading", {
-            name: "No branch or pull request matches",
-          }),
-        ).toBeVisible();
+        await page.goto(url("menus/command-palette/threads"));
+        await expectThreadsTab(page);
       },
     );
 
-    test("switcher keyboard cues: " + label, async ({ page }) => {
-      await page.setViewportSize(size);
-      await page.goto(url("menus/switcher"));
-      if (viewport === "mobile") return expectPhoneSwitcher(page);
-      await expectSwitcherKeyboardCues(page);
-    });
-
-    for (const state of ["empty", "loading", "error", "no-branches"] as const)
-      test(`switcher keys in ${state}: ${label}`, async ({ page }) => {
+    for (const [state, active] of [
+      [undefined, true],
+      ["search", true],
+      ["empty", false],
+      ["loading", false],
+      ["error", false],
+      ["no-branches", false],
+    ] as const)
+      test(`the palette's keys on Threads ${state ?? "at rest"}: ${label}`, async ({
+        page,
+      }) => {
         await page.setViewportSize(size);
-        await page.goto(url("menus/switcher", state));
-        if (viewport === "mobile") return expectPhoneSwitcher(page);
-        const searchable = state === "empty" || state === "no-branches";
-        await expectSwitcherWithoutRows(page, searchable);
+        await page.goto(url("menus/command-palette/threads", state));
+        await expectPaletteKeys(page, viewport, active);
       });
 
     test(

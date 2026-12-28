@@ -1,10 +1,10 @@
 /**
  * The attachments of a message in the composer of the agents panel and of
- * the New branch dialog. The clip of the canonical drawing and of the dialog
+ * the New thread box. The clip of the canonical drawing and of the box
  * leads to the drawing of the files that the device's file picker gave. A
  * chip for each file stands over the field, with its size, or after a
  * failure its cause with Try again where a new upload can pass, and Remove.
- * Send, or the dialog's Create, waits disabled while a chip holds the send or
+ * Send, or the box's Create thread, waits disabled while a chip holds the send or
  * the field is blank. The drop zone covers the composer only while files are
  * dragged over it. The chips of a sent message are checked in
  * `agent-attached.test.ts`.
@@ -14,7 +14,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { attachedFiles, attachmentCopy } from "../fixtures/agent-attachments";
-import { agentCopy, newBranchCopy } from "../fixtures/agent-copy";
+import { agentCopy } from "../fixtures/agent-copy";
+import { threadCopy } from "../fixtures/threads";
 
 import type { Viewport } from "./catalogue-paths";
 import {
@@ -25,31 +26,54 @@ import {
   textContent,
 } from "./design-site-test-helpers";
 import type { Element } from "./design-site-test-helpers";
-import { controlStates, destination, drawnPage, only } from "./drawn-page";
+import {
+  controlStates,
+  destination,
+  drawnLayer,
+  drawnPage,
+  only,
+} from "./drawn-page";
 import type { DrawnPage } from "./drawn-page";
 import { situationStatePaths } from "./product-situations";
 import {
   agentBarSituations,
   agentPanelSituations,
 } from "./situations/agent-panel";
+import { viewerThreadsSituations } from "./situations/viewer-threads";
 
 const agent = "app/viewer/branch/agent";
 const tab = agent + "/attachments";
-const dialog = agent + "/new-branch/attachments";
+const box = "app/viewer/threads/new";
+const boxFiles = box + "/attachments";
 
-/** Every drawing of the agents panel and of the bar's way into it. */
-const agentPages = [...agentPanelSituations, ...agentBarSituations].flatMap(
-  (situation) => situationStatePaths(situation),
-);
+/** Every drawing of the agents panel and of the threads. */
+const agentPages = [
+  ...agentPanelSituations,
+  ...agentBarSituations,
+  ...viewerThreadsSituations,
+].flatMap((situation) => situationStatePaths(situation));
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
-/** Each clip that leads to another drawing, and where it leads. */
+/**
+ * Each clip that leads to another drawing, and where it leads: the
+ * canonical drawing's, and the box's in each drawing whose composer is at
+ * rest and holds no file.
+ */
 const clipLinks = [
   [agent, tab],
-  [agent + "/new-branch", dialog],
-  [agent + "/new-branch/start-from", dialog],
-] as const;
+  ...[
+    "",
+    "/title",
+    "/message",
+    "/start-from",
+    "/blank",
+    "/failed",
+    "/failed/limit",
+    "/branches",
+    "/branches/failed",
+  ].map((name) => [box + name, boxFiles]),
+];
 
 /** Where each clip of a drawing leads, for the clips that lead anywhere. */
 function clipDestinations(page: DrawnPage): string[] {
@@ -62,11 +86,11 @@ function clipDestinations(page: DrawnPage): string[] {
   ).map((clip) => destination(clip) ?? "");
 }
 
-test("only the canonical drawing's clip and the dialog's clip lead to the drawing of the picked files", () => {
+test("only the canonical drawing's clip and the box's clip lead to the drawing of the picked files", () => {
   for (const viewport of viewports)
     assert.deepEqual(
       agentPages.flatMap((from) =>
-        clipDestinations(drawnPage(from, viewport)).map((to) => [from, to]),
+        clipDestinations(drawnLayer(from, viewport)).map((to) => [from, to]),
       ),
       clipLinks,
       viewport,
@@ -134,6 +158,12 @@ function fields(page: DrawnPage): string[] {
   );
 }
 
+/** What Create thread reads on each viewport. */
+const createLabels = {
+  desktop: threadCopy.box.create,
+  mobile: threadCopy.box.createShort,
+} as const;
+
 /** Whether the send control of a composer's foot waits disabled. */
 function sendWaits(foot: Element, send: string): boolean[] {
   return controlStates(foot)
@@ -142,18 +172,17 @@ function sendWaits(foot: Element, send: string): boolean[] {
 }
 
 // Catches a chip that loses its controls, a Send drawn enabled beside an
-// upload that runs or failed, and a Create that does not wait as Send does.
+// upload that runs or failed, and a Create thread that does not wait as Send does.
 test("each state of the attachments draws its chips, and the send waits while a chip holds it or the field is blank", () => {
-  const composers = [
-    [tab, agentCopy.composer.send],
-    [dialog, newBranchCopy.create],
-  ] as const;
   for (const viewport of viewports)
-    for (const [folder, send] of composers)
+    for (const [folder, send] of [
+      [tab, agentCopy.composer.send],
+      [boxFiles, createLabels[viewport]],
+    ] as const)
       for (const [name, drawn, blank, waits] of states) {
         const path = folder + name;
         const at = viewport + " " + path;
-        const page = drawnPage(path, viewport);
+        const page = drawnLayer(path, viewport);
         assert.deepEqual(chips(page), drawn, at);
         assert.deepEqual(
           progress(page),
@@ -166,33 +195,34 @@ test("each state of the attachments draws its chips, and the send waits while a 
       }
 });
 
-/** Where the dialog's Create leads in a drawing, when it leads anywhere. */
-function createDestinations(page: DrawnPage): string[] {
+/** Where the box's Create thread leads in a drawing, when it leads anywhere. */
+function createDestinations(page: DrawnPage, name: string): string[] {
   return elements(
     page.main,
     (element) =>
       element.tagName === "a" &&
-      label(element) === newBranchCopy.create &&
+      label(element) === name &&
       destination(element) !== undefined,
   ).map((create) => destination(create) ?? "");
 }
 
-// Catches a Create that leads to the start drawing, which draws the first
-// message without the chips of the files that the dialog attached.
-test("the dialog's Create leads to the start only while no file is attached", () => {
-  for (const viewport of viewports)
-    for (const [name, drawn] of states) {
-      const path = dialog + name;
-      assert.deepEqual(
-        createDestinations(drawnPage(path, viewport)),
-        drawn.length === 0 ? [agent + "/loading"] : [],
-        viewport + " " + path,
-      );
-    }
+// Catches a Create thread that leads to the start drawing, which draws the
+// first message without the files and the context that the box holds.
+test("the box's Create thread leads to the start only while the box holds no attachment", () => {
+  for (const viewport of viewports) {
+    const leads = (path: string) =>
+      createDestinations(drawnPage(path, viewport), createLabels[viewport]);
+    assert.deepEqual(leads(box), ["app/viewer/threads/starting"], viewport);
+    for (const path of [
+      ...states.map(([name]) => boxFiles + name),
+      box + "/context",
+    ])
+      assert.deepEqual(leads(path), [], viewport + " " + path);
+  }
 });
 
 test("the drop zone covers the composer only while files are dragged over it", () => {
-  const drops = [tab + "/drop", dialog + "/drop"];
+  const drops = [tab + "/drop", boxFiles + "/drop"];
   for (const viewport of viewports)
     assert.deepEqual(
       agentPages.filter(

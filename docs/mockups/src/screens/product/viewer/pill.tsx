@@ -161,7 +161,7 @@ export function PillState({ meta }: { meta: PillMeta }) {
   );
 }
 
-/** The chevron at the end of the pill, the switcher's glyph. */
+/** The chevron at the end of the pill, the project control's glyph too. */
 export function PillChevron() {
   return (
     <span className="fo-canvas-pill-chevron">

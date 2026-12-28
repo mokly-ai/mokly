@@ -1,7 +1,7 @@
 import { DropdownList } from "@firna/ui/dropdown";
 
-import { newBranchCopy } from "../fixtures/agent-copy";
 import { githubAccounts, sample } from "../fixtures/product";
+import { threadCopy } from "../fixtures/threads";
 
 import { componentInput, componentMetadata } from "./metadata";
 import {
@@ -186,23 +186,23 @@ export const optionsListInput = componentInput({
       slug: "waiting",
       title: "Waiting",
       props: {
-        label: newBranchCopy.startFrom,
+        label: threadCopy.box.startFrom,
         selected: "",
         options: [],
-        search: newBranchCopy.search,
+        search: threadCopy.searchBranches,
         query: "sydney",
-        waiting: newBranchCopy.reading,
+        waiting: threadCopy.readingBranches,
       },
     },
     {
       slug: "failed",
       title: "Failed read",
       props: {
-        label: newBranchCopy.startFrom,
+        label: threadCopy.box.startFrom,
         selected: "",
-        options: [{ id: "retry", label: newBranchCopy.retry }],
-        search: newBranchCopy.search,
-        header: newBranchCopy.readFailed,
+        options: [{ id: "retry", label: threadCopy.retry }],
+        search: threadCopy.searchBranches,
+        header: threadCopy.branchesFailed,
         active: "retry",
       },
     },

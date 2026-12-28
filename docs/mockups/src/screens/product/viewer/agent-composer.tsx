@@ -22,8 +22,8 @@ import type { ContextDraw } from "./agent-context-chip";
 import { ModelMenuPopover } from "./agent-model-menu";
 
 /**
- * The registered controls that the Agent tab's composer and the New branch
- * dialog share, in the slots of the package's composer frame: the chips of
+ * The registered controls that the Agent tab's composer and the New thread
+ * box share, in the slots of the package's composer frame: the chips of
  * the message's attachments over the message field, over the foot, with the
  * attach clip, the model menu and the send controls, and the drop zone over
  * them while files are dragged over the composer. The field's placeholder names it, so it draws no

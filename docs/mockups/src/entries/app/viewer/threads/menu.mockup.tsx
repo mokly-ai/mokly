@@ -18,6 +18,7 @@ export default defineScreen({
   description:
     "Thread menu — the three-dot control of a thread's row opened Rename, Change branch and Archive. A phone opens the menu as a bottom sheet.",
   tags: ["product", "canvas", "viewer", "threads", "default"],
+  useCasePaths: ["app/flows/threads"],
   propSchema: {
     type: "object",
     additionalProperties: false,

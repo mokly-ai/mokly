@@ -14,6 +14,7 @@ import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta, SlotPullRequest } from "./slots";
 import { PullRequestSlot } from "./slots";
 import { stageBody } from "./stage";
+import { ThreadsPanel } from "./threads-panel";
 import { StageNothingToShow } from "./view-sandbox-stage";
 
 const meta = {
@@ -53,8 +54,8 @@ export function PullRequestPage({
   /** The people who have the project open, which a ready viewer's bar shows. */
   presence?: BarPresence;
   /**
-   * What the reader has of the agents panel, which is all by default. Both
-   * bars draw New branch's + for a reader who can start a branch.
+   * What the reader has of the agents panel, which is all by default. The
+   * Threads panel draws its + for a reader who can add a thread.
    */
   access?: AgentAccess;
   /** The comments panel beside the stage, with its pins and its view. */
@@ -97,13 +98,15 @@ export function PullRequestPage({
     <ViewerScreen
       {...shared}
       {...(cloud === undefined ? {} : { cloud })}
-      publication={
-        <PullRequestSlot
-          viewport={viewport}
-          pull={pull}
-          meta={status}
-          newBranch={(access ?? "start") === "start"}
+      rail={
+        <ThreadsPanel
+          reference={title}
+          write={(access ?? "start") === "start"}
+          split={false}
         />
+      }
+      publication={
+        <PullRequestSlot viewport={viewport} pull={pull} meta={status} />
       }
     >
       {body}

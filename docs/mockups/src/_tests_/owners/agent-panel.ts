@@ -1,49 +1,22 @@
 import type { Owner } from "../app-regions";
 
 /**
- * The application files that draw the agents panel and the New branch
- * dialog. The Agent tab of `viewer/agent-panel.tsx` writes every label of its
- * region in `viewer/agent/copy.ts`, so that file answers for the panel's
- * drawings. The New branch dialog of `viewer/panels/new-branch.tsx` writes
- * every word of its own in `viewer/panels/new-branch-copy.ts`, such as
- * Create, but the name of its reads of the branches, which
- * `viewer/panels/start-from-list.tsx` writes at its wait. Its field, its foot
- * and its notices say the words of the Agent tab's composer and notices, so
- * those two files answer for the dialog, from its top row on, and the
- * notices' file alone where a notice stands in place of the field and the
- * foot. The bar of a member with no connected GitHub account has no + and no
- * Agent tab, which the application's bar already draws, so the slot bar's
- * files answer for it, as for the other drawings whose subject is the bar.
+ * The application files that draw the agents panel. The Agent tab of
+ * `viewer/agent-panel.tsx` writes every label of its region in
+ * `viewer/agent/copy.ts`, so that file answers for the panel's drawings. The
+ * bar of a member with no connected GitHub account is the bar that the
+ * application already draws, so the slot bar's files answer for it, as for
+ * the other drawings whose subject is the bar.
  */
 const panel = { region: "agent", files: ["viewer/agent/copy.ts"] } as const;
-const dialog = {
-  region: "dialog",
-  files: ["viewer/panels/new-branch-copy.ts", "viewer/agent/copy.ts"],
-} as const;
-const dialogNotice = {
-  region: "dialog",
-  files: ["viewer/agent/copy.ts"],
-} as const;
-/**
- * The dialog's reads of the branches: `viewer/panels/start-from-list.tsx`
- * writes the name of each read of the branches at its `Pending`, which the
- * top row's wait and the Start from list's wait both draw, and the dialog's
- * copy answers for every other word.
- */
-const dialogRead = {
-  region: "dialog",
-  files: [...dialog.files, "viewer/panels/start-from-list.tsx"],
-} as const;
 /**
  * The drawings of a message's context and files: `viewer/agent/context.tsx`
  * and `viewer/agent/attachments.tsx` draw the chips of the composer and of
  * the log, with the words of `viewer/agent/copy.ts`, which answers for them,
- * as for the panel and the dialog.
+ * as for the panel.
  */
 const attachments = panel;
-const dialogAttachments = dialog;
 const context = panel;
-const dialogContext = dialog;
 /**
  * The larger view of a picture, whose name and size come from the file: the
  * panel's frame writes its Close.
@@ -138,7 +111,6 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/no-login": panel,
   "app/viewer/branch/agent/sign-in": panel,
   "app/viewer/branch/agent/sign-in/reader": panel,
-  "app/viewer/branch/agent/sign-in/default-branch": panel,
   "app/viewer/branch/agent/refused": panel,
   "app/viewer/branch/agent/refused/workspace": panel,
   "app/viewer/branch/agent/messages-paused": panel,
@@ -160,23 +132,6 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/credits/limit": panel,
   "app/viewer/branch/agent/credits/limit/reader": panel,
   "app/viewer/branch/agent/credits/trial": panel,
-  "app/viewer/branch/agent/new-branch": dialog,
-  "app/viewer/branch/agent/new-branch/start-from": dialog,
-  "app/viewer/branch/agent/new-branch/spent": dialogNotice,
-  "app/viewer/branch/agent/new-branch/sign-in": dialogNotice,
-  "app/viewer/branch/agent/new-branch/reading": dialogRead,
-  "app/viewer/branch/agent/new-branch/reading/search": dialogRead,
-  "app/viewer/branch/agent/new-branch/reading/failed": dialog,
-  "app/viewer/branch/agent/new-branch/creating": dialog,
-  "app/viewer/branch/agent/new-branch/limit": dialog,
-  "app/viewer/branch/agent/new-branch/attachments": dialogAttachments,
-  "app/viewer/branch/agent/new-branch/attachments/uploading": dialogAttachments,
-  "app/viewer/branch/agent/new-branch/attachments/failed": dialogAttachments,
-  "app/viewer/branch/agent/new-branch/attachments/too-large": dialogAttachments,
-  "app/viewer/branch/agent/new-branch/attachments/no-text": dialogAttachments,
-  "app/viewer/branch/agent/new-branch/attachments/paste": dialogAttachments,
-  "app/viewer/branch/agent/new-branch/attachments/drop": dialogAttachments,
-  "app/viewer/branch/agent/new-branch/context": dialogContext,
   // The live screens' refusal is the card that `stage.tsx` writes, in the
   // stage that the application already draws.
   "app/viewer/branch/agent/live-refused": {

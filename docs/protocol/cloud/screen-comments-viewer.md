@@ -218,7 +218,7 @@ that its question shows, so neither replaces a newer text. Delete asks under the
 with Cancel and Delete.
 
 On `version-conflict`, the app reads the thread again. An edit keeps the
-reader's text in its field and says "This thread changed. Check your text,
+reader's text in its field and says "This conversation changed. Check your text,
 then save again.", with Cancel and Save, and Details with Mokly's reference.
 Only that second Save sends the new `version`. The words stay with the edit
 until the reader saves or cancels it, also over a visit to the list.

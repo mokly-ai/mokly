@@ -81,6 +81,13 @@ export const pricingThread: Thread = {
   to: threadsPath + "/started",
 };
 
+/** The first message that the New thread box's drawings type into it. */
+export const pricingPrompt =
+  "Stack the pricing columns on phones, with the Team plan first";
+
+/** The drawing of the new thread while its first message starts Claude. */
+export const threadStartingPath = threadsPath + "/starting";
+
 /** Cal's thread on the branch that most viewer drawings show. */
 export const sydneyThread: Thread = {
   id: "sydney",
@@ -113,6 +120,11 @@ export const threads: readonly Thread[] = [
     to: "app/viewer/branch",
   },
 ];
+
+/** The thread that a branch belongs to. A branch belongs to one at most. */
+export function threadOf(branch: string): Thread | undefined {
+  return [pricingThread, ...threads].find((thread) => thread.branch === branch);
+}
 
 /** A project with more threads than the panel shows, which scroll. */
 export const manyThreads: readonly Thread[] = [
@@ -166,6 +178,8 @@ export const threadCopy = {
   readFailed: "Threads couldn’t load",
   retry: "Try again",
   searchBranches: "Search branches",
+  readingBranches: "Reading the branches",
+  branchesFailed: "The branches couldn’t load",
   /** A branch that belongs to another thread, in the list of Change branch. */
   taken: (title: string) => "In " + title,
   /** The New thread box. */

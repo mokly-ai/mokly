@@ -32,7 +32,7 @@ import { SamplePicture } from "./sample-screen";
  * The Send feedback dialog, which the command palette opens over the viewer:
  * the message, the chips of its files over it, and the foot with the clip,
  * the files that it takes and Send. The whole dialog takes dropped files. It
- * stands in the New branch dialog's frame, a modal on desktop and a bottom
+ * stands in the New thread box's frame, a modal on desktop and a bottom
  * sheet on a phone.
  */
 

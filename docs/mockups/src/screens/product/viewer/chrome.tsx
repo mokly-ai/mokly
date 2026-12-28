@@ -175,7 +175,9 @@ export function ViewerChrome({
         />
       ) : (
         <ViewerStage
-          rail={rail}
+          // A phone has no room beside the card, so there the pill opens the
+          // threads.
+          rail={viewport === "mobile" ? undefined : rail}
           bar={
             <ViewerBar
               viewport={viewport}
