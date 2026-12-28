@@ -118,6 +118,9 @@ impl<Sink: DriverSink> EventSink<'_, Sink> {
         }
         if let Some(attribute) = self.tag.tree_attributes.last_mut() {
             attribute.value.push_slice(&text(value));
+            if self.tag.name == b"template" {
+                lowercase_shadow_root_mode(attribute);
+            }
         }
     }
 
@@ -246,6 +249,17 @@ fn requested_state<Handle>(result: TokenSinkResult<Handle>) -> Option<State> {
         TokenSinkResult::RawData(RawKind::Rawtext) => Some(State::RawText),
         TokenSinkResult::RawData(RawKind::ScriptData)
         | TokenSinkResult::RawData(RawKind::ScriptDataEscaped(_)) => Some(State::ScriptData),
+    }
+}
+
+/// html5ever matches the shadow root modes with case, and the HTML standard ignores it.
+fn lowercase_shadow_root_mode(attribute: &mut Attribute) {
+    if attribute.name.local.as_ref() == "shadowrootmode"
+        && let Some(mode) = ["open", "closed"]
+            .into_iter()
+            .find(|mode| attribute.value.eq_ignore_ascii_case(mode))
+    {
+        attribute.value = mode.into();
     }
 }
 

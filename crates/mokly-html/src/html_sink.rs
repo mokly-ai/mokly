@@ -138,10 +138,34 @@ impl TreeSink for Arena {
         Self::detach(&mut self.entries.borrow_mut(), target);
     }
     fn reparent_children(&self, node: &Handle, parent: &Handle) {
-        let children = mem::take(&mut self.entries.borrow_mut()[node.index].children);
-        for child in children {
+        let moved = {
+            let entry = &mut self.entries.borrow_mut()[node.index];
+            let shadow_root = entry.shadow_root;
+            let (kept, moved) = mem::take(&mut entry.children)
+                .into_iter()
+                .partition(|child| Some(child.index) == shadow_root);
+            entry.children = kept;
+            moved
+        };
+        for child in moved {
             self.insert(parent, None, child);
         }
+    }
+    /// Keep the template as a child that stays on its host, where a browser attaches its shadow root.
+    fn attach_declarative_shadow(
+        &self,
+        host: &Handle,
+        template: &Handle,
+        _attributes: &[Attribute],
+    ) -> bool {
+        if !accepts_shadow_root(host.name.local.as_ref())
+            || self.entries.borrow()[host.index].shadow_root.is_some()
+        {
+            return false;
+        }
+        self.insert(host, None, template.clone());
+        self.entries.borrow_mut()[host.index].shadow_root = Some(template.index);
+        true
     }
     fn is_mathml_annotation_xml_integration_point(&self, handle: &Handle) -> bool {
         self.entries.borrow()[handle.index].integration
@@ -171,4 +195,31 @@ fn attribute(value: Attribute) -> tree::Attribute {
 fn keep_attribute(element: &str, attribute: &tree::Attribute) -> bool {
     ignore_attribute_allowed(element, &attribute.name)
         || reserved_navigation_attribute(attribute.name.as_bytes())
+}
+
+/// Whether the HTML standard lets this built-in element host a shadow root.
+/// Custom elements can also be hosts, but the parser never moves their children away.
+/// The parser attaches a template only to an HTML element, so the name is enough.
+fn accepts_shadow_root(name: &str) -> bool {
+    matches!(
+        name,
+        "article"
+            | "aside"
+            | "blockquote"
+            | "body"
+            | "div"
+            | "footer"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+            | "header"
+            | "main"
+            | "nav"
+            | "p"
+            | "section"
+            | "span"
+    )
 }

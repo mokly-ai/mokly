@@ -72,6 +72,8 @@ Authored attributes cannot create these trusted records. The public annotation
 types have no serde decoding implementation; private comparison codecs own
 their in-process mirror records.
 `serialize::html` writes instance and slot comments for the frame probe.
+The HTML sink keeps a declarative shadow root template on its host when the
+parser moves the host's other children, as a browser does.
 The authored HTML sink removes ordinary unknown ignore-wrapper attributes when
 it creates elements. The delivered sink keeps those attributes until
 composition filters them, with the same rule, directly after it parses callback
