@@ -108,7 +108,11 @@ async function reapplyPresentation({
   }
 
   const previous = inspection.getSnapshot().active;
-  const restoring = inspection.highlightInstances(presentation.instances);
+  const restoring = inspection.highlightInstances(
+    presentation.instances,
+    undefined,
+    { restores: true },
+  );
   // The restore took its claim, unless it failed before. A frame that leaves
   // before the frames answer then releases this claim, not the earlier one.
   const claim = inspection.getSnapshot().active;

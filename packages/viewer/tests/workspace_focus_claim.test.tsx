@@ -142,6 +142,8 @@ test("a change of the nested focus while a host pick holds the inspection claim 
   let pick: ReturnType<typeof registry.inspection.claim> | undefined;
   act(() => {
     pick = registry.inspection.claim("pick");
+    // The pick started, so it replaced the highlight.
+    registry.inspection.settle(pick);
   });
   assert.ok(pick);
   const presented = session.presentations.length;

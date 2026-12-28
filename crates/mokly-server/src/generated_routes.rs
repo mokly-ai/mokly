@@ -23,7 +23,7 @@ pub(crate) async fn route(
             .asset(snapshot.documents.clone(), route.into())
             .await
         {
-            Ok(Some(file)) => asset_response::deliver(file, headers).await,
+            Ok(Some(file)) => asset_response::generated(file, headers),
             Ok(None) => response::missing(),
             Err(_) => response::error(
                 StatusCode::INTERNAL_SERVER_ERROR,

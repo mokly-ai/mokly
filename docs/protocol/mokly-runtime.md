@@ -203,8 +203,8 @@ A later signal or lifeline end closes it cleanly. Shutdown runs in this order:
    Event-stream connections have a 250 ms grace period to flush their final
    chunk before the other connections close.
 2. Stop the watcher and discard a configuration candidate that has not been adopted.
-3. Cancel outstanding render, background, and comparison work; drain the
-   comparison generation work in flight before any generation is released.
+3. Cancel outstanding render, background, comparison, and authored file work; drain
+   the comparison generation work in flight before any generation is released.
 4. Cancel every Git process through its owned process tree, `SIGTERM` then
    `SIGKILL` after one second, and wait for its pipes to close.
 5. Send `shutdown` to every sidecar and kill one that survives the grace
@@ -239,7 +239,7 @@ Two commands write into the repository:
 
 No other command writes into the repository. Serve,
 Changes, live prop editing, and comparison generations keep every result in process memory.
-The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the skills of `skills install --global` and the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. The copy goes away when the last request or response that holds it ends.
+The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the skills of `skills install --global` and the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. An answer without a body needs no copy of an authored asset. The copy goes away when the last request or response that holds it ends.
 Deleting the caches changes time only, except for [unsupported inputs](./mokly-render-store.md#restarts-and-deletion).
 
 ## Related Docs
