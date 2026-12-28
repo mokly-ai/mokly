@@ -9,6 +9,7 @@ use mokly_model::public_detail::{EntryDetail, Workspace};
 use mokly_model::public_index::{CatalogueReadModel, RemovedEntry, RemovedPreview};
 use mokly_model::public_records::RemovedCatalogueRecord;
 use mokly_model::snapshot::RemovedPagePreview;
+use mokly_model::usage::CatalogueUsage;
 use mokly_model::versions;
 
 use crate::comparison_error::CompareResult;
@@ -144,9 +145,16 @@ pub fn previews(result: &ComparisonResult) -> Vec<RemovedPagePreview> {
         .collect()
 }
 
-/// Initialize comparison workspaces after historical usage has been proved.
+/// Initialize comparison workspaces once every historical view has ready usage.
 /// The workspace projection fills the affected rows for removed screens and components.
 pub fn workspaces(details: &mut BTreeMap<String, EntryDetail>) {
+    if !details
+        .values()
+        .flat_map(|detail| &detail.views)
+        .all(|view| matches!(view.usage, CatalogueUsage::Ready { .. }))
+    {
+        return;
+    }
     for detail in details.values_mut() {
         if matches!(detail.entry.kind, EntryKind::Screen | EntryKind::Component) {
             detail.workspace = Some(Workspace {

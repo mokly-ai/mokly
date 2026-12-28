@@ -113,6 +113,7 @@ pub(super) fn result(
     ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
+        affected_complete: true,
         warnings: Vec::new(),
         review: ReviewResultV8 {
             schema_version: 8,
