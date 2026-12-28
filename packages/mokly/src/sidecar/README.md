@@ -1970,10 +1970,10 @@ and its location in development JSX.
   props that can run the author's code. `copyProps` copies the props of a new
   element, and it returns the error of a failed read. `FailedReads` keeps that
   error, and the next render that reads the element throws it. `withoutKey`
-  gives a factory props that it does not read. `readContent` gives each content element of a use with
-  a getter or a `Proxy` as its props a copy with data props, so the record and
-  the component get the same value. `withProps` makes such a copy without a
-  read of the props that it replaces.
+  gives a factory props that it does not read. `readContent` gives a copy with
+  data props to each content element of a use whose props hold a getter or are
+  a `Proxy`, so the record and the component get the same value. `withProps`
+  makes such a copy without a read of the props that it replaces.
 - [`src/sidecar/story-use-content.ts`](./story-use-content.ts) holds
   `storyUseContent`, which gives each element in the content of a use its
   implicit slot and its slot name. An element of a component that Mokly

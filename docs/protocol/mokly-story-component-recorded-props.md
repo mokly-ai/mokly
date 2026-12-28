@@ -38,14 +38,13 @@ of these forms that fits it.
   their order.
 
 Before a component with implicit slots renders, Mokly reads the props of each
-element that is [content](./mokly-story-component-uses.md#content) of
-that use. Each getter of these props runs once, and its value goes to the
-record and to the render. An error of the getter is the author's own error. It
-comes from the use, so a `Suspense` boundary around the use shows its fallback,
-and a boundary inside the component does not. An edit of the use applies
-after this read. The record and the component each
-read a getter of a deeper element, and a getter in the content of a component
-without implicit slots.
+element that is [content](./mokly-story-component-uses.md#content) of that
+use. Each getter of these props runs once, and its value goes to the record and
+to the render. An error of the getter is the author's own error. It comes from
+the use, so a `Suspense` boundary around the use shows its fallback, and a
+boundary inside the component does not. An edit of the use applies after this
+read. The record and the component each read a getter of a deeper element, and
+a getter in the content of a component without implicit slots.
 
 A prop value whose record would pass the nesting or node bounds of the plain
 data rule also records as a digest text, so the record of a use stays inside
