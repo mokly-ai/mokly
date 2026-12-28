@@ -60,11 +60,12 @@ const layout: StageLayout = {
 /**
  * Where the tip of a pointer stands that a reader holds `dx` and `dy` beside
  * Small · Dark, from its bottom left corner at (340, 40) unless `x` and `y`
- * name another point of its document.
+ * name another point of its document. This reader scrolled each document by
+ * `scrollX`.
  */
 function tip(
   { dx, dy, x = 0, y = 40 }: Record<"dx" | "dy", number> & Partial<Point>,
-  idle?: FrameRef,
+  { idle, scrollX = 0 }: { idle?: FrameRef; scrollX?: number } = {},
 ) {
   const { session } = addFrame(elementRegistry().registry);
   const participating: ParticipatingArea[] = frameAreas(layout, 1)
@@ -75,7 +76,7 @@ function tip(
         type: "canvas-pointer",
         x: null,
         y: null,
-        scrollX: 0,
+        scrollX,
         scrollY: 0,
       },
       session,
@@ -98,15 +99,24 @@ test("a pointer beside its frame stops where its path first enters a diagonal fr
   assert.deepEqual(tip({ dx: -200, dy: 256 }), [[290, 104]]);
 });
 
+test("a pointer's path starts at its document point, held inside the frame after the reader's own scroll", () => {
+  // The scroll puts the point 20 pixels left of the frame, at (320, 40).
+  assert.deepEqual(tip({ dx: -60, dy: 120 }, { scrollX: 20 }), [[300, 120]]);
+});
+
 test("a pointer whose path enters no other frame keeps its offset", () => {
   // In the gap beside Wide · Light, and on its right edge.
   assert.deepEqual(tip({ dx: -20, dy: 100 }), [[320, 140]]);
   assert.deepEqual(tip({ dx: -40, dy: 100 }), [[300, 140]]);
-  // The reader's own scroll holds the point inside its own frame.
+  // From a point inside its own frame.
   assert.deepEqual(tip({ x: 30, y: 20, dx: 0, dy: 80 }), [[370, 100]]);
 });
 
 test("a diagonal frame that takes no part stops only a pointer that would land on it", () => {
-  assert.deepEqual(tip({ dx: -160, dy: 128 }, WIDE_LIGHT), [[260, 104]]);
-  assert.deepEqual(tip({ dx: -160, dy: 192 }, WIDE_LIGHT), [[180, 232]]);
+  assert.deepEqual(tip({ dx: -160, dy: 128 }, { idle: WIDE_LIGHT }), [
+    [260, 104],
+  ]);
+  assert.deepEqual(tip({ dx: -160, dy: 192 }, { idle: WIDE_LIGHT }), [
+    [180, 232],
+  ]);
 });
