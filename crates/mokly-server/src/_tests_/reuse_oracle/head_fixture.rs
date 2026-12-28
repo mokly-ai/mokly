@@ -104,7 +104,7 @@ impl Fixture {
         let config = Loader {
             tree: source.clone(),
         }
-        .load(root, Some("mokly.config.json"))
+        .load(root, Some(Path::new("mokly.config.json")))
         .unwrap();
         let catalogue = Builder {
             tree: source.clone(),

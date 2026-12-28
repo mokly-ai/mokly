@@ -3,7 +3,7 @@
 
 use std::env;
 use std::num::NonZeroUsize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -62,7 +62,7 @@ fn prepare() -> Catalogue {
     let root = directory.path();
     let tree = Arc::new(WorkingTree);
     let config = Loader { tree: tree.clone() }
-        .load(root, Some("examples/basic/mokly.config.json"))
+        .load(root, Some(Path::new("examples/basic/mokly.config.json")))
         .unwrap();
     let clock = Arc::new(SystemClock::new());
     let pool: Arc<dyn SidecarPool> = Arc::new(Pool::new(

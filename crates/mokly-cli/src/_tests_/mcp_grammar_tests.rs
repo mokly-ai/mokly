@@ -1,5 +1,7 @@
 //! The hidden MCP command: its own help, and no arguments of its own.
 
+use std::ffi::OsString;
+
 use crate::errors::Failure;
 use crate::grammar::{Cli, Verb};
 use crate::parsing::{ParseError, parse};
@@ -33,7 +35,7 @@ fn invocation(arguments: &[&str]) -> Result<Cli, ParseError> {
         &["mokly", "mcp"]
             .into_iter()
             .chain(arguments.iter().copied())
-            .map(str::to_owned)
+            .map(OsString::from)
             .collect::<Vec<_>>(),
     )
 }

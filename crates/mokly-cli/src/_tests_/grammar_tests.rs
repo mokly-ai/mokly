@@ -222,7 +222,7 @@ fn try_parse(arguments: impl IntoIterator<Item = impl AsRef<str>>) -> Result<Cli
     parse(
         &arguments
             .into_iter()
-            .map(|argument| argument.as_ref().to_owned())
+            .map(|argument| argument.as_ref().into())
             .collect::<Vec<_>>(),
     )
 }

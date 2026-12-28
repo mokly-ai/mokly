@@ -21,7 +21,7 @@ use crate::{config_parts, config_roots};
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ConfigLoaderMock))]
 pub trait ConfigLoader: Send + Sync {
     /// Resolve an explicit file or search upward from the supplied directory.
-    fn load(&self, cwd: &Path, explicit: Option<&str>) -> Result<ResolvedConfig>;
+    fn load(&self, cwd: &Path, explicit: Option<&Path>) -> Result<ResolvedConfig>;
 }
 
 /// Data-only configuration loader, consumed through `dyn ConfigLoader`.
@@ -32,7 +32,7 @@ pub struct Loader {
 
 impl ConfigLoader for Loader {
     #[tracing::instrument(name = "config.load", skip_all, err)]
-    fn load(&self, cwd: &Path, explicit: Option<&str>) -> Result<ResolvedConfig> {
+    fn load(&self, cwd: &Path, explicit: Option<&Path>) -> Result<ResolvedConfig> {
         let file = if let Some(path) = explicit {
             normalize(&cwd.join(path))
         } else {

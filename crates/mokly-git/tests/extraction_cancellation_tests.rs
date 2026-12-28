@@ -1,7 +1,6 @@
 //! Cancellation after a disk write removes an incomplete converted extraction.
 
 use std::fs;
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -73,40 +72,20 @@ struct CancelArchive {
 }
 
 impl Archive for CancelArchive {
-    fn file(&mut self, path: &RepoPath, executable: bool) -> Result<Option<Box<dyn Write + Send>>> {
-        Ok(self.archive.file(path, executable)?.map(|writer| {
-            Box::new(CancelWriter {
-                writer,
-                path: self.destination.join(path.as_str()),
-                token: self.token.clone(),
-                writes: self.writes.clone(),
-            }) as Box<dyn Write + Send>
-        }))
+    fn place(&mut self, path: &RepoPath, file: &Path, executable: bool) -> Result<()> {
+        let bytes = fs::read(file).unwrap();
+        self.archive.place(path, file, executable)?;
+        if self.writes.fetch_add(1, Ordering::SeqCst) == 0 {
+            assert_eq!(
+                fs::read(self.destination.join(path.as_str())).unwrap(),
+                bytes
+            );
+            self.token.cancel();
+        }
+        Ok(())
     }
     fn finish(&mut self) -> Result<()> {
         self.archive.finish()
-    }
-}
-
-struct CancelWriter {
-    writer: Box<dyn Write + Send>,
-    path: PathBuf,
-    token: Arc<Token>,
-    writes: Arc<AtomicUsize>,
-}
-
-impl Write for CancelWriter {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let count = self.writer.write(bytes)?;
-        self.writer.flush()?;
-        if self.writes.fetch_add(1, Ordering::SeqCst) == 0 {
-            assert_eq!(fs::read(&self.path).unwrap(), &bytes[..count]);
-            self.token.cancel();
-        }
-        Ok(count)
-    }
-    fn flush(&mut self) -> io::Result<()> {
-        self.writer.flush()
     }
 }
 
@@ -114,6 +93,7 @@ impl Write for CancelWriter {
 fn cancellation_after_a_written_prefix_removes_the_partial_destination() {
     let fixture = support::Fixture::new();
     fixture.write("large.bin", &vec![37; 1024 * 1024]);
+    fixture.write("later.bin", b"later");
     let base = fixture.commit();
     let target = fixture.root().join("partial");
     let token = Arc::new(Token::default());

@@ -172,9 +172,15 @@ If the receiver refuses authorization again, `publish` reports
 With no credential, `publish` fails with `cli-invalid` before the build and
 names `mokly login`. `publish` never opens a browser by itself.
 
-When publish uses a stored login with a loopback receiver, lookup and upload
-connect directly and bypass environment proxies. For `localhost`, they use
-only the IPv4 and IPv6 loopback addresses.
+With a loopback receiver, lookup and upload connect directly and bypass
+environment proxies for every credential: `--token`, `MOKLY_TOKEN` and the stored
+login. For `localhost`, they use only the IPv4 and IPv6 loopback addresses. A
+remote receiver follows the environment proxies and `NO_PROXY`.
+Decision: a proxy never carries the lookup or the upload to a loopback receiver,
+because a proxy on another computer cannot reach that receiver. Such a proxy
+could also read the credential of a plain HTTP request.
+Rejected: the proxy route for an explicit key, which only a proxy on the same
+computer can complete.
 
 Mokly redacts each token that it reads from the store, under the
 [token exposure rule](./mokly-upload.md#token-exposure). No child process

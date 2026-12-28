@@ -6,7 +6,7 @@ use std::sync::Arc;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::checkout_batch::convert_entries;
-use crate::checkout_files::MemoryFiles;
+use crate::checkout_files::{DirectoryFiles, MemoryFiles, Scratch};
 use crate::command::{Output, Request, RunnerMock};
 use crate::error::Error;
 use crate::identity::{ObjectId, RepoPath};
@@ -167,6 +167,41 @@ fn a_batch_stopped_at_any_byte_by_its_deadline_converts_each_file_alone() {
 }
 
 #[test]
+fn the_files_of_a_batch_past_its_deadline_are_gone_before_a_file_converts_alone() {
+    let entries = [entry("a.txt", 'a'), entry("z.txt", 'd')];
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().to_owned();
+    let count = move || std::fs::read_dir(&root).unwrap().count();
+    let after_batch = count.clone();
+    let repository = repository(Unimock::new((
+        RunnerMock::stream_cancellable_with_environment_timeout
+            .next_call(matching!((request, _, _, _, _, _) if batch(request)))
+            .answers_arc(Arc::new(move |_, request, _, _, _, output, _| {
+                let fields: Vec<_> = request.stdin.split(|byte| *byte == 0).collect();
+                let bytes = stale(str::from_utf8(fields[1]).unwrap());
+                output.write_all(&bytes).unwrap();
+                assert_eq!(after_batch(), 2);
+                Err(Error::CheckoutTimeout)
+            })),
+        RunnerMock::stream_cancellable_with_environment_timeout
+            .next_call(matching!((request, _, _, _, _, _) if single(request)))
+            .answers_arc(Arc::new(move |_, _, _, _, _, output, _| {
+                assert_eq!(count(), 1);
+                output.write_all(b"A\r\n").unwrap();
+                Ok(())
+            })),
+        alone("z.txt", Some(b"Z\r\n")),
+    )));
+    let scratch = Scratch {
+        directory: directory.path(),
+        space: 14,
+    };
+    let mut files = DirectoryFiles::new(scratch, entries.len());
+    convert_entries(&repository, &commit(), &entries, &mut files, 1024).unwrap();
+    assert!(files.complete());
+}
+
+#[test]
 fn a_file_that_reached_its_own_deadline_fails_at_once_in_a_later_call() {
     let repository = repository(Unimock::new(alone("z.txt", None)));
     let first = convert_entries(
@@ -210,6 +245,9 @@ fn a_file_that_reaches_its_own_deadline_names_itself() {
 struct FullDisk;
 
 impl crate::checkout_files::BatchFiles for FullDisk {
+    fn clear(&mut self) -> crate::error::Result<()> {
+        Ok(())
+    }
     fn open(&mut self, _index: usize) -> crate::error::Result<()> {
         Ok(())
     }
