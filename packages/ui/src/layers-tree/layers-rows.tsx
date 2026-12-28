@@ -26,7 +26,11 @@ export interface LayersRowActions {
   onSelect?: ((id: string) => void) | undefined;
   /** Receives a row's id and the open state that the reader chose. */
   onDisclosure?: ((id: string, open: boolean) => void) | undefined;
-  /** Receives the id of the row under the pointer, and `undefined` when it leaves. */
+  /**
+   * Receives the id of the row under the pointer, and `undefined` when the
+   * pointer leaves it or the row goes. A change of the rows reports the row
+   * that stays under the pointer again.
+   */
   onHover?: ((id: string | undefined) => void) | undefined;
 }
 
@@ -78,6 +82,41 @@ function press(row: LayersTreeRow, actions: LayersRowActions): void {
 }
 
 /**
+ * Report the row under the pointer, and report it again after each change of
+ * the rows, because its id can then name another layer. A browser reports no
+ * leave of an element that the page removes, so a row that goes, or whose
+ * tree goes, ends its hover here.
+ */
+function useRowHover(
+  rows: readonly LayersTreeRow[],
+  onHover: LayersRowActions["onHover"],
+): (id: string | undefined) => void {
+  const hovered = useRef<string>(undefined);
+  const latest = useRef(onHover);
+  useLayoutEffect(() => {
+    latest.current = onHover;
+  });
+  useLayoutEffect(() => {
+    if (hovered.current === undefined) return;
+    if (!rows.some(({ id }) => id === hovered.current))
+      hovered.current = undefined;
+    latest.current?.(hovered.current);
+  }, [rows]);
+  useLayoutEffect(
+    () => () => {
+      if (hovered.current === undefined) return;
+      hovered.current = undefined;
+      latest.current?.(undefined);
+    },
+    [],
+  );
+  return (id) => {
+    hovered.current = id;
+    onHover?.(id);
+  };
+}
+
+/**
  * The tree widget in its rows region. The row that holds the tab stop is
  * the row that the reader last moved to, else the selection's row, else the
  * first row. A new selection takes the tab stop, and while a row holds the
@@ -97,6 +136,7 @@ export function LayersRowsTree({
   const regionRef = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const noteDisclosure = useKeptMarkedRow(regionRef, list, rows);
+  const hover = useRowHover(rows, host.onHover);
   // Each disclosure that the reader makes keeps the region still.
   const actions: LayersRowActions = {
     ...host,
@@ -185,8 +225,8 @@ export function LayersRowsTree({
               setMoved({ id: row.id, marked: markedId });
               press(row, actions);
             }}
-            onPointerEnter={() => actions.onHover?.(row.id)}
-            onPointerLeave={() => actions.onHover?.(undefined)}
+            onPointerEnter={() => hover(row.id)}
+            onPointerLeave={() => hover(undefined)}
             role="treeitem"
             style={layerRowStyle(row.depth)}
             tabIndex={index === active ? 0 : -1}

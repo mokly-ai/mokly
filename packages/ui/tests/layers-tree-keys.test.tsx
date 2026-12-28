@@ -3,7 +3,7 @@ import "./dom.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 
 import { assertSameElement } from "./dom-assertions.js";
 import { markedAt, renderTree, ROWS } from "./layers-tree-fixture.js";
@@ -198,4 +198,45 @@ test("a new selection takes the tab stop from the row that the reader moved to",
   update(markedAt("footer"));
   assert.equal(row("footer").tabIndex, 0);
   assert.equal(row("section.actions").tabIndex, -1);
+});
+
+test("a change of the rows reports the row under the pointer again, and the end of its hover when it goes", () => {
+  const calls: unknown[][] = [];
+  const { update } = renderTree(ROWS, calls);
+  fireEvent.pointerEnter(row("Action · primary"));
+  update([...ROWS]);
+  // Its parent closes, so the row goes from under the resting pointer.
+  const closed = ROWS.filter(({ id }) => id !== "action");
+  update(closed);
+  // The row comes back, and the pointer has not entered it.
+  update(ROWS);
+  assert.deepEqual(calls, [
+    ["hover", "action"],
+    ["hover", "action"],
+    ["hover", undefined],
+  ]);
+});
+
+test("a tree that goes ends the hover of its row", () => {
+  const calls: unknown[][] = [];
+  renderTree(ROWS, calls);
+  fireEvent.pointerEnter(row("footer"));
+  cleanup();
+  assert.deepEqual(calls, [
+    ["hover", "footer"],
+    ["hover", undefined],
+  ]);
+});
+
+test("a tree without a row under the pointer reports no hover when its rows change or go", () => {
+  const calls: unknown[][] = [];
+  const { update } = renderTree(ROWS, calls);
+  fireEvent.pointerEnter(row("footer"));
+  fireEvent.pointerLeave(row("footer"));
+  update(ROWS.slice(0, 2));
+  cleanup();
+  assert.deepEqual(calls, [
+    ["hover", "footer"],
+    ["hover", undefined],
+  ]);
 });

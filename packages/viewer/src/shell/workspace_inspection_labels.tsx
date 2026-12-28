@@ -164,7 +164,7 @@ export function WorkspaceInspectionOverlay({
             left={label.left}
             {...(onSelect
               ? { onSelect: () => onSelect(label) }
-              : { interactive: false, pointerEvents: "none" as const })}
+              : { interactive: false })}
             text={label.text}
             top={label.top}
           />

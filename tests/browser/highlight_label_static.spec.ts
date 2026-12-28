@@ -2,7 +2,8 @@
  * The labels of highlighted instances in the shell stylesheet, which bundles
  * the `@mokly/ui` rules: the shell's button and a static depiction's link
  * show the pointer, all three forms draw the same chip, and the picture keeps
- * the resting arrow, because it acts on nothing.
+ * the resting arrow, because it acts on nothing. The button and the link take
+ * the pointer, and the picture lets it through to the preview under it.
  */
 
 import { expect, type Locator } from "@playwright/test";
@@ -44,4 +45,26 @@ test("a label's button and link show the pointer, every form draws the same chip
   expect(look.at(-1)).toBe("none");
   expect(await chip(link)).toEqual(look);
   expect(await chip(picture)).toEqual(look);
+});
+
+test("a label with an action takes the pointer, and a picture lets it through to the preview", async ({
+  page,
+}) => {
+  await renderWithShellStyles(
+    page,
+    new URL("./highlight_label_forms.tsx", import.meta.url),
+  );
+  /** Whether the label is on top at its own middle. */
+  const takes = (label: Locator) =>
+    label.evaluate((node) => {
+      const { height, left, top, width } = node.getBoundingClientRect();
+      return (
+        document.elementFromPoint(left + width / 2, top + height / 2) === node
+      );
+    });
+  expect({
+    button: await takes(page.getByRole("button")),
+    link: await takes(page.getByRole("link")),
+    picture: await takes(page.getByText("Action · welcome", { exact: true })),
+  }).toEqual({ button: true, link: true, picture: false });
 });
