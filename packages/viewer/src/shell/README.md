@@ -1389,8 +1389,12 @@ the smallest rectangle of its boxes, from the frame's listed layers.
 `elementBoundaryBox` of `instance_box_sizes.ts` gives that rectangle to this
 reader and to the hover outline. Both readers share the reading type
 `BoxReading` and the core of `frame_box_reader.ts`, which measures again after
-each `geometry` event, coalesces the requests, and rejects stale session
-results. A rectangle of boxes needs a boundary list, which measures the whole
+each `geometry` event, coalesces the requests of one target, and rejects stale
+session results. A new target ends the wait for the measurement before it. The
+waits on a frame go through `ShellFrameElementController.inspect`, and
+`frame_requests.ts` ends each one when its frame leaves or its caller aborts,
+whatever a custom adapter does. It also limits the requests that nobody waits
+for in one frame. A rectangle of boxes needs a boundary list, which measures the whole
 page. `frame_boundary_lists.ts` holds the latest list of each mounted frame. The
 box readers and the instance scheduler take it when it started after the change
 that they answer, so several outlines, the markers and the labels of one frame

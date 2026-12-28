@@ -11,6 +11,8 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
+import type { FrameWait } from "./frame_requests.js";
+import { untilObsolete } from "./inspection_work.js";
 
 interface BoundaryList {
   /** The place of this list among all lists, from 1. */
@@ -31,18 +33,20 @@ export class FrameBoundaryLists {
    * The boundaries of a frame, from a list that started after `since`. No
    * list starts inside this call, so each reader that hears the same event,
    * or that React runs in the same pass, records its moment before the list.
-   * `held` tells whether the reader still waits for the boundaries.
+   * `wait` tells how long the reader waits for the boundaries.
    */
   async read(
     session: ShellFrameSession,
     since: number,
-    held?: () => boolean,
+    wait: FrameWait = {},
   ): Promise<readonly InstanceBoundary[]> {
-    const mounted = await adoptedMount(session);
+    const mounted = await untilObsolete(wait.ended ? [wait.ended] : [], () =>
+      adoptedMount(session),
+    );
     return this.registry.elements.inspect(
       session,
       () => this.share(mounted, since),
-      held,
+      wait,
     );
   }
 
