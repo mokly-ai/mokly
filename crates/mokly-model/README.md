@@ -433,7 +433,9 @@ detail fixture as `EntryDetail` values, to tests.
   `deployment`, `detail`, and `live`, which gate the format number before
   they decode a payload. `index_lenient` and `detail_lenient` provide the
   receiver's additive-field readers with privacy checks. Both detail readers
-  return one `DetailFileRead` for each file.
+  return one `DetailFileRead` for each file. `index_value` is the version gate
+  of the index readers alone. It returns the JSON value, which the MCP server
+  decodes with its own rule.
 - [`src/detail_read.rs`](./src/detail_read.rs),
   [`src/detail_entry_read.rs`](./src/detail_entry_read.rs),
   [`src/detail_usage_read.rs`](./src/detail_usage_read.rs), and
