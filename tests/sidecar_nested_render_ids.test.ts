@@ -172,7 +172,7 @@ for (const vite of [false, true]) {
       Slots: ["card", "badge", "badge-2"],
     };
     const names = Object.keys(expected) as (keyof typeof expected)[];
-    const render = (from: typeof generation, name: string) =>
+    const render = (from: Pick<typeof generation, "story">, name: string) =>
       from.story(`Setup.stories.tsx#${name}`) as Promise<RenderResult>;
     const first = new Map<string, RenderResult>();
     for (const name of names) {
