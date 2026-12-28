@@ -350,7 +350,8 @@ an element row reaches `onSelect`, a press on a slot row or on a disclosure reac
 `onDisclosure`, and the pointer on a row reaches `onHover`. After each change of the rows, and
 when the tree goes, `onHover` hears the row under the pointer again, or
 `undefined` when that row is gone, because a browser reports no leave of a
-removed row. A new marked row
+removed row. A new `rows` array is a change of the rows, so a host keeps the
+same array while no row changes what it names. A new marked row
 takes the tab stop, and while a row holds the focus, the focus too, so the
 keys act from the new marked row. A cleared selection leaves the focus and
 the tab stop on the focused row. After each change of the rows, and at each size change

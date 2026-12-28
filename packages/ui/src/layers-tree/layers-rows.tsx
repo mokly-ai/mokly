@@ -28,8 +28,9 @@ export interface LayersRowActions {
   onDisclosure?: ((id: string, open: boolean) => void) | undefined;
   /**
    * Receives the id of the row under the pointer, and `undefined` when the
-   * pointer leaves it or the row goes. A change of the rows reports the row
-   * that stays under the pointer again.
+   * pointer leaves it or the row goes. A new `rows` array reports the row
+   * that stays under the pointer again, so keep the array while no row
+   * changes what it names.
    */
   onHover?: ((id: string | undefined) => void) | undefined;
 }
