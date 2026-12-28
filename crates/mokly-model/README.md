@@ -487,6 +487,8 @@ detail fixture as `EntryDetail` values, to tests.
   `cargo xtask generate-types` writes.
 - [`src/shell.rs`](./src/shell.rs) provides `html`, the data-free shell stub
   that Serve and the static writer share.
+- [`src/loopback.rs`](./src/loopback.rs) defines `is_loopback`, the one rule for
+  a URL host that names the computer itself.
 - [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the
   serialized host origin with its `FromStr` parser, and `HostOriginError`,
   the three refusals of the parser.
