@@ -159,6 +159,7 @@ fn control(group: &Unimock, clock: &Unimock, startup: &Arc<StartupTiming>) -> Pr
         drained: Mutex::new(drained),
         clock: Arc::new(clock.clone()),
         startup: Arc::downgrade(startup),
+        ended: AtomicBool::new(false),
     }
 }
 

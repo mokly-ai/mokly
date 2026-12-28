@@ -1,4 +1,4 @@
-//! Shared process-tree control, shutdown enqueueing, and guaranteed kill on drop.
+//! Shared process-tree control, shutdown enqueueing, and the last kill of the tree.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender};
@@ -25,6 +25,8 @@ pub(super) struct ProcessControl {
     pub(super) drained: Mutex<Receiver<()>>,
     pub(super) clock: Arc<dyn Wait>,
     pub(super) startup: Weak<StartupTiming>,
+    /// The process exited and its tree got its last kill, so no signal follows.
+    pub(super) ended: AtomicBool,
 }
 
 impl ProcessControl {
@@ -37,6 +39,18 @@ impl ProcessControl {
             startup.observe(result.is_ok());
         }
         result
+    }
+
+    /// Kill what an exited process left of its tree. The exit is confirmed, so a failure is no
+    /// failure of the end, and the drop sends the kill again.
+    fn end_tree(&self) {
+        if self.ended.load(Ordering::Acquire) {
+            return;
+        }
+        match self.kill_group() {
+            Ok(()) => self.ended.store(true, Ordering::Release),
+            Err(error) => tracing::debug!(%error, "last kill of an exited sidecar tree failed"),
+        }
     }
 }
 
@@ -59,6 +73,9 @@ impl WorkerControl for ProcessControl {
     }
 
     fn kill(&self) -> Result<()> {
+        if self.ended.load(Ordering::Acquire) {
+            return Ok(());
+        }
         match self.kill_group() {
             Ok(()) => Ok(()),
             Err(source) => Err(InternalError::Platform { source }.into()),
@@ -76,12 +93,17 @@ impl WorkerControl for ProcessControl {
                 self.kill()?;
             }
         }
+        self.end_tree();
         Ok(())
     }
 }
 
+/// A process that no caller finished still gets its kill.
 impl Drop for ProcessControl {
     fn drop(&mut self) {
+        if *self.ended.get_mut() {
+            return;
+        }
         if let Err(error) = self.kill_group() {
             tracing::warn!(%error, "could not stop sidecar tree");
         }

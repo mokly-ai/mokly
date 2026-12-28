@@ -1,8 +1,9 @@
 //! A fake wait exposes the shutdown boundary without sleeping or spawning.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
+use mokly_platform::error::Error;
 use mokly_platform::processes::ProcessGroupMock;
 use unimock::{MockFn, Unimock, matching};
 
@@ -33,6 +34,7 @@ fn a_process_that_survives_the_shared_deadline_is_killed_and_awaited() {
         memory: Arc::new(Unimock::new(())),
         discover_memory: Arc::new(AtomicBool::new(false)),
         startup: Default::default(),
+        ended: AtomicBool::new(false),
         group: Arc::new(mock.clone()),
         outgoing: sender,
         exited: Mutex::new(exited),
@@ -85,6 +87,7 @@ fn an_open_stderr_pipe_cannot_extend_the_shared_deadline() {
         memory: Arc::new(Unimock::new(())),
         discover_memory: Arc::new(AtomicBool::new(false)),
         startup: Default::default(),
+        ended: AtomicBool::new(false),
         group: Arc::new(mock.clone()),
         outgoing,
         exited: Mutex::new(exited),
@@ -114,6 +117,7 @@ fn graceful_completion_waits_for_exit_and_drain_with_one_deadline() {
         memory: Arc::new(Unimock::new(())),
         discover_memory: Arc::new(AtomicBool::new(false)),
         startup: Default::default(),
+        ended: AtomicBool::new(false),
         group: Arc::new(mock.clone()),
         outgoing,
         exited: Mutex::new(exited),
@@ -121,4 +125,62 @@ fn graceful_completion_waits_for_exit_and_drain_with_one_deadline() {
         clock: Arc::new(mock),
     });
     control.finish(2_100).unwrap();
+}
+
+/// The control of a process whose exit and drain are confirmed.
+fn exited(mock: &Unimock) -> ProcessControl {
+    let (outgoing, _frames) = mpsc::sync_channel(2);
+    let (_exited_sender, exited) = mpsc::sync_channel(1);
+    let (_drained_sender, drained) = mpsc::sync_channel(1);
+    ProcessControl {
+        memory: Arc::new(Unimock::new(())),
+        discover_memory: Arc::new(AtomicBool::new(false)),
+        startup: Default::default(),
+        ended: AtomicBool::new(false),
+        group: Arc::new(mock.clone()),
+        outgoing,
+        exited: Mutex::new(exited),
+        drained: Mutex::new(drained),
+        clock: Arc::new(mock.clone()),
+    }
+}
+
+#[test]
+fn no_signal_follows_the_last_kill_of_a_finished_process() {
+    let kills = Arc::new(AtomicUsize::new(0));
+    let sent = kills.clone();
+    let mock = Unimock::new((
+        WaitMock::exited.each_call(matching!(_, _)).returns(true),
+        WaitMock::drained.each_call(matching!(_, _)).returns(true),
+        ProcessGroupMock::kill
+            .each_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                sent.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            })),
+    ));
+    let control = exited(&mock);
+    control.finish(2_100).unwrap();
+    assert_eq!(kills.load(Ordering::SeqCst), 1);
+    control.kill().unwrap();
+    control.finish(2_100).unwrap();
+    drop(control);
+    assert_eq!(kills.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn a_failed_last_kill_keeps_the_confirmed_exit_and_comes_again_from_the_drop() {
+    let mock = Unimock::new((
+        WaitMock::exited.next_call(matching!(_, _)).returns(true),
+        WaitMock::drained.next_call(matching!(_, _)).returns(true),
+        ProcessGroupMock::kill.next_call(matching!()).answers(&|_| {
+            Err(Error::Locked {
+                path: "tree".into(),
+            })
+        }),
+        ProcessGroupMock::kill
+            .next_call(matching!())
+            .returns(Ok(())),
+    ));
+    exited(&mock).finish(2_100).unwrap();
 }

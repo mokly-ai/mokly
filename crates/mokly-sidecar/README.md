@@ -148,6 +148,10 @@ until the exit is confirmed, so a stop reaches the process at each moment. The
 [planned end rules](../../docs/protocol/mokly-sidecar-lifecycle.md#planned-ends)
 own the behaviour.
 
+A confirmed exit includes the last kill of the process tree. When a stop
+begins while a call or an idle cleanup holds a process, the control of that
+process stays registered too, so a later forced stop still reaches it.
+
 The pool keeps the last 30 successful render requests of the newest head
 generation. Replays and failed stories stay out of the window.
 `SidecarPool::record_served_render` also adds a request for a stored successful
@@ -448,7 +452,9 @@ neither creates nor raises a compile rank, and a disk hit creates none. After
 a recycle, a root switch, or a reap, the new process has no rank. Planned end
 tests hold the exit of an idle release, a recycle, and a root switch. They check
 that a forced stop reaches the process, that no process starts in the slot, and
-that an unconfirmed exit retires only that slot. A retired
+that an unconfirmed exit retires only that slot. Process tests stop a pool at
+each step of an ending sidecar whose child process holds none of its pipes.
+They check that a second interrupt leaves no process. A retired
 compiler leaves the surviving compiler preferred. Generation affinity tests
 check that a worker with every input that a call needs comes before other
 holders and non-holders, with FIFO ties. Stale epochs and missing records
@@ -496,10 +502,15 @@ spawn the built sidecar and render a component, screen, story, and page. The
   grace period, and gives each slot back after its own exit.
 - [`src/pool_retirement.rs`](./src/pool_retirement.rs) defines `Pool::retire`,
   which ends the process of a leased slot with a shutdown or a kill and waits
-  for its exit. `Pool::confirm_exit` drops the process before its control leaves
-  the registry. Without a confirmed exit, it adds the slot to the retired set and
+  for its exit. `Pool::confirm_exit` takes the control out of the registry only
+  after a confirmed exit. Otherwise it adds the slot to the retired set and
   stops the pool when no slot is left. After a shutdown, it also reports the
   exit through `Worker::exit_unconfirmed`.
+- [`src/process_control.rs`](./src/process_control.rs) defines `ProcessControl`,
+  the stop handle of one process tree. Its `finish` waits for the exit and then
+  sends the last kill of the tree, which ends each child process that the
+  sidecar left. No signal follows that kill. The drop kills only a tree that no
+  `finish` ended.
 - [`src/pool_leases.rs`](./src/pool_leases.rs) defines `Pool::acquire`, the
   root-aware FIFO queue of waiting requests. It protects the warm head worker
   from base requests, removes each taken slot from the return pass, and fails
@@ -546,8 +557,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   above the memory bound. With `Recycling::RenderCountAndMemory`, it also
   recycles a process after 500 renders. `Pool::render_limit` reads the
   configured count and returns `None` for memory-only recycling.
-  The file also holds `Pool::replace`, which ends a process that a failure
-  left unusable.
+  The file also holds `replace`, which ends a process that a failure left
+  unusable, for a request, a warm-up, and the idle cleanup alike.
 - [`src/pool_admission.rs`](./src/pool_admission.rs) defines `PoolCapacity`,
   with the read-only `capacity`, the atomic `try_claim` and `try_eager_claim`,
   and `observe_admission`, and the shared slot reservation calculation.

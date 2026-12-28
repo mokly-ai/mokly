@@ -100,9 +100,8 @@ impl Pool {
             fallback(process.control.as_ref());
             process.worker.exit_unconfirmed(error);
         }
-        // The registry then holds the last control outside a running stop. Its drop signals the
-        // process tree under the lock, so a stop finds the control or a tree that got its signal.
-        drop(process);
+        // A confirmed exit includes the last kill of the process tree, so a later stop needs this
+        // control no more.
         let mut state = self.lock();
         if confirmed {
             state.controls.remove(&index);

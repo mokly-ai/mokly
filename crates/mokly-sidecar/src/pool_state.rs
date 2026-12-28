@@ -85,6 +85,17 @@ pub(super) struct State {
 }
 
 impl State {
+    /// Take back the slot of a call or a cleanup. A stopped pool keeps no process for a later
+    /// request, but the control of a live process stays, so that each later stop reaches it.
+    pub(super) fn give_back(&mut self, index: usize, slot: Option<Slot>) {
+        if slot.is_none() {
+            self.controls.remove(&index);
+            self.source_roots.remove(&index);
+        }
+        self.slots[index] = slot.filter(|_| !self.stopped);
+        self.available.push_back(index);
+    }
+
     /// Count retained and pending reservations, including permanently retired indexes.
     pub(super) fn allocated(&self) -> usize {
         self.slots.len() - self.free.len()
