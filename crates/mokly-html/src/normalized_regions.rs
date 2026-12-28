@@ -1,6 +1,6 @@
 //! Restore authenticated internal placements after the HTML5 adoption algorithms.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 use std::vec::IntoIter;
 
@@ -20,7 +20,8 @@ struct Host {
 
 /// Move region markers out of each fallback element that only an enclosing end tag closes.
 /// The parser puts them inside that element, after its last child. It also ignores some end
-/// tags before the closing one, so each marker returns to its recorded parent.
+/// tags before the closing one, so each marker returns to its recorded parent. A region that
+/// parser repair put inside the element keeps its end marker there.
 pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> Vec<Node> {
     if repair.unclosed.is_empty() {
         return nodes;
@@ -43,11 +44,20 @@ pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> Vec<Node> {
         if let Some(id) = host_id(&node).filter(|id| repair.unclosed.contains(*id)) {
             let outside =
                 |node: &Node| recorded_parent(node, repair).is_some_and(|parent| parent != id);
-            let kept = host
+            let content = host
                 .output
                 .iter()
                 .rposition(|child| !outside(child))
                 .map_or(0, |last| last + 1);
+            let (inside, trailing) = host.output.split_at(content);
+            let started: BTreeSet<_> = inside.iter().filter_map(normalization::marker).collect();
+            let kept = trailing
+                .iter()
+                .rposition(|child| {
+                    normalization::marker(child)
+                        .is_some_and(|(region, start)| !start && started.contains(&(region, true)))
+                })
+                .map_or(content, |last| content + last + 1);
             for marker in host.output.split_off(kept) {
                 let parent = recorded_parent(&marker, repair);
                 let target = hosts

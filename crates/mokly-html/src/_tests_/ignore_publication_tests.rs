@@ -65,6 +65,20 @@ fn an_ignore_region_adds_no_wrapper_to_a_nested_noscript_and_keeps_its_place() {
 }
 
 #[test]
+fn an_ignore_region_that_parser_repair_moves_into_a_nested_noscript_stays_whole() {
+    let catalogue = support::prepared_html(
+        "<noscript><div><p><ui-note></ui-note><noscript></noscript></p><mokly-ignore id='a'>two</mokly-ignore></div></noscript>",
+        "<div>Note</div>",
+    );
+    let document = compose_document(&catalogue);
+    assert_eq!(document.warnings.len(), 1);
+    assert_eq!(
+        outline(body_of(&document.tree)),
+        "noscript(div(p() div(Note) noscript(p() a[two])))"
+    );
+}
+
+#[test]
 fn an_ignore_region_keeps_the_leading_line_feed_of_preformatted_text() {
     for (body, published, tree) in [
         (
