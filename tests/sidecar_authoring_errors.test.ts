@@ -37,17 +37,19 @@ test("a render inside a render keeps its errors apart from the outer render", ()
   );
 });
 
-test("a render that throws leaves no record for later work", () => {
+test("a render inside a render that throws keeps the record of the outer render", () => {
   assert.throws(
     () =>
       failOnAuthoringErrors(() => {
-        throw new Error("Product error");
+        assert.throws(
+          () =>
+            failOnAuthoringErrors(() => {
+              throw new Error("Product error");
+            }),
+          { message: "Product error" },
+        );
+        caught("Outer");
       }),
-    { message: "Product error" },
-  );
-  caught("Between renders");
-  assert.equal(
-    failOnAuthoringErrors(() => "Healthy"),
-    "Healthy",
+    { message: "Outer" },
   );
 });
