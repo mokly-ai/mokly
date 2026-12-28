@@ -15,11 +15,11 @@ import {
 import { optionalProperty } from "../components/props.js";
 
 import { CONTROLS_COPY } from "./component_controls_copy.js";
+import type { ControlDraftField } from "./control_fields.js";
 import { numberInputBounds } from "./control_numbers.js";
 import {
   controlEntries,
   type ControlDraft,
-  type ControlDraftField,
   type ControlTarget,
 } from "./control_values.js";
 import { useShellIdentifierScope } from "./identifier_context.js";

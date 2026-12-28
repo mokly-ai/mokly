@@ -14,12 +14,13 @@ import {
   draftNotice,
   type ControlsNotice,
 } from "./component_controls_state.js";
+import { carriedDraft, fittingOverrides } from "./component_schema_change.js";
+import type { ControlDraftField } from "./control_fields.js";
 import {
   changedFields,
   controlDraft,
   validateControlDraft,
   type ControlDraft,
-  type ControlDraftField,
   type ControlTarget,
 } from "./control_values.js";
 import {
@@ -27,9 +28,17 @@ import {
   type EditOverrides,
   type TargetOverrides,
 } from "./edit_overrides.js";
+import {
+  capturedValues,
+  keptValues,
+  type ValuesBefore,
+} from "./edited_values.js";
 
 /** The reader's edit of one target. */
 interface TargetEdit extends TargetOverrides {
+  /** The controls that checked the edit, and the id of their detail file. */
+  controls: ControlTarget["controls"];
+  detailId: string | undefined;
   /** The fields that the reader changed, as entered. */
   draft: ControlDraft;
   /** The changed props whose value differs from the saved one, or is not valid. */
@@ -42,14 +51,7 @@ export interface ComponentEdits {
   scope: string;
   deploymentId: string | undefined;
   targets: ReadonlyMap<string, TargetEdit>;
-  /**
-   * The values that the shown view gave each instance's edited props before
-   * the edit. The usage of a render reports the edited values instead.
-   */
-  saved: ReadonlyMap<
-    string,
-    ReadonlyMap<string, ComponentWireValue | undefined>
-  >;
+  saved: ValuesBefore;
   /** The overrides that the previews show. */
   rendered: EditOverrides;
   previews: ReadonlyMap<string, ComponentRenderSuccess>;
@@ -152,7 +154,7 @@ export function withField(
   name: string,
   field: ControlDraftField,
 ): ComponentEdits {
-  const draft = { ...edits.targets.get(key)?.draft, [name]: field };
+  const draft = { ...heldDraft(edits, key, target), [name]: field };
   return withDraft(edits, key, target, draft);
 }
 
@@ -164,11 +166,21 @@ export function withoutField(
   name: string,
 ): ComponentEdits {
   const draft = Object.fromEntries(
-    Object.entries(edits.targets.get(key)?.draft ?? {}).filter(
+    Object.entries(heldDraft(edits, key, target)).filter(
       ([field]) => field !== name,
     ),
   );
   return withDraft(edits, key, target, draft);
+}
+
+/** The changed fields of a target, as its current controls show them. */
+function heldDraft(
+  edits: ComponentEdits,
+  key: string,
+  target: ControlTarget,
+): ControlDraft {
+  const edit = edits.targets.get(key);
+  return edit ? carriedDraft(edit.draft, edit.controls, target) : {};
 }
 
 /** Validate a target's edit again, such as after its component changed. */
@@ -177,22 +189,29 @@ export function revalidated(
   key: string,
   target: ControlTarget,
 ): ComponentEdits {
-  const draft = edits.targets.get(key)?.draft;
-  if (!draft) return edits;
+  const edit = edits.targets.get(key);
+  if (!edit) return edits;
   const { last, restored } = edits;
-  return { ...withDraft(edits, key, target, draft), last, restored };
+  const draft = heldDraft(edits, key, target);
+  return {
+    ...withDraft(edits, key, target, draft, edit.overrides),
+    last,
+    restored,
+  };
 }
 
 /**
  * A target's edit with `draft` as its changed fields. A field that shows its
  * saved value again leaves the edit. With an invalid value the target keeps
- * the overrides that the previews show, its last valid props.
+ * its `valid` overrides that fit its schema: those that the previews show, or
+ * after a publication those that it had.
  */
 function withDraft(
   edits: ComponentEdits,
   key: string,
   target: ControlTarget,
   draft: ControlDraft,
+  valid = edits.rendered.get(key)?.overrides,
 ): ComponentEdits {
   const entered = Object.fromEntries(changedFields(target, draft));
   const { edited, errors, overrides } = validateControlDraft(
@@ -203,10 +222,12 @@ function withDraft(
   const targets = new Map(edits.targets);
   if (Object.keys(entered).length)
     targets.set(key, {
+      controls: target.controls,
+      detailId: target.detailId,
       draft: entered,
       edited,
       errors,
-      overrides: overrides ?? edits.rendered.get(key)?.overrides ?? {},
+      overrides: overrides ?? fittingOverrides(valid ?? {}, target),
       path: target.path,
     });
   else targets.delete(key);
@@ -216,34 +237,27 @@ function withDraft(
     saved:
       key === ENTRY_EDIT
         ? edits.saved
-        : captured(edits.saved, key, target, Object.keys(entered)),
+        : capturedValues(edits.saved, key, target, Object.keys(entered)),
     notice: undefined,
     last: key,
     restored: undefined,
   };
 }
 
-/** Keep the value of each newly edited prop of an instance. */
-function captured(
-  saved: ComponentEdits["saved"],
-  key: string,
-  target: ControlTarget,
-  names: readonly string[],
-): ComponentEdits["saved"] {
-  const known = saved.get(key);
-  const added = names.filter((name) => !known?.has(name));
-  if (!added.length) return saved;
-  const values = new Map(known);
-  const props = new Map(Object.entries(target.props));
-  for (const name of added) values.set(name, props.get(name));
-  return new Map(saved).set(key, values);
-}
-
 /** Restore the saved props of one target; the edits of the others stay. */
 export function withReset(edits: ComponentEdits, key: string): ComponentEdits {
+  const { targets } = withoutTarget(edits, key);
+  return { ...edits, targets, notice: undefined, last: key, restored: key };
+}
+
+/** Drop the edit of a target that the catalogue no longer has. */
+export function withoutTarget(
+  edits: ComponentEdits,
+  key: string,
+): ComponentEdits {
   const targets = new Map(edits.targets);
   targets.delete(key);
-  return { ...edits, targets, notice: undefined, last: key, restored: key };
+  return { ...edits, targets };
 }
 
 /** The edits after an accepted render of `rendered`. */
@@ -279,21 +293,4 @@ export function onDeployment(
   return edits.deploymentId === deploymentId
     ? edits
     : { ...withoutPreviews(edits), deploymentId, notice: undefined };
-}
-
-/** The kept values that a shown or an entered edit still hides. */
-function keptValues(
-  { saved, targets }: ComponentEdits,
-  rendered: EditOverrides,
-): ComponentEdits["saved"] {
-  return new Map(
-    [...saved].flatMap(([key, values]) => {
-      const kept = [...values].filter(
-        ([name]) =>
-          Object.hasOwn(targets.get(key)?.draft ?? {}, name) ||
-          Object.hasOwn(rendered.get(key)?.overrides ?? {}, name),
-      );
-      return kept.length ? [[key, new Map(kept)] as const] : [];
-    }),
-  );
 }

@@ -8,12 +8,6 @@ import type {
   VisualProps,
 } from "../catalogue/scoped_types.js";
 import { decodeProps } from "../components/codec.js";
-import { validateControlledValues } from "../components/controls.js";
-import {
-  isMultipleOf,
-  validateProfileValue,
-} from "../components/profile_value.js";
-import type { PropPrimitive } from "../components/prop_types.js";
 import {
   optionalProperty,
   propertySchema,
@@ -22,6 +16,12 @@ import {
 import type { ComponentOverride } from "../components/render_types.js";
 
 import { CONTROLS_COPY } from "./component_controls_copy.js";
+import {
+  checkControlValue,
+  draftField,
+  fieldValue,
+  type ControlDraftField,
+} from "./control_fields.js";
 import { numberInputBounds } from "./control_numbers.js";
 
 /** The shown entry whose props the controls edit: an entry's own or merged props. */
@@ -32,12 +32,11 @@ export interface ControlTarget extends VisualProps {
   kind: "screen" | "component";
   suppliedSlots: readonly string[];
   removed: boolean;
-}
-
-/** Input representation that preserves partial numeric and text edits. */
-export interface ControlDraftField {
-  supplied: boolean;
-  value: boolean | string;
+  /**
+   * The id of the detail file that gives an instance its schema and controls.
+   * An equal id proves an equal schema. The shown entry has none.
+   */
+  detailId?: string;
 }
 
 /** Draft values keyed by declared controlled prop. */
@@ -79,24 +78,7 @@ export function controlDraft(target: ControlTarget): ControlDraft {
   return Object.fromEntries(
     controlEntries(target).map(([key, control]) => {
       const value = Object.hasOwn(values, key) ? values[key] : undefined;
-      const field: ControlDraftField = {
-        supplied: value !== undefined,
-        value:
-          control.kind === "boolean"
-            ? value === true
-            : control.kind === "select"
-              ? String(
-                  control.options.findIndex((option) =>
-                    Object.is(option.value, value),
-                  ),
-                ).replace(/^-1$/, "")
-              : value === undefined
-                ? ""
-                : Object.is(value, -0)
-                  ? "-0"
-                  : String(value),
-      };
-      return [key, field];
+      return [key, draftField(control, value)];
     }),
   );
 }
@@ -157,16 +139,7 @@ export function validateControlDraft(
     }
     try {
       const value = fieldValue(control, field);
-      const property = propertySchema(target.propSchema, key);
-      if (!property) throw new Error("undeclared prop");
-      validateProfileValue(property, value, key);
-      validateControlledValues({ [key]: control }, { [key]: value }, key);
-      if (
-        control.kind === "number" &&
-        control.step !== undefined &&
-        !isMultipleOf(value as number, control.step)
-      )
-        throw new Error("off step");
+      checkControlValue(target, key, control, value);
       if (!changed.has(key)) continue;
       merged[key] = value;
       if (!Object.is(value, saved.get(key)))
@@ -247,26 +220,6 @@ function fieldError(
   return inside && control.step === 1 && !Number.isInteger(value)
     ? CONTROLS_COPY.wholeNumberError(min, max)
     : CONTROLS_COPY.numberError(min, max, control.step);
-}
-
-function fieldValue(
-  control: ComponentControl,
-  field: ControlDraftField,
-): PropPrimitive {
-  if (control.kind === "boolean") return field.value === true;
-  if (control.kind === "select") {
-    const option =
-      field.value === "" ? undefined : control.options[Number(field.value)];
-    if (!option) throw new Error("no available option");
-    return option.value;
-  }
-  if (control.kind === "number") {
-    const value = Number(field.value);
-    if (!String(field.value).trim() || !Number.isFinite(value))
-      throw new Error("not a finite number");
-    return value;
-  }
-  return String(field.value);
 }
 
 /** The entry the Props controls edit: the shown component row, or the screen. */

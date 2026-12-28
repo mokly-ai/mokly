@@ -56,6 +56,21 @@ keeps its last rendered props, and the edits of the other items still render. A
 failed render keeps the last valid preview, and the form of each edited item
 shows the alert of that render.
 
+A publication can change the prop schema of an edited component. The viewer
+then checks each edit of that component against its new detail file, also when
+the instance is not selected:
+
+- After a publication, an instance keeps its last rendered props only when they
+  fit the new schema. A value that does not fit stays in its field with its
+  error, and the other edits of the instance still render.
+- A prop without a control leaves the edit.
+- A select keeps the edited value at its new position in the list. When the
+  kind of a control changes, the prop leaves the edit unless the new control
+  takes the same value.
+- Until the new file arrives, and after a failed load, the edit stays out of
+  each render. The edits of the other items still render.
+- When the catalogue no longer lists the component, its edits go.
+
 In the [Layers tree](./mokly-viewer-layers.md#rows), an amber dot marks the
 row of each instance with an edit. When the entry's own props hold an edit,
 the row of each frame that shows that entry has the dot too.
