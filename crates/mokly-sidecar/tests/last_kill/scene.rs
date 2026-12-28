@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::{Child, Command};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -22,7 +22,7 @@ use mokly_sidecar::process_memory::{MemoryFactory, ResidentMemory};
 use mokly_sidecar::wire::{Frame, MethodResult};
 use mokly_sidecar::workers::{Clock, Diagnostics};
 use mokly_test_support::reap_order::Watched;
-use sysinfo::{ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, System};
+use sysinfo::{Process, ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, System};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Step {
@@ -58,6 +58,16 @@ impl ResidentMemory for Memory {
     }
 }
 
+/// No step of a correct run takes this long. The limit turns a missed step into a failure.
+const LIMIT: Duration = Duration::from_secs(60);
+
+/// Wait for an event that each correct run sends.
+pub(crate) fn expect(events: &Receiver<()>, event: &str) {
+    if events.recv_timeout(LIMIT) == Err(RecvTimeoutError::Timeout) {
+        panic!("{event} did not come");
+    }
+}
+
 /// Only an exit ends a wait, so no test depends on the grace period.
 struct ExitOnly {
     system: SystemClock,
@@ -75,12 +85,12 @@ impl Wait for ExitOnly {
     }
     fn exited(&self, exit: &Receiver<()>, _: u64) -> bool {
         (self.hook)(Step::Exit);
-        let _ = exit.recv();
+        expect(exit, "the exit");
         true
     }
     fn drained(&self, drained: &Receiver<()>, _: u64) -> bool {
         (self.hook)(Step::Drain);
-        let _ = drained.recv();
+        expect(drained, "the end of standard error");
         true
     }
     fn exited_after_kill(&self, _: &Receiver<()>) {
@@ -191,11 +201,27 @@ impl Scene {
         let sessions = self.watched().roots().into_iter().collect::<BTreeSet<_>>();
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
-            let live = live(&sessions);
+            let live = live(&sessions, |_| {});
             if live.is_empty() || Instant::now() >= deadline {
                 return live;
             }
             thread::yield_now();
+        }
+    }
+
+    /// Kill what the pool under test left, so that a held stop ends and no process stays.
+    pub(crate) fn clean_up(&self) {
+        let sessions = self.watched().roots().into_iter().collect();
+        live(&sessions, |process| {
+            process.kill();
+        });
+    }
+}
+
+impl Drop for Scene {
+    fn drop(&mut self) {
+        if thread::panicking() {
+            self.clean_up();
         }
     }
 }
@@ -214,7 +240,7 @@ pub(crate) fn request(pool: &Pool, root: &str, text: &str) -> Result<MethodResul
     }))
 }
 
-fn live(sessions: &BTreeSet<u32>) -> Vec<u32> {
+fn live(sessions: &BTreeSet<u32>, each: impl Fn(&Process)) -> Vec<u32> {
     let mut table = System::new();
     table.refresh_processes_specifics(
         ProcessesToUpdate::All,
@@ -233,6 +259,9 @@ fn live(sessions: &BTreeSet<u32>) -> Vec<u32> {
                     ProcessStatus::Zombie | ProcessStatus::Dead
                 )
         })
-        .map(|(pid, _)| pid.as_u32())
+        .map(|(pid, process)| {
+            each(process);
+            pid.as_u32()
+        })
         .collect()
 }

@@ -2,7 +2,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender};
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use mokly_platform::error;
 use mokly_platform::processes::ProcessGroup;
@@ -25,8 +25,9 @@ pub(super) struct ProcessControl {
     pub(super) drained: Mutex<Receiver<()>>,
     pub(super) clock: Arc<dyn Wait>,
     pub(super) startup: Weak<StartupTiming>,
-    /// The process exited and its tree got its last kill, so no signal follows.
-    pub(super) ended: AtomicBool,
+    /// The process exited and its tree got its last kill, so no signal follows. Each kill holds
+    /// the lock, so a kill of another thread cannot follow the last one either.
+    pub(super) ended: Mutex<bool>,
 }
 
 impl ProcessControl {
@@ -44,13 +45,18 @@ impl ProcessControl {
     /// Kill what an exited process left of its tree. The exit is confirmed, so a failure is no
     /// failure of the end, and the drop sends the kill again.
     fn end_tree(&self) {
-        if self.ended.load(Ordering::Acquire) {
+        let mut ended = self.lock_ended();
+        if *ended {
             return;
         }
         match self.kill_group() {
-            Ok(()) => self.ended.store(true, Ordering::Release),
+            Ok(()) => *ended = true,
             Err(error) => tracing::debug!(%error, "last kill of an exited sidecar tree failed"),
         }
+    }
+
+    fn lock_ended(&self) -> MutexGuard<'_, bool> {
+        self.ended.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -73,7 +79,8 @@ impl WorkerControl for ProcessControl {
     }
 
     fn kill(&self) -> Result<()> {
-        if self.ended.load(Ordering::Acquire) {
+        let ended = self.lock_ended();
+        if *ended {
             return Ok(());
         }
         match self.kill_group() {
@@ -96,12 +103,16 @@ impl WorkerControl for ProcessControl {
         self.end_tree();
         Ok(())
     }
+
+    fn tree_ended(&self) -> bool {
+        *self.lock_ended()
+    }
 }
 
 /// A process that no caller finished still gets its kill.
 impl Drop for ProcessControl {
     fn drop(&mut self) {
-        if *self.ended.get_mut() {
+        if *self.lock_ended() {
             return;
         }
         if let Err(error) = self.kill_group() {

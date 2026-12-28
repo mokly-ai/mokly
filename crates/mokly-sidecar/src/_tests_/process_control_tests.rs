@@ -1,7 +1,7 @@
 //! A fake wait exposes the shutdown boundary without sleeping or spawning.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex, OnceLock, Weak, mpsc};
 
 use mokly_platform::error::Error;
 use mokly_platform::processes::ProcessGroupMock;
@@ -34,7 +34,7 @@ fn a_process_that_survives_the_shared_deadline_is_killed_and_awaited() {
         memory: Arc::new(Unimock::new(())),
         discover_memory: Arc::new(AtomicBool::new(false)),
         startup: Default::default(),
-        ended: AtomicBool::new(false),
+        ended: Mutex::new(false),
         group: Arc::new(mock.clone()),
         outgoing: sender,
         exited: Mutex::new(exited),
@@ -87,7 +87,7 @@ fn an_open_stderr_pipe_cannot_extend_the_shared_deadline() {
         memory: Arc::new(Unimock::new(())),
         discover_memory: Arc::new(AtomicBool::new(false)),
         startup: Default::default(),
-        ended: AtomicBool::new(false),
+        ended: Mutex::new(false),
         group: Arc::new(mock.clone()),
         outgoing,
         exited: Mutex::new(exited),
@@ -117,7 +117,7 @@ fn graceful_completion_waits_for_exit_and_drain_with_one_deadline() {
         memory: Arc::new(Unimock::new(())),
         discover_memory: Arc::new(AtomicBool::new(false)),
         startup: Default::default(),
-        ended: AtomicBool::new(false),
+        ended: Mutex::new(false),
         group: Arc::new(mock.clone()),
         outgoing,
         exited: Mutex::new(exited),
@@ -136,7 +136,7 @@ fn exited(mock: &Unimock) -> ProcessControl {
         memory: Arc::new(Unimock::new(())),
         discover_memory: Arc::new(AtomicBool::new(false)),
         startup: Default::default(),
-        ended: AtomicBool::new(false),
+        ended: Mutex::new(false),
         group: Arc::new(mock.clone()),
         outgoing,
         exited: Mutex::new(exited),
@@ -182,5 +182,28 @@ fn a_failed_last_kill_keeps_the_confirmed_exit_and_comes_again_from_the_drop() {
             .next_call(matching!())
             .returns(Ok(())),
     ));
-    exited(&mock).finish(2_100).unwrap();
+    let control = exited(&mock);
+    control.finish(2_100).unwrap();
+    assert!(!control.tree_ended());
+}
+
+#[test]
+fn no_other_kill_can_start_during_the_last_kill() {
+    let control: Arc<OnceLock<Weak<ProcessControl>>> = Arc::default();
+    let current = control.clone();
+    let mock = Unimock::new((
+        WaitMock::exited.next_call(matching!(_, _)).returns(true),
+        WaitMock::drained.next_call(matching!(_, _)).returns(true),
+        ProcessGroupMock::kill
+            .next_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                let control = current.get().unwrap().upgrade().unwrap();
+                assert!(control.ended.try_lock().is_err());
+                Ok(())
+            })),
+    ));
+    let finished = Arc::new(exited(&mock));
+    assert!(control.set(Arc::downgrade(&finished)).is_ok());
+    finished.finish(2_100).unwrap();
+    assert!(finished.tree_ended());
 }

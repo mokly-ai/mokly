@@ -100,11 +100,9 @@ impl Pool {
             fallback(process.control.as_ref());
             process.worker.exit_unconfirmed(error);
         }
-        // A confirmed exit includes the last kill of the process tree, so a later stop needs this
-        // control no more.
         let mut state = self.lock();
         if confirmed {
-            state.controls.remove(&index);
+            state.end_control(index);
             state.source_roots.remove(&index);
         } else {
             state.retired.insert(index);

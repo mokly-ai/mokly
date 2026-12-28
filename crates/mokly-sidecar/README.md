@@ -148,9 +148,11 @@ until the exit is confirmed, so a stop reaches the process at each moment. The
 [planned end rules](../../docs/protocol/mokly-sidecar-lifecycle.md#planned-ends)
 own the behaviour.
 
-A confirmed exit includes the last kill of the process tree. When a stop
-begins while a call or an idle cleanup holds a process, the control of that
-process stays registered too, so a later forced stop still reaches it.
+A confirmed exit includes the last kill of the process tree. A stopped pool
+gives no process back to a request, but it keeps the control of each process
+tree that did not end. So a later forced stop still reaches a process that a
+call or an idle cleanup returned during the first stop, and a tree whose last
+kill failed. A cancellation of busy work does not wait for these processes.
 
 The pool keeps the last 30 successful render requests of the newest head
 generation. Replays and failed stories stay out of the window.
@@ -509,8 +511,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
 - [`src/process_control.rs`](./src/process_control.rs) defines `ProcessControl`,
   the stop handle of one process tree. Its `finish` waits for the exit and then
   sends the last kill of the tree, which ends each child process that the
-  sidecar left. No signal follows that kill. The drop kills only a tree that no
-  `finish` ended.
+  sidecar left. No signal follows that kill, also not from another thread. The
+  drop kills only a tree that no `finish` ended.
 - [`src/pool_leases.rs`](./src/pool_leases.rs) defines `Pool::acquire`, the
   root-aware FIFO queue of waiting requests. It protects the warm head worker
   from base requests, removes each taken slot from the return pass, and fails

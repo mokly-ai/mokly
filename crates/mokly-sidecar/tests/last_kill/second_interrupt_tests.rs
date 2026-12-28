@@ -10,7 +10,7 @@ use mokly_sidecar::error::{Error, Result};
 use mokly_sidecar::pool::{Pool, SidecarPool};
 use mokly_sidecar::wire::MethodResult;
 
-use crate::last_kill::scene::{Scene, Step, request};
+use crate::last_kill::scene::{Scene, Step, expect, request};
 
 const ENDING: &str = "ending";
 const STOPPING: &str = "stopping";
@@ -60,7 +60,7 @@ fn interrupt(
         }
         Some(ENDING) if step == begin && !begun_once.swap(true, Ordering::SeqCst) => {
             begins.send(()).unwrap();
-            waiting.lock().unwrap().recv().unwrap();
+            expect(&waiting.lock().unwrap(), "the wait of the first stop");
         }
         _ => {}
     };
@@ -70,7 +70,7 @@ fn interrupt(
         .name(ENDING.into())
         .spawn(move || work(&pool))
         .unwrap();
-    beginning.recv().unwrap();
+    expect(&beginning, "the step of the ending sidecar");
     let pool = scene.pool.clone();
     let stop = thread::Builder::new()
         .name(STOPPING.into())
@@ -79,6 +79,9 @@ fn interrupt(
     let outcome = ending.join().unwrap();
     scene.pool.abort().unwrap();
     let left = scene.survivors();
+    if !left.is_empty() {
+        scene.clean_up();
+    }
     held.wait();
     stop.join().unwrap().unwrap();
     (outcome, left)
