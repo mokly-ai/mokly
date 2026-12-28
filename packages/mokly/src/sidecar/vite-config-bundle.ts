@@ -9,7 +9,11 @@ import type { OnResolveArgs } from "esbuild";
 import { detail } from "./errors.js";
 import { bareSpecifier } from "./specifier.js";
 import { context } from "./vite-config-context.js";
-import { viteConfigError, viteConfigMap } from "./vite-config-errors.js";
+import {
+  viteConfigError,
+  viteConfigFile,
+  viteConfigMap,
+} from "./vite-config-errors.js";
 import { viteConfigSource } from "./vite-config-source.js";
 import { externalType } from "./vite-external.js";
 import { ConfigImportProbes, pathImport } from "./vite-import-probes.js";
@@ -186,8 +190,7 @@ export async function bundleViteConfig(
     prefix +
     output.text.replace(/^#![^\n]*/, "") +
     `\n//# sourceURL=${pathToFileURL(file).href}\n`;
-  const locate = (error: unknown) =>
-    viteConfigError(error, file, map, prefix ? 1 : 0);
+  const offset = prefix ? 1 : 0;
   let exported: unknown;
   try {
     if (format === "esm") {
@@ -211,7 +214,11 @@ export async function bundleViteConfig(
           : value;
     }
   } catch (error) {
-    throw locate(error);
+    throw viteConfigError(error, file, map, offset);
   }
-  return { exported, locate };
+  return {
+    exported,
+    /** The file that a later error of the config or of its hooks names. */
+    locate: (error: unknown) => viteConfigFile(error, file, map, offset),
+  };
 }

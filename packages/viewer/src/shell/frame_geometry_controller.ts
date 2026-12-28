@@ -160,7 +160,7 @@ export class ShellFrameGeometryController extends FrameGeometryController<Instan
           new ShellFrameGeometry(
             root,
             (session, _mounted, held, since) =>
-              lists.read(session, since, held),
+              lists.read(session, since, { held }),
             lists.now,
           )),
     );

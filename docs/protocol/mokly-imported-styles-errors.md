@@ -70,7 +70,9 @@ Vite setup row. This also holds for a CSS Module and for a syntax error. Under
 the [suffix rule of the adapter](./mokly-vite-adapter-styles.md#stylesheet-transforms),
 a configured or declared stylesheet whose suffix is not lowercase, such as
 `Action.CSS`, also fails with the Vite setup row. When no plugin reports the
-failure, `{plugin}` of the Vite setup row is `vite`.
+failure, `{plugin}` of the Vite setup row is `vite`. A setup that does not start
+transforms no stylesheet, so it fails under the
+[setup failure rules](./mokly-vite-adapter-setups.md#setup-failures) instead.
 
 The plugin that fails a transform can report a location. Then `{stylesheet}`
 of the Vite setup row names the authored file of that location, as a
