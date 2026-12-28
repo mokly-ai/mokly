@@ -10,8 +10,10 @@ use std::io::Write;
 #[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 use std::process::Command;
+use std::slice;
 
 use checkout_support::{checkout, git, init};
+use mokly_publish::hints::{OutputHints, SystemOutputHints};
 use mokly_publish::runtime::CommandCancellation;
 
 #[test]
@@ -48,26 +50,43 @@ fn only_exact_regular_reservation_owners_exclude_status_paths() {
 }
 
 #[test]
-fn a_private_reservation_directory_of_a_stopped_build_is_excluded() {
+fn only_the_owner_file_of_a_private_reservation_directory_is_excluded() {
     let directory = tempfile::tempdir().unwrap();
     init(directory.path(), false);
-    for (name, owner) in [
-        (
-            ".mokly-export-reservations-7-0",
-            b"mokly-export-reservations-v1\n".as_slice(),
-        ),
-        (".mokly-export-reservations-7-1", b"authored"),
+    let owner = b"mokly-export-reservations-v1\n".as_slice();
+    for (path, bytes) in [
+        ("7-0/.owner", owner),
+        ("7-0/authored.txt", b"authored"),
+        ("7-1/.owner", b"authored"),
+        ("backup/.owner", owner),
     ] {
-        let private = directory.path().join(name);
-        fs::create_dir(&private).unwrap();
-        fs::write(private.join(".owner"), owner).unwrap();
+        let path = directory
+            .path()
+            .join(format!(".mokly-export-reservations-{path}"));
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
     }
     assert_eq!(
         checkout()
             .inspect(directory.path(), &[], &CommandCancellation::default())
             .unwrap()
             .changed_paths,
-        [".mokly-export-reservations-7-1/.owner"]
+        [
+            ".mokly-export-reservations-7-0/authored.txt",
+            ".mokly-export-reservations-7-1/.owner",
+            ".mokly-export-reservations-backup/.owner",
+        ]
+    );
+}
+
+#[test]
+fn a_private_reservation_directory_that_moved_after_the_status_is_excluded() {
+    let directory = tempfile::tempdir().unwrap();
+    let owner = ".mokly-export-reservations-7-0/.owner".to_owned();
+    let hints = SystemOutputHints;
+    assert_eq!(
+        hints.reservations(directory.path(), slice::from_ref(&owner)),
+        [owner]
     );
 }
 

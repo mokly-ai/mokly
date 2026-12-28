@@ -15,6 +15,7 @@ use mokly_static::transaction::{OutputTransactions, Transaction, Transactions};
 use tempfile::TempDir;
 
 const NAMESPACE: &str = ".mokly-export-reservations";
+const OWNER: &[u8] = b"mokly-export-reservations-v1\n";
 
 fn open(root: &Path, output: &str, rename: Arc<dyn Rename>) -> Result<Box<dyn Transaction>> {
     let boundary = Boundary {
@@ -39,11 +40,13 @@ fn names(directory: &Path) -> Vec<String> {
     names
 }
 
-/// Runs its action between the private directory and its move into place.
+/// Runs its action between the complete private directory and its move into place.
 struct Before<F>(F);
-impl<F: Fn(&Path) -> error::Result<()> + Send + Sync> Rename for Before<F> {
+impl<F: Fn(&Path, &Path) -> error::Result<()> + Send + Sync> Rename for Before<F> {
     fn exclusive(&self, source: &Path, destination: &Path) -> error::Result<()> {
-        (self.0)(destination)?;
+        assert_eq!(names(source), [".owner"]);
+        assert_eq!(fs::read(source.join(".owner")).unwrap(), OWNER);
+        (self.0)(source, destination)?;
         SystemRename.exclusive(source, destination)
     }
 }
@@ -79,7 +82,7 @@ fn a_writer_that_loses_the_race_uses_the_namespace_of_the_first_writer() {
     let temporary = TempDir::new().unwrap();
     let root = dunce::canonicalize(temporary.path()).unwrap();
     let first = root.clone();
-    let race = Before(move |_: &Path| {
+    let race = Before(move |_: &Path, _: &Path| {
         drop(open(&first, "first", Arc::new(SystemRename)).unwrap());
         Ok(())
     });
@@ -99,7 +102,7 @@ fn a_directory_that_mokly_did_not_make_is_refused_and_stays() {
             let root = dunce::canonicalize(temporary.path()).unwrap();
             let expected = files.clone();
             let files = files.clone();
-            let author = move |namespace: &Path| {
+            let author = move |_: &Path, namespace: &Path| {
                 fs::create_dir(namespace).unwrap();
                 for file in &files {
                     fs::write(namespace.join(file), "keep").unwrap();
@@ -109,7 +112,7 @@ fn a_directory_that_mokly_did_not_make_is_refused_and_stays() {
             let rename: Arc<dyn Rename> = if late {
                 Arc::new(Before(author))
             } else {
-                author(&root.join(NAMESPACE)).unwrap();
+                author(&root, &root.join(NAMESPACE)).unwrap();
                 Arc::new(SystemRename)
             };
             let error = open(&root, "site", rename).err().unwrap();
@@ -127,8 +130,29 @@ fn a_directory_that_mokly_did_not_make_is_refused_and_stays() {
 fn a_namespace_that_cannot_move_into_place_leaves_no_directory() {
     let temporary = TempDir::new().unwrap();
     let root = dunce::canonicalize(temporary.path()).unwrap();
-    let refused = Before(|_: &Path| Err(error::Error::io(io::Error::other("refused"))));
+    let refused = Before(|_: &Path, _: &Path| Err(error::Error::io(io::Error::other("refused"))));
     let error = open(&root, "site", Arc::new(refused)).err().unwrap();
     assert!(matches!(error, Error::Internal(_)), "{error}");
     assert_eq!(names(&root), [""; 0]);
+}
+
+#[test]
+fn a_directory_that_took_the_private_name_stays() {
+    for replaced in [false, true] {
+        let temporary = TempDir::new().unwrap();
+        let root = dunce::canonicalize(temporary.path()).unwrap();
+        let author = Before(move |private: &Path, _: &Path| {
+            if replaced {
+                fs::rename(private, private.with_file_name("moved")).unwrap();
+                fs::create_dir(private).unwrap();
+            }
+            fs::write(private.join(".owner"), "authored").unwrap();
+            Err(error::Error::io(io::Error::other("refused")))
+        });
+        let error = open(&root, "site", Arc::new(author)).err().unwrap();
+        let Error::Recovery { path, .. } = error else {
+            panic!("the kept directory must be named: {error}")
+        };
+        assert_eq!(fs::read(path.join(".owner")).unwrap(), b"authored");
+    }
 }

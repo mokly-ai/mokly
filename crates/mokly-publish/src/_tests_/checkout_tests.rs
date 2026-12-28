@@ -202,21 +202,24 @@ fn ambiguous_remotes_git_failures_and_actual_cancellation_keep_separate_types() 
             .next_call(matching!(_, _))
             .returns(Ok(output(b"one\ntwo\n"))),
     );
-    let not_utf8 = Unimock::new((
-        RunnerMock::run_cancellable
-            .next_call(matching!(_, _))
-            .returns(Ok(output(b"origin\n"))),
-        RunnerMock::run_cancellable
-            .next_call(matching!(_, _))
-            .returns(Ok(output(b"git@example.com:group/bad-\xff.git\n"))),
-    ));
+    let remote = |url: &[u8]| {
+        Unimock::new((
+            RunnerMock::run_cancellable
+                .next_call(matching!(_, _))
+                .returns(Ok(output(b"origin\n"))),
+            RunnerMock::run_cancellable
+                .next_call(matching!(_, _))
+                .returns(Ok(output(url))),
+        ))
+    };
+    let not_utf8 = remote(b"git@example.com:group/bad-\xff.git\n");
     let inspection = Inspection {
         root: "/repo".into(),
         head_sha: "a".repeat(40),
         changed_paths: Vec::new(),
         build_directories: Vec::new(),
     };
-    for runner in [ambiguous, not_utf8] {
+    for runner in [ambiguous, not_utf8, remote(b"\n")] {
         let checkout: &dyn Checkout = &GitCheckout {
             runner: Arc::new(runner),
             hints: Arc::new(Unimock::new(())),

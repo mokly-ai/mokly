@@ -157,7 +157,8 @@ impl Checkout for GitCheckout {
                     &["remote", "get-url", "--", name],
                     cancellation,
                 )?;
-                let Ok(url) = str::from_utf8(line_bytes(&remote)?) else {
+                let url = line_bytes(&remote).map(str::from_utf8);
+                let Ok(Ok(url)) = url else {
                     return Err(Error::Repository);
                 };
                 Repository::remote(url).upload()?

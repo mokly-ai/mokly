@@ -60,8 +60,8 @@ receiver rejections keep their fixed safe messages.
 `mokly-git` supplies bounded process execution and cancellation. `GitCheckout`
 checks committed HEAD and complete fixed-argv status. It excludes only pinned
 owned paths, and reservation namespaces whose regular `.owner` contains the
-exact ownership signature. The private directory that a stopped build can leave
-beside a namespace counts as one. The CLI owns static build orchestration and
+exact ownership signature. It also excludes the `.owner` of a private directory
+that becomes a namespace, because a stopped build can leave one. The CLI owns static build orchestration and
 private-directory allocation. Neither the static crate nor this crate depends
 on the other; both use `mokly-model` output shapes.
 

@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::path::Path;
 
 use mokly_model::output::ownership::Ownership;
@@ -14,15 +14,25 @@ use mokly_model::output::validation::{FILE_LIMIT, MARKER};
 pub trait OutputHints: Send + Sync {
     /// Identify output directories above the paths that the terminal will list.
     fn directories(&self, root: &Path, paths: &[String]) -> Vec<String>;
-    /// Return only authenticated Mokly reservation namespaces found in status paths.
+    /// Return only authenticated Mokly reservation namespaces found in status paths, and
+    /// the owner files of the private directories that become one.
     fn reservations(&self, root: &Path, paths: &[String]) -> Vec<String>;
 }
 
+const NAMESPACE: &str = ".mokly-export-reservations";
+
 /// Whether a directory name is that of a reservation namespace, or of the private
-/// directory that becomes one, which a stopped build can leave beside it.
+/// directory that becomes one.
 pub(crate) fn reservation_name(name: &str) -> bool {
-    name.strip_prefix(".mokly-export-reservations")
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
+    name == NAMESPACE || private_name(name)
+}
+
+/// The private directory of a build has the id of its process and a number.
+fn private_name(name: &str) -> bool {
+    let digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    name.strip_prefix(NAMESPACE)
+        .and_then(|rest| rest.strip_prefix('-')?.split_once('-'))
+        .is_some_and(|(process, number)| digits(process) && digits(number))
 }
 
 /// Read bounded regular markers for output guidance and reservation authentication.
@@ -38,6 +48,12 @@ impl OutputHints for SystemOutputHints {
                     continue;
                 }
                 let directory = parts[..=index].join("/");
+                if private_name(segment) {
+                    if parts[index + 1..] == [".owner"] {
+                        checked.insert(path.clone(), private_owner(&root.join(directory)));
+                    }
+                    continue;
+                }
                 checked
                     .entry(directory.clone())
                     .or_insert_with(|| reservation(&root.join(directory)));
@@ -83,6 +99,12 @@ fn owned(directory: &Path) -> bool {
         .read_to_end(&mut bytes)
         .is_ok()
         && Ownership::parse(&bytes).is_ok()
+}
+
+/// A build that still runs can move its private directory into place after Git listed it.
+fn private_owner(directory: &Path) -> bool {
+    let owner = fs::symlink_metadata(directory.join(".owner"));
+    reservation(directory) || owner.is_err_and(|error| error.kind() == ErrorKind::NotFound)
 }
 
 fn reservation(directory: &Path) -> bool {

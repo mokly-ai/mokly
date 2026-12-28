@@ -118,7 +118,8 @@ installs it, and then holds the complete build. An earlier failure leaves no
 
 Publish requires a Git checkout with a commit even without comparisons, to
 identify the uploaded revision. On Unix, with `--no-changes`, the path of the
-checkout folder can hold bytes that are not UTF-8. With comparisons enabled, the base side renders
+checkout folder can hold bytes that are not UTF-8, as for `build --no-changes`. A
+render that needs JavaScript or PostCSS still needs a UTF-8 path. With comparisons enabled, the base side renders
 from the pinned merge base's sources under the
 [comparison contract](./mokly-comparison.md#sides). `--no-changes` requires no
 base history. Publish requires a clean

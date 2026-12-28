@@ -119,6 +119,7 @@ pub(crate) fn acquire(files: &dyn Files, rename: &dyn Rename, output: &Path) -> 
 /// was first, its namespace stays. The caller checks the one that is there.
 fn create_namespace(files: &dyn Files, rename: &dyn Rename, namespace: &Path) -> Result<()> {
     let private = private_directory(files, namespace)?;
+    let made = files.entry(&private)?;
     let created = match files.write(&private.join(".owner"), OWNER) {
         Ok(()) => match rename.exclusive(&private, namespace) {
             Ok(()) => return Ok(()),
@@ -126,7 +127,7 @@ fn create_namespace(files: &dyn Files, rename: &dyn Rename, namespace: &Path) ->
         },
         failed => failed,
     };
-    let removed = remove_private(files, &private);
+    let removed = remove_private(files, &private, made.as_ref());
     if files.entry(namespace)?.is_some() {
         if let Err(error) = removed {
             tracing::debug!(%error, "kept a private reservation directory");
@@ -162,10 +163,17 @@ fn private_directory(files: &dyn Files, namespace: &Path) -> Result<PathBuf> {
     }
 }
 
-/// Removes a private directory that this writer made, and no other entry in it.
-fn remove_private(files: &dyn Files, private: &Path) -> Result<()> {
+/// Removes the private directory that this writer made. A directory that took its
+/// place stays, and so does each file in it that is not the whole owner file or the
+/// start of one.
+fn remove_private(files: &dyn Files, private: &Path, made: Option<&Entry>) -> Result<()> {
+    if files.entry(private)?.as_ref() != made {
+        return Err(Error::Unexpected {
+            path: private.into(),
+        });
+    }
     let owner = private.join(".owner");
-    if files.entry(&owner)?.is_some() {
+    if files.entry(&owner)?.is_some() && OWNER.starts_with(&files.read(&owner, OWNER.len())?) {
         files.unlink(&owner)?;
     }
     files.rmdir(private)
