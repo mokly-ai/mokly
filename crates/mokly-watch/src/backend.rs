@@ -36,7 +36,8 @@ pub trait DirectoryWatch: Send {
     /// Apply removals and additions.
     fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment;
     /// Whether the watch of `path` still tells of the directory that is there now. A watch can
-    /// stay with a directory that left, or with the old target of a link.
+    /// stay with a directory that left, or with the old target of a link. A watch whose directory
+    /// is not known counts as current, so that no save is lost.
     fn current(&self, path: &Path) -> bool;
 }
 
@@ -155,23 +156,32 @@ impl DirectoryWatch for NotifyWatch {
 
     fn current(&self, path: &Path) -> bool {
         let watched = self.identities.get(path);
-        watched.is_some() && watched == identity(path).as_ref()
+        watched
+            .zip(identity(path).as_ref())
+            .is_none_or(|(watched, now)| watched == now)
     }
 }
 
-/// The device, the number, and the birth time of a directory. The number alone can come back.
-type Identity = (u64, u64, SystemTime);
-
-/// The identity of the directory at `path`, where the platform gives one without an open handle.
+/// The device and the number of a directory. The number alone can come back, so the birth time is
+/// a part too where the file system keeps one.
 #[cfg(unix)]
-fn identity(path: &Path) -> Option<Identity> {
-    use std::os::unix::fs::MetadataExt;
-    let metadata = std::fs::metadata(path).ok()?;
-    Some((metadata.dev(), metadata.ino(), metadata.created().ok()?))
-}
+type Identity = (u64, u64, Option<SystemTime>);
+/// The real path and the birth time of a directory. Windows gives its number only for an open
+/// handle.
 #[cfg(not(unix))]
-fn identity(_: &Path) -> Option<Identity> {
-    None
+type Identity = (PathBuf, Option<SystemTime>);
+
+/// The identity of the directory at `path`, behind each link.
+fn identity(path: &Path) -> Option<Identity> {
+    let metadata = std::fs::metadata(path).ok()?;
+    let born = metadata.created().ok();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Some((metadata.dev(), metadata.ino(), born))
+    }
+    #[cfg(not(unix))]
+    Some((std::fs::canonicalize(path).ok()?, born))
 }
 
 /// What the operations of one update did.

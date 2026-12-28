@@ -240,3 +240,21 @@ fn a_recursive_handle_removes_the_directories_of_a_tree_before_the_tree() {
     assert_eq!(watcher.update(&tree, &none).unwrap(), tree);
     assert_eq!(watcher.update(&none, &tree).unwrap(), none);
 }
+
+/// No directory of this test exists, so no identity is known.
+#[test]
+fn a_watch_of_an_unknown_directory_counts_as_current() {
+    let native = PathUpdatesMock::apply
+        .next_call(matching!(_))
+        .returns(Ok(()));
+    let mut watcher = NotifyWatch {
+        watcher: Box::new(Unimock::new(native)),
+        recursive: false,
+        attached: BTreeSet::new(),
+        identities: Default::default(),
+        tree: Arc::new(Unimock::new(())),
+    };
+    let add = paths(&["/repo/missing"]);
+    assert_eq!(watcher.update(&add, &BTreeSet::new()).unwrap(), add);
+    assert!(watcher.current(Path::new("/repo/missing")));
+}
