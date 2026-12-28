@@ -88,9 +88,10 @@ pub(super) fn run(
             return ExitCode::FAILURE;
         }
     };
+    let receiver = Receiver::resolve(Some(endpoint), None).ok();
     let credential = match Credential::resolve(
         publish.token.as_ref(),
-        endpoint,
+        receiver.as_ref(),
         env::var_os("CI").is_some(),
         redactor.clone(),
         interrupts.cancellation.clone(),
@@ -129,12 +130,11 @@ pub(super) fn run(
         owned_paths: Vec::new(),
     };
     let login = credential.stored().cloned();
-    let http =
-        if Receiver::resolve(Some(endpoint), None).is_ok_and(|receiver| receiver.is_loopback()) {
-            ReqwestHttp::direct_loopback()
-        } else {
-            ReqwestHttp::new()
-        };
+    let http = if receiver.is_some_and(|receiver| receiver.is_loopback()) {
+        ReqwestHttp::direct_loopback()
+    } else {
+        ReqwestHttp::new()
+    };
     let http: Arc<dyn Http> = match http {
         Ok(http) => Arc::new(http),
         Err(_) => {
