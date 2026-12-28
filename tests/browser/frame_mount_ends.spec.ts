@@ -20,6 +20,11 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => fixture?.close());
 
+// WebKit reports the host's read of a document on another origin.
+test.beforeEach(({ allowBrowserError }) =>
+  allowBrowserError({ kind: "pageerror", message: /accessing a frame/u }),
+);
+
 /** The host messages that a frame holds, in the window of its page. */
 interface HeldWindow extends Window {
   held: string[];
@@ -72,11 +77,8 @@ const held = (frame: Frame) =>
   frame.evaluate(() => (window as unknown as HeldWindow).held);
 
 test("a later load while a usage change waits keeps the page and shows no error", async ({
-  allowBrowserError,
   page,
 }) => {
-  // WebKit reports the host's read of a document on another origin.
-  allowBrowserError({ kind: "pageerror", message: /accessing a frame/u });
   await holdMessages(page, ["hello", "subscribe"]);
   await page.goto(fixture.host.url);
   await page.waitForFunction(() => Boolean(window.viewerHarness));
@@ -182,4 +184,17 @@ test("a request with no reply fails the frame and tells the host of the frame an
       "markers",
       [{ id: "note", status: "unavailable", cause: "unknown" }],
     ]);
+
+  // The next load ends the failed session, so its marker has no frame that
+  // could measure it, and the frame still shows the failure.
+  await inner.evaluate(() => location.reload());
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.viewerHarness.get("one").events.at(-1)),
+    )
+    .toEqual({
+      name: "markers",
+      value: [{ id: "note", status: "unavailable", cause: "pending" }],
+    });
+  await expect(frame).toHaveAttribute("data-mokly-frame-state", "error");
 });
