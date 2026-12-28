@@ -129,6 +129,7 @@ fn a_main_file_runs_after_the_output_check_and_before_the_reservation() {
         TransactionsMock::check
             .next_call(matching!((path, _) if *path == Path::new("/repo/site")))
             .returns(Ok(destination())),
+        settled(false),
         StorybookRootsMock::expand
             .next_call(matching!(_))
             .returns(Ok(expanded())),
@@ -152,6 +153,7 @@ fn a_refused_output_runs_no_main_file() {
             .returns(Err(Error::Reserved {
                 path: "/kept/lock".into(),
             })),
+        settled(false),
     )));
     assert!(matches!(
         open(mocks),
@@ -161,6 +163,17 @@ fn a_refused_output_runs_no_main_file() {
     ));
 }
 #[test]
+fn a_signal_during_the_output_check_runs_no_main_file() {
+    let mocks = Arc::new(Unimock::new((
+        load_pending_storybook(),
+        TransactionsMock::check
+            .next_call(matching!(_, _))
+            .returns(Ok(destination())),
+        settled(true),
+    )));
+    assert!(matches!(open(mocks), Err(BuildError::Cancelled)));
+}
+#[test]
 fn a_failed_or_interrupted_main_file_reserves_nothing() {
     for cancelled in [false, true] {
         let mocks = Arc::new(Unimock::new((
@@ -168,6 +181,7 @@ fn a_failed_or_interrupted_main_file_reserves_nothing() {
             TransactionsMock::check
                 .next_call(matching!(_, _))
                 .returns(Ok(destination())),
+            settled(false),
             StorybookRootsMock::expand
                 .next_call(matching!(_))
                 .returns(Err(BuildError::Viewer)),

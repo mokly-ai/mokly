@@ -110,6 +110,10 @@ impl BuildServices {
 impl StorybookRoots for BuildServices {
     fn expand(&self, mut config: ResolvedConfig) -> Result<ResolvedConfig, BuildError> {
         let running = self.start(&config.repo_root)?;
+        // A signal from before the registration of the pool found no pool to stop.
+        if self.context.cancellation.requested() {
+            return Err(BuildError::Cancelled);
+        }
         match running.services.runtime.expand_storybook_roots(&mut config) {
             Ok(()) => Ok(config),
             Err(source) => Err(BuildError::Catalogue { source }),

@@ -30,10 +30,10 @@ Only `main.*` gives the directories of a root from `main.*`. A build that
 [reads `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery)
 first validates everything else and refuses a reserved output, without a write.
 Then it runs `main.*`, and it validates the complete boundary before the first
-write. An output that `main.*` changed or redirected fails. So a refused output,
-a failed `main.*`, and a cancellation during `main.*` leave no new directory. A
-second build that starts before the first one reserves the output can run
-`main.*` too, and it then fails at the reservation. Decision: `main.*` runs
+write. An output that changed or moved since its first check fails. So a refused output,
+a failed `main.*`, and a cancellation during `main.*` leave no new directory. Two
+builds can both run `main.*` before one of them reserves the output. A build
+fails when the reservation is held or the output changed. Decision: `main.*` runs
 before the reservation, because a reservation writes beside the output, which
 can be inside a root that only `main.*` names.
 

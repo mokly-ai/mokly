@@ -92,10 +92,11 @@ impl Admission for OutputAdmission {
         let mut boundary = Boundary::catalogue(&config, allowed.into());
         boundary.roots.extend(self.runtime_roots.clone());
         let checked = if config.needs_storybook() {
-            let destination = match self.transactions.check(&directory, &boundary) {
-                Ok(destination) => destination,
-                Err(source) => return Err(BuildError::Static { source }),
+            let checked = match self.transactions.check(&directory, &boundary) {
+                Ok(destination) => Ok(destination),
+                Err(source) => Err(BuildError::Static { source }),
             };
+            let destination = pre_installation::settle(checked, self.cancellation.as_ref())?;
             config = pre_installation::settle(
                 self.storybook.expand(config),
                 self.cancellation.as_ref(),
