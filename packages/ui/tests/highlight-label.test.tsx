@@ -114,6 +114,27 @@ test("a static depiction's label without an address is a picture of itself", () 
   );
 });
 
+test("a picture states its pointer events only when its host names them", () => {
+  const picture = (pointerEvents?: "auto" | "none") =>
+    renderToString(
+      <HighlightLabel
+        interactive={false}
+        left={0}
+        pointerEvents={pointerEvents}
+        text="A"
+        top={0}
+      />,
+    );
+  assert.equal(
+    picture(),
+    '<span class="mbk-highlight-label mbk-reset" style="left:0;top:0">A</span>',
+  );
+  assert.equal(
+    picture("auto"),
+    '<span class="mbk-highlight-label mbk-reset" style="left:0;pointer-events:auto;top:0">A</span>',
+  );
+});
+
 test("a label that only draws keeps the keys that name it, so that a host can measure it", () => {
   assert.equal(
     renderToString(

@@ -3,8 +3,9 @@
  * what a press of the row selects, none for a slot row or a
  * frame row, over the selection,
  * or in the compact layout; it measures again when the row's frame moves its
- * page; and it hides during a host's pick only, so a host's instance
- * highlight and Highlight components keep it.
+ * page; it ends when the row goes from under a resting pointer, so the
+ * frame's own hover shows again; and it hides during a host's pick only, so a
+ * host's instance highlight and Highlight components keep it.
  */
 
 import assert from "node:assert/strict";
@@ -15,8 +16,12 @@ import { act } from "@testing-library/react";
 import type { Box } from "@mokly/frame";
 
 import { flush } from "./data_fakes.js";
+import { ACTION } from "./element_canvas_fixture.js";
 import { renderElementWorkspace } from "./element_workspace_fixture.js";
 import { measured, reader, TOOLBAR_BOX } from "./workspace_layers_fixture.js";
+
+/** The box that the frame's own hover names, away from every measured box. */
+const HOVERED_BOX: Box = { x: 90, y: 6, width: 70, height: 20 };
 
 test("the row under the pointer outlines what its press selects, and no outline shows for a frame row, a slot row, or the selection", async (t) => {
   const workspace = await renderElementWorkspace(t, { shape: measured([]) });
@@ -107,4 +112,38 @@ test("a host's pick hides the row's outline, and a host's instance highlight and
     await act(flush);
     assert.deepEqual(layers.outline(), element, `after ${kind}`);
   }
+});
+
+test("a row that goes from under a resting pointer ends its outline, so the frame's hover and a host's element pick outline their own targets", async (t) => {
+  const workspace = await renderElementWorkspace(t, { shape: measured([]) });
+  const { container, emit, registry, session } = workspace;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  await act(flush);
+  const layers = reader(container);
+  const button = ["element", "button.action", "4"];
+  const action = ["instance", "Action", "5"];
+  await layers.open("Toolbar · top");
+  await layers.enter("Action · save");
+  // The press opens the row under the pointer, which keeps its outline.
+  await layers.open("Action · save");
+  assert.deepEqual(layers.outline(), action);
+  await layers.leave("Action · save");
+  await layers.enter("button.action");
+  assert.deepEqual(layers.outline(), button);
+  // A press closes the slot, so the row goes without a leave.
+  await layers.open("children · from Action");
+  assert.equal(layers.outline(), undefined);
+  const hover = async () => {
+    emit({ type: "hover", key: ACTION, boxes: [HOVERED_BOX], element: 4 });
+    await act(flush);
+  };
+  await hover();
+  assert.deepEqual(layers.outline(), ["instance", "Action", "90"]);
+  emit({ type: "hover", key: null, boxes: [] });
+  await act(flush);
+  assert.equal(layers.outline(), undefined);
+  registry.inspection.claim("pick");
+  registry.elements.watchPick([session], () => undefined);
+  await hover();
+  assert.deepEqual(layers.outline(), button);
 });

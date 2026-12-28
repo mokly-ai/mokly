@@ -124,6 +124,9 @@ impl Worker for TraceWorker {
     fn memory_pressure(&self) {
         self.inner.memory_pressure();
     }
+    fn exit_unconfirmed(&self, error: &mokly_sidecar::error::Error) {
+        self.inner.exit_unconfirmed(error);
+    }
 
     fn resident_bytes(&self) -> Result<u64> {
         self.inner.resident_bytes()

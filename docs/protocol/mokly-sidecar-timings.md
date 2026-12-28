@@ -48,10 +48,12 @@ operation keeps error status even if a later fallback kill succeeds.
 
 A [return pass](./mokly-sidecar-root-scheduling.md#background-return) uses the
 `root-switch` reason for each stop and replacement that it performs. These
-spans follow the Changes publication that starts the pass. Each such stop
-includes the kill and the exit of the old process. When a failed call of a
-[warm-up](./mokly-sidecar-return-warmup.md) makes its process unusable, the
+spans follow the Changes publication that starts the pass. When a failed call
+of a [warm-up](./mokly-sidecar-return-warmup.md) makes its process unusable, the
 stop of that process uses the `replacement` reason, as after a failed request.
+
+Each `root-switch` stop includes the kill and the exit of the old process, also
+when a request needs the switch.
 
 The stop belongs to the span that performs retirement. A failed hello's stop
 is a child of `sidecar.spawn`. Other stops use the active caller; without one,

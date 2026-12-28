@@ -793,11 +793,16 @@ the old render. A component's own route in the compact layout shows its
 whole set, so an edit of its row renders both of its frames.
 `withEditPreviews` gives the frames the edit's renders. `component_controls.tsx`
 holds the edits of the entry and of the components on it as the one value of
-`component_edits.ts`, and one render sends them all in the form of
-`edit_overrides.ts`. `component_instance_target.ts` gives the selected
+`component_edits.ts`, and `edited_values.ts` keeps the value of each edited
+prop from before its edit. `component_instance_target.ts` gives the selected
 component as a target of the form, with the schema that
 `component_details.ts` loads from its family file, and `layers_edited.ts` names
-the Layers rows that mark an edit. While edits exist, the canvas selection
+the Layers rows that mark an edit. One render sends the edits together in the
+form of `edit_overrides.ts`. `component_edit_checks.ts` lets a render take only
+the instance edits that passed a check against the installed schemas, and it
+names the edits that a publication asks to check again.
+`component_schema_change.ts` moves the fields and the overrides of an edit to
+the new schema. While edits exist, the canvas selection
 keeps its instance when a render replaces the frame's document. The workspace passes
 the frames with the stage, and its highlights draw on every shown frame. `canvas_workspace.tsx` mounts each frame
 with `canvas_live_frame.tsx`, which shares the mount hook of `stage_frame.tsx`
@@ -1068,9 +1073,10 @@ index shows the missing state.
 
 `workspace.tsx` coordinates the React workspace without owning transport or
 frame internals. `component_controls.tsx` owns cancellable temporary prop edits,
-and `component_control_fields.tsx` derives each control's field, which
-`@mokly/ui/prop-field` lays out as a row, its name in
-a label column and then its value, help, and error, as the
+and `component_control_fields.tsx` derives each control's field.
+`control_fields.ts` turns a value into its field and back, and checks it.
+`@mokly/ui/prop-field` lays out each field as a row, its name in a
+label column and then its value, help, and error, as the
 [controls design](../../../../docs/protocol/mokly-component-controls-design.md)
 draws them. Numeric fields use each control's effective bounds and step.
 `control_numbers.ts` aligns those bounds with the HTML input's zero-based step.
@@ -1193,7 +1199,10 @@ outline until the next hover. A Layers row under the pointer takes the place
 of the frame's hover: `canvas_hover.ts` gives what a press of the row
 selects, its own copy or its element, whatever Highlight components does,
 under the hover's own rules, and a `geometry` event of the row's frame
-measures it again, because the row still names the same layer. A workspace reads the outline through
+measures it again, because the row still names the same layer. The tree of
+`@mokly/ui` reports the row again after each change of its rows, which
+`workspace_layers.tsx` maps through the new rows, so a row that goes ends its
+outline and the frame's hover shows again. A workspace reads the outline through
 `workspace_element.ts`, in the canvas mode that its clicks read, and draws it
 over its frame beside the selection, cut to the frame's edges.
 `selected_element.ts` gives what Selection says of a selected element: its

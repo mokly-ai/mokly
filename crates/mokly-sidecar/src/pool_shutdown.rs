@@ -12,6 +12,7 @@ impl Pool {
                 .unwrap_or_else(|error| error.into_inner());
             let mut state = self.lock();
             state.stopped = true;
+            state.exhausted = false;
             state.recipes.clear();
             state.head.candidates.clear();
             let busy: Vec<_> = state
@@ -60,6 +61,7 @@ impl Pool {
                 .unwrap_or_else(|error| error.into_inner());
             let mut state = self.lock();
             state.stopped = true;
+            state.exhausted = false;
             state.recipes.clear();
             state.head.candidates.clear();
             self.ready.notify_all();

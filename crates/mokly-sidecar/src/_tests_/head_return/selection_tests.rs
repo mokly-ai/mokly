@@ -16,7 +16,7 @@ fn base_work_preserves_the_process_of_the_newest_head_bundle() {
     let base_blocked = base_gate.clone();
     let harness = Harness::new(
         2,
-        &[Mode::Foreground; 4],
+        &[Mode::Base, Mode::Base, Mode::Foreground, Mode::Foreground],
         Arc::new(move |event| {
             if event == Event::Request(0, "hold".into()) {
                 blocked.block();
@@ -66,7 +66,7 @@ fn a_successful_render_moves_protection_to_its_process() {
     let newest_blocked = newest_gate.clone();
     let harness = Harness::new(
         2,
-        &[Mode::Foreground; 3],
+        &[Mode::Foreground, Mode::Base, Mode::Foreground],
         Arc::new(move |event| {
             if event == Event::Request(0, "hold".into()) {
                 blocked.block();

@@ -51,7 +51,12 @@ test("element highlight is atomic, replaces an instance highlight, and leaves po
   assert.ok(label("Action · action"));
   await act(() => handle.highlightElements([host.element, host.element]));
   assertSameElement(label("Action · action"), null);
-  assert.ok(label("main.action"));
+  const drawn = label("main.action");
+  assert.ok(drawn);
+  // The label only draws, so the package's style lets the pointer through.
+  const root = drawn.closest<HTMLElement>(".mbk-highlight-label");
+  assert.equal(root?.tagName, "SPAN");
+  assert.equal(root.style.pointerEvents, "");
   assert.deepEqual(calls, ["highlight", "off"]);
   await act(() => handle.highlightInstances([]));
   assertSameElement(label("main.action"), null);

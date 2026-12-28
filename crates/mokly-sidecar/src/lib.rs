@@ -51,6 +51,7 @@ mod pool_recipes;
 mod pool_releases;
 mod pool_render_equality;
 mod pool_requests;
+mod pool_retirement;
 mod pool_return;
 mod pool_return_spawn;
 mod pool_shutdown;
