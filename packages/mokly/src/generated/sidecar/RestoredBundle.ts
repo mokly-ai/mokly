@@ -11,7 +11,7 @@ generation: string,
  */
 restoredGeneration: string,
 /**
- * The file state of each module that the reuse proof read, by its logical name, taken
+ * The file state of each file that the reuse proof read, by its logical name, taken
  * before the read.
  */
-readStates?: { [key in string]: string | null }, };
+readStates?: { [key in string]: string }, };

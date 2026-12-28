@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::failed_lookups::FailedLookups;
 use crate::vite_env::ViteEnvInput;
 use crate::vite_folder_graph::ViteFolderGraph;
 
@@ -76,6 +77,15 @@ pub struct ViteRecipe {
     )]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub plugin_sources: Vec<String>,
+    /// The state of each place where a file can give a missing import of a failed renderer a
+    /// target, or none for no file, by its logical name. The reuse evidence proves these states.
+    #[serde(
+        rename = "missingPlaces",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    #[ts(optional, as = "Option<FailedLookups>")]
+    pub missing_places: FailedLookups,
     /// Built-in module identifiers of the compile runtime.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]

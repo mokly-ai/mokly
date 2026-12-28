@@ -31,9 +31,9 @@ pub(super) fn unwatched(
 }
 
 /// The changes directly in `directories` since `started`. A saved file that an input pattern takes
-/// gives its own event. Another new, moved, or removed entry gives one of its directory, because a
-/// moved file keeps its time and a removed one has none. Without a change there is no event, so a
-/// plugin that reports two folders in turn starts no next attempt.
+/// gives its own event. Without one, new names give an event of their directory, because a removed
+/// file has no time. Without a change there is no event, so a plugin that reports two folders in
+/// turn starts no next attempt.
 pub(super) fn changed(
     directories: &BTreeSet<PathBuf>,
     plan: &Plan,
@@ -47,7 +47,7 @@ pub(super) fn changed(
         let names = files.names(directory).unwrap_or_default();
         let paths = names.iter().map(|name| directory.join(name));
         let saved: Vec<_> = paths
-            .filter(|path| files.modified(path).is_some_and(recent))
+            .filter(|path| files.saved(path).is_some_and(recent))
             .map(|path| Event::new(path, Kind::File))
             .filter(|event| plan.classify(event).is_some())
             .collect();

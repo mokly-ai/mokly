@@ -103,7 +103,7 @@ async fn replayed(disk: Disk) -> (Vec<Event>, bool) {
             .answers_arc(Arc::new(move |_, _| {
                 Ok(BTreeSet::from([disk.file.0.to_owned()]))
             })),
-        ObserversMock::modified
+        ObserversMock::saved
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, path| {
                 path.ends_with(disk.file.0).then(|| at(disk.file.1))

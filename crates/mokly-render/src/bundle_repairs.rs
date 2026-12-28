@@ -1,6 +1,7 @@
 //! A failed bundle gives Serve the files whose change can repair it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -13,29 +14,75 @@ use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::results;
 use mokly_source_interface::error;
 use mokly_source_interface::read_states::ReadStates;
+use mokly_source_interface::tree::SourceTree;
 
-use crate::bundle_watch::Lookups;
+use crate::bundle::BundleState;
+use crate::bundle_watch::{BundleWatch, Lookups};
 use crate::changed_layouts::{self, LayoutRequest};
 use crate::error::{RenderError, Result};
 use crate::listed_projections::ListedProjections;
 use crate::runtime::Runtime;
-use crate::side::dependency_roots;
+use crate::side::{SideInputs, dependency_roots};
 use crate::watch_mapping::{self, Name, Reads};
 use crate::{bundle, bundle_attempt, bundle_watch};
 
 /// The files of the good bundle of one Serve preparation. A step after the bundle can fail because
 /// of one of them, and its error names none.
 #[derive(Clone, Default)]
-pub struct BundleRepairs(Arc<Mutex<Option<CompileLookups>>>);
+pub struct BundleRepairs(Arc<Mutex<Option<Kept>>>);
 
 impl BundleRepairs {
-    /// Give the files away, so that no later preparation gets them.
+    /// Give the files to a failure, so that no later preparation gets them.
     pub fn take(&self) -> Option<CompileLookups> {
-        self.lock().take()
+        let kept = self.lock().take();
+        kept.map(Kept::lookups)
     }
 
-    fn lock(&self) -> MutexGuard<'_, Option<CompileLookups>> {
+    /// Forget the files. A good build watches no place that only a failed renderer missed.
+    pub fn clear(&self) {
+        self.lock().take();
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Option<Kept>> {
         self.0.lock().unwrap_or_else(|error| error.into_inner())
+    }
+}
+
+struct Kept {
+    files: WatchInputs,
+    reads: Arc<ReadStates>,
+    /// The places where a file can give a missing import of a failed renderer a target.
+    places: FailedLookups,
+    root: PathBuf,
+    side: SideInputs,
+    tree: Arc<dyn SourceTree>,
+}
+
+impl Kept {
+    /// Map the places only now, because a good build must not compare their states.
+    fn lookups(self) -> CompileLookups {
+        let reads = Reads {
+            states: &self.reads,
+            consumed: None,
+            failed: Some(&self.places),
+            moved: Vec::new(),
+            replaced: BTreeSet::new(),
+        };
+        let sources = sources(self.tree, &self.root, &self.side);
+        let places = self.places.keys();
+        let mut inputs = self.files;
+        // The failure keeps its own error, with the files of the bundle.
+        if let Ok(places) =
+            watch_mapping::inputs(places, &self.root, &self.side, &sources, Some(&reads))
+        {
+            inputs.files.extend(places.files);
+            inputs.dependency_roots.extend(places.dependency_roots);
+        }
+        CompileLookups {
+            inputs,
+            reported: BTreeSet::new(),
+            reads: self.reads,
+        }
     }
 }
 
@@ -66,10 +113,7 @@ pub(crate) fn describe(
 ) -> Result<(JavaScriptGeneration, Definitions)> {
     let mut bundled = None;
     let error = match bundle::describe(runtime, config, files, &mut bundled) {
-        Ok(described) => {
-            keep(runtime, &described.0);
-            return Ok(described);
-        }
+        Ok(described) => return Ok(described),
         Err(error) => error,
     };
     let side = runtime.side(config);
@@ -117,21 +161,36 @@ pub(crate) fn describe(
     )
 }
 
-fn keep(runtime: &Runtime, generation: &JavaScriptGeneration) {
+/// Keep the files of a good bundle for a step after it that fails.
+pub(crate) fn keep(
+    runtime: &Runtime,
+    side: &SideInputs,
+    bundle: &BundleState,
+    watch: &BundleWatch,
+) {
     if let (Some(repairs), Some(reads)) = (&runtime.bundle_repairs, &runtime.read_states)
         && runtime.watch_stylesheets
     {
-        let files = CompileLookups {
-            inputs: WatchInputs {
-                files: generation.resolution_files.clone(),
-                dependency_roots: generation.resolution_roots.clone(),
+        *repairs.lock() = Some(Kept {
+            files: WatchInputs {
+                files: watch.files.clone(),
+                dependency_roots: watch.roots.clone(),
                 ..WatchInputs::default()
             },
-            reported: BTreeSet::new(),
             reads: reads.clone(),
-        };
-        *repairs.lock() = Some(files);
+            places: bundle.missing_places.clone(),
+            root: bundle.repository.clone(),
+            side: side.clone(),
+            tree: runtime.inventory_tree.clone(),
+        });
     }
+}
+
+fn sources(tree: Arc<dyn SourceTree>, root: &Path, side: &SideInputs) -> ListedProjections {
+    let bounds = [root.to_path_buf()]
+        .into_iter()
+        .chain(dependency_roots(side));
+    ListedProjections::new(tree, bounds)
 }
 
 /// The watch paths of a bundle and of a failed request, with the states that the sidecar gave.
@@ -144,18 +203,29 @@ fn mapped(
 ) -> error::Result<WatchInputs> {
     let root = &config.repo_root;
     let side = runtime.side(config);
-    let bounds = [root.clone()].into_iter().chain(dependency_roots(&side));
-    let sources = ListedProjections::new(runtime.inventory_tree.clone(), bounds);
+    let sources = sources(runtime.inventory_tree.clone(), root, &side);
+    let mut lookups = bundled.map_or_else(FailedLookups::new, bundle_attempt::missing_places);
+    for (name, state) in failed.into_iter().flatten() {
+        let place = lookups.entry(name.clone()).or_insert_with(|| state.clone());
+        // A place where one request found no file counts as absent.
+        if state.is_none() {
+            *place = None;
+        }
+    }
     let bundled_names = bundled
         .map(|bundled| bundle_watch::files(runtime, &bundle_attempt::stamp(bundled, root), root));
-    let failed_names = failed.into_iter().flat_map(BTreeMap::keys).map(Name::from);
+    let failed_names = lookups.keys().map(Name::from);
     let names = failed_names.chain(bundled_names.iter().flat_map(Lookups::names));
     let reads = Reads {
         states,
         consumed: bundled.and_then(|bundled| bundled.read_states.as_ref()),
-        failed,
+        failed: Some(&lookups),
         moved: Vec::new(),
         replaced: BTreeSet::new(),
     };
     watch_mapping::inputs(names, root, &side, &sources, Some(&reads))
 }
+
+#[cfg(test)]
+#[path = "_tests_/bundle_repairs_tests.rs"]
+mod bundle_repairs_tests;

@@ -123,7 +123,7 @@ export interface ReplyExtras {
   reused: boolean;
   /** Only a new compile has a plan. */
   plan?: ResolutionPlan | undefined;
-  readStates?: BundleResult["readStates"] | undefined;
+  readStates?: Record<string, string> | undefined;
 }
 
 export function bundleResult(
@@ -248,13 +248,15 @@ export async function reuse(
   }
 }
 
-/** The checked `states` of the modules, by their logical names. */
+/** The checked `states` of the files that the compile read, by their logical names. */
 function moduleStates(
-  { modules }: Generation,
+  { compiled, modules }: Generation,
   paths: ModulePaths,
   states: ReadonlyMap<string, string>,
 ): Record<string, string> {
   const names = new Set(modules.map((module) => module.path));
+  if (compiled.vite)
+    for (const name of Object.keys(compiled.metadataInputs)) names.add(name);
   const named: Record<string, string> = {};
   for (const [file, state] of states) {
     const name = knownName(paths, file);

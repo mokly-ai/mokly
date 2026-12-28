@@ -922,6 +922,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   becomes a `noFile` input. So `PhysicalInputs.file` gives `noFile` for a folder
   or a link that reaches nothing. Without `PathSpellings` it fails for a link to
   a folder, which `folderLink` finds.
+  [`src/sidecar/skipped-files.ts`](./skipped-files.ts) tells whether esbuild skips
+  a path, because it reaches a folder or nothing.
   `physicalEntry` in [`src/sidecar/physical-entry.ts`](./physical-entry.ts)
   gives the facts of a folder member. `PathSpellings` in
   [`src/sidecar/path-spellings.ts`](./path-spellings.ts) records the entries
@@ -940,7 +942,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   handle. The module loads of an esbuild compile, `verifyViteInputs` in
   [`src/sidecar/vite-inputs.ts`](./vite-inputs.ts), and the input check of
   `reuse` take it before a read. The `bundle` reply returns the states of the
-  modules in `readStates`, with the places of a missing import of a failed renderer.
+  read files in `readStates`.
 - [`src/sidecar/capture-durability.ts`](./capture-durability.ts)
   holds `CaptureDurability`, which decides the `durable` flag of the reuse
   evidence when `hello` carries a `capture` hint. Before the first observation
@@ -1001,9 +1003,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each importer, its written specifier, the module that the specifier selects
   with its query variant, and the file of that module. It also returns the
   `ViteRendererState` that `walkVite` gives for each deferred renderer import
-  of the graph, by renderer module. When a renderer fails, `missingPlaces` adds the
-  paths that can give its missing imports a target to the metadata and to the read
-  states. Its `pluginSources` name the present files
+  of the graph, by renderer module. When a renderer fails,
+  [`vite-missing-places.ts`](./vite-missing-places.ts) gives the states of the paths
+  that can give its missing imports a target. The recipe of all graphs keeps them,
+  and `withPlaces` adds them to the reuse evidence, or drops the marker when another
+  input of the same path contradicts one. Its `pluginSources` name the present files
   that plugins loaded or reported for a module. The recipe keeps them, and the
   core adds them to the source inventory. It adds the file that supplies the code
   of a mocked module to the consumed files. Its setup digest adds the

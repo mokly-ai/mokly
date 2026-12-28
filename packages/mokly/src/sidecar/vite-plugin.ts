@@ -57,11 +57,8 @@ export interface ViteInputs {
   entry: string;
   entryImports: Map<string, string>;
   files: Map<string, Uint8Array>;
-  /**
-   * The state of each file of `files` when the last compile verified its bytes, and of each place
-   * where a failed renderer looked for a module, or `null` for no file.
-   */
-  states?: Map<string, string | null>;
+  /** The state of each file of `files` when the last compile verified its bytes. */
+  states?: Map<string, string>;
   pluginInputs: Map<string, string | null>;
   /**
    * The files that the setup of this request read or looked for so far, with the digest or the

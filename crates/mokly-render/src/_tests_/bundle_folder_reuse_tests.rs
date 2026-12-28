@@ -98,6 +98,7 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
                 ..InputStamp::default()
             },
             toolchain: "fixture".into(),
+            missing_places: Default::default(),
             reuse_evidence: Arc::new(ReuseEvidence {
                 complete: false,
                 durable: false,

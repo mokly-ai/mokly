@@ -1,6 +1,10 @@
 //! Physical-only metadata must invalidate the core's bundle shortcut.
 
 use std::fs;
+#[cfg(unix)]
+use std::os::unix::fs::MetadataExt;
+#[cfg(unix)]
+use std::path::Path;
 
 use mokly_model::material::digest;
 use mokly_render::physical_inputs::{PhysicalInputs, SystemPhysicalInputs};
@@ -70,6 +74,31 @@ fn a_no_file_record_matches_until_a_file_appears() {
     unlink_directory(&candidate);
     fs::write(&candidate, "").unwrap();
     assert!(!missing(PhysicalInput::NoFile));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_state_record_matches_until_the_path_reaches_another_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let file = directory.path().join("theme.ts");
+    let matches = |path: &Path, state: &str| {
+        let state = PhysicalInput::State {
+            state: state.into(),
+        };
+        SystemPhysicalInputs.matches(path, &state).unwrap()
+    };
+    fs::write(&file, "one").unwrap();
+    let entry = fs::metadata(&file).unwrap();
+    let modified = i128::from(entry.mtime()) * 1_000_000_000 + i128::from(entry.mtime_nsec());
+    let state = format!("{}:{}:{}:{modified}", entry.dev(), entry.ino(), entry.len());
+    let link = directory.path().join("link.ts");
+    std::os::unix::fs::symlink(&file, &link).unwrap();
+    assert!(matches(&file, &state));
+    assert!(matches(&link, &state));
+    fs::write(&file, "other").unwrap();
+    assert!(!matches(&file, &state));
+    fs::remove_file(&file).unwrap();
+    assert!(!matches(&file, &state));
 }
 
 #[test]

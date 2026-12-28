@@ -23,8 +23,7 @@ export async function recordViteInput(
  * the state of each verified file.
  */
 export async function verifyViteInputs(input: ViteInputs): Promise<void> {
-  const states = new Map<string, string>();
-  input.states = states;
+  const states = (input.states = new Map<string, string>());
   for (const [file, bytes] of input.files) {
     const digest = createHash("sha256").update(bytes).digest("hex");
     if ((await fileDigest(file, states)) !== digest)

@@ -1,5 +1,6 @@
 //! Decode bundle fields directly into typed storage without buffering full replies.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -10,7 +11,6 @@ use serde_json::value::RawValue;
 
 use crate::bundle_reply::{BundleReply, RestoredBundle};
 use crate::compiled::CompiledGeneration;
-use crate::failed_lookups::FailedLookups;
 use crate::resolution_plan::ResolutionPlan;
 use crate::results::{Bundle, Module};
 
@@ -38,7 +38,7 @@ struct Fields {
     modules: Option<Arc<Vec<Module>>>,
     plan: Option<Option<Arc<ResolutionPlan>>>,
     unmapped: Option<Option<Vec<String>>>,
-    read_states: Option<Option<FailedLookups>>,
+    read_states: Option<Option<BTreeMap<String, String>>>,
     reused: Option<bool>,
 }
 

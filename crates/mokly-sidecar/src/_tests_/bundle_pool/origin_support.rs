@@ -30,7 +30,6 @@ pub(super) enum Finish {
     Stop,
 }
 
-/// The seed that the short reply names.
 #[derive(Clone, Copy)]
 pub(super) enum Seed {
     /// A live generation that the attempt restores.

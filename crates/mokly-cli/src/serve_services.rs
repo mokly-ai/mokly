@@ -210,7 +210,7 @@ impl ServePreparation for AttemptPreparation {
     }
 
     fn adopted(&self, prepared: &PreparedServe) {
-        self.bundle_repairs.take();
+        self.bundle_repairs.clear();
         if let Some(eager) = &self.eager {
             eager.adopted(prepared);
         }
@@ -223,7 +223,7 @@ impl ServePreparation for AttemptPreparation {
     }
 
     fn prepare(&self, cwd: &Path, options: &Common) -> Result<PreparedServe, BuildError> {
-        self.bundle_repairs.take();
+        self.bundle_repairs.clear();
         let states = Arc::new(ReadStates::new(self.states.clone()));
         let tree: Arc<dyn SourceTree> =
             Arc::new(SourceSnapshot::new(self.tree.clone()).recording(Some(states.clone())));

@@ -9,7 +9,6 @@ use ts_rs::TS;
 
 use crate::bundle_outcomes::CacheOutcome;
 use crate::compiled::CompiledGeneration;
-use crate::failed_lookups::FailedLookups;
 use crate::postcss_evidence::Evidence;
 use crate::render_records::{CollectedStyle, MarkerDraft};
 use crate::resolution_plan::ResolutionPlan;
@@ -101,16 +100,15 @@ pub struct Bundle {
     pub modules: Arc<Vec<Module>>,
     /// Whether the sidecar answered from an earlier compilation, so this request compiled nothing.
     pub reused: bool,
-    /// The file state of each module that the compile or the reuse proof read, by its logical
-    /// name, taken before the read. A place where a failed renderer looked for a
-    /// module has its state too, or none for no file.
+    /// The file state of each file that the compile or the reuse proof read, by its logical
+    /// name, taken before the read.
     #[serde(
         default,
         rename = "readStates",
         skip_serializing_if = "Option::is_none"
     )]
     #[ts(optional)]
-    pub read_states: Option<FailedLookups>,
+    pub read_states: Option<BTreeMap<String, String>>,
 }
 
 /// Rendered fragment and its declared resources.
