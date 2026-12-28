@@ -21,12 +21,15 @@ export interface FrameWait {
 /** How many requests that nobody waits for can run in one frame. */
 const LEFT_LIMIT = 4;
 
+interface FrameLoad {
+  /** The running requests, each with the signals that end the waits for it. */
+  running: Map<Promise<unknown>, Set<AbortSignal>>;
+  /** The waits for a request to settle, while too many run for nobody. */
+  blocked: Set<() => void>;
+}
+
 export class FrameRequests {
-  /** The running requests of each frame, with the signal that ends their wait. */
-  private readonly running = new WeakMap<
-    ShellFrameSession,
-    Map<Promise<unknown>, AbortSignal>
-  >();
+  private readonly loads = new WeakMap<ShellFrameSession, FrameLoad>();
 
   /** The answer of `request`, or `ObsoleteInspection` once the wait ends. */
   async run<T>(
@@ -35,25 +38,55 @@ export class FrameRequests {
     ended: AbortSignal | undefined,
   ): Promise<T> {
     const { signal } = session.controller;
-    if (!ended) return untilObsolete([signal], request);
-    const running =
-      this.running.get(session) ?? new Map<Promise<unknown>, AbortSignal>();
-    this.running.set(session, running);
-    for (;;) {
-      const left = [...running].flatMap(([sent, { aborted }]) =>
-        aborted ? [sent] : [],
-      );
-      if (left.length < LEFT_LIMIT) break;
-      await untilObsolete([signal, ended], () =>
-        Promise.race(left).catch(() => undefined),
-      );
-    }
-    return untilObsolete([signal, ended], () => {
+    const load: FrameLoad = this.loads.get(session) ?? {
+      running: new Map(),
+      blocked: new Set(),
+    };
+    this.loads.set(session, load);
+    const { blocked, running } = load;
+    if (ended)
+      while (leftRequests(load) >= LEFT_LIMIT)
+        await nextSettled(blocked, [signal, ended]);
+    return untilObsolete(ended ? [signal, ended] : [signal], () => {
       const sent = request();
-      const settled = () => running.delete(sent);
-      running.set(sent, ended);
-      sent.then(settled, settled);
+      const waits = running.get(sent);
+      if (waits) waits.add(ended ?? signal);
+      else {
+        running.set(sent, new Set([ended ?? signal]));
+        const settled = () => {
+          running.delete(sent);
+          for (const wake of blocked) wake();
+        };
+        sent.then(settled, settled);
+      }
       return sent;
     });
+  }
+}
+
+/** How many running requests nobody waits for. Callers can share a request. */
+function leftRequests({ running }: FrameLoad): number {
+  return [...running.values()].filter((waits) =>
+    [...waits].every(({ aborted }) => aborted),
+  ).length;
+}
+
+/** Wait until a request settles. An ended wait leaves nothing behind. */
+async function nextSettled(
+  blocked: Set<() => void>,
+  signals: readonly AbortSignal[],
+): Promise<void> {
+  let wake = () => {};
+  try {
+    await untilObsolete(
+      signals,
+      () =>
+        new Promise<void>((resolve) => {
+          wake = resolve;
+          blocked.add(wake);
+        }),
+    );
+  } finally {
+    blocked.delete(wake);
   }
 }

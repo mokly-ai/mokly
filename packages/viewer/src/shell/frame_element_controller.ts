@@ -171,6 +171,7 @@ export class ShellFrameElementController {
       return await this.requests.run(session, request, ended);
     } catch (error) {
       if (
+        !ended?.aborted &&
         pick?.onRequestError &&
         pick.sessions.has(session) &&
         current() &&

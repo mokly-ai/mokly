@@ -25,9 +25,9 @@ measured it, so the viewer measures again after a `geometry` event.
 A new selection starts its own measurement at once, also while an adapter still
 holds the measurement of an earlier selection, on the same frame or on another
 one. The viewer waits without a limit for the measurement of the current
-selection. The measurements of one selection run one after the other. At most
-four measurements that no selection waits for run in one frame. The next
-selection on that frame then waits until one of them settles. Decision: this
+selection. The measurements of one selection run one after the other. While a
+frame runs four measurements that no selection waits for, a new selection on
+that frame waits until one of them settles. Decision: this
 limit keeps free the few requests that a cross-origin frame answers at once. A
 time limit was rejected, because a slow adapter would lose its box.
 

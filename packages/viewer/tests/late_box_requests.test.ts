@@ -12,6 +12,8 @@ import { setImmediate } from "node:timers/promises";
 import type { InstanceBoundary } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
+import { InstanceBoxModelReader } from "../src/shell/instance_box_model.js";
+
 import {
   boxModelReaderFixture,
   deferred,
@@ -121,6 +123,62 @@ test("the error of a replaced box model reaches no element pick, and the error o
   await setImmediate();
   assert.equal(errors.length, 1);
   assert.equal(errors[0], current);
+});
+
+test("a box model that rejects just before its selection changes reaches no element pick", async (t) => {
+  const fixture = boxModelReaderFixture(t);
+  const { reader, requests, selected } = fixture;
+  const errors = pickErrors(t, fixture);
+  reader.select(selected, firstKey);
+  requests[0]!.result.reject(new FrameError("unavailable"));
+  // Two steps later the wait has the error, and the pick does not have it yet.
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(errors, []);
+  reader.select(selected, secondKey);
+  await setImmediate();
+  assert.deepEqual(errors, []);
+});
+
+test("a selection that stays shows its box, however late the adapter answers", async (t) => {
+  const { reader, requests, selected } = boxModelReaderFixture(t);
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  reader.select(selected, firstKey);
+  t.mock.timers.tick(24 * 60 * 60 * 1000);
+  await setImmediate();
+  requests[0]!.result.resolve(model);
+  await setImmediate();
+  assert.deepEqual(reader.read(selected, firstKey)?.box, model.box);
+});
+
+test("a boundary list that one selection still waits for takes no place of the requests that nobody waits for", async (t) => {
+  const { mounted, reader, registry, selected } = boxModelReaderFixture(
+    t,
+    false,
+  );
+  let lists = 0;
+  mounted.listInstanceBoundaries = () => {
+    lists++;
+    return deferred<readonly InstanceBoundary[]>().promise;
+  };
+  const others = [0, 1].map(() => {
+    const other = new InstanceBoxModelReader(registry);
+    t.after(other.connect());
+    return other;
+  });
+  for (let left = 0; left < 3; left++) {
+    reader.select(selected, firstKey);
+    await setImmediate();
+    reader.select(selected, undefined);
+  }
+  reader.select(selected, firstKey);
+  others[0]!.select(selected, secondKey);
+  await setImmediate();
+  assert.equal(lists, 4);
+  others[0]!.select(selected, undefined);
+  others[1]!.select(selected, secondKey);
+  await setImmediate();
+  assert.equal(lists, 5);
 });
 
 test("a frame that answers no box model gets four requests at most, and then the newest selection's once one settles", async (t) => {
