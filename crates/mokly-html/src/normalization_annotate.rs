@@ -1,10 +1,14 @@
 //! Preserve node metadata through browser repair without recursive tree conversion.
 
+use std::collections::BTreeSet;
 use std::mem;
 use std::vec::IntoIter;
 
-use crate::normalization::{ATTRIBUTE, Metadata, PREFIX, Placement, Repair};
-use crate::noscript_tags::{Closers, End, Tag, writes_annotated_bytes};
+use crate::foreign_content::Namespace;
+use crate::normalization::{ATTRIBUTE, Metadata, Placement, Repair};
+use crate::noscript_holders::{Holders, WRAPPED};
+use crate::noscript_tags::{Closers, End, Tag};
+use crate::published_nodes::{publishes_marker, writes_bytes};
 use crate::text_mode::{TextMode, Token};
 use crate::tree::Node;
 
@@ -16,7 +20,7 @@ enum Finish {
         written: bool,
         wrapper: Option<Token>,
     },
-    Region(String),
+    Region(Box<Node>),
 }
 
 struct Frame {
@@ -24,29 +28,59 @@ struct Frame {
     parent_name: String,
     owner: Option<String>,
     remaining: IntoIter<Node>,
+    /// Number of nodes after the last one with published content.
+    unwritten: usize,
     output: Vec<Node>,
     finish: Finish,
     closers: Closers,
+    holders: Holders,
+    /// Number of the nearest unclosed HTML noscript. Its wrapper can keep its content inside.
+    fallback: Option<usize>,
 }
 
+impl Frame {
+    /// The enclosing ends that follow the current node before any later published content.
+    fn following(&self, mode: &TextMode) -> (Closers, Holders) {
+        if mode.inside_noscript() && !mode.plaintext() && self.remaining.len() <= self.unwritten {
+            (self.closers, self.holders)
+        } else {
+            Default::default()
+        }
+    }
+}
+
+fn unwritten(nodes: &[Node]) -> usize {
+    nodes
+        .iter()
+        .rev()
+        .take_while(|node| !writes_bytes(node))
+        .count()
+}
+
+#[cfg(test)]
 pub(crate) fn annotate(nodes: Vec<Node>, repair: &mut Repair) -> Vec<Node> {
-    annotate_with_plaintext(nodes, repair, true)
+    annotate_with_choices(nodes, repair, true, &BTreeSet::new())
 }
 
-/// Annotate a fresh tree while optionally disabling plaintext prediction.
-pub(crate) fn annotate_with_plaintext(
+/// Annotate a fresh tree with the choices that an earlier parse of it needs: plaintext
+/// prediction, and the identities of the nested noscript elements that get a wrapper.
+pub(crate) fn annotate_with_choices(
     nodes: Vec<Node>,
     repair: &mut Repair,
     allow_plaintext: bool,
+    wrapped: &BTreeSet<String>,
 ) -> Vec<Node> {
     let mut frames = vec![Frame {
         parent: "document".into(),
         parent_name: "document".into(),
         owner: None,
+        unwritten: unwritten(&nodes),
         remaining: nodes.into_iter(),
         output: Vec::new(),
         finish: Finish::Root,
         closers: Closers::default(),
+        holders: Holders::default(),
+        fallback: None,
     }];
     let mut mode = if allow_plaintext {
         TextMode::default()
@@ -67,25 +101,35 @@ pub(crate) fn annotate_with_plaintext(
                             enclosing: frame.owner.clone(),
                         },
                     );
-                    frame
-                        .output
-                        .push(Node::Comment(format!("{PREFIX}{id}:start")));
+                    region.id.clone_from(&id);
+                    let (closers, holders) = if publishes_marker(region) {
+                        Default::default()
+                    } else {
+                        frame.following(&mode)
+                    };
                     let nested = Frame {
                         parent: frame.parent.clone(),
                         parent_name: frame.parent_name.clone(),
-                        owner: Some(id.clone()),
+                        owner: Some(id),
+                        unwritten: unwritten(children),
                         remaining: mem::take(children).into_iter(),
                         output: Vec::new(),
-                        finish: Finish::Region(id),
-                        closers: Closers::default(),
+                        closers,
+                        holders,
+                        fallback: frame.fallback,
+                        finish: Finish::Region(Box::new(node)),
                     };
                     frames.push(nested);
                 }
                 Node::Element(element) => {
+                    let number = repair.elements.len();
                     let id = if mode.plaintext() {
                         frame.parent.clone()
                     } else {
-                        let id = repair.elements.len().to_string();
+                        let mut id = number.to_string();
+                        if element.name.eq_ignore_ascii_case("noscript") && wrapped.contains(&id) {
+                            id.push_str(WRAPPED);
+                        }
                         let previous = element.take(ATTRIBUTE);
                         repair.elements.insert(
                             id.clone(),
@@ -98,33 +142,41 @@ pub(crate) fn annotate_with_plaintext(
                                 previous,
                                 parent: frame.parent.clone(),
                                 owner: frame.owner.clone(),
+                                fallback: frame.fallback,
                             },
                         );
                         element.set(ATTRIBUTE, &id);
                         id
                     };
                     let inside_noscript = mode.inside_noscript() && !mode.plaintext();
-                    let mut closers = if inside_noscript
-                        && !frame
-                            .remaining
-                            .as_slice()
-                            .iter()
-                            .any(writes_annotated_bytes)
-                    {
-                        frame.closers
-                    } else {
-                        Closers::default()
-                    };
+                    let (mut closers, mut holders) = frame.following(&mode);
                     let tag = Tag::for_element(element, &mode, closers, true);
+                    let namespace = mode.namespace_for("noscript");
+                    let mut fallback = frame.fallback;
+                    if tag.end == End::Omitted
+                        && let Some(holder) = holders.first(namespace)
+                    {
+                        repair.unclosed.insert(id.clone(), holder);
+                        if namespace == Namespace::Html {
+                            fallback = Some(number);
+                        }
+                    }
                     let wrapper = tag.open_wrapper(element, &mut mode, &mut closers);
+                    if let Some(wrapper) = &wrapper {
+                        let own = wrapper.closers(&mode);
+                        holders = holders.before(own, closers, "", number, &mut repair.holders);
+                    }
                     let token = mode.enter(element, None);
                     let token = if tag.closes_at_start(element) {
                         mode.leave(token, tag.name, false, |_| {});
                         None
                     } else {
                         if inside_noscript {
-                            closers =
-                                closers.before(&tag, token.namespace, mode.in_html_template());
+                            let in_template = mode.in_html_template();
+                            closers = closers.before(&tag, token.namespace, in_template);
+                            let own = Closers::default().before(&tag, token.namespace, in_template);
+                            holders =
+                                holders.before(own, closers, tag.name, number, &mut repair.holders);
                         }
                         Some(token)
                     };
@@ -133,6 +185,7 @@ pub(crate) fn annotate_with_plaintext(
                         parent: id,
                         parent_name: element.name.clone(),
                         owner: frame.owner.clone(),
+                        unwritten: unwritten(&element.children),
                         remaining: mem::take(&mut element.children).into_iter(),
                         output: Vec::new(),
                         finish: Finish::Element {
@@ -142,6 +195,8 @@ pub(crate) fn annotate_with_plaintext(
                             wrapper: wrapper.map(|wrapper| wrapper.token),
                         },
                         closers,
+                        holders,
+                        fallback,
                     };
                     frames.push(nested);
                 }
@@ -169,16 +224,17 @@ pub(crate) fn annotate_with_plaintext(
                     if let Some(children) = node.children_mut() {
                         *children = frame.output;
                     }
-                    vec![*node]
+                    *node
                 }
-                Finish::Region(id) => {
-                    let mut children = frame.output;
-                    children.push(Node::Comment(format!("{PREFIX}{id}:end")));
-                    children
+                Finish::Region(mut node) => {
+                    if let Some(children) = node.children_mut() {
+                        *children = frame.output;
+                    }
+                    *node
                 }
             };
             if let Some(parent) = frames.last_mut() {
-                parent.output.extend(result);
+                parent.output.push(result);
             }
         }
     }
