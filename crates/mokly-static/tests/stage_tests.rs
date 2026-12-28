@@ -47,6 +47,21 @@ fn reserve(root: &Path) -> Box<dyn Transaction> {
     .unwrap()
 }
 
+#[test]
+fn a_stage_that_is_gone_is_not_made_again() {
+    let temporary = tempfile::tempdir().unwrap();
+    let private = dunce::canonicalize(temporary.path())
+        .unwrap()
+        .join("private");
+    fs::create_dir(&private).unwrap();
+    let transaction = reserve(&private);
+    let mut writer = transaction.open_stage(Arc::new(Active)).unwrap();
+    fs::remove_dir_all(&private).unwrap();
+    let written = writer.write("view/index.html", b"late");
+    assert!(matches!(written, Err(Error::Destination { .. })));
+    assert!(!private.exists());
+}
+
 fn open(root: &Path) -> Box<dyn Transaction> {
     let transaction = reserve(root);
     let mut writer = transaction.open_stage(Arc::new(Active)).unwrap();

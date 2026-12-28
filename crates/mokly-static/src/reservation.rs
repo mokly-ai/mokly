@@ -77,8 +77,14 @@ pub(crate) fn check(files: &dyn Files, output: &Path) -> Result<()> {
 /// Admits one writer with an atomic `mkdir` of `locks/` plus the output
 /// basename in the namespace beside the output. The caller passes the native
 /// real path and the basename stays unmodified, so the output filesystem's own
-/// case and alias rules decide which outputs share a lock.
-pub(crate) fn acquire(files: &dyn Files, rename: &dyn Rename, output: &Path) -> Result<PathBuf> {
+/// case and alias rules decide which outputs share a lock. `root` is the real
+/// allowed directory of the output, which must exist.
+pub(crate) fn acquire(
+    files: &dyn Files,
+    rename: &dyn Rename,
+    root: &Path,
+    output: &Path,
+) -> Result<PathBuf> {
     let Paths {
         parent,
         name,
@@ -86,12 +92,12 @@ pub(crate) fn acquire(files: &dyn Files, rename: &dyn Rename, output: &Path) -> 
         locks,
         reservation,
     } = Paths::new(output)?;
-    location::directories(files, parent)?;
+    location::directories(files, root, parent)?;
     if files.entry(&namespace)?.is_none() {
         create_namespace(files, rename, &namespace)?;
     }
     check_namespace(files, &namespace)?;
-    location::directories(files, &locks)?;
+    location::directories(files, &namespace, &locks)?;
     if files.mkdir(&reservation).is_err() {
         return Err(Error::Reserved { path: reservation });
     }

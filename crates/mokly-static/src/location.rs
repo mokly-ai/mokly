@@ -95,7 +95,6 @@ pub(crate) fn validate(
         || !lexical.starts_with(lexical_allowed)
         || real == allowed
         || !real.starts_with(&allowed)
-        || !matches!(files.entry(&allowed)?, Some(Entry::Directory(_)))
         || matches!(files.entry(&lexical)?, Some(Entry::Unsafe | Entry::File(_)))
     {
         return Err(Error::Destination {
@@ -154,8 +153,14 @@ pub(crate) fn missing<'a>(files: &dyn Files, path: &'a Path) -> Result<Vec<&'a P
     Ok(missing)
 }
 
-pub(crate) fn directories(files: &dyn Files, path: &Path) -> Result<()> {
-    for path in missing(files, path)?.into_iter().rev() {
+/// Makes the missing directories from `root` down to a path. An absent root is refused
+/// and never made again, also when it goes away while the directories are made.
+pub(crate) fn directories(files: &dyn Files, root: &Path, path: &Path) -> Result<()> {
+    let missing = missing(files, path)?;
+    if missing.last().is_some_and(|top| root.starts_with(top)) {
+        return Err(Error::Destination { path: root.into() });
+    }
+    for path in missing.into_iter().rev() {
         match files.mkdir(path) {
             Ok(()) => {}
             Err(_) if matches!(files.entry(path)?, Some(Entry::Directory(_))) => {}

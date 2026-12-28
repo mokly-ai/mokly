@@ -65,8 +65,13 @@ fn partial_marker_setup_cleans_once_and_preserves_failure_precedence() {
                     Ok(())
                 }),
         ));
-        let error =
-            reservation::acquire(&mock, &SystemRename, Path::new("/repo/site")).unwrap_err();
+        let error = reservation::acquire(
+            &mock,
+            &SystemRename,
+            Path::new("/repo"),
+            Path::new("/repo/site"),
+        )
+        .unwrap_err();
         if cleanup_fails {
             let Error::Recovery {
                 primary,
@@ -112,7 +117,13 @@ fn an_owner_file_that_this_writer_did_not_create_is_never_unlinked() {
             .returns(unexpected("not empty")),
         found(None),
     ));
-    let error = reservation::acquire(&mock, &SystemRename, Path::new("/repo/site")).unwrap_err();
+    let error = reservation::acquire(
+        &mock,
+        &SystemRename,
+        Path::new("/repo"),
+        Path::new("/repo/site"),
+    )
+    .unwrap_err();
     assert!(
         matches!(&error, Error::Recovery { cleanup, .. } if matches!(&**cleanup, Error::Unexpected { path } if path == "not empty")),
         "{error}"

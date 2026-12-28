@@ -118,7 +118,7 @@ fn an_allowed_directory_that_is_gone_is_refused_and_not_made_again() {
             inputs: vec![],
         },
     );
-    assert!(matches!(opened, Err(Error::Destination { path }) if path == private.join("site")));
+    assert!(matches!(opened, Err(Error::Destination { path }) if path == private));
     assert!(!private.exists());
 }
 
