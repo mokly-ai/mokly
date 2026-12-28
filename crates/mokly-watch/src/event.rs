@@ -43,6 +43,18 @@ pub enum Kind {
     Metadata,
 }
 
+/// What gives the watch that tells of an event.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Source {
+    /// The scans and moves that the platform names, as far as the observer knows.
+    #[default]
+    Named,
+    /// Only a move that a later change hid. Without its recovery, the event would not exist.
+    Recovered,
+    /// No watch. The caller found the change by itself.
+    Replayed,
+}
+
 /// Latest observed descriptor for one lexical path.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Event {
@@ -53,6 +65,8 @@ pub struct Event {
     /// A folder appeared, disappeared, or got another name at the path before the change that
     /// `kind` names.
     pub moved: bool,
+    /// What gives the watch that tells of it.
+    pub source: Source,
 }
 
 impl Event {
@@ -62,14 +76,29 @@ impl Event {
             path,
             kind,
             moved: false,
+            source: Source::default(),
         }
     }
 
+    /// This event for another observer, which must not judge its watch again.
+    pub(crate) fn replayed(mut self) -> Self {
+        if self.source == Source::Named {
+            self.source = Source::Replayed;
+        }
+        self
+    }
+
     /// This change after an earlier one of the same path. The later change keeps its own kind, and
-    /// the event also tells that a folder can have moved before it.
+    /// the event also tells that a folder can have moved before it. One change that needs no
+    /// recovery is enough.
     pub(crate) fn after(mut self, earlier: &Self) -> Self {
         self.moved |=
             earlier.moved || !matches!(earlier.kind, Kind::File | Kind::Modify | Kind::Metadata);
+        self.source = match (earlier.source, self.source) {
+            (Source::Replayed, _) | (_, Source::Replayed) => Source::Replayed,
+            (Source::Recovered, Source::Recovered) => Source::Recovered,
+            _ => Source::Named,
+        };
         self
     }
 }

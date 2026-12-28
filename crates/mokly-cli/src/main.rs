@@ -114,7 +114,6 @@ mod serve_watch_events;
 mod serve_watch_files;
 mod serve_watch_moves;
 mod serve_watch_plan;
-mod serve_watch_recovered;
 mod serve_watch_rules;
 mod serve_watch_state;
 mod skills_install;

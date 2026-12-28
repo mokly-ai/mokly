@@ -7,13 +7,12 @@ use std::time::Duration;
 
 use mokly_catalogue::config_types::{ResolvedConfig, WatchAction, WatchConfig, WatchRule};
 use mokly_catalogue::working_tree::WorkingTree;
-use mokly_watch::event::{Batch, Event};
+use mokly_watch::event::{Batch, Event, Source};
 use unimock::Unimock;
 
 use crate::serve_watch::serve_watch_coverage_tests::adoptable;
 use crate::serve_watch::serve_watch_tests::{config, prepared};
 use crate::serve_watch::{WatchInputs, WatchedInputs};
-use crate::serve_watch_state::lock;
 
 /// A change in the repository during a rebuild with this number.
 type Change = fn(&Path, usize);
@@ -68,31 +67,33 @@ impl Serving {
         mark
     }
 
-    /// Run a rebuild that makes `change`, and wait until the observer has its events.
-    async fn rebuild(&mut self, change: &dyn Fn(&Path)) {
+    /// Run a rebuild that makes `change`. Its events can come before or after the end.
+    fn rebuild(&mut self, change: &dyn Fn(&Path)) {
         self.watch.begin();
         change(&self.root);
+        let mut prepared = prepared("src", Unimock::new(adoptable()));
+        prepared.config = self.config.clone();
+        let candidate = self.watch.candidate(&prepared).unwrap();
+        self.watch.clone().adopt(candidate, &prepared);
+    }
+
+    /// What the observer gives for a save of `path`.
+    async fn source(&mut self, path: &Path) -> Source {
+        fs::write(path, "probe").unwrap();
         let mark = self.mark();
         let observer = self.watch.state.lock().unwrap().observer.clone();
-        let mut events = Vec::new();
+        let mut events: Vec<Event> = Vec::new();
         let arrived = async {
-            while !events
-                .iter()
-                .flatten()
-                .any(|event: &Event| event.path == mark)
-            {
+            while !events.iter().any(|event| event.path == mark) {
                 observer.changed().await;
-                events.extend(observer.take());
+                events.extend(observer.take().into_iter().flatten());
             }
         };
         tokio::time::timeout(Duration::from_secs(15), arrived)
             .await
             .unwrap();
-        observer.replay(events);
-        let mut prepared = prepared("src", Unimock::new(adoptable()));
-        prepared.config = self.config.clone();
-        let candidate = self.watch.candidate(&prepared).unwrap();
-        self.watch.clone().adopt(candidate, &prepared);
+        let event = events.iter().find(|event| event.path == path);
+        event.map_or(Source::Named, |event| event.source)
     }
 
     /// What Serve takes of all events until now.
@@ -118,16 +119,16 @@ impl Serving {
         self.taken().await.events.contains_key(&path)
     }
 
-    /// Run rebuilds that make `change` until only a recovered watch tells of the writes there, and
+    /// Run rebuilds that make `change` until only the recovery tells of the writes in `folder`, and
     /// give the number of the last one. The observer can take a move before the change that hides
-    /// it. On macOS a watch belongs to its path, so nothing needs a recovery.
-    async fn recover(&mut self, change: Change) -> usize {
+    /// it. On macOS a watch belongs to its path, so a replaced folder needs no recovery.
+    async fn recover(&mut self, change: Change, folder: &str) -> usize {
         for attempt in 0..100 {
-            self.rebuild(&|root| change(root, attempt)).await;
+            self.rebuild(&|root| change(root, attempt));
             self.taken().await;
-            let recovered = &lock(&self.watch.state).recovered;
-            let found = !recovered.replaced.is_empty() || !recovered.early.is_empty();
-            if found || cfg!(target_os = "macos") {
+            let probe = self.root.join(numbered(folder, attempt)).join("probe");
+            let source = self.source(&probe).await;
+            if source == Source::Recovered || cfg!(target_os = "macos") {
                 return attempt;
             }
         }
@@ -138,14 +139,17 @@ impl Serving {
     async fn saves(&mut self, path: &str, written: &str) -> [bool; 3] {
         let mut started = [false; 3];
         for started in &mut started {
-            self.rebuild(&|root| fs::write(root.join(path), "save").unwrap())
-                .await;
+            self.rebuild(&|root| fs::write(root.join(path), "save").unwrap());
             *started = self.takes(written).await;
-            self.rebuild(&|_| {}).await;
+            self.rebuild(&|_| {});
             assert!(!self.takes(written).await);
         }
         started
     }
+}
+
+fn numbered(path: &str, attempt: usize) -> String {
+    path.replace("{attempt}", &attempt.to_string())
 }
 
 /// Replace the folder `place`.
@@ -168,82 +172,126 @@ fn replace_hidden(root: &Path, _: usize) {
     hide(root, "group/x");
 }
 
-fn rename_link(root: &Path) {
-    std::os::unix::fs::symlink("real", root.join("next")).unwrap();
-    fs::rename(root.join("next"), root.join("linked")).unwrap();
+fn create_hidden(root: &Path, attempt: usize) {
+    let folder = format!("group/{attempt}");
+    fs::create_dir(root.join(&folder)).unwrap();
+    hide(root, &folder);
 }
 
-/// The platform names each of these saves, so a plugin that makes one in each compile loops.
+/// Remove the link and make it again. The platform names two files then, and no folder.
+fn link(root: &Path, target: &str) {
+    fs::remove_file(root.join("linked")).unwrap();
+    std::os::unix::fs::symlink(target, root.join("linked")).unwrap();
+}
+
+/// The platform names each of these saves, so each one counts.
 #[tokio::test]
 async fn each_save_below_a_rule_link_during_a_rebuild_starts_one() {
-    let serving = &mut Serving::new();
-    let started = serving
-        .saves("real/content/a.txt", "linked/content/a.txt")
-        .await;
-    assert_eq!(started, [true; 3]);
+    let nothing: Change = |_, _| {};
+    let same_target: Change = |root, _| link(root, "real");
+    let moved: Change = |root, _| {
+        replace(root, "real");
+        std::os::unix::fs::symlink("real", root.join("next")).unwrap();
+        fs::rename(root.join("next"), root.join("linked")).unwrap();
+    };
+    for (name, change) in [
+        ("nothing", nothing),
+        ("the link is made again", same_target),
+        ("the real folder and the link move", moved),
+    ] {
+        let serving = &mut Serving::new();
+        serving.rebuild(&|root| change(root, 0));
+        serving.taken().await;
+        let started = serving.saves("real/content/a.txt", "linked/content/a.txt");
+        assert_eq!(started.await, [true; 3], "{name}");
+    }
 }
 
-/// The limit for a recovered folder ends when a named move gives the folder its watch.
+/// The limit for a recovered folder ends when the platform names a change that gives its watch.
 #[tokio::test]
 async fn each_save_in_a_recovered_folder_starts_a_rebuild_after_a_named_move() {
-    let cases: [(&str, Change, Change, &str, &str); 3] = [
+    let new_folder: Change = |root, _| fs::create_dir(root.join("group/other")).unwrap();
+    let cases: [(&str, Change, Change, &str); 3] = [
         (
             "the folder moves again",
             replace_hidden,
             |root, _| replace(root, "group/x"),
-            "group/x/a.txt",
-            "group/x/a.txt",
+            "group/x",
         ),
         (
-            "another new folder starts a scan",
+            "a new folder starts a scan",
+            create_hidden,
+            new_folder,
+            "group/{attempt}",
+        ),
+        (
+            "a folder that no scan found yet moves before the scan",
+            create_hidden,
             |root, attempt| {
-                fs::create_dir(root.join(format!("group/{attempt}"))).unwrap();
-                hide(root, &format!("group/{attempt}"));
+                let folder = format!("group/{attempt}");
+                fs::rename(root.join(&folder), root.join("away")).unwrap();
+                fs::create_dir(root.join(&folder)).unwrap();
+                hide(root, &folder);
+                fs::create_dir(root.join("group/other")).unwrap();
             },
-            |root, _| fs::create_dir(root.join("group/other")).unwrap(),
-            "group/{attempt}/a.txt",
-            "group/{attempt}/a.txt",
-        ),
-        (
-            "the link gets its name again",
-            |root, _| replace(root, "real"),
-            |root, _| rename_link(root),
-            "real/content/a.txt",
-            "linked/content/a.txt",
+            "group/{attempt}",
         ),
     ];
-    for (name, during, after, path, written) in cases {
+    for (name, during, after, folder) in cases {
         let serving = &mut Serving::new();
-        let attempt = serving.recover(during).await;
+        let attempt = serving.recover(during, folder).await;
         after(&serving.root, attempt);
         serving.taken().await;
-        let [path, written] =
-            [path, written].map(|path| path.replace("{attempt}", &attempt.to_string()));
-        assert_eq!(serving.saves(&path, &written).await, [true; 3], "{name}");
+        let path = numbered(folder, attempt) + "/a.txt";
+        assert_eq!(serving.saves(&path, &path).await, [true; 3], "{name}");
     }
 }
 
-/// Only the new watch tells of these saves, so a plugin that makes one in each compile ends.
-#[cfg(not(target_os = "macos"))]
+/// Only the recovery tells of these saves, so a plugin that makes one in each compile ends.
 #[tokio::test]
-async fn a_save_in_a_replaced_folder_counts_once_during_rebuilds() {
+async fn a_save_that_only_the_recovery_shows_counts_once_during_rebuilds() {
+    for (name, change, folder) in [
+        ("a replaced folder", replace_hidden as Change, "group/x"),
+        ("a new folder", create_hidden, "group/{attempt}"),
+    ] {
+        let places = cfg!(target_os = "macos") && folder == "group/x";
+        let serving = &mut Serving::new();
+        let attempt = serving.recover(change, folder).await;
+        let path = numbered(folder, attempt) + "/a.txt";
+        let started = serving.saves(&path, &path).await;
+        assert_eq!(started, [true, places, places], "{name}");
+    }
+}
+
+/// The platform names no folder when a link gets another target like this.
+#[tokio::test]
+async fn a_save_behind_a_link_with_a_new_target_counts_once_during_rebuilds() {
     let serving = &mut Serving::new();
-    serving.recover(replace_hidden).await;
-    let path = "group/x/a.txt";
-    assert_eq!(serving.saves(path, path).await, [true, false, false]);
+    fs::create_dir_all(serving.root.join("next/content")).unwrap();
+    serving.taken().await;
+    serving.rebuild(&|root| link(root, "next"));
+    serving.taken().await;
+    let started = serving.saves("next/content/a.txt", "linked/content/a.txt");
+    assert_eq!(started.await, [true, false, false]);
 }
 
 /// Other source roots need a new observer, which watches each folder without a recovery.
 #[tokio::test]
 async fn a_new_observer_ends_the_limit_of_a_replaced_folder() {
-    let serving = &mut Serving::new();
-    serving.recover(replace_hidden).await;
-    let source = serving.root.join("other");
-    fs::create_dir(&source).unwrap();
-    serving.config.roots[0].directory.clone_from(&source);
-    serving.config.roots[0].identity = source;
-    serving.rebuild(&|_| {}).await;
-    serving.taken().await;
-    let path = "group/x/a.txt";
-    assert_eq!(serving.saves(path, path).await, [true; 3]);
+    for late in [false, true] {
+        let serving = &mut Serving::new();
+        serving.recover(replace_hidden, "group/x").await;
+        let source = serving.root.join("other");
+        fs::create_dir(&source).unwrap();
+        serving.config.roots[0].directory.clone_from(&source);
+        serving.config.roots[0].identity = source;
+        serving.rebuild(&|root| {
+            if late {
+                replace_hidden(root, 0);
+            }
+        });
+        serving.taken().await;
+        let path = "group/x/a.txt";
+        assert_eq!(serving.saves(path, path).await, [true; 3], "{late}");
+    }
 }

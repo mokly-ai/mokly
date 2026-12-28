@@ -42,6 +42,10 @@ impl DirectoryWatch for PausedWatch {
         }
         self.platform.update(add, remove)
     }
+
+    fn current(&self, path: &Path) -> bool {
+        self.platform.current(path)
+    }
 }
 
 /// A factory that takes `steps`.

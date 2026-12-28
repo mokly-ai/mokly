@@ -110,10 +110,10 @@ keeps one latest descriptor per path. When a later change of a path hides a move
 of a folder there, `Event::moved` keeps the move, and the next registration renews
 the watches of the moved folders. `Kind::Metadata` stays apart from an unspecified
 write, because the platform names a new mode, owner, or time of a required folder.
-`Observer::watched` gives the watched directories. `Observer::left_behind` gives those whose
-watch stays with a directory that leaves its path. The shared handle of macOS has none,
-because its watch goes on with the next directory there. An atomic save also moves its path, so `take`
-clears the mark where no folder is or was watched. Access notifications never
+An atomic save also moves its path, so `take` clears the mark where no folder is or was
+watched. `Observer::recover` scans for such a hidden move. `Event::source` is `Recovered` for
+an event that no watch would give without this recovery. `DirectoryWatch::current` tells
+whether a watch still tells of the directory at its path. Access notifications never
 schedule work. `Batch` retains every accepted candidate and selects `reload`,
 `rebuild`, or `config` in increasing impact order.
 
@@ -179,8 +179,9 @@ a later release.
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`
   implementation over the platform `notify` backend.
-  [`src/native/moves.rs`](./src/native/moves.rs) finds the watches at and
-  below a folder, and renews those of moved folders.
+  [`src/native/events.rs`](./src/native/events.rs) looks at the path of each raw
+  event. [`src/native/moves.rs`](./src/native/moves.rs) renews the watches of
+  moved folders, and notes which of them need the recovery of a hidden move.
 - [`src/backend.rs`](./src/backend.rs) defines `WatchFactory` and
   `DirectoryWatch`, which own native handle creation and batched updates,
   and their platform `notify` adapter `NotifyFactory`.

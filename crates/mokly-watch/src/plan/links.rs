@@ -36,13 +36,6 @@ pub struct Linked<'p> {
     pub action: Action,
 }
 
-impl Linked<'_> {
-    /// Whether the real folder of the rule or a folder above it moved.
-    pub fn whole(&self) -> bool {
-        self.path == self.rule
-    }
-}
-
 impl Plan {
     /// The written folder of each watch rule of `config` that starts an action.
     pub fn rule_folders(config: &ResolvedConfig) -> BTreeSet<PathBuf> {
@@ -81,7 +74,8 @@ impl Plan {
         self.own_roots().eq(other.own_roots())
     }
 
-    fn own_roots(&self) -> impl Iterator<Item = &PathBuf> {
+    /// The roots without those that only `link_rules` gives.
+    pub(crate) fn own_roots(&self) -> impl Iterator<Item = &PathBuf> {
         let roots = self.roots.iter();
         roots.filter(|root| !self.linked_roots.contains(*root))
     }
