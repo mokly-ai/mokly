@@ -113,6 +113,7 @@ fn worker(
         }));
     let request_events = events.clone();
     let request_hook = hook.clone();
+    let request_fault = fault.clone();
     let generations = Mutex::new(BTreeMap::<String, String>::new());
     let exchange = (
         WorkerMock::request
@@ -125,7 +126,8 @@ fn worker(
                 };
                 let event = Event::Request(id, label);
                 request_events.emit(event.clone());
-                request_hook(event);
+                request_hook(event.clone());
+                fail(&request_fault, &event)?;
                 let reused = match &request.call {
                     Call::RestoreGeneration(recipe) => {
                         generations

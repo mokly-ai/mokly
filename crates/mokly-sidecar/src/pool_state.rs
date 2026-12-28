@@ -29,12 +29,22 @@ pub(super) struct Slot {
     pub(super) last_compilation: Option<u64>,
 }
 
+/// Whether the present process of a slot took a context of that slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Hold {
+    /// No running process has plugin state of the context, so any slot can take it.
+    Reserved,
+    /// The process answered a request of the context and keeps its plugin state.
+    Live,
+}
+
 /// A context keeps its source identity even while its recycled slot has no process.
 pub(super) struct Affinity {
     /// The slot that owns this context's PostCSS process.
     pub(super) index: usize,
     /// The source root whose worker may restore the context.
     pub(super) source_root: PathBuf,
+    pub(super) hold: Hold,
 }
 
 pub(super) struct Waiting {

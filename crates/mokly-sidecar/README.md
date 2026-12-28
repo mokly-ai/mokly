@@ -118,7 +118,10 @@ Replacement drops the old root's affinities for that slot and emits one debug
 event. PostCSS context affinity prevents duplicate workers. Each admission
 path, the ordinary one and the eager one, binds the context of a call to its
 slot when it selects the slot, so a later request of that context waits for
-that slot, also while the slot still starts. A busy affine
+that slot, also while the slot still starts. The context is reserved until the
+process answers a request that takes it, and then it is live until that process
+ends. When a slot is lost, another slot can take its reserved contexts, and a
+request of a live one fails. A busy affine
 request does not block independent work on another available slot. Returning
 slots recheck pending releases before becoming idle. `cancel_requests` kills
 and waits for the exit of busy sidecars before `shutdown` drains idle sidecars. Scheduling,
@@ -521,7 +524,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   that slot in `Pool::eager_claim` and hands it over in `Pool::take_eager`.
   [`src/pool_affinity.rs`](./src/pool_affinity.rs) chooses the slot that a
   request takes, and its `bind_context` binds the context of a call to the
-  selected slot for both `acquire` and `Pool::take_eager`. Its pure rank
+  selected slot for both `acquire` and `Pool::take_eager`. `Affinity::hold`
+  says whether the context is reserved or live, and `State::free_reserved` is
+  the one step that frees contexts on each path that loses a slot. Its pure rank
   orders the idle slots of one root by the generation state that a call needs.
   For a head `bundle` or `transformViteCss` call, it then prefers the newest
   `Slot::last_compilation`, the epoch that `Pool::execute` records after a
@@ -571,8 +576,7 @@ spawn the built sidecar and render a component, screen, story, and page. The
   creates a lease only when a call takes a new slot. The lease records the
   claim whose held budget the start used. `Pool::spawn` commits the lease when
   the factory returns `Spawned` or `SpawnFailure::Started`. When an
-  uncommitted lease drops, it frees the slot and removes the context
-  affinities of the slot. It also returns the held budget to that claim when
+  uncommitted lease drops, it frees the slot and its reserved contexts. It also returns the held budget to that claim when
   the claim is still live.
 - [`src/host_memory.rs`](./src/host_memory.rs) defines `HostMemory`,
   `MemoryEstimate`, and the injected host and process-limit boundaries.

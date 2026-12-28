@@ -2,6 +2,7 @@
 
 use crate::error::{Error, Result};
 use crate::pool::{Pool, SidecarPool};
+use crate::pool_state::Hold;
 
 use super::process::Mode;
 use super::support::{Event, Harness, css};
@@ -34,6 +35,35 @@ fn a_context_that_moved_away_from_its_first_slot_survives_a_failed_switch() {
     pool.request(css("/base", "moved")).unwrap_err();
     pool.request(css("/base", "moved")).unwrap();
     pool.shutdown().unwrap();
+}
+
+#[test]
+fn a_context_whose_process_ended_leaves_a_lost_slot() {
+    let modes = [Mode::IdleShutdown, Mode::Unconfirmed, Mode::Foreground];
+    let harness = Harness::fault(2, &modes, Event::Reap(1));
+    let pool = &harness.pool;
+    pool.request(css("/base", "ended")).unwrap();
+    pool.release_idle().unwrap();
+    pool.request(css("/base", "live")).unwrap();
+    pool.release_idle().unwrap_err();
+    let live = pool.request(css("/base", "live"));
+    pool.request(css("/base", "ended")).unwrap();
+    pool.abort().unwrap();
+    assert!(
+        matches!(&live, Err(Error::Unavailable { part }) if part == "PostCSS context worker"),
+        "{live:?}"
+    );
+}
+
+#[test]
+fn a_failed_request_ends_the_hold_of_each_context_of_its_process() {
+    let harness = Harness::fault(1, &[Mode::Foreground], Event::Request(0, "failing".into()));
+    let pool = &harness.pool;
+    pool.request(css("/base", "ended")).unwrap();
+    assert_eq!(pool.lock().affinity["ended"].hold, Hold::Live);
+    pool.request(css("/base", "failing")).unwrap_err();
+    assert_eq!(pool.lock().affinity["ended"].hold, Hold::Reserved);
+    pool.abort().unwrap();
 }
 
 #[test]

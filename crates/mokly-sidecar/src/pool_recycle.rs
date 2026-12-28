@@ -90,6 +90,7 @@ pub(super) fn replace(
     let stopped = {
         let mut state = pool_cleanup::lock(state);
         state.replacement_reasons.insert(index, Reason::Replacement);
+        state.end_contexts(index);
         state.stopped
     };
     if stopped {
