@@ -25,7 +25,6 @@ import { useViewerHostHandle } from "./host_bridge_handle.js";
 import { useHostBridgeHighlight } from "./host_bridge_highlight.js";
 import { useInspectionFailure } from "./host_bridge_inspection_failure.js";
 import { useHostBridgeLifecycle } from "./host_bridge_lifecycle.js";
-import { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import { useHostBridgeReports } from "./host_bridge_reports.js";
 import { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import {
@@ -69,7 +68,6 @@ export function ViewerHostBridge({
     [inspection],
   );
   const [elementPick] = useState(() => new ViewerElementPick());
-  const [pickClaim] = useState(() => new ViewerPickClaim());
   const geometry = useMemo(
     () => new ViewerInspectionGeometryOwnership(registry),
     [registry],
@@ -119,7 +117,6 @@ export function ViewerHostBridge({
         () => active.current,
         async (failed) => {
           pickSessions.current = undefined;
-          pickClaim.stop();
           const ended = elementPick.stop(failed) ?? inspection?.endPick(failed);
           if (failed) await ended;
           if (failed && geometry.giveBack(publishPresentation)) return;
@@ -134,7 +131,6 @@ export function ViewerHostBridge({
       elementPick,
       geometry,
       inspection,
-      pickClaim,
       pickEnds,
       publishPresentation,
       report,
@@ -163,7 +159,17 @@ export function ViewerHostBridge({
     if (inspection && presentationRef.current?.kind === "elements")
       dropHighlight({ geometry, inspection, publish: publishPresentation });
   }, [geometry, inspection, publishPresentation]);
-  const failInspection = useInspectionFailure(picking, clearInspection, report);
+  const shownTarget = useCallback(
+    () =>
+      presentationRef.current?.kind === "elements" ? "element" : "instance",
+    [],
+  );
+  const failInspection = useInspectionFailure(
+    picking,
+    clearInspection,
+    report,
+    shownTarget,
+  );
 
   const rematchElementHighlight = useElementHighlightRematch({
     active,
@@ -185,6 +191,7 @@ export function ViewerHostBridge({
     pickSessions,
     registry,
     report,
+    shownTarget,
     selectedEntryPath: store.state.selection.screenPath,
   });
 
@@ -197,7 +204,6 @@ export function ViewerHostBridge({
     inspection,
     pendingOperation,
     pendingSessions,
-    pickClaim,
     picking,
     pickSessions,
     presentation: presentationRef,
@@ -245,7 +251,6 @@ export function ViewerHostBridge({
     operation,
     pendingOperation,
     pendingSessions,
-    picking,
     publish: publishPresentation,
     registry,
     report: reportElement,
@@ -262,7 +267,6 @@ export function ViewerHostBridge({
     latestStore,
     operation,
     pendingSessions,
-    pickClaim,
     picking,
     pickSessions,
     presentation: presentationRef,

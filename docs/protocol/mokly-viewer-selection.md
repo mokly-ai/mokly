@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Imperative Use
 
-Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. An obsolete `highlightElements` call can still end the activation of a new pick, until the three pick end paths item (`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`) gives the end at another owner one path.
+Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.

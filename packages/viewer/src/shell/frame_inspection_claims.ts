@@ -4,6 +4,7 @@ import { ShellHighlightModes } from "./frame_highlight_modes.js";
 import { restoreHighlight } from "./frame_highlight_restore.js";
 import { runInspection } from "./frame_inspection_run.js";
 import type {
+  ShellClaimOptions,
   ShellInspectionClaim,
   ShellInspectionKind,
   ShellInspectionSnapshot,
@@ -34,6 +35,11 @@ export class ShellInspectionClaims {
     id: 0,
   };
   private sequence = 0;
+  /**
+   * The `onTaken` of the newest claim. It stays when its owner gives the
+   * claim up, because the owner can take a new one, as a restore does.
+   */
+  private onTaken: (() => void) | undefined;
   /** The id of the active claim once its operation succeeded. */
   private settled: number | undefined;
   /** The failed operation whose frames get the kept highlight back. */
@@ -66,13 +72,20 @@ export class ShellInspectionClaims {
   /**
    * Take the inspection for an operation. The highlight before it stays
    * `kept` until the operation settles or fails, unless the operation shows
-   * that highlight again.
+   * that highlight again. The owner before it hears its `onTaken` during
+   * this call, after every listener heard the new claim. A claim with the
+   * same `onTaken` is of the same owner, which hears nothing.
    */
-  claim(kind: ShellInspectionKind, restores = false): ShellInspectionClaim {
+  claim(
+    kind: ShellInspectionKind,
+    { restores = false, onTaken }: ShellClaimOptions = {},
+  ): ShellInspectionClaim {
     const kept = restores ? undefined : this.keptClaim();
-    const operation = this.replaceOperation();
-    const claim = { id: operation.id, kind };
+    const taken = this.onTaken;
+    this.onTaken = onTaken;
+    const claim = { id: this.replaceOperation().id, kind };
     this.publish(claim, kept);
+    if (taken !== onTaken) taken?.();
     return claim;
   }
 
@@ -158,14 +171,17 @@ export class ShellInspectionClaims {
   }
 
   /**
-   * The host's clear. It waits for the frames whose mode it ends, and for
-   * the element pick that the host ends in the same call. A frame that
-   * rejects its clear fails it, which keeps the highlight.
+   * The host's clear, which takes the inspection from its owner. It waits for
+   * the frames whose mode it ends, and for the element pick that ends with
+   * it. A frame that rejects its clear fails it, which keeps the highlight.
    */
   protected async clearHighlight(): Promise<void> {
     const kept = this.keptClaim();
+    const taken = this.onTaken;
+    this.onTaken = undefined;
     const operation = this.replaceOperation();
     this.publish(undefined, kept);
+    taken?.();
     const work = new InspectionWork(
       operation.cancellation.signal,
       () => operation === this.operation,
@@ -176,6 +192,7 @@ export class ShellInspectionClaims {
           modes: () => new Map(),
           check: () => work.check(),
         });
+        // A clear inside the first stop of a pick finds the later stops here.
         await this.modes.picksStopped();
       });
       work.check();

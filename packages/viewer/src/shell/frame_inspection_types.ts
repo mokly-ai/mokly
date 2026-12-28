@@ -20,6 +20,18 @@ export interface ShellInspectionSnapshot {
   readonly kept?: ShellInspectionClaim;
 }
 
+/** How an operation takes its claim. */
+export interface ShellClaimOptions {
+  /** The operation shows the highlight again that shows now. */
+  readonly restores?: boolean;
+  /**
+   * Hears that another owner took the inspection, by its claim or by the
+   * host's clear. It names the owner: a new claim with the same function is
+   * no other owner. An owner that ended can still hear it, and ignores it.
+   */
+  readonly onTaken?: (() => void) | undefined;
+}
+
 /** Highlight ownership and exact sessions retained for label geometry. */
 export interface ShellHighlightActivation {
   readonly claim: ShellInspectionClaim;

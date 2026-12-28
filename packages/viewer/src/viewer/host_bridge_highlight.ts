@@ -71,9 +71,6 @@ export function useHostBridgeHighlight({
           signal,
         });
         if (!instances.length) {
-          // A clear takes the claim away from a pick as another owner does,
-          // so it ends a pick of either target once with cancelled.
-          picking.end({ reason: "cancelled" });
           // A restore of the highlight ends here, before it can clear again.
           geometry.setAside(presentation.current);
           publishPresentation(undefined);

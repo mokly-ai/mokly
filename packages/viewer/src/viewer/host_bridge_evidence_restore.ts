@@ -15,7 +15,6 @@ import {
 import type { ShellFrameRegistry } from "../shell/frame_registry.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
-import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
 
@@ -23,7 +22,8 @@ interface EvidenceRestorationInput {
   current(): boolean;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController;
-  pickClaim: ViewerPickClaim;
+  /** Ends the pick when another owner takes the inspection. */
+  taken: (() => void) | undefined;
   presentation: Exclude<ViewerInspectionPresentation, { kind: "elements" }>;
   registry: ShellFrameRegistry;
 }
@@ -86,18 +86,18 @@ async function reapplyPresentation({
   current,
   geometry,
   inspection,
-  pickClaim,
   presentation,
   registry,
+  taken,
 }: EvidenceRestorationInput): Promise<void> {
   checkCurrent(current);
   if (presentation.kind === "pick") {
     const sessions = inspection.visibleSessions();
-    // The restore takes the pick's claim again; it is not another owner.
-    await pickClaim.replace(() => {
-      inspection.cancelPick();
-      return inspection.startPick(sessions);
-    });
+    // The pick gives its claim up and takes a new one: no other owner. A
+    // frame can run host code in the requests between them.
+    inspection.cancelPick();
+    checkCurrent(current);
+    await inspection.startPick(sessions, { onTaken: taken });
     checkCurrent(current);
     const claim = inspection.getSnapshot().active;
     if (!claim || claim.kind !== "pick") throw new FrameError("unavailable");

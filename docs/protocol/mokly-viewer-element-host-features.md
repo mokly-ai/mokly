@@ -150,7 +150,9 @@ and 5 seconds, the time that a mount gives a load. A highlight that already
 shows waits for the next list with no limit, because the next list or a new
 call ends the wait.
 Element highlights, element markers, and an element pick follow the lifecycle
-of their instance forms.
+of their instance forms. The `onError` message of a failed element operation,
+of an element pick, or of a shown element highlight names an element, not an
+instance.
 
 ## Related Docs
 
