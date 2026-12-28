@@ -56,6 +56,47 @@ fn adoption_agency_reconstructs_misnested_formatting_elements() {
 }
 
 #[test]
+fn a_shadow_root_template_stays_on_its_host_when_the_parser_moves_the_other_children() {
+    for (source, expected) in [
+        (
+            "<b><div>1<template shadowrootmode=\"open\">X</template>2</b></div>",
+            "<b></b><div><template shadowrootmode=\"open\">X</template><b>12</b></div>",
+        ),
+        (
+            "<b><p><template shadowrootmode=\"Closed\">X</template>Y</b></p>",
+            "<b></b><p><template shadowrootmode=\"closed\">X</template><b>Y</b></p>",
+        ),
+        (
+            "<b><div><template shadowrootmode=\"open\">X</template><template shadowrootmode=\"open\">Z</template></b></div>",
+            "<b></b><div><template shadowrootmode=\"open\">X</template><b><template shadowrootmode=\"open\">Z</template></b></div>",
+        ),
+        (
+            "<b><li><template shadowrootmode=\"open\">X</template>Y</b></li>",
+            "<b></b><li><b><template shadowrootmode=\"open\">X</template>Y</b></li>",
+        ),
+        (
+            "<b><div><template>X</template>Y</b></div>",
+            "<b></b><div><b><template>X</template>Y</b></div>",
+        ),
+        (
+            "<div><template shadowrootmode=\"open\"><b><p><template shadowrootmode=\"open\">X</template>Y</b></p></template></div>",
+            "<div><template shadowrootmode=\"open\"><b></b><p><template shadowrootmode=\"open\">X</template><b>Y</b></p></template></div>",
+        ),
+        (
+            "<svg><template shadowrootmode=\"OPEN\"></template><desc><template shadowrootmode=\"OPEN\"></template></desc></svg>",
+            "<svg><template shadowrootmode=\"OPEN\"></template><desc><template shadowrootmode=\"OPEN\"></template></desc></svg>",
+        ),
+    ] {
+        let html = serialize::html(&parse::html(DeliveredHtml::fragment(source)));
+        assert_eq!(html, expected);
+        assert_eq!(
+            serialize::html(&parse::html(DeliveredHtml::fragment(&html))),
+            expected
+        );
+    }
+}
+
+#[test]
 fn foster_parented_text_merges_with_the_previous_text_node() {
     let nodes = parse::html(DeliveredHtml::fragment(
         "a<table>b<tr><td>x</td></tr>c</table>d",

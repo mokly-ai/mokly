@@ -72,6 +72,8 @@ Authored attributes cannot create these trusted records. The public annotation
 types have no serde decoding implementation; private comparison codecs own
 their in-process mirror records.
 `serialize::html` writes instance and slot comments for the frame probe.
+The HTML sink keeps a declarative shadow root template on its host when the
+parser moves the host's other children, as a browser does.
 The authored HTML sink removes ordinary unknown ignore-wrapper attributes when
 it creates elements. The delivered sink keeps those attributes until
 composition filters them, with the same rule, directly after it parses callback
@@ -226,6 +228,8 @@ aligned byte must equal its source byte or be an LF from a CR.
   token pass.
 - [`src/html_sink.rs`](./src/html_sink.rs) implements the html5ever
   `TreeSink` and the `DriverSink` hooks for the tree arena.
+- [`src/shadow_host.rs`](./src/shadow_host.rs) names the elements that host a
+  declarative shadow root, and the children that stay on such a host.
 - [`src/serialize.rs`](./src/serialize.rs) provides `html`, which writes
   deterministic document bytes with the instance and slot markers.
 - [`src/props.rs`](./src/props.rs) provides `coerce`, `substitute`, and
