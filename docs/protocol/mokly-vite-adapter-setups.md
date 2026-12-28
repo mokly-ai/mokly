@@ -1,6 +1,6 @@
 # Vite Adapter Setups
 
-Status: Some Vite configs load in Mokly but fail in Vite. Mokly can find a file that a config imports through the path settings of a `tsconfig.json` or `jsconfig.json`, and Vite's default loader does not use these settings. The config import mapping item (`plans/follow-ups/vite-config-tsconfig-mapping.md`) decides whether Mokly keeps this.
+Status: Some Vite configs load in Mokly but fail in Vite. Mokly can find a file that a config imports through the path settings of a `tsconfig.json` or `jsconfig.json`, and Vite's default loader does not use these settings. The config import mapping item (`plans/follow-ups/vite-config-tsconfig-mapping.md`) decides whether Mokly keeps this. The error of a failed setup can name the caller of a module that an earlier setup loaded, or of some generated modules. The cached and generated module item (`plans/follow-ups/vite-setup-error-misses-cached-and-generated-modules.md`) records the fix.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the setup of each part, the app setup, and the command, the mode, and
@@ -78,7 +78,12 @@ the tested range. `{plugin}` is `vite` when no plugin is known. `{place}` names
 what the author can correct:
 
 - the file that the error itself names in its `id` or its `loc`, or else the
-  config import whose code threw;
+  module of the setup whose code threw. A module of the setup is a config file,
+  the optional file, Storybook's `main.*`, or a repository module outside
+  `node_modules` that one of them loads. The message names the source of a
+  generated module when its source map gives a repository file. When the calls that
+  led to the error go through more than one module of the setup, the message names
+  the one closest to the error;
 - without such a file, what gave the setup: the Vite config file, or the
   Storybook folder of a setup that `storybook()` or that folder gives. When the
   [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) changes
