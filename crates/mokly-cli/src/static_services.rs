@@ -15,8 +15,6 @@ use crate::one_shot_runtime::{OneShotOutput, one_shot_services};
 use crate::pool_drain::PoolDrain;
 use crate::render_runtime::Services;
 use crate::static_runtime::Context;
-#[cfg(debug_assertions)]
-use crate::test_faults;
 
 /// The services of a running build and the one owner of their shutdown.
 #[derive(Clone)]
@@ -81,8 +79,6 @@ impl BuildServices {
                 });
             }
         };
-        #[cfg(debug_assertions)]
-        test_faults::pool_gate();
         *self
             .context
             .pool
@@ -123,3 +119,7 @@ impl StorybookRoots for BuildServices {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/static_services_tests.rs"]
+mod static_services_tests;
