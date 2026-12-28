@@ -61,7 +61,9 @@ export function viteSetupFailure(
     located(
       error,
       paths,
-      file === undefined ? setupLabel : viteName(paths, file),
+      file === undefined
+        ? setupLabel
+        : printedName(viteName(paths, file), file),
       version,
     ),
   );

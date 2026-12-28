@@ -8,24 +8,33 @@ import { viteFile } from "./vite-urls.js";
 
 /**
  * The file in the `id` of an error, or else in its `loc`, as Vite's own errors
- * give it. A virtual module or a folder names no file.
+ * give it. A relative `loc` names a file under `root`. A virtual module, a
+ * folder, or a URL of another host names no file.
  */
-export function viteErrorFile(error: unknown): string | undefined {
+export function viteErrorFile(
+  error: unknown,
+  root?: string,
+): string | undefined {
   if (!isRecord(error)) return;
   const { id, loc } = error;
-  return [id, isRecord(loc) ? loc.file : undefined].find(
-    (name): name is string => typeof name === "string" && namesFile(name),
-  );
+  const place = isRecord(loc) ? loc.file : undefined;
+  for (const name of [id, place])
+    if (typeof name === "string" && namesFile(name)) return name;
+  if (root === undefined || typeof place !== "string") return;
+  const file = path.resolve(root, place);
+  return fs.statSync(file, { throwIfNoEntry: false })?.isFile()
+    ? file
+    : undefined;
 }
 
 function namesFile(id: string): boolean {
-  const file = viteFile(id);
-  if (!file) return false;
+  let file;
   try {
-    return !fs.statSync(file).isDirectory();
+    file = viteFile(id);
+    return !!file && !fs.statSync(file).isDirectory();
   } catch {
     // An error can name a file that does not exist.
-    return true;
+    return !!file;
   }
 }
 

@@ -1,10 +1,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
+
+import type { UserConfig } from "vite";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import { missingFile } from "./file-digests.js";
+import { isRecord } from "./load-storybook-main.js";
 import type { MainResults } from "./load-storybook-main.js";
 import { inside, logical } from "./path-scope.js";
 import { loadStorybookVite } from "./storybook-vite.js";
@@ -62,6 +66,20 @@ async function storybookSetupDirectory(
   }
 }
 
+/** A copy of the settings of a config, and of the objects and lists in them. */
+function settings(config: UserConfig): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(config).map(([name, value]: [string, unknown]) => [
+      name,
+      Array.isArray(value)
+        ? [...value]
+        : isRecord(value)
+          ? { ...value }
+          : value,
+    ]),
+  );
+}
+
 /** The absolute folders of a setup: its Storybook folder and its setup folder. */
 export interface SetupFolders {
   storybook: string | undefined;
@@ -86,9 +104,10 @@ export async function loadViteProjectConfig(
 ) {
   const main = new Map<string, Promise<MainResults["framework"]>>();
   // A setup that the optional file loads and returns comes before that file.
-  const loaded: LoadedSetup[] = [];
+  // That file can change the setup in place, and then gives it.
+  const loaded: (LoadedSetup & { settings: unknown })[] = [];
   const keep = (setup: LoadedSetup) => {
-    loaded.push(setup);
+    loaded.push({ ...setup, settings: settings(setup.config) });
     return setup.config;
   };
   const app = async () => {
@@ -120,11 +139,16 @@ export async function loadViteProjectConfig(
           ),
         )
       : await (folder === undefined ? app() : storybook());
+  // Vite can change the config while it starts, so this comes before.
+  const source = loaded.find(
+    (setup) =>
+      setup.config === config &&
+      isDeepStrictEqual(settings(config), setup.settings),
+  )?.source;
   const failure = (error: unknown) => {
-    let file = viteErrorFile(error);
+    let file = viteErrorFile(error, lookup.paths.sourceRoot);
     for (const setup of loaded) file ??= setup.locate(error);
-    file ??= loaded.find((setup) => setup.config === config)?.source;
-    return viteSetupFailure(error, lookup.paths, file, vite.version);
+    return viteSetupFailure(error, lookup.paths, file ?? source, vite.version);
   };
   return { config, root, main, failure };
 }

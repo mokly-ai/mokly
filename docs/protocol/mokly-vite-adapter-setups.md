@@ -77,13 +77,13 @@ has the form `{place}: {plugin}: {message}`, with the installed Vite version and
 the tested range. `{plugin}` is `vite` when no plugin is known. `{place}` names
 what the author can correct:
 
-- the file that the error itself names, or else the config import whose code
-  threw;
+- the file that the error itself names in its `id` or its `loc`, or else the
+  config import whose code threw;
 - without such a file, what gave the setup: the Vite config file, or the
   Storybook folder of a setup that `storybook()` or that folder gives. When the
-  [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) returns
-  another object than the one that `app()` or `storybook()` gave it, the
-  optional file;
+  [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) changes
+  the setup that `app()` or `storybook()` gave it, or returns another object,
+  the optional file;
 - `Vite setup` for a failure that has none of these places, such as a failure of
   a setup without a Vite config file.
 

@@ -56,6 +56,33 @@ const cases: readonly [string, Record<string, string>, string][] = [
     "config/flags.ts: vite: bad flags (Vite ",
   ],
   [
+    "the file in the id of an error before the file in its location",
+    {
+      ...hook(
+        'Object.assign(new Error("bad flags"), { id: import.meta.dirname + "/flags.ts", loc: { file: "vite.config.ts", line: 1, column: 0 } })',
+      ),
+      [FLAGS]: "export {};",
+    },
+    "config/flags.ts: vite: bad flags (Vite ",
+  ],
+  [
+    "the file in the relative location of an error",
+    {
+      ...hook(
+        'Object.assign(new Error("bad flags"), { loc: { file: "config/flags.ts", line: 1, column: 0 } })',
+      ),
+      [FLAGS]: "export {};",
+    },
+    "config/flags.ts: vite: bad flags (Vite ",
+  ],
+  [
+    "the config import of a hook whose error names a URL of another host",
+    hook(
+      'Object.assign(new Error("bad flags"), { loc: { file: "file://build.invalid/flags.ts", line: 1, column: 0 } })',
+    ),
+    "config/hook.ts: vite: bad flags (Vite ",
+  ],
+  [
     "the config import of a hook whose error names a folder",
     hook(
       'Object.assign(new Error("no page"), { id: import.meta.dirname + "/../" })',
@@ -85,6 +112,16 @@ const cases: readonly [string, Record<string, string>, string][] = [
       "vite.config.ts": "export default {};",
       [configFile]: optional(
         'async ({ app }) => ({ ...(await app()), envPrefix: "" })',
+      ),
+    },
+    `${configFile}: ${PREFIX}`,
+  ],
+  [
+    "the optional file that changes the setup in place",
+    {
+      "vite.config.ts": "export default { plugins: [] };",
+      [configFile]: optional(
+        'async ({ app }) => { const config = await app(); config.envPrefix = ""; return config; }',
       ),
     },
     `${configFile}: ${PREFIX}`,
