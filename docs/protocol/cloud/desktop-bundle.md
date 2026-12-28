@@ -114,8 +114,8 @@ controls would then need to opt out of it. A covered cloud part stops moving
 the window rather than the cover's controls staying unreachable, because the
 cloud can detect any cover without knowing the package's markup. The cloud's
 skip link comes before the package's bar in the document, and the bar's later
-drag area wins there. So the cloud draws an empty area that takes clicks after
-the viewer, at the place and the size of the focused link. A link that moves
+drag area wins there. So the cloud turns the drag off again after the viewer,
+only where the focused link shows, and the link gets the press. A link that moves
 below the bar was rejected, because it changes the place of the link in one
 window only. A public property that pauses the drag of the whole bar was
 rejected, because no other host needs it.
