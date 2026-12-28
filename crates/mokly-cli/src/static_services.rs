@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_cli::build::BuildError;
 use mokly_cli::grammar::Common;
+use mokly_cli::pre_installation;
 use mokly_cli::static_admission::StorybookRoots;
 use mokly_cli::static_build::Drain;
 use mokly_source_interface::tree::SourceTree;
@@ -14,6 +15,8 @@ use crate::one_shot_runtime::{OneShotOutput, one_shot_services};
 use crate::pool_drain::PoolDrain;
 use crate::render_runtime::Services;
 use crate::static_runtime::Context;
+#[cfg(debug_assertions)]
+use crate::test_faults;
 
 /// The services of a running build and the one owner of their shutdown.
 #[derive(Clone)]
@@ -78,6 +81,8 @@ impl BuildServices {
                 });
             }
         };
+        #[cfg(debug_assertions)]
+        test_faults::pool_gate();
         *self
             .context
             .pool
@@ -111,9 +116,7 @@ impl StorybookRoots for BuildServices {
     fn expand(&self, mut config: ResolvedConfig) -> Result<ResolvedConfig, BuildError> {
         let running = self.start(&config.repo_root)?;
         // A signal from before the registration of the pool found no pool to stop.
-        if self.context.cancellation.requested() {
-            return Err(BuildError::Cancelled);
-        }
+        pre_installation::settle(Ok(()), self.context.cancellation.as_ref())?;
         match running.services.runtime.expand_storybook_roots(&mut config) {
             Ok(()) => Ok(config),
             Err(source) => Err(BuildError::Catalogue { source }),

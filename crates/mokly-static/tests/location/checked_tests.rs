@@ -108,6 +108,18 @@ fn a_link_retargeted_after_the_check_is_refused_before_the_first_write() {
     assert_eq!(entries(&root), before);
 }
 
+#[cfg(unix)]
+#[test]
+fn the_check_refuses_an_output_below_a_dangling_link() {
+    let temporary = TempDir::new().unwrap();
+    let root = dunce::canonicalize(temporary.path()).unwrap();
+    std::os::unix::fs::symlink(root.join("absent"), root.join("alias")).unwrap();
+    assert!(matches!(
+        writer().check(&root.join("alias/site"), &boundary(&root)),
+        Err(Error::Unexpected { path }) if path == root.join("alias")
+    ));
+}
+
 #[test]
 fn the_check_refuses_a_reserved_output() {
     let temporary = TempDir::new().unwrap();

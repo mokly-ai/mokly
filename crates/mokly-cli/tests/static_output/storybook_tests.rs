@@ -2,6 +2,12 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+#[cfg(unix)]
+use std::process::{Command, Stdio};
+#[cfg(unix)]
+use std::thread;
+#[cfg(unix)]
+use std::time::{Duration, Instant};
 
 use mokly_model::detail_usage_read::UsageRead;
 use mokly_model::family_validation::FamilyValidation;
@@ -153,4 +159,49 @@ fn an_output_inside_a_root_from_main_leaves_the_source_tree_unchanged() {
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_signal_during_the_pool_startup_runs_no_main_file() {
+    let root = fixture();
+    write(
+        root.path(),
+        "mokly.config.json",
+        r#"{"roots":[{}],"storybook":".storybook"}"#,
+    );
+    write(
+        root.path(),
+        ".storybook/main.ts",
+        r#"import fs from "node:fs"; fs.writeFileSync("main-ran", ""); export default { stories: ["../specs/*.stories.tsx"] };"#,
+    );
+    fs::create_dir(root.path().join("specs")).unwrap();
+    let ready = root.path().join("ready");
+    let child = root
+        .command()
+        .args(["build", "--no-changes", "--out", "generated/site"])
+        .env("MOKLY_TEST_STATIC_FAULTS", "pool")
+        .env("MOKLY_TEST_STATIC_READY", &ready)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !ready.exists() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(10));
+    }
+    let signal = Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status()
+        .unwrap();
+    assert!(signal.success());
+    let result = child.wait_with_output().unwrap();
+    assert_eq!(result.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8_lossy(&result.stderr),
+        "[mokly/build-invalid] build cancelled\n"
+    );
+    assert!(ready.exists());
+    assert!(!root.path().join("main-ran").exists());
+    assert!(!root.path().join("generated").exists());
 }

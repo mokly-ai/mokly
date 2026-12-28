@@ -235,6 +235,11 @@ impl BuildService for InjectedRender {
     }
 }
 
+/// Hold a build between the creation and the registration of its sidecar pool.
+pub(super) fn pool_gate() {
+    let _ = Faults::environment().gate("pool");
+}
+
 fn failure(path: &Path) -> Error {
     Error::Unexpected { path: path.into() }
 }

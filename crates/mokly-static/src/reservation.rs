@@ -54,6 +54,7 @@ impl<'a> Paths<'a> {
 pub(crate) fn check(files: &dyn Files, output: &Path) -> Result<()> {
     let paths = Paths::new(output)?;
     if files.entry(&paths.namespace)?.is_none() {
+        location::missing(files, paths.parent)?;
         return Ok(());
     }
     check_namespace(files, &paths.namespace)?;

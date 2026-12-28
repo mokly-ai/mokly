@@ -138,18 +138,22 @@ pub(crate) fn validate(
     Ok(real)
 }
 
-pub(crate) fn directories(files: &dyn Files, path: &Path) -> Result<()> {
+/// Returns the missing directories down to a path, the deepest one first. A link or a
+/// file in place of a directory is refused.
+pub(crate) fn missing<'a>(files: &dyn Files, path: &'a Path) -> Result<Vec<&'a Path>> {
     let mut missing = Vec::new();
-    let mut next = Some(path);
-    while let Some(path) = next {
+    for path in path.ancestors() {
         match files.entry(path)? {
             Some(Entry::Directory(_)) => break,
             Some(_) => return Err(Error::Unexpected { path: path.into() }),
             None => missing.push(path),
         }
-        next = path.parent();
     }
-    for path in missing.into_iter().rev() {
+    Ok(missing)
+}
+
+pub(crate) fn directories(files: &dyn Files, path: &Path) -> Result<()> {
+    for path in missing(files, path)?.into_iter().rev() {
         match files.mkdir(path) {
             Ok(()) => {}
             Err(_) if matches!(files.entry(path)?, Some(Entry::Directory(_))) => {}
