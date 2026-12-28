@@ -1,6 +1,8 @@
 //! The two clients of a command stop at a redirect, also at one that would change the route.
 
 use std::convert::Infallible;
+use std::env;
+use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -19,8 +21,27 @@ use url::Url;
 /// An IPv4-mapped address reaches this computer, but the route rule counts it as remote.
 const REMOTE: &str = "[::ffff:127.0.0.1]";
 
+const TEST: &str = "a_redirect_between_a_loopback_url_and_another_host_is_not_followed";
+const IN_CHILD: &str = "MOKLY_TEST_REDIRECT_CHILD";
+
+/// The client of the environment proxies reads the variables of its process, so the test runs
+/// in a child process without the proxy variables of the developer.
 #[tokio::test]
 async fn a_redirect_between_a_loopback_url_and_another_host_is_not_followed() {
+    if env::var_os(IN_CHILD).is_none() {
+        let mut child = Command::new(env::current_exe().unwrap());
+        child.args([TEST, "--exact"]).env(IN_CHILD, "1");
+        for variable in ["HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"] {
+            child.env_remove(variable);
+        }
+        let output = child.output().unwrap();
+        let text = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && text.contains("1 passed"),
+            "{output:?}"
+        );
+        return;
+    }
     for (from, to) in [("127.0.0.1", REMOTE), (REMOTE, "127.0.0.1")] {
         let (target_port, target) = redirecting(None).await;
         let (port, requests) = redirecting(Some(format!("http://{to}:{target_port}/"))).await;

@@ -88,17 +88,19 @@ async fn connect_sends_the_code_for_a_loopback_endpoint_past_the_environment_pro
 async fn connect_opens_a_tunnel_through_the_environment_proxy_for_an_https_endpoint() {
     guarded(async {
         let folders = Folders::new();
-        let mut proxy = TestHost::start(Vec::new(), Vec::new()).await;
-        // Connect tries again after a proxy that opens no tunnel, so the drop ends it.
-        let _connect = folders
-            .connect("https://host.example/exchange")
-            .env("HTTPS_PROXY", origin(&proxy))
-            .spawn()
-            .unwrap();
-        let tunnel = proxy.requests.recv().await.unwrap();
-        assert_eq!(tunnel.method, Method::CONNECT);
-        assert_eq!(tunnel.uri, "host.example:443");
-        assert!(tunnel.body.is_empty());
+        for host in ["host.example", "127.0.0.1"] {
+            let mut proxy = TestHost::start(Vec::new(), Vec::new()).await;
+            // Connect tries again after a proxy that opens no tunnel, so the drop ends it.
+            let _connect = folders
+                .connect(&format!("https://{host}/exchange"))
+                .env("HTTPS_PROXY", origin(&proxy))
+                .spawn()
+                .unwrap();
+            let tunnel = proxy.requests.recv().await.unwrap();
+            assert_eq!(tunnel.method, Method::CONNECT, "{host}");
+            assert_eq!(tunnel.uri, format!("{host}:443").as_str());
+            assert!(tunnel.body.is_empty(), "{host}");
+        }
     })
     .await;
 }
