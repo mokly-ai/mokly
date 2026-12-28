@@ -86,7 +86,7 @@ export class FrameElementSession {
   constructor(
     readonly session: ShellFrameSession,
     private readonly changed: () => void,
-    private readonly captureFailedList: () => (() => void) | undefined,
+    private readonly failed: () => void,
   ) {
     this.usageRevision = session.usageRevision;
     this.errored = session.status === "error";
@@ -161,8 +161,7 @@ export class FrameElementSession {
   private list(): Promise<FrameElementState> {
     this.attempted = true;
     if (this.state.kind !== "ready") this.publish(PENDING);
-    const failure = this.captureFailedList();
-    const listing = this.load(failure).finally(() => {
+    const listing = this.load().finally(() => {
       this.listing = undefined;
       if (!this.listAgain) return;
       this.listAgain = false;
@@ -172,9 +171,7 @@ export class FrameElementSession {
     return listing;
   }
 
-  private async load(
-    failure: (() => void) | undefined,
-  ): Promise<FrameElementState> {
+  private async load(): Promise<FrameElementState> {
     try {
       return await this.work.run(async () => {
         const mounted = await this.session.ready;
@@ -200,7 +197,7 @@ export class FrameElementSession {
         const layers = list && frameLayers(list, usage.ranges);
         if (!layers) {
           this.publish(LIST_FAILED);
-          failure?.();
+          this.failed();
           return LIST_FAILED;
         }
         return this.publish({ kind: "ready", layers, usage, mounted });
