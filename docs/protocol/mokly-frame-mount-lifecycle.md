@@ -79,6 +79,9 @@ subscription rather than installing a duplicate; the returned cleanup restores
 ordinary subscription semantics. This closes the interval between React session
 ownership and mount readiness without treating a loading frame as unenhanced.
 Callers that omit `onEvent` retain the explicit post-mount `subscribe` interface.
+A frame mounts its [standby](./mokly-shell-standby.md) at the intent, before
+the switch. The React shell takes the session of that mount only at the
+switch, and it acts on no event of that mount before then.
 An optional mount signal cancels both pending initialization and an active
 session. Built-in adapters remove cancellation listeners on disposal. Viewer
 cleanup also fences late custom-adapter results and disposes them immediately.

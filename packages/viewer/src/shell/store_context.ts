@@ -100,6 +100,7 @@ export interface ShellStore {
   settleComparisonIntent(installation: number): void;
   setView(value: "all" | "changes"): void;
   toggleTag(tag: string): void;
+  linkRoute: ShellBrowserActions["linkRoute"];
   onShellClick(event: ShellClickEvent): void;
 }
 
