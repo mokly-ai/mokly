@@ -12,10 +12,27 @@ export interface ShellInspectionClaim {
 export interface ShellInspectionSnapshot {
   readonly revision: number;
   readonly active?: ShellInspectionClaim;
+  /**
+   * The claim of the highlight that still shows while an operation changes
+   * the frame modes. The operation replaces it when it succeeds, and gives
+   * it back when it fails.
+   */
+  readonly kept?: ShellInspectionClaim;
 }
 
 /** Highlight ownership and exact sessions retained for label geometry. */
 export interface ShellHighlightActivation {
   readonly claim: ShellInspectionClaim;
   readonly sessions: readonly ShellFrameSession[];
+}
+
+/** How a host highlight runs. */
+export interface ShellHighlightOptions {
+  /** Ends the call, which then keeps the highlight before it. */
+  readonly signal?: AbortSignal;
+  /**
+   * The call shows the same highlight again after new usage, so its failure
+   * brings no earlier highlight back.
+   */
+  readonly restores?: boolean;
 }

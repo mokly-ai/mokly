@@ -16,7 +16,11 @@ export class Picking {
   constructor(
     private events: () => ViewerEvents,
     private available: () => boolean,
-    private off: () => void,
+    /**
+     * Clear what the pick shows. A pick that failed before its start gives
+     * the inspection back to the highlight before it.
+     */
+    private off: (failed: boolean) => void | Promise<void>,
     private report: (error: unknown, target: PickTarget) => Error,
   ) {}
   get activating(): boolean {
@@ -50,10 +54,10 @@ export class Picking {
         if (!valid()) throw new ObsoleteInspection();
         return onActivated;
       })
-      .catch((error) => {
+      .catch(async (error) => {
         if (error instanceof ObsoleteInspection) throw error;
         if (valid()) {
-          this.off();
+          await this.off(true);
           throw this.report(error, target);
         }
         throw this.report(
@@ -109,7 +113,8 @@ export class Picking {
     this.requested = undefined;
     const active = this.active;
     this.active = false;
-    this.off();
+    // New usage that ends a start fails it. Every other end is a cancel.
+    void this.off(!active && event?.reason === "evidence");
     if (active && event && this.available()) this.events().onPickEnd?.(event);
   }
 }

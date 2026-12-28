@@ -27,6 +27,7 @@ interface HighlightInput {
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   picking: Picking;
+  presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
   publishPresentation(
     presentation: ViewerInspectionPresentation | undefined,
   ): void;
@@ -44,6 +45,7 @@ export function useHostBridgeHighlight({
   pendingOperation,
   pendingSessions,
   picking,
+  presentation,
   publishPresentation,
   registry,
   report,
@@ -54,13 +56,19 @@ export function useHostBridgeHighlight({
     ) => {
       if (!inspection) throw new Error("The viewer is not ready.");
       cancellation.current?.abort();
+      const controller = new AbortController();
+      cancellation.current = controller;
+      const { signal } = controller;
       const request = ++operation.current;
       pendingOperation.current = request;
       const pending = new Set(viewerInstanceSessions(inspection, instances));
       pendingSessions.current = pending;
-      const previousClaim = inspection.getSnapshot().active;
+      const newest = inspection.newest();
+      const previous = presentation.current;
       try {
-        const presenting = inspection.highlightInstances(instances);
+        const presenting = inspection.highlightInstances(instances, undefined, {
+          signal,
+        });
         if (!instances.length) {
           // A clear takes the claim away from a pick as another owner does,
           // so it ends a pick of either target once with cancelled. The
@@ -93,16 +101,20 @@ export function useHostBridgeHighlight({
           );
         if (operation.current !== request) throw new ObsoleteInspection();
       } catch (error) {
-        if (
-          operation.current === request &&
-          (!previousClaim || !inspection.current(previousClaim))
-        )
-          clearInspection();
+        if (operation.current === request) {
+          // An earlier owner never lost the inspection, or got it back.
+          const { active } = inspection.getSnapshot();
+          if (!active || active.id > newest) clearInspection();
+          else if (!instances.length && geometry.shows())
+            publishPresentation(previous);
+        }
         throw report(error, "frame");
       } finally {
         if (pendingOperation.current === request) pendingOperation.current = 0;
         if (pendingSessions.current === pending)
           pendingSessions.current = undefined;
+        if (cancellation.current === controller)
+          cancellation.current = undefined;
       }
     },
     [
@@ -110,6 +122,7 @@ export function useHostBridgeHighlight({
       geometry,
       inspection,
       picking,
+      presentation,
       publishPresentation,
       registry,
       report,

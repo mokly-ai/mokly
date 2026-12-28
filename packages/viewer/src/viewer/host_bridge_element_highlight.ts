@@ -17,9 +17,11 @@ import type {
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 import { readElementRef } from "../shell/host_targets.js";
-import { InspectionWork } from "../shell/inspection_work.js";
+import {
+  InspectionWork,
+  ObsoleteInspection,
+} from "../shell/inspection_work.js";
 
-import { turnOffFrameHighlights } from "./host_bridge_element_pick.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
 import type { Picking } from "./picking.js";
@@ -32,11 +34,13 @@ interface ElementHighlightInput {
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   picking: Picking;
-  publish(presentation: ViewerInspectionPresentation): void;
+  publish(presentation: ViewerInspectionPresentation | undefined): void;
   registry: ShellFrameRegistry | undefined;
   report(error: unknown): Error;
   visibleCurrentSessions(): readonly ShellFrameSession[];
 }
+
+const OFF = { keys: [], mode: "off" } as const;
 
 /**
  * Measure every reference before moving ownership of the highlight, and
@@ -98,17 +102,25 @@ export function useHostBridgeElementHighlight({
         const inspection = registry.inspection;
         const claim = inspection.claim("highlight");
         taken = claim;
-        await inspection.run(claim, async () => {
-          await registry.elements.waitForPickStop();
-          work.check();
-          if (inspection.current(claim)) await turnOffFrameHighlights(registry);
-        });
+        const sessions = frames.map(({ session }) => session);
+        await work.run(() =>
+          inspection.run(claim, (current) =>
+            inspection.modes.change({
+              modes: () => new Map(sessions.map((session) => [session, OFF])),
+              check() {
+                work.check();
+                if (!current()) throw new ObsoleteInspection();
+              },
+            }),
+          ),
+        );
         // A frame can list its layers again while the modes turn off, so the
         // publication step matches such a frame again before the highlight
         // shows. A call whose highlight showed resolves.
         let shown = false;
         const show = (latest: readonly FrameElementHighlight[]) => {
           const sessions = latest.map(({ session }) => session);
+          inspection.settle(claim);
           registry.elementGeometry.supersede(sessions);
           geometry.begin(sessions, claim);
           flushSync(() =>
@@ -132,8 +144,15 @@ export function useHostBridgeElementHighlight({
             if (!shown) throw error;
           });
       } catch (error) {
-        // A call that took over but never showed owns nothing afterwards.
-        if (taken) registry.inspection.release(taken);
+        // A call that took over but never showed gives the inspection back.
+        if (taken) {
+          await registry.inspection.fail(taken);
+          const { active } = registry.inspection.getSnapshot();
+          if (operation.current === request && !active) {
+            geometry.clear();
+            publish(undefined);
+          }
+        }
         throw report(error);
       } finally {
         if (pendingOperation.current === request) pendingOperation.current = 0;

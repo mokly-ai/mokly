@@ -78,8 +78,8 @@ export function dropHighlight({
   const replaced = geometry.replaced();
   geometry.release();
   publish(undefined);
-  // A restore that failed can leave the frames in its mode without a claim.
-  if (!replaced) void inspection.highlightInstances([]).catch(() => undefined);
+  // A restore that failed cleared the frames itself.
+  if (!replaced && inspection.getSnapshot().active) void inspection.clear();
 }
 
 /**

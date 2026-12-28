@@ -1255,7 +1255,16 @@ adopts changed usage. A mount reports ready in the same
 step as its last usage-revision check, so usage adopted during mounting always
 reaches the frame. A failure that a frame event reports stays until a new
 mount: usage that reaches the frame later does not make it ready. Public-handle inspection and
-`workspace_inspection.tsx` coordinate through the registry's inspection owner.
+`workspace_inspection.tsx` coordinate through the registry's inspection owner,
+`frame_inspection_controller.ts`, over the claims of
+`frame_inspection_claims.ts`. An operation takes its claim at its call, and the
+highlight before it stays in the snapshot as `kept`. `settle` commits the
+operation once the frames have their modes, and `fail` gives them and the claim
+back through `frame_highlight_restore.ts`, under the
+[frame mode rules](../../../../docs/protocol/mokly-viewer-selection.md#frame-modes).
+`frame_modes.ts` alone sends each instance mode and each element pick stop. It
+records per frame the mode that the frame can still answer in, so an operation
+waits only for the frames that it names and the ones whose mode it replaces.
 The owner's highlight modes of `frame_highlight_modes.ts` give the frames of
 the highlight that shows their frame mode, under the
 [highlight rule](../../../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use).
@@ -1324,7 +1333,8 @@ registers the frames that show with `watchPickStart` before it lists them,
 which reports a failed list to the pick at once, and the pick leaves that
 frame out.
 `picksElements` stays false until `onPickStart`. The pick then registers the
-frames that it started with `watchPick`, which reports a later failed list and
+frames that it started with `watchPick`, which draws the hover outline under a
+pointer that rests, and which reports a later failed list and
 a request error, and each ends the pick. A failed list reports to the watch of
 the moment, also when the list began before that watch.
 When a registry session ends, its element controller publishes the unavailable
@@ -1761,7 +1771,10 @@ frame adapter.
   [`use_label_measures.ts`](./use_label_measures.ts) the drawn sizes of the
   labels, the place of the selection's name tag, and the areas of its marks.
 - [`frame_highlight_modes.ts`](./frame_highlight_modes.ts) gives the frames
-  of the highlight that shows the frame mode of the shown tab.
+  of the highlight that shows the frame mode of the shown tab, and
+  [`frame_modes.ts`](./frame_modes.ts) sends every mode and pick stop.
+- [`frame_inspection_claims.ts`](./frame_inspection_claims.ts) owns the claims
+  of the inspection operations, and gives a highlight back after a failed one.
 - [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
   frame registry its element state, the layer lists of each frame, the
   preparation of an element interaction, and the pick's failed lists.

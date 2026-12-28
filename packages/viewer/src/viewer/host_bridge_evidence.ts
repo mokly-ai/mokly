@@ -27,7 +27,6 @@ import type { Picking } from "./picking.js";
 interface EvidenceRestorationHookInput {
   active: MutableRefObject<boolean>;
   cancellation: MutableRefObject<AbortController | undefined>;
-  clearInspection(reason?: PickEnd): void;
   elementPick: ViewerElementPick;
   /** End an active instance pick with `error`, and report the failure. */
   failInspection(error: unknown): void;
@@ -47,7 +46,6 @@ interface EvidenceRestorationHookInput {
 export function useViewerEvidenceRestoration({
   active,
   cancellation,
-  clearInspection,
   elementPick,
   failInspection,
   geometry,
@@ -96,13 +94,13 @@ export function useViewerEvidenceRestoration({
           )
         )
           cancellation.current.abort();
-      } else if (picking.activating || pendingOperation.current !== 0) {
+      } else if (picking.activating) {
         if (
           changedSessions.some((session) =>
             pendingSessions.current?.has(session),
           )
         )
-          clearInspection({ reason: "evidence" });
+          end({ reason: "evidence" });
         return;
       }
       if (!changedSessions.some((session) => geometry.owns(session))) return;
@@ -141,7 +139,8 @@ export function useViewerEvidenceRestoration({
       // A newer owner keeps the inspection. A call that this update aborted
       // no longer owns it.
       if (!cancellation.current?.signal.aborted && geometry.replaced())
-        return end();
+        // An operation that fails gives the highlight the new usage itself.
+        return geometry.shows() ? undefined : end();
       void restoreViewerEvidence({
         current,
         geometry,
@@ -165,7 +164,6 @@ export function useViewerEvidenceRestoration({
     [
       active,
       cancellation,
-      clearInspection,
       elementPick,
       failInspection,
       geometry,

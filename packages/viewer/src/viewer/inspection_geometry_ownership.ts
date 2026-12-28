@@ -34,25 +34,30 @@ export class ViewerInspectionGeometryOwnership {
     return Boolean(this.claim && active && active.id !== this.claim.id);
   }
 
+  /** Whether the highlight shows, also while newer work changes the frames. */
+  shows(): boolean {
+    return Boolean(this.claim && this.registry?.inspection.shows(this.claim));
+  }
+
   owns(session: ShellFrameSession): boolean {
     return this.sessions.includes(session);
   }
 
   clear(): void {
     this.supersede(true);
-    this.sessions = [];
-    this.claim = undefined;
+    this.release();
   }
 
   /**
    * Give up the geometry without a new measurement, because a newer owner can
-   * draw from it, and return the claim. Its release ends the pending reads.
+   * draw from it. The failure of an operation that still keeps the highlight
+   * then brings nothing back.
    */
-  release(): ShellInspectionClaim | undefined {
+  release(): void {
     const { claim } = this;
     this.sessions = [];
     this.claim = undefined;
-    return claim;
+    if (claim) this.registry?.inspection.forget(claim);
   }
 
   private supersede(refresh: boolean): void {

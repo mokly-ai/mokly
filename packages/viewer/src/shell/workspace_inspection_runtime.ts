@@ -5,7 +5,6 @@ import type { ReactNode, RefObject } from "react";
 import type { FrameEvent } from "@mokly/frame";
 
 import type { ShellFrameGeometryController } from "./frame_geometry_controller.js";
-import { ignoreFrameOperation } from "./frame_highlight_modes.js";
 import type { ShellInspectionClaim } from "./frame_inspection_types.js";
 import {
   captureFrame,
@@ -153,32 +152,24 @@ export async function presentWorkspaceInspection(
   geometry: ShellFrameGeometryController | undefined,
 ): Promise<void> {
   const captures = input.sessions.map(captureFrame);
-  const ready = await Promise.all(captures.map(({ session }) => session.ready));
-  const stopping = input.registry.elements.waitForPickStop();
-  if (stopping) await stopping;
-  checkPresentation(input.registry, captures, current);
+  await Promise.all(captures.map(({ session }) => session.ready));
+  const { inspection } = input.registry;
+  const check = () => checkPresentation(input.registry, captures, current);
+  check();
   if (
     captures.some(
       ({ session }) => session.status !== "ready" || !validFrameUsage(session),
     )
   )
     throw new Error("Frame inspection is unavailable.");
-  const selected = new Map(
-    input.sessions.map((session, index) => [
+  const frames = new Map(
+    input.sessions.map((session) => [
       session,
-      { keys: highlightKeys(session, input.focus), mounted: ready[index]! },
+      highlightKeys(session, input.focus),
     ]),
   );
-  for (const session of input.registry.values()) {
-    if (!selected.has(session))
-      ignoreFrameOperation(() => session.mounted?.highlight([], "off"));
-  }
-  await input.registry.inspection.highlightModes.present(
-    input.claim,
-    selected,
-    "pick",
-  );
-  checkPresentation(input.registry, captures, current);
+  await inspection.highlightModes.present(input.claim, frames, "pick", check);
+  inspection.settle(input.claim);
   if (geometry) await geometry.refresh(input.sessions);
   checkPresentation(input.registry, captures, current);
 }

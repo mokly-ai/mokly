@@ -126,10 +126,12 @@ export function ViewerHostBridge({
       new Picking(
         () => callbacks.current,
         () => active.current,
-        () => {
+        async (failed) => {
           pickSessions.current = undefined;
           pickClaim.stop();
-          if (!elementPick.stop()) inspection?.cancelPick();
+          const ended = elementPick.stop(failed) ?? inspection?.endPick(failed);
+          if (failed) await ended;
+          if (failed && inspection?.getSnapshot().active) return;
           geometry.clear();
           publishPresentation(undefined);
         },
@@ -158,8 +160,7 @@ export function ViewerHostBridge({
       pendingSessions.current = undefined;
       geometry.clear();
       publishPresentation(undefined);
-      if (inspection && owned && !ownsPick)
-        void inspection.highlightInstances([]).catch(() => undefined);
+      if (inspection && owned && !ownsPick) void inspection.clear();
       picking.end(reason);
     },
     [geometry, inspection, picking, publishPresentation],
@@ -199,7 +200,6 @@ export function ViewerHostBridge({
   const evidenceChanged = useViewerEvidenceRestoration({
     active,
     cancellation,
-    clearInspection,
     elementPick,
     failInspection,
     geometry,
@@ -240,6 +240,7 @@ export function ViewerHostBridge({
     pendingOperation,
     pendingSessions,
     picking,
+    presentation: presentationRef,
     publishPresentation,
     registry,
     report,

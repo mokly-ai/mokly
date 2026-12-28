@@ -156,7 +156,8 @@ detail of its entry loads, and its usage is pending until the detail arrives.
 A pick that starts in that time waits until each shown frame that did not fail
 has its usage. The pick holds its inspection claim from its call on, so a
 cancel or another inspection owner also ends it during the wait, and the
-end clears an earlier highlight. A pick that starts while a switch waits for
+end clears an earlier highlight. A pick that fails before `onPickStart` keeps
+[that highlight](#frame-modes). A pick that starts while a switch waits for
 a [deployment check](./mokly-shell-fences.md#fetch-and-fences) waits for the frames of the
 destination. After another deployment replaced the catalogue, it does not
 wait, and a pick with no usable frame fails at once, also while a frame
@@ -201,6 +202,23 @@ product-safe `onError` without private paths. Unmount cancels without later
 callbacks, user callback exceptions are not reclassified as viewer errors, and
 during teardown every frame and runtime cleanup runs even when a host callback
 throws, after which the original exception is rethrown unchanged.
+
+## Frame Modes
+
+A highlight or a pick of either target, a clear included, takes the frames
+over in one step. The viewer first clears each frame that the operation does
+not name, and then gives the named frames their mode. It waits for the frames
+that the operation names, and for each frame whose earlier highlight or pick it
+replaces, so no hover or click works in two modes at once. A hidden frame whose
+earlier operation ended, and every other frame, holds nothing up, and its
+failure is ignored.
+
+An operation that fails before it shows, also because of new usage of its own
+frames, removes what it applied. The frames and the inspection go back to the
+highlight that showed before it, of a host or of Highlight components. That
+highlight clears instead when one of its instances is gone, or when a frame
+refuses its mode. Decision: a frame that refuses a clear fails the operation,
+because its old mode still takes clicks.
 
 ## Related Docs
 

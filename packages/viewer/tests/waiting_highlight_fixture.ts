@@ -108,3 +108,7 @@ export async function waitingCall(
 /** Highlight the instance of both frames. */
 export const highlightBoth = (host: Host) =>
   host.handle().highlightInstances(both);
+
+/** Highlight the instance of the Mobile frame. */
+export const highlightMobile = (host: Host) =>
+  host.handle().highlightInstances(both.slice(1));

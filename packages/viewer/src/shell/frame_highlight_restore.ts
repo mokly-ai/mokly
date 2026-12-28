@@ -1,0 +1,44 @@
+/** The return of an earlier highlight after a newer operation failed. */
+
+import { FrameError } from "@mokly/frame/internal";
+
+import type { ShellHighlightModes } from "./frame_highlight_modes.js";
+import type { ShellInspectionClaim } from "./frame_inspection_types.js";
+import {
+  captureFrame,
+  currentFrameCapture,
+  frameHasInstance,
+} from "./frame_instances.js";
+import type { ShellFrameRegistry } from "./frame_registry.js";
+
+/**
+ * Give the frames of the highlight of `claim` their modes again. A usage
+ * update can have changed a frame since, so each frame first takes its new
+ * usage, and the highlight does not come back when an instance is gone.
+ */
+export async function restoreHighlight(
+  registry: ShellFrameRegistry,
+  highlightModes: ShellHighlightModes,
+  claim: ShellInspectionClaim,
+  check: () => void,
+): Promise<void> {
+  const shown = [...highlightModes.framesOf(claim)];
+  const frames = shown.filter(([session]) =>
+    registry.values().includes(session),
+  );
+  // A host's highlight ends when one of its frames leaves. Highlight
+  // components goes on with the other frames.
+  if (claim.kind === "highlight" && frames.length < shown.length)
+    throw new FrameError("disposed");
+  await Promise.all(frames.map(([session]) => session.ready));
+  const captures = frames.map(([session]) => captureFrame(session));
+  if (
+    frames.some(([session, keys]) =>
+      keys.some((key) => !frameHasInstance(session, key)),
+    )
+  )
+    throw new FrameError("missing-instance");
+  await highlightModes.restore(claim, check);
+  if (captures.some((capture) => !currentFrameCapture(registry, capture)))
+    await restoreHighlight(registry, highlightModes, claim, check);
+}
