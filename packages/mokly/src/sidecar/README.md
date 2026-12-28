@@ -1963,7 +1963,17 @@ and its location in development JSX.
   It records the instance with its recorded props and its invocation source.
   The component receives the props of the use with implicit slots from
   `storyUseContent`, or the caller's props when the entry sets `contentSlots`
-  to `false`. Outside a render session, it only removes the hidden prop.
+  to `false`. Outside a render session, it only removes the hidden prop. It
+  reads the props before the code that marks Mokly's own errors, so an error of
+  a getter stays the author's own.
+- [`src/sidecar/story-prop-reads.ts`](./story-prop-reads.ts) holds the reads of
+  props that can run the author's code. `copyProps` copies the props of a new
+  element, and it returns the error of a failed read. `FailedReads` keeps that
+  error, and the next render that reads the element throws it. `withoutKey`
+  gives a factory props that it does not read. `readContent` gives a copy with
+  data props to each content element of a use whose props hold a getter or are
+  a `Proxy`, so the record and the component get the same value. `withProps`
+  makes such a copy without a read of the props that it replaces.
 - [`src/sidecar/story-use-content.ts`](./story-use-content.ts) holds
   `storyUseContent`, which gives each element in the content of a use its
   implicit slot and its slot name. An element of a component that Mokly
