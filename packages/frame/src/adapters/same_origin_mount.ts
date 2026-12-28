@@ -70,7 +70,7 @@ export function mountLocalDocument(
     let mountAuthentication: MountAuthentication | undefined;
     let operations: LocalOperations | undefined;
     let disposed = false;
-    let release = () => {};
+    let release: ReturnType<typeof ownFrame> = () => {};
     // The document may load for as long as the server needs. Before acceptance,
     // a load without an authenticated document gives the mount five seconds
     // to see one.
@@ -263,7 +263,6 @@ export function mountLocalDocument(
     }
     frame.setAttribute("sandbox", "allow-same-origin");
     release = ownFrame(frame, dispose);
-    win.addEventListener("pagehide", dispose, { signal });
     try {
       const current = localFrameAccess(frame).document();
       mountAuthentication = createMountAuthentication(frame, current, url);

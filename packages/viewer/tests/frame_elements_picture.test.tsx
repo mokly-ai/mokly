@@ -6,7 +6,8 @@
  * keeps none. A new element for the destination of a switch keeps the
  * picture of the switch. The picture goes two animation frames after the new page is
  * ready, at once when the new page fails or the canvas leaves the frame out,
- * and a page that did not paint never becomes the picture.
+ * and a page that did not paint, or that painted only while the canvas left
+ * the frame out, never becomes the picture.
  */
 
 import assert from "node:assert/strict";
@@ -18,6 +19,10 @@ import { StrictMode, type ReactNode } from "react";
 
 import { useFrameElements, useLivePaint } from "../src/shell/frame_elements.js";
 import type { ShellFrameStatus } from "../src/shell/frame_session_usage.js";
+import {
+  newFrameElement,
+  startPageLoad,
+} from "../src/shell/frame_standby_record.js";
 
 import { unregisterDom } from "./dom_teardown.js";
 
@@ -206,4 +211,71 @@ test("a frame that the canvas leaves out drops the picture at once", (t) => {
   assert.equal(frame.picture(), 0);
   frame.set({ away: true });
   assert.equal(frame.picture(), undefined);
+});
+
+const DETAILS: Partial<FramePictureInput> = {
+  generation: 1,
+  page: "details",
+  src: "/details.html",
+  status: "loading",
+};
+
+test("a page that painted only while the canvas left its frame out is no picture of a switch that shows the frame", (t) => {
+  const frame = renderPicture(t, { ...HOME, away: true });
+  frame.set({ status: "ready" });
+  frame.frame();
+  frame.frame();
+  frame.set({ ...DETAILS, away: false });
+  assert.equal(frame.picture(), undefined);
+});
+
+test("a page that the canvas showed and then hid is the picture of a switch that shows the frame", (t) => {
+  const frame = paintedHome(t);
+  frame.set({ away: true });
+  frame.set({ ...DETAILS, away: false });
+  assert.equal(frame.picture(), 0);
+});
+
+test("a page that painted while its frame was hidden is the picture of the next switch once the canvas showed it", (t) => {
+  const frame = renderPicture(t, { ...HOME, away: true });
+  frame.set({ status: "ready" });
+  frame.frame();
+  frame.frame();
+  frame.set({ away: false });
+  frame.set(DETAILS);
+  assert.equal(frame.picture(), 0);
+});
+
+test("a page whose paint joins the render of the next switch stays under the earlier picture", (t) => {
+  const frame = paintedHome(t);
+  frame.set(DETAILS);
+  frame.set({ status: "ready" });
+  frame.frame();
+  act(() => {
+    frame.frame();
+    frame.set({
+      generation: 2,
+      page: "third",
+      src: "/third.html",
+      status: "loading",
+    });
+  });
+  assert.equal(frame.picture(), 0);
+});
+
+test("a seen page stays seen after mounts that keep its document, also when one replaces another, and not after a new document", () => {
+  const element = { contentDocument: {} } as unknown as HTMLIFrameElement;
+  const record = newFrameElement(0, "home");
+  record.seen = true;
+  startPageLoad(record, element);
+  const endSecond = startPageLoad(record, element);
+  assert.equal(record.seen, false, "while the mounts load");
+  endSecond();
+  assert.equal(record.seen, true, "the same document");
+
+  startPageLoad(record, element);
+  const endLast = startPageLoad(record, element);
+  Object.assign(element, { contentDocument: {} });
+  endLast();
+  assert.equal(record.seen, false, "a new document");
 });

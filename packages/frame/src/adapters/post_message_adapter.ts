@@ -75,7 +75,7 @@ export function createPostMessageAdapter(
       // The document may load for as long as the server needs. Its reply has
       // five seconds after the load.
       let timer: number | undefined;
-      let release = () => {};
+      let release: ReturnType<typeof ownFrame> = () => {};
       let resolveReady: (mounted: MountedFrame) => void;
       let rejectReady: (error: FrameError) => void;
       const completion = new Promise<MountedFrame>((resolve, reject) => {
@@ -101,10 +101,9 @@ export function createPostMessageAdapter(
         view.signal?.removeEventListener("abort", unload);
         win.clearTimeout(timer);
         win.removeEventListener("message", receive);
-        win.removeEventListener("pagehide", unload);
         frame.removeEventListener("load", load);
         transport.dispose(code);
-        release();
+        release(code);
         if (!ready) rejectReady(new FrameError(code));
         if (code === "timeout") notify({ type: "error", code });
         listeners.clear();
@@ -285,7 +284,6 @@ export function createPostMessageAdapter(
       release = ownFrame(frame, unload);
       view.signal?.addEventListener("abort", unload, { once: true });
       win.addEventListener("message", receive);
-      win.addEventListener("pagehide", unload);
       frame.addEventListener("load", load);
       try {
         loadFrame(frame, url.href);
