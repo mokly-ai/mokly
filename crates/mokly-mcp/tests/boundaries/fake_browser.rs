@@ -139,6 +139,7 @@ pub(super) fn server() -> ServerProcess {
     ServerProcess {
         environment: env::vars_os().collect(),
         root: false,
+        checkout: None,
     }
 }
 

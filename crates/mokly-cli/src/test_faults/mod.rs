@@ -26,6 +26,8 @@ use mokly_static::transaction::{Destination, Transaction, Transactions};
 use crate::interrupts::Interrupts;
 
 pub(super) mod allocator_probe;
+#[cfg(unix)]
+pub(super) mod capture;
 mod files;
 mod rename;
 

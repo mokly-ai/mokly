@@ -2,8 +2,9 @@
 
 use std::cell::Cell;
 
+use mokly_model::loopback::is_loopback;
 use thiserror::Error;
-use url::{Host, SyntaxViolation, Url};
+use url::{SyntaxViolation, Url};
 
 /// A Connect exchange URL that follows the machine's transport rules.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -65,12 +66,4 @@ pub enum EndpointError {
     /// The HTTP endpoint uses a host outside loopback.
     #[error("[mokly-link/exchange] HTTP endpoint requires a loopback host")]
     RemotePlaintext,
-}
-
-pub(super) fn is_loopback(host: Host<&str>) -> bool {
-    match host {
-        Host::Domain(name) => name == "localhost",
-        Host::Ipv4(ip) => ip.is_loopback(),
-        Host::Ipv6(ip) => ip.is_loopback(),
-    }
 }

@@ -21,7 +21,7 @@ const INVALID_CODE: &str = "bad*code";
 const NAME: &str = "--name=build-box";
 
 /// The folder where a case starts the command.
-struct Start {
+pub(super) struct Start {
     /// The text of `mokly.config.json`, or `None` for no file.
     config: Option<&'static str>,
     /// Whether the folder is a Git repository with an origin remote.
@@ -31,7 +31,7 @@ struct Start {
 }
 
 /// A committed checkout with a valid configuration.
-const CHECKOUT: Start = Start {
+pub(super) const CHECKOUT: Start = Start {
     config: Some("{}"),
     repository: true,
     commit: true,
@@ -178,7 +178,7 @@ fn check(case: &Case, endpoint: &str) {
 }
 
 /// Write the start folder of a case.
-fn write(start: &Start, folder: &Path) {
+pub(super) fn write(start: &Start, folder: &Path) {
     fs::create_dir_all(folder.join("specs")).unwrap();
     fs::write(
         folder.join("specs/home.screen.html"),
@@ -205,17 +205,16 @@ fn write(start: &Start, folder: &Path) {
     }
 }
 
-/// Run the binary with a cleared environment and its own home.
+/// The `connect` command with a cleared environment and its own home.
 ///
 /// Git stops its search for a repository below `ceiling`, so no repository
 /// around the temporary folder changes a case.
-fn run(case: &Case, checkout: &Path, home: &Path, endpoint: &str, ceiling: &Path) -> Output {
+pub(super) fn command(checkout: &Path, home: &Path, endpoint: &str, ceiling: &Path) -> Command {
     let path = env::join_paths(child_path_entries(home, None, &[Tool::Git])).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command
         .env_clear()
         .arg("connect")
-        .args(case.args)
         .current_dir(checkout)
         .env("MOKLY_OUTPUT", "plain")
         .env("MOKLY_ENDPOINT", endpoint)
@@ -231,6 +230,12 @@ fn run(case: &Case, checkout: &Path, home: &Path, endpoint: &str, ceiling: &Path
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_COUNT", "0");
+    command
+}
+
+fn run(case: &Case, checkout: &Path, home: &Path, endpoint: &str, ceiling: &Path) -> Output {
+    let mut command = command(checkout, home, endpoint, ceiling);
+    command.args(case.args);
     if let Some(variable) = case.unset {
         command.env_remove(variable);
     }

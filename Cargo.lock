@@ -2654,7 +2654,6 @@ dependencies = [
  "unicode-width",
  "unimock",
  "url",
- "webpki-root-certs",
  "windows-sys 0.61.2",
 ]
 
@@ -2835,6 +2834,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "keyring",
+ "mokly-model",
  "rand 0.10.3",
  "reqwest",
  "serde",
@@ -2911,6 +2911,7 @@ dependencies = [
  "futures-util",
  "insta",
  "mokly-git",
+ "mokly-login",
  "mokly-model",
  "mokly-platform",
  "rand 0.10.3",
@@ -2925,7 +2926,6 @@ dependencies = [
  "tracing",
  "unimock",
  "url",
- "webpki-root-certs",
 ]
 
 [[package]]
@@ -3076,6 +3076,7 @@ dependencies = [
  "globset",
  "mokly-catalogue",
  "mokly-css",
+ "mokly-model",
  "mokly-source-interface",
  "notify",
  "tempfile",

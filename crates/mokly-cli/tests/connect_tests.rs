@@ -13,6 +13,8 @@ mod claude;
 mod claude_lookup_tests;
 #[path = "connect/doubles.rs"]
 mod doubles;
+#[path = "connect/exchange_proxy_tests.rs"]
+mod exchange_proxy_tests;
 #[path = "connect/exchange_tests.rs"]
 mod exchange_tests;
 #[path = "connect/failure_tests.rs"]
