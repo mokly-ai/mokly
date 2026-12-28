@@ -2,7 +2,6 @@
 
 use std::borrow::Cow;
 use std::mem;
-use std::ops::RangeInclusive;
 
 use html5ever::tendril::StrTendril;
 use html5ever::tree_builder::{ElementFlags, NodeOrText, QuirksMode, TreeSink};
@@ -11,8 +10,7 @@ use mokly_catalogue::html_driver::DriverSink;
 use mokly_catalogue::html_tokens::{Token, reserved_navigation_attribute};
 use mokly_catalogue::template_types::ignore_attribute_allowed;
 
-use crate::html_arena::{Arena, Entry, Handle};
-use crate::normalization;
+use crate::html_arena::{Arena, Handle};
 use crate::tree::{self, Element, Node};
 
 impl DriverSink for Arena {
@@ -143,7 +141,11 @@ impl TreeSink for Arena {
         let moved = {
             let mut entries = self.entries.borrow_mut();
             let children = mem::take(&mut entries[node.index].children);
-            let host = shadow_range(&entries, &children, entries[node.index].shadow_root);
+            let host = crate::shadow_host::kept_range(
+                &entries,
+                &children,
+                entries[node.index].shadow_root,
+            );
             let mut kept = Vec::new();
             let mut moved = Vec::new();
             for (index, child) in children.into_iter().enumerate() {
@@ -169,7 +171,7 @@ impl TreeSink for Arena {
         template: &Handle,
         _attributes: &[Attribute],
     ) -> bool {
-        if !accepts_shadow_root(host.name.local.as_ref())
+        if !crate::shadow_host::accepts(host.name.local.as_ref())
             || self.entries.borrow()[host.index].shadow_root.is_some()
         {
             return false;
@@ -206,85 +208,4 @@ fn attribute(value: Attribute) -> tree::Attribute {
 fn keep_attribute(element: &str, attribute: &tree::Attribute) -> bool {
     ignore_attribute_allowed(element, &attribute.name)
         || reserved_navigation_attribute(attribute.name.as_bytes())
-}
-
-/// Whether the HTML standard lets this built-in element host a shadow root.
-/// Custom elements can also be hosts, but the parser never moves their children away.
-/// The parser attaches a template only to an HTML element, so the name is enough.
-fn accepts_shadow_root(name: &str) -> bool {
-    matches!(
-        name,
-        "article"
-            | "aside"
-            | "blockquote"
-            | "body"
-            | "div"
-            | "footer"
-            | "h1"
-            | "h2"
-            | "h3"
-            | "h4"
-            | "h5"
-            | "h6"
-            | "header"
-            | "main"
-            | "nav"
-            | "p"
-            | "section"
-            | "span"
-    )
-}
-
-/// The children from the first to the last that stays on a shadow host: its shadow template, and
-/// the repair markers of each region around it that holds no other content than white space.
-fn shadow_range(
-    entries: &[Entry],
-    children: &[Handle],
-    shadow_root: Option<usize>,
-) -> Option<RangeInclusive<usize>> {
-    let shadow_root = shadow_root?;
-    let template = children
-        .iter()
-        .position(|child| child.index == shadow_root)?;
-    let children = children.iter().enumerate();
-    let starts = enclosing_markers(entries, children.clone().take(template).rev(), true);
-    let ends = enclosing_markers(entries, children.skip(template + 1), false);
-    let region = starts
-        .iter()
-        .zip(&ends)
-        .take_while(|((_, start), (_, end))| start == end)
-        .last();
-    Some(
-        region.map_or(template..=template, |((first, _), (last, _))| {
-            *first..=*last
-        }),
-    )
-}
-
-/// The markers on one side of the shadow template whose regions can hold it, up to the first
-/// other content. An empty region beside the template closes before it, so it does not count.
-fn enclosing_markers<'a>(
-    entries: &'a [Entry],
-    children: impl Iterator<Item = (usize, &'a Handle)>,
-    opening: bool,
-) -> Vec<(usize, &'a str)> {
-    let mut found = Vec::new();
-    let mut empty = 0_usize;
-    for (index, child) in children {
-        let node = entries[child.index].node.as_ref();
-        if matches!(node, Some(Node::Text(text)) if text.trim_ascii().is_empty()) {
-            continue;
-        }
-        let Some((id, start)) = node.and_then(normalization::marker) else {
-            break;
-        };
-        if start != opening {
-            empty += 1;
-        } else if empty > 0 {
-            empty -= 1;
-        } else {
-            found.push((index, id));
-        }
-    }
-    found
 }
