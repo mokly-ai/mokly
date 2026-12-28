@@ -67,8 +67,8 @@ export function checkedOverrides(
 
 /**
  * The edits while no render can take one of them. The previews stay while each
- * edit that they show waits for its schema. Otherwise each frame shows its
- * saved view, such as after a Reset of another edit that they show.
+ * prop that they show is still edited and waits for its schema. Otherwise each
+ * frame shows its saved view, such as after an Undo or a Reset.
  */
 export function withoutRender(
   edits: ComponentEdits,
@@ -76,9 +76,14 @@ export function withoutRender(
 ): ComponentEdits {
   const standings = editStandings(edits, schemas);
   const waits = (key: string) => standings.get(key) === "waiting";
-  const shown = [...edits.rendered.keys()].every(waits)
-    ? edits
-    : withoutPreviews(edits);
+  const current = [...edits.rendered].every(([key, { overrides }]) => {
+    const draft = edits.targets.get(key)?.draft ?? {};
+    return (
+      waits(key) &&
+      Object.keys(overrides).every((name) => Object.hasOwn(draft, name))
+    );
+  });
+  const shown = current ? edits : withoutPreviews(edits);
   return [...standings.keys()].some(waits)
     ? { ...shown, notice: "pending" }
     : shown;

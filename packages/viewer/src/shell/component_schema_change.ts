@@ -80,10 +80,22 @@ function enteredValue(
   }
 }
 
+/** Whether a publication kept the prop schema and the controls. */
+export function sameRules(
+  before: Pick<ControlTarget, "controls" | "propSchema">,
+  { controls, propSchema }: ControlTarget,
+): boolean {
+  return (
+    JSON.stringify([before.controls, before.propSchema]) ===
+    JSON.stringify([controls, propSchema])
+  );
+}
+
 /**
  * The overrides of a draft that a publication asks to check again. Each valid
  * field gives its own. An invalid field keeps the override of its last render
- * while that fits. The props of an entry must also fit together.
+ * while that fits. The props of an entry must also fit together, or else the
+ * entry keeps its whole last render while that fits.
  */
 export function recheckedOverrides(
   target: ControlTarget,
@@ -99,9 +111,9 @@ export function recheckedOverrides(
       return Object.hasOwn(last, name) ? [[name, last[name]!] as const] : [];
     }),
   );
-  return scope === "changed" || validTogether(target, given(target, overrides))
-    ? overrides
-    : {};
+  if (scope === "changed") return overrides;
+  const fits = (set: Overrides) => validTogether(target, given(target, set));
+  return [overrides, last].find(fits) ?? {};
 }
 
 /** The overrides that Serve accepts under the schema and controls of `target`. */

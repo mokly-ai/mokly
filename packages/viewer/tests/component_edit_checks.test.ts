@@ -6,87 +6,33 @@ import { test } from "node:test";
 import type { ComponentControl } from "@mokly/model";
 
 import { encodeProps } from "../src/components/codec.js";
-import type { ComponentSchemaState } from "../src/shell/component_details.js";
 import {
   checkedEdits,
   checkedOverrides,
   dueChecks,
-  withoutRender,
 } from "../src/shell/component_edit_checks.js";
 import {
   editorState,
   noEdits,
   withAccepted,
   withField,
-  withReset,
   type ComponentEdits,
 } from "../src/shell/component_edits.js";
 import { instanceTarget } from "../src/shell/component_instance_target.js";
 import type { ControlTarget } from "../src/shell/control_values.js";
-import { ENTRY_EDIT, wantedOverrides } from "../src/shell/edit_overrides.js";
+import { ENTRY_EDIT } from "../src/shell/edit_overrides.js";
 
-const ACTION = "components/action";
-const KEY = "a";
-const text = (value: string) => ({ supplied: true, value });
-
-/** The schema of a component whose props have these types and controls. */
-function ready(
-  detailId: string,
-  props: Record<string, readonly [type: string, control: ComponentControl]>,
-): Extract<ComponentSchemaState, { status: "ready" }> {
-  const entries = Object.entries(props);
-  return {
-    status: "ready",
-    detailId,
-    schema: {
-      propSchema: {
-        type: "object",
-        additionalProperties: false,
-        properties: Object.fromEntries(
-          entries.map(([name, [type]]) => [name, { type }]),
-        ),
-      } as ControlTarget["propSchema"],
-      controls: Object.fromEntries(
-        entries.map(([name, [, control]]) => [name, control]),
-      ),
-      controlOrder: Object.keys(props),
-    },
-  };
-}
-
-const SAVED = { label: "Open", count: "1" };
-const FIRST = ready("1", {
-  label: ["string", { kind: "text" }],
-  count: ["string", { kind: "text" }],
-});
-
-/** An edit of the Action, checked against its first schema. */
-function edited(name: string, value: string, edits = noEdits("home")) {
-  const target = instanceTarget(edits, KEY, ACTION, FIRST, encodeProps(SAVED));
-  return withField(edits, KEY, target, name, text(value));
-}
-
-/** The edits after an accepted render of all their overrides. */
-const accepted = (edits: ComponentEdits) =>
-  withAccepted(edits, wantedOverrides(edits.targets), [
-    [
-      "mobile/light",
-      {
-        renderId: "r-1",
-        revision: 1,
-        previewUrl: "/mokly-viewer/components/renders/r-1/index.html",
-        props: {},
-        usage: { status: "ready", instances: [], slots: [], ranges: [] },
-      },
-    ],
-  ]);
-
-/** The edits after a check against another state of the Action. */
-const after = (edits: ComponentEdits, state: ComponentSchemaState) =>
-  checkedEdits(edits, undefined, () => state);
-
-const overridesOf = (edits: ComponentEdits, state: ComponentSchemaState) =>
-  checkedOverrides(edits, () => state).get(KEY)?.overrides;
+import {
+  accepted,
+  ACTION,
+  after,
+  edited,
+  FIRST,
+  KEY,
+  overridesOf,
+  ready,
+  text,
+} from "./component_edit_state.js";
 
 test("an edit under an unchanged schema asks for no check", () => {
   const edits = edited("label", "Go");
@@ -179,43 +125,38 @@ test("a check decides each prop on its own, and an invalid one falls back to its
   assert.deepEqual(overridesOf(dropped, numbers), count);
 });
 
-test("a Reset takes its edit out of the previews while another edit waits", () => {
-  const other = "b";
-  const target = instanceTarget(noEdits("home"), other, "toolbar", FIRST);
-  const toolbar = withField(
-    noEdits("home"),
-    other,
-    target,
+test("a check under the same rules keeps the last rendered props of an invalid edit", () => {
+  const limited = (id: string) =>
+    ready(id, {
+      label: ["string", { kind: "text", maxLength: 5 }],
+      count: ["string", { kind: "text" }],
+    });
+  const type = (edits: ComponentEdits, name: string, value: string) => {
+    const known = limited("1");
+    const target = instanceTarget(edits, KEY, ACTION, known);
+    return withField(edits, KEY, target, name, text(value));
+  };
+  const invalid = type(
+    accepted(type(noEdits("home"), "count", "2")),
     "label",
-    text("Quick"),
+    "Too long",
   );
-  const shown = edited("label", "Go", accepted(toolbar));
-  const schemas = (path: string): ComponentSchemaState =>
-    path === ACTION ? { status: "loading", last: undefined } : FIRST;
-  const reset = withoutRender(withReset(shown, other), schemas);
-  assert.equal(reset.previews.size, 0);
-  assert.equal(reset.targets.has(KEY), true);
+  const checked = after(type(invalid, "count", "3"), limited("2"));
+  assert.deepEqual(overridesOf(checked, limited("2")), {
+    count: { kind: "set", value: "2" },
+  });
 });
 
-test("the previews stay while the only edit waits, and go when its load fails", () => {
-  const edits = edited("label", "Go");
-  const shown = accepted(edits);
-  const loading = () => ({ status: "loading", last: undefined }) as const;
-  assert.equal(dueChecks(shown, loading), "");
-  assert.equal(checkedOverrides(shown, loading).size, 0);
-  const waiting = withoutRender(shown, loading);
-  assert.equal(waiting.previews, shown.previews);
-  assert.equal(waiting.notice, "pending");
-
-  const failed = () => ({ status: "failed", retry() {} }) as const;
-  assert.notEqual(dueChecks(waiting, failed), "");
-  const settled = withoutRender(
-    checkedEdits(waiting, undefined, failed),
-    failed,
-  );
-  assert.equal(settled.previews.size, 0);
-  assert.equal(settled.notice, undefined);
-  assert.equal(settled.targets.has(KEY), true);
+test("a render of another edit keeps the last rendered value of a waiting one", () => {
+  const typed = edited("label", "Too long", accepted(edited("label", "Go")));
+  const partial = withAccepted(typed, new Map(), []);
+  const narrow = ready("2", {
+    label: ["string", { kind: "text", maxLength: 3 }],
+    count: ["string", { kind: "text" }],
+  });
+  assert.deepEqual(overridesOf(after(partial, narrow), narrow), {
+    label: { kind: "set", value: "Go" },
+  });
 });
 
 test("the page's own edit keeps its valid values under a narrower limit", () => {
@@ -241,5 +182,59 @@ test("the page's own edit keeps its valid values under a narrower limit", () => 
   assert.deepEqual(
     checkedOverrides(checked, () => undefined).get(ENTRY_EDIT)?.overrides,
     { count: { kind: "set", value: "2" } },
+  );
+});
+
+test("the page keeps its last valid combination when its changed values do not fit together", () => {
+  const word = { type: "string" };
+  const layout = (value: string, sizes: string[]) => ({
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      title: word,
+      layout: { type: "string", const: value },
+      size: { type: "string", enum: sizes },
+    },
+  });
+  const page = (maxLength: number): ControlTarget => ({
+    kind: "screen",
+    path: "home",
+    title: "Home",
+    props: encodeProps({ title: "Hi", layout: "list", size: "s" }),
+    removed: false,
+    suppliedSlots: [],
+    controls: {
+      title: { kind: "text", maxLength },
+      layout: { kind: "text" },
+      size: { kind: "text" },
+    },
+    controlOrder: ["title", "layout", "size"],
+    propSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: { title: word, layout: word, size: word },
+      anyOf: [
+        layout("list", ["s"]),
+        layout("grid", ["l"]),
+        layout("row", ["m"]),
+      ],
+    } as unknown as ControlTarget["propSchema"],
+  });
+  const type = (edits: ComponentEdits, name: string, value: string) =>
+    withField(edits, ENTRY_EDIT, page(10), name, text(value));
+  const grid = accepted(
+    type(type(noEdits("home"), "layout", "grid"), "size", "l"),
+  );
+  const checked = checkedEdits(
+    type(grid, "layout", "row"),
+    page(5),
+    () => undefined,
+  );
+  assert.deepEqual(
+    checkedOverrides(checked, () => undefined).get(ENTRY_EDIT)?.overrides,
+    {
+      layout: { kind: "set", value: "grid" },
+      size: { kind: "set", value: "l" },
+    },
   );
 });

@@ -14,6 +14,7 @@ import {
   carriedDraft,
   fittingOverrides,
   recheckedOverrides,
+  sameRules,
 } from "./component_schema_change.js";
 import type { ControlDraftField } from "./control_fields.js";
 import {
@@ -36,8 +37,8 @@ import {
 
 /** The reader's edit of one target. */
 interface TargetEdit extends TargetOverrides {
-  /** The controls that checked the edit, and the id of their detail file. */
-  controls: ControlTarget["controls"];
+  /** The rules that checked the edit, and the id of their detail file. */
+  rules: Pick<ControlTarget, "controls" | "propSchema">;
   detailId: string | undefined;
   /** The fields that the reader changed, as entered. */
   draft: ControlDraft;
@@ -160,7 +161,7 @@ function heldDraft(
   target: ControlTarget,
 ): ControlDraft {
   const edit = edits.targets.get(key);
-  return edit ? carriedDraft(edit.draft, edit.controls, target) : {};
+  return edit ? carriedDraft(edit.draft, edit.rules.controls, target) : {};
 }
 
 /** Validate a target's edit again, such as after its component changed. */
@@ -174,7 +175,7 @@ export function revalidated(
   const { last, restored } = edits;
   const draft = heldDraft(edits, key, target);
   return {
-    ...withDraft(edits, key, target, draft, true),
+    ...withDraft(edits, key, target, draft, edit),
     last,
     restored,
   };
@@ -183,15 +184,15 @@ export function revalidated(
 /**
  * A target's edit with `draft` as its changed fields. A field that shows its
  * saved value again leaves the edit. With an invalid value the target keeps
- * the overrides that the previews show. A check after a publication, `again`,
- * decides each prop on its own.
+ * the overrides that the previews show. A check of the `earlier` edit after a
+ * publication keeps its overrides, or decides each prop under changed rules.
  */
 function withDraft(
   edits: ComponentEdits,
   key: string,
   target: ControlTarget,
   draft: ControlDraft,
-  again = false,
+  earlier?: TargetEdit,
 ): ComponentEdits {
   const entered = Object.fromEntries(changedFields(target, draft));
   const scope = key === ENTRY_EDIT ? "complete" : "changed";
@@ -205,7 +206,7 @@ function withDraft(
   const targets = new Map(edits.targets);
   if (Object.keys(entered).length)
     targets.set(key, {
-      controls: target.controls,
+      rules: { controls: target.controls, propSchema: target.propSchema },
       detailId: target.detailId,
       draft: entered,
       edited,
@@ -213,9 +214,11 @@ function withDraft(
       kept,
       overrides:
         overrides ??
-        (again
-          ? recheckedOverrides(target, entered, kept, scope)
-          : fittingOverrides(rendered, target)),
+        (!earlier
+          ? fittingOverrides(rendered, target)
+          : sameRules(earlier.rules, target)
+            ? earlier.overrides
+            : recheckedOverrides(target, entered, kept, scope)),
       path: target.path,
     });
   else targets.delete(key);
