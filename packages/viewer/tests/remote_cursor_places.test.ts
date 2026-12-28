@@ -112,11 +112,14 @@ test("a pointer whose path enters no other frame keeps its offset", () => {
   assert.deepEqual(tip({ x: 30, y: 20, dx: 0, dy: 80 }), [[370, 100]]);
 });
 
-test("a diagonal frame that takes no part stops only a pointer that would land on it", () => {
-  assert.deepEqual(tip({ dx: -160, dy: 128 }, { idle: WIDE_LIGHT }), [
-    [260, 104],
-  ]);
-  assert.deepEqual(tip({ dx: -160, dy: 192 }, { idle: WIDE_LIGHT }), [
-    [180, 232],
-  ]);
+test("a diagonal frame stops only a pointer that would land on a frame, whether or not it takes part", () => {
+  for (const idle of [undefined, WIDE_LIGHT]) {
+    const at = (dx: number, dy: number) =>
+      tip({ dx, dy }, idle ? { idle } : {});
+    assert.deepEqual(at(-160, 128), [[260, 104]]);
+    // The path crosses Wide · Light and ends in the gap below it.
+    assert.deepEqual(at(-160, 192), [[180, 232]]);
+    // It ends inside Last · Light, past Wide · Light.
+    assert.deepEqual(at(-200, 256), [[290, 104]]);
+  }
 });

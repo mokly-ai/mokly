@@ -20,11 +20,11 @@ frame takes part, and no other cursor.
 - Beside the frame, the cursor's document point maps into the reader's frame
   in the same way, held inside the frame's area. The offset then follows in
   screen pixels. Each part of the offset is shortened to the gap between the
-  frame and the next frame on that side. The offset then ends where its
-  straight path first enters another frame, a diagonal one included, so the
-  cursor never lands on another frame. On that path, a frame that takes no part
-  ends only an offset that would land on it, because the other reader's pointer
-  can stand past such a frame.
+  frame and the next frame on that side. An offset that still ends inside
+  another frame, such as a diagonal one, stops where its straight path first
+  enters a frame, so the cursor never lands on another frame. An offset that
+  passes a frame and ends in a gap stays whole, because the other reader's
+  pointer can stand past a frame that takes no part on that reader's stage.
 
 A cursor is an arrow in the person's colour, with the person's name in a tag
 of that colour below it. It keeps its size at every zoom, and the pointer

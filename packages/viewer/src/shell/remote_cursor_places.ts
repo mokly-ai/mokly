@@ -6,9 +6,9 @@
  * that the frame shows. Beside the frame, the point maps the same way, held
  * inside the frame's area, and the offset follows in screen pixels. Each
  * part of it is shortened to the gap between the frame and the next frame on
- * that side, and then the whole offset to its path before another frame, so
- * the tip stands on no other frame. A pointer whose tip falls outside the
- * stage hides.
+ * that side. An offset that still ends inside another frame stops where its
+ * path first enters a frame, so the tip stands on no other frame. A pointer
+ * whose tip falls outside the stage hides.
  */
 
 import type { CanvasCursorPlace } from "@mokly/ui/canvas-cursor";
@@ -86,19 +86,20 @@ function crossing(from: number, move: number, low: number, high: number) {
 }
 
 /**
- * The share of a pointer's offset before its path enters another frame, or 1.
- * A path that only touches an edge enters nothing. A frame that takes no part
- * stops only an offset that ends on it: a sender anchors past such a frame,
- * so an offset that passes it can stand at the sender's own point.
+ * The share of a pointer's offset that its tip follows: all of it while it
+ * ends in no other frame, or else the part before its path first enters one.
+ * An offset that passes a frame and ends in a gap stays whole, because a
+ * sender anchors past a frame that takes no part in its own stage, so the
+ * offset can end at the sender's own point. An edge is no part of a frame.
  */
 function freeShare(
   from: Point,
   offset: Point,
   area: ParticipatingArea,
   areas: readonly FrameArea[],
-  participating: readonly ParticipatingArea[],
 ): number {
   let free = 1;
+  let lands = false;
   for (const other of areas) {
     if (other.frame === area.frame) continue;
     const { left, top, width, height } = other;
@@ -107,10 +108,10 @@ function freeShare(
     const enter = Math.max(x.enter, y.enter, 0);
     const leave = Math.min(x.leave, y.leave);
     if (enter >= Math.min(leave, 1)) continue;
-    if (leave > 1 || participating.some(({ frame }) => frame === other.frame))
-      free = Math.min(free, enter);
+    free = Math.min(free, enter);
+    lands ||= leave > 1;
   }
-  return free;
+  return lands ? free : 1;
 }
 
 /**
@@ -121,7 +122,6 @@ function sectionPoint(
   { pointer }: RemoteCursor,
   area: ParticipatingArea,
   areas: readonly FrameArea[],
-  participating: readonly ParticipatingArea[],
   zoom: number,
 ): Point | undefined {
   const { dx, dy, x, y } = pointer;
@@ -144,7 +144,7 @@ function sectionPoint(
     x: clamp(dx, -gaps.left, gaps.right),
     y: clamp(dy, -gaps.top, gaps.bottom),
   };
-  const free = freeShare(held, offset, area, areas, participating);
+  const free = freeShare(held, offset, area, areas);
   return { x: held.x + offset.x * free, y: held.y + offset.y * free };
 }
 
@@ -166,7 +166,7 @@ export function remoteCursorPlaces(
       sameFrameRef(candidate.frame, pointer.frame),
     );
     if (!area) return [];
-    const at = sectionPoint(cursor, area, areas, participating, view.zoom);
+    const at = sectionPoint(cursor, area, areas, view.zoom);
     if (!at) return [];
     const x = origin.x + at.x - room.left;
     const y = origin.y + at.y - room.top;
