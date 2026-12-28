@@ -3,10 +3,8 @@
 import type { MutableRefObject, RefObject } from "react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { FrameError } from "@mokly/frame/internal";
 import { LabelLayer } from "@mokly/ui/highlight-label";
 
-import { viewerFailures } from "../host/failures.js";
 import type { MoklyViewerProps, PickEnd, ViewerEvents } from "../host/types.js";
 import { useShellComparisonMode } from "../shell/comparison_mode.js";
 import {
@@ -27,7 +25,7 @@ import { useViewerHostHandle } from "./host_bridge_handle.js";
 import { useHostBridgeHighlight } from "./host_bridge_highlight.js";
 import { useInspectionFailure } from "./host_bridge_inspection_failure.js";
 import { useHostBridgeLifecycle } from "./host_bridge_lifecycle.js";
-import { ViewerPickClaim } from "./host_bridge_pick_claim.js";
+import { useHostBridgeReports } from "./host_bridge_reports.js";
 import { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import {
   ViewerInspectionLayer,
@@ -70,7 +68,6 @@ export function ViewerHostBridge({
     [inspection],
   );
   const [elementPick] = useState(() => new ViewerElementPick());
-  const [pickClaim] = useState(() => new ViewerPickClaim());
   const geometry = useMemo(
     () => new ViewerInspectionGeometryOwnership(registry),
     [registry],
@@ -102,18 +99,9 @@ export function ViewerHostBridge({
       }),
     [failureOwner, registry],
   );
-  const [report] = useState(() =>
-    viewerFailures(
-      () => callbacks.current,
-      () => active.current,
-    ),
-  );
-  const reportElement = useCallback(
-    (error: unknown) => {
-      const safe = report(error, "frame");
-      return error instanceof FrameError ? error : safe;
-    },
-    [report],
+  const { pickEnds, report, reportElement } = useHostBridgeReports(
+    callbacks,
+    active,
   );
   const publishPresentation = useCallback(
     (next: ViewerInspectionPresentation | undefined) => {
@@ -129,7 +117,6 @@ export function ViewerHostBridge({
         () => active.current,
         async (failed) => {
           pickSessions.current = undefined;
-          pickClaim.stop();
           const ended = elementPick.stop(failed) ?? inspection?.endPick(failed);
           if (failed) await ended;
           if (failed && geometry.giveBack(publishPresentation)) return;
@@ -138,12 +125,13 @@ export function ViewerHostBridge({
         },
         (error, target) =>
           target === "element" ? reportElement(error) : report(error, "frame"),
+        pickEnds,
       ),
     [
       elementPick,
       geometry,
       inspection,
-      pickClaim,
+      pickEnds,
       publishPresentation,
       report,
       reportElement,
@@ -171,7 +159,17 @@ export function ViewerHostBridge({
     if (inspection && presentationRef.current?.kind === "elements")
       dropHighlight({ geometry, inspection, publish: publishPresentation });
   }, [geometry, inspection, publishPresentation]);
-  const failInspection = useInspectionFailure(picking, clearInspection, report);
+  const shownTarget = useCallback(
+    () =>
+      presentationRef.current?.kind === "elements" ? "element" : "instance",
+    [],
+  );
+  const failInspection = useInspectionFailure(
+    picking,
+    clearInspection,
+    report,
+    shownTarget,
+  );
 
   const rematchElementHighlight = useElementHighlightRematch({
     active,
@@ -193,6 +191,7 @@ export function ViewerHostBridge({
     pickSessions,
     registry,
     report,
+    shownTarget,
     selectedEntryPath: store.state.selection.screenPath,
   });
 
@@ -205,7 +204,6 @@ export function ViewerHostBridge({
     inspection,
     pendingOperation,
     pendingSessions,
-    pickClaim,
     picking,
     pickSessions,
     presentation: presentationRef,
@@ -226,9 +224,10 @@ export function ViewerHostBridge({
     registry,
     replaced,
   });
-  useSourceSnapshot(source, callbacks, () =>
-    picking.end({ reason: "source-change" }),
-  );
+  useSourceSnapshot(source, callbacks, () => {
+    picking.end({ reason: "source-change" });
+    picking.ends.deliver();
+  });
 
   const highlightInstances = useHostBridgeHighlight({
     cancellation,
@@ -252,7 +251,6 @@ export function ViewerHostBridge({
     operation,
     pendingOperation,
     pendingSessions,
-    picking,
     publish: publishPresentation,
     registry,
     report: reportElement,
@@ -269,7 +267,6 @@ export function ViewerHostBridge({
     latestStore,
     operation,
     pendingSessions,
-    pickClaim,
     picking,
     pickSessions,
     presentation: presentationRef,

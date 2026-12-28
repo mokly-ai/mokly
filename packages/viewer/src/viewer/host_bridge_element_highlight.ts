@@ -24,7 +24,6 @@ import {
 
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
-import type { Picking } from "./picking.js";
 
 interface ElementHighlightInput {
   cancellation: MutableRefObject<AbortController | undefined>;
@@ -33,7 +32,6 @@ interface ElementHighlightInput {
   operation: MutableRefObject<number>;
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
-  picking: Picking;
   publish(presentation: ViewerInspectionPresentation | undefined): void;
   registry: ShellFrameRegistry | undefined;
   report(error: unknown): Error;
@@ -53,7 +51,6 @@ export function useHostBridgeElementHighlight({
   operation,
   pendingOperation,
   pendingSessions,
-  picking,
   publish,
   registry,
   report,
@@ -97,7 +94,6 @@ export function useHostBridgeElementHighlight({
             NEXT_LIST_LIMIT,
           ),
         );
-        picking.end({ reason: "cancelled" });
         work.check();
         const inspection = registry.inspection;
         const claim = inspection.claim("highlight");
@@ -169,7 +165,6 @@ export function useHostBridgeElementHighlight({
       operation,
       pendingOperation,
       pendingSessions,
-      picking,
       publish,
       registry,
       report,

@@ -795,16 +795,18 @@ the old render. A component's own route in the compact layout shows its
 whole set, so an edit of its row renders both of its frames.
 `withEditPreviews` gives the frames the edit's renders. `component_controls.tsx`
 holds the edits of the entry and of the components on it as the one value of
-`component_edits.ts`, and `edited_values.ts` keeps the value of each edited
-prop from before its edit. `component_instance_target.ts` gives the selected
-component as a target of the form, with the schema that
-`component_details.ts` loads from its family file, and `layers_edited.ts` names
-the Layers rows that mark an edit. One render sends the edits together in the
-form of `edit_overrides.ts`. `component_edit_checks.ts` lets a render take only
-the instance edits that passed a check against the installed schemas, and it
-names the edits that a publication asks to check again.
-`component_schema_change.ts` moves the fields and the overrides of an edit to
-the new schema. While edits exist, the canvas selection
+`component_edits.ts`. The path of the shown entry or of the chosen row owns
+them, not its loaded file, so they stay while that file loads again.
+`edited_values.ts` keeps the value of each edited prop from before its edit.
+`component_instance_target.ts` gives the selected component as a target of the
+form, with the schema that `component_details.ts` loads from its family file,
+and `layers_edited.ts` names the Layers rows that mark an edit. One render
+sends the edits together in the form of `edit_overrides.ts`.
+`component_edit_checks.ts` lets a render take only the instance edits that
+passed a check against the installed schemas, and it names the edits that a
+publication asks to check again. `component_schema_change.ts` moves the fields
+and the overrides of an edit to the new schema.
+While edits exist, the canvas selection
 keeps its instance when a render replaces the frame's document. The workspace passes
 the frames with the stage, and its highlights draw on every shown frame. `canvas_workspace.tsx` mounts each frame
 with `canvas_live_frame.tsx`, which shares the mount hook of `stage_frame.tsx`
@@ -1268,7 +1270,9 @@ reaches the frame. A failure that a frame event reports stays until a new
 mount: usage that reaches the frame later does not make it ready. Public-handle inspection and
 `workspace_inspection.tsx` coordinate through the registry's inspection owner,
 `frame_inspection_controller.ts`, over the claims of
-`frame_inspection_claims.ts`. An operation takes its claim at its call, and the
+`frame_inspection_claims.ts`. A host pick ends at another owner, a host's
+clear included, only through the `onTaken` of its claim. An operation takes its
+claim at its call, and the
 highlight before it stays in the snapshot as `kept`. `settle` commits the
 operation once the frames have their modes, and `fail` gives them and the claim
 back through `frame_highlight_restore.ts`, under the

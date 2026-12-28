@@ -71,6 +71,7 @@ test("a failed render's alert names the props that the edited row's shown frames
     ({ contexts }: { contexts: readonly GeneratedComponentView[] }) =>
       useComponentControls({
         owner: "entry",
+        path: target.path,
         comparing: false,
         contexts,
         data,

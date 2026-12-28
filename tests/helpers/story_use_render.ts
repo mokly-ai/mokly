@@ -95,6 +95,13 @@ export async function storyUseFixture(
       const { generation } = bundle;
       return {
         ...(await render(sidecar, generation)),
+        /** Compile again with these changed files in the same sidecar. */
+        async edited(changes: Record<string, string>) {
+          for (const [file, source] of Object.entries(changes))
+            await write(root, file, source);
+          const next = await sidecar.call<BundleResult>("bundle", settings);
+          return render(sidecar, next.generation);
+        },
         async restore() {
           const restored = await start();
           await restored.call("restoreGeneration", {

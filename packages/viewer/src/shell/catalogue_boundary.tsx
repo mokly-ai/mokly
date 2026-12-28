@@ -5,7 +5,7 @@
  * so a host keeps its own error handling for its callbacks and its content.
  */
 
-import { Component, useMemo, useRef } from "react";
+import { Component, createContext, useMemo, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 
 import { record } from "../components/data.js";
@@ -47,6 +47,14 @@ export function hostErrors(): HostErrors {
   };
 }
 
+/**
+ * Whether the host code of this viewer threw a value. It is absent in the
+ * standalone shell, which runs no host code.
+ */
+export const HostThrew = createContext<HostErrors["threw"] | undefined>(
+  undefined,
+);
+
 interface CaughtState {
   caught?: { error: unknown } | undefined;
 }
@@ -82,9 +90,11 @@ export class CatalogueBoundary extends Component<
     if (caught && this.props.hostThrew?.(caught.error)) throw caught.error;
     if (caught) return null;
     return (
-      <HostCleanupMark.Provider value={this.props.markCleanup}>
-        {this.props.children}
-      </HostCleanupMark.Provider>
+      <HostThrew.Provider value={this.props.hostThrew}>
+        <HostCleanupMark.Provider value={this.props.markCleanup}>
+          {this.props.children}
+        </HostCleanupMark.Provider>
+      </HostThrew.Provider>
     );
   }
 }

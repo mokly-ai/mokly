@@ -10,6 +10,7 @@ import {
   checkedEdits,
   checkedOverrides,
   dueChecks,
+  waitingEdits,
 } from "../src/shell/component_edit_checks.js";
 import {
   editorState,
@@ -31,6 +32,7 @@ import {
   KEY,
   overridesOf,
   ready,
+  SAVED,
   text,
 } from "./component_edit_state.js";
 
@@ -237,4 +239,35 @@ test("the page keeps its last valid combination when its changed values do not f
       size: { kind: "set", value: "l" },
     },
   );
+});
+
+test("a wait drops the renders only when they show the edit of a component that is gone", () => {
+  const other = "components/toolbar";
+  const withOther = (edits: ComponentEdits) =>
+    withField(
+      edits,
+      "b",
+      instanceTarget(edits, "b", other, FIRST, encodeProps(SAVED)),
+      "label",
+      text("Quick"),
+    );
+  const schemas = (path: string) =>
+    path === other ? ({ status: "gone" } as const) : FIRST;
+  const pending = (edits: ComponentEdits): ComponentEdits => ({
+    ...edits,
+    notice: "pending",
+  });
+  const rendered = accepted(edited("label", "Go"));
+
+  const kept = waitingEdits(pending(withOther(rendered)), schemas);
+  assert.deepEqual([...kept.targets.keys()], [KEY]);
+  assert.equal(kept.previews, rendered.previews);
+  assert.equal(kept.notice, undefined);
+
+  const dropped = waitingEdits(accepted(withOther(rendered)), schemas);
+  assert.deepEqual([...dropped.targets.keys()], [KEY]);
+  assert.equal(dropped.previews.size, 0);
+
+  const waits = pending(rendered);
+  assert.equal(waitingEdits(waits, schemas), waits);
 });

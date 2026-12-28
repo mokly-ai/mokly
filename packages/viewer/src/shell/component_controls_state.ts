@@ -1,6 +1,6 @@
 /** Shared state and scope helpers for temporary prop editing. */
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { decodeProps } from "../components/codec.js";
 import {
@@ -9,10 +9,40 @@ import {
 } from "../components/render_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
 
+import type { CanvasFramePlan } from "./canvas_frames.js";
+import type { CanvasSelected } from "./canvas_selection.js";
 import type { EditingStatus } from "./component_live_start.js";
 import { WHOLE_PROPS_ERROR, type ControlTarget } from "./control_values.js";
 import type { LiveEditingStart } from "./data_context.js";
 import type { EditedLayers } from "./layers_edited.js";
+import type { RetryFocus } from "./retry_focus.js";
+import type { WorkspaceData } from "./workspace_data.js";
+
+/** What the workspace gives the controls of its entry. */
+export interface ComponentControlsInput {
+  /**
+   * A compare mode shows. Showing one, or leaving it, starts the edits again
+   * from the saved props, because a comparison never shows temporary props.
+   */
+  comparing: boolean;
+  contexts: readonly GeneratedComponentView[];
+  data: WorkspaceData;
+  /** The canvas's frames, on one of which the reader selects a component. */
+  frames: readonly CanvasFramePlan[];
+  /** The owner of the entry's state, whose page ids and renders a switch drops. */
+  owner: string;
+  /**
+   * The path of the shown entry, or of a set's chosen row, which owns the
+   * edits. It stays while the file of the entry loads again or fails to load.
+   */
+  path: string | undefined;
+  /** The Try again of the Props tab, whose recovery ends on the heading. */
+  recovery: RetryFocus;
+  selected: CanvasSelected | undefined;
+  /** What Props edits: none while no file of the entry gives its props. */
+  target: ControlTarget | undefined;
+  workspaceRef: RefObject<HTMLElement | null>;
+}
 
 /** Control output consumed by the stage, the Layers tree, and the Props panel. */
 export interface ComponentControlsResult {
