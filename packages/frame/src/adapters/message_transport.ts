@@ -114,6 +114,11 @@ export function messageTransport(
       version = earlier;
     },
     send,
+    /** Give a check whether a request that waits now still waits then. */
+    unanswered(): () => boolean {
+      const waiting = [...pending.keys()];
+      return () => waiting.some((id) => pending.has(id));
+    },
     request(
       body: Request,
       { acceptErrorReply = false, settled }: RequestOptions = {},

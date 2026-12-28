@@ -76,11 +76,17 @@ export function trackFrameLoads(frame: HTMLIFrameElement): void {
  * or from an earlier mount, keeps that navigation: the `load` event does not
  * name its document, so the mount could take the `load` of the first of two
  * navigations as its own. A frame without the script sandbox has since been
- * navigated by a mount of another adapter.
+ * navigated by a mount of another adapter. `stopped` tells that the browser
+ * stopped the navigation, so that the frame needs it again.
  */
-export function loadFrame(frame: HTMLIFrameElement, href: string): void {
+export function loadFrame(
+  frame: HTMLIFrameElement,
+  href: string,
+  stopped = false,
+): void {
   if (!frame.contentWindow) throw new FrameError("unavailable");
   if (
+    !stopped &&
     loading.get(frame) === href &&
     frame.getAttribute("sandbox") === SCRIPT_SANDBOX
   )

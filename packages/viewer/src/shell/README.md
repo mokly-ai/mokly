@@ -1251,10 +1251,12 @@ it again when the reader presses Try again after a failed load. After a mount
 resolves, its session calls `watchSameOriginRemount` from `@mokly/frame/internal`.
 The helper works only when a built-in mount owns the frame at registration.
 It tells the shell of each end of that mount at once, with the code of the
-end. Only an end at the host page's `pagehide` waits for the next load, because
-the page can return from the browser's cache with its markers. The shell
-then rejects readiness, aborts the session signal, drops
-the subscription and mount, removes the registry session, and sends
+end. Only an end at a `pagehide` that drops the host page waits for the next
+load. A host page that the browser keeps in its cache keeps its mounts, so the
+shell does nothing at the return. When a frame does not answer after the
+return, the helper tells the shell of the end and at once of the remount. At
+an end, the shell rejects readiness, aborts the session signal, drops the
+subscription and mount, removes the registry session, and sends
 `canvas-blur`, while its rendered status stays ready or becomes ready. A
 `timeout` end changes none of this: its error event has failed the frame, and
 the failed session stays until the next load, so markers and inspection

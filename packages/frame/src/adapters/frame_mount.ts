@@ -16,6 +16,14 @@ interface FrameOwner {
   dispose(): void;
   /** Hears the end of the mount, with the code of the end. */
   ended?: (code: FrameErrorCode) => void;
+  /** Hears after `ended` that the frame needs a new mount at once. */
+  remount?: () => void;
+}
+
+/** What a mount does when the browser keeps the host page and shows it again. */
+interface KeptPage {
+  leave?(): void;
+  back(): void;
 }
 
 const mounts = new WeakMap<HTMLIFrameElement, FrameOwner>();
@@ -26,7 +34,9 @@ const mounts = new WeakMap<HTMLIFrameElement, FrameOwner>();
  * `timeout`, which leaves a failed frame, and after an end that came with a
  * hidden host page, `end` hears `disposed` at the next load.
  * `remount` hears each later load of the assigned document while no built-in
- * mount owns the frame. The abort of `signal` stops both.
+ * mount owns the frame, and at once the end of a mount whose page answers no
+ * more after the host page returned from the browser's cache. The abort of
+ * `signal` stops both.
  */
 export function watchSameOriginRemount(
   frame: HTMLIFrameElement,
@@ -44,6 +54,9 @@ export function watchSameOriginRemount(
     end(code);
   };
   owner.ended = finish;
+  owner.remount = () => {
+    if (!signal.aborted) remount();
+  };
   frame.addEventListener(
     "load",
     () => {
@@ -67,29 +80,43 @@ function needsSameOriginRemount(frame: HTMLIFrameElement, url: URL): boolean {
 
 /**
  * One owner per immediate frame, including replacements across adapter kinds.
- * It disposes of the mount when the browser hides the host page. That page can
- * return from the browser's cache with the frame's page and its markers, so
- * the watch of the mount hears nothing of this end.
+ * It disposes of the mount when the browser drops the host page, and the
+ * watch of the mount hears nothing of this end. A host page that the browser
+ * keeps in its cache can return with the frame's page, its markers and its
+ * mount, so the mount stays, and `kept` hears that the page leaves and that it
+ * is back.
  * Each mount calls the returned release once, from its `dispose`, the one
- * place that every end of the mount passes.
+ * place that every end of the mount passes. `again` asks the watch for a new
+ * mount.
  */
 export function ownFrame(
   frame: HTMLIFrameElement,
   dispose: () => void,
-): (code?: FrameErrorCode) => void {
+  kept?: KeptPage,
+): (code?: FrameErrorCode, again?: boolean) => void {
   mounts.get(frame)?.dispose();
   const owner: FrameOwner = { dispose };
   mounts.set(frame, owner);
   const win = frame.ownerDocument?.defaultView;
-  const hide = () => {
+  const hide = (event: PageTransitionEvent) => {
+    if (event.persisted) {
+      kept?.leave?.();
+      return;
+    }
     delete owner.ended;
     dispose();
   };
+  const show = (event: PageTransitionEvent) => {
+    if (event.persisted) kept?.back();
+  };
   win?.addEventListener("pagehide", hide);
-  return (code = "disposed") => {
+  win?.addEventListener("pageshow", show);
+  return (code = "disposed", again = false) => {
     win?.removeEventListener("pagehide", hide);
+    win?.removeEventListener("pageshow", show);
     if (mounts.get(frame) === owner) mounts.delete(frame);
     owner.ended?.(code);
+    if (again) owner.remount?.();
   };
 }
 
