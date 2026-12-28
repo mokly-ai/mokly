@@ -182,6 +182,7 @@ test("standalone store actions preserve every sequential search byte", () => {
     navigation: {
       navigateFrame() {},
       navigateLink() {},
+      linkRoute: () => undefined,
       onShellClick() {},
       openFrame() {},
       openExternal() {},
