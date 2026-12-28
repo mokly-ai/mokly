@@ -133,6 +133,12 @@ impl Client {
         self.writer.shutdown().await.unwrap();
     }
 
+    /// Close the output, and give the result of the server.
+    pub(super) async fn close_output(self) -> Result<(), ServerError> {
+        drop(self.answers);
+        self.server.await.unwrap()
+    }
+
     /// Send the stop, and do not wait for the server.
     pub(super) fn send_stop(&mut self) {
         if let Some(stop) = self.stop.take() {

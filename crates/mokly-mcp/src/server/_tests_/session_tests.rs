@@ -15,6 +15,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::tools::{ToolName, ToolOutput, ToolsMock};
 
+use super::ServerError;
 use super::client::{Client, Log};
 
 /// Tells a test that a call future was dropped, and writes "call stopped" in
@@ -212,6 +213,19 @@ async fn a_client_that_still_reads_after_a_stop_gets_its_whole_answer() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn an_output_that_closes_after_a_stop_with_an_unread_answer_is_a_failed_output() {
+    let probe = Arc::new(Probe::default());
+    let mut client = unread_pong(&probe).await;
+    client.send_stop();
+    stopped(&probe).await;
+    let served = client.close_output().await;
+    assert!(
+        matches!(served, Err(ServerError::Output { .. })),
+        "{served:?}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn the_end_of_the_input_stops_each_running_call_while_an_answer_waits_for_its_read() {
     let probe = Arc::new(Probe::default());
     let mut client = unread_pong(&probe).await;
@@ -245,6 +259,7 @@ async fn a_client_that_reads_after_the_end_of_its_input_gets_each_ready_answer_i
             .await;
     }
     client.end_input().await;
+    stopped(&probe).await;
     let (rest, served) = client.finish().await;
     assert_eq!(rest, [pong(2), pong(3), pong(4), pong(5), pong(6)]);
     assert!(matches!(served, Ok(())), "{served:?}");

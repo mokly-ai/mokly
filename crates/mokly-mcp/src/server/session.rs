@@ -165,8 +165,10 @@ impl StdioServer {
                 () = stop => {}
             }
         }
-        let _ = timeout(STOP_WAIT, writer).await;
-        ended
+        match timeout(STOP_WAIT, writer).await {
+            Ok(written) => written.and(ended),
+            Err(_) => ended,
+        }
     }
 
     /// Answer one line at once, or start its tool call.
