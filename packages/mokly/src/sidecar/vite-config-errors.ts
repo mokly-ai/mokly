@@ -12,10 +12,7 @@ import { viteFile } from "./vite-urls.js";
  * give it. A relative `loc` names a file under `root`. A virtual module, a
  * folder, or a URL of another host names no file.
  */
-function viteErrorFile(
-  error: unknown,
-  root?: string,
-): string | undefined {
+function viteErrorFile(error: unknown, root?: string): string | undefined {
   if (!isRecord(error)) return;
   const { id, loc } = error;
   const place = isRecord(loc) ? loc.file : undefined;
