@@ -3,10 +3,19 @@ import "./dom.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { useState } from "react";
+
+import { LayersTree } from "../src/layers-tree/layers-tree.js";
 
 import { assertSameElement } from "./dom-assertions.js";
-import { markedAt, renderTree, ROWS } from "./layers-tree-fixture.js";
+import { markedAt, READY, renderTree, ROWS } from "./layers-tree-fixture.js";
 
 function row(name: string): HTMLElement {
   return screen.getByRole("treeitem", { name });
@@ -239,4 +248,32 @@ test("a tree without a row under the pointer reports no hover when its rows chan
     ["hover", "footer"],
     ["hover", undefined],
   ]);
+});
+
+test("a host whose rows are new at each render hears each change once, through its newest callback", async () => {
+  const heard: string[] = [];
+  let show = (_page: string) => {};
+  function Host() {
+    const [page, setPage] = useState("first");
+    const [, setHovered] = useState({});
+    show = setPage;
+    return (
+      <LayersTree
+        count="1 frame"
+        head={READY}
+        onHover={(id) => {
+          heard.push(`${page} ${id}`);
+          setHovered({ id });
+        }}
+        rows={ROWS.map((entry) => ({ ...entry }))}
+      />
+    );
+  }
+  render(<Host />);
+  await act(async () => void fireEvent.pointerEnter(row("footer")));
+  heard.length = 0;
+  // The row keeps its id, and it names a layer of another page now.
+  await act(async () => show("second"));
+  await act(async () => show("third"));
+  assert.deepEqual(heard, ["second footer", "third footer"]);
 });

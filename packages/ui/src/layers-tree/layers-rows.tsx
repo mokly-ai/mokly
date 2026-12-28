@@ -85,7 +85,9 @@ function press(row: LayersTreeRow, actions: LayersRowActions): void {
  * Report the row under the pointer, and report it again after each change of
  * the rows, because its id can then name another layer. A browser reports no
  * leave of an element that the page removes, so a row that goes, or whose
- * tree goes, ends its hover here.
+ * tree goes, ends its hover here. Rows that the host builds during its answer
+ * to such a report bring no other report, so a host whose rows are new at each
+ * render does not answer itself without an end.
  */
 function useRowHover(
   rows: readonly LayersTreeRow[],
@@ -93,6 +95,7 @@ function useRowHover(
 ): (id: string | undefined) => void {
   const hovered = useRef<string>(undefined);
   const latest = useRef(onHover);
+  const reporting = useRef(false);
   useLayoutEffect(() => {
     latest.current = onHover;
   });
@@ -100,6 +103,12 @@ function useRowHover(
     if (hovered.current === undefined) return;
     if (!rows.some(({ id }) => id === hovered.current))
       hovered.current = undefined;
+    else if (reporting.current) return;
+    // React renders the host's answer to this report before the microtask.
+    reporting.current = true;
+    queueMicrotask(() => {
+      reporting.current = false;
+    });
     latest.current?.(hovered.current);
   }, [rows]);
   useLayoutEffect(
