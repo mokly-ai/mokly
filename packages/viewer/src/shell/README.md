@@ -793,11 +793,16 @@ the old render. A component's own route in the compact layout shows its
 whole set, so an edit of its row renders both of its frames.
 `withEditPreviews` gives the frames the edit's renders. `component_controls.tsx`
 holds the edits of the entry and of the components on it as the one value of
-`component_edits.ts`, and one render sends them all in the form of
-`edit_overrides.ts`. `component_instance_target.ts` gives the selected
+`component_edits.ts`, and `edited_values.ts` keeps the value of each edited
+prop from before its edit. `component_instance_target.ts` gives the selected
 component as a target of the form, with the schema that
 `component_details.ts` loads from its family file, and `layers_edited.ts` names
-the Layers rows that mark an edit. While edits exist, the canvas selection
+the Layers rows that mark an edit. One render sends the edits together in the
+form of `edit_overrides.ts`. `component_edit_checks.ts` lets a render take only
+the instance edits that passed a check against the installed schemas, and it
+names the edits that a publication asks to check again.
+`component_schema_change.ts` moves the fields and the overrides of an edit to
+the new schema. While edits exist, the canvas selection
 keeps its instance when a render replaces the frame's document. The workspace passes
 the frames with the stage, and its highlights draw on every shown frame. `canvas_workspace.tsx` mounts each frame
 with `canvas_live_frame.tsx`, which shares the mount hook of `stage_frame.tsx`
@@ -1068,9 +1073,10 @@ index shows the missing state.
 
 `workspace.tsx` coordinates the React workspace without owning transport or
 frame internals. `component_controls.tsx` owns cancellable temporary prop edits,
-and `component_control_fields.tsx` derives each control's field, which
-`@mokly/ui/prop-field` lays out as a row, its name in
-a label column and then its value, help, and error, as the
+and `component_control_fields.tsx` derives each control's field.
+`control_fields.ts` turns a value into its field and back, and checks it.
+`@mokly/ui/prop-field` lays out each field as a row, its name in a
+label column and then its value, help, and error, as the
 [controls design](../../../../docs/protocol/mokly-component-controls-design.md)
 draws them. Numeric fields use each control's effective bounds and step.
 `control_numbers.ts` aligns those bounds with the HTML input's zero-based step.
@@ -1193,7 +1199,10 @@ outline until the next hover. A Layers row under the pointer takes the place
 of the frame's hover: `canvas_hover.ts` gives what a press of the row
 selects, its own copy or its element, whatever Highlight components does,
 under the hover's own rules, and a `geometry` event of the row's frame
-measures it again, because the row still names the same layer. A workspace reads the outline through
+measures it again, because the row still names the same layer. The tree of
+`@mokly/ui` reports the row again after each change of its rows, which
+`workspace_layers.tsx` maps through the new rows, so a row that goes ends its
+outline and the frame's hover shows again. A workspace reads the outline through
 `workspace_element.ts`, in the canvas mode that its clicks read, and draws it
 over its frame beside the selection, cut to the frame's edges.
 `selected_element.ts` gives what Selection says of a selected element: its
@@ -1255,7 +1264,19 @@ adopts changed usage. A mount reports ready in the same
 step as its last usage-revision check, so usage adopted during mounting always
 reaches the frame. A failure that a frame event reports stays until a new
 mount: usage that reaches the frame later does not make it ready. Public-handle inspection and
-`workspace_inspection.tsx` coordinate through the registry's inspection owner.
+`workspace_inspection.tsx` coordinate through the registry's inspection owner,
+`frame_inspection_controller.ts`, over the claims of
+`frame_inspection_claims.ts`. An operation takes its claim at its call, and the
+highlight before it stays in the snapshot as `kept`. `settle` commits the
+operation once the frames have their modes, and `fail` gives them and the claim
+back through `frame_highlight_restore.ts`, under the
+[frame mode rules](../../../../docs/protocol/mokly-viewer-selection.md#frame-modes).
+The host bridge keeps what its highlight draws in
+`inspection_geometry_ownership.ts` while a clear or a pick takes its place, and
+draws it again when the claim comes back.
+`frame_modes.ts` alone sends each instance mode and each element pick stop. It
+records per frame the mode that the frame can still answer in, so an operation
+waits only for the frames that it names and the ones whose mode it replaces.
 The owner's highlight modes of `frame_highlight_modes.ts` give the frames of
 the highlight that shows their frame mode, under the
 [highlight rule](../../../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use).
@@ -1324,7 +1345,8 @@ registers the frames that show with `watchPickStart` before it lists them,
 which reports a failed list to the pick at once, and the pick leaves that
 frame out.
 `picksElements` stays false until `onPickStart`. The pick then registers the
-frames that it started with `watchPick`, which reports a later failed list and
+frames that it started with `watchPick`, which draws the hover outline under a
+pointer that rests, and which reports a later failed list and
 a request error, and each ends the pick. A failed list reports to the watch of
 the moment, also when the list began before that watch.
 When a registry session ends, its element controller publishes the unavailable
@@ -1761,7 +1783,10 @@ frame adapter.
   [`use_label_measures.ts`](./use_label_measures.ts) the drawn sizes of the
   labels, the place of the selection's name tag, and the areas of its marks.
 - [`frame_highlight_modes.ts`](./frame_highlight_modes.ts) gives the frames
-  of the highlight that shows the frame mode of the shown tab.
+  of the highlight that shows the frame mode of the shown tab, and
+  [`frame_modes.ts`](./frame_modes.ts) sends every mode and pick stop.
+- [`frame_inspection_claims.ts`](./frame_inspection_claims.ts) owns the claims
+  of the inspection operations, and gives a highlight back after a failed one.
 - [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
   frame registry its element state, the layer lists of each frame, the
   preparation of an element interaction, and the pick's failed lists.

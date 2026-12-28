@@ -50,6 +50,7 @@ interface HostHandleInput {
   pickClaim: ViewerPickClaim;
   picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
+  presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
   publish(presentation: ViewerInspectionPresentation | undefined): void;
   registry: ShellFrameRegistry | undefined;
   report: ReturnType<typeof viewerFailures>;
@@ -72,6 +73,7 @@ export function useViewerHostHandle({
   pickClaim,
   picking,
   pickSessions,
+  presentation,
   publish,
   registry,
   report,
@@ -152,6 +154,7 @@ export function useViewerHostHandle({
               inspection,
               pendingSessions,
               pickSessions,
+              presentation,
               publish,
               registry,
               root,
@@ -167,11 +170,11 @@ export function useViewerHostHandle({
               picking.end(reason, error);
               if (wasActive && reason.reason === "error") reportElement(error);
             },
-            focus: () => {
+            clear: () => {
               geometry.clear();
               flushSync(() => publish(undefined));
-              root.current?.focus({ preventScroll: true });
             },
+            focus: () => root.current?.focus({ preventScroll: true }),
             registry,
             scope() {
               const scope = visibleCurrentSessions();
@@ -220,6 +223,7 @@ export function useViewerHostHandle({
       picking,
       pickSessions,
       presence,
+      presentation,
       publish,
       registry,
       report,

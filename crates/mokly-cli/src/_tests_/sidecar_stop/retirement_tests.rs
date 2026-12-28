@@ -91,10 +91,18 @@ fn live_root_switch_stops_under_the_selecting_caller() {
             .next_call(matching!())
             .returns(Ok(0)),
         ControlMock::kill.next_call(matching!()).returns(Ok(())),
+        ControlMock::finish
+            .next_call(matching!(2_000))
+            .returns(Ok(())),
     ));
     let second = healthy(true);
     let factory = factory(&[&first, &second]);
-    let clock = Unimock::new(ClockMock::now_ms.next_call(matching!()).returns(0u64));
+    let clock = Unimock::new(
+        ClockMock::now_ms
+            .each_call(matching!())
+            .returns(0u64)
+            .n_times(2),
+    );
     let records = capture(|| {
         let pool = pool(&factory, &clock);
         pool.request(call("/private-root")).unwrap();

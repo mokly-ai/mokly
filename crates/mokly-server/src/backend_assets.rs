@@ -7,7 +7,7 @@ use mokly_graph::types::RenderGeneration;
 use mokly_model::namespace::generated;
 
 use crate::asset_streams::{
-    AssetOwner, AssetRequest, AssetResult, AssetStreams, AssetVersion, Capture, SharedAsset,
+    AssetRequest, AssetResult, AssetStreams, AssetVersion, Capture, SharedAsset,
 };
 use crate::backend::GraphDocuments;
 use crate::error::{Result, ServerError};
@@ -69,9 +69,7 @@ impl AssetRequest for Request {
                 }
                 Ok(Some(SharedAsset {
                     version: version.clone(),
-                    owner: AssetOwner::Generated {
-                        _capture: self.capture.clone(),
-                    },
+                    _capture: Some(self.capture.clone()),
                 }))
             }
             Ok(None) => Ok(None),

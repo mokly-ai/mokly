@@ -2,7 +2,6 @@ import { isPickRequestError } from "./frame_element_pick_errors.js";
 import {
   FRAME_USAGE_UNAVAILABLE,
   FrameElementSession,
-  type ElementMountedFrame,
   type FrameElementState,
 } from "./frame_element_session.js";
 import { frameIsShown } from "./frame_instances.js";
@@ -29,7 +28,6 @@ export class ShellFrameElementController {
   private demand: FrameElementDemand = { inspect: false, hostListens: false };
   private resize: ResizeObserver | undefined;
   private pick: ElementPick | undefined;
-  private stoppingPick: Promise<void> | undefined;
   private readonly pickErrors = new WeakSet<object>();
   private readonly requests = new FrameRequests();
 
@@ -156,12 +154,15 @@ export class ShellFrameElementController {
     onFailedList: (session: ShellFrameSession) => void,
     onRequestError?: (error: unknown) => void,
   ): () => void {
-    return this.watch({
+    const unwatch = this.watch({
       sessions: new Set(sessions),
       starting: false,
       onFailedList,
       ...(onRequestError ? { onRequestError } : {}),
     });
+    // The pointer can rest on a frame, whose hover outline follows the pick.
+    this.publish();
+    return unwatch;
   }
 
   private watch(pick: ElementPick): () => void {
@@ -212,21 +213,6 @@ export class ShellFrameElementController {
     return (
       typeof error === "object" && error !== null && this.pickErrors.has(error)
     );
-  }
-
-  stopPickFrames(mounts: Iterable<ElementMountedFrame>): void {
-    const pending = Promise.allSettled([
-      this.stoppingPick ?? Promise.resolve(),
-      ...[...mounts].map(async (mount) => mount.pickElements(false)),
-    ]).then(() => undefined);
-    this.stoppingPick = pending;
-    void pending.then(() => {
-      if (this.stoppingPick === pending) this.stoppingPick = undefined;
-    });
-  }
-
-  waitForPickStop(): Promise<void> | undefined {
-    return this.stoppingPick;
   }
 
   reset(): void {

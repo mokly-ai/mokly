@@ -16,6 +16,7 @@ import {
   type ShellFrameSession,
 } from "./frame_registry.js";
 import { canvasHighlightFocus, highlightDepths } from "./highlight_focus.js";
+import { ObsoleteInspection } from "./inspection_work.js";
 import { useShellRoot } from "./root_context.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
 import { WorkspaceHighlightOverlay } from "./workspace_highlight_overlay.js";
@@ -64,7 +65,8 @@ export function useWorkspaceInspection(
   const idle = input.views.length === 0;
   const heard = idle ? undefined : registry;
   const inspection = registry?.inspection;
-  const { activeInspection, revision } = useInspectionStores(heard);
+  const { activeInspection, keptInspection, revision } =
+    useInspectionStores(heard);
   const sessions = useMemo(
     () =>
       registry
@@ -90,9 +92,7 @@ export function useWorkspaceInspection(
   const focus = canvasHighlightFocus(input.canvas, registry);
   const depths = highlightDepths(sessions, focus);
   const workspaceHighlighting = Boolean(
-    highlighting &&
-    claim.current?.id === activeInspection &&
-    inspection?.current(claim.current),
+    highlighting && claim.current && inspection?.shows(claim.current),
   );
   const baseAvailability = inspectionAvailability(input, sessions);
   const availability = presentationFailed
@@ -166,11 +166,11 @@ export function useWorkspaceInspection(
   useEffect(() => {
     if (!highlighting) return;
     // The registry answers, because an entry without views hears no claim.
-    if (claim.current && inspection?.current(claim.current)) return;
+    if (claim.current && inspection?.shows(claim.current)) return;
     claim.current = undefined;
     latest.current.highlighting = false;
     setHighlighting(false);
-  }, [activeInspection, highlighting, inspection]);
+  }, [activeInspection, highlighting, inspection, keptInspection]);
 
   useEffect(() => {
     if (!highlighting || !registry) return;
@@ -191,19 +191,25 @@ export function useWorkspaceInspection(
           geometry,
         ),
       )
-      .catch(() => {
+      .catch((error: unknown) => {
         // A superseded presentation fails by design, and changes nothing.
         if (
+          !(error instanceof ObsoleteInspection) &&
           mounted.current &&
           newest() &&
           registry.inspection.current(currentClaim)
         ) {
           setPresentationFailed(true);
+          // The highlight before this one shows again.
+          void registry.inspection.fail(currentClaim);
+          claim.current = undefined;
           clearPresentation(null);
         }
       });
-    // The keys of each frame's depth start a presentation, not the focus.
+    // The keys of each frame's depth start a presentation, not the focus. The
+    // claim that comes back after a newer operation failed starts one too.
   }, [
+    activeInspection,
     availability.available,
     availability.reason,
     clearPresentation,

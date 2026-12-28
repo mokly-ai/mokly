@@ -7,7 +7,6 @@ import {
   editorState,
   hasEdits,
   noEdits,
-  propsBefore,
   revalidated,
   withAccepted,
   withField,
@@ -23,6 +22,7 @@ import {
   sameOverrides,
   wantedOverrides,
 } from "../src/shell/edit_overrides.js";
+import { propsBefore } from "../src/shell/edited_values.js";
 import { editedLayers } from "../src/shell/layers_edited.js";
 
 /** A component with two text props, as a page renders it. */

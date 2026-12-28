@@ -2,7 +2,6 @@
 
 import { FrameError } from "@mokly/frame/internal";
 
-import { ignoreFrameOperation } from "./frame_highlight_modes.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -27,7 +26,7 @@ export type ShellPickScope =
     ) => Promise<readonly ShellFrameSession[]>);
 
 /**
- * Put each frame of `scope` in pick mode, and every other frame out of its
+ * Put each frame of `scope` in pick mode after every other frame left its
  * highlight. Each frame must be ready, with valid usage and entry keys.
  */
 export async function activateFramePick(
@@ -44,29 +43,28 @@ export async function activateFramePick(
   if (sessions.some((session) => !validFrameUsage(session)))
     throw new FrameError("unavailable");
   const captures = sessions.map(captureFrame);
-  const stopping = registry.elements.waitForPickStop();
-  if (stopping) await stopping;
-  const ready = await Promise.all(captures.map(({ session }) => session.ready));
-  if (
-    !current() ||
-    !captures.length ||
-    captures.some(
-      (capture) =>
-        !currentFrameCapture(registry, capture) ||
-        capture.session.status !== "ready" ||
-        !validFrameUsage(capture.session) ||
-        !frameEntryKeys(capture.session).length,
-    )
-  )
-    throw new FrameError("unavailable");
-  const selected = new Set(sessions);
-  for (const session of registry.values()) {
-    if (!selected.has(session))
-      ignoreFrameOperation(() => session.mounted?.highlight([], "off"));
-  }
-  await Promise.all(
-    sessions.map((session, index) =>
-      ready[index]!.highlight(frameEntryKeys(session), "pick"),
-    ),
-  );
+  await Promise.all(captures.map(({ session }) => session.ready));
+  await registry.inspection.modes.change({
+    modes: () =>
+      new Map(
+        sessions.map((session) => [
+          session,
+          { keys: frameEntryKeys(session), mode: "pick" },
+        ]),
+      ),
+    check() {
+      if (
+        !current() ||
+        !captures.length ||
+        captures.some(
+          (capture) =>
+            !currentFrameCapture(registry, capture) ||
+            capture.session.status !== "ready" ||
+            !validFrameUsage(capture.session) ||
+            !frameEntryKeys(capture.session).length,
+        )
+      )
+        throw new FrameError("unavailable");
+    },
+  });
 }

@@ -121,6 +121,9 @@ impl Worker for CountedWorker {
     fn memory_pressure(&self) {
         self.inner.memory_pressure();
     }
+    fn exit_unconfirmed(&self, error: &mokly_sidecar::error::Error) {
+        self.inner.exit_unconfirmed(error);
+    }
     fn handshake(&mut self, deadline_ms: u64) -> Result<()> {
         self.counts.hellos.lock().unwrap()[self.index] += 1;
         self.inner.handshake(deadline_ms)

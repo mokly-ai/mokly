@@ -1,8 +1,8 @@
-/* A label of a highlighted instance: a small accent button over the preview,
-   which takes the pointer although its layer lets it through. */
+/* A label of a highlighted instance: a small accent chip over the preview. A
+   label that only draws lets the pointer through to the preview under it. */
 .mbk-highlight-label {
   position: absolute;
-  pointer-events: auto;
+  pointer-events: none;
   max-width: 230px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -15,9 +15,10 @@
   font: 11px/13px var(--sans);
 }
 
-/* The button, and the link of a static depiction, show the pointer. The
-   picture of a static depiction acts on nothing, so it keeps the arrow. */
+/* The button, and the link of a static depiction, take the pointer although
+   their layer lets it through, and show it. */
 .mbk-highlight-label:is(a, button) {
+  pointer-events: auto;
   cursor: pointer;
 }
 

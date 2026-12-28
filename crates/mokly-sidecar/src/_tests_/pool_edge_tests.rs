@@ -12,7 +12,7 @@ use crate::pool_options::{Launch, PoolOptions};
 use crate::pool_state::Slot;
 use crate::results::Css;
 use crate::wire::MethodResult;
-use crate::workers::{ControlMock, WorkerMock};
+use crate::workers::{ClockMock, ControlMock, WorkerMock};
 
 fn css() -> Call {
     Call::ProcessCss(ProcessCss {
@@ -84,8 +84,12 @@ fn recycle_shutdown_failure_cannot_replace_a_successful_result() {
             .next_call(matching!())
             .returns(Err(Error::Crashed)),
         ControlMock::kill.next_call(matching!()).returns(Ok(())),
+        ControlMock::finish
+            .next_call(matching!(2_000))
+            .returns(Ok(())),
     ));
-    let pool = pool(worker, Unimock::new(()));
+    let clock = Unimock::new(ClockMock::now_ms.next_call(matching!()).returns(0_u64));
+    let pool = pool(worker, clock);
     let MethodResult::Css(result) = pool.request(css()).unwrap() else {
         panic!()
     };
