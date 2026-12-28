@@ -1,5 +1,6 @@
 //! Event classification and directory IO run outside the async serving task.
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -13,7 +14,8 @@ use crate::serve_watch::failure;
 use crate::serve_watch_attempts::Change;
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::Way;
-use crate::serve_watch_state::{Retry, State};
+use crate::serve_watch_recovered::Changes;
+use crate::serve_watch_state::{Retry, State, lock};
 
 type Accepted = Vec<(Event, Action)>;
 pub(super) fn drain(
@@ -40,18 +42,14 @@ pub(super) fn drain(
         retry: retry.as_ref(),
         files,
         ended,
+        changes: RefCell::default(),
     };
-    let mut directories = false;
     let mut errors = Vec::new();
     let mut accepted = Vec::new();
     let mut rescan = false;
     for event in observer.take() {
         match event {
             Ok(mut event) => {
-                directories |= event.moved
-                    || event.kind == Kind::Directory
-                    || plan.ancestors.contains_key(&event.path)
-                    || plan.roots.contains(&event.path);
                 if let Some((action, written)) = look.action(&mut event)
                     && retry
                         .as_ref()
@@ -66,8 +64,13 @@ pub(super) fn drain(
             Err(error) => errors.push(failure(error)),
         }
     }
-    let update = if directories {
-        observer.rescan(&plan)
+    let changes = look.changes.take();
+    let update = if changes.scan {
+        // One drain runs at a time, so nothing else needs the folders now.
+        let mut recovered = std::mem::take(&mut lock(&state).recovered);
+        let scanned = changes.apply(&mut recovered, observer.as_ref(), &plan, ended);
+        lock(&state).recovered = recovered;
+        scanned
     } else if resources {
         observer.replace(&plan)
     } else {
@@ -95,11 +98,17 @@ struct Look<'a> {
     files: &'a dyn Observers,
     /// A rebuild ended just before, so the events came while it ran.
     ended: bool,
+    changes: RefCell<Changes>,
 }
 
 impl Look<'_> {
     /// The strongest action of `event`, which becomes a folder move when a hidden one gives it.
     fn action(&self, event: &mut Event) -> Option<Found> {
+        let recovered = {
+            let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            state.recovered.shows(self.plan, event)
+        };
+        self.changes.borrow_mut().read(self.plan, event, recovered);
         let moved = std::mem::take(&mut event.moved);
         // The observer keeps such a change of a folder only for the move before it. A folder
         // that only got a new mode, owner, or time by itself never comes here.
@@ -107,9 +116,9 @@ impl Look<'_> {
             Kind::Modify => None,
             Kind::Metadata => {
                 event.kind = Kind::File;
-                self.named(event)
+                self.named(event, recovered)
             }
-            _ => self.named(event),
+            _ => self.named(event, recovered),
         };
         if moved {
             let folder = Event::new(event.path.clone(), Kind::Directory);
@@ -123,32 +132,23 @@ impl Look<'_> {
         named
     }
 
-    /// Keep a folder that Serve sees again only because a hidden or a linked move during a rebuild
-    /// gives it a new watch.
-    fn recover(&self, folder: &Path) {
-        if self.ended && !self.observer.follows(folder) {
-            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            state.recovered.insert(folder.into());
+    /// Keep the watched folders at `path`, which only a hidden or a linked move replaced.
+    fn recover(&self, path: &Path) {
+        if self.ended {
+            let mut changes = self.changes.borrow_mut();
+            changes.replace(self.observer, path);
         }
     }
 
-    /// Whether a change below a recovered folder is one more write of a plugin. A required file or
-    /// folder keeps its own watch, so its changes always count.
-    fn repeats(&self, event: &Event) -> bool {
-        let recovered = {
-            let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            let mut folders = event.path.ancestors().skip(1);
-            folders.any(|folder| {
-                state.recovered.contains(folder) && !self.plan.ancestors.contains_key(folder)
-            })
-        };
-        recovered && !self.once(Way::Recovered, self.plan.root_of(&event.path), event)
-    }
-
     /// The strongest action of the change that the kind of `event` names.
-    fn named(&self, event: &Event) -> Option<Found> {
+    /// `recovered` tells whether only a recovered watch gives the event.
+    fn named(&self, event: &Event, recovered: bool) -> Option<Found> {
         let mut action = classify(self.plan, event, self.files);
-        if action.is_some() && self.repeats(event) {
+        // Such a write would start no rebuild without the recovery, so it counts once.
+        if action.is_some()
+            && recovered
+            && !self.once(Way::Recovered, self.plan.root_of(&event.path), event)
+        {
             return None;
         }
         if action.is_none() && self.retry.is_some_and(|retry| retry.accepts(event)) {

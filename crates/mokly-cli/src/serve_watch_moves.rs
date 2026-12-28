@@ -66,7 +66,7 @@ impl Moves {
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_moves_tests.rs"]
-mod serve_watch_moves_tests;
+pub(crate) mod serve_watch_moves_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_hidden_tests.rs"]
