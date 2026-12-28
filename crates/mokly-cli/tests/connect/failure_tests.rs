@@ -205,15 +205,6 @@ pub(super) fn write(start: &Start, folder: &Path) {
     }
 }
 
-fn run(case: &Case, checkout: &Path, home: &Path, endpoint: &str, ceiling: &Path) -> Output {
-    let mut command = command(checkout, home, endpoint, ceiling);
-    command.args(case.args);
-    if let Some(variable) = case.unset {
-        command.env_remove(variable);
-    }
-    command.output().unwrap()
-}
-
 /// The `connect` command with a cleared environment and its own home.
 ///
 /// Git stops its search for a repository below `ceiling`, so no repository
@@ -240,6 +231,15 @@ pub(super) fn command(checkout: &Path, home: &Path, endpoint: &str, ceiling: &Pa
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_COUNT", "0");
     command
+}
+
+fn run(case: &Case, checkout: &Path, home: &Path, endpoint: &str, ceiling: &Path) -> Output {
+    let mut command = command(checkout, home, endpoint, ceiling);
+    command.args(case.args);
+    if let Some(variable) = case.unset {
+        command.env_remove(variable);
+    }
+    command.output().unwrap()
 }
 
 /// List each folder from the start folder up to the filesystem root.
