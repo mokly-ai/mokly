@@ -50,7 +50,10 @@ export function useHostBridgeLifecycle({
   useLayoutEffect(() => {
     if (!registry) return;
     active.current = true;
-    navigationEnd.current = () => clearInspection({ reason: "navigation" });
+    navigationEnd.current = () => {
+      clearInspection({ reason: "navigation" });
+      picking.ends.deliver();
+    };
     const unsubscribe = registry.subscribeEvents(receive);
     let revisions = usageRevisions(registry.values());
     const unsubscribeRegistry = registry.subscribe(() => {
@@ -82,6 +85,8 @@ export function useHostBridgeLifecycle({
           },
           unsubscribe,
           unsubscribeRegistry,
+          () => picking.ends.deliverToCaller(),
+          // Last, so it also ends a pick that the host starts in `onPickEnd`.
           () => void inspection?.clear(),
         ]);
       } catch (error) {
@@ -105,6 +110,7 @@ export function useHostBridgeLifecycle({
   useShellKeyAction("endPick", () => {
     if (!registry || (!picking.active && !picking.activating)) return false;
     clearInspection({ reason: "escape" });
+    picking.ends.deliver();
     return true;
   });
 

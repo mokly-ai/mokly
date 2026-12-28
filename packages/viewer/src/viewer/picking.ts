@@ -1,6 +1,8 @@
 import type { PickEnd, PickTarget, ViewerEvents } from "../host/types.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
+import { PickEndDelivery } from "./pick_end_delivery.js";
+
 /** The end of a pick that selects a target. */
 export type PickSelection = Extract<PickEnd, { reason: "selected" }>;
 
@@ -22,6 +24,8 @@ export class Picking {
      */
     private off: (failed: boolean) => void | Promise<void>,
     private report: (error: unknown, target: PickTarget) => Error,
+    /** Tells the host each end after the work that ended the pick. */
+    readonly ends = new PickEndDelivery(events),
   ) {}
   get activating(): boolean {
     return !this.active && this.pending !== undefined;
@@ -33,8 +37,10 @@ export class Picking {
     activate: (valid: () => boolean) => Promise<void | (() => void)>,
     target: PickTarget = "instance",
   ): Promise<void> {
-    if (this.requested && this.requested !== target)
+    if (this.requested && this.requested !== target) {
       this.end({ reason: "cancelled" });
+      this.ends.deliver();
+    }
     if (this.active) return Promise.resolve();
     if (this.pending) return this.pending;
     this.requested = target;
@@ -115,6 +121,6 @@ export class Picking {
     this.active = false;
     // New usage that ends a start fails it. Every other end is a cancel.
     void this.off(!active && event?.reason === "evidence");
-    if (active && event && this.available()) this.events().onPickEnd?.(event);
+    if (active && event && this.available()) this.ends.queue(event);
   }
 }

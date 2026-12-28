@@ -72,14 +72,13 @@ export function useHostBridgeHighlight({
         });
         if (!instances.length) {
           // A clear takes the claim away from a pick as another owner does,
-          // so it ends a pick of either target once with cancelled. The
-          // clear stays handled when the host's `onPickEnd` throws.
-          void presenting.catch(() => undefined);
+          // so it ends a pick of either target once with cancelled.
           picking.end({ reason: "cancelled" });
           // A restore of the highlight ends here, before it can clear again.
           geometry.setAside(presentation.current);
           publishPresentation(undefined);
         }
+        picking.ends.deliver();
         const activation = await presenting;
         if (operation.current !== request) throw new ObsoleteInspection();
         if (activation) {

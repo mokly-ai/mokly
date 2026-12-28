@@ -29,6 +29,7 @@ test("a pick-end from the frame ends the element pick once with escape and stops
   const host = await elementHost(t, { mounted });
   await act(() => host.handle().startPick("element"));
   host.emit({ type: "pick-end", reason: "escape" });
+  assert.deepEqual(host.picks, ["start", { reason: "escape" }]);
   host.emit({ type: "pick-end", reason: "escape" });
   await act(flush);
   assert.deepEqual(host.picks, ["start", { reason: "escape" }]);
@@ -63,6 +64,22 @@ test("another target cancels an active element pick before the instance pick sta
   });
   assert.deepEqual(host.picks, ["start", { reason: "cancelled" }, "start"]);
   act(() => handle.cancelPick());
+});
+
+test("a host that calls cancelPick inside onPickEnd keeps the pick of the other target that ended it", async (t) => {
+  const host = await elementHost(t);
+  await act(() => host.handle().startPick("element"));
+  // The fixture's onPickEnd records each end with `picks.push`.
+  const record = host.picks.push.bind(host.picks);
+  host.picks.push = (...ends) => {
+    if (ends.some((end) => end !== "start")) host.handle().cancelPick();
+    return record(...ends);
+  };
+  await act(() => host.handle().startPick());
+  assert.deepEqual(
+    [...host.picks],
+    ["start", { reason: "cancelled" }, "start"],
+  );
 });
 
 test("another target cancels a pending element pick, which rejects with disposed, before the instance pick starts, and a click then selects the instance", async (t) => {

@@ -133,13 +133,14 @@ test("a ready usage update whose frame refuses the highlight clears it and repor
   assert.equal(desktop.calls.at(-1), "update");
 });
 
-test("usage that is not ready ends an instance pick with evidence in the run of the update", async (t) => {
+test("usage that is not ready ends an instance pick with evidence right after the run of the update", async (t) => {
   const { desktop, heard, host, mobile } = await faultyHost(t);
   await act(() => host.handle().startPick());
   // The frame holds the update while the other frame fails.
   const updating = deferred<void>();
   desktop.mounted.updateUsage = () => updating.promise;
   host.update({ status: "pending" });
+  await Promise.resolve();
   const atUpdate = [...heard];
   mobile.faults.list = Promise.reject(new FrameError("limit"));
   mobile.faults.list.catch(() => undefined);
