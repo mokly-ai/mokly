@@ -5448,7 +5448,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Create an agent branch and its first Claude session with a message.",
+        "summary": "Adopt an existing branch as an agent branch, with its first Claude session and message.",
         "operationId": "createAgentBranch",
         "parameters": [
           {
@@ -6892,7 +6892,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "List the branches from which a member starts an agent branch.",
+        "summary": "List the branches from which a member starts a thread, with the thread of each branch.",
         "operationId": "listStartBranches",
         "parameters": [
           {
@@ -6970,6 +6970,455 @@
           "payload-too-large",
           "scope-missing",
           "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/threads": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "List a project's threads, newest activity first.",
+        "description": "Requires project member access. The thread ID breaks ties.",
+        "operationId": "listThreads",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Filter by the archive. Defaults to the active threads.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "The state filter of the thread list.",
+              "default": "active",
+              "enum": [
+                "active",
+                "archived",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Pass the previous page's next cursor unchanged.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thread page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Thread"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Make a thread and its branch on GitHub, with a first message to Claude or without one.",
+        "description": "Supply `title`, `message` or both. Supply `model`, `effort`, `attachments` and `context` only with a message.",
+        "operationId": "createThread",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateThread"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "New thread. The branch and the session are null without a message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedThread"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "agent-login-required",
+          "agent-messages-paused",
+          "agent-minutes-spent",
+          "agent-sandbox-limit",
+          "branch-refused",
+          "csrf-rejected",
+          "github-sign-in-required",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "plan-required",
+          "rate-limited",
+          "scope-missing",
+          "session-expired",
+          "start-branch-missing",
+          "unauthenticated",
+          "unavailable",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/threads/open": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Answer the thread of an existing branch, and make or restore it when needed.",
+        "description": "Supply exactly one of `branch` and `pullRequest`.",
+        "operationId": "openThread",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenThread"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The active thread of the branch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/threads/{threadRef}": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read a thread by its UUID or its short ID.",
+        "operationId": "getThread",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "threadRef",
+            "in": "path",
+            "description": "The thread's UUID or its short ID.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current thread.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Rename a thread, change its branch, archive it or restore it.",
+        "description": "Supply one or more fields. The last write wins.",
+        "operationId": "updateThread",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "threadRef",
+            "in": "path",
+            "description": "The thread's UUID or its short ID.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateThread"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Changed thread.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Thread"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "scope-missing",
+          "session-expired",
+          "thread-branch-taken",
           "unauthenticated",
           "validation-failed"
         ]
@@ -11816,6 +12265,26 @@
         },
         "additionalProperties": false
       },
+      "BranchThread": {
+        "type": "object",
+        "description": "The thread that a listed branch has.",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The thread's UUID."
+          },
+          "title": {
+            "type": "string",
+            "description": "The thread's title."
+          }
+        },
+        "additionalProperties": false
+      },
       "Build": {
         "type": "object",
         "required": [
@@ -13026,18 +13495,13 @@
       "CreateAgentBranch": {
         "type": "object",
         "required": [
+          "branch",
           "message"
         ],
         "properties": {
-          "startBranch": {
-            "type": "string",
-            "description": "The branch from which Mokly makes a new agent branch: a valid Git branch name of at most\n255 UTF-8 bytes. Give exactly one of `startBranch` and `branch`.",
-            "maxLength": 255,
-            "minLength": 1
-          },
           "branch": {
             "type": "string",
-            "description": "An existing branch of the linked repository, other than its default branch, that becomes\nthe agent branch: a valid Git branch name of at most 255 UTF-8 bytes. Its start branch is\nthe default branch. Give exactly one of `startBranch` and `branch`.",
+            "description": "An existing branch of the linked repository, other than its default branch, that becomes\nthe agent branch: a valid Git branch name of at most 255 UTF-8 bytes.",
             "maxLength": 255,
             "minLength": 1
           },
@@ -13248,6 +13712,49 @@
         },
         "additionalProperties": false
       },
+      "CreateThread": {
+        "type": "object",
+        "description": "Make a thread and its branch. Give `title`, `message` or both.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "1 to 120 characters after a trim. Each run of white space becomes one space.",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "description": "The first message to Claude. Non-empty after trimming whitespace.",
+            "minLength": 1
+          },
+          "startBranch": {
+            "type": "string",
+            "description": "The branch from which Mokly makes the thread's branch: a valid Git branch name of at most\n255 UTF-8 bytes. Defaults to the default branch.",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "IDs of attachments in message order. Only with a message."
+          },
+          "model": {
+            "$ref": "#/components/schemas/AgentModel",
+            "description": "Model of the message. Defaults to opus. Only with a message."
+          },
+          "effort": {
+            "$ref": "#/components/schemas/AgentEffort",
+            "description": "Effort of the message. Defaults to high. Only with a message."
+          },
+          "context": {
+            "$ref": "#/components/schemas/AgentMessageContext",
+            "description": "What the stage showed at the send. Only with a message."
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateWorkspace": {
         "type": "object",
         "required": [
@@ -13262,6 +13769,44 @@
           },
           "slug": {
             "$ref": "#/components/schemas/WorkspaceSlug"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreatedThread": {
+        "type": "object",
+        "description": "A new thread, with what its first message made.",
+        "required": [
+          "thread",
+          "branch",
+          "session"
+        ],
+        "properties": {
+          "thread": {
+            "$ref": "#/components/schemas/Thread",
+            "description": "The new thread."
+          },
+          "branch": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentBranch",
+                "description": "The agent branch, or null without a message."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentSession",
+                "description": "The first session of the branch, or null without a message."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -13931,6 +14476,57 @@
                   "code",
                   "reason",
                   "message",
+                  "request_id",
+                  "data"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "bad-request",
+                      "invalid-argument",
+                      "failed-precondition",
+                      "out-of-range",
+                      "unauthenticated",
+                      "permission-denied",
+                      "not-found",
+                      "aborted",
+                      "already-exists",
+                      "resource-exhausted",
+                      "cancelled",
+                      "payload-too-large",
+                      "unavailable",
+                      "internal",
+                      "deadline-exceeded"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
+                    "enum": [
+                      "thread-branch-taken"
+                    ],
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "description": "Incoming x-request-id text, otherwise a generated UUID."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/ThreadBranchTaken"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "reason",
+                  "message",
                   "request_id"
                 ],
                 "properties": {
@@ -13963,6 +14559,7 @@
                       "agent-sandbox-lost",
                       "agent-sandbox-paused",
                       "already-member",
+                      "branch-refused",
                       "builds-unavailable",
                       "connect-code-invalid",
                       "connect-token-invalid",
@@ -14039,6 +14636,7 @@
           "agent-sandbox-lost",
           "agent-sandbox-paused",
           "already-member",
+          "branch-refused",
           "build-already-active",
           "build-already-published",
           "build-ineligible",
@@ -14078,6 +14676,7 @@
           "slug-taken",
           "start-branch-missing",
           "subscription-active",
+          "thread-branch-taken",
           "token-revoked",
           "unauthenticated",
           "unavailable",
@@ -14669,6 +15268,25 @@
           }
         }
       },
+      "OpenThread": {
+        "type": "object",
+        "description": "Open the thread of an existing branch. Give exactly one of `branch` and `pullRequest`.",
+        "properties": {
+          "branch": {
+            "type": "string",
+            "description": "A branch that the project lists, other than its default branch.",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "pullRequest": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number of a pull request that the project lists and that no fork sent.",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
       "OperatorNotice": {
         "type": "object",
         "description": "A short notice of the operator to every signed-in person.",
@@ -15151,6 +15769,28 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StartBranch"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_Thread": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Thread"
             }
           },
           "nextCursor": {
@@ -17193,11 +17833,12 @@
       },
       "StartBranch": {
         "type": "object",
-        "description": "One branch from which a member can start an agent branch.",
+        "description": "One branch from which a member can start a thread.",
         "required": [
           "name",
           "default",
-          "committedAt"
+          "committedAt",
+          "thread"
         ],
         "properties": {
           "name": {
@@ -17215,6 +17856,17 @@
             ],
             "format": "date-time",
             "description": "The committer date of the branch's head commit, or null when the API\nholds no date for it."
+          },
+          "thread": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BranchThread",
+                "description": "The thread of the branch, archived threads included, or null."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -17342,6 +17994,111 @@
               "null"
             ],
             "format": "uri"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Thread": {
+        "type": "object",
+        "description": "A named piece of active work, which stands for one branch.",
+        "required": [
+          "id",
+          "shortId",
+          "title",
+          "branch",
+          "startBranch",
+          "createdById",
+          "createdByName",
+          "createdAt",
+          "activityAt",
+          "archivedAt",
+          "working"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The thread's UUID."
+          },
+          "shortId": {
+            "type": "string",
+            "description": "Eight characters from `a` to `z` and `0` to `9`, unique in the project. It never changes.",
+            "maxLength": 8,
+            "minLength": 8,
+            "pattern": "^[a-z0-9]{8}$"
+          },
+          "title": {
+            "type": "string",
+            "description": "The title, which can differ from the branch name.",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch of the project's linked repository."
+          },
+          "startBranch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The branch that Mokly made the thread's branch from. Null for a thread of an existing\nbranch, and after a change of the branch."
+          },
+          "createdById": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The person who made the thread, or null when that account is gone."
+          },
+          "createdByName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of that person, or null when that account is gone."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the thread was made."
+          },
+          "activityAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The newest of the thread's creation, pushes, messages to Claude and comments."
+          },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a person archived the thread, or null."
+          },
+          "working": {
+            "type": "boolean",
+            "description": "Whether a turn runs in a session of the branch."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ThreadBranchTaken": {
+        "type": "object",
+        "description": "The thread that has the branch that another thread asked for.",
+        "required": [
+          "shortId",
+          "title"
+        ],
+        "properties": {
+          "shortId": {
+            "type": "string",
+            "description": "The short ID of that thread."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title of that thread."
           }
         },
         "additionalProperties": false
@@ -17483,6 +18240,28 @@
             "type": "integer",
             "format": "int64",
             "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateThread": {
+        "type": "object",
+        "description": "Change a thread. Give one or more fields.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "1 to 120 characters after a trim. Each run of white space becomes one space.",
+            "minLength": 1
+          },
+          "branch": {
+            "type": "string",
+            "description": "A branch that the project lists, other than its default branch.",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "True to archive the thread, false to restore it."
           }
         },
         "additionalProperties": false
@@ -18073,7 +18852,7 @@
     },
     {
       "name": "Review",
-      "description": "Screen threads and publication approvals."
+      "description": "Screen comment threads and publication approvals."
     }
   ]
 }

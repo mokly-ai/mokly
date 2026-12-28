@@ -1,6 +1,7 @@
 //! Runtime capabilities for the typed operation inventory.
 
-use crate::operation::{Operation, OptionalConfiguration};
+use crate::operation::Operation;
+use crate::optional_configuration::OptionalConfiguration;
 
 #[expect(missing_docs, reason = "each method name says what it selects")]
 impl Operation {
@@ -56,6 +57,11 @@ impl Operation {
                 | Self::GetViewSandbox
                 | Self::ReportViewSandboxReader
                 | Self::IssueViewSandboxScreenGrant
+                | Self::ListThreads
+                | Self::CreateThread
+                | Self::OpenThread
+                | Self::GetThread
+                | Self::UpdateThread
         )
     }
 
@@ -85,6 +91,7 @@ impl Operation {
             | Self::SetWorkspaceAgentLogin
             | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
             Self::CreateAgentBranch
+            | Self::CreateThread
             | Self::CreateAgentBranchSession
             | Self::SendAgentSessionMessage
             | Self::StartViewSandbox

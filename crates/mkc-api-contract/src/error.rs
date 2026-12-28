@@ -11,6 +11,7 @@ use crate::connect_error::ConnectError;
 use crate::error_data::{DuplicateProject, PlanRequired, SlugConflict, VersionConflict};
 use crate::github_error::GitHubError;
 use crate::sign_in_error::SignInError;
+use crate::thread_error::ThreadError;
 use crate::upload_error::UploadError;
 
 /// Result at the HTTP dispatch boundary.
@@ -23,6 +24,10 @@ pub enum ApiError {
     #[error("[mkc-api-contract/error] agent session: {0}")]
     #[delegate]
     AgentSession(AgentSessionError),
+    /// Refusals of the threads of a project.
+    #[error("[mkc-api-contract/error] thread: {0}")]
+    #[delegate]
+    Thread(ThreadError),
     /// Cloud build and Automatic builds refusals.
     #[error("[mkc-api-contract/error] build: {0}")]
     #[delegate]
