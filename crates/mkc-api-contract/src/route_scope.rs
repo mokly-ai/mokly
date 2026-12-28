@@ -94,12 +94,13 @@ impl Operation {
             Self::RequestBuild | Self::CancelBuild => {
                 ScopeRequirement::Required(Scope::BuildsWrite)
             }
-            Self::ListThreads | Self::GetThread | Self::GetReview | Self::ListReviewAudit => {
-                ScopeRequirement::Required(Scope::ReviewsRead)
-            }
-            Self::CreateThread
-            | Self::ResolveThread
-            | Self::ReplyToThread
+            Self::ListCommentThreads
+            | Self::GetCommentThread
+            | Self::GetReview
+            | Self::ListReviewAudit => ScopeRequirement::Required(Scope::ReviewsRead),
+            Self::CreateCommentThread
+            | Self::ResolveCommentThread
+            | Self::ReplyToCommentThread
             | Self::EditComment
             | Self::DeleteComment
             | Self::ApprovePublication

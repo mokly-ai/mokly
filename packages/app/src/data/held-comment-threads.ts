@@ -1,16 +1,16 @@
-import type { Comment, Thread } from "./comments";
+import type { Comment, CommentThread } from "./comments";
 
 /** The threads of one screen, as its reads and the reader's writes give them. */
-export interface HeldThreads {
+export interface HeldCommentThreads {
   has: (threadId: string) => boolean;
   /** The threads in the order of the list: the newest first. */
-  threads: () => readonly Thread[];
+  threads: () => readonly CommentThread[];
   /** Note the start of a list read, and take its answer when it comes. */
-  startList: () => (threads: readonly Thread[]) => void;
+  startList: () => (threads: readonly CommentThread[]) => void;
   /** Note the start of a read of one thread, and take its answer. */
-  startThread: () => (thread: Thread) => void;
+  startThread: () => (thread: CommentThread) => void;
   /** Take one thread that a write answered. */
-  put: (thread: Thread) => void;
+  put: (thread: CommentThread) => void;
   /**
    * Note the start of a post or an edit of a comment, and take the comment
    * that answers it, before the next read of its thread.
@@ -30,7 +30,7 @@ function instant(at: string): [number, string] {
 }
 
 /** Newest first by the first comment, then by ID descending, as the API lists. */
-function newestFirst(a: Thread, b: Thread): number {
+function newestFirst(a: CommentThread, b: CommentThread): number {
   const [seconds, fraction] = instant(a.comments[0].createdAt);
   const [others, digits] = instant(b.comments[0].createdAt);
   if (seconds !== others) return others - seconds;
@@ -40,7 +40,7 @@ function newestFirst(a: Thread, b: Thread): number {
 
 /** A thread as a read or a write gave it, with what later writes confirmed. */
 interface Entry {
-  thread: Thread;
+  thread: CommentThread;
   arrived: number;
   /** The start of the read that gave the thread, or 0 for a write. */
   read: number;
@@ -49,7 +49,7 @@ interface Entry {
 }
 
 /** The thread with a comment of a known form, unless it holds a newer one. */
-function withComment(thread: Thread, comment: Comment): Thread {
+function withComment(thread: CommentThread, comment: Comment): CommentThread {
   const { comments } = thread;
   const place = comments.findIndex(({ id }) => id === comment.id);
   if (place >= 0 && comments[place].version >= comment.version) return thread;
@@ -60,7 +60,7 @@ function withComment(thread: Thread, comment: Comment): Thread {
   };
 }
 
-const formOf = ({ thread, confirmed }: Entry): Thread =>
+const formOf = ({ thread, confirmed }: Entry): CommentThread =>
   confirmed.reduce((form, { comment }) => withComment(form, comment), thread);
 
 /**
@@ -73,13 +73,17 @@ const formOf = ({ thread, confirmed }: Entry): Thread =>
  * during which a later read answered adds no comment that the read lacks,
  * because someone else can have deleted it since.
  */
-export function heldThreads(): HeldThreads {
+export function heldCommentThreads(): HeldCommentThreads {
   let held = new Map<string, Entry>();
   const removed = new Set<string>();
   let clock = 0;
 
   /** The entry of an answer whose read started at `started`. */
-  function newest(thread: Thread, started: number, arrived: number): Entry {
+  function newest(
+    thread: CommentThread,
+    started: number,
+    arrived: number,
+  ): Entry {
     const known = held.get(thread.id);
     const read = Math.max(started, known?.read ?? 0);
     if (known === undefined) return { thread, arrived, read, confirmed: [] };

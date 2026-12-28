@@ -1,37 +1,40 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { browserSchedule } from "./agent-reader";
-import { getThread, listScreenThreads } from "./comments";
-import type { Comment, Thread } from "./comments";
+import { watchCommentThreads } from "./comment-thread-watch";
+import type {
+  CommentThreadWatch,
+  CommentThreadWatchInput,
+} from "./comment-thread-watch";
+import { getCommentThread, listScreenCommentThreads } from "./comments";
+import type { Comment, CommentThread } from "./comments";
 import { liveClient } from "./live-client";
-import { watchThreads } from "./thread-watch";
-import type { ThreadWatch, ThreadWatchInput } from "./thread-watch";
 import type { Resource } from "./use-resource";
 
 /** The screen whose threads the watch follows. */
 export type ThreadWatchScope = Pick<
-  ThreadWatchInput,
+  CommentThreadWatchInput,
   "projectId" | "reference" | "branch" | "entry"
 >;
 
 /** What the viewer reads of the watch of one screen's threads. */
 export interface ThreadWatchRead {
   /** The threads of the screen, or nothing while no watch runs. */
-  state: Resource<readonly Thread[]> | undefined;
+  state: Resource<readonly CommentThread[]> | undefined;
   refresh: () => void;
-  refreshThread: (threadId: string) => Promise<Thread | undefined>;
-  put: (thread: Thread) => void;
+  refreshThread: (threadId: string) => Promise<CommentThread | undefined>;
+  put: (thread: CommentThread) => void;
   startComment: (threadId: string) => (comment: Comment) => Promise<unknown>;
 }
 
 /** The parts of the watch that the hook passes in, which a test replaces. */
 export type ThreadWatchParts = Pick<
-  ThreadWatchInput,
+  CommentThreadWatchInput,
   "reads" | "schedule" | "live"
 >;
 
 const browserParts: ThreadWatchParts = {
-  reads: { listScreenThreads, getThread },
+  reads: { listScreenCommentThreads, getCommentThread },
   schedule: browserSchedule,
   live: liveClient,
 };
@@ -41,16 +44,16 @@ const browserParts: ThreadWatchParts = {
  * `scope` names one. A change of the scope stops the watch and starts another,
  * and the state of the old scope never shows beside the new one.
  */
-export function useThreadWatch(
+export function useCommentThreadWatch(
   scope: ThreadWatchScope | undefined,
   parts: ThreadWatchParts = browserParts,
 ): ThreadWatchRead {
   const key = scope === undefined ? undefined : JSON.stringify(scope);
   const [held, setHeld] = useState<{
     key: string;
-    state: Resource<readonly Thread[]>;
+    state: Resource<readonly CommentThread[]>;
   }>();
-  const owner = useRef<{ key: string; watch: ThreadWatch }>(undefined);
+  const owner = useRef<{ key: string; watch: CommentThreadWatch }>(undefined);
   const scoped = useRef(scope);
   scoped.current = scope;
   const used = useRef(parts);
@@ -59,7 +62,7 @@ export function useThreadWatch(
   useEffect(() => {
     const current = scoped.current;
     if (key === undefined || current === undefined) return;
-    const watch = watchThreads({
+    const watch = watchCommentThreads({
       ...current,
       ...used.current,
       show: (state) => setHeld({ key, state }),
@@ -84,7 +87,7 @@ export function useThreadWatch(
       own()?.refreshThread(threadId) ?? Promise.resolve(undefined),
     [own],
   );
-  const put = useCallback((thread: Thread) => own()?.put(thread), [own]);
+  const put = useCallback((thread: CommentThread) => own()?.put(thread), [own]);
   const startComment = useCallback(
     (threadId: string) =>
       own()?.startComment(threadId) ?? (() => Promise.resolve()),

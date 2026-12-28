@@ -40,8 +40,8 @@ export const commentCopy = {
   /** What a screen reader hears while the thread's other writes run. */
   savingHeard: "Saving the comment",
   deletingHeard: "Deleting the comment",
-  resolvingHeard: "Resolving the thread",
-  reopeningHeard: "Reopening the thread",
+  resolvingHeard: "Resolving the conversation",
+  reopeningHeard: "Reopening the conversation",
   /** The pick of a part. */
   pick: "Pick a part",
   pickPrompt: {

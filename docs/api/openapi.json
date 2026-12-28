@@ -7950,9 +7950,9 @@
             }
           },
           {
-            "name": "thread",
+            "name": "commentThread",
             "in": "query",
-            "description": "A thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`.",
+            "description": "A comment thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`.",
             "required": false,
             "schema": {
               "type": "string",
@@ -8670,14 +8670,14 @@
         ]
       }
     },
-    "/v1/projects/{projectId}/threads": {
+    "/v1/projects/{projectId}/comment-threads": {
       "get": {
         "tags": [
           "Review"
         ],
         "summary": "List the threads in the scope of a branch or pull request.",
         "description": "Supply exactly one of `branch` and `pullRequest`. Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
-        "operationId": "listThreads",
+        "operationId": "listCommentThreads",
         "parameters": [
           {
             "name": "projectId",
@@ -8790,7 +8790,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_Thread"
+                  "$ref": "#/components/schemas/Page_CommentThread"
                 }
               }
             }
@@ -8829,7 +8829,7 @@
         ],
         "summary": "Start a thread on a screen or part of a screen.",
         "description": "Requires project member access. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current thread, even with a different body. This includes a thread whose first comment is a tombstone. Deleting the thread releases its key. A later request with that key creates a thread.",
-        "operationId": "createThread",
+        "operationId": "createCommentThread",
         "parameters": [
           {
             "name": "projectId",
@@ -8874,7 +8874,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateThread"
+                "$ref": "#/components/schemas/CreateCommentThread"
               }
             }
           },
@@ -8886,7 +8886,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Thread"
+                  "$ref": "#/components/schemas/CommentThread"
                 }
               }
             }
@@ -8923,14 +8923,14 @@
         ]
       }
     },
-    "/v1/threads/{threadId}": {
+    "/v1/comment-threads/{threadId}": {
       "get": {
         "tags": [
           "Review"
         ],
         "summary": "Read a thread with its original anchor and comments.",
         "description": "Requires project member access. A bearer also needs `reviews:read`.",
-        "operationId": "getThread",
+        "operationId": "getCommentThread",
         "parameters": [
           {
             "name": "threadId",
@@ -8948,7 +8948,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Thread"
+                  "$ref": "#/components/schemas/CommentThread"
                 }
               }
             }
@@ -8987,7 +8987,7 @@
         ],
         "summary": "Resolve or reopen a thread.",
         "description": "Requires project member access and a writable thread. The thread author or a project administrator can resolve or reopen it. A bearer also needs `reviews:write`. Send the latest thread version. Sending the current state and version returns the current thread.",
-        "operationId": "resolveThread",
+        "operationId": "resolveCommentThread",
         "parameters": [
           {
             "name": "threadId",
@@ -9022,7 +9022,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResolveThread"
+                "$ref": "#/components/schemas/ResolveCommentThread"
               }
             }
           },
@@ -9034,7 +9034,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Thread"
+                  "$ref": "#/components/schemas/CommentThread"
                 }
               }
             }
@@ -9072,14 +9072,14 @@
         ]
       }
     },
-    "/v1/threads/{threadId}/comments": {
+    "/v1/comment-threads/{threadId}/comments": {
       "post": {
         "tags": [
           "Review"
         ],
         "summary": "Add a reply to a thread.",
         "description": "Requires project member access and a writable thread. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current reply, even with a different body. Deleting the reply releases its key. A later request with that key creates a reply.",
-        "operationId": "replyToThread",
+        "operationId": "replyToCommentThread",
         "parameters": [
           {
             "name": "threadId",
@@ -12440,6 +12440,111 @@
         },
         "additionalProperties": false
       },
+      "CommentThread": {
+        "type": "object",
+        "description": "A thread with its original anchor, comments and action permissions.",
+        "required": [
+          "id",
+          "branch",
+          "pullRequest",
+          "anchor",
+          "state",
+          "readOnly",
+          "version",
+          "authorId",
+          "authorName",
+          "comments",
+          "canReply",
+          "canResolve"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Thread ID."
+          },
+          "branch": {
+            "type": "string",
+            "description": "Branch of the thread's scope."
+          },
+          "pullRequest": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Pull request of the thread's scope, or null for a branch thread.",
+            "minimum": 1
+          },
+          "anchor": {
+            "$ref": "#/components/schemas/Anchor",
+            "description": "Original anchor."
+          },
+          "state": {
+            "type": "string",
+            "description": "The current state of a thread.",
+            "enum": [
+              "open",
+              "resolved"
+            ]
+          },
+          "readOnly": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "The stored pull request state that prevents writes to a thread.",
+                "enum": [
+                  "merged",
+                  "closed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stored pull request state when it makes the thread read-only. Null otherwise."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Version of the thread. Each write to it or a comment in it raises this value.",
+            "maximum": 9007199254740991,
+            "minimum": 1
+          },
+          "authorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "ID of the member who started the thread. Null when the account is gone."
+          },
+          "authorName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of the member who started the thread. Null when the account is gone."
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Comment"
+            },
+            "description": "Comments in creation order, oldest first, with tombstones in place.",
+            "minItems": 1
+          },
+          "canReply": {
+            "type": "boolean",
+            "description": "True when the caller can write comments and the thread is writable."
+          },
+          "canResolve": {
+            "type": "boolean",
+            "description": "True when the caller can reply and either is the thread author or has project administration."
+          }
+        },
+        "additionalProperties": false
+      },
       "ConfigPaths": {
         "type": "object",
         "description": "The Mokly configurations on the head commit of a repository's default branch.",
@@ -12998,6 +13103,31 @@
         },
         "additionalProperties": false
       },
+      "CreateCommentThread": {
+        "type": "object",
+        "description": "Start a thread with its first comment.",
+        "required": [
+          "reference",
+          "anchor",
+          "body"
+        ],
+        "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/ViewSandboxReference",
+            "description": "The branch or pull request where the thread starts."
+          },
+          "anchor": {
+            "$ref": "#/components/schemas/Anchor",
+            "description": "The screen, view and part where the thread starts."
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain text of 1 to 5,000 characters after trimming surrounding white space.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateGrant": {
         "type": "object",
         "required": [
@@ -13114,31 +13244,6 @@
           "expiresIn": {
             "$ref": "#/components/schemas/KeyEnd",
             "default": "90-days"
-          }
-        },
-        "additionalProperties": false
-      },
-      "CreateThread": {
-        "type": "object",
-        "description": "Start a thread with its first comment.",
-        "required": [
-          "reference",
-          "anchor",
-          "body"
-        ],
-        "properties": {
-          "reference": {
-            "$ref": "#/components/schemas/ViewSandboxReference",
-            "description": "The branch or pull request where the thread starts."
-          },
-          "anchor": {
-            "$ref": "#/components/schemas/Anchor",
-            "description": "The screen, view and part where the thread starts."
-          },
-          "body": {
-            "type": "string",
-            "description": "Plain text of 1 to 5,000 characters after trimming surrounding white space.",
-            "minLength": 1
           }
         },
         "additionalProperties": false
@@ -14793,6 +14898,28 @@
         },
         "additionalProperties": false
       },
+      "Page_CommentThread": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentThread"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "Page_HistoryEntry": {
         "type": "object",
         "required": [
@@ -15024,28 +15151,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StartBranch"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "Page_Thread": {
-        "type": "object",
-        "required": [
-          "items",
-          "nextCursor"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Thread"
             }
           },
           "nextCursor": {
@@ -16515,7 +16620,7 @@
           }
         ]
       },
-      "ResolveThread": {
+      "ResolveCommentThread": {
         "type": "object",
         "description": "Resolve or reopen an existing thread.",
         "required": [
@@ -17237,111 +17342,6 @@
               "null"
             ],
             "format": "uri"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Thread": {
-        "type": "object",
-        "description": "A thread with its original anchor, comments and action permissions.",
-        "required": [
-          "id",
-          "branch",
-          "pullRequest",
-          "anchor",
-          "state",
-          "readOnly",
-          "version",
-          "authorId",
-          "authorName",
-          "comments",
-          "canReply",
-          "canResolve"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Thread ID."
-          },
-          "branch": {
-            "type": "string",
-            "description": "Branch of the thread's scope."
-          },
-          "pullRequest": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "Pull request of the thread's scope, or null for a branch thread.",
-            "minimum": 1
-          },
-          "anchor": {
-            "$ref": "#/components/schemas/Anchor",
-            "description": "Original anchor."
-          },
-          "state": {
-            "type": "string",
-            "description": "The current state of a thread.",
-            "enum": [
-              "open",
-              "resolved"
-            ]
-          },
-          "readOnly": {
-            "oneOf": [
-              {
-                "type": "string",
-                "description": "The stored pull request state that prevents writes to a thread.",
-                "enum": [
-                  "merged",
-                  "closed"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The stored pull request state when it makes the thread read-only. Null otherwise."
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Version of the thread. Each write to it or a comment in it raises this value.",
-            "maximum": 9007199254740991,
-            "minimum": 1
-          },
-          "authorId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "ID of the member who started the thread. Null when the account is gone."
-          },
-          "authorName": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Name of the member who started the thread. Null when the account is gone."
-          },
-          "comments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Comment"
-            },
-            "description": "Comments in creation order, oldest first, with tombstones in place.",
-            "minItems": 1
-          },
-          "canReply": {
-            "type": "boolean",
-            "description": "True when the caller can write comments and the thread is writable."
-          },
-          "canResolve": {
-            "type": "boolean",
-            "description": "True when the caller can reply and either is the thread author or has project administration."
           }
         },
         "additionalProperties": false

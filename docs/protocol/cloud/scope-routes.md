@@ -1,6 +1,6 @@
 # Route Scopes
 
-Status: The thread routes and the `comment-threads` paths wait for Milestones 4 (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`) and 5 (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`) of the threads plan.
+Status: The thread routes wait for Milestone 4 of the threads plan (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`).
 
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the

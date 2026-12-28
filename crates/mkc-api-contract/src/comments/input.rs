@@ -7,14 +7,14 @@ use crate::agent_sessions::view_sandbox::ViewSandboxReference;
 use crate::error::{ApiError, Result};
 
 use super::anchor::Anchor;
-use super::views::ThreadState;
+use super::views::CommentThreadState;
 
 pub(super) const MAX_JSON_INTEGER: i64 = 9_007_199_254_740_991;
 
 /// Start a thread with its first comment.
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct CreateThread {
+pub struct CreateCommentThread {
     /// The branch or pull request where the thread starts.
     pub reference: ViewSandboxReference,
     /// The screen, view and part where the thread starts.
@@ -48,13 +48,13 @@ pub struct UpdateComment {
 /// Resolve or reopen an existing thread.
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ResolveThread {
+pub struct ResolveCommentThread {
     #[expect(
         missing_docs,
         reason = "the inline thread state schema describes this field"
     )]
     #[schema(inline)]
-    pub state: ThreadState,
+    pub state: CommentThreadState,
     /// Latest version of the thread.
     #[schema(minimum = 1, maximum = 9007199254740991.0)]
     pub version: i64,
@@ -69,7 +69,7 @@ pub struct DeleteComment {
     pub version: i64,
 }
 
-impl CreateThread {
+impl CreateCommentThread {
     /// Check the body, reference and anchor form.
     pub fn validate(&self) -> Result<()> {
         validate_body(&self.body)?;
@@ -93,7 +93,7 @@ impl UpdateComment {
     }
 }
 
-impl ResolveThread {
+impl ResolveCommentThread {
     /// Check the supplied version.
     pub fn validate(&self) -> Result<()> {
         validate_version(self.version)

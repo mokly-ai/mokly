@@ -6,8 +6,10 @@ use mkc_mokly_contract::index_values::{ColorScheme, Viewport};
 
 use crate::agent_sessions::view_sandbox::ViewSandboxReference;
 use crate::comments::anchor::{Anchor, AnchorPart};
-use crate::comments::input::{CreateThread, DeleteComment, Reply, ResolveThread, UpdateComment};
-use crate::comments::views::ThreadState;
+use crate::comments::input::{
+    CreateCommentThread, DeleteComment, Reply, ResolveCommentThread, UpdateComment,
+};
+use crate::comments::views::CommentThreadState;
 use crate::error::{ApiError, Result};
 
 #[test]
@@ -25,7 +27,7 @@ fn comment_commands_accept_only_the_documented_trimmed_body_lengths() {
         for (command, result) in [
             (
                 "create",
-                CreateThread {
+                CreateCommentThread {
                     reference: ViewSandboxReference::Branch {
                         name: "main".into(),
                     },
@@ -54,8 +56,8 @@ fn versioned_commands_accept_only_positive_safe_versions() {
             ("delete", DeleteComment { version }.validate()),
             (
                 "resolve",
-                ResolveThread {
-                    state: ThreadState::Resolved,
+                ResolveCommentThread {
+                    state: CommentThreadState::Resolved,
                     version,
                 }
                 .validate(),

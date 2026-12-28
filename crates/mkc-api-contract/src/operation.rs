@@ -249,16 +249,16 @@ pub enum Operation {
     SetWorkspaceAgentLogin,
     #[serde(rename = "removeWorkspaceAgentLogin")]
     RemoveWorkspaceAgentLogin,
-    #[serde(rename = "listThreads")]
-    ListThreads,
-    #[serde(rename = "createThread")]
-    CreateThread,
-    #[serde(rename = "getThread")]
-    GetThread,
-    #[serde(rename = "resolveThread")]
-    ResolveThread,
-    #[serde(rename = "replyToThread")]
-    ReplyToThread,
+    #[serde(rename = "listCommentThreads")]
+    ListCommentThreads,
+    #[serde(rename = "createCommentThread")]
+    CreateCommentThread,
+    #[serde(rename = "getCommentThread")]
+    GetCommentThread,
+    #[serde(rename = "resolveCommentThread")]
+    ResolveCommentThread,
+    #[serde(rename = "replyToCommentThread")]
+    ReplyToCommentThread,
     #[serde(rename = "editComment")]
     EditComment,
     #[serde(rename = "deleteComment")]

@@ -147,6 +147,6 @@ test("while a thread is open, the link names it beside the screen", () => {
   });
   assert.equal(
     result.link?.url,
-    link("&thread=0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b", start),
+    link("&commentThread=0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b", start),
   );
 });

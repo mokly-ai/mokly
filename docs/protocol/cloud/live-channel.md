@@ -1,6 +1,6 @@
 # Live Channel
 
-Status: The kinds `thread` and `comment-thread` wait for Milestones 4 (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`) and 5 (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`) of the threads plan. Until then, `thread` is the kind of comments.
+Status: The kind `thread` waits for Milestone 4 of the threads plan (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`).
 
 The live channel pushes changes to the app. Each tab shares one WebSocket on
 the API origin per project with active subscribers. A socket carries two

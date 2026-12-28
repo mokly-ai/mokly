@@ -3,6 +3,7 @@ import type { PagedItems } from "../data/publications";
 import type { Resource } from "../data/use-resource";
 import { viewerPageHref } from "../navigation/viewer-path";
 
+import { threadKey } from "./comments/address";
 import type { ViewerSelection } from "./host";
 import { shareableScreen } from "./screens";
 import type { SelectionDefaults } from "./selection";
@@ -30,7 +31,7 @@ interface ShareInput {
   /** The public app origin, which the link starts with. */
   origin: string;
   visibility: "private" | "public";
-  /** The open thread, whose `thread` key the link carries. */
+  /** The open thread, whose key the link carries. */
   thread?: string;
 }
 
@@ -68,7 +69,7 @@ export function shareLinkState(input: ShareInput): ShareState {
   put("catalogueScreen", chosen.screen);
   put("viewport", chosen.viewport);
   put("scheme", chosen.scheme);
-  put("thread", input.thread);
+  put(threadKey, input.thread);
   const access = input.visibility === "public" ? "public" : "members";
   const link = new URL(viewerPageHref(url.pathname + url.search), url);
   return { screen: screen?.path, link: { url: link.href, access } };

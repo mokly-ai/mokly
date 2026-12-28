@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { heldThreads } from "../../data/held-threads";
+import { heldCommentThreads } from "../../data/held-comment-threads";
 
 import { comment, thread } from "./comment-fixtures";
 
@@ -9,7 +9,7 @@ const at = (id: string, createdAt: string) =>
   thread({ id, comments: [comment({ createdAt })] });
 
 test("threads show newest first, with ties by descending ID", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   held.startList()([
     at("a", "2026-12-22T09:00:00Z"),
     at("c", "2026-12-22T09:00:00Z"),
@@ -22,7 +22,7 @@ test("threads show newest first, with ties by descending ID", () => {
 });
 
 test("a late answer never takes a thread back to an older version", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   const take = held.startList();
   held.put(thread({ version: 3, state: "resolved" }));
   take([thread({ version: 2 })]);
@@ -34,7 +34,7 @@ test("a late answer never takes a thread back to an older version", () => {
 });
 
 test("a list drops the threads that it does not hold, except one that arrived during its read", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   held.put(thread({ id: "gone" }));
   const take = held.startList();
   held.put(thread({ id: "new" }));
@@ -46,7 +46,7 @@ test("a list drops the threads that it does not hold, except one that arrived du
 });
 
 test("a deleted thread stays away from an answer that still holds it", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   held.put(thread());
   const take = held.startList();
   held.remove("thread-1");
@@ -56,7 +56,7 @@ test("a deleted thread stays away from an answer that still holds it", () => {
 });
 
 test("a new comment joins its thread, and an edit replaces its older form only", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   held.put(thread());
   held.startComment("thread-1")(comment({ id: "comment-2" }));
   held.startComment("thread-1")(comment({ version: 2, body: "Edited" }));
@@ -69,7 +69,7 @@ test("a new comment joins its thread, and an edit replaces its older form only",
 });
 
 test("threads that started in one millisecond keep the order of their whole time", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   held.startList()([
     at("a", "2026-12-22T09:00:00.1239Z"),
     at("b", "2026-12-22T09:00:00.1231Z"),
@@ -81,13 +81,13 @@ test("threads that started in one millisecond keep the order of their whole time
   );
 });
 
-const bodies = (held: ReturnType<typeof heldThreads>) =>
+const bodies = (held: ReturnType<typeof heldCommentThreads>) =>
   held.threads().map(({ comments }) => comments.map(({ body }) => body));
 const saved = comment({ version: 2, body: "Saved" });
 const reply = comment({ id: "comment-2", body: "A reply" });
 
 test("a read that started before a confirmed write keeps the write", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   held.put(thread());
   const takeList = held.startList();
   const takeThread = held.startThread();
@@ -100,7 +100,7 @@ test("a read that started before a confirmed write keeps the write", () => {
 });
 
 test("a read that started after a confirmed write decides alone, also on a reply that is gone by then", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   held.put(thread());
   held.startComment("thread-1")(saved);
   held.startComment("thread-1")(reply);
@@ -109,7 +109,7 @@ test("a read that started after a confirmed write decides alone, also on a reply
 });
 
 test("a late older read never brings back a reply that a newer thread lacks", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   held.put(thread());
   const late = held.startThread();
   held.startComment("thread-1")(reply);
@@ -119,7 +119,7 @@ test("a late older read never brings back a reply that a newer thread lacks", ()
 });
 
 test("a write that answers after a newer read never brings back a reply that the read lacks", () => {
-  const held = heldThreads();
+  const held = heldCommentThreads();
   held.put(thread());
   const takeReply = held.startComment("thread-1");
   const takeEdit = held.startComment("thread-1");

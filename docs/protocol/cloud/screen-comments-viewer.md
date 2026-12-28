@@ -1,7 +1,5 @@
 # Screen Comments: Viewer
 
-Status: The app still says "thread" for a conversation until Milestone 5 of the threads plan (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`).
-
 This is the app sub-contract of [Screen comments](./screen-comments.md): what
 the [viewer](./viewer.md) of the app shows of comments. The
 [routes](./screen-comments-routes.md) give the reads and the writes. The

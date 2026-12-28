@@ -1,7 +1,5 @@
 # Viewer Read Model
 
-Status: The share key `commentThread` is still `thread` until Milestone 5 of the threads plan (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`).
-
 The six GET operations in [OpenAPI](../../api/openapi.json) supply the
 cloud chrome in [Viewer](./viewer.md). They read retained database observations
 and accepted publication artifacts; they never call GitHub during a request,

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 
 import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
-import type { Comment, Thread } from "../../../data/comments";
+import type { Comment, CommentThread } from "../../../data/comments";
 import type {
   CommentCalls,
   CommentsContentProps,
@@ -47,7 +47,7 @@ async function drawChanges() {
   const edit = held<Comment>();
   const remove = held<void>();
   const did: string[] = [];
-  let answer: Thread | undefined = undefined;
+  let answer: CommentThread | undefined = undefined;
   const watch: CommentsContentProps["watch"] = {
     put: () => undefined,
     startComment:
@@ -71,7 +71,7 @@ async function drawChanges() {
     did,
     edit,
     remove,
-    reads: (next: Thread) => {
+    reads: (next: CommentThread) => {
       answer = next;
     },
   };

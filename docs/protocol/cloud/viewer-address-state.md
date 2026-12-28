@@ -1,6 +1,6 @@
 # Viewer Address State
 
-Status: The address of a thread waits for Milestone 6 of the threads plan (`plans/threads.md#milestone-6-threads-panel-in-the-app`), `panel=threads` for Milestone 7 (`plans/threads.md#milestone-7-new-thread-and-the-palette-in-the-app`), and `commentThread` for Milestone 5 (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`).
+Status: The address of a thread waits for Milestone 6 of the threads plan (`plans/threads.md#milestone-6-threads-panel-in-the-app`), and `panel=threads` for Milestone 7 (`plans/threads.md#milestone-7-new-thread-and-the-palette-in-the-app`).
 
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines

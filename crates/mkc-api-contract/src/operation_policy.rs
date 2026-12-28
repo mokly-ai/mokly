@@ -189,11 +189,11 @@ impl Operation {
                     | Self::GetPublication
                     | Self::ListScreens
                     | Self::GetShareLink
-                    | Self::ListThreads
-                    | Self::CreateThread
-                    | Self::GetThread
-                    | Self::ResolveThread
-                    | Self::ReplyToThread
+                    | Self::ListCommentThreads
+                    | Self::CreateCommentThread
+                    | Self::GetCommentThread
+                    | Self::ResolveCommentThread
+                    | Self::ReplyToCommentThread
                     | Self::EditComment
                     | Self::DeleteComment
                     | Self::GetProject

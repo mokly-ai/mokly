@@ -1,4 +1,4 @@
-import type { ThreadWatchScope } from "../../data/use-thread-watch";
+import type { ThreadWatchScope } from "../../data/use-comment-thread-watch";
 
 /** The same thread scope across stored and live delivery of one commit. */
 export function commentDraftScope(

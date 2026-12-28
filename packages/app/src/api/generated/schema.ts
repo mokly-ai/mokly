@@ -1572,7 +1572,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/projects/{projectId}/threads": {
+    "/v1/projects/{projectId}/comment-threads": {
         parameters: {
             query?: never;
             header?: never;
@@ -1583,20 +1583,20 @@ export interface paths {
          * List the threads in the scope of a branch or pull request.
          * @description Supply exactly one of `branch` and `pullRequest`. Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.
          */
-        get: operations["listThreads"];
+        get: operations["listCommentThreads"];
         put?: never;
         /**
          * Start a thread on a screen or part of a screen.
          * @description Requires project member access. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current thread, even with a different body. This includes a thread whose first comment is a tombstone. Deleting the thread releases its key. A later request with that key creates a thread.
          */
-        post: operations["createThread"];
+        post: operations["createCommentThread"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/threads/{threadId}": {
+    "/v1/comment-threads/{threadId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1607,7 +1607,7 @@ export interface paths {
          * Read a thread with its original anchor and comments.
          * @description Requires project member access. A bearer also needs `reviews:read`.
          */
-        get: operations["getThread"];
+        get: operations["getCommentThread"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1617,10 +1617,10 @@ export interface paths {
          * Resolve or reopen a thread.
          * @description Requires project member access and a writable thread. The thread author or a project administrator can resolve or reopen it. A bearer also needs `reviews:write`. Send the latest thread version. Sending the current state and version returns the current thread.
          */
-        patch: operations["resolveThread"];
+        patch: operations["resolveCommentThread"];
         trace?: never;
     };
-    "/v1/threads/{threadId}/comments": {
+    "/v1/comment-threads/{threadId}/comments": {
         parameters: {
             query?: never;
             header?: never;
@@ -1633,7 +1633,7 @@ export interface paths {
          * Add a reply to a thread.
          * @description Requires project member access and a writable thread. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current reply, even with a different body. Deleting the reply releases its key. A later request with that key creates a reply.
          */
-        post: operations["replyToThread"];
+        post: operations["replyToCommentThread"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2599,6 +2599,48 @@ export interface components {
             /** @description True for the author and for a project administrator of a comment with text, also on a read-only thread. A bearer also needs `reviews:write`. */
             canDelete: boolean;
         };
+        /** @description A thread with its original anchor, comments and action permissions. */
+        CommentThread: {
+            /**
+             * Format: uuid
+             * @description Thread ID.
+             */
+            id: string;
+            /** @description Branch of the thread's scope. */
+            branch: string;
+            /**
+             * Format: int64
+             * @description Pull request of the thread's scope, or null for a branch thread.
+             */
+            pullRequest: number | null;
+            /** @description Original anchor. */
+            anchor: components["schemas"]["Anchor"];
+            /**
+             * @description The current state of a thread.
+             * @enum {string}
+             */
+            state: "open" | "resolved";
+            /** @description The stored pull request state when it makes the thread read-only. Null otherwise. */
+            readOnly: ("merged" | "closed") | null;
+            /**
+             * Format: int64
+             * @description Version of the thread. Each write to it or a comment in it raises this value.
+             */
+            version: number;
+            /**
+             * Format: uuid
+             * @description ID of the member who started the thread. Null when the account is gone.
+             */
+            authorId: string | null;
+            /** @description Name of the member who started the thread. Null when the account is gone. */
+            authorName: string | null;
+            /** @description Comments in creation order, oldest first, with tombstones in place. */
+            comments: components["schemas"]["Comment"][];
+            /** @description True when the caller can write comments and the thread is writable. */
+            canReply: boolean;
+            /** @description True when the caller can reply and either is the thread author or has project administration. */
+            canResolve: boolean;
+        };
         /** @description The Mokly configurations on the head commit of a repository's default branch. */
         ConfigPaths: {
             /** @description Repository-relative config paths, fewest segments first, then in byte order. */
@@ -2784,6 +2826,15 @@ export interface components {
             /** @description What the stage showed at the send. A message without it has no context. */
             context?: components["schemas"]["AgentMessageContext"];
         };
+        /** @description Start a thread with its first comment. */
+        CreateCommentThread: {
+            /** @description The branch or pull request where the thread starts. */
+            reference: components["schemas"]["ViewSandboxReference"];
+            /** @description The screen, view and part where the thread starts. */
+            anchor: components["schemas"]["Anchor"];
+            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
+            body: string;
+        };
         CreateGrant: {
             /**
              * Format: uuid
@@ -2807,15 +2858,6 @@ export interface components {
             scopes: ("projects:read" | "publications:read" | "publish" | "builds:read" | "builds:write")[];
             /** @default 90-days */
             expiresIn: components["schemas"]["KeyEnd"];
-        };
-        /** @description Start a thread with its first comment. */
-        CreateThread: {
-            /** @description The branch or pull request where the thread starts. */
-            reference: components["schemas"]["ViewSandboxReference"];
-            /** @description The screen, view and part where the thread starts. */
-            anchor: components["schemas"]["Anchor"];
-            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
-            body: string;
         };
         CreateWorkspace: {
             name: string;
@@ -3275,6 +3317,10 @@ export interface components {
             items: components["schemas"]["Branch"][];
             nextCursor: string | null;
         };
+        Page_CommentThread: {
+            items: components["schemas"]["CommentThread"][];
+            nextCursor: string | null;
+        };
         Page_HistoryEntry: {
             items: components["schemas"]["HistoryEntry"][];
             nextCursor: string | null;
@@ -3317,10 +3363,6 @@ export interface components {
         };
         Page_StartBranch: {
             items: components["schemas"]["StartBranch"][];
-            nextCursor: string | null;
-        };
-        Page_Thread: {
-            items: components["schemas"]["Thread"][];
             nextCursor: string | null;
         };
         Page_Workspace: {
@@ -3827,7 +3869,7 @@ export interface components {
             pullRequest: number;
         };
         /** @description Resolve or reopen an existing thread. */
-        ResolveThread: {
+        ResolveCommentThread: {
             /**
              * @description The current state of a thread.
              * @enum {string}
@@ -4057,48 +4099,6 @@ export interface components {
             identity: "user" | "app" | "none";
             /** Format: uri */
             url: string | null;
-        };
-        /** @description A thread with its original anchor, comments and action permissions. */
-        Thread: {
-            /**
-             * Format: uuid
-             * @description Thread ID.
-             */
-            id: string;
-            /** @description Branch of the thread's scope. */
-            branch: string;
-            /**
-             * Format: int64
-             * @description Pull request of the thread's scope, or null for a branch thread.
-             */
-            pullRequest: number | null;
-            /** @description Original anchor. */
-            anchor: components["schemas"]["Anchor"];
-            /**
-             * @description The current state of a thread.
-             * @enum {string}
-             */
-            state: "open" | "resolved";
-            /** @description The stored pull request state when it makes the thread read-only. Null otherwise. */
-            readOnly: ("merged" | "closed") | null;
-            /**
-             * Format: int64
-             * @description Version of the thread. Each write to it or a comment in it raises this value.
-             */
-            version: number;
-            /**
-             * Format: uuid
-             * @description ID of the member who started the thread. Null when the account is gone.
-             */
-            authorId: string | null;
-            /** @description Name of the member who started the thread. Null when the account is gone. */
-            authorName: string | null;
-            /** @description Comments in creation order, oldest first, with tombstones in place. */
-            comments: components["schemas"]["Comment"][];
-            /** @description True when the caller can write comments and the thread is writable. */
-            canReply: boolean;
-            /** @description True when the caller can reply and either is the thread author or has project administration. */
-            canResolve: boolean;
         };
         /** @description A supported form grant on the token endpoint. */
         TokenInput: components["schemas"]["CodeGrantInput"] | components["schemas"]["RefreshGrantInput"];
@@ -7531,8 +7531,8 @@ export interface operations {
                 catalogueScreen?: components["schemas"]["EntryPath"];
                 viewport?: "desktop" | "mobile";
                 scheme?: "light" | "dark";
-                /** @description A thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`. */
-                thread?: string;
+                /** @description A comment thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`. */
+                commentThread?: string;
             };
             header?: never;
             path: {
@@ -7815,7 +7815,7 @@ export interface operations {
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    listThreads: {
+    listCommentThreads: {
         parameters: {
             query?: {
                 /**
@@ -7851,14 +7851,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_Thread"];
+                    "application/json": components["schemas"]["Page_CommentThread"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    createThread: {
+    createCommentThread: {
         parameters: {
             query?: never;
             header: {
@@ -7879,7 +7879,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateThread"];
+                "application/json": components["schemas"]["CreateCommentThread"];
             };
         };
         responses: {
@@ -7889,14 +7889,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Thread"];
+                    "application/json": components["schemas"]["CommentThread"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    getThread: {
+    getCommentThread: {
         parameters: {
             query?: never;
             header?: never;
@@ -7913,14 +7913,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Thread"];
+                    "application/json": components["schemas"]["CommentThread"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    resolveThread: {
+    resolveCommentThread: {
         parameters: {
             query?: never;
             header?: {
@@ -7939,7 +7939,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ResolveThread"];
+                "application/json": components["schemas"]["ResolveCommentThread"];
             };
         };
         responses: {
@@ -7949,14 +7949,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Thread"];
+                    "application/json": components["schemas"]["CommentThread"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    replyToThread: {
+    replyToCommentThread: {
         parameters: {
             query?: never;
             header: {

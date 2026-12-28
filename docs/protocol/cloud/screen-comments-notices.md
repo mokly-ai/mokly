@@ -1,7 +1,5 @@
 # Screen Comments: Notices
 
-Status: The notice kind and the address key are still `thread` until Milestone 5 of the threads plan (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`).
-
 This is the notices sub-contract of [Screen comments](./screen-comments.md):
 the live notices of comment threads and comments, and the reads of the app that
 follow them. [Screen comments: routes](./screen-comments-routes.md) gives the

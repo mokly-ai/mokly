@@ -1,7 +1,5 @@
 # Screen Comments: Routes
 
-Status: The routes, the operations and the types still have the names without "comment" until Milestone 5 of the threads plan (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`).
-
 This is the API sub-contract of [Screen comments](./screen-comments.md): the
 operations, their shapes and their refusals.
 [Screen comments: notices](./screen-comments-notices.md) gives the live

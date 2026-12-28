@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 
 import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
-import type { Thread } from "../../../data/comments";
+import type { CommentThread } from "../../../data/comments";
 import type { CommentCalls } from "../../../viewer/comments/content";
 import { comment, thread } from "../../data/comment-fixtures";
 
@@ -19,9 +19,9 @@ const button = (name: string) => screen.getByRole("button", { name });
 const focused = () => document.activeElement;
 
 test("the send control keeps the focus over its write, and the field takes it at the end", async () => {
-  const create = held<Thread>();
+  const create = held<CommentThread>();
   await drawContent({
-    createThread: create.call as CommentCalls["createThread"],
+    createCommentThread: create.call as CommentCalls["createCommentThread"],
   });
   fireEvent.change(field("Comment on Home"), { target: { value: "One" } });
   const send = button("Post comment");

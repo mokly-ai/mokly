@@ -5,9 +5,9 @@ import { setImmediate } from "node:timers/promises";
 
 import { ApiError } from "../../api/errors";
 import type { ApiReason } from "../../api/reasons";
-import type { Thread } from "../../data/comments";
+import { watchCommentThreads } from "../../data/comment-thread-watch";
+import type { CommentThread } from "../../data/comments";
 import type { LiveSubscription } from "../../data/live-client";
-import { watchThreads } from "../../data/thread-watch";
 import type { Resource } from "../../data/use-resource";
 
 import { agentSchedule } from "./agent-fixtures";
@@ -27,7 +27,7 @@ function watcher(t: TestContext, refusal?: ApiReason) {
   const listed = [thread()];
   const clock = agentSchedule();
   let subscription: LiveSubscription = {};
-  let shown: Resource<readonly Thread[]> = { status: "loading" };
+  let shown: Resource<readonly CommentThread[]> = { status: "loading" };
   const stored = {
     listed,
     threads: new Map(listed.map((item) => [item.id, item])),
@@ -36,7 +36,7 @@ function watcher(t: TestContext, refusal?: ApiReason) {
     broken: false,
   };
   const calls = { list: 0, threads: [] as string[], left: false };
-  const watch = watchThreads({
+  const watch = watchCommentThreads({
     ...threadScope,
     schedule: clock.schedule,
     live: {
@@ -49,7 +49,7 @@ function watcher(t: TestContext, refusal?: ApiReason) {
       },
     },
     reads: {
-      listScreenThreads: async () => {
+      listScreenCommentThreads: async () => {
         calls.list += 1;
         const { refusal } = stored;
         const answer = [...stored.listed];
@@ -57,7 +57,7 @@ function watcher(t: TestContext, refusal?: ApiReason) {
         if (refusal) throw refused(refusal);
         return answer;
       },
-      getThread: async (id) => {
+      getCommentThread: async (id) => {
         calls.threads.push(id);
         if (stored.broken) throw refused("unavailable");
         const found = stored.threads.get(id);
@@ -81,7 +81,7 @@ function watcher(t: TestContext, refusal?: ApiReason) {
     async notice(id: string) {
       subscription.onNotice?.({
         type: "notice",
-        kind: "thread",
+        kind: "comment-thread",
         id,
         sequence: 2,
       });
