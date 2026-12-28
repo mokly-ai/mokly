@@ -1,5 +1,5 @@
 //! Deadlines are captured once per call and do not grow with diagnostic traffic.
-//! The memory warning of the host keeps Mokly's words fixed.
+//! The reports of the host keep the words of Mokly fixed.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
@@ -10,6 +10,7 @@ use mokly_platform::processes::ProcessGroupMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::client::ClientMock;
+use crate::error::Error;
 use crate::methods::{Call, Empty, ProcessCss};
 use crate::postcss_phase::PhaseState;
 use crate::process_control::ProcessControl;
@@ -130,6 +131,27 @@ fn admission_discovers_postcss_children_without_consuming_the_worker_scan() {
 
 #[test]
 fn the_memory_warning_reaches_the_terminal_as_one_fixed_sentence() {
+    assert_eq!(
+        reported(|worker| worker.memory_pressure()),
+        [vec![MessagePart::Fixed(fixed!(
+            "Sidecar replacement remains above 1 GiB resident memory; backing off memory checks up to 500 completed requests."
+        ))]]
+    );
+}
+
+#[test]
+fn an_unconfirmed_exit_reaches_the_terminal_once_as_its_error() {
+    let error = Error::Unavailable {
+        part: "old sidecar".into(),
+    };
+    assert_eq!(
+        reported(|worker| worker.exit_unconfirmed(&error)),
+        [error.text().parts().to_vec()]
+    );
+}
+
+/// The messages that a worker emits during `report`.
+fn reported(report: impl FnOnce(&ProcessWorker)) -> Vec<Vec<MessagePart>> {
     let emitted = Arc::new(Mutex::new(Vec::new()));
     let recorded = emitted.clone();
     let diagnostics = Unimock::new(DiagnosticsMock::emit.some_call(matching!(_)).answers_arc(
@@ -149,11 +171,7 @@ fn the_memory_warning_reaches_the_terminal_as_one_fixed_sentence() {
         }),
         phases: PhaseState::default(),
     };
-    worker.memory_pressure();
-    assert_eq!(
-        *emitted.lock().unwrap(),
-        [vec![MessagePart::Fixed(fixed!(
-            "Sidecar replacement remains above 1 GiB resident memory; backing off memory checks up to 500 completed requests."
-        ))]]
-    );
+    report(&worker);
+    drop(worker);
+    Arc::into_inner(emitted).unwrap().into_inner().unwrap()
 }

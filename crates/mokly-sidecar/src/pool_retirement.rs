@@ -5,7 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::pool::Pool;
-use crate::pool_state::Slot;
+use crate::pool_state::{Slot, State};
 use crate::pool_timing::Reason;
 use crate::workers::{Spawned, WorkerControl};
 
@@ -100,7 +100,8 @@ impl Pool {
             fallback(process.control.as_ref());
             process.worker.exit_unconfirmed(error);
         }
-        // The last signal to the process tree comes before its control leaves the registry.
+        // The registry then holds the last control outside a running stop. Its drop signals the
+        // process tree under the lock, so a stop finds the control or a tree that got its signal.
         drop(process);
         let mut state = self.lock();
         if confirmed {
@@ -108,7 +109,13 @@ impl Pool {
             state.source_roots.remove(&index);
         } else {
             state.retired.insert(index);
+            let State {
+                affinity, contexts, ..
+            } = &mut *state;
+            // A context that never reached the process can still use another slot.
+            affinity.retain(|id, affinity| affinity.index != index || contexts.contains(id));
             if state.retired.len() == self.options.size.get() {
+                state.exhausted = !state.stopped;
                 state.stopped = true;
                 state.recipes.clear();
             }

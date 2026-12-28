@@ -24,6 +24,8 @@ pub(super) enum Event {
 #[derive(Default)]
 pub(super) struct Journal {
     events: Mutex<Vec<Event>>,
+    /// The deadline of each wait for an exit.
+    pub(super) deadlines: Mutex<Vec<u64>>,
     changed: Condvar,
 }
 

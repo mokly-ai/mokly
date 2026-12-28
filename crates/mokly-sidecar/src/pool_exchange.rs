@@ -118,9 +118,9 @@ impl Pool {
         }
         self.recycle(index, &mut slot);
         let cancelled = {
-            // A pool whose last slot goes out of use stops after this call, not before it.
+            // A recycle that loses the last slot stops the pool after this call, not before it.
             let state = self.lock();
-            state.stopped && state.retired.len() < self.options.size.get()
+            state.stopped && !state.exhausted
         };
         self.release(index, slot, start);
         if outcome

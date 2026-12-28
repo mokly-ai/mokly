@@ -1,7 +1,7 @@
 //! Test-thread process mocks define only the lifecycle calls that a scenario uses.
 
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use unimock::{MockFn, Unimock, matching};
@@ -80,10 +80,13 @@ pub(super) fn processes(
     let needs_clock = modes
         .iter()
         .any(|mode| !matches!(mode, Mode::Foreground | Mode::Ready));
+    let time = AtomicU64::new(100);
     let factory = if needs_clock {
         Unimock::new((
             spawn,
-            ClockMock::now_ms.each_call(matching!()).returns(100_u64),
+            ClockMock::now_ms
+                .each_call(matching!())
+                .answers_arc(Arc::new(move |_| time.fetch_add(1, Ordering::SeqCst))),
         ))
     } else {
         Unimock::new(spawn)
@@ -181,7 +184,8 @@ fn worker(
     let reap_hook = hook.clone();
     let finish = ControlMock::finish
         .each_call(matching!(_))
-        .answers_arc(Arc::new(move |_, _| {
+        .answers_arc(Arc::new(move |_, deadline| {
+            reap_events.deadlines.lock().unwrap().push(deadline);
             reap_events.emit(Event::Reap(id));
             reap_hook(Event::Reap(id));
             fail(&fault, &Event::Reap(id))
@@ -196,7 +200,8 @@ fn worker(
     let report_events = events.clone();
     let report = WorkerMock::exit_unconfirmed
         .each_call(matching!(_))
-        .answers_arc(Arc::new(move |_, _| {
+        .answers_arc(Arc::new(move |_, error| {
+            assert!(matches!(error, Error::Unavailable { part } if part == "injected"));
             report_events.emit(Event::Unconfirmed(id));
         }));
     match mode {
