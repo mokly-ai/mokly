@@ -75,8 +75,8 @@ because the rule that a phone draws no hover has no exception.
 A frame whose list of layers fails is a frame without element details, which
 offers no element to pick. Until `onPickStart`, a frame whose list fails or
 that rejects the start of its pick leaves only itself out: the viewer stops the
-pick in that frame, and the other frames start. The frame then stays out of the
-pick until the pick ends. The call rejects when no frame is left, with the
+pick in that frame, and the other frames start without it. The frame then stays
+out of the pick until the pick ends. The call rejects when no frame is left, with the
 error of the first frame that rejected its start, or with `unavailable`. While
 the pick is active, the viewer lists the
 layers of each frame again under the

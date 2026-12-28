@@ -1,63 +1,22 @@
 /**
- * The failure of one frame while an element pick starts, a rejected start or
- * a failed list of its layers. It leaves only that frame out until
- * `onPickStart`, and the call rejects when no frame is left. After
- * `onPickStart`, a failed list ends the pick once with `evidence`.
+ * A frame that rejects its start leaves only itself out of an element pick,
+ * and the call rejects when no frame is left. The failed lists of a start are
+ * in `element_pick_start_lists.test.tsx`.
  */
 import assert from "node:assert/strict";
-import { test, type TestContext } from "node:test";
+import { test } from "node:test";
 
 import { act } from "@testing-library/react";
 
 import { FrameError } from "@mokly/frame/internal";
 
 import { flush } from "./data_fakes.js";
-import { deferred } from "./frame_inspection_fixture.js";
+import { click, heldStart, rejectStart } from "./element_pick_start_fixture.js";
 import {
   readyUpdate,
   recordingMount,
   usageUpdateHost,
 } from "./usage_update_harness.js";
-
-const click = { type: "click", key: null, boxes: [], element: 1 } as const;
-
-type Mount = ReturnType<typeof recordingMount>;
-
-/** A mount whose lists from call `from` on fail, until call `to`. */
-function failingLists(from: number, to = Infinity): Mount {
-  return recordingMount(async (call) => {
-    if (call >= from && call < to) throw new FrameError("invalid-message");
-  });
-}
-
-/** Reject each start of the mount's pick with `code`. */
-function rejectStart(
-  { mounted, record }: Mount,
-  code: "invalid-boundary" | "unavailable",
-): void {
-  mounted.pickElements = async (active) => {
-    record(`pick:${active}`);
-    if (active) throw new FrameError(code);
-  };
-}
-
-/** Start an element pick, and hold the start of the Desktop frame's pick. */
-async function heldStart(t: TestContext, desktop: Mount, mobile: Mount) {
-  const starting = deferred<void>();
-  desktop.mounted.pickElements = async (active) => {
-    desktop.record(`pick:${active}`);
-    if (active) await starting.promise;
-  };
-  const host = await usageUpdateHost(t, desktop.mounted, { mobile });
-  const held = desktop.next("pick:true");
-  let pick!: Promise<void>;
-  await act(async () => {
-    pick = host.handle().startPick("element");
-    pick.catch(() => undefined);
-    await held;
-  });
-  return { host, pick, starting, release: () => starting.resolve() };
-}
 
 test("an element pick starts on the other frame when one frame rejects its start", async (t) => {
   const desktop = recordingMount();
@@ -94,106 +53,15 @@ test("an element pick that every frame rejects rejects with the first frame's co
     assert.equal(calls.filter((call) => call === "pick:false").length, 1);
 });
 
-test("a frame whose list fails while the element pick starts is stopped and offers no element, and the pick starts on the other frame", async (t) => {
+test("an error event of a frame that the start left out does not end the element pick", async (t) => {
   const desktop = recordingMount();
-  const mobile = failingLists(2);
+  const mobile = recordingMount();
+  rejectStart(mobile, "unavailable");
   const { host, pick, release } = await heldStart(t, desktop, mobile);
-  host.emit({ type: "layers" }, "mobile");
   await act(flush);
-  assert.deepEqual(mobile.calls, [
-    "list",
-    "off",
-    "pick:true",
-    "list",
-    "pick:false",
-  ]);
+  host.emit({ type: "error", code: "invalid-boundary" }, "mobile");
   release();
   await act(() => pick);
-  // The frame left the pick, so its next failed list and its click end nothing.
-  host.emit({ type: "layers" }, "mobile");
-  await act(flush);
-  host.emit(click, "mobile");
-  await act(flush);
-  assert.deepEqual(host.heard, ["start"]);
-  host.emit(click);
-  assert.deepEqual(host.heard, [
-    "start",
-    { reason: "selected", element: host.element },
-  ]);
-});
-
-test("a failed list of the last frame of a starting element pick rejects the call at once with unavailable", async (t) => {
-  const desktop = failingLists(2);
-  const mobile = failingLists(1);
-  const { host, pick } = await heldStart(t, desktop, mobile);
-  // The start of the Desktop frame's pick never settles.
-  host.emit({ type: "layers" });
-  await act(async () => {
-    await assert.rejects(pick, { code: "unavailable" });
-  });
-  assert.deepEqual(host.heard, ["frame"]);
-  assert.equal(desktop.calls.filter((call) => call === "pick:false").length, 1);
-});
-
-test("a list that runs when the element pick starts and fails after it ends the pick once with evidence", async (t) => {
-  const list = deferred<void>();
-  const desktop = recordingMount();
-  const mobile = recordingMount(async (call) => {
-    if (call === 2) await list.promise;
-  });
-  const { host, pick, release } = await heldStart(t, desktop, mobile);
-  host.emit({ type: "layers" }, "mobile");
-  release();
-  await act(() => pick);
-  assert.deepEqual(host.heard, ["start"]);
-  list.reject(new FrameError("invalid-message"));
-  await act(flush);
-  assert.deepEqual(host.heard, ["start", { reason: "evidence" }]);
-});
-
-test("a frame whose later list fails while the other frame still lists takes no part in the element pick", async (t) => {
-  const list = deferred<void>();
-  const desktop = recordingMount(() => list.promise);
-  const mobile = failingLists(2);
-  const host = await usageUpdateHost(t, desktop.mounted, { mobile });
-  const listed = mobile.next("list");
-  let pick!: Promise<void>;
-  await act(async () => {
-    pick = host.handle().startPick("element");
-    await listed;
-  });
-  await act(flush);
-  host.emit({ type: "layers" }, "mobile");
-  await act(flush);
-  list.resolve();
-  await act(() => pick);
-  assert.deepEqual(host.heard, ["start"]);
-  assert.equal(mobile.calls.includes("pick:true"), false);
-  assert.equal(desktop.calls.includes("pick:true"), true);
-});
-
-test("a frame whose list fails while the starting element pick turns the frames' modes off starts no pick", async (t) => {
-  const off = deferred<void>();
-  const desktop = recordingMount();
-  const mobile = failingLists(2);
-  desktop.mounted.highlight = async (_keys, mode) => {
-    desktop.record(mode);
-    await off.promise;
-  };
-  const host = await usageUpdateHost(t, desktop.mounted, { mobile });
-  const turningOff = desktop.next("off");
-  let pick!: Promise<void>;
-  await act(async () => {
-    pick = host.handle().startPick("element");
-    await turningOff;
-  });
-  host.emit({ type: "layers" }, "mobile");
-  await act(flush);
-  off.resolve();
-  await act(() => pick);
-  host.update(readyUpdate(), "mobile");
-  await act(flush);
-  assert.equal(mobile.calls.includes("pick:true"), false);
   assert.deepEqual(host.heard, ["start"]);
 });
 
@@ -267,25 +135,4 @@ test("a usage update of a frame that still starts cancels the element pick with 
   });
   await act(flush);
   assert.deepEqual(host.heard, []);
-});
-
-test("a list that fails while a frame's pick starts again after a usage update ends the element pick once with evidence", async (t) => {
-  // List 1 starts the pick, list 2 is the restart's, and list 3 fails.
-  const desktop = failingLists(3);
-  const mobile = recordingMount();
-  const host = await usageUpdateHost(t, desktop.mounted, { mobile });
-  await act(() => host.handle().startPick("element"));
-  const restart = deferred<void>();
-  desktop.mounted.pickElements = async (active) => {
-    desktop.record(`pick:${active}`);
-    if (active) await restart.promise;
-  };
-  const restarting = desktop.next("pick:true", "pick:false");
-  host.update(readyUpdate());
-  await act(() => restarting);
-  host.emit({ type: "layers" });
-  await act(flush);
-  restart.resolve();
-  await act(flush);
-  assert.deepEqual(host.heard, ["start", { reason: "evidence" }]);
 });

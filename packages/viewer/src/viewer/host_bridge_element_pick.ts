@@ -95,16 +95,18 @@ export class ViewerElementPick {
     let scope: readonly ShellFrameSession[] = [];
     /** The frames that offer elements and that the start did not leave out. */
     let frames = new Set<ShellFrameSession>();
+    /** Ends the wait for the start of a frame that leaves the pick. */
+    const leaving = new Map<ShellFrameSession, () => void>();
     let failure: { error: unknown } | undefined;
     // Until `onPickStart`, a frame that fails leaves only itself out, and
     // the call rejects when no frame is left.
     const leaveOut = (session: ShellFrameSession) => {
-      if (!valid()) return;
-      frames.delete(session);
+      if (!valid() || !frames.delete(session)) return;
+      setSessions(new Set(frames));
       const mounted = enabled.get(session);
       enabled.delete(session);
       if (mounted) registry.elements.stopPickFrames([mounted]);
-      setSessions(new Set(frames));
+      leaving.get(session)?.();
       if (!frames.size)
         end(
           { reason: "evidence" },
@@ -150,31 +152,40 @@ export class ViewerElementPick {
       });
       await registry.elements.waitForPickStop();
       if (!valid()) throw new ObsoleteInspection();
-      await Promise.all(scope.map((frame) => registry.elements.prepare(frame)));
+      const states = await Promise.all(
+        scope.map((frame) => registry.elements.prepare(frame)),
+      );
       if (
         !valid() ||
         captures.some((capture) => !currentFrameCapture(registry, capture))
       )
         throw new ObsoleteInspection();
       const eligible = new Map<ShellFrameSession, ElementMountedFrame>();
-      for (const session of scope) {
+      for (const [index, session] of scope.entries()) {
         // A later list of the frame can fail while another frame lists.
         const state = registry.elements.getState(session);
-        if (state.kind === "ready" && validFrameUsage(session))
+        if (
+          states[index]?.kind === "ready" &&
+          state.kind === "ready" &&
+          validFrameUsage(session)
+        )
           eligible.set(session, state.mounted);
       }
       if (!eligible.size) throw new FrameError("unavailable");
       frames = new Set(eligible.keys());
+      setSessions(new Set(frames));
       unwatch = registry.elements.watchPickStart(frames, leaveOut);
       await turnOffFrameHighlights(registry, eligible);
       if (!valid()) throw new ObsoleteInspection();
-      setSessions(new Set(frames));
       await Promise.all(
         [...eligible].map(async ([session, mounted]) => {
           if (!frames.has(session)) return;
           enabled.set(session, mounted);
+          const left = new Promise<void>((resolve) =>
+            leaving.set(session, resolve),
+          );
           try {
-            await mounted.pickElements(true);
+            await Promise.race([mounted.pickElements(true), left]);
           } catch (error) {
             failure ??= { error };
             leaveOut(session);

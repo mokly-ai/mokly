@@ -252,10 +252,15 @@ export class ShellFrameElementController {
     for (const listener of this.listeners) listener();
   };
 
-  /** Tell the pick of the moment, also when it began after the list. */
+  /**
+   * Tell the pick of the moment, also when it began after the list. A pick
+   * that starts hears it at once, so it never starts on the failed frame.
+   */
   private failedList(session: ShellFrameSession): void {
-    queueMicrotask(() => {
+    const tell = () => {
       if (this.pick?.sessions.has(session)) this.pick.onFailedList(session);
-    });
+    };
+    if (this.pick?.starting) tell();
+    else queueMicrotask(tell);
   }
 }
