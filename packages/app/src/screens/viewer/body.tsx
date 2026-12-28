@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 /**
  * The page's main landmark and the skip link to it, which the viewer and its
  * wait both draw. While an overlay owns the landmark, the same element stays,
- * hidden, so the stage beneath stays mounted.
+ * hidden, so the stage beneath stays mounted. The area after the landmark lets
+ * the focused link take presses over the viewer package's bar in the Mac
+ * window, as `shared.css` says.
  */
 export function ViewerMain({
   beneath,
@@ -27,6 +29,7 @@ export function ViewerMain({
       >
         {children}
       </div>
+      {!beneath && <div className="fo-skip-link-area" aria-hidden />}
     </>
   );
 }
