@@ -11,12 +11,15 @@ import type { PickEnd, ViewerEvents } from "../host/types.js";
  * the page as an uncaught error, or the host's own call.
  */
 export class PickEndDelivery {
-  private readonly ends: PickEnd[] = [];
+  private readonly ends: (() => void)[] = [];
 
   constructor(private readonly events: () => ViewerEvents) {}
 
+  /** The callback of this moment hears the end, also when a render follows. */
   queue(end: PickEnd): void {
-    this.ends.push(end);
+    const { onPickEnd } = this.events();
+    if (!onPickEnd) return;
+    this.ends.push(() => onPickEnd(end));
     queueMicrotask(() => this.deliver());
   }
 
@@ -36,7 +39,6 @@ export class PickEndDelivery {
    * a host call or a teardown whose work is done.
    */
   deliverToCaller(): void {
-    const end = this.ends.shift();
-    if (end) this.events().onPickEnd?.(end);
+    this.ends.shift()?.();
   }
 }
