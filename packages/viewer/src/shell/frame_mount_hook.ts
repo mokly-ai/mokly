@@ -35,7 +35,7 @@ import {
   type ActiveSession,
   type ShellFrameStatus,
 } from "./frame_session_usage.js";
-import { takeStandby } from "./frame_standby_record.js";
+import { startPageLoad, takeStandby } from "./frame_standby_record.js";
 import { useHostCleanupMark } from "./host_cleanup.js";
 import { useCanvasKeys } from "./shell_key_sheet.js";
 
@@ -107,8 +107,8 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     // its signal and its receiver to the session.
     const standby = takeStandby(input.standby, element, input.source);
     // Any other mount is a new load of the element's page.
-    if (!standby && latestElement.current)
-      latestElement.current.state = "loading";
+    const record = standby ? undefined : latestElement.current;
+    const endLoad = record && startPageLoad(record, element);
     const controller = standby?.controller ?? new AbortController();
     const watchController = new AbortController();
     const readiness = mountedFrameReadiness();
@@ -214,6 +214,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
             !session.failed
           ) {
             session.status = "ready";
+            endLoad?.();
             setStatus("ready");
             registry.changed();
             latestReady.current?.(mounted, controller.signal);
