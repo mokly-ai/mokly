@@ -110,6 +110,8 @@ export class Picking {
       },
     };
   }
+  /** Another owner took the inspection from the pick. */
+  taken = (): void => this.end({ reason: "cancelled" });
   end(event?: PickEnd, cause: unknown = new ObsoleteInspection()): void {
     if (!this.active && !this.pending) return;
     this.epoch++;

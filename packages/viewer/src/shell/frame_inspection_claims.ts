@@ -4,6 +4,7 @@ import { ShellHighlightModes } from "./frame_highlight_modes.js";
 import { restoreHighlight } from "./frame_highlight_restore.js";
 import { runInspection } from "./frame_inspection_run.js";
 import type {
+  ShellClaimOptions,
   ShellInspectionClaim,
   ShellInspectionKind,
   ShellInspectionSnapshot,
@@ -15,6 +16,8 @@ import { InspectionWork } from "./inspection_work.js";
 interface InspectionOperation {
   readonly cancellation: AbortController;
   readonly id: number;
+  /** Tells the owner that another owner took the inspection. */
+  readonly onTaken?: (() => void) | undefined;
 }
 
 type InspectionListener = () => void;
@@ -66,13 +69,19 @@ export class ShellInspectionClaims {
   /**
    * Take the inspection for an operation. The highlight before it stays
    * `kept` until the operation settles or fails, unless the operation shows
-   * that highlight again.
+   * that highlight again. The owner before it hears `onTaken` during this
+   * call, after every listener heard the new claim.
    */
-  claim(kind: ShellInspectionKind, restores = false): ShellInspectionClaim {
+  claim(
+    kind: ShellInspectionKind,
+    { restores = false, onTaken }: ShellClaimOptions = {},
+  ): ShellInspectionClaim {
     const kept = restores ? undefined : this.keptClaim();
-    const operation = this.replaceOperation();
+    const taken = this.operation;
+    const operation = this.replaceOperation(onTaken);
     const claim = { id: operation.id, kind };
     this.publish(claim, kept);
+    taken.onTaken?.();
     return claim;
   }
 
@@ -158,26 +167,27 @@ export class ShellInspectionClaims {
   }
 
   /**
-   * The host's clear. It waits for the frames whose mode it ends, and for
-   * the element pick that the host ends in the same call. A frame that
-   * rejects its clear fails it, which keeps the highlight.
+   * The host's clear, which takes the inspection from its owner. It waits for
+   * the frames whose mode it ends, and for the element pick that ends with
+   * it. A frame that rejects its clear fails it, which keeps the highlight.
    */
   protected async clearHighlight(): Promise<void> {
     const kept = this.keptClaim();
+    const taken = this.operation;
     const operation = this.replaceOperation();
     this.publish(undefined, kept);
+    taken.onTaken?.();
     const work = new InspectionWork(
       operation.cancellation.signal,
       () => operation === this.operation,
     );
     try {
-      await work.run(async () => {
-        await this.modes.change({
+      await work.run(() =>
+        this.modes.change({
           modes: () => new Map(),
           check: () => work.check(),
-        });
-        await this.modes.picksStopped();
-      });
+        }),
+      );
       work.check();
     } catch (error) {
       if (work.current()) await this.failOperation();
@@ -248,12 +258,13 @@ export class ShellInspectionClaims {
     this.publish(kept);
   }
 
-  private replaceOperation(): InspectionOperation {
+  private replaceOperation(onTaken?: () => void): InspectionOperation {
     this.operation.cancellation.abort();
     if (this.settled !== this.operation.id) this.modes.abandon();
     const operation = {
       cancellation: new AbortController(),
       id: ++this.sequence,
+      onTaken,
     };
     this.operation = operation;
     return operation;

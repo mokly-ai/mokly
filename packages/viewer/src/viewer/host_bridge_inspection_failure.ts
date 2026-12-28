@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 
 import type { viewerFailures } from "../host/failures.js";
-import type { PickEnd } from "../host/types.js";
+import type { PickEnd, PickTarget } from "../host/types.js";
 
 import type { Picking } from "./picking.js";
 
@@ -16,13 +16,15 @@ export function useInspectionFailure(
   picking: Picking,
   clearInspection: (reason?: PickEnd) => void,
   report: ReturnType<typeof viewerFailures>,
+  /** The kind of target that the shown pick or highlight names. */
+  shownTarget: () => PickTarget,
 ): (error: unknown) => void {
   return useCallback(
     (error) => {
       if (picking.active && picking.target === "instance")
         clearInspection({ reason: "error" });
-      report(error, "frame");
+      report(error, "frame", shownTarget());
     },
-    [clearInspection, picking, report],
+    [clearInspection, picking, report, shownTarget],
   );
 }

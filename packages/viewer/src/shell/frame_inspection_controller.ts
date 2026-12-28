@@ -6,6 +6,7 @@ import type { InstanceRef } from "../host/types.js";
 
 import { ShellInspectionClaims } from "./frame_inspection_claims.js";
 import type {
+  ShellClaimOptions,
   ShellHighlightActivation,
   ShellHighlightOptions,
   ShellInspectionClaim,
@@ -24,6 +25,10 @@ import type {
   ShellFrameSession,
 } from "./frame_registry.js";
 import { ObsoleteInspection, untilObsolete } from "./inspection_work.js";
+
+interface ShellPickOptions extends Pick<ShellClaimOptions, "onTaken"> {
+  readonly commits?: boolean;
+}
 
 interface PickActivation {
   readonly claim: ShellInspectionClaim;
@@ -77,7 +82,7 @@ export class ShellInspectionController extends ShellInspectionClaims {
     const targets = matchFrameInstances(scope, instances);
     const sessions = [...new Set(targets.map(({ session }) => session))];
     const captures = sessions.map(captureFrame);
-    const claim = this.claim("highlight", restores);
+    const claim = this.claim("highlight", { restores });
     onClaim?.(claim);
     const activate = async (current: () => boolean) => {
       const check = () => {
@@ -144,12 +149,15 @@ export class ShellInspectionController extends ShellInspectionClaims {
    * a function can give after a wait under the claim. The pick commits once
    * its frames pick, unless the caller, which has more to do, settles it.
    */
-  startPick(scope: ShellPickScope, commits = true): Promise<void> {
+  startPick(
+    scope: ShellPickScope,
+    { commits = true, onTaken }: ShellPickOptions = {},
+  ): Promise<void> {
     const active = this.pick;
     if (active && this.current(active.claim)) return active.promise;
     const shown = this.getSnapshot().active;
     if (shown?.kind === "pick" && this.current(shown)) return Promise.resolve();
-    const claim = this.claim("pick");
+    const claim = this.claim("pick", { onTaken });
     const activation = this.run(claim, async (current, signal) => {
       await activateFramePick(this.registry, scope, current, signal);
       if (commits) this.settle(claim);

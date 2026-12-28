@@ -1268,7 +1268,9 @@ reaches the frame. A failure that a frame event reports stays until a new
 mount: usage that reaches the frame later does not make it ready. Public-handle inspection and
 `workspace_inspection.tsx` coordinate through the registry's inspection owner,
 `frame_inspection_controller.ts`, over the claims of
-`frame_inspection_claims.ts`. An operation takes its claim at its call, and the
+`frame_inspection_claims.ts`. A host pick ends at another owner, a host's
+clear included, only through the `onTaken` of its claim. An operation takes its
+claim at its call, and the
 highlight before it stays in the snapshot as `kept`. `settle` commits the
 operation once the frames have their modes, and `fail` gives them and the claim
 back through `frame_highlight_restore.ts`, under the

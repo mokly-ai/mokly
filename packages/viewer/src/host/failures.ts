@@ -4,7 +4,7 @@ import {
 } from "../catalogue/version_error.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
-import type { ViewerError, ViewerEvents } from "./types.js";
+import type { PickTarget, ViewerError, ViewerEvents } from "./types.js";
 
 /** A detail the viewer could not load or accept; the entry offers a retry. */
 export class EntryUnavailableError extends Error {
@@ -14,13 +14,20 @@ export class EntryUnavailableError extends Error {
   }
 }
 
-/** Report an operation once, even when a mount and its waiting handle both fail. */
+/**
+ * Report an operation once, even when a mount and its waiting handle both
+ * fail. A `frame` failure names the kind of `target` that the host asked for.
+ */
 export function viewerFailures(
   events: () => ViewerEvents,
   active: () => boolean,
 ) {
   const reported = new Map<unknown, Error>();
-  return (error: unknown, code: ViewerError["code"]): Error => {
+  return (
+    error: unknown,
+    code: ViewerError["code"],
+    target: PickTarget = "instance",
+  ): Error => {
     if (error instanceof ObsoleteInspection) return error;
     const previous = reported.get(error);
     if (previous) return previous;
@@ -37,7 +44,7 @@ export function viewerFailures(
               ? "This entry could not be loaded. Try again."
               : code === "catalogue"
                 ? "The catalogue changed. Reload it to see the new version."
-                : "This instance is unavailable in the current view.";
+                : `This ${target} is unavailable in the current view.`;
     const failure = new Error(message);
     reported.set(error, failure);
     reported.set(failure, failure);

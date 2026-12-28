@@ -206,12 +206,9 @@ export class FrameModes {
     });
   }
 
-  /**
-   * Wait until these frames, or else the ones that the reader sees, answered
-   * their element pick stops, if any runs.
-   */
+  /** Wait until these frames answered their element pick stops, if any runs. */
   picksStopped(
-    sessions: readonly ShellFrameSession[] = this.sessions().filter(shown),
+    sessions: readonly ShellFrameSession[],
   ): Promise<unknown> | undefined {
     const stops = sessions.flatMap((session) => {
       const stop = this.stopping(session);

@@ -30,7 +30,7 @@ export function useHostBridgeReports(
   /** An element operation rejects with the error code of the frame. */
   const reportElement = useCallback(
     (error: unknown) => {
-      const safe = report(error, "frame");
+      const safe = report(error, "frame", "element");
       return error instanceof FrameError ? error : safe;
     },
     [report],

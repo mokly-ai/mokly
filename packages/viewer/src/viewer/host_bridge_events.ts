@@ -39,7 +39,9 @@ interface HostBridgeEventInput {
   picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   registry: ShellFrameRegistry | undefined;
-  report(error: unknown, code: "frame"): Error;
+  report(error: unknown, code: "frame", target?: PickTarget): Error;
+  /** The kind of target that the shown pick or highlight names. */
+  shownTarget(): PickTarget;
   selectedEntryPath: string | null;
 }
 
@@ -70,6 +72,7 @@ export function useHostBridgeEvents({
   pickSessions,
   registry,
   report,
+  shownTarget,
   selectedEntryPath,
 }: HostBridgeEventInput) {
   const receiveInstance = useCallback(
@@ -169,8 +172,9 @@ export function useHostBridgeEvents({
       const ownedPresentation = current && geometry.owns(session);
       if (event.type === "error") {
         if (!ownedPick && !ownedPresentation) return;
+        const target = shownTarget();
         clearInspection({ reason: "error" });
-        report(new FrameError(event.code), "frame");
+        report(new FrameError(event.code), "frame", target);
         return;
       }
       if (event.type === "pick-end") {
@@ -197,6 +201,7 @@ export function useHostBridgeEvents({
       pickSessions,
       receiveInstance,
       report,
+      shownTarget,
     ],
   );
 
