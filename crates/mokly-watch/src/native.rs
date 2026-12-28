@@ -199,11 +199,15 @@ impl Observer for NativeObserver {
             .as_ref()
             .is_some_and(|state| state.directories.contains(directory))
     }
-    fn follows(&self, directory: &Path) -> bool {
-        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        state.as_ref().is_some_and(|state| {
-            state.watcher.names_places() && state.directories.contains(directory)
-        })
+    fn watched(&self) -> BTreeSet<PathBuf> {
+        self.below(Path::new(""))
+    }
+    fn left_behind(&self, path: &Path) -> BTreeSet<PathBuf> {
+        if self.names_places() {
+            BTreeSet::new()
+        } else {
+            self.below(path)
+        }
     }
     fn covers(&self, plan: &Plan) -> bool {
         let Ok(needed) = native_scan::directories(self.tree.as_ref(), plan) else {
@@ -245,7 +249,8 @@ impl Observer for NativeObserver {
             // An atomic save also moves its path, and no folder is or was there.
             event.moved = event.moved
                 && event.kind != Kind::Directory
-                && (is_directory(self.tree.as_ref(), &event.path) || self.watches(&event.path));
+                && (is_directory(self.tree.as_ref(), &event.path)
+                    || !self.below(&event.path).is_empty());
             if event.moved || renames {
                 self.renew(&event.path);
             }

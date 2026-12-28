@@ -110,8 +110,9 @@ keeps one latest descriptor per path. When a later change of a path hides a move
 of a folder there, `Event::moved` keeps the move, and the next registration renews
 the watches of the moved folders. `Kind::Metadata` stays apart from an unspecified
 write, because the platform names a new mode, owner, or time of a required folder.
-`Observer::follows` tells whether a watch goes on by itself when another directory
-takes its path, as the shared handle of macOS does. An atomic save also moves its path, so `take`
+`Observer::watched` gives the watched directories. `Observer::left_behind` gives those whose
+watch stays with a directory that leaves its path. The shared handle of macOS has none,
+because its watch goes on with the next directory there. An atomic save also moves its path, so `take`
 clears the mark where no folder is or was watched. Access notifications never
 schedule work. `Batch` retains every accepted candidate and selects `reload`,
 `rebuild`, or `config` in increasing impact order.
@@ -178,8 +179,8 @@ a later release.
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`
   implementation over the platform `notify` backend.
-  [`src/native/moves.rs`](./src/native/moves.rs) renews the watches of moved
-  folders.
+  [`src/native/moves.rs`](./src/native/moves.rs) finds the watches at and
+  below a folder, and renews those of moved folders.
 - [`src/backend.rs`](./src/backend.rs) defines `WatchFactory` and
   `DirectoryWatch`, which own native handle creation and batched updates,
   and their platform `notify` adapter `NotifyFactory`.

@@ -12,6 +12,9 @@ use mokly_static::location::Boundary;
 use mokly_static::transaction::{OutputTransactions, Transactions};
 use tempfile::TempDir;
 
+#[path = "location/checked_tests.rs"]
+mod checked_tests;
+
 fn boundary(root: &Path) -> Boundary {
     Boundary {
         allowed: root.into(),

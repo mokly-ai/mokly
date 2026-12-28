@@ -109,3 +109,48 @@ export const Main = { render: () => <Badge><span>Label</span></Badge> };"#,
     assert_eq!(slots[0].name, "children-0");
     assert_eq!(slots[0].instance_key, instances[0].record.key);
 }
+
+#[test]
+fn an_output_inside_a_root_from_main_leaves_the_source_tree_unchanged() {
+    let root = fixture();
+    write(
+        root.path(),
+        "mokly.config.json",
+        r#"{"roots":[{}],"storybook":".storybook"}"#,
+    );
+    write(
+        root.path(),
+        ".storybook/main.ts",
+        r#"export default { stories: ["../specs/*.stories.tsx"] };"#,
+    );
+    write(
+        root.path(),
+        "specs/badge.stories.tsx",
+        r#"export default { title: "Badge" }; export const Main = { render: () => <b>Badge</b> };"#,
+    );
+    let build = |output: &str| {
+        root.command()
+            .args(["build", "--no-changes", "--out", output])
+            .output()
+            .unwrap()
+    };
+    let result = build("specs/generated/site");
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    assert_eq!(result.status.code(), Some(1), "{stderr}");
+    assert!(
+        stderr.starts_with("[mokly/export-invalid] Unsafe output directory: "),
+        "{stderr}"
+    );
+    let entries: Vec<_> = fs::read_dir(root.path().join("specs"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(entries, ["badge.stories.tsx"]);
+
+    let result = build("generated/site");
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}

@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until the frame mode clears item (`plans/follow-ups/frame-mode-clears-lack-one-owner.md`) gives the clears one owner. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint. A late box model request of a custom adapter of a replaced frame still holds the selection box and its tags of the next selection, until the box reader item (`plans/follow-ups/box-reader-waits-across-sessions.md`) ends that wait.
+Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until the frame mode clears item (`plans/follow-ups/frame-mode-clears-lack-one-owner.md`) gives the clears one owner. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint.
 
 ## Public Interface
 

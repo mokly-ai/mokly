@@ -128,9 +128,11 @@ all observed digests and absent candidates from Storybook discovery. It reads
 a present input through its resolved name, which must name a regular file.
 The file must be inside the repository, unless only a link-only read of `main.*`
 used it. A difference returns `InputsChanged`.
-After the CLI expands the roots, `Transaction::protect_roots` adds the roots
-from `main.*` and the authored inputs to the output boundary and checks the
-output again. Inventoried sidecar modules retain the digests of the exact bundled bytes.
+`Transactions::check` validates an output without a write. After the CLI
+expands the roots, `Boundary::protect_storybook` adds the roots from `main.*`
+and the authored inputs, and `Transactions::open_checked` validates the output
+again and refuses one that changed, before the first write.
+Inventoried sidecar modules retain the digests of the exact bundled bytes.
 Capture rejects a different digest before document callbacks. A stylesheet
 module is the exception: its bytes belong to stylesheet processing, and a
 reused bundle can hold an older digest. Capture keeps the digest of the build's

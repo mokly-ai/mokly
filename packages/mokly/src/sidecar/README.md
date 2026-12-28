@@ -1115,7 +1115,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-config-context.ts`](./vite-config-context.ts) resolves dynamic `require`
   and `import()` from their own module and binds `import.meta.resolve` to that
   module's URL. [`vite-config-errors.ts`](./vite-config-errors.ts)
-  names a failing config file or import from the esbuild location or source map.
+  finds a failing config file or import from the id or the location of the error,
+  its stack and the source map, or its esbuild location. Each loaded setup is a
+  `LoadedSetup`, which keeps that search and the file or folder that gave the
+  setup. `loadViteProjectConfig` joins them in `failure`, and `vite-setup.ts`
+  gives it each error of Vite's config resolution and server start.
 - [`vite-resolution.ts`](./vite-resolution.ts) owns the shared `ViteLookup`.
   Setup loads, the Mokly plugin, runner fetches, stylesheet imports, React
   peers, and external imports use it on both sides. Its `withOwnerAlias`
@@ -1359,7 +1363,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   The formatters rewrite absolute paths to logical names. `pathEnd` of
   [`diagnostic-paths.ts`](./diagnostic-paths.ts) gives them and the failure
   reasons of [`story-reason.ts`](./story-reason.ts) one rule for the end of a path.
-  `viteStylesheetFailure` uses the requested stylesheet path instead. When the
+  A `ViteSetupError` already names its place, so a stylesheet request reports it
+  unchanged. `viteStylesheetFailure` uses the requested stylesheet path instead. When the
   failure has a line and a column in a file inside the side's source root, it
   names that file with the line and the column. A location in a virtual module
   or outside the source root gives only the requested stylesheet path.

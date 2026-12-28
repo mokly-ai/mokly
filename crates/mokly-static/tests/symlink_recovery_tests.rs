@@ -76,15 +76,18 @@ fn a_retargeted_discovery_root_blocks_installation_after_staging() {
     fs::create_dir(&library).unwrap();
     std::os::unix::fs::symlink(&library, &stories).unwrap();
 
-    let mut transaction = OutputTransactions {
+    let transaction = OutputTransactions {
         files: Arc::new(SystemFiles),
         rename: Arc::new(SystemRename),
     }
-    .open(&output, boundary(&root))
+    .open(
+        &output,
+        Boundary {
+            roots: vec![stories.clone(), library],
+            ..boundary(&root)
+        },
+    )
     .unwrap();
-    transaction
-        .protect_roots(vec![stories.clone(), library], vec![])
-        .unwrap();
     let mut stage = transaction.open_stage(Arc::new(Active)).unwrap();
     stage.write("index.html", b"head").unwrap();
     stage.finish(None).unwrap();

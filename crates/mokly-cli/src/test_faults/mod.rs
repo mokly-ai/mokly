@@ -20,7 +20,7 @@ use mokly_source_interface::tree::{Child, Node, SourceTree};
 use mokly_static::error::{Error, InternalError, Result};
 use mokly_static::filesystem::Files;
 use mokly_static::location::Boundary;
-use mokly_static::transaction::{Transaction, Transactions};
+use mokly_static::transaction::{Destination, Transaction, Transactions};
 
 #[cfg(unix)]
 use crate::interrupts::Interrupts;
@@ -106,8 +106,8 @@ pub(super) fn transactions(inner: Arc<dyn Transactions>) -> Arc<dyn Transactions
 struct InjectedTransactions {
     inner: Arc<dyn Transactions>,
 }
-impl Transactions for InjectedTransactions {
-    fn open(&self, output: &Path, boundary: Boundary) -> Result<Box<dyn Transaction>> {
+impl InjectedTransactions {
+    fn seed(&self, output: &Path) -> Result<()> {
         if let Some(source) = env::var_os("MOKLY_TEST_STATIC_PREVIOUS")
             && let Err(source) = copy(&PathBuf::from(source), output)
         {
@@ -118,7 +118,24 @@ impl Transactions for InjectedTransactions {
             }
             .into());
         }
+        Ok(())
+    }
+}
+impl Transactions for InjectedTransactions {
+    fn check(&self, output: &Path, boundary: &Boundary) -> Result<Destination> {
+        self.seed(output)?;
+        self.inner.check(output, boundary)
+    }
+    fn open(&self, output: &Path, boundary: Boundary) -> Result<Box<dyn Transaction>> {
+        self.seed(output)?;
         self.inner.open(output, boundary)
+    }
+    fn open_checked(
+        &self,
+        destination: Destination,
+        boundary: Boundary,
+    ) -> Result<Box<dyn Transaction>> {
+        self.inner.open_checked(destination, boundary)
     }
 }
 fn copy(source: &Path, destination: &Path) -> io::Result<()> {

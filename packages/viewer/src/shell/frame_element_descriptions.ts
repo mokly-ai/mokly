@@ -42,7 +42,7 @@ export async function requestListedElements<T>(
   held?: () => boolean,
 ): Promise<T> {
   try {
-    return await registry.elements.inspect(session, request, held);
+    return await registry.elements.inspect(session, request, { held });
   } catch (error) {
     const code =
       typeof error === "object" && error !== null && "code" in error

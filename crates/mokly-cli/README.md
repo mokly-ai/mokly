@@ -336,11 +336,12 @@ prepares serially. A source that a reference refresh creates has no pending
 work.
 
 `build` pins the selected base after output admission and before catalogue
-validation and rendering. Between the pin and catalogue validation, a configuration that
-reads `main.*` before discovery loads it through
-`Runtime::expand_storybook_roots`. `Transaction::protect_roots` then checks
-the output boundary again against the roots from `main.*` and the authored
-inputs. With Changes, the
+validation and rendering. For a configuration that reads `main.*` before
+discovery, `OutputAdmission` first checks the output through
+`Transactions::check`, which writes nothing. It then reads `main.*` through
+`dyn StorybookRoots`, which calls `Runtime::expand_storybook_roots`, and
+reserves the checked output with the complete boundary through
+`Transactions::open_checked`. With Changes, the
 [view pass](../../docs/protocol/mokly-build-pass.md) validates and writes both
 sides in the protected private stage. A head-only build captures the head
 once during the build check under its 256 MiB bound.
@@ -361,7 +362,10 @@ outside the repository and returns the installed bytes with their typed
 ownership and upload metadata to one cached upload preparation.
 `mokly-publish` owns the exchange. The
 [upload contract](../../docs/protocol/mokly-upload.md) owns the checkout
-checks, the private directory, and its cleanup.
+checks, the private directory, and its cleanup. `InstalledBlobs` holds that
+directory open for the reads of the upload. The adapter returns the receiver
+that ends with its last owner, and `Command` waits for it before the cleanup,
+for at most 10 seconds.
 
 Build and publish install signal handling before command work. Cancellation
 reaches Git, cache waits, installation, source reads, graph planning,
@@ -585,7 +589,7 @@ The [CLI guides](../../docs/guides/cli/serve.md) show each command in use.
 
 See the [CLI test guide](./tests/README.md) for crate tests, the design matrix,
 and process-recovery fixtures. Publish cleanup tests cover the allocated
-private directory and symbolic-link boundaries. The Windows MSVC binary
+private directory, symbolic-link boundaries, and the wait for open reads. The Windows MSVC binary
 reserves an 8 MiB main-thread stack through its linker settings in
 [`build.rs`](./build.rs), matching Linux and macOS main-thread headroom.
 `build.rs` also embeds `MOKLY_NATIVE_BUILD`, a new nonce for each native build,
@@ -653,10 +657,12 @@ changed.
   `Services::with_profile` takes the explicit `CommandProfile`, which selects
   the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
   `end_service` mark of the runtime. Serve passes `CommandProfile::Serve`.
-  [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
-  [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
-  `publish`. That function shares their diagnostics and cache reporting and
-  passes `CommandProfile::OneShot`. The
+  [`src/static_services.rs`](./src/static_services.rs) uses `one_shot_services`
+  in [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
+  `publish`. It creates the services once, before the output reservation when a
+  configuration reads `main.*`, and after it otherwise. `one_shot_services`
+  shares their diagnostics and cache reporting and passes
+  `CommandProfile::OneShot`. The
   [command profile tests](./tests/changes_support/command_profile_tests.rs)
   build both profiles through these functions. They check the render limit
   of each composed pool, the `end_service` mark of each runtime, the heap
@@ -733,6 +739,9 @@ changed.
   does the same after a good rebuild for a folder that moved at a watch root or
   above one, for a change behind the link of a rule folder, and for a write that
   only the new watch of a moved folder shows.
+  [`src/serve_watch_recovered.rs`](./src/serve_watch_recovered.rs) defines
+  `Recovered`, which holds the folders with such a watch until a named move or a
+  scan gives them one too.
   [`src/serve_watch_rules.rs`](./src/serve_watch_rules.rs) finds the real folder
   of each such rule folder. A link can lead to a folder that does not exist yet,
   so Serve sees when that folder appears. It follows a `..` in the order of the

@@ -25,9 +25,11 @@ pub trait Observer: Send + Sync {
     /// Whether this observer watches `directory` itself, so a change of a direct child
     /// produces an event. A closed observer watches nothing.
     fn observes(&self, directory: &Path) -> bool;
-    /// Whether this observer watches `directory` and goes on without a new watch when another
-    /// directory takes its place.
-    fn follows(&self, directory: &Path) -> bool;
+    /// The directories that this observer watches.
+    fn watched(&self) -> BTreeSet<PathBuf>;
+    /// The watched directories at or below `path` whose watch stays with a directory that leaves.
+    /// A watch that belongs to its path goes on with the next directory there, so it is none.
+    fn left_behind(&self, path: &Path) -> BTreeSet<PathBuf>;
     /// Wait for at least one pending event without consuming it.
     async fn changed(&self);
     /// Drain the latest descriptor per path and each observer error.

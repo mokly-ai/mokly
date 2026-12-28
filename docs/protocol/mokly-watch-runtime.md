@@ -113,10 +113,11 @@ outside a rebuild always starts one. The same limit holds for three other change
 a rebuild. The first is a move that a new mode, owner, or time of the folder hides, for
 each watch root. The second is a change that Serve sees only at the real folder of a rule,
 for each rule folder. The third is a write in a folder that Serve sees again only because
-of one of these moves, for each watch root. The third limit never holds in a folder above a
-file that the catalogue uses. The first one does not hold there either when the platform
-names the new mode, owner, or time. Each kind of change counts by itself. The
-times that a plugin gives to its files do not matter for these three, but a file time ahead of
+of one of these moves, for each watch root. The third limit ends when the platform names a
+later move of the folder or of one above it. For a new folder, it also ends with the next
+named change of any watched folder, or when the catalogue uses a file in it. The first limit
+does not hold for a folder above a used file when the platform names the new mode, owner, or
+time. Each kind of change counts by itself. The times that a plugin gives to its files do not matter for these three, but a file time ahead of
 the clock always counts as one during a rebuild. After a failed attempt, the rules of
 [Rebuilds](#rebuilds) apply, and a file beside the real folder of a rule starts no attempt.
 Decision: the first move counts as an edit. Rejected: each move counts as an edit,

@@ -9,6 +9,7 @@ use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
 use crate::serve_watch_plan::{Coverage, PlanInputs, PlanRecord};
+use crate::serve_watch_recovered::Recovered;
 use crate::serve_watch_rules;
 use crate::serve_watch_state::{self, State};
 use async_trait::async_trait;
@@ -159,6 +160,7 @@ impl WatchInputs for WatchedInputs {
                 .then(|| state.observer.clone());
             if let Some(old) = &old {
                 candidate.observer.replay(old.take());
+                state.recovered = Recovered::default();
             }
             state.plan = candidate.record.plan.clone();
             state.observer = candidate.observer;

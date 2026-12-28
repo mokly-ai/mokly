@@ -157,9 +157,14 @@ fn only_a_watched_path_follows_the_next_folder_there() {
         );
         let plan = configured();
         let observer = NativeObserver::with_factory(tree(false), &plan, Arc::new(factory)).unwrap();
-        assert_eq!(observer.follows(&path("/repo/specs")), names_places);
-        assert!(!observer.follows(&path("/repo/outside")));
+        let watched = observer.watched();
+        assert!(watched.contains(&path("/repo")) && watched.contains(&path("/repo/specs/src")));
+        let left = |directory: &str| observer.left_behind(&path(directory));
+        let below = BTreeSet::from(["/repo/specs", "/repo/specs/src"].map(path));
+        let below = if names_places { BTreeSet::new() } else { below };
+        assert_eq!(left("/repo/specs"), below);
+        assert!(left("/repo/outside").is_empty());
         observer.close();
-        assert!(!observer.follows(&path("/repo/specs")));
+        assert!(left("/repo/specs").is_empty() && observer.watched().is_empty());
     }
 }

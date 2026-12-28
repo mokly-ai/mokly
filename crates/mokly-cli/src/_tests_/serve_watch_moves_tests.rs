@@ -1,7 +1,7 @@
 //! A folder that moves into place at a watch root or above it starts a rebuild without a loop.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -18,27 +18,31 @@ use crate::serve_watch::{WatchInputs, WatchedInputs};
 use crate::serve_watch_files::ObserversMock;
 
 /// The one source root. No file below it is an input yet.
-pub(super) const ROOT: &str = "group/content";
+pub(crate) const ROOT: &str = "group/content";
 
 #[derive(Default)]
-pub(super) struct Disk {
+pub(crate) struct Disk {
     now: u64,
     /// The time of the last move of each folder.
     moved: u64,
     /// The own time of a moved folder, which can be ahead of the clock.
-    pub(super) own: u64,
+    pub(crate) own: u64,
     /// The time that a plugin keeps for each file and folder.
-    pub(super) kept: Option<u64>,
+    pub(crate) kept: Option<u64>,
     /// The folder that `linked` leads to.
-    pub(super) target: String,
+    pub(crate) target: String,
     /// Whether a watch goes on when another folder takes its path.
-    pub(super) follows: bool,
+    pub(crate) follows: bool,
+    /// The watched folders.
+    pub(crate) watched: BTreeSet<PathBuf>,
+    /// The new folders that the next scan watches.
+    pub(crate) appeared: Vec<PathBuf>,
     events: Vec<Event>,
 }
 
-pub(super) struct Moving {
-    pub(super) watch: Arc<WatchedInputs>,
-    pub(super) disk: Arc<Mutex<Disk>>,
+pub(crate) struct Moving {
+    pub(crate) watch: Arc<WatchedInputs>,
+    pub(crate) disk: Arc<Mutex<Disk>>,
 }
 
 fn time(seconds: u64) -> SystemTime {
@@ -59,24 +63,45 @@ fn ruled() -> ResolvedConfig {
 }
 
 impl Moving {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let disk = Arc::new(Mutex::new(Disk {
             now: 60,
             target: "real".into(),
             ..Disk::default()
         }));
-        let [taken, clock, renamed, touched, linked, follows] = [(); 6].map(|()| disk.clone());
+        let [
+            taken,
+            clock,
+            renamed,
+            touched,
+            linked,
+            watched,
+            left,
+            scanned,
+        ] = [(); 8].map(|()| disk.clone());
         let observer = Unimock::new((
             ObserverMock::observes.each_call(matching!(_)).returns(true),
-            ObserverMock::follows
+            ObserverMock::watched
+                .each_call(matching!())
+                .answers_arc(Arc::new(move |_| watched.lock().unwrap().watched.clone())),
+            ObserverMock::left_behind
                 .each_call(matching!(_))
-                .answers_arc(Arc::new(move |_, _| follows.lock().unwrap().follows)),
+                .answers_arc(Arc::new(move |_, path| {
+                    let disk = left.lock().unwrap();
+                    let watched = disk.watched.iter().filter(|_| !disk.follows);
+                    let below = watched.filter(|folder| folder.starts_with(path));
+                    below.cloned().collect()
+                })),
             ObserverMock::replace
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(())),
             ObserverMock::rescan
                 .each_call(matching!(_))
-                .answers(&|_, _| Ok(())),
+                .answers_arc(Arc::new(move |_, _| {
+                    let disk = &mut *scanned.lock().unwrap();
+                    disk.watched.extend(disk.appeared.drain(..));
+                    Ok(())
+                })),
             ObserverMock::take
                 .each_call(matching!())
                 .answers_arc(Arc::new(move |_| {
@@ -125,24 +150,24 @@ impl Moving {
         Self { watch, disk }
     }
 
-    pub(super) fn event(&self, path: &str, kind: Kind) {
+    pub(crate) fn event(&self, path: &str, kind: Kind) {
         self.change(Event::new(format!("/repo/{path}").into(), kind));
     }
 
     /// A folder move at `path` that a later change of the folder hides.
-    pub(super) fn hidden(&self, path: &str) {
+    pub(crate) fn hidden(&self, path: &str) {
         self.moved(path, Kind::Modify);
     }
 
     /// A folder move at `path` before a change of `kind`.
-    pub(super) fn moved(&self, path: &str, kind: Kind) {
+    pub(crate) fn moved(&self, path: &str, kind: Kind) {
         let mut event = Event::new(format!("/repo/{path}").into(), kind);
         event.moved = true;
         self.change(event);
     }
 
     /// The last generation uses the file `path`.
-    pub(super) fn uses(&self, path: &str) {
+    pub(crate) fn uses(&self, path: &str) {
         let resource = BTreeSet::from([path.into()]);
         self.watch.state.lock().unwrap().plan.resources(&resource);
     }
@@ -161,7 +186,7 @@ impl Moving {
     }
 
     /// Run a rebuild that makes `change` in the first of its two preparations.
-    pub(super) fn rebuild_with(&self, fails: bool, change: &dyn Fn()) {
+    pub(crate) fn rebuild_with(&self, fails: bool, change: &dyn Fn()) {
         self.watch.begin();
         change();
         self.watch.begin();
@@ -179,11 +204,11 @@ impl Moving {
     }
 
     /// The action that the changes since the last call start.
-    pub(super) async fn action(&self) -> Option<Action> {
+    pub(crate) async fn action(&self) -> Option<Action> {
         self.batch().await.action
     }
 
-    pub(super) async fn batch(&self) -> Batch {
+    pub(crate) async fn batch(&self) -> Batch {
         let mut batch = Batch::default();
         let reporter = Arc::new(Unimock::new(()));
         self.watch.drain(&mut batch, reporter).await;
