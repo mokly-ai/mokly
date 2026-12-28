@@ -1421,8 +1421,15 @@ its element markers become `unavailable` at once. A read uses the frame's last
 good list and never waits for a running one, whose new state starts the next
 read. A read that the frame answers with `missing-instance`, because its page
 removed a listed element, is no error: the read waits for the frame's next
-list, whose refresh reads again. Another failed read hides an element highlight
-on its frame until the next good read, as it hides an instance highlight.
+list, whose refresh reads again. `frame_element_reads.ts` sends the lists of
+one read, one at a time. It splits a list that the frame rejects with `limit`,
+so that the error reaches only the elements over the limit, and it measures
+each of them alone at the later reads of the same usage revision, until one
+fits. A split leaves out the elements that no consumer needs any more. An empty list
+tells such an element from a frame with too many pending requests, whose error
+fails the whole read. Another failed read, and a failed element of the
+highlight, hide an element highlight on its frame until the next good read, as
+a failed read hides an instance highlight.
 A host keeps an element by a description, under the
 [element references contract](../../../../docs/protocol/mokly-element-references.md).
 `element_description.ts` gives the parts of a description that a list of the
