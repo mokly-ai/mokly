@@ -1,5 +1,8 @@
 //! Command options and the separate help for Connect.
 
+use std::ffi::OsString;
+use std::path::Path;
+
 use clap::CommandFactory;
 
 use crate::errors::Failure;
@@ -27,7 +30,10 @@ fn connect_accepts_its_options_and_keeps_the_code_out_of_debug() {
         Some("https://host.example/exchange?a=b=c")
     );
     assert_eq!(options.code.unwrap().expose(), "-private-example");
-    assert_eq!(options.config.as_deref(), Some("nested/mokly.config.json"));
+    assert_eq!(
+        options.config.as_deref(),
+        Some(Path::new("nested/mokly.config.json"))
+    );
     assert_eq!(options.name.as_deref(), Some("build-box"));
     assert!(matches!(
         invocation(&["--version"]),
@@ -81,7 +87,7 @@ fn invocation(options: &[&str]) -> Result<Cli, ParseError> {
         &["mokly", "connect"]
             .into_iter()
             .chain(options.iter().copied())
-            .map(str::to_owned)
+            .map(OsString::from)
             .collect::<Vec<_>>(),
     )
 }

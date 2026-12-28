@@ -3,6 +3,7 @@
 //! renderer that a configuration names through `..` still moves the keys it renders.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -133,7 +134,7 @@ fn nested_keys(consumer: &Consumer) -> BTreeMap<String, String> {
         tree: Arc::new(WorkingTree),
     };
     let config = loader
-        .load(consumer.root(), Some("app/mokly.config.json"))
+        .load(consumer.root(), Some(Path::new("app/mokly.config.json")))
         .unwrap();
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: Arc::new(WorkingTree),

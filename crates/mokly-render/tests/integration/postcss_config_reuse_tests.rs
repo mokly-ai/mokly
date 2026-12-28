@@ -1,6 +1,7 @@
 //! Observed plugin configuration reads invalidate reuse inside one Serve runtime.
 
 use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -72,7 +73,7 @@ fn stylesheet_css(generation: &Arc<dyn RenderGeneration>, stylesheet: &str) -> S
 fn nested_generation(runtime: &Arc<Runtime>, consumer: &Consumer) -> Arc<dyn RenderGeneration> {
     let tree = runtime.tree.clone();
     let config = Loader { tree: tree.clone() }
-        .load(consumer.root(), Some("app/mokly.config.json"))
+        .load(consumer.root(), Some(Path::new("app/mokly.config.json")))
         .unwrap();
     let catalogue = Builder {
         tree: tree.clone(),

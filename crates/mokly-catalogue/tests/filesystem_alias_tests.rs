@@ -4,6 +4,7 @@
 
 use std::fs;
 use std::os::unix::fs::symlink;
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -75,7 +76,7 @@ fn output_pruning_compares_physical_paths_below_aliased_roots() {
     symlink(&root, &alias).unwrap();
     let tree = Arc::new(WorkingTree);
     let config = Loader { tree: tree.clone() }
-        .load(&alias, Some("mokly.config.json"))
+        .load(&alias, Some(Path::new("mokly.config.json")))
         .unwrap();
     let discovery = Discoverer { tree };
     for output in [

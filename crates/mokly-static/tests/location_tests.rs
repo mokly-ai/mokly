@@ -7,6 +7,7 @@ use std::sync::Arc;
 use mokly_catalogue::config::{ConfigLoader, Loader};
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_platform::rename::SystemRename;
+use mokly_static::error::Error;
 use mokly_static::filesystem::SystemFiles;
 use mokly_static::location::Boundary;
 use mokly_static::transaction::{OutputTransactions, Transactions};
@@ -97,6 +98,29 @@ fn rejects_output_symlinks_and_escape_aliases_including_dangling_links() {
                 .is_err()
         );
     }
+}
+
+#[test]
+fn an_allowed_directory_that_is_gone_is_refused_and_not_made_again() {
+    let temporary = TempDir::new().unwrap();
+    let root = Canonical(dunce::canonicalize(temporary.path()).unwrap());
+    let private = root.path().join("private");
+    let writer: &dyn Transactions = &OutputTransactions {
+        files: Arc::new(SystemFiles),
+        rename: Arc::new(SystemRename),
+    };
+    let output = private.join("site");
+    let boundary = Boundary {
+        allowed: private.clone(),
+        lexical_allowed: None,
+        roots: vec![],
+        inputs: vec![],
+    };
+    let checked = writer.check(&output, &boundary);
+    assert!(matches!(checked, Err(Error::Destination { path }) if path == output));
+    let opened = writer.open(&output, boundary);
+    assert!(matches!(opened, Err(Error::Destination { path }) if path == output));
+    assert!(!private.exists());
 }
 
 struct Canonical(std::path::PathBuf);
@@ -191,7 +215,9 @@ fn a_package_root_spelled_through_a_file_keeps_the_output_open() {
     let loader: &dyn ConfigLoader = &Loader {
         tree: Arc::new(WorkingTree),
     };
-    let config = loader.load(&root, Some("mokly.config.json")).unwrap();
+    let config = loader
+        .load(&root, Some(Path::new("mokly.config.json")))
+        .unwrap();
     let writer: &dyn Transactions = &OutputTransactions {
         files: Arc::new(SystemFiles),
         rename: Arc::new(SystemRename),

@@ -122,7 +122,7 @@ pub(super) fn run(
             ref_name: env::var("GITHUB_REF_NAME").ok(),
             git_ref: env::var("GITHUB_REF").ok(),
         },
-        config: publication_runtime::config(&publish.common.config),
+        config: publish.common.config.clone(),
         base: publish.common.base.clone(),
         no_changes: publish.no_changes,
         strict: publish.strict,

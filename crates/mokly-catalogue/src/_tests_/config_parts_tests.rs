@@ -91,7 +91,7 @@ fn repeated_root_text_in_different_part_bases_resolves_separately() {
         br#"{"parts":[{"dir":"docs","roots":[{"dir":"specs"}]},{"dir":"examples","roots":[{"dir":"specs"}]}]}"#,
     );
     let resolved = Loader { tree }
-        .load(Path::new("/repo"), Some("mokly.config.json"))
+        .load(Path::new("/repo"), Some(Path::new("mokly.config.json")))
         .unwrap();
     assert_eq!(
         resolved
@@ -112,7 +112,7 @@ fn repeated_resolved_root_directory_across_parts_fails_with_the_part_setting() {
         br#"{"parts":[{"dir":"docs","roots":[{"dir":"specs"}]},{"dir":"docs","roots":[{"dir":"specs"}]}]}"#,
     );
     let CatalogueError::Config(issue) = Loader { tree }
-        .load(Path::new("/repo"), Some("mokly.config.json"))
+        .load(Path::new("/repo"), Some(Path::new("mokly.config.json")))
         .unwrap_err()
     else {
         panic!("expected a configuration error")

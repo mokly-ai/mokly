@@ -2,6 +2,7 @@
 //! dependency root.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 use std::sync::Arc;
 use std::{fs, io};
 
@@ -69,7 +70,7 @@ fn generation(consumer: &Consumer) -> JavaScriptGeneration {
         tree: Arc::new(WorkingTree),
     };
     let config = loader
-        .load(consumer.root(), Some("app/mokly.config.json"))
+        .load(consumer.root(), Some(Path::new("app/mokly.config.json")))
         .unwrap();
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: Arc::new(WorkingTree),

@@ -207,10 +207,10 @@ impl ResolveSettings for Target<'_> {
             }
             return Ok(settings);
         }
-        let config = match self.config.load(
-            &options.directory,
-            options.config.as_ref().and_then(|path| path.to_str()),
-        ) {
+        let config = match self
+            .config
+            .load(&options.directory, options.config.as_deref())
+        {
             Ok(config) => config,
             Err(source) => return build_result(Err(BuildError::Catalogue { source })),
         };
