@@ -18,7 +18,6 @@ import type { ThreadEdit } from "./threads-panel";
  * and the viewer beneath it, with its Threads panel, is inert. On a phone
  * the sheet of the threads stays open beneath a menu that opens from it.
  */
-// status: "ahead" (threads)
 export function ThreadsLayer({
   viewport,
   screen,

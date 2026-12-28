@@ -64,7 +64,6 @@ export function HeroPanel({
 }
 
 /** One drawing of the Threads panel. */
-// status: "ahead" (threads)
 export function ThreadsPage({
   viewport,
   screen,
