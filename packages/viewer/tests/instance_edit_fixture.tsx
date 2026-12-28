@@ -10,6 +10,7 @@ import { act, fireEvent, within } from "@testing-library/react";
 
 import {
   VIEWER_DIRECTORY,
+  type CatalogueReadModel,
   type ComponentControl,
   type EntryDetailV6,
   type FamilyDetailFile,
@@ -23,6 +24,7 @@ import { detailFileFixture } from "./catalogue_reader_fixture.js";
 import { flush, liveDescriptor } from "./data_fakes.js";
 import { openPropsTab } from "./props_tab.js";
 import {
+  HOME,
   homeDetail,
   LIVE_GENERATION,
   publication,
@@ -128,8 +130,13 @@ function indexOf(revision: number, actionId: string | undefined) {
 }
 
 /** The screen, whose frames render a Toolbar and, unless it is gone, an Action. */
-function screenDetail(revision: number, hasAction = true) {
+function screenDetail(
+  revision: number,
+  hasAction = true,
+  edit?: (detail: FamilyDetailFile) => void,
+) {
   return homeDetail(revision, (detail) => {
+    edit?.(detail);
     const records = {
       instances: [
         {
@@ -165,11 +172,18 @@ function screenDetail(revision: number, hasAction = true) {
 /** The id of the detail file that holds the Action of a revision. */
 const actionId = (revision: number): string => String(revision + 1).repeat(64);
 
-/** Mount the shell with live editing, and answer the loads of the forms. */
-export async function mountInstanceEdits(t: TestContext) {
-  registerShellDocument(t);
+/**
+ * Mount the shell with live editing on the screen, at `url`, and answer the
+ * loads of the forms. `edit` changes each detail file of the screen.
+ */
+export async function mountInstanceEdits(
+  t: TestContext,
+  edit?: (detail: FamilyDetailFile) => void,
+  url?: string,
+) {
+  registerShellDocument(t, url);
   const shell = await renderPublicationShell(indexOf(0, actionId(0)), [
-    screenDetail(0),
+    screenDetail(0, true, edit),
   ]);
   const { source, view } = shell;
   const live = source.live;
@@ -227,9 +241,28 @@ export async function mountInstanceEdits(t: TestContext) {
       const id = hasAction ? file : undefined;
       await shell.publish(
         indexOf(revision, id),
-        screenDetail(revision, hasAction),
+        screenDetail(revision, hasAction, edit),
       );
       await settle(() => {});
+    },
+    /**
+     * Publish a new file of the Action, and answer its load from the
+     * publication after that one. The shell installs the index of that one,
+     * which `change` edits, while the file of the screen still loads.
+     */
+    async loadActionAhead(change?: (index: CatalogueReadModel) => void) {
+      await this.publishNext();
+      revision += 1;
+      await this.answerAction(FIRST_ACTION);
+      const index = indexOf(revision, file);
+      change?.(index);
+      await settle(() => source.index().resolve(index));
+    },
+    /** Answer the load of the screen's file. */
+    answerScreen: (at = revision) =>
+      answer(HOME, screenDetail(at, true, edit)[1]),
+    async failScreen() {
+      await settle(() => source.detail(HOME).reject(new Error("offline")));
     },
     /** End the debounce of typed text, so its render runs. */
     endDebounce: () => settle(() => t.mock.timers.tick(EDIT_DEBOUNCE_MS)),

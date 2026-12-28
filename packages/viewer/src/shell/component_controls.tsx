@@ -11,13 +11,8 @@ import {
   useMemo,
   useRef,
   useState,
-  type RefObject,
 } from "react";
 
-import type { GeneratedComponentView } from "../components/views.js";
-
-import type { CanvasFramePlan } from "./canvas_frames.js";
-import type { CanvasSelected } from "./canvas_selection.js";
 import {
   ComponentControlsPanel,
   EditStatus,
@@ -30,6 +25,7 @@ import {
   shownProps,
   withPreviews,
   withRenderFailure,
+  type ComponentControlsInput,
   type ComponentControlsResult,
 } from "./component_controls_state.js";
 import { checkedOverrides, withoutRender } from "./component_edit_checks.js";
@@ -70,12 +66,7 @@ import {
 import { useOwnedState, useOwnerChange } from "./entry_owner.js";
 import { useFocusAfter } from "./focus_after.js";
 import { editedLayers } from "./layers_edited.js";
-import {
-  useNamedRetryContent,
-  useRetryFocus,
-  type RetryFocus,
-} from "./retry_focus.js";
-import type { WorkspaceData } from "./workspace_data.js";
+import { useNamedRetryContent, useRetryFocus } from "./retry_focus.js";
 
 /** Own the edit lifecycle of the shown screen, component or variant. */
 export function useComponentControls({
@@ -84,34 +75,18 @@ export function useComponentControls({
   data,
   frames,
   owner,
+  path,
   recovery,
   selected,
   target,
   workspaceRef,
-}: {
-  /**
-   * A compare mode shows. Showing one, or leaving it, starts the edits again
-   * from the saved props, because a comparison never shows temporary props.
-   */
-  comparing: boolean;
-  contexts: readonly GeneratedComponentView[];
-  data: WorkspaceData;
-  /** The canvas's frames, on one of which the reader selects a component. */
-  frames: readonly CanvasFramePlan[];
-  /** The owner of the entry's state, whose page ids and renders a switch drops. */
-  owner: string;
-  /** The Try again of the Props tab, whose recovery ends on the heading. */
-  recovery: RetryFocus;
-  selected: CanvasSelected | undefined;
-  target: ControlTarget | undefined;
-  workspaceRef: RefObject<HTMLElement | null>;
-}): ComponentControlsResult {
+}: ComponentControlsInput): ComponentControlsResult {
   const capabilities = useViewerCapabilities();
   const start = useLiveEditingStart();
   const previews = capabilities?.temporaryPreviews;
   const latestPreviews = useRef(previews);
   latestPreviews.current = previews;
-  const scope = `${target?.path ?? "none"}/${comparing}`;
+  const scope = `${path ?? "none"}/${comparing}`;
   const deployment = useLiveDeployment();
   const [stored, setStored] = useOwnedState(owner, () =>
     noEdits(scope, deployment),
@@ -229,7 +204,7 @@ export function useComponentControls({
     [cancel, editable, held, lifecycle, render, setStored],
   );
 
-  useLayoutEffect(() => cancel(), [cancel, deployment, owner, scope]);
+  useLayoutEffect(() => cancel(), [cancel, current, deployment, owner, scope]);
   useEffect(() => () => cancel(), [cancel]);
   const expire = useCallback(
     () => update((kept) => ({ ...withoutPreviews(kept), notice: "expired" })),
@@ -248,6 +223,7 @@ export function useComponentControls({
     edits,
     entry: target,
     schemas,
+    update,
   });
 
   // Each recovery action removes its own button, so focus moves to the
@@ -283,7 +259,9 @@ export function useComponentControls({
       target={shown}
     />
   );
-  const pending = edits.notice === "pending" || (held.holds && hasEdits(edits));
+  // Edits that wait for the file of their entry render only once it arrives.
+  const pending =
+    current && (edits.notice === "pending" || (held.holds && hasEdits(edits)));
   const edited = useMemo(
     () => editedLayers(edits.targets, target),
     [edits.targets, target?.kind, target?.path],
