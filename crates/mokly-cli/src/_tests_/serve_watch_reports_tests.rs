@@ -146,8 +146,8 @@ async fn a_change_of_a_folder_without_a_watch_replays_once_it_has_one() {
         folder: 105,
         ..still
     };
-    let file = ("/repo/rules/set/two.txt", Kind::File);
-    let folder = ("/repo/rules/set", Kind::Directory);
+    let file = (Path::new("/repo/rules/set/two.txt"), Kind::File);
+    let folder = (Path::new("/repo/rules/set"), Kind::Directory);
     for (name, disk, expected) in [
         ("no change", still, None),
         ("a new file", saved, Some(file)),
@@ -203,7 +203,7 @@ async fn a_change_of_a_folder_without_a_watch_replays_once_it_has_one() {
         let (events, rebuilds) = replayed(disk).await;
         let events: Vec<_> = events
             .iter()
-            .map(|event| (event.path.to_str().unwrap(), event.kind))
+            .map(|event| (event.path.as_path(), event.kind))
             .collect();
         assert_eq!(events, Vec::from_iter(expected), "{name}");
         assert_eq!(rebuilds, expected.is_some(), "{name}");
