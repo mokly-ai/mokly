@@ -148,9 +148,9 @@ impl Moving {
         self.change(event);
     }
 
-    /// A save of `path` that only a recovered watch tells of.
-    pub(super) fn recovered(&self, path: &str) {
-        let mut event = Event::new(format!("/repo/{path}").into(), Kind::File);
+    /// A change at `path` that only a recovered watch tells of.
+    pub(super) fn recovered(&self, path: &str, kind: Kind) {
+        let mut event = Event::new(format!("/repo/{path}").into(), kind);
         event.source = Source::Recovered;
         self.change(event);
     }

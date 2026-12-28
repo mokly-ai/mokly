@@ -21,10 +21,12 @@ use super::native_registration_tests::{config, path, paths};
 #[derive(Default)]
 struct Disk {
     folders: BTreeSet<PathBuf>,
-    /// How often another folder took the place of each one.
-    moves: BTreeMap<PathBuf, usize>,
+    /// Each folder that left its place to another one.
+    moves: Vec<PathBuf>,
     /// A folder that lists with an error.
     locked: Option<PathBuf>,
+    /// The next folder that gets a watch becomes the locked one.
+    locks: bool,
 }
 
 struct Watched {
@@ -40,11 +42,7 @@ fn tree(disk: &Arc<Mutex<Disk>>) -> Arc<dyn SourceTree> {
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, path: &Path| {
                 let folder = nodes.lock().unwrap().folders.contains(path);
-                let kind = if folder {
-                    FileKind::Directory
-                } else {
-                    FileKind::File
-                };
+                let kind = [FileKind::File, FileKind::Directory][usize::from(folder)];
                 Ok(Some(Node {
                     identity: path.into(),
                     kind,
@@ -76,7 +74,10 @@ fn tree(disk: &Arc<Mutex<Disk>>) -> Arc<dyn SourceTree> {
 
 /// A handle whose watch of a path stays with the folder that was there.
 fn watch(disk: &Arc<Mutex<Disk>>) -> Box<dyn DirectoryWatch> {
-    let places = |disk: &Mutex<Disk>, path: &Path| disk.lock().unwrap().moves.get(path).copied();
+    let places = |disk: &Mutex<Disk>, path: &Path| {
+        let moves = &disk.lock().unwrap().moves;
+        moves.iter().filter(|top| path.starts_with(top)).count()
+    };
     let [added, current] = [(); 2].map(|()| disk.clone());
     let attached = Arc::new(Mutex::new(BTreeMap::new()));
     let watched = attached.clone();
@@ -87,6 +88,10 @@ fn watch(disk: &Arc<Mutex<Disk>>) -> Box<dyn DirectoryWatch> {
                 .answers_arc(Arc::new(move |_, add, _| {
                     let places = add.iter().map(|path| (path.clone(), places(&added, path)));
                     attached.lock().unwrap().extend(places);
+                    let mut disk = added.lock().unwrap();
+                    if std::mem::take(&mut disk.locks) {
+                        disk.locked = add.last().cloned();
+                    }
                     Ok(add.clone())
                 })),
             DirectoryWatchMock::current
@@ -122,14 +127,7 @@ impl Watched {
     /// Another folder takes the place of `folder`, and the last event of it has `kind`.
     fn replace(&self, folder: &str, kind: Kind) {
         let folder = path(folder);
-        let mut disk = self.disk.lock().unwrap();
-        let below = disk.folders.iter();
-        let below = below.filter(|path| path.starts_with(&folder)).cloned();
-        let below: Vec<_> = below.collect();
-        for path in below {
-            *disk.moves.entry(path).or_default() += 1;
-        }
-        drop(disk);
+        self.disk.lock().unwrap().moves.push(folder.clone());
         self.event(&folder, kind);
     }
 
@@ -209,6 +207,31 @@ fn a_named_scan_that_ends_well_gives_a_found_folder_its_watch() {
     assert!(watched.observer.covers(&watched.plan));
 }
 
+/// The scan fails after the new folder has its watch.
+#[test]
+fn a_recovery_that_fails_late_still_marks_the_folder_that_it_found() {
+    let watched = Watched::new();
+    watched.create("/repo/specs/new", Kind::Metadata);
+    watched.disk.lock().unwrap().locks = true;
+    assert!(watched.observer.recover(&watched.plan).is_err());
+    assert_eq!(watched.source("/repo/specs/new"), Source::Recovered);
+}
+
+/// A named scan ends the watch of a folder that left, and finds the folder when it is back.
+#[test]
+fn a_replaced_folder_that_left_gets_a_named_watch_when_it_is_back() {
+    let watched = Watched::new();
+    let folder = "/repo/specs/a/b";
+    watched.replace(folder, Kind::Metadata);
+    watched.observer.recover(&watched.plan).unwrap();
+    assert_eq!(watched.source(folder), Source::Recovered);
+    watched.disk.lock().unwrap().folders.remove(&path(folder));
+    watched.observer.rescan(&watched.plan).unwrap();
+    watched.disk.lock().unwrap().folders.insert(path(folder));
+    watched.observer.rescan(&watched.plan).unwrap();
+    assert_eq!(watched.source(folder), Source::Named);
+}
+
 /// A plan can need a new folder by itself. That needs no scan.
 #[test]
 fn a_new_target_gives_its_folder_a_watch_without_a_recovery() {
@@ -266,6 +289,9 @@ fn a_replayed_event_keeps_what_gave_it() {
     let [named, recovered] = [Source::Named, Source::Recovered];
     assert_eq!(source(vec![event(recovered)]), recovered);
     assert_eq!(source(vec![event(recovered), event(named)]), named);
+    // The new observer sees the same file by itself too.
+    watched.observer.replay(vec![event(recovered)]);
+    assert_eq!(watched.source("/repo/specs/a"), named);
     watched.replace("/repo/specs/a", Kind::Metadata);
     watched.observer.recover(&watched.plan).unwrap();
     assert_eq!(watched.source("/repo/specs/a"), recovered);
