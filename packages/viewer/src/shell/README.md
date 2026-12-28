@@ -1319,9 +1319,14 @@ the layers unless the frame holds them, and waits for a list that runs. The
 registry hands the frame's `layers` event to the controller, which lists
 again while the session holds layers or after a failed list, and a `hover`
 or `click` that names an element that the held layers lack, which lists
-again too. A `geometry` event lists nothing. When an element pick starts, it
-registers its frames with `watchPick`, which reports a later failed list to
-the pick.
+again too. A `geometry` event lists nothing. While an element pick starts, it
+registers the frames that show with `watchPickStart` before it lists them,
+which reports a failed list to the pick at once, and the pick leaves that
+frame out.
+`picksElements` stays false until `onPickStart`. The pick then registers the
+frames that it started with `watchPick`, which reports a later failed list and
+a request error, and each ends the pick. A failed list reports to the watch of
+the moment, also when the list began before that watch.
 When a registry session ends, its element controller publishes the unavailable
 state and cancels its lists before registry consumers refresh their
 selection, markers, highlights and picks. A later session lists the layers of

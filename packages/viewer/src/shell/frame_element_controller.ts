@@ -16,6 +16,8 @@ interface FrameElementDemand {
 
 interface ElementPick {
   sessions: ReadonlySet<ShellFrameSession>;
+  /** Whether the pick still starts, so that no frame picks for it yet. */
+  starting: boolean;
   onFailedList(session: ShellFrameSession): void;
   onRequestError?: (error: unknown) => void;
 }
@@ -129,7 +131,23 @@ export class ShellFrameElementController {
 
   /** Whether an active element pick watches the frame of `session`. */
   picksElements(session: ShellFrameSession): boolean {
-    return this.pick?.sessions.has(session) ?? false;
+    const { pick } = this;
+    return pick !== undefined && !pick.starting && pick.sessions.has(session);
+  }
+
+  /**
+   * Report the failed lists of these frames while an element pick starts,
+   * until its `watchPick`. A list that runs then reports to that watch.
+   */
+  watchPickStart(
+    sessions: Iterable<ShellFrameSession>,
+    onFailedList: (session: ShellFrameSession) => void,
+  ): () => void {
+    return this.watch({
+      sessions: new Set(sessions),
+      starting: true,
+      onFailedList,
+    });
   }
 
   /** Report the failed lists and the request errors of these frames. */
@@ -138,11 +156,15 @@ export class ShellFrameElementController {
     onFailedList: (session: ShellFrameSession) => void,
     onRequestError?: (error: unknown) => void,
   ): () => void {
-    const pick = {
+    return this.watch({
       sessions: new Set(sessions),
+      starting: false,
       onFailedList,
       ...(onRequestError ? { onRequestError } : {}),
-    };
+    });
+  }
+
+  private watch(pick: ElementPick): () => void {
     this.pick = pick;
     return () => {
       if (this.pick === pick) this.pick = undefined;
@@ -222,7 +244,7 @@ export class ShellFrameElementController {
         this.publish();
         this.onState?.(session);
       },
-      () => this.captureFailedList(session),
+      () => this.failedList(session),
     );
   }
 
@@ -230,15 +252,15 @@ export class ShellFrameElementController {
     for (const listener of this.listeners) listener();
   };
 
-  private captureFailedList(
-    session: ShellFrameSession,
-  ): (() => void) | undefined {
-    const pick = this.pick;
-    if (!pick?.sessions.has(session)) return;
-    return () => {
-      queueMicrotask(() => {
-        if (this.pick === pick) pick.onFailedList(session);
-      });
+  /**
+   * Tell the pick of the moment, also when it began after the list. A pick
+   * that starts hears it at once, so it never starts on the failed frame.
+   */
+  private failedList(session: ShellFrameSession): void {
+    const tell = () => {
+      if (this.pick?.sessions.has(session)) this.pick.onFailedList(session);
     };
+    if (this.pick?.starting) tell();
+    else queueMicrotask(tell);
   }
 }
