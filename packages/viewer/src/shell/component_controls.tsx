@@ -32,6 +32,7 @@ import {
   withRenderFailure,
   type ComponentControlsResult,
 } from "./component_controls_state.js";
+import { checkedOverrides, withoutRender } from "./component_edit_checks.js";
 import {
   acceptedRender,
   editContextKey,
@@ -64,7 +65,6 @@ import {
   ENTRY_EDIT,
   requestOverrides,
   sameOverrides,
-  wantedOverrides,
   type EditOverrides,
 } from "./edit_overrides.js";
 import { useOwnedState, useOwnerChange } from "./entry_owner.js";
@@ -149,13 +149,15 @@ export function useComponentControls({
     () => withPreviews(data.views, heldPreviews, target),
     [data.views, heldPreviews, target],
   );
-  const instance = useInstanceTarget({
+  const { instance, schemas } = useInstanceTarget({
     edits,
     frames,
     live: current && (previews?.instances ?? editing !== undefined),
     selected,
     views: previewViews,
   });
+  const installed = useRef(schemas);
+  installed.current = schemas;
 
   const update = useCallback(
     (change: (edits: ComponentEdits) => ComponentEdits) =>
@@ -214,8 +216,8 @@ export function useComponentControls({
     (next: ComponentEdits, immediate: boolean, again = false) => {
       if (!editable) return;
       cancel();
-      const wanted = wantedOverrides(next.targets);
-      const shown = wanted.size ? next : withoutPreviews(next);
+      const wanted = checkedOverrides(next, installed.current);
+      const shown = wanted.size ? next : withoutRender(next, installed.current);
       latest.current = shown;
       setStored(shown);
       if (!wanted.size || (!again && sameOverrides(wanted, next.rendered)))
@@ -244,10 +246,8 @@ export function useComponentControls({
     contextKey,
     editable,
     edits,
-    targets: new Map([
-      ...(target ? [[ENTRY_EDIT, target] as const] : []),
-      ...(instance?.target ? [[instance.key, instance.target] as const] : []),
-    ]),
+    entry: target,
+    schemas,
   });
 
   // Each recovery action removes its own button, so focus moves to the
@@ -257,7 +257,7 @@ export function useComponentControls({
     focus.request("heading");
   };
   const retry = () => {
-    const wanted = wantedOverrides(latest.current.targets);
+    const wanted = checkedOverrides(latest.current, schemas);
     if (!wanted.size) return;
     cancel();
     focus.request("heading");

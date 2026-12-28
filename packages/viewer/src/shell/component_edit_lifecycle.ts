@@ -10,11 +10,9 @@ import type { ComponentRenderSuccess } from "../components/render_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
 
 import { controlViewKey } from "./component_controls_state.js";
-import {
-  hasEdits,
-  revalidated,
-  type ComponentEdits,
-} from "./component_edits.js";
+import { checkedEdits, dueChecks } from "./component_edit_checks.js";
+import { hasEdits, type ComponentEdits } from "./component_edits.js";
+import type { ComponentSchemas } from "./component_instance_target.js";
 import type { ControlTarget } from "./control_values.js";
 import type { TemporaryPreviews } from "./data_context.js";
 
@@ -104,34 +102,45 @@ export function shouldRerender(
 }
 
 /**
- * Render the edits of `targets` again, checked against their shown values,
- * when the context key changes while the form holds an edit.
+ * Check the edits again and render them, when the context key changes while
+ * the form holds an edit, and when the new schema of an edited component
+ * arrives, fails to load, or is gone.
  */
 export function useContextRerender({
   apply,
   contextKey,
   editable,
   edits,
-  targets,
+  entry,
+  schemas,
 }: {
   apply(next: ComponentEdits, immediate: boolean, again: boolean): void;
   contextKey: string;
   editable: boolean;
   edits: ComponentEdits;
-  targets: ReadonlyMap<string, ControlTarget>;
+  entry: ControlTarget | undefined;
+  schemas: ComponentSchemas;
 }): void {
-  const shown = useRef(targets);
-  shown.current = targets;
+  const shown = useRef({ entry, schemas });
+  shown.current = { entry, schemas };
+  const due = dueChecks(edits, schemas);
   const previousContext = useRef(contextKey);
+  const previousDue = useRef(due);
   useEffect(() => {
     const previous = previousContext.current;
     previousContext.current = contextKey;
-    if (!shouldRerender(previous, contextKey, hasEdits(edits), editable))
+    if (!editable) return;
+    const changed = previousDue.current !== due && due !== "";
+    previousDue.current = due;
+    if (
+      !changed &&
+      !shouldRerender(previous, contextKey, hasEdits(edits), editable)
+    )
       return;
-    const checked = [...shown.current].reduce(
-      (kept, [key, target]) => revalidated(kept, key, target),
-      edits,
+    apply(
+      checkedEdits(edits, shown.current.entry, shown.current.schemas),
+      true,
+      true,
     );
-    apply(checked, true, true);
-  }, [apply, contextKey, editable, edits]);
+  }, [apply, contextKey, due, editable, edits]);
 }
