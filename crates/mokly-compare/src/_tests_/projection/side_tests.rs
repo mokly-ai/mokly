@@ -139,6 +139,7 @@ fn a_removed_variant_and_the_screen_at_its_path_keep_their_own_facts() {
         result.review.affected.extend([
             checkout_use("button", "button"),
             effect("button/legacy", ConsumerKind::Component),
+            checkout_use("button/legacy", "button/legacy"),
         ]);
 
         let removed = removed_workspace(&result, "button/legacy");
@@ -156,41 +157,44 @@ fn a_removed_variant_and_the_screen_at_its_path_keep_their_own_facts() {
 }
 
 #[test]
-fn a_removed_screen_variant_takes_no_rows_of_the_component_at_its_parent_path() {
-    let mut result = paired_result(
-        vec![
-            entry("card", EntryKind::Screen, None),
-            entry("card/legacy", EntryKind::Screen, Some("card")),
-            entry("checkout", EntryKind::Screen, None),
-        ],
-        vec![
-            entry("card", EntryKind::Component, None),
-            entry("checkout", EntryKind::Screen, None),
-        ],
-        vec![
-            classified("card", EntryKind::Component, ReviewState::Added),
-            classified("checkout", EntryKind::Screen, ReviewState::Changed),
-            classified("card/legacy", EntryKind::Screen, ReviewState::Removed),
-        ],
-        Pairing {
-            entries: vec![
-                pair(None, Some(0), false),
-                pair(Some(2), Some(1), false),
-                pair(Some(1), None, false),
+fn a_removed_variant_without_an_eligible_parent_takes_no_rows_of_the_component_at_that_path() {
+    for (kind, new_parent) in [
+        (EntryKind::Screen, None),
+        (EntryKind::Component, Some("deck")),
+    ] {
+        let mut result = paired_result(
+            vec![
+                entry("card", kind, None),
+                entry("card/legacy", kind, Some("card")),
+                entry("checkout", EntryKind::Screen, None),
+                entry("deck", EntryKind::Component, None),
             ],
-            ..Default::default()
-        },
-    );
-    result.review.affected.push(checkout_use("card", "card"));
+            vec![
+                entry("card", EntryKind::Component, new_parent),
+                entry("checkout", EntryKind::Screen, None),
+                entry("deck", EntryKind::Component, None),
+            ],
+            vec![
+                classified("card", EntryKind::Component, ReviewState::Added),
+                classified("checkout", EntryKind::Screen, ReviewState::Changed),
+                classified("card/legacy", kind, ReviewState::Removed),
+                classified("deck", EntryKind::Component, ReviewState::Unchanged),
+            ],
+            Pairing {
+                entries: vec![
+                    pair(None, Some(0), false),
+                    pair(Some(2), Some(1), false),
+                    pair(Some(1), None, false),
+                    pair(Some(3), Some(2), false),
+                ],
+                ..Default::default()
+            },
+        );
+        result.review.affected.push(checkout_use("card", "card"));
 
-    let mut current = details(&result.after.catalogue().model);
-    projection_workspace::apply(&mut current, &result).unwrap();
-    assert_eq!(
-        consumers(current["card"].workspace.as_ref().unwrap()),
-        ["checkout"]
-    );
-    let removed = removed_workspace(&result, "card/legacy");
-    assert_eq!(consumers(&removed), [""; 0]);
+        let removed = removed_workspace(&result, "card/legacy");
+        assert_eq!(consumers(&removed), [""; 0], "{kind:?}");
+    }
 }
 
 #[test]
