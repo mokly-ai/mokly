@@ -45,6 +45,7 @@ pub mod inference;
 pub mod instance_edits;
 mod json_integer;
 pub mod limits;
+pub mod loopback;
 pub mod material;
 pub mod member_controls;
 pub mod message_text;

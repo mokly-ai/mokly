@@ -41,6 +41,14 @@ The endpoint is an absolute `https:` URL with no userinfo and no fragment. An
 `127.0.0.0/8`, or `::1`. Decision: the endpoint is the exchange URL itself, like
 the Plan URL of publish, so that each host chooses its own paths.
 
+The command sends the exchange for an `http:` endpoint directly to the loopback
+host and bypasses the environment proxies. For `localhost`, it uses only the IPv4
+and IPv6 loopback addresses. The exchange for an `https:` endpoint follows the
+environment proxies and `NO_PROXY`. Decision: a proxy never carries a plain HTTP
+exchange, because it could read the connect code and the link token, and a proxy
+on another computer cannot reach the loopback host. Rejected: the proxy route
+with an entry in `NO_PROXY`, because it sends the code to the proxy by default.
+
 ## Secrets
 
 The command redacts the code and the link token as the

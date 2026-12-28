@@ -8,8 +8,9 @@ use mokly_link::machine::retry_after;
 use mokly_link::wire::exchange::{
     AcceptedExchange, ExchangeAnswer, ExchangeEndpoint, ExchangeRequest,
 };
+use mokly_login::{ClientError, DirectLoopback, HttpClients};
 use mokly_model::fixed;
-use reqwest::{Certificate, Client, Response, redirect, retry};
+use reqwest::Response;
 use thiserror::Error;
 
 use crate::codes::Code;
@@ -100,35 +101,14 @@ pub trait Exchange: Send + Sync {
     ) -> Result<AcceptedExchange, AttemptError>;
 }
 
-/// Reqwest exchange with operating system and bundled TLS roots.
-pub struct HttpExchange(Client);
-
-/// The verified HTTP client could not be initialized.
-#[derive(Debug, Error)]
-#[error("[mokly-cli/connect] could not initialize the exchange HTTP client")]
-pub struct ClientError;
+/// Reqwest exchange that sends the code for an `http:` endpoint directly to the loopback
+/// host, past each environment proxy.
+pub struct HttpExchange(HttpClients);
 
 impl HttpExchange {
     /// Make a client whose deadline covers the request and full answer read.
     pub fn new(timeout: Duration) -> Result<Self, ClientError> {
-        let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
-            .iter()
-            .map(|certificate| Certificate::from_der(certificate.as_ref()))
-            .collect::<Result<Vec<_>, _>>();
-        let Ok(roots) = roots else {
-            return Err(ClientError);
-        };
-        match Client::builder()
-            .tls_certs_merge(roots)
-            .redirect(redirect::Policy::none())
-            .retry(retry::never())
-            .referer(false)
-            .timeout(timeout)
-            .build()
-        {
-            Ok(client) => Ok(Self(client)),
-            Err(_) => Err(ClientError),
-        }
+        HttpClients::new(DirectLoopback::Http, timeout).map(Self)
     }
 }
 
@@ -147,6 +127,7 @@ impl Exchange for HttpExchange {
         };
         let response = self
             .0
+            .client(endpoint.as_url())
             .post(endpoint.as_url().clone())
             .header(CONTENT_TYPE, "application/json")
             .body(body)

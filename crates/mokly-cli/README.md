@@ -1168,7 +1168,8 @@ changed.
   keeps the machine ID file and derives the checkout ID.
 - [`src/connect/exchange.rs`](./src/connect/exchange.rs) defines `Exchange` and
   `HttpExchange`, which sends one bounded exchange request and classifies the
-  answer as a link, a retry, or an `ExchangeFailure`.
+  answer as a link, a retry, or an `ExchangeFailure`. Its `HttpClients` of
+  `mokly-login` sends the request for an `http:` endpoint past each proxy.
   [`src/connect/backoff.rs`](./src/connect/backoff.rs) holds the delay sequence
   of the retries and of the serve and runner restarts. Its `Pause` and
   `Jitter` boundaries let tests skip real waits and fix the random part of each
