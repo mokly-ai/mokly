@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 use crate::pool::SidecarPool;
 
 use super::process::Mode;
-use super::support::{Event, Gate, Harness, css, waiting};
+use super::support::{Event, Gate, Harness, css};
 
 fn assert_disabled(failure: Result<bool>) {
     assert!(matches!(&failure, Err(Error::HeadReturnDisabled { source })
@@ -73,10 +73,8 @@ fn a_failed_reap_keeps_the_control_and_cancels_further_demand() {
     let pool = harness.pool.clone();
     let maintenance = thread::spawn(move || pool.maintain_head_return());
     gate.entered();
-    let pool = harness.pool.clone();
-    let queued = thread::spawn(move || pool.request(css("/head", "queued")));
-    waiting(&harness.pool, 1);
-    gate.open();
+    let queued = harness.queue(css("/head", "queued"));
+    let queued = queued.open(&gate);
     let failure = maintenance.join().unwrap();
     assert_disabled(failure);
     assert!(harness.pool.lock().controls.contains_key(&0));
@@ -152,10 +150,8 @@ fn a_retired_postcss_slot_fails_queued_and_new_affine_calls() {
     let pool = harness.pool.clone();
     let maintenance = thread::spawn(move || pool.maintain_head_return());
     gate.entered();
-    let pool = harness.pool.clone();
-    let queued = thread::spawn(move || pool.request(css("/base", "base")));
-    waiting(&harness.pool, 1);
-    gate.open();
+    let queued = harness.queue(css("/base", "base"));
+    let queued = queued.open(&gate);
     let failure = maintenance.join().unwrap();
     assert_disabled(failure);
     let queued = queued.join().unwrap();

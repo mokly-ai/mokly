@@ -1,14 +1,17 @@
 //! Mocked process events and explicit gates avoid elapsed-time assertions.
 
 use std::sync::{Arc, Condvar, Mutex};
+use std::thread::{self, JoinHandle};
 
 use unimock::Unimock;
 
 use super::process::{self, Fault, Mode};
 use crate::bindings::Bindings;
+use crate::error::Result;
 use crate::methods::{Bundle, BundleRequest, Call, CssModules, ProcessCss, RenderPage};
 use crate::pool::{Pool, SidecarPool};
 use crate::pool_options::{Launch, PoolOptions};
+use crate::wire::MethodResult;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Event {
@@ -135,6 +138,46 @@ impl Harness {
     pub(super) fn plain(size: usize, modes: &[Mode]) -> Self {
         Self::new(size, modes, Arc::new(|_| {}))
     }
+
+    /// Send a request that must wait for a step that a gate holds. The ticket of the pool only
+    /// grows, so a request that gets a slot too early cannot hang the test.
+    pub(super) fn queue(&self, call: Call) -> Queued {
+        let earlier = self.pool.lock().ticket;
+        let pool = self.pool.clone();
+        let request = thread::spawn(move || pool.request(call));
+        let state = self.pool.lock();
+        let state = self
+            .pool
+            .ready
+            .wait_while(state, |state| state.ticket == earlier)
+            .unwrap();
+        Queued {
+            request,
+            waits: state.waiting.len(),
+            events: self.events.clone(),
+            held: self.events.read(),
+        }
+    }
+}
+
+/// A request in the queue of the pool while a gate holds a step.
+pub(super) struct Queued {
+    request: JoinHandle<Result<MethodResult>>,
+    waits: usize,
+    events: Arc<Journal>,
+    /// The events up to the held step.
+    held: Vec<Event>,
+}
+
+impl Queued {
+    /// Open the gate, then check that the request waited and that nothing passed the held step.
+    pub(super) fn open(self, gate: &Gate) -> JoinHandle<Result<MethodResult>> {
+        let events = self.events.read();
+        gate.open();
+        assert_eq!(self.waits, 1, "the request got a slot before the held step");
+        assert_eq!(events, self.held, "an event passed the held step");
+        self.request
+    }
 }
 
 pub(super) fn css(root: &str, context: &str) -> Call {
@@ -193,11 +236,4 @@ pub(super) fn render(generation: &str) -> Call {
         generation: generation.into(),
         handle: "page#default".into(),
     })
-}
-
-pub(super) fn waiting(pool: &Pool, count: usize) {
-    let mut state = pool.lock();
-    while state.waiting.len() != count {
-        state = pool.ready.wait(state).unwrap();
-    }
 }
