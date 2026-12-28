@@ -142,9 +142,9 @@ Each picture starts its own headless browser with a private profile folder.
 The folder has mode `0700`, and the server deletes it after the picture. It is
 in the system temporary folder. When that folder is inside the checkout of the
 server's working directory, the profile folder is in `/tmp` instead, or else in
-`/var/tmp`, and the browser gets that folder as its `TMPDIR`. When the checkout
-holds each of them, the browser does not start. Decision: no browser file goes
-into the checkout, because Git and the watch of Serve would see it.
+`/var/tmp`, and the browser writes its other temporary files there too. When the
+checkout holds each of them, the browser does not start. Decision: no browser
+file goes into the checkout, because Git and the watch of Serve would see it.
 
 The server controls the browser over a private pipe, not a network port. No
 other local process can then control it. The browser ends when the server ends.

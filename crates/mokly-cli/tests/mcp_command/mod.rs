@@ -133,7 +133,8 @@ pub fn exit(mut child: Child) -> (ExitStatus, String) {
 }
 
 /// A fake browser in its own temporary folder. At each start, it records its
-/// profile folder and its `TMPDIR`. Without `--no-sandbox`, it then writes [`NO_SANDBOX`] and exits 1. With it, it answers its first DevTools
+/// profile folder and its temporary folder. Without `--no-sandbox`, it then
+/// writes [`NO_SANDBOX`] and exits 1. With it, it answers its first DevTools
 /// command and exits 1 with no error output.
 pub struct FakeBrowser {
     folder: TempDir,
@@ -153,6 +154,7 @@ for argument in "$@"; do
   esac
 done
 echo "${{TMPDIR-}}" >> "$0.temporary"
+echo "${{MAC_CHROMIUM_TMPDIR-}}" >> "$0.mac"
 for argument in "$@"; do
   if [ "$argument" = --no-sandbox ]; then
     dd bs=1 count=1 <&3 >/dev/null 2>&1
@@ -169,8 +171,9 @@ exit 1
         browser
     }
 
-    /// The profile folder and the `TMPDIR` of each start, in order.
-    pub fn folders(&self) -> Vec<(PathBuf, PathBuf)> {
+    /// The profile folder, the `TMPDIR` and the `MAC_CHROMIUM_TMPDIR` of each
+    /// start, in order.
+    pub fn folders(&self) -> Vec<[PathBuf; 3]> {
         let lines = |extension: &str| {
             let text = fs::read_to_string(self.program().with_extension(extension)).unwrap();
             text.lines().map(PathBuf::from).collect::<Vec<_>>()
@@ -178,6 +181,8 @@ exit 1
         lines("profiles")
             .into_iter()
             .zip(lines("temporary"))
+            .zip(lines("mac"))
+            .map(|((profile, temporary), mac)| [profile, temporary, mac])
             .collect()
     }
 

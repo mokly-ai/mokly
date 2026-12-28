@@ -25,6 +25,8 @@ use super::switches::{Sandbox, arguments};
 
 /// The variable that names the temporary folder of a program.
 const TMPDIR: &str = "TMPDIR";
+/// The variable that Chromium on macOS reads in place of `TMPDIR`.
+const MAC_TMPDIR: &str = "MAC_CHROMIUM_TMPDIR";
 /// The descriptor that the browser reads the commands from.
 const BROWSER_READS: RawFd = 3;
 /// The descriptor that the browser writes the answers and the events to.
@@ -86,7 +88,11 @@ fn spawn(
             .stderr(Stdio::piped());
         // The browser also writes temporary files of its own. A relative or an
         // empty `TMPDIR` would put them into the working directory.
-        if root != tempfile::env::temp_dir() || environment.iter().any(|(name, _)| name == TMPDIR) {
+        let replaced = root != tempfile::env::temp_dir();
+        if cfg!(target_os = "macos") && replaced {
+            command.env(MAC_TMPDIR, &root);
+        }
+        if replaced || environment.iter().any(|(name, _)| name == TMPDIR) {
             command.env(TMPDIR, root);
         }
         groups.configure(&mut command)?;

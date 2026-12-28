@@ -165,12 +165,14 @@ impl Plan {
 
     /// Whether Mokly writes `path` itself. No written path of a rule admits it.
     fn generated(&self, path: &Path) -> bool {
-        path.starts_with(&self.output)
-            || path
-                .strip_prefix(&self.repository)
-                .ok()
-                .and_then(|path| path.iter().next()?.to_str())
-                .is_some_and(is_reservation_name)
+        path.starts_with(&self.output) || self.reservation(path)
+    }
+
+    fn reservation(&self, path: &Path) -> bool {
+        path.strip_prefix(&self.repository)
+            .ok()
+            .and_then(|path| path.iter().next()?.to_str())
+            .is_some_and(is_reservation_name)
     }
 
     /// Whether `path` is a required path or an ancestor of one. The other paths that `classify`
@@ -186,6 +188,9 @@ impl Plan {
         }
         if let Some(action) = self.ancestors.get(&event.path) {
             return Some(*action);
+        }
+        if self.reservation(&event.path) {
+            return None;
         }
         if let Some(names) = event
             .path

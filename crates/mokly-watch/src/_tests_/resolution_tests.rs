@@ -190,6 +190,27 @@ fn a_private_reservation_folder_is_left_out_and_a_folder_with_a_similar_name_is_
     }
 }
 
+/// The move of the folder into place names the private path when nothing is there.
+#[test]
+fn a_reservation_folder_that_moves_in_a_lookup_directory_starts_no_rebuild() {
+    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    plan.resolution(
+        &BTreeSet::new(),
+        &BTreeMap::from([(String::new(), BTreeSet::new())]),
+        &BTreeMap::new(),
+        None,
+        None,
+    );
+    let moved =
+        |name: &str| plan.classify(&Event::new(Path::new("/repo").join(name), Kind::Membership));
+    assert_eq!(moved(".mokly-export-reservations-41-0"), None);
+    assert_eq!(moved(".mokly-export-reservations"), None);
+    assert_eq!(
+        moved(".mokly-export-reservations-backup"),
+        Some(Action::Rebuild)
+    );
+}
+
 #[test]
 fn repository_resolution_membership_keeps_configuration_rescan_precedence() {
     let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();

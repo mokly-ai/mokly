@@ -39,7 +39,7 @@ fn a_temporary_folder_in_the_checkout_gets_no_file_of_a_picture_browser() {
         assert_eq!(status.code(), Some(0), "{stderr}");
         let folders = browser.folders();
         assert!(!folders.is_empty());
-        for (profile, browser_temporary) in folders {
+        for [profile, browser_temporary, mac_temporary] in folders {
             assert!(!profile.starts_with(&checkout), "{profile:?}");
             assert!(!profile.exists(), "{profile:?}");
             if in_checkout {
@@ -48,6 +48,10 @@ fn a_temporary_folder_in_the_checkout_gets_no_file_of_a_picture_browser() {
                 assert_eq!(&browser_temporary, temporary);
                 assert_eq!(profile.parent(), Some(temporary.as_path()));
             }
+            // Chromium on macOS reads this name, not `TMPDIR`.
+            let mac = cfg!(target_os = "macos") && in_checkout;
+            let expected = if mac { browser_temporary } else { "".into() };
+            assert_eq!(mac_temporary, expected);
         }
     }
 }

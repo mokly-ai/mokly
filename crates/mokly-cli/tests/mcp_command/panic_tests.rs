@@ -4,7 +4,8 @@ use serde_json::json;
 
 use super::{FakeBrowser, INDEX, INITIALIZE, exit, request, serving, start};
 
-const TOKEN: &str = "private-key-of-the-agent";
+/// A quote, which the text of a debug form escapes.
+const TOKEN: &str = "private\"key-of-the-agent";
 
 #[test]
 fn a_panic_of_a_tool_call_is_one_redacted_warning_line_with_its_place() {
@@ -32,7 +33,7 @@ fn a_panic_of_a_tool_call_is_one_redacted_warning_line_with_its_place() {
     }
     let (status, stderr) = exit(child);
     assert_eq!(status.code(), Some(0), "{stderr}");
-    assert!(!stderr.contains(TOKEN), "{stderr}");
+    assert!(!stderr.contains("key-of-the-agent"), "{stderr}");
     assert!(!stderr.contains('\u{1b}'), "{stderr:?}");
     let lines: Vec<_> = stderr.lines().collect();
     assert_eq!(lines.len(), 2, "{stderr}");

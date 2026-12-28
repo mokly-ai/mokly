@@ -37,7 +37,8 @@ and writes only answers. `tools/list` and `tools/call` work after the
 `initialize` answer. Each tool call runs as its own task, so the answers come
 in the order in which the calls end. `notifications/cancelled` aborts its
 call, which then gets no answer. A call that panics gets the protocol error
--32603. One loop waits for the next line, an ended call, the stop future that
+-32603. The warning of the server names its task only, because the panic hook
+of the process writes the panic text. One loop waits for the next line, an ended call, the stop future that
 the caller gives, and the writer of the answers. The writer takes the answers
 from a queue in memory without a limit, so a client that does not read an
 answer delays none of the others. The queue grows while a client sends requests
@@ -134,7 +135,8 @@ descriptors 3 and 4 through `mokly_platform::descriptors::pass_descriptors`.
 `mokly_platform::private_directory::create_outside` makes the profile folder
 outside `ServerProcess::checkout`. When it cannot use the default temporary
 folder, the browser gets the other one as its `TMPDIR`, because Chromium also
-writes temporary files of its own.
+writes temporary files of its own. On macOS, it gets it as
+`MAC_CHROMIUM_TMPDIR` too, which Chromium reads there.
 The browser gets only these variables of `ServerProcess::environment`, each
 when it is set: `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`,
 `XDG_` and `FONTCONFIG_` variables, `DISPLAY`, `WAYLAND_DISPLAY`, and the
