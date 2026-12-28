@@ -64,7 +64,7 @@ fn default_output_and_denied_directories_are_pruned_below_each_explicit_root() {
     support::write(directory.path(), "specs/output/old.md", "# Old");
     let tree = Arc::new(WorkingTree);
     let config = Loader { tree: tree.clone() }
-        .load(directory.path(), Some("mokly.config.json"))
+        .load(directory.path(), Some(Path::new("mokly.config.json")))
         .unwrap();
     let discovery: &dyn Discovery = &Discoverer { tree };
     let inventory = discovery

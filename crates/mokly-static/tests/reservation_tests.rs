@@ -1,7 +1,11 @@
 //! The first writers beside an output make one complete reservation namespace.
 
+#[cfg(target_os = "linux")]
+use std::ffi::OsStr;
 use std::fs;
 use std::io;
+#[cfg(target_os = "linux")]
+use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::sync::{Arc, Barrier};
 use std::thread;
@@ -17,7 +21,11 @@ use tempfile::TempDir;
 const NAMESPACE: &str = ".mokly-export-reservations";
 const OWNER: &[u8] = b"mokly-export-reservations-v1\n";
 
-fn open(root: &Path, output: &str, rename: Arc<dyn Rename>) -> Result<Box<dyn Transaction>> {
+fn open(
+    root: &Path,
+    output: impl AsRef<Path>,
+    rename: Arc<dyn Rename>,
+) -> Result<Box<dyn Transaction>> {
     let boundary = Boundary {
         allowed: root.into(),
         lexical_allowed: None,
@@ -62,7 +70,7 @@ fn first_writers_that_start_together_each_reserve_their_output() {
                 .map(|writer| {
                     scope.spawn(move || {
                         barrier.wait();
-                        open(root, &format!("site-{writer}"), Arc::new(SystemRename))
+                        open(root, format!("site-{writer}"), Arc::new(SystemRename))
                     })
                 })
                 .collect();
@@ -165,4 +173,18 @@ fn a_directory_or_a_file_that_mokly_did_not_make_stays_under_the_private_name() 
             text
         );
     }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn an_output_name_that_is_not_utf8_reserves_that_exact_name() {
+    let name = OsStr::from_bytes(b"site-\xff");
+    let temporary = TempDir::new().unwrap();
+    let root = dunce::canonicalize(temporary.path()).unwrap();
+    let transaction = open(&root, name, Arc::new(SystemRename)).unwrap();
+    assert_eq!(transaction.output(), root.join(name));
+    let reservation = root.join(NAMESPACE).join("locks").join(name);
+    assert_eq!(transaction.recovery_path(), reservation);
+    assert!(reservation.is_dir());
+    transaction.abandon().unwrap();
 }

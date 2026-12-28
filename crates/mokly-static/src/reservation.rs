@@ -1,5 +1,6 @@
 //! Exclusive writer admission and non-recursive reservation cleanup.
 
+use std::ffi::OsStr;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process;
@@ -26,7 +27,7 @@ struct Marker<'a> {
 
 struct Paths<'a> {
     parent: &'a Path,
-    name: &'a str,
+    name: &'a OsStr,
     namespace: PathBuf,
     locks: PathBuf,
     reservation: PathBuf,
@@ -34,10 +35,7 @@ struct Paths<'a> {
 
 impl<'a> Paths<'a> {
     fn new(output: &'a Path) -> Result<Self> {
-        let (Some(parent), Some(name)) = (
-            output.parent(),
-            output.file_name().and_then(|name| name.to_str()),
-        ) else {
+        let (Some(parent), Some(name)) = (output.parent(), output.file_name()) else {
             return Err(Error::Destination {
                 path: output.into(),
             });
@@ -99,7 +97,7 @@ pub(crate) fn acquire(files: &dyn Files, rename: &dyn Rename, output: &Path) -> 
     }
     let bytes = serde_json::to_vec(&Marker {
         schema_version: 2,
-        output: name,
+        output: &name.to_string_lossy(),
     })
     .expect("The reservation marker contains one integer and one string");
     if let Err(primary) = files.write(&reservation.join(TRANSACTION), &bytes) {

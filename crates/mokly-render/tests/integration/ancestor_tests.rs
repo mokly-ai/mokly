@@ -62,7 +62,7 @@ fn generation(consumer: &Consumer, runtime: Arc<Runtime>) -> Arc<dyn RenderGener
         tree: Arc::new(WorkingTree),
     };
     let config = loader
-        .load(consumer.root(), Some("app/mokly.config.json"))
+        .load(consumer.root(), Some(Path::new("app/mokly.config.json")))
         .unwrap();
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: Arc::new(WorkingTree),

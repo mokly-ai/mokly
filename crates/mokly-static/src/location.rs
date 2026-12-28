@@ -11,7 +11,8 @@ use crate::filesystem::{Entry, Files};
 /// Source and runtime locations that no output may replace.
 #[derive(Clone, Debug)]
 pub struct Boundary {
-    /// Repository root for build, private parent for publish.
+    /// Repository root for build, private parent for publish. The caller made it, so an
+    /// absent one is refused and never made again.
     pub allowed: PathBuf,
     /// Lexical spelling of the allowed root when reached through an alias.
     pub lexical_allowed: Option<PathBuf>,
@@ -70,7 +71,7 @@ impl Boundary {
 }
 
 /// Resolve --out against the configuration directory; the default uses the repository.
-pub fn output(config: &ResolvedConfig, requested: Option<&str>) -> PathBuf {
+pub fn output(config: &ResolvedConfig, requested: Option<&Path>) -> PathBuf {
     normalize(&requested.map_or_else(
         || config.repo_root.join("mokly-static"),
         |path| config.file.parent().unwrap_or(&config.repo_root).join(path),
@@ -94,6 +95,7 @@ pub(crate) fn validate(
         || !lexical.starts_with(lexical_allowed)
         || real == allowed
         || !real.starts_with(&allowed)
+        || !matches!(files.entry(&allowed)?, Some(Entry::Directory(_)))
         || matches!(files.entry(&lexical)?, Some(Entry::Unsafe | Entry::File(_)))
     {
         return Err(Error::Destination {

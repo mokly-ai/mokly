@@ -69,7 +69,8 @@ its own private directory outside the repository. The `Mokly publish build` line
 
 On Unix, `publish` creates the private directory with mode 0700, so that only
 its owner can read it. A volume that ignores Unix modes, such as VFAT, applies
-its own mode instead. On Linux, when `TMPDIR`
+its own mode instead. The build uses exactly that directory: `publish` fails when it
+is gone, and never makes another one. On Linux, when `TMPDIR`
 is not set or is empty, `publish` creates the private directory in `/var/tmp`.
 When it cannot create the directory there, and on Linux with a `TMPDIR`, it uses
 the system temporary directory, as on every other platform: `TMPDIR` on Unix,
@@ -120,7 +121,9 @@ installs it, and then holds the complete build. An earlier failure leaves no
 Publish requires a Git checkout with a commit even without comparisons, to
 identify the uploaded revision. On Unix, with `--no-changes`, the path of the
 checkout folder can hold bytes that are not UTF-8, as for `build --no-changes`. A
-render that needs JavaScript or PostCSS still needs a UTF-8 path. With comparisons enabled, the base side renders
+render that needs JavaScript or PostCSS still needs a UTF-8 path. The path of the
+system temporary directory can hold such bytes for each build, and `--config`
+takes the exact bytes of a path. With comparisons enabled, the base side renders
 from the pinned merge base's sources under the
 [comparison contract](./mokly-comparison.md#sides). `--no-changes` requires no
 base history. Publish requires a clean
