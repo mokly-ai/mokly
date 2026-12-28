@@ -21,7 +21,7 @@ use mokly_cli::static_build::{Phase, Phases};
 use mokly_cli::version::VERSION;
 use mokly_git::control;
 use mokly_git::system::SystemRunner;
-use mokly_login::DEFAULT_RECEIVER;
+use mokly_login::{DEFAULT_RECEIVER, Receiver};
 use mokly_model::fixed;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_publish::accounting::Receipt;
@@ -88,9 +88,10 @@ pub(super) fn run(
             return ExitCode::FAILURE;
         }
     };
+    let receiver = Receiver::resolve(Some(endpoint), None).ok();
     let credential = match Credential::resolve(
         publish.token.as_ref(),
-        endpoint,
+        receiver.as_ref(),
         env::var_os("CI").is_some(),
         redactor.clone(),
         interrupts.cancellation.clone(),
@@ -129,10 +130,7 @@ pub(super) fn run(
         owned_paths: Vec::new(),
     };
     let login = credential.stored().cloned();
-    let http = if login
-        .as_ref()
-        .is_some_and(|login| login.receiver.is_loopback())
-    {
+    let http = if receiver.is_some_and(|receiver| receiver.is_loopback()) {
         ReqwestHttp::direct_loopback()
     } else {
         ReqwestHttp::new()

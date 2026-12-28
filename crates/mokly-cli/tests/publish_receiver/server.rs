@@ -3,7 +3,9 @@
 use std::collections::BTreeMap;
 use std::convert::Infallible;
 use std::fs;
+use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
@@ -99,6 +101,7 @@ impl Pause {
 #[derive(Default)]
 pub(super) struct Route {
     pub(super) localhost: bool,
+    pub(super) address: Option<IpAddr>,
     pub(super) targets: Vec<Value>,
     pub(super) discovery_pause: Option<Arc<Pause>>,
     pub(super) refresh_pause: Option<Arc<Pause>>,
@@ -112,12 +115,14 @@ pub(super) struct Route {
 pub(super) struct Receiver {
     pub(super) origin: String,
     requests: Arc<Mutex<Vec<Received>>>,
+    connections: Arc<AtomicUsize>,
     task: JoinHandle<()>,
 }
 
 impl Receiver {
     pub(super) async fn start(route: Route) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = route.address.unwrap_or(Ipv4Addr::LOCALHOST.into());
+        let listener = TcpListener::bind((address, 0)).await.unwrap();
         let address = listener.local_addr().unwrap();
         let origin = if route.localhost {
             format!("http://localhost:{}", address.port())
@@ -126,10 +131,13 @@ impl Receiver {
         };
         let requests = Arc::new(Mutex::new(Vec::new()));
         let recording = requests.clone();
+        let connections = Arc::new(AtomicUsize::new(0));
+        let accepted = connections.clone();
         let base = origin.clone();
         let route = Arc::new(route);
         let task = tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
+                accepted.fetch_add(1, Ordering::SeqCst);
                 let recording = recording.clone();
                 let base = base.clone();
                 let route = route.clone();
@@ -148,8 +156,14 @@ impl Receiver {
         Self {
             origin,
             requests,
+            connections,
             task,
         }
+    }
+
+    /// Counts each accepted connection, also one that sends no HTTP request.
+    pub(super) fn connections(&self) -> usize {
+        self.connections.load(Ordering::SeqCst)
     }
 
     pub(super) fn requests(&self) -> Vec<Received> {

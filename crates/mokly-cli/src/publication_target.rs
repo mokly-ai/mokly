@@ -39,7 +39,7 @@ pub(super) enum Credential {
 impl Credential {
     pub(super) fn resolve(
         token: Option<&Secret>,
-        endpoint: &str,
+        receiver: Option<&Receiver>,
         ci: bool,
         redactor: Arc<Redactor>,
         signals: Arc<dyn cancellation::Cancellation>,
@@ -50,18 +50,16 @@ impl Credential {
         if ci {
             return Err(Error::MissingCredential);
         }
-        let Ok(receiver) = Receiver::resolve(Some(endpoint), None) else {
-            return Err(Error::MissingCredential);
-        };
+        let receiver = receiver.ok_or(Error::MissingCredential)?;
         let store = Arc::new(login_result(Store::system())?);
         let mut secrets = Secrets::default();
-        let saved = store.read(&receiver, &mut secrets);
+        let saved = store.read(receiver, &mut secrets);
         redactor.register_secrets(secrets.values());
         if login_result(saved)?.is_none() {
             return Err(Error::MissingCredential);
         }
         Ok(Self::Stored(Arc::new(StoredLogin {
-            receiver,
+            receiver: receiver.clone(),
             store,
             redactor,
             signals,
@@ -78,7 +76,7 @@ impl Credential {
 }
 
 pub(super) struct StoredLogin {
-    pub(super) receiver: Receiver,
+    receiver: Receiver,
     store: Arc<dyn CredentialStore>,
     redactor: Arc<Redactor>,
     signals: Arc<dyn cancellation::Cancellation>,
