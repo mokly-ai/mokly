@@ -113,6 +113,26 @@ fn direct_archive_api_rejects_a_git_segment_and_removes_partial_data() {
     assert!(!destination.exists());
 }
 
+#[test]
+fn a_placed_file_never_replaces_a_file_of_the_archive() {
+    let temporary = tempfile::tempdir().unwrap();
+    let disk: &dyn Disk = &SystemDisk;
+    let destination = temporary.path().join("base");
+    let mut archive = disk.archive(&destination).unwrap();
+    let path = RepoPath::parse("docs/page.md").unwrap();
+    let mut place = |text: &str| {
+        let file = temporary.path().join(text);
+        fs::write(&file, text).unwrap();
+        archive.place(&path, &file, false)
+    };
+    place("first").unwrap();
+    assert!(place("second").is_err());
+    assert_eq!(
+        fs::read(destination.join("docs/page.md")).unwrap(),
+        b"first"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn a_real_shallow_clone_cannot_invent_a_merge_base() {

@@ -78,6 +78,7 @@ pub(crate) fn convert_entries(
                         files = batch.len(),
                         "a conversion batch reached its deadline"
                     );
+                    files.clear()?;
                 }
                 Err(error) => return Err(error),
             }

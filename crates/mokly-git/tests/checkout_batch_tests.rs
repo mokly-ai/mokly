@@ -194,32 +194,39 @@ fn a_failing_filter_inside_a_batch_affects_only_its_file() {
 
 #[cfg(unix)]
 #[test]
-fn converted_files_share_the_byte_bound_with_the_placed_files() {
+fn a_file_above_the_bound_is_left_out_and_files_above_it_together_are_refused() {
     let fixture = Fixture::new();
     let attributes = b"*.big filter=grow\n";
     fixture.write(".gitattributes", attributes);
-    fixture.write("a.big", b"a");
-    fixture.write("b.big", b"b");
+    fixture.write("a.big", b"40");
+    fixture.write("b.big", b"200");
+    fixture.write("c.big", b"41");
     fixture.git(&["config", "filter.grow.clean", "cat"]);
-    fixture.git(&["config", "filter.grow.smudge", "cat >&2; printf %040d 0"]);
+    fixture.git(&["config", "filter.grow.smudge", "xargs -I{} printf %0{}d 0"]);
     let base = fixture.commit();
-    let (recorded, repository) = recorded(&fixture);
     let temporary = tempfile::tempdir().unwrap();
-    let bytes = attributes.len() + 79;
-    let limits = Limits {
-        bytes,
-        ..Limits::default()
+    let extract = |bytes: usize| {
+        let limits = Limits {
+            bytes,
+            ..Limits::default()
+        };
+        let repository = fixture.repository();
+        let target = temporary.path().join(bytes.to_string());
+        let result = repository.extract(&base, &target, limits);
+        (result, target, repository.conversion_warnings())
     };
-    let extracted = repository.extract(&base, &temporary.path().join("sources"), limits);
+    let fits = attributes.len() + 81;
+    let (result, target, warnings) = extract(fits);
+    result.unwrap();
+    assert_eq!(fs::read(target.join("a.big")).unwrap().len(), 40);
+    assert_eq!(fs::read(target.join("c.big")).unwrap().len(), 41);
+    assert!(!target.join("b.big").exists());
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(warnings[0].0, "b.big");
+    let (result, target, _) = extract(fits - 1);
+    let limit = fits - 1;
     assert!(
-        matches!(extracted, Err(mokly_git::error::Error::ByteLimit { limit }) if limit == bytes)
+        matches!(result, Err(mokly_git::error::Error::ByteLimit { limit: found }) if found == limit)
     );
-    let requests = recorded.requests.lock().unwrap();
-    let alone: Vec<_> = requests
-        .iter()
-        .filter(|request| request.args.iter().any(|arg| arg == "--filters"))
-        .filter(|request| !request.args.iter().any(|arg| arg == "--batch"))
-        .map(|request| request.output_limit)
-        .collect();
-    assert_eq!(alone, [bytes, 79, 39]);
+    assert!(!target.exists());
 }

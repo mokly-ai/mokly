@@ -6,6 +6,7 @@ use crate::command::Runner;
 use std::path::Path;
 
 use crate::checkout::Checkout;
+use crate::checkout_files::Scratch;
 use crate::disk::Archive;
 use crate::error::{Error, IoResult, Result};
 use crate::identity::ObjectId;
@@ -18,7 +19,8 @@ impl GitRepository {
     /// the tree first fetches every missing object in one request. Each batch is
     /// converted, moved into the archive, and released before the next is read,
     /// so memory does not grow with the repository. The converted files of a
-    /// batch are in a private directory beside `destination`.
+    /// batch are in a private directory beside `destination`, and the converted and
+    /// the placed files stay within the byte bound together.
     pub(crate) fn extract_sources(
         &self,
         commit: &ObjectId,
@@ -39,7 +41,10 @@ impl GitRepository {
             });
         }
         let mut archive = self.disk.archive(destination)?;
-        let scratch = destination.parent().unwrap_or(destination);
+        let scratch = |placed: usize| Scratch {
+            directory: destination.parent().unwrap_or(destination),
+            space: limits.bytes.saturating_sub(placed),
+        };
         let mut bytes = 0;
         let mut start = 0;
         while start < entries.len() {
@@ -53,7 +58,7 @@ impl GitRepository {
                 end += 1;
             }
             let batch = &entries[start..end];
-            match self.checkout(batch, commit, remaining(limits, bytes), scratch) {
+            match self.checkout(batch, commit, limits, scratch(bytes)) {
                 Ok(checkout) => place_batch(
                     &checkout,
                     batch,
@@ -64,8 +69,7 @@ impl GitRepository {
                 Err(Error::Conversion { .. }) => {
                     for entry in batch {
                         let one = std::slice::from_ref(entry);
-                        let left = remaining(limits, bytes);
-                        match self.checkout(one, commit, left, scratch) {
+                        match self.checkout(one, commit, limits, scratch(bytes)) {
                             Ok(checkout) => place_batch(
                                 &checkout,
                                 one,
@@ -73,14 +77,6 @@ impl GitRepository {
                                 &mut bytes,
                                 self.runner.as_ref(),
                             )?,
-                            Err(Error::Conversion { source, .. })
-                                if bytes > 0
-                                    && matches!(*source, Error::ByteLimit { limit } if limit == left.bytes) =>
-                            {
-                                return Err(Error::ByteLimit {
-                                    limit: limits.bytes,
-                                });
-                            }
                             Err(error @ Error::Conversion { .. }) => {
                                 self.unavailable
                                     .lock()
@@ -103,15 +99,6 @@ impl GitRepository {
         }
         self.runner.checkpoint()?;
         archive.finish()
-    }
-}
-
-/// The limits of the next conversion, so that its files and the placed files stay
-/// within the byte bound of the extraction together.
-fn remaining(limits: Limits, placed: usize) -> Limits {
-    Limits {
-        bytes: limits.bytes.saturating_sub(placed),
-        ..limits
     }
 }
 

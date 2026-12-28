@@ -62,7 +62,6 @@ fn unusable_temporary_folder_probe() {
     repository
         .extract(&base, &target, Limits::default())
         .unwrap();
-    assert_eq!(fs::read(target.join("notes.txt")).unwrap(), b"base\n");
 }
 
 #[test]
@@ -85,4 +84,6 @@ fn filtered_base_sources_need_no_system_temporary_folder() {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
+    let extracted = fixture.root().join("target/notes.txt");
+    assert_eq!(fs::read(extracted).unwrap(), b"base\n");
 }
