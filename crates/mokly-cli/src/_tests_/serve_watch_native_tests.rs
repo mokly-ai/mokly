@@ -121,7 +121,7 @@ impl Serving {
 
     /// Run rebuilds that make `change` until only the recovery tells of the writes in `folder`, and
     /// give the number of the last one. The observer can take a move before the change that hides
-    /// it. On macOS a watch belongs to its path, so a replaced folder needs no recovery.
+    /// it. macOS can name each of these changes, so one rebuild is enough there.
     async fn recover(&mut self, change: Change, folder: &str) -> usize {
         for attempt in 0..100 {
             self.rebuild(&|root| change(root, attempt));
@@ -248,22 +248,23 @@ async fn each_save_in_a_recovered_folder_starts_a_rebuild_after_a_named_move() {
 }
 
 /// Only the recovery tells of these saves, so a plugin that makes one in each compile ends.
+#[cfg(not(target_os = "macos"))]
 #[tokio::test]
 async fn a_save_that_only_the_recovery_shows_counts_once_during_rebuilds() {
     for (name, change, folder) in [
         ("a replaced folder", replace_hidden as Change, "group/x"),
         ("a new folder", create_hidden, "group/{attempt}"),
     ] {
-        let places = cfg!(target_os = "macos") && folder == "group/x";
         let serving = &mut Serving::new();
         let attempt = serving.recover(change, folder).await;
         let path = numbered(folder, attempt) + "/a.txt";
         let started = serving.saves(&path, &path).await;
-        assert_eq!(started, [true, places, places], "{name}");
+        assert_eq!(started, [true, false, false], "{name}");
     }
 }
 
-/// The platform names no folder when a link gets another target like this.
+/// The platform names no folder when a link gets another target like this. macOS names the link.
+#[cfg(not(target_os = "macos"))]
 #[tokio::test]
 async fn a_save_behind_a_link_with_a_new_target_counts_once_during_rebuilds() {
     let serving = &mut Serving::new();
