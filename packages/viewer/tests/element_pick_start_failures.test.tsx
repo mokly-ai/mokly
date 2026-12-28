@@ -8,10 +8,17 @@ import { test } from "node:test";
 
 import { act } from "@testing-library/react";
 
+import type { MountedFrame } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
 import { flush } from "./data_fakes.js";
-import { click, heldStart, rejectStart } from "./element_pick_start_fixture.js";
+import {
+  click,
+  failingLists,
+  heldStart,
+  rejectStart,
+} from "./element_pick_start_fixture.js";
+import { deferred } from "./frame_inspection_fixture.js";
 import {
   readyUpdate,
   recordingMount,
@@ -135,4 +142,61 @@ test("a usage update of a frame that still starts cancels the element pick with 
   });
   await act(flush);
   assert.deepEqual(host.heard, []);
+});
+
+test("a usage update of a frame without element details cancels the element pick while the modes turn off", async (t) => {
+  const off = deferred<void>();
+  const desktop = recordingMount();
+  desktop.mounted.highlight = async (_keys, mode) => {
+    desktop.record(mode);
+    await off.promise;
+  };
+  const mobile = recordingMount();
+  const plain: MountedFrame = mobile.mounted;
+  delete plain.listElements;
+  const host = await usageUpdateHost(t, desktop.mounted, { mobile });
+  const turningOff = desktop.next("off");
+  let pick!: Promise<void>;
+  await act(async () => {
+    pick = host.handle().startPick("element");
+    pick.catch(() => undefined);
+    await turningOff;
+  });
+  host.update(readyUpdate(), "mobile");
+  off.resolve();
+  await act(async () => {
+    await assert.rejects(pick, { code: "disposed" });
+  });
+  assert.deepEqual(host.heard, []);
+});
+
+test("an element pick keeps the code of a rejected start when a list of the frame fails right after it", async (t) => {
+  const desktop = failingLists(2);
+  const mobile = failingLists(1);
+  const { host, pick, starting } = await heldStart(t, desktop, mobile);
+  host.emit({ type: "layers" });
+  starting.reject(new FrameError("invalid-boundary"));
+  await act(async () => {
+    await assert.rejects(pick, { code: "invalid-boundary" });
+  });
+});
+
+test("a frame without element details neither keeps a rejected element pick nor joins a started one", async (t) => {
+  const desktop = recordingMount();
+  const mobile = recordingMount();
+  const plain: MountedFrame = mobile.mounted;
+  delete plain.listElements;
+  const { pickElements } = desktop.mounted;
+  rejectStart(desktop, "invalid-boundary");
+  const host = await usageUpdateHost(t, desktop.mounted, { mobile });
+  await act(async () => {
+    await assert.rejects(host.handle().startPick("element"), {
+      code: "invalid-boundary",
+    });
+  });
+  desktop.mounted.pickElements = pickElements;
+  await act(() => host.handle().startPick("element"));
+  host.update(readyUpdate(), "mobile");
+  await act(flush);
+  assert.deepEqual(host.heard, ["frame", "start"]);
 });

@@ -80,10 +80,10 @@ test("a list that runs when the element pick starts and fails after it ends the 
   assert.deepEqual(host.heard, ["start", { reason: "evidence" }]);
 });
 
-test("a frame whose later list fails while the other frame still lists takes no part in the element pick", async (t) => {
+test("a frame whose later list fails while the other frame still lists takes no part in the element pick, also after a good list", async (t) => {
   const list = deferred<void>();
   const desktop = recordingMount(() => list.promise);
-  const mobile = failingLists(2);
+  const mobile = failingLists(2, 3);
   const host = await usageUpdateHost(t, desktop.mounted, { mobile });
   const listed = mobile.next("list");
   let pick!: Promise<void>;
@@ -92,8 +92,10 @@ test("a frame whose later list fails while the other frame still lists takes no 
     await listed;
   });
   await act(flush);
-  host.emit({ type: "layers" }, "mobile");
-  await act(flush);
+  for (let list = 2; list <= 3; list++) {
+    host.emit({ type: "layers" }, "mobile");
+    await act(flush);
+  }
   list.resolve();
   await act(() => pick);
   assert.deepEqual(host.heard, ["start"]);

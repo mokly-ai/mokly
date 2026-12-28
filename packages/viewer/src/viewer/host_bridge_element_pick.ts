@@ -93,7 +93,7 @@ export class ViewerElementPick {
     watchClaim(inspection, claim);
     const valid = () => current() && inspection.current(claim);
     let scope: readonly ShellFrameSession[] = [];
-    /** The frames that offer elements and that the start did not leave out. */
+    /** The frames of the scope that the pick did not leave out. */
     let frames = new Set<ShellFrameSession>();
     /** Ends the wait for the start of a frame that leaves the pick. */
     const leaving = new Map<ShellFrameSession, () => void>();
@@ -103,15 +103,15 @@ export class ViewerElementPick {
     const leaveOut = (session: ShellFrameSession) => {
       if (!valid() || !frames.delete(session)) return;
       setSessions(new Set(frames));
+      if (!frames.size)
+        return end(
+          { reason: "evidence" },
+          failure ? failure.error : new FrameError("unavailable"),
+        );
       const mounted = enabled.get(session);
       enabled.delete(session);
       if (mounted) registry.elements.stopPickFrames([mounted]);
       leaving.get(session)?.();
-      if (!frames.size)
-        end(
-          { reason: "evidence" },
-          failure ? failure.error : new FrameError("unavailable"),
-        );
     };
     let unwatch: (() => void) | undefined;
     let unsubscribeRegistry = () => {};
@@ -152,6 +152,8 @@ export class ViewerElementPick {
       });
       await registry.elements.waitForPickStop();
       if (!valid()) throw new ObsoleteInspection();
+      frames = new Set(scope);
+      unwatch = registry.elements.watchPickStart(scope, leaveOut);
       const states = await Promise.all(
         scope.map((frame) => registry.elements.prepare(frame)),
       );
@@ -162,21 +164,19 @@ export class ViewerElementPick {
         throw new ObsoleteInspection();
       const eligible = new Map<ShellFrameSession, ElementMountedFrame>();
       for (const [index, session] of scope.entries()) {
-        // A later list of the frame can fail while another frame lists.
-        const state = registry.elements.getState(session);
+        const state = states[index];
         if (
-          states[index]?.kind === "ready" &&
-          state.kind === "ready" &&
+          frames.has(session) &&
+          state?.kind === "ready" &&
           validFrameUsage(session)
         )
           eligible.set(session, state.mounted);
       }
       if (!eligible.size) throw new FrameError("unavailable");
       frames = new Set(eligible.keys());
-      setSessions(new Set(frames));
-      unwatch = registry.elements.watchPickStart(frames, leaveOut);
       await turnOffFrameHighlights(registry, eligible);
       if (!valid()) throw new ObsoleteInspection();
+      setSessions(new Set(frames));
       await Promise.all(
         [...eligible].map(async ([session, mounted]) => {
           if (!frames.has(session)) return;
@@ -184,12 +184,15 @@ export class ViewerElementPick {
           const left = new Promise<void>((resolve) =>
             leaving.set(session, resolve),
           );
-          try {
-            await Promise.race([mounted.pickElements(true), left]);
-          } catch (error) {
-            failure ??= { error };
-            leaveOut(session);
-          }
+          const start = async () => {
+            try {
+              await mounted.pickElements(true);
+            } catch (error) {
+              failure ??= { error };
+              leaveOut(session);
+            }
+          };
+          await Promise.race([start(), left]);
         }),
       );
       if (valid()) focus();
