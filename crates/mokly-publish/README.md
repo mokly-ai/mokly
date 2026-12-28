@@ -33,8 +33,8 @@ The index still records unavailable Changes and its selected base ref.
 Before an exchange, the CLI can use the same HTTP adapter to look up a
 project by repository and config path. The lookup selects one same-origin
 Plan URL for the supplied credential.
-The CLI selects a direct adapter for a loopback receiver when it uses a
-stored login. This adapter bypasses proxies and pins `localhost` to loopback.
+The CLI selects a direct adapter for a loopback receiver, whichever credential
+it uses. This adapter bypasses proxies and pins `localhost` to loopback.
 TLS trusts both the operating system certificate store and bundled Mozilla
 roots. An empty operating system store does not prevent public HTTPS uploads.
 Redirects and implicit retries are disabled. The exchange owns five attempts

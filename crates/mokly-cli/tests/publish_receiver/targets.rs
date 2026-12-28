@@ -112,6 +112,63 @@ async fn default_receiver_uses_the_mokly_cloud_api_origin() {
 }
 
 #[tokio::test]
+async fn an_explicit_key_for_a_loopback_receiver_never_reaches_a_proxy() {
+    let fixture = Fixture::new();
+    for (localhost, address) in [
+        (true, None),
+        (false, None),
+        (false, Some("::1".parse().unwrap())),
+    ] {
+        let receiver = Receiver::start(Route {
+            localhost,
+            address,
+            targets: vec![target("first/shop", "/plan/first")],
+            complete: Some(json!({})),
+            ..Route::default()
+        })
+        .await;
+        let proxy = Receiver::start(Route::default()).await;
+        let output = fixture
+            .publish(&receiver.origin)
+            .env("MOKLY_TOKEN", "environment-key")
+            .env("HTTP_PROXY", &proxy.origin)
+            .env_remove("http_proxy")
+            .env_remove("NO_PROXY")
+            .output()
+            .await
+            .unwrap();
+        assert_eq!(proxy.requests().len(), 0, "{}", receiver.origin);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{}: {stderr}", receiver.origin);
+        let requests = receiver.requests();
+        assert_eq!(requests.len(), 3, "{}", receiver.origin);
+        for request in requests {
+            let authorization = request.authorization.as_deref();
+            assert_eq!(authorization, Some("Bearer environment-key"));
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_remote_receiver_follows_the_proxy_unless_no_proxy_names_it() {
+    let fixture = Fixture::new();
+    for (no_proxy, proxied) in [("127.0.0.1", 1), ("receiver.invalid", 0)] {
+        let proxy = Receiver::start(Route::default()).await;
+        let output = fixture
+            .publish("http://receiver.invalid")
+            .env("MOKLY_TOKEN", "environment-key")
+            .env("HTTP_PROXY", &proxy.origin)
+            .env_remove("http_proxy")
+            .env("NO_PROXY", no_proxy)
+            .output()
+            .await
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{no_proxy}");
+        assert_eq!(proxy.requests().len(), proxied, "{no_proxy}");
+    }
+}
+
+#[tokio::test]
 async fn invalid_target_choices_stop_before_build() {
     let fixture = Fixture::new();
     let shop = target("first/shop", "/plan/first");

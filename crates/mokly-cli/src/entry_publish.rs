@@ -21,7 +21,7 @@ use mokly_cli::static_build::{Phase, Phases};
 use mokly_cli::version::VERSION;
 use mokly_git::control;
 use mokly_git::system::SystemRunner;
-use mokly_login::DEFAULT_RECEIVER;
+use mokly_login::{DEFAULT_RECEIVER, Receiver};
 use mokly_model::fixed;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_publish::accounting::Receipt;
@@ -129,14 +129,12 @@ pub(super) fn run(
         owned_paths: Vec::new(),
     };
     let login = credential.stored().cloned();
-    let http = if login
-        .as_ref()
-        .is_some_and(|login| login.receiver.is_loopback())
-    {
-        ReqwestHttp::direct_loopback()
-    } else {
-        ReqwestHttp::new()
-    };
+    let http =
+        if Receiver::resolve(Some(endpoint), None).is_ok_and(|receiver| receiver.is_loopback()) {
+            ReqwestHttp::direct_loopback()
+        } else {
+            ReqwestHttp::new()
+        };
     let http: Arc<dyn Http> = match http {
         Ok(http) => Arc::new(http),
         Err(_) => {

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::convert::Infallible;
 use std::fs;
+use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -99,6 +100,7 @@ impl Pause {
 #[derive(Default)]
 pub(super) struct Route {
     pub(super) localhost: bool,
+    pub(super) address: Option<IpAddr>,
     pub(super) targets: Vec<Value>,
     pub(super) discovery_pause: Option<Arc<Pause>>,
     pub(super) refresh_pause: Option<Arc<Pause>>,
@@ -117,7 +119,8 @@ pub(super) struct Receiver {
 
 impl Receiver {
     pub(super) async fn start(route: Route) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = route.address.unwrap_or(Ipv4Addr::LOCALHOST.into());
+        let listener = TcpListener::bind((address, 0)).await.unwrap();
         let address = listener.local_addr().unwrap();
         let origin = if route.localhost {
             format!("http://localhost:{}", address.port())

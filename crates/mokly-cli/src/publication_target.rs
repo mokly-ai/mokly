@@ -78,7 +78,7 @@ impl Credential {
 }
 
 pub(super) struct StoredLogin {
-    pub(super) receiver: Receiver,
+    receiver: Receiver,
     store: Arc<dyn CredentialStore>,
     redactor: Arc<Redactor>,
     signals: Arc<dyn cancellation::Cancellation>,
