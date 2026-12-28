@@ -70,20 +70,26 @@ fn delivered_page_wrapper_link_attributes_are_not_validated() {
 #[test]
 fn an_ignore_region_that_holds_only_a_shadow_template_stays_around_it_on_the_host() {
     let template = "<template shadowrootmode=\"open\">Shadow</template>";
-    for (region, light) in [
+    for (children, light) in [
         (
             format!("<mokly-ignore id='a'>{template}</mokly-ignore>"),
             "",
         ),
         (
             format!(
-                "<mokly-ignore id='b'><mokly-ignore id='a'>\n{template}\n</mokly-ignore></mokly-ignore>"
+                "A<mokly-ignore id='b'><mokly-ignore id='a'>\n{template}\n</mokly-ignore></mokly-ignore>B"
             ),
-            "Text",
+            "A\n\nB",
+        ),
+        (
+            format!(
+                "<mokly-ignore id='a'><mokly-ignore id='c'><i mokly-viewport='desktop'>Desktop</i></mokly-ignore>{template}<mokly-ignore id='d'></mokly-ignore></mokly-ignore>"
+            ),
+            "",
         ),
     ] {
         let catalogue = support::prepared_html(
-            &format!("<nobr><div>{region}{light}<ui-note></ui-note></div></nobr>"),
+            &format!("<nobr><div>{children}<ui-note></ui-note></div></nobr>"),
             "<nobr>Light</nobr>",
         );
         let document = compose_document(&catalogue);
@@ -97,10 +103,10 @@ fn an_ignore_region_that_holds_only_a_shadow_template_stays_around_it_on_the_hos
                 _ => None,
             })
             .unwrap();
-        assert_eq!(serialize::html(ignored).trim(), template);
+        assert_eq!(serialize::html(ignored), template, "{children}");
         let html = serialize::html(&document.tree);
-        assert!(html.contains("<nobr></nobr><div>"), "{html}");
-        let (_, host) = html.split_once("<div>").unwrap();
-        assert!(host.trim_start().starts_with(template), "{html}");
+        let start =
+            format!("<nobr></nobr><div>{template}<nobr>{light}</nobr><nobr>Light</nobr></div>");
+        assert!(html.contains(&start), "{html}");
     }
 }

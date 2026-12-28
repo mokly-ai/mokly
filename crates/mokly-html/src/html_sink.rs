@@ -142,10 +142,20 @@ impl TreeSink for Arena {
     fn reparent_children(&self, node: &Handle, parent: &Handle) {
         let moved = {
             let mut entries = self.entries.borrow_mut();
-            let mut moved = mem::take(&mut entries[node.index].children);
-            if let Some(range) = shadow_range(&entries, &moved, entries[node.index].shadow_root) {
-                entries[node.index].children = moved.drain(range).collect();
+            let children = mem::take(&mut entries[node.index].children);
+            let host = shadow_range(&entries, &children, entries[node.index].shadow_root);
+            let mut kept = Vec::new();
+            let mut moved = Vec::new();
+            for (index, child) in children.into_iter().enumerate() {
+                let text = matches!(entries[child.index].node, Some(Node::Text(_)));
+                if !text && host.as_ref().is_some_and(|host| host.contains(&index)) {
+                    kept.push(child);
+                } else {
+                    entries[child.index].parent = None;
+                    moved.push(child);
+                }
             }
+            entries[node.index].children = kept;
             moved
         };
         for child in moved {
@@ -225,8 +235,8 @@ fn accepts_shadow_root(name: &str) -> bool {
     )
 }
 
-/// The children that stay on a shadow host: its shadow template, and the repair markers of each
-/// region that holds nothing else than the template and white space.
+/// The children from the first to the last that stays on a shadow host: its shadow template, and
+/// the repair markers of each region around it that holds no other content than white space.
 fn shadow_range(
     entries: &[Entry],
     children: &[Handle],
@@ -236,21 +246,45 @@ fn shadow_range(
     let template = children
         .iter()
         .position(|child| child.index == shadow_root)?;
-    let (mut first, mut last) = (template, template);
-    let blank = |child: &Handle| matches!(&entries[child.index].node, Some(Node::Text(text)) if text.trim_ascii().is_empty());
-    let marker = |index: usize| {
-        entries[children[index].index]
-            .node
-            .as_ref()
-            .and_then(normalization::marker)
-    };
-    while let Some(start) = children[..first].iter().rposition(|child| !blank(child))
-        && let Some(end) = children[last + 1..].iter().position(|child| !blank(child))
-        && let Some((region, true)) = marker(start)
-        && marker(last + 1 + end) == Some((region, false))
-    {
-        first = start;
-        last += 1 + end;
+    let children = children.iter().enumerate();
+    let starts = enclosing_markers(entries, children.clone().take(template).rev(), true);
+    let ends = enclosing_markers(entries, children.skip(template + 1), false);
+    let region = starts
+        .iter()
+        .zip(&ends)
+        .take_while(|((_, start), (_, end))| start == end)
+        .last();
+    Some(
+        region.map_or(template..=template, |((first, _), (last, _))| {
+            *first..=*last
+        }),
+    )
+}
+
+/// The markers on one side of the shadow template whose regions can hold it, up to the first
+/// other content. An empty region beside the template closes before it, so it does not count.
+fn enclosing_markers<'a>(
+    entries: &'a [Entry],
+    children: impl Iterator<Item = (usize, &'a Handle)>,
+    opening: bool,
+) -> Vec<(usize, &'a str)> {
+    let mut found = Vec::new();
+    let mut empty = 0_usize;
+    for (index, child) in children {
+        let node = entries[child.index].node.as_ref();
+        if matches!(node, Some(Node::Text(text)) if text.trim_ascii().is_empty()) {
+            continue;
+        }
+        let Some((id, start)) = node.and_then(normalization::marker) else {
+            break;
+        };
+        if start != opening {
+            empty += 1;
+        } else if empty > 0 {
+            empty -= 1;
+        } else {
+            found.push((index, id));
+        }
     }
-    Some(first..=last)
+    found
 }
