@@ -62,9 +62,10 @@ same redactor that protects upload credentials.
 the project. It uses `--token`, `MOKLY_TOKEN`, or the receiver's stored login
 in that order. In CI, it uses the first two sources. A receiver origin uses
 project lookup. An exact Plan URL, including a root URL with a query, skips
-lookup. Mokly warns if you also pass `--project`. Publishing with any credential
-bypasses proxies for loopback receivers. If the upload refuses a stored login and one
-fresh Plan remains, publish refreshes the login and retries the built snapshot.
+lookup. Mokly warns if you also pass `--project`. The lookup and the upload
+bypass proxies for loopback receivers with any credential. If the upload refuses
+a stored login and one fresh Plan remains, publish refreshes the login and
+retries the built snapshot.
 
 Build and publish show render and upload progress on the rich spinner. Plain
 output writes phase starts, comparison steps, counts, and phase results to

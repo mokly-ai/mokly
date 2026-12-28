@@ -5,6 +5,7 @@ use std::convert::Infallible;
 use std::fs;
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
@@ -114,6 +115,7 @@ pub(super) struct Route {
 pub(super) struct Receiver {
     pub(super) origin: String,
     requests: Arc<Mutex<Vec<Received>>>,
+    connections: Arc<AtomicUsize>,
     task: JoinHandle<()>,
 }
 
@@ -129,10 +131,13 @@ impl Receiver {
         };
         let requests = Arc::new(Mutex::new(Vec::new()));
         let recording = requests.clone();
+        let connections = Arc::new(AtomicUsize::new(0));
+        let accepted = connections.clone();
         let base = origin.clone();
         let route = Arc::new(route);
         let task = tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
+                accepted.fetch_add(1, Ordering::SeqCst);
                 let recording = recording.clone();
                 let base = base.clone();
                 let route = route.clone();
@@ -151,8 +156,14 @@ impl Receiver {
         Self {
             origin,
             requests,
+            connections,
             task,
         }
+    }
+
+    /// Counts each accepted connection, also one that sends no HTTP request.
+    pub(super) fn connections(&self) -> usize {
+        self.connections.load(Ordering::SeqCst)
     }
 
     pub(super) fn requests(&self) -> Vec<Received> {

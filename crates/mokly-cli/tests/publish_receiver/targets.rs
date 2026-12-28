@@ -147,10 +147,12 @@ async fn an_explicit_key_for_a_loopback_receiver_never_reaches_a_proxy() {
             let authorization = request.authorization.as_deref();
             assert_eq!(authorization, Some("Bearer environment-key"));
         }
+        let before = receiver.connections();
         let secure = receiver.origin.replacen("http:", "https:", 1);
         let output = publish(&secure, &proxy).output().await.unwrap();
         assert_eq!(output.status.code(), Some(1), "{secure}");
         assert_eq!(proxy.requests().len(), 0, "{secure}");
+        assert!(receiver.connections() > before, "{secure}");
     }
 }
 

@@ -48,9 +48,10 @@ When `CI` is set, Mokly uses only `--token` or `MOKLY_TOKEN`. Set
 
 Mokly refreshes a stored login before the build. If the refresh fails, Mokly
 reports `login-failed`. If you have no credential, Mokly prints `Run mokly login`.
-Mokly connects directly to a loopback receiver and bypasses environment
-proxies, whichever credential you use. Other receivers follow your proxy
-settings.
+Mokly sends the project lookup and the upload directly to a loopback receiver
+and bypasses environment proxies, whichever credential you use. Other receivers
+follow your proxy settings. The refresh of a stored login for an HTTPS receiver
+follows them too.
 
 ## Options
 
