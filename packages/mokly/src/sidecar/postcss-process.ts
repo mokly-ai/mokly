@@ -3,6 +3,7 @@ import type { ChildProcess } from "node:child_process";
 import type { CssResult } from "../generated/sidecar/CssResult.js";
 import type { PostcssFailure } from "../generated/sidecar/PostcssFailure.js";
 import type { ProcessCssParams } from "../generated/sidecar/ProcessCssParams.js";
+import type { RemoteError } from "../generated/sidecar/RemoteError.js";
 
 import { SidecarError, detail } from "./errors.js";
 import type { FailedLookups } from "./failed-lookups.js";
@@ -13,6 +14,7 @@ interface Reply {
   error?: string;
   postcss?: PostcssFailure;
   lookups?: FailedLookups;
+  folders?: RemoteError["folders"];
 }
 
 interface PhaseMessage {
@@ -56,7 +58,7 @@ export class PostcssProcess {
         pending.reject(
           Object.assign(
             new SidecarError("bundle-failed", message.error, message.postcss),
-            { lookups: message.lookups },
+            { lookups: message.lookups, folders: message.folders },
           ),
         );
       else pending.resolve(message.result!);

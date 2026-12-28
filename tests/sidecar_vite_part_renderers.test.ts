@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import type { BundleParams } from "../packages/mokly/src/generated/sidecar/BundleParams.js";
+import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
 
 import {
@@ -135,4 +138,46 @@ test("the graph of the setup of a part without JavaScript files compiles its ren
       storybook,
     );
   }
+});
+
+test("a bundle whose renderer misses a module names each place of the module, and a file there ends its reuse", async (context) => {
+  const second = "second/renderer.tsx";
+  const fixture = await folderGraphSidecar(context, {
+    [home]: screen("Home"),
+    "first/renderer.tsx": renderer("first"),
+    [second]: `import "../kit/new/theme"; ${renderer("second")}`,
+  });
+  const params: BundleParams = {
+    ...fixture.params,
+    entryFiles: [home],
+    storiesFiles: [],
+    parts: [
+      { renderer: "first/renderer.tsx", storybook: central },
+      { renderer: second, storybook: app },
+    ],
+    fileParts: { [home]: 0 },
+    viteInputs: { rebuildFiles: [] },
+  };
+  const bundle = async () => {
+    const result = await fixture.worker.sidecar.call<BundleResult>("bundle", {
+      ...params,
+      capture: "serveEdit",
+    });
+    const graphs = result.compiled.vite?.folderGraphs ?? [];
+    const graph = graphs.find(({ folder }) => folder === app);
+    return { ...result, state: graph?.renderers[second]?.status };
+  };
+  const place = "kit/new/theme.ts";
+  const failed = await bundle();
+  assert.equal(failed.state, "failed");
+  assert.equal(failed.compiled.metadataInputs[place], null);
+  assert.equal(failed.readStates?.[place], null);
+  assert.equal(typeof failed.readStates?.[second], "string");
+  const file = path.join(fixture.root, place);
+  assert.equal((await bundle()).reused, true);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, "export const theme = 1;");
+  await assert.rejects(bundle(), /Vite needs a fresh worker process/);
+  await fixture.worker.replaceWorker();
+  assert.equal((await bundle()).state, "ready");
 });

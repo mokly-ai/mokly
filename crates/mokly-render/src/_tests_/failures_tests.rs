@@ -55,6 +55,7 @@ fn a_repairable_bundle_failure_keeps_its_text() {
         source: Box::new(failure()),
         lookups: Box::new(CompileLookups {
             inputs: WatchInputs::default(),
+            reported: Default::default(),
             reads: Arc::new(ReadStates::new(Arc::new(Unimock::new(())))),
         }),
     };

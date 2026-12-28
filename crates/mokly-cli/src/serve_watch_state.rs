@@ -7,6 +7,7 @@ use std::time::SystemTime;
 
 use mokly_compare::locations::{Locations, SystemLocations};
 use mokly_css::compile_lookups::CompileLookups;
+use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::build_state::BuildDiagnostic;
@@ -16,8 +17,10 @@ use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch_attempts::Attempts;
+use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
+use crate::serve_watch_reports;
 
 pub(super) struct State {
     /// The inputs of the adopted generation.
@@ -126,6 +129,7 @@ impl Retry {
 /// The watch paths of a failed stylesheet, and the cache locations that no plan admits.
 pub(super) struct Repairs {
     inputs: WatchInputs,
+    reported: BTreeSet<DirectoryDependency>,
     reads: Arc<ReadStates>,
     cache_root: Option<PathBuf>,
     cache_namespace: Option<PathBuf>,
@@ -135,6 +139,7 @@ impl Repairs {
     fn new(lookups: &CompileLookups, repository: &Path) -> Self {
         Self {
             inputs: lookups.inputs.clone(),
+            reported: lookups.reported.clone(),
             reads: lookups.reads.clone(),
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(repository).ok(),
@@ -149,31 +154,36 @@ impl Repairs {
             self.cache_root.as_deref(),
             self.cache_namespace.as_deref(),
         );
+        for folder in &self.reported {
+            // The exact path of a folder stays when no plan can take its pattern.
+            let _ = plan.directory(folder);
+        }
         plan.block(&self.reads.blocked());
     }
 }
 
 /// Keep the adopted plan after a failed rebuild. The lookups of a failed stylesheet replace those
 /// of an earlier failure, and another failure keeps them. A lookup file that changed after its
-/// read, in a directory without a watch, replays.
+/// read, in a directory without a watch, replays. So does a change in a reported folder.
 pub(super) fn failed(
     state: &Mutex<State>,
     lookups: Option<&CompileLookups>,
     failure: &[BuildDiagnostic],
-    now: SystemTime,
+    files: &dyn Observers,
 ) {
     {
+        let now = files.now();
         let mut state = lock(state);
         state.failed = true;
         state.ended = true;
         state.attempts.fail(failure.to_vec(), now);
     }
     let Some(lookups) = lookups else { return };
-    let (plan, observer) = {
+    let (plan, observer, started) = {
         let mut state = lock(state);
         let repairs = Repairs::new(lookups, &state.plan.repository);
         state.repairs = Some(repairs);
-        (state.active_plan(), state.observer.clone())
+        (state.active_plan(), state.observer.clone(), state.started)
     };
     let unobserved: Vec<_> = lookups
         .inputs
@@ -187,13 +197,18 @@ pub(super) fn failed(
                 .is_some_and(|parent| observer.observes(parent))
         })
         .collect();
+    let folders = serve_watch_reports::unwatched(&lookups.reported, &plan, observer.as_ref());
     if observer.replace(&plan).is_err() {
         lock(state).refresh = true;
     }
     let events: Vec<_> = unobserved
         .into_iter()
         .filter(|path| lookups.reads.changed(path))
-        .map(|path| Ok(Event::new(path, Kind::File)))
+        .map(|path| Event::new(path, Kind::File))
+        .chain(serve_watch_reports::changed(
+            &folders, &plan, started, files,
+        ))
+        .map(Ok)
         .collect();
     if !events.is_empty() {
         observer.replay(events);

@@ -4,12 +4,15 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use mokly_css::delivery_record::DeliveryRecord;
+use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::resolver::ImportResolver;
 use mokly_css::types::{CssProcessor, ProcessedCss};
 use mokly_sidecar::failed_lookups::FailedLookups;
+use mokly_sidecar::results::Dependency;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::postcss::PostCss;
+use crate::postcss_folders::Report;
 use crate::postcss_lookups::{RootLookups, names};
 
 /// The PostCSS processor of one stylesheet root.
@@ -35,6 +38,17 @@ impl RootPostCss {
         });
         (results.flatten().collect(), self.lookups.failures())
     }
+
+    /// The folders that the plugins reported, in a good result or before a failure.
+    pub(crate) fn folders(&self) -> BTreeSet<DirectoryDependency> {
+        let mut folders = self.lookups.folders();
+        for (key, path) in self.lookups.stylesheets() {
+            if let Some(record) = self.shared.cached(&key) {
+                folders.extend(self.shared.folders(&path, &record.result.dependencies));
+            }
+        }
+        folders
+    }
 }
 
 impl CssProcessor for RootPostCss {
@@ -49,6 +63,20 @@ impl CssProcessor for RootPostCss {
 }
 
 impl PostCss {
+    /// The watches of the folders among `dependencies` that a transform of `stylesheet` reported.
+    pub(crate) fn folders(
+        &self,
+        stylesheet: &str,
+        dependencies: &[Dependency],
+    ) -> Vec<DirectoryDependency> {
+        let report = Report {
+            root: &self.root,
+            physical_root: &self.side.source_root,
+            stylesheet,
+        };
+        report.folders(self.inventory_tree.as_ref(), dependencies)
+    }
+
     /// Root-local validation shares the attempt's context, turns, failures, and module memo.
     /// `module` is the PostCSS module of the owner part of the root.
     pub(crate) fn for_root(

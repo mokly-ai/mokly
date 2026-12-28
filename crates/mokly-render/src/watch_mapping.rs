@@ -44,8 +44,9 @@ impl<'n> From<&'n String> for Name<'n> {
 /// The record of a preparation that gets the state of each mapped file.
 pub(crate) struct Reads<'a> {
     pub(crate) states: &'a ReadStates,
-    /// The state of each file that the sidecar read, by its logical name.
-    pub(crate) consumed: Option<&'a BTreeMap<String, String>>,
+    /// The state of each file that the sidecar read or did not find for a good result, by its
+    /// logical name.
+    pub(crate) consumed: Option<&'a FailedLookups>,
     /// The files that a failed sidecar request read or did not find.
     pub(crate) failed: Option<&'a FailedLookups>,
     /// The links that moved after the module resolution followed them, and their earlier
@@ -62,11 +63,15 @@ impl Reads<'_> {
     fn record(&self, name: &str, places: &BTreeSet<PathBuf>, installed: bool) {
         let consumed = self.consumed.and_then(|consumed| consumed.get(name));
         let failed = self.failed.and_then(|failed| failed.get(name));
-        if let Some(None) = failed {
+        let read = match failed {
+            Some(None) => failed,
+            _ => consumed.or(failed),
+        };
+        if let Some(None) = read {
             for place in places {
                 self.states.absent(place);
             }
-        } else if let Some(state) = consumed.or(failed.and_then(Option::as_ref)) {
+        } else if let Some(Some(state)) = read {
             let state = FileState::from(state.clone());
             if installed {
                 for place in places {

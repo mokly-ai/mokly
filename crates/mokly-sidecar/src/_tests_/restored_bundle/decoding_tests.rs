@@ -118,7 +118,7 @@ fn a_fresh_reply_carries_the_state_of_each_read_file() {
     let states = result.read_states.unwrap();
     assert_eq!(
         states.into_iter().collect::<Vec<_>>(),
-        [("entry.ts".into(), "1:2:3:4".into())]
+        [("entry.ts".into(), Some("1:2:3:4".into()))]
     );
     script.finished(1);
 }
@@ -141,7 +141,7 @@ fn a_restored_reply_carries_the_state_of_each_checked_file() {
     assert!(Arc::ptr_eq(&result.compiled, &restored(&source).compiled));
     assert_eq!(
         result.read_states,
-        Some([("entry.ts".into(), "1:2:3:4".into())].into())
+        Some([("entry.ts".into(), Some("1:2:3:4".into()))].into())
     );
     script.finished(2);
 }

@@ -37,23 +37,26 @@ looked for:
   modules of the bundle and each path that can give a missing import a target.
   Under the Vite adapter, they are the files that the setup and the modules read
   and those that a plugin reported.
+- A later step rejects a good bundle, such as the validation of the catalogue or a page
+  whose renderer did not compile. The files are those of the bundle, also each path that
+  can give a missing import of that renderer a target, and those of the failed step.
 - A stylesheet import or asset finds no file, or a stylesheet fails to transform.
   The files are those of the compile of that stylesheet. Under the Vite adapter,
   they include the files that the setup read.
-- The PostCSS module fails to load, a plugin fails, or a later step rejects its
-  result. The files are the repository modules of the plugins, the files that the
-  plugins read or reported, and the missing file that a failed read names. When the
-  bytes of such a file changed after the failed plugin read them, the change counts as
-  one during the failed attempt.
+- The PostCSS module fails to load, a plugin fails, or a later step rejects its result.
+  The files are the repository modules of the plugins, the files that the plugins read or
+  reported, and the missing file that a failed read names. When the bytes of such a file changed
+  after the failed plugin read them, the change counts as one during the failed attempt. Serve also
+  watches each existing folder that the plugins reported, with the pattern of the report.
 - A setting names a file, a package root, or its `package.json`, and nothing exists
   at that path. The file is that path, and its real path behind a linked folder.
 
-So a new target starts a fresh attempt also in a folder that did not exist, in an
-unwatched folder, and in a package that was not installed, and so does a repair of
-a file that no good candidate used. In a folder that only these files bring into the
-watch, another file starts no attempt, because a failed plugin can write there. The
-[watch denial rules](./mokly-watch-denial.md) apply to these files as to every
-exact input. The files of a later failure of this list replace them, another
+So a new target starts a fresh attempt also in a folder that did not exist, in an unwatched
+folder, and in a package that was not installed, and so does a repair of a file that no good
+candidate used, or a new file that the pattern of a reported folder takes. In a folder that only
+these files bring into the watch, another file starts no attempt, because a failed plugin can write
+there. The [watch denial rules](./mokly-watch-denial.md) apply to these files as to every exact
+input. The files and folders of a later failure of this list replace them, another
 failure keeps them, and the next adopted candidate ends their watch. When a
 Vite bundle or a Vite stylesheet finds no file for an import of a path, Serve
 watches the paths that Vite can use for it, with the extensions and the aliases of
@@ -81,13 +84,10 @@ attempt as one of the attempt.
 Decision: a file that a person saves during a failed attempt starts an attempt too,
 because Serve cannot tell it from a file that the project writes. The other choice,
 to ignore each such file, misses the repair.
-Decision: the watch ends with the next good candidate, because the inputs of
-that candidate name each file that its imports use. A permanent watch was
-rejected, because it would grow with every misspelled import.
+Decision: the watch ends with the next good candidate, because the inputs of that candidate
+name each file that its imports use. Rejected: a permanent watch, which grows with every misspelled import.
 
-Warning scopes follow the
-[watched Serve generations](./mokly-build-warnings.md#watched-serve-generations)
-rule: an attempt starts a new scope, a failed attempt flushes only its own
+Warning scopes follow the [watched Serve generations](./mokly-build-warnings.md#watched-serve-generations) rule: an attempt starts a new scope, a failed attempt flushes only its own
 warnings before its failure line, and late warnings of a superseded attempt
 are dropped.
 

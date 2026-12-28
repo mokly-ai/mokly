@@ -115,8 +115,10 @@ Vite compile takes it before its final check of the read bytes. A reused
 compilation gives the states that its reuse checks took. The state is
 `device:file:length:modified` in decimals, with the modification time in
 nanoseconds since 1970. An esbuild compile gives no state for a stylesheet,
-because the core reads stylesheets itself. Missing data means that no state is
-known. A result over the frame limit drops this field before its reuse evidence.
+because the core reads stylesheets itself. When a renderer does not compile, the
+map also holds each path that can give its missing import a target, with `null`
+for no file. These paths are metadata inputs too, so a new target ends the reuse.
+Missing data means that no state is known. A result over the frame limit drops this field before its reuse evidence.
 No recipe holds it. The binary uses it for the
 [watch readiness check](./mokly-watch.md#watch-targets-and-readiness).
 

@@ -2,6 +2,7 @@ import type { build } from "esbuild";
 
 import type { BundleCapture } from "../generated/sidecar/BundleCapture.js";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
+import type { BundleResult } from "../generated/sidecar/BundleResult.js";
 import type { ExpectedWrites } from "../generated/sidecar/ExpectedWrites.js";
 import type { TransformViteCssParams } from "../generated/sidecar/TransformViteCssParams.js";
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
@@ -151,7 +152,7 @@ export class ViteCompiler {
           links,
         );
         const generation = restore(params, compiled, modules);
-        const readStates: Record<string, string> = {};
+        const readStates: NonNullable<BundleResult["readStates"]> = {};
         for (const { open } of compiledGraphs)
           for (const [file, state] of open.input.states ?? [])
             readStates[open.input.paths.name(file)] = state;

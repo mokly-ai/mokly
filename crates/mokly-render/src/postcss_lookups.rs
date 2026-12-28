@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_catalogue::config::normalize;
+use mokly_css::dependencies::DirectoryDependency;
 use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::postcss_evidence::Read;
 use mokly_sidecar::results::Css;
@@ -17,7 +18,15 @@ pub(crate) struct RootLookups(Mutex<Requests>);
 struct Requests {
     /// The stylesheet of each request, by the key of its result.
     stylesheets: BTreeMap<String, String>,
-    failed: Vec<Arc<FailedLookups>>,
+    failed: Vec<Arc<Repairs>>,
+}
+
+/// What a failed request gave to repair it.
+#[derive(Default)]
+pub(crate) struct Repairs {
+    pub(crate) files: FailedLookups,
+    /// The folders that the plugins reported before the failure.
+    pub(crate) folders: Vec<DirectoryDependency>,
 }
 
 impl RootLookups {
@@ -28,9 +37,9 @@ impl RootLookups {
             .insert(key.into(), stylesheet.into());
     }
 
-    /// Record the files that a failed request gave.
-    pub(crate) fn failed(&self, lookups: Option<Arc<FailedLookups>>) {
-        self.lock().failed.extend(lookups);
+    /// Record what a failed request gave.
+    pub(crate) fn failed(&self, repairs: Option<Arc<Repairs>>) {
+        self.lock().failed.extend(repairs);
     }
 
     /// The stylesheet of each request, by the key of its result.
@@ -41,9 +50,16 @@ impl RootLookups {
     /// The files of the failed requests.
     pub(crate) fn failures(&self) -> FailedLookups {
         let requests = self.lock();
-        let lookups = requests.failed.iter();
-        lookups
-            .flat_map(|lookups| lookups.as_ref().clone())
+        let repairs = requests.failed.iter();
+        repairs.flat_map(|repairs| repairs.files.clone()).collect()
+    }
+
+    /// The reported folders of the failed requests.
+    pub(crate) fn folders(&self) -> BTreeSet<DirectoryDependency> {
+        let requests = self.lock();
+        let repairs = requests.failed.iter();
+        repairs
+            .flat_map(|repairs| repairs.folders.clone())
             .collect()
     }
 

@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 
+import type { ReadStates } from "./failed-lookups.js";
 import { metadataDigest } from "./file-digests.js";
 import { resolutionDirectories } from "./resolution-inputs.js";
 import { recordPreviewInputs } from "./storybook-folders.js";
@@ -18,6 +19,7 @@ export async function viteMetadata(
   graphFiles: ReadonlySet<string>,
   storybookInputs?: StorybookInputs,
   previewProbe?: PreviewProbe,
+  missing: ReadStates = new Map(),
 ) {
   const { params, paths, peers } = input;
   keepViteLookups(paths, input.lookup.setupLookups);
@@ -79,6 +81,11 @@ export async function viteMetadata(
     a.localeCompare(b),
   ))
     metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
+  // A module that appears at such a place lets the failed renderer compile.
+  for (const [file, state] of missing)
+    if (inputs[file] === undefined)
+      metadataInputs[paths.metadataName(file)] = inputs[file] =
+        state === null ? null : await metadataDigest(file, inputs);
   const layouts = layoutInputs(input, setup);
   return {
     inputs,

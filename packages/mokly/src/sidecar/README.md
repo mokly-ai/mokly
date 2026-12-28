@@ -936,7 +936,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   handle. The module loads of an esbuild compile, `verifyViteInputs` in
   [`src/sidecar/vite-inputs.ts`](./vite-inputs.ts), and the input check of
   `reuse` take it before a read. The `bundle` reply returns the states of the
-  modules in `readStates`.
+  modules in `readStates`, with the places of a missing import of a failed renderer.
 - [`src/sidecar/capture-durability.ts`](./capture-durability.ts)
   holds `CaptureDurability`, which decides the `durable` flag of the reuse
   evidence when `hello` carries a `capture` hint. Before the first observation
@@ -997,7 +997,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each importer, its written specifier, the module that the specifier selects
   with its query variant, and the file of that module. It also returns the
   `ViteRendererState` that `walkVite` gives for each deferred renderer import
-  of the graph, by renderer module. Its `pluginSources` name the present files
+  of the graph, by renderer module. When a renderer fails, `missingPlaces` adds the
+  paths that can give its missing imports a target to the metadata and to the read
+  states. Its `pluginSources` name the present files
   that plugins loaded or reported for a module. The recipe keeps them, and the
   core adds them to the source inventory. It adds the file that supplies the code
   of a mocked module to the consumed files. Its setup digest adds the
@@ -1741,6 +1743,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
   `postcssLookups`, the files of a failed PostCSS request. A file that changed after
   the last read of a plugin gets no state, so Serve sees the change.
+  [`src/sidecar/postcss-reports.ts`](./postcss-reports.ts) holds `PostcssReports`,
+  the files and folders in the messages of a PostCSS run, also of a failed one. A
+  failed run gives its folders to the `folders` of the error.
   [`src/sidecar/vite-failed-lookups.ts`](./vite-failed-lookups.ts) holds
   `viteLookups`, the files of a failed Vite bundle or stylesheet transform and
   the links on the way to its Storybook folders.

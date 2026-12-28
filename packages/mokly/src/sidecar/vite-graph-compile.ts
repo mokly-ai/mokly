@@ -2,9 +2,13 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 
 import type { ViteImportResolution } from "../generated/sidecar/ViteImportResolution.js";
+import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.js";
 
 import { rootModules } from "./bundle-entry.js";
 import type { entryModule } from "./bundle-entry.js";
+import type { ReadStates } from "./failed-lookups.js";
+import { missingImports } from "./missing-imports.js";
+import type { ModulePaths } from "./module-paths.js";
 import { namePreviews } from "./storybook-folders.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { prepareStorybookMocks } from "./storybook-vite-mocks.js";
@@ -83,6 +87,8 @@ export async function compileViteGraph(
     mocks?.codeSources,
   );
   await verifyViteInputs(input);
+  const missing = missingPlaces(paths, renderers);
+  for (const [file, state] of missing) input.states?.set(file, state);
   await verifySetup(setup, paths);
   const pluginSources = [...input.pluginInputs].flatMap(([file, digest]) =>
     digest === null ? [] : [paths.name(file)],
@@ -95,6 +101,7 @@ export async function compileViteGraph(
     graphFiles,
     storybookInputs,
     entry.previewProbe,
+    missing,
   );
   const kept = setup.snapshot?.directories;
   setup.snapshot = snapshotViteInputs(input, metadata, setup.state);
@@ -131,6 +138,27 @@ export async function compileViteGraph(
 }
 
 export type GraphCompile = Awaited<ReturnType<typeof compileViteGraph>>;
+
+/** Each place where a file can give a missing import of a failed renderer a target. */
+function missingPlaces(
+  paths: ModulePaths,
+  renderers: Readonly<Record<string, ViteRendererState>>,
+): ReadStates {
+  const failed = Object.values(renderers).some(
+    ({ status }) => status === "failed",
+  );
+  if (!failed) return new Map();
+  return new Map(
+    [...missingImports(paths).files].filter(([file]) => {
+      try {
+        return paths.name(file);
+      } catch {
+        // A file outside the roots of the request has no name, so nothing can watch it.
+        return false;
+      }
+    }),
+  );
+}
 
 function resolutions(
   input: ViteInputs,

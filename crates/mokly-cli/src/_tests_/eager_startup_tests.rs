@@ -86,6 +86,7 @@ fn eager_source_starts_before_the_head_bundle_and_a_failed_head_drains_it() {
                 .answers(&|_, _| Ok(None)),
         )),
         head_published: Arc::new(AtomicBool::new(false)),
+        bundle_repairs: Default::default(),
         runtime: Arc::new(Runtime::new(
             tree.clone(),
             tree,

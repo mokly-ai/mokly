@@ -123,7 +123,7 @@ export interface ReplyExtras {
   reused: boolean;
   /** Only a new compile has a plan. */
   plan?: ResolutionPlan | undefined;
-  readStates?: Record<string, string> | undefined;
+  readStates?: BundleResult["readStates"] | undefined;
 }
 
 export function bundleResult(

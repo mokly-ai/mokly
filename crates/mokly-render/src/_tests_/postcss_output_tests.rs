@@ -26,6 +26,7 @@ fn a_failed_plugin_gives_serve_each_file_and_the_change_of_one_that_was_written_
             Err(Error::Postcss {
                 source: PostcssFailure::Plugins,
                 lookups: Some(FailedLookups::from([read("rules.txt"), read("cache.txt")])),
+                folders: Vec::new(),
             })
         }),
         PoolMock::release_context

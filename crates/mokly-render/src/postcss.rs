@@ -12,7 +12,6 @@ use mokly_css::types::ProcessedCss;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_sidecar::error::Error;
-use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::methods::{Call, ProcessCss};
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::results::{Css, DependencyKind};
@@ -22,7 +21,7 @@ use crate::dependency_usage::DependencyUsage;
 use crate::error::{RenderError, Result};
 use crate::leases::ContextLease;
 use crate::postcss_cache::{CssCache, CssRecord, result_key};
-use crate::postcss_lookups::RootLookups;
+use crate::postcss_lookups::{Repairs, RootLookups};
 use crate::postcss_read_inventory::ModuleDigests;
 use crate::postcss_root::RootPostCss;
 use crate::postcss_turns::{Failure, Turns};
@@ -149,7 +148,7 @@ impl PostCss {
             return Ok(record);
         }
         if let Some(failure) = turn.failure(key) {
-            lookups.failed(failure.lookups);
+            lookups.failed(failure.repairs);
             return Err(RenderError::Css {
                 source: CssError::Runtime {
                     source: failure.diagnostic,
@@ -160,12 +159,12 @@ impl PostCss {
         let result = match self.process_css(request, &mut failed) {
             Ok(result) => result,
             Err(error) => {
-                let files = failed.map(Arc::new);
-                lookups.failed(files.clone());
+                let repairs = failed.map(Arc::new);
+                lookups.failed(repairs.clone());
                 if let Some(diagnostic) = error.diagnostic() {
                     let failure = Failure {
                         diagnostic,
-                        lookups: files,
+                        repairs,
                     };
                     turn.fail(key, failure, error.lost_child());
                 }
@@ -203,16 +202,24 @@ impl PostCss {
         }
     }
 
-    /// A load failure of the module names the `postcss` setting of its part. `failed` gets the
-    /// files that a failed request gave.
+    /// A load failure of the module names the `postcss` setting of its part. `failed` gets what
+    /// a failed request gave to repair it.
     #[tracing::instrument(name = "css.postcss", skip_all, err)]
-    fn process_css(&self, request: ProcessCss, failed: &mut Option<FailedLookups>) -> Result<Css> {
+    fn process_css(&self, request: ProcessCss, failed: &mut Option<Repairs>) -> Result<Css> {
         self.lease.begin_use();
         let setting = self.modules.get(&request.postcss);
+        let stylesheet = request.source_path.clone();
         let result = match self.pool.request(Call::ProcessCss(request)) {
             Ok(result) => result.into_css(),
-            Err(Error::Postcss { source, lookups }) => {
-                *failed = lookups;
+            Err(Error::Postcss {
+                source,
+                lookups,
+                folders,
+            }) => {
+                *failed = Some(Repairs {
+                    files: lookups.unwrap_or_default(),
+                    folders: self.folders(&stylesheet, &folders),
+                });
                 let setting = setting
                     .cloned()
                     .unwrap_or_else(|| MessageText::from(fixed!("postcss")));
@@ -224,7 +231,10 @@ impl PostCss {
             }
             Err(source) => {
                 let error = RenderError::Sidecar { source };
-                *failed = error.sidecar_lookups().cloned();
+                *failed = error.sidecar_lookups().cloned().map(|files| Repairs {
+                    files,
+                    folders: Vec::new(),
+                });
                 return Err(error);
             }
         };
@@ -269,3 +279,7 @@ mod postcss_failure_tests;
 #[cfg(test)]
 #[path = "_tests_/postcss_key_tests.rs"]
 mod postcss_key_tests;
+
+#[cfg(test)]
+#[path = "_tests_/postcss_folders_tests.rs"]
+mod postcss_folders_tests;

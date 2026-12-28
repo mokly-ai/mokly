@@ -172,6 +172,7 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
                             message: "source failed".into(),
                             postcss: None,
                             lookups: None,
+                            folders: Vec::new(),
                             changed_layouts: Default::default(),
                         },
                     }),

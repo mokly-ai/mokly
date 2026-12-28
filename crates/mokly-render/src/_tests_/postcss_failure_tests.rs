@@ -34,6 +34,7 @@ fn a_failed_input_fails_again_for_its_context_without_another_request() {
                     detail: "broken".into(),
                 },
                 lookups: None,
+                folders: Vec::new(),
             })
         }),
         PoolMock::release_context
@@ -66,6 +67,7 @@ fn each_root_of_a_failed_input_gets_the_files_that_can_repair_it() {
         |lookups| Error::Postcss {
             source: PostcssFailure::Plugins,
             lookups: Some(lookups),
+            folders: Vec::new(),
         },
         |lookups| Error::Remote {
             code: RemoteCode::Request(RequestCode::BundleFailed),

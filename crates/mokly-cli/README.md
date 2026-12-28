@@ -732,7 +732,10 @@ changed.
   the active watch. After a failed bundle or stylesheet, `Repairs` adds the paths
   that [`src/compile_lookups.rs`](./src/compile_lookups.rs) finds in the
   `BuildError`, until the next adopted candidate. A configuration error gives the
-  path that it misses. `State::repeats` finds an expected write of the failure,
+  path that it misses. `ServePreparation::bundle_repairs` gives the files of a good
+  bundle when a later step fails.
+  [`src/serve_watch_reports.rs`](./src/serve_watch_reports.rs) finds the changes in
+  the reported folders during the failed attempt. `State::repeats` finds an expected write of the failure,
   which starts no attempt.
   [`src/serve_watch_attempts.rs`](./src/serve_watch_attempts.rs) defines
   `Attempts`, which stops a failed rebuild whose own writes start the next one.

@@ -32,6 +32,7 @@ modules: Array<Module>,
 reused: boolean,
 /**
  * The file state of each module that the compile or the reuse proof read, by its logical
- * name, taken before the read.
+ * name, taken before the read. A place where a failed renderer looked for a
+ * module has its state too, or none for no file.
  */
-readStates?: { [key in string]: string }, };
+readStates?: { [key in string]: string | null }, };

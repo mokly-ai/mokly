@@ -1,10 +1,9 @@
 //! Bundle wire replies distinguish full data from an installed restore reference.
 
-use std::collections::BTreeMap;
-
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::failed_lookups::FailedLookups;
 use crate::results::Bundle;
 
 /// A bundle result before the client expands a restored compilation reference.
@@ -30,5 +29,5 @@ pub struct RestoredBundle {
     /// before the read.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub read_states: Option<BTreeMap<String, String>>,
+    pub read_states: Option<FailedLookups>,
 }

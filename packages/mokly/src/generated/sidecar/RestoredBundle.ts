@@ -14,4 +14,4 @@ restoredGeneration: string,
  * The file state of each module that the reuse proof read, by its logical name, taken
  * before the read.
  */
-readStates?: { [key in string]: string }, };
+readStates?: { [key in string]: string | null }, };

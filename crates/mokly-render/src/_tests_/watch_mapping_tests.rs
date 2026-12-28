@@ -78,6 +78,40 @@ fn a_file_that_changed_after_the_failed_request_saw_it_counts_as_changed() {
     }
 }
 
+/// A good bundle gives the places where a failed renderer looked for a module.
+#[test]
+fn a_file_that_appeared_after_a_good_request_missed_it_counts_as_changed() {
+    let states = ReadStates::new(Arc::new(Unimock::new(
+        FileStatesMock::state
+            .each_call(matching!(_))
+            .answers(&|_, path| {
+                Ok(path
+                    .ends_with("created.ts")
+                    .then(|| FileState::new("1:1", 2, 3)))
+            }),
+    )));
+    let sources = Unimock::new(
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(None)),
+    );
+    let consumed = FailedLookups::from([
+        ("lib/gone.ts".into(), None),
+        ("lib/created.ts".into(), None),
+    ]);
+    let reads = Reads {
+        states: &states,
+        consumed: Some(&consumed),
+        failed: None,
+        moved: Vec::new(),
+        replaced: BTreeSet::new(),
+    };
+    let root = Path::new("/repo");
+    inputs(consumed.keys(), root, &side(), &sources, Some(&reads)).unwrap();
+    assert!(!states.changed(&root.join("lib/gone.ts")));
+    assert!(states.changed(&root.join("lib/created.ts")));
+}
+
 #[test]
 fn a_folder_input_that_reaches_a_file_watches_only_its_own_link() {
     use FileKind::{Directory, File, Symlink};
