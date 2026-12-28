@@ -14,6 +14,7 @@ use mokly_cli::static_build::{Phase, Phases};
 use mokly_graph::cache::RenderCache;
 use mokly_publish::runtime;
 use mokly_sidecar::pool::SidecarPool;
+use tokio::runtime::Runtime;
 
 use crate::static_runtime::{self, Context, PublicationInput};
 
@@ -65,6 +66,19 @@ impl StaticOutput for Output {
     }
 }
 
+/// Run the command and end its runtime without a wait for the blocking work that it
+/// left. A started file read or address lookup can hang, and the result needs
+/// neither. The command itself saves a refreshed login before it returns.
+pub(super) fn finish<T>(runtime: Runtime, command: impl Future<Output = T>) -> T {
+    let result = runtime.block_on(command);
+    runtime.shutdown_background();
+    result
+}
+
 pub(super) fn config(path: &Option<String>) -> Option<PathBuf> {
     path.as_ref().map(PathBuf::from)
 }
+
+#[cfg(test)]
+#[path = "_tests_/publication_runtime_tests.rs"]
+mod tests;

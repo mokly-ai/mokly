@@ -329,7 +329,8 @@ defines the recovery order and the diagnostics.
 
 Until affected-consumer collection, each view side keeps only its ready usage
 instance links, in usage order. Each link holds the instance key, component
-id, and parent instance key. Other usage keeps no links. The affected-consumer
+id, and parent instance key. Other usage keeps no links, and then
+`ComparisonResult::affected_complete` is false. The affected-consumer
 records and lookup count stay the same.
 
 `MemoryComparisons` implements `dyn ComparisonReuse` for one Serve process.
@@ -491,12 +492,13 @@ owns which files count and the message.
 
 The projection functions publish one retained result, and neither Serve nor
 `mokly-static` changes the render bytes. `projection_index::apply` projects the
-classification onto current or historical public records of the same retained
-catalogue state, with every published record classified, and names the base
-commit. `projection_detail::apply_evidence` supplies included entry reasons,
-each view's state, ignore ids, and resource evidence, and a current screen's or
-component's base side, for current and removed details. These records carry
-every public fact of the review result, which no file holds.
+classification onto the current public records, with every published record
+classified, and names the base commit. `projection_index::base_index` gives the
+base records the classifications of the removed entries.
+`projection_detail::apply_evidence` supplies included entry reasons, each view's
+state, ignore ids, and resource evidence, and a current screen's or component's
+base side, for current and removed details. These records carry every public
+fact of the review result, which no file holds.
 `projection_workspace::apply` joins ready usage rows with indexed affected
 rows and caller-owned input changes. Static output supplies the base usage from
 the pass. Serve reads base usage through `RenderGeneration::comparison_usage`.
@@ -511,7 +513,9 @@ uncaptured base document again. The instance markers of those bytes carry each
 instance key and props key, so the view has no input change.
 `projection_removed` assembles historical records, details with base usage,
 and typed preview metadata. Its `workspaces` initializer prepares removed
-visual details after the caller proves base usage. The static caller owns file
+visual details only when every view of the removed details has ready usage.
+A screen or component gets no workspace, and its file no usage list, while
+`ComparisonResult::affected_complete` is false. The static caller owns file
 inventory and identity. The engine owns classification, removal selection, and
 historical snapshot IDs.
 
@@ -520,7 +524,11 @@ uses in evidence order. It keeps current variants through accepted moves
 and retains selected historical variants. A variant groups under its own
 resolved destination when its original parent has none. A replacement of a
 different kind at the parent's path cannot receive the row. Each row opens
-the first use of its group. See the
+the first use of its group. The projection reads each fact of an entry from the
+side of that entry: a removed entry from the base, and every other entry from the
+current catalogue. A removed component variant shows the affected rows of its
+resolved parent, also after that parent moved or changed letter case. It shows
+none when no eligible parent exists. See the
 [usage row contract](../../docs/protocol/mokly-live-evidence.md#usage-rows) and
 the [Changes controls contract](../../docs/protocol/mokly-changes-controls.md).
 

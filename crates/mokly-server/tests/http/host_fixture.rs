@@ -133,6 +133,7 @@ pub(crate) fn accepted_comparison(generation: &Arc<dyn RenderGeneration>) -> Arc
             warnings: Vec::new(),
             resource_work: Default::default(),
             affected_lookups: 0,
+            affected_complete: true,
         },
     })
 }

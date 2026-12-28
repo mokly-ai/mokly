@@ -135,7 +135,8 @@ npx mokly build --strict --no-changes --out {folder}
 - `{folder}` is a folder that Git ignores, inside the repository and outside
   each source root. Check it with `git check-ignore {folder}`. A relative
   path resolves beside the configuration file.
-- `--strict` makes each warning fail the build. `--no-changes` skips the Git
+- `--strict` makes each warning fail the build, except base dependencies
+  warnings. `--no-changes` skips the Git
   comparison, so the check needs no base history.
 - A failure exits `1` and prints `[mokly/{code}]` with the source and the
   cause. Fix the source and run the build again until it exits `0`.

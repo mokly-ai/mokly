@@ -35,7 +35,8 @@ npx mokly build --no-changes
   path resolves against the loaded configuration's directory, like every
   configured path. The directory must satisfy the
   [output safety contract](./mokly-export-safety.md); `--out` on `serve` fails.
-- `--strict` fails the build on warnings as well as on errors. Without it,
+- `--strict` also fails the build on
+  [counted warnings](./mokly-build-warnings.md#strict-mode). Without it,
   [build warnings](./mokly-build-warnings.md) print once each on standard
   error and change neither the output nor the exit status. `publish` follows
   the same opt-in strict policy.

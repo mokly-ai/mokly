@@ -33,7 +33,7 @@ Boolean options take no value. There are no silent positional arguments.
 | `--no-watch`                     | `serve`                      | Serve one snapshot.                                                          |
 | `--open`                         | `serve`                      | Open the reported address in a browser.                                      |
 | `--out {directory}`              | `build`                      | Select config-relative output.                                               |
-| `--strict`                       | `build`, `publish`           | Require a warning-free build.                                                |
+| `--strict`                       | `build`, `publish`           | Fail on warnings, except base dependencies warnings.                         |
 | `--no-changes`                   | `build`, `publish`           | Omit comparison work and base history.                                       |
 | `--endpoint {url}`               | `publish`, `login`, `logout` | Select the receiver. Overrides `MOKLY_ENDPOINT`.                             |
 | `--token {token}`                | `publish`                    | Override `MOKLY_TOKEN` and the stored login.                                 |
@@ -71,8 +71,9 @@ Success exits `0`. A failure exits `1`. Closing Serve normally also exits `0`.
 Cancelling a build or publish exits `1`.
 
 Build warnings print on standard error. `build --strict` and `publish --strict`
-fail on warnings before output installation or upload. Without `--strict`, both
-commands can succeed with warnings.
+fail on warnings before output installation or upload. A base dependencies
+warning is the exception: it never fails them. Without `--strict`, both commands
+can succeed with every warning.
 
 ## Error categories
 

@@ -91,9 +91,12 @@ gives their requirements.
   into frame probe metadata and the allowed events of a wire version
 - [`frame_mount.ts`](./frame_mount.ts) — `ownFrame`,
   which keeps one owner for each frame across adapter kinds, and
-  `cancelFrameMount`. `watchSameOriginRemount` installs a session's load watch
+  `cancelFrameMount`. Each mount releases its ownership from its `dispose` with
+  the code of the end. `watchSameOriginRemount` watches a session's frame
   only when a built-in mount owns the frame at registration. It reports the
-  first later load that ends that built-in mount, then reports a later load
+  end of that mount at the release. It reports the next load too after a
+  timeout, and only that load when the browser hid the host page. It then
+  reports a later load
   whose readable document matches the assigned resource. It reads through
   `localFrameAccess` and compares the URL with `sameFrameResource`. Custom
   mounts get no watch. Inaccessible documents trigger no return callback. The

@@ -9,6 +9,7 @@ use mokly_model::review::{EntryChangeReason, ReviewEntry, ReviewEntryAddress, Re
 use mokly_model::review_order;
 
 use crate::comparison_types::{ComparisonResult, DocumentComparison, EntryClassification};
+use crate::projection_changes::{EntryKey, classifications};
 
 /// Copy included reasons, view states, ignore ids, evidence, and a current entry's base address.
 pub fn apply_evidence(details: &mut BTreeMap<String, EntryDetail>, result: &ComparisonResult) {
@@ -20,32 +21,28 @@ pub fn apply_evidence(details: &mut BTreeMap<String, EntryDetail>, result: &Comp
 
 /// The classified entries and base sides of one result, indexed once for each detail.
 pub struct Evidence<'a> {
-    entries: BTreeMap<&'a str, Vec<&'a EntryClassification>>,
+    entries: BTreeMap<EntryKey<'a>, &'a EntryClassification>,
     bases: BTreeMap<(EntryKind, &'a str), &'a ReviewEntryAddress>,
 }
 
 impl<'a> Evidence<'a> {
-    /// Index the entries of `result` by path, in result order, and its base addresses.
+    /// Index the entries of `result` by side and path, and its base addresses.
     pub fn new(result: &'a ComparisonResult) -> Self {
-        let mut entries: BTreeMap<&str, Vec<&EntryClassification>> = BTreeMap::new();
-        for entry in &result.entries {
-            entries.entry(entry.path.as_str()).or_default().push(entry);
-        }
         Self {
-            entries,
+            entries: classifications(result),
             bases: base_addresses(&result.review.entries),
         }
     }
 
     /// Borrow the evidence that `apply_evidence` writes into the detail at `path`.
-    /// The detail supplies only its kind, its revision presence, and its view axes.
+    /// The detail supplies only its kind, its side, its revision presence, and its view axes.
     pub fn entry(&self, path: &str, detail: &EntryDetail) -> EntryEvidence<'a> {
         let mut evidence = EntryEvidence {
             views: vec![None; detail.views.len()],
             ..EntryEvidence::default()
         };
-        let entries = self.entries.get(path).into_iter().flatten().copied();
-        for entry in entries.filter(|entry| entry.kind == detail.entry.kind) {
+        let entry = self.entries.get(&EntryKey::of(path, detail)).copied();
+        if let Some(entry) = entry.filter(|entry| entry.kind == detail.entry.kind) {
             evidence.reasons = Some(entry.included.then(|| {
                 let mut reasons = entry.reasons.clone();
                 review_order::normalize_reasons(&mut reasons);

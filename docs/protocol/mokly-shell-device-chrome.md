@@ -67,7 +67,7 @@ side by side, at one zoom.
   its old page in view until the new page is ready and has painted. The new page
   loads in a second iframe behind the old one, which is then only a picture,
   with no input or focus, hidden from assistive technology. A [standby](./mokly-shell-standby.md) can load the new page before the click. Frames match by
-  viewport and scheme. Every other frame starts empty, as at a first load or a
+  viewport and scheme. A frame whose old page the canvas never showed, such as one that a filter hid, starts empty. So does every other frame, as at a first load or a
   switch to or from a component, a use case, a page or a document. A second
   switch before the new page paints drops that page. A failed page shows only
   its error. The old page's highlights, markers and selection clear at once.

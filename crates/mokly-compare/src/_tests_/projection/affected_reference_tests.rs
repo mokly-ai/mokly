@@ -14,6 +14,7 @@ use mokly_model::review_affected::{
 use crate::comparison_types::ComparisonResult;
 use crate::move_types::{EntryPair, MovePair, Pairing};
 use crate::projection_affected;
+use crate::projection_changes::EntryKey;
 use crate::projection_context::Context;
 
 use super::support::{classified, entry, paired_result, result, transferred_variant_result};
@@ -69,7 +70,7 @@ pub(super) fn rows(
         projected.consumers,
         rows.iter()
             .filter(|row| row.comparison_eligible)
-            .map(|row| row.entry_path.clone())
+            .map(|row| EntryKey::new(row.removed, &row.entry_path))
             .collect::<BTreeSet<_>>()
     );
     rows
