@@ -25,6 +25,8 @@ export async function restoreHighlight(
   claim: ShellInspectionClaim,
   check: () => void,
 ): Promise<void> {
+  check();
+  const again = () => restoreHighlight(registry, highlightModes, claim, check);
   const holds = (session: ShellFrameSession) =>
     registry.values().includes(session);
   const shown = [...highlightModes.framesOf(claim)];
@@ -33,8 +35,16 @@ export async function restoreHighlight(
   // components goes on with the other frames.
   if (claim.kind === "highlight" && frames.length < shown.length)
     throw new FrameError("disposed");
-  await Promise.all(frames.map(([session]) => session.ready));
   const captures = frames.map(([session]) => captureFrame(session));
+  const current = () =>
+    captures.every((capture) => currentFrameCapture(registry, capture));
+  try {
+    await Promise.all(frames.map(([session]) => session.ready));
+  } catch (error) {
+    // A frame that left, or that newer usage reached, failed nothing.
+    if (current()) throw error;
+  }
+  if (!current()) return again();
   if (
     frames.some(([session, keys]) =>
       keys.some((key) => !frameHasInstance(session, key)),
@@ -42,6 +52,5 @@ export async function restoreHighlight(
   )
     throw new FrameError("missing-instance");
   await highlightModes.restore(claim, check, holds);
-  if (captures.some((capture) => !currentFrameCapture(registry, capture)))
-    await restoreHighlight(registry, highlightModes, claim, check);
+  if (!current()) await again();
 }

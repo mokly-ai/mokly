@@ -142,8 +142,9 @@ export class FrameModes {
       const named = first.get(session);
       const stop = this.stopping(session);
       if (stop && (named || shown(session))) hold(waits, during(session, stop));
-      if (named && named.mode !== "off") continue;
       const { mounted } = session;
+      if (named && named.mode !== "off" && !this.conflicts(session, named))
+        continue;
       if (!mounted) continue;
       if (restores && this.has(session, OFF)) continue;
       check();
@@ -260,6 +261,14 @@ export class FrameModes {
   private replaces(session: ShellFrameSession): boolean {
     const [record] = this.present([session]);
     return Boolean(record?.held && (!record.ended || shown(session)));
+  }
+
+  /** Whether the frame can still answer in another mode than `mode`. */
+  private conflicts(session: ShellFrameSession, { mode }: FrameMode): boolean {
+    const [record] = this.present([session]);
+    return Boolean(
+      record?.held && record.sent.mode !== "off" && record.sent.mode !== mode,
+    );
   }
 
   /** Whether the frame surely has this mode, for its present usage. */

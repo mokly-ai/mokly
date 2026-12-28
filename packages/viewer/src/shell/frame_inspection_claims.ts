@@ -76,11 +76,6 @@ export class ShellInspectionClaims {
     return claim;
   }
 
-  /** The id of the newest operation, which no earlier claim passes. */
-  newest(): number {
-    return this.sequence;
-  }
-
   /**
    * Whether `claim` owns the inspection. A failed operation owns it no more,
    * also while the highlight before it comes back.

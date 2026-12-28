@@ -197,3 +197,70 @@ test("Highlight components comes back on the frames that stay when one of them l
   assert.equal(inspection.current(workspace), true);
   assert.equal(second.modes.at(-1), "pick");
 });
+
+test("a frame in another mode leaves it before a pick gives any frame its mode", async () => {
+  const { first, inspection, second } = await shownHighlight();
+  first.answers.off = deferred();
+  const outcome = outcomeOf(
+    inspection.startPick([first.session, second.session]),
+  );
+  await setImmediate();
+  assert.deepEqual([first.modes, second.modes], [["off"], []]);
+  first.answers.off.resolve();
+  assert.equal(await outcome, "resolved");
+  assert.deepEqual([first.modes, second.modes], [["off", "pick"], ["pick"]]);
+});
+
+test("a pick that starts while a failed pick gives the highlight back takes the claim", async () => {
+  const { first, inspection, second } = await shownHighlight();
+  first.answers.highlight = deferred();
+  const { mounted } = second.session;
+  second.session.mounted = {
+    ...mounted!,
+    highlight: async () => REFUSED(),
+  };
+  second.session.ready = Promise.resolve(second.session.mounted);
+  const failed = outcomeOf(inspection.startPick([second.session]));
+  await setImmediate();
+  assert.equal(await settled(failed), "pending");
+  second.session.mounted = mounted!;
+  second.session.ready = Promise.resolve(mounted!);
+  assert.equal(
+    await outcomeOf(inspection.startPick([second.session])),
+    "resolved",
+  );
+  assert.equal(await failed, "limit");
+  assert.equal(second.modes.at(-1), "pick");
+});
+
+for (const answer of ["resolves", "rejects"] as const)
+  test(`a request for the old tab that ${answer} late decides nothing about a highlight that comes back`, async () => {
+    const { claim, first, held, inspection, outcome } = await heldReturn();
+    const off = deferred<void>();
+    first.answers.off = off;
+    inspection.highlightModes.showBrowse(true);
+    if (answer === "resolves") held.resolve();
+    else held.reject(new FrameError("limit"));
+    await setImmediate();
+    assert.equal(await settled(outcome), "pending");
+    off.resolve();
+    assert.equal(await outcome, "limit");
+    assert.equal(inspection.current(claim), true);
+    assert.equal(first.modes.at(-1), "off");
+  });
+
+test("a highlight that waits for its frame to come back follows the frame's newest usage", async () => {
+  const fixture = await shownHighlight();
+  const { claim, first, inspection } = fixture;
+  const { mounted } = first.session;
+  const update = deferred<NonNullable<typeof mounted>>();
+  first.session.ready = update.promise;
+  const outcome = refusedHighlight(fixture);
+  await setImmediate();
+  first.session.usageRevision += 1;
+  first.session.ready = Promise.resolve(mounted!);
+  update.reject(new FrameError("disposed"));
+  assert.equal(await outcome, "limit");
+  assert.equal(inspection.current(claim), true);
+  assert.equal(first.modes.at(-1), "highlight");
+});

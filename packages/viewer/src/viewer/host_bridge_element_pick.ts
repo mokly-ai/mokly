@@ -20,6 +20,8 @@ import { restartFramePick } from "./host_bridge_element_restart.js";
 const OFF = { keys: [], mode: "off" } as const;
 
 interface ElementPickInput {
+  /** Drop the highlight that the pick replaces. */
+  clear(): void;
   current(): boolean;
   end(reason: PickEnd, error?: unknown): void;
   focus(): void;
@@ -80,6 +82,7 @@ export class ViewerElementPick {
   }
 
   async activate({
+    clear,
     current,
     end,
     focus,
@@ -109,13 +112,16 @@ export class ViewerElementPick {
     });
     emptied.catch(() => undefined);
     let failure: { error: unknown } | undefined;
+    let started = false;
     // Until `onPickStart`, a frame that fails leaves only itself out, and
     // the call rejects when no frame is left.
     const leaveOut = (session: ShellFrameSession) => {
       if (!valid() || !frames.delete(session)) return;
       setSessions(new Set(frames));
-      if (!frames.size)
-        return empty(failure ? failure.error : new FrameError("unavailable"));
+      if (!frames.size) {
+        const error = failure ? failure.error : new FrameError("unavailable");
+        return started ? end({ reason: "evidence" }, error) : empty(error);
+      }
       const mounted = enabled.get(session);
       enabled.delete(session);
       if (mounted) inspection.modes.stopPick(session, mounted);
@@ -204,7 +210,8 @@ export class ViewerElementPick {
       setSessions(new Set(frames));
       await Promise.all(
         [...eligible].map(async ([session, mounted]) => {
-          if (!frames.has(session)) return;
+          // A frame can run host code that ends the pick in its own start.
+          if (!valid() || !frames.has(session)) return;
           enabled.set(session, mounted);
           const begin = async () => {
             try {
@@ -216,6 +223,9 @@ export class ViewerElementPick {
           await Promise.race([begin(), left.get(session)]);
         }),
       );
+      if (!valid()) return;
+      started = true;
+      focus();
     };
     await inspection.run(claim, (running, signal) =>
       Promise.race([start(running, signal), emptied]),
@@ -223,7 +233,7 @@ export class ViewerElementPick {
 
     return () => {
       inspection.settle(claim);
-      focus();
+      clear();
       unwatch = registry.elements.watchPick(
         enabled.keys(),
         () => {

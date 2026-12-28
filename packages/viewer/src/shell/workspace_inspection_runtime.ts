@@ -169,9 +169,10 @@ export async function presentWorkspaceInspection(
     ]),
   );
   await inspection.highlightModes.present(input.claim, frames, "pick", check);
-  inspection.settle(input.claim);
+  // The highlight before this one stays until this one can draw.
   if (geometry) await geometry.refresh(input.sessions);
   checkPresentation(input.registry, captures, current);
+  inspection.settle(input.claim);
 }
 
 function checkPresentation(

@@ -35,4 +35,9 @@ export interface ShellHighlightOptions {
    * brings no earlier highlight back.
    */
   readonly restores?: boolean;
+  /**
+   * Hears the claim that the call takes. The caller then shows more than the
+   * frames do, so it commits the claim with `settle` itself.
+   */
+  readonly onClaim?: (claim: ShellInspectionClaim) => void;
 }

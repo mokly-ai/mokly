@@ -62,7 +62,8 @@ export class ViewerInspectionGeometryOwnership {
       }
       publish(aside.presentation);
     } else if (this.claim && !this.shows()) {
-      this.supersede(!this.replaced());
+      // A newer owner draws from the same measurements.
+      if (!this.replaced()) this.supersede(true);
       this.release();
       publish(undefined);
     }

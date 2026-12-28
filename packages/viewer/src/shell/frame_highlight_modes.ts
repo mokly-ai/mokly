@@ -69,27 +69,35 @@ export class ShellHighlightModes {
   /**
    * Give the frames the modes of the earlier highlight of `claim` again. A
    * highlight that gave no mode, as an element highlight, leaves each `off`.
-   * A frame that `holds` denies left, and gets none.
+   * A frame that `holds` denies left, and gets none. A change of the tab
+   * meanwhile asks again, so that an answer for the old tab decides nothing.
    */
-  restore(
+  async restore(
     claim: ShellInspectionClaim,
     check: () => void,
     holds: (session: ShellFrameSession) => boolean,
   ): Promise<void> {
     const highlight = this.presented.get(claim);
-    return this.modes.change({
-      modes: () =>
-        new Map(
-          highlight
-            ? [...this.frameModes(highlight)].filter(([frame]) => holds(frame))
-            : [],
-        ),
-      check,
-      onCleared: () => {
-        this.shown = claim;
-      },
-      restores: true,
-    });
+    const { browse } = this;
+    try {
+      await this.modes.change({
+        modes: () =>
+          new Map(
+            highlight
+              ? [...this.frameModes(highlight)].filter(([at]) => holds(at))
+              : [],
+          ),
+        check,
+        onCleared: () => {
+          this.shown = claim;
+        },
+        restores: true,
+      });
+    } catch (error) {
+      check();
+      if (browse === this.browse) throw error;
+    }
+    if (browse !== this.browse) await this.restore(claim, check, holds);
   }
 
   /**

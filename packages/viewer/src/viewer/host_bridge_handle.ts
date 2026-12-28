@@ -170,11 +170,11 @@ export function useViewerHostHandle({
               picking.end(reason, error);
               if (wasActive && reason.reason === "error") reportElement(error);
             },
-            focus: () => {
+            clear: () => {
               geometry.clear();
               flushSync(() => publish(undefined));
-              root.current?.focus({ preventScroll: true });
             },
+            focus: () => root.current?.focus({ preventScroll: true }),
             registry,
             scope() {
               const scope = visibleCurrentSessions();

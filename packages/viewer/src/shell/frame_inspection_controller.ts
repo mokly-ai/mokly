@@ -68,7 +68,7 @@ export class ShellInspectionController extends ShellInspectionClaims {
   async highlightInstances(
     instances: readonly InstanceRef[],
     scope: readonly ShellFrameSession[] = this.visibleSessions(),
-    { restores = false, signal }: ShellHighlightOptions = {},
+    { onClaim, restores = false, signal }: ShellHighlightOptions = {},
   ): Promise<ShellHighlightActivation | undefined> {
     if (!instances.length) {
       await this.clearHighlight();
@@ -78,6 +78,7 @@ export class ShellInspectionController extends ShellInspectionClaims {
     const sessions = [...new Set(targets.map(({ session }) => session))];
     const captures = sessions.map(captureFrame);
     const claim = this.claim("highlight", restores);
+    onClaim?.(claim);
     const activate = async (current: () => boolean) => {
       const check = () => {
         if (signal?.aborted) throw new ObsoleteInspection();
@@ -102,7 +103,7 @@ export class ShellInspectionController extends ShellInspectionClaims {
         "highlight",
         check,
       );
-      this.settle(claim);
+      if (!onClaim) this.settle(claim);
     };
     try {
       await untilObsolete(signal ? [signal] : [], () =>
@@ -146,7 +147,8 @@ export class ShellInspectionController extends ShellInspectionClaims {
   startPick(scope: ShellPickScope, commits = true): Promise<void> {
     const active = this.pick;
     if (active && this.current(active.claim)) return active.promise;
-    if (this.getSnapshot().active?.kind === "pick") return Promise.resolve();
+    const shown = this.getSnapshot().active;
+    if (shown?.kind === "pick" && this.current(shown)) return Promise.resolve();
     const claim = this.claim("pick");
     const activation = this.run(claim, async (current, signal) => {
       await activateFramePick(this.registry, scope, current, signal);

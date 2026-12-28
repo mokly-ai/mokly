@@ -207,11 +207,11 @@ throws, after which the original exception is rethrown unchanged.
 
 A highlight or a pick of either target, a clear included, takes the frames
 over in one step. The viewer first clears each frame that the operation does
-not name, and then gives the named frames their mode. It waits for the frames
-that the operation names, and for each frame whose earlier highlight or pick it
-replaces, so no hover or click works in two modes at once. A hidden frame whose
-earlier operation ended, and every other frame, holds nothing up, and its
-failure is ignored.
+not name or whose mode it changes, and then gives the named frames their mode.
+It waits for the frames that the operation names, and for each frame whose
+earlier highlight or pick it replaces, so no hover or click works in two modes
+at once. A hidden frame whose earlier operation ended, and every other frame,
+holds nothing up, and its failure is ignored.
 
 An operation that fails before it shows, also because of new usage of its own
 frames, removes what it applied. The frames and the inspection go back to the

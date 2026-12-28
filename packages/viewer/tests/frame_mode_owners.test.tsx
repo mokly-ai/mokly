@@ -7,18 +7,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { act, fireEvent } from "@testing-library/react";
+import { act } from "@testing-library/react";
 
 import { FrameError } from "@mokly/frame/internal";
 
-import { flush } from "./data_fakes.js";
+import { componentsHost, masks } from "./components_switch_fixture.js";
 import { failingLists } from "./element_pick_start_fixture.js";
-import { entryInstanceKey } from "./expected_keys.js";
-import {
-  elementHost,
-  hostMount,
-  visibleBox,
-} from "./frame_element_host_fixture.js";
 import { settle } from "./frame_element_page_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 import {
@@ -33,40 +27,6 @@ import {
   holdMode,
   twoFrames,
 } from "./waiting_highlight_fixture.js";
-
-const masks = () => document.querySelectorAll(".mbk-highlight-layer").length;
-
-/** A viewer whose instance and element lists `hold` can keep waiting. */
-async function componentsHost(t: Parameters<typeof elementHost>[0]) {
-  const mounted = hostMount();
-  const hold: { instances?: Promise<void>; elements?: Promise<void> } = {};
-  let measured = 0;
-  mounted.listInstanceBoundaries = async () => {
-    await hold.instances;
-    return [
-      {
-        key: entryInstanceKey("action"),
-        ranges: [{ id: "r-0", boxes: [visibleBox] }],
-      },
-    ];
-  };
-  mounted.listElementBoundaries = async (elements) => {
-    measured += 1;
-    await hold.elements;
-    return elements.map((element) => ({ element, boxes: [visibleBox] }));
-  };
-  const host = await elementHost(t, { mounted });
-  const toggle = host.rendered.getByRole("switch", {
-    name: "Highlight components",
-  });
-  assert.ok(toggle instanceof HTMLInputElement);
-  const press = () =>
-    act(async () => {
-      fireEvent.click(toggle);
-      await flush();
-    });
-  return { hold, host, measured: () => measured, mounted, press, toggle };
-}
 
 test("Highlight components that takes over from a shown host highlight draws alone", async (t) => {
   const { host, press, toggle } = await componentsHost(t);

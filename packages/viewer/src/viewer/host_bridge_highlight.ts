@@ -64,14 +64,12 @@ export function useHostBridgeHighlight({
       pendingOperation.current = request;
       const pending = new Set(viewerInstanceSessions(inspection, instances));
       pendingSessions.current = pending;
-      const newest = inspection.newest();
       let taken: ShellInspectionClaim | undefined;
       try {
         const presenting = inspection.highlightInstances(instances, undefined, {
+          onClaim: (claim) => (taken = claim),
           signal,
         });
-        const { active } = inspection.getSnapshot();
-        if (active && active.id > newest) taken = active;
         if (!instances.length) {
           // A clear takes the claim away from a pick as another owner does,
           // so it ends a pick of either target once with cancelled. The
@@ -84,8 +82,10 @@ export function useHostBridgeHighlight({
         }
         const activation = await presenting;
         if (operation.current !== request) throw new ObsoleteInspection();
-        if (activation) geometry.begin(activation.sessions, activation.claim);
-        else geometry.clear();
+        if (activation) {
+          inspection.settle(activation.claim);
+          geometry.begin(activation.sessions, activation.claim);
+        } else geometry.clear();
         flushSync(() =>
           publishPresentation(
             instances.length
