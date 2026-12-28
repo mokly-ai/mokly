@@ -9,6 +9,7 @@ import { moklyViteAssetPlugin } from "./vite-assets.js";
 import { recordViteConfigResolution } from "./vite-config-resolution.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
+import { viteSetupFailure } from "./vite-errors.js";
 import { recordLookupFolder } from "./vite-import-probes.js";
 import type { loadVite } from "./vite-peers.js";
 import { VitePluginReports } from "./vite-plugin-inputs.js";
@@ -118,7 +119,7 @@ export async function viteSetup(
     };
   } catch (error) {
     await setup.server.close();
-    throw error;
+    throw viteSetupFailure(error, paths, undefined, vite.version);
   }
 }
 
@@ -137,7 +138,7 @@ async function loadSetup(
   rebuild: string[],
   record: SetupRecord,
 ) {
-  const { config, root, main } = await loadViteProjectConfig(
+  const { config, root, main, failure } = await loadViteProjectConfig(
     vite,
     directory,
     folders,
@@ -146,29 +147,29 @@ async function loadSetup(
     record,
     env,
   );
-  const inline: InlineConfig = {
-    ...config,
-    configFile: false,
-    root: config.root ? path.resolve(root, config.root) : root,
-    mode,
-    logLevel: "silent",
-    appType: "custom",
-    server: {
-      ...config.server,
-      middlewareMode: true,
-      watch: null,
-      hmr: false,
-      ws: false,
-      preTransformRequests: false,
-    },
-    plugins: [
-      ...plugins,
-      ...(config.plugins ?? []),
-      noOptimizer(),
-      css.capture(),
-    ],
-  };
-  const server = await postcss.run(async () => {
+  const start = async () => {
+    const inline: InlineConfig = {
+      ...config,
+      configFile: false,
+      root: config.root ? path.resolve(root, config.root) : root,
+      mode,
+      logLevel: "silent",
+      appType: "custom",
+      server: {
+        ...config.server,
+        middlewareMode: true,
+        watch: null,
+        hmr: false,
+        ws: false,
+        preTransformRequests: false,
+      },
+      plugins: [
+        ...plugins,
+        ...(config.plugins ?? []),
+        noOptimizer(),
+        css.capture(),
+      ],
+    };
     const resolved = await vite.resolveConfig(
       inline,
       command,
@@ -184,6 +185,9 @@ async function loadSetup(
       (plugins) => hookViteCss(plugins, css, pluginReports, current),
     );
     return vite.createServer(resolved);
+  };
+  const server = await postcss.run(start).catch((error: unknown) => {
+    throw failure(error);
   });
   lookup.bind(vite, server.environments.ssr!);
   const { paths, setupLookups } = lookup;

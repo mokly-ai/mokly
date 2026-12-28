@@ -39,6 +39,36 @@ export class FreshViteWorker extends SidecarError {
   }
 }
 
+/** A setup failure with its own place, which every request reports unchanged. */
+export class ViteSetupError extends SidecarError {}
+
+/** The place of a setup failure that names no file. */
+const setupLabel = "Vite setup";
+
+/**
+ * A setup failure at `file`, whatever id the error has. Without a file, the
+ * failure names the setup alone.
+ */
+export function viteSetupFailure(
+  error: unknown,
+  paths: Pick<ModulePaths, "name">,
+  file: string | undefined,
+  version?: string,
+): SidecarError {
+  if (error instanceof SidecarError) return error;
+  return new ViteSetupError(
+    "bundle-failed",
+    located(
+      error,
+      paths,
+      file === undefined
+        ? setupLabel
+        : printedName(viteName(paths, file), file),
+      version,
+    ),
+  );
+}
+
 /**
  * Keep plugin diagnostics in logical source space, including their embedded paths.
  * `importingFile` gives the file that imports a virtual module.
@@ -46,19 +76,37 @@ export class FreshViteWorker extends SidecarError {
 export function viteFailure(
   error: unknown,
   paths: Pick<ModulePaths, "name">,
-  id: string,
+  id: string | undefined,
   version?: string,
   importingFile?: (id: string) => string | undefined,
 ): SidecarError {
   if (error instanceof SidecarError) return error;
   const data = error && typeof error === "object" ? error : {};
-  const plugin = "plugin" in data ? String(data.plugin) : "vite";
   const source = "id" in data && typeof data.id === "string" ? data.id : id;
-  const message = viteDetail(paths, detail(error));
+  if (source === undefined)
+    return viteSetupFailure(error, paths, undefined, version);
   return new SidecarError(
     "bundle-failed",
-    `${viteName(paths, source, importingFile?.(source))}: ${plugin}: ${message}${viteVersion(version)}`,
+    located(
+      error,
+      paths,
+      viteName(paths, source, importingFile?.(source)),
+      version,
+    ),
   );
+}
+
+function located(
+  error: unknown,
+  paths: Pick<ModulePaths, "name">,
+  place: string,
+  version: string | undefined,
+): string {
+  const plugin = isRecord(error) && "plugin" in error ? error.plugin : "vite";
+  const [name, message] = [String(plugin), detail(error)].map((text) =>
+    viteDetail(paths, text),
+  );
+  return `${place}: ${name}: ${message}${viteVersion(version)}`;
 }
 
 export function viteEvaluationFailure(
