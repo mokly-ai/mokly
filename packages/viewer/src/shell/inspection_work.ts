@@ -23,6 +23,8 @@ export async function untilObsolete<T>(
   const obsolete = new Promise<never>((_resolve, reject) => {
     abort = () => reject(new ObsoleteInspection());
   });
+  // An action that ends its own wait and throws at once leaves no other handler.
+  obsolete.catch(() => undefined);
   for (const signal of signals)
     signal.addEventListener("abort", abort, { once: true });
   try {

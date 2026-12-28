@@ -5,7 +5,8 @@
  * and again after each `geometry` event of the target's frame. It keeps one
  * measurement of a target in flight and one trailing measurement. Another
  * target, session, or revision ends the wait for the running measurement and
- * starts its own at once, whatever the adapter does. The reader fences each result
+ * starts its own at once, whatever the adapter does. Changed evidence of the same
+ * target measures again like a `geometry` event. The reader fences each result
  * to the session revision that asked for it: a result applies only while the
  * target, the session, its readiness, its mount, its usage revision, and the
  * evidence that the measurement read stay the same.
@@ -130,22 +131,22 @@ export abstract class FrameBoxReader<Target> {
     target: Target | undefined,
   ): void {
     const evidence = session && this.evidence(session);
-    if (
+    const kept =
       session === this.session &&
       this.same(target, this.target) &&
       (session?.usageRevision ?? -1) === this.revision &&
       session?.status === this.status &&
-      session?.mounted === this.mounted &&
-      evidence === this.evidenceToken
-    )
-      return;
+      session?.mounted === this.mounted;
+    if (kept && evidence === this.evidenceToken) return;
     this.session = session;
     this.target = target;
     this.revision = session?.usageRevision ?? -1;
     this.status = session?.status;
     this.mounted = session?.mounted;
     this.evidenceToken = evidence;
-    this.end();
+    // New evidence of a kept target is a refresh, so it waits for its turn.
+    if (kept) this.publish(undefined);
+    else this.end();
     this.refresh();
   }
 
@@ -196,10 +197,12 @@ export abstract class FrameBoxReader<Target> {
     )
       return;
     const capture = captureFrame(session);
+    const { evidenceToken } = this;
     const running = new AbortController();
     const apply = (reading: BoxReading | undefined) => {
       if (
         running === this.running &&
+        evidenceToken === this.evidenceToken &&
         target === this.target &&
         session === this.session &&
         session.status === "ready" &&

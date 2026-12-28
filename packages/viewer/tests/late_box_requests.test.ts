@@ -140,6 +140,19 @@ test("a box model that rejects just before its selection changes reaches no elem
   assert.deepEqual(errors, []);
 });
 
+test("a box model that fails its frame and throws at once leaves no unhandled rejection", async (t) => {
+  const { mounted, reader, registry, selected } = boxModelReaderFixture(t);
+  mounted.boxModel = () => {
+    selected.status = "error";
+    registry.changed();
+    throw new Error("The frame failed.");
+  };
+  reader.select(selected, firstKey);
+  // The test runner fails this test for an unhandled rejection.
+  await setImmediate();
+  assert.equal(reader.read(selected, firstKey), undefined);
+});
+
 test("a selection that stays shows its box, however late the adapter answers", async (t) => {
   const { reader, requests, selected } = boxModelReaderFixture(t);
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
