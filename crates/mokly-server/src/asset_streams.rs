@@ -6,7 +6,6 @@ use std::sync::{Arc, OnceLock};
 use axum::http::HeaderValue;
 use mokly_graph::asset_delivery::AssetRead;
 
-use crate::authored_assets::AuthoredRecord;
 use crate::error::{InternalError, Result, ServerError};
 use crate::public_read::OpenedFile;
 
@@ -16,27 +15,13 @@ pub(crate) type Capture = OnceLock<CaptureResult>;
 /// One verified asset response, or the original failure shared by its waiters.
 pub type AssetResult = std::result::Result<Option<SharedAsset>, Arc<ServerError>>;
 
-/// A response keeps its verified file and the concurrent capture reservation alive.
+/// A response keeps its private file and the concurrent capture reservation alive.
 #[derive(Clone)]
 pub struct SharedAsset {
     /// Immutable file and HTTP validator shared without cloning the file cursor.
     pub(crate) version: Arc<AssetVersion>,
-    /// Retain the generated reservation or the authored version's validator record.
-    pub(crate) owner: AssetOwner,
-}
-
-/// Keep a generated capture or an authored validator record alive during delivery.
-#[derive(Clone)]
-pub(crate) enum AssetOwner {
-    Generated { _capture: Arc<Capture> },
-    Authored(Arc<AuthoredRecord>),
-}
-
-/// A gzip response either streams the capture or revalidates recorded metadata.
-#[derive(Clone)]
-pub(crate) enum GzipDelivery {
-    File(Arc<AssetVersion>),
-    Unchanged(HeaderValue),
+    /// The reservation of a generated capture. An authored copy serves only its own request.
+    pub(crate) _capture: Option<Arc<Capture>>,
 }
 
 /// A captured file and the strong validator of exactly its bytes.
