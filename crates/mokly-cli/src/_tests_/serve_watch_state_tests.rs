@@ -106,10 +106,7 @@ fn holds(plan: &Plan, file: &str) -> bool {
 
 #[tokio::test]
 async fn a_new_folder_of_a_failed_import_rebuilds_until_a_candidate_is_adopted() {
-    let folder = Event {
-        path: "/repo/app/new".into(),
-        kind: Kind::Directory,
-    };
+    let folder = Event::new("/repo/app/new".into(), Kind::Directory);
     let watched = watched(vec![folder]);
     let reporter = || Arc::new(Unimock::new(()));
     watched
@@ -140,10 +137,7 @@ async fn only_the_lookups_of_a_failure_rebuild_in_a_folder_that_they_add() {
         ("cache/written.txt", false),
         ("specs/helper.ts", true),
     ] {
-        let event = Event {
-            path: Path::new("/repo").join(file),
-            kind: Kind::File,
-        };
+        let event = Event::new(Path::new("/repo").join(file), Kind::File);
         let watched = watched(vec![event]);
         watched
             .watch
@@ -186,10 +180,7 @@ fn a_target_that_appeared_before_its_folder_had_a_watch_replays() {
 #[tokio::test]
 async fn the_expected_output_of_a_failure_starts_no_rebuild() {
     for expected in [false, true] {
-        let event = Event {
-            path: "/repo/specs/helper.ts".into(),
-            kind: Kind::File,
-        };
+        let event = Event::new("/repo/specs/helper.ts".into(), Kind::File);
         let watched = watched(vec![event]);
         let lookups = lookups("specs/gone.css", true);
         if expected {

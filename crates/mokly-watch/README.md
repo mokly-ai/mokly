@@ -27,6 +27,13 @@ A move of a module resolution directory, or of its ancestor, schedules a
 rebuild. `Plan::moved` gives the action of a folder that was made, removed, or
 renamed at a root or above one. The platform names only that folder, so Serve
 takes this action when it is stronger than the one of `classify`.
+`Plan::link_rules` takes the real folder of each rule folder behind a link and
+makes it a root with the action of the rule. `Plan::behind_link` gives the match
+of the rules for the written path of an event in such a folder, or for a move of
+it. Serve finds the real folders, because the plan reads no disk.
+`Plan::same_roots` ignores these real folders. A new target of a rule link then
+keeps the observer, and Serve does not prepare twice. `Plan::only_linked` names
+a directory that only such a link watches, where an unmatched file is no input.
 `Plan::targets` names each exact input that the scan of a root does not reach,
 such as one in the output directory.
 The native observer watches each confined ancestor so repaired directories
@@ -94,12 +101,20 @@ registration, the handle registers its new target one time. A removal follows
 a link at its path. So the handle keeps an unused watch while its path leads
 through a link.
 
-Unspecified directory writes are discarded before classification. Unknown
+Unspecified directory writes and new metadata of a directory are discarded before
+classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan
 flag, or with no path, queues a repository-root change and reports one
 warning per observer. `close` prevents later attachment. The observer inbox
-keeps one latest descriptor per path. Access notifications never schedule
-work. `Batch` retains every accepted candidate and selects `reload`,
+keeps one latest descriptor per path. When a later change of a path hides a move
+of a folder there, `Event::moved` keeps the move, and the next registration renews
+the watches of the moved folders. `Kind::Metadata` stays apart from an unspecified
+write, because the platform names a new mode, owner, or time of a required folder.
+An atomic save also moves its path, so `take` clears the mark where no folder is or was
+watched. `Observer::recover` scans for such a hidden move. `Event::source` is `Recovered` for
+an event that no watch would give without this recovery. `DirectoryWatch::current` tells
+whether a watch still tells of the directory at its path. Access notifications never
+schedule work. `Batch` retains every accepted candidate and selects `reload`,
 `rebuild`, or `config` in increasing impact order.
 
 The CLI owns debounce, serialized preparation, last-good recovery, and
@@ -157,10 +172,16 @@ a later release.
   [`src/plan/setup.rs`](./src/plan/setup.rs) holds `Plan::new`, which
   compiles the source roots, the exact configuration inputs, and the watch
   rules of one resolved configuration.
+  [`src/plan/moves.rs`](./src/plan/moves.rs) holds the rules for moved folders
+  and blocking files, and [`src/plan/links.rs`](./src/plan/links.rs) holds
+  those for rule folders behind a link.
 - [`src/observer.rs`](./src/observer.rs) defines `Observer`, the boundary that
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`
   implementation over the platform `notify` backend.
+  [`src/native/events.rs`](./src/native/events.rs) looks at the path of each raw
+  event. [`src/native/moves.rs`](./src/native/moves.rs) renews the watches of
+  moved folders, and notes which of them need the recovery of a hidden move.
 - [`src/backend.rs`](./src/backend.rs) defines `WatchFactory` and
   `DirectoryWatch`, which own native handle creation and batched updates,
   and their platform `notify` adapter `NotifyFactory`.

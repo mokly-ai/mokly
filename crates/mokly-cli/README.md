@@ -737,7 +737,12 @@ changed.
   `Attempts`, which stops a failed rebuild whose own writes start the next one.
   [`src/serve_watch_moves.rs`](./src/serve_watch_moves.rs) defines `Moves`, which
   does the same after a good rebuild for a folder that moved at a watch root or
-  above one.
+  above one, for a change behind the link of a rule folder, and for a write that
+  only the recovery of a hidden move shows.
+  [`src/serve_watch_rules.rs`](./src/serve_watch_rules.rs) finds the real folder
+  of each such rule folder. A link can lead to a folder that does not exist yet,
+  so Serve sees when that folder appears. It follows a `..` in the order of the
+  platform.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the

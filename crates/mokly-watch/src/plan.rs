@@ -12,6 +12,8 @@ use crate::event::{Action, Event, Kind};
 use crate::pattern;
 use crate::resolution_inputs::Admission;
 
+mod links;
+mod moves;
 mod setup;
 
 /// Resolved watch inputs and precomputed ancestor lookup for one catalogue state.
@@ -36,6 +38,12 @@ pub struct Plan {
     waypoints: HashSet<PathBuf>,
     /// Each root and each folder above one, with the strongest action of these roots.
     movable: HashMap<PathBuf, Action>,
+    /// The real folder of each written rule folder behind a link.
+    links: BTreeMap<PathBuf, PathBuf>,
+    /// The roots that only `links` gives.
+    linked_roots: BTreeSet<PathBuf>,
+    /// Each root of `links` and each folder above one, with the written folder and its action.
+    linked_moves: HashMap<PathBuf, (PathBuf, Action)>,
     /// The PostCSS directories. The repository admits every other root.
     open_roots: BTreeSet<PathBuf>,
     source_roots: Vec<(PathBuf, GlobSet, bool)>,
@@ -88,27 +96,6 @@ impl Plan {
         }
     }
 
-    /// Watch the place of each of `files`, which block the way to a folder. No event there has an
-    /// action of its own, because a write of the file repairs nothing.
-    pub fn block(&mut self, files: &BTreeSet<PathBuf>) {
-        for file in files {
-            self.roots.insert(file.clone());
-            self.root_index.insert(file.clone());
-            self.waypoints.extend(file.ancestors().map(Path::to_owned));
-        }
-        self.blocked.extend(files.iter().cloned());
-    }
-
-    /// The blocking files that `event` can have replaced, by itself or with a folder above.
-    pub fn replaced(&self, event: &Event) -> impl Iterator<Item = &Path> {
-        let entry = matches!(event.kind, Kind::Directory | Kind::Membership);
-        let blocked = self.blocked.iter().filter(move |_| entry);
-        let top = event.path.clone();
-        blocked
-            .filter(move |file| file.starts_with(&top))
-            .map(PathBuf::as_path)
-    }
-
     /// Keep the active generation's required paths attached until candidate adoption.
     pub fn extend_required(&mut self, previous: &Self) {
         for (path, action) in &previous.exact {
@@ -144,17 +131,22 @@ impl Plan {
     pub fn denied(&self, path: &Path, directory: bool) -> bool {
         !self.exact.contains_key(path)
             && !self.ancestors.contains_key(path)
-            && self.pruned(path, directory)
+            && self.denies(path, directory)
     }
 
     /// Whether broad traversal leaves `path` out, also when an exact input lies below it.
     pub(crate) fn pruned(&self, path: &Path, directory: bool) -> bool {
+        let mut written = self.written(path);
+        self.denies(path, directory)
+            && (self.generated(path) || !written.any(|path| !self.denies(&path, directory)))
+    }
+
+    /// Whether the denied names leave out `path` as it is written.
+    fn denies(&self, path: &Path, directory: bool) -> bool {
         if self.waypoints.contains(path) {
             return false;
         }
-        if path.starts_with(&self.output)
-            || path.starts_with(self.repository.join(".mokly-export-reservations"))
-        {
+        if self.generated(path) {
             return true;
         }
         let root = path
@@ -168,6 +160,12 @@ impl Plan {
         parts.iter().enumerate().any(|(index, part)| {
             (directory || index + 1 < parts.len()) && pattern::denied(&part.to_string_lossy())
         })
+    }
+
+    /// Whether Mokly writes `path` itself. No written path of a rule admits it.
+    fn generated(&self, path: &Path) -> bool {
+        path.starts_with(&self.output)
+            || path.starts_with(self.repository.join(".mokly-export-reservations"))
     }
 
     /// Whether `path` is a required path or an ancestor of one. The other paths that `classify`
@@ -222,32 +220,13 @@ impl Plan {
                 return Some(Action::Rebuild);
             }
         }
-        let suffix = event.path.strip_prefix(&self.repository).ok()?;
-        for (action, globs) in &self.rules {
-            if globs.is_match(suffix) {
-                return match action {
-                    WatchAction::Ignore => None,
-                    WatchAction::Rebuild => Some(Action::Rebuild),
-                    WatchAction::Reload => Some(Action::Reload),
-                };
-            }
-        }
-        None
+        self.rule(&event.path)
     }
 
     /// Whether `root` can have its real directory at `identity`. A PostCSS directory can lie in a
     /// linked package outside the repository.
     pub(crate) fn admits(&self, root: &Path, identity: &Path) -> bool {
         identity.starts_with(&self.repository) || self.open_roots.contains(root)
-    }
-
-    /// The action of a folder that was made, removed, or renamed at a root or above one. It can be
-    /// stronger than the one of `classify`, because the platform names only the highest folder of
-    /// a move. A new mode or time of the folder changes no root.
-    pub fn moved(&self, event: &Event) -> Option<Action> {
-        matches!(event.kind, Kind::Directory | Kind::Membership)
-            .then(|| self.movable.get(&event.path).copied())
-            .flatten()
     }
 
     /// Required files in a directory that the scan of a root enters need no target of their own.

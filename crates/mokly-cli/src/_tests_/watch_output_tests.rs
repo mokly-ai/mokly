@@ -22,10 +22,7 @@ fn strongest_action_names_three_paths_and_the_remaining_count() {
     let mut batch = Batch::default();
     for path in ["a.html", "b.css", "c.js", "d.txt", "mokly.config.json"] {
         batch.insert(
-            Event {
-                path: Path::new("/repo").join(path),
-                kind: Kind::File,
-            },
+            Event::new(Path::new("/repo").join(path), Kind::File),
             Action::Config,
         );
     }
@@ -86,10 +83,7 @@ fn failed_actions_print_warnings_before_indented_diagnostics() {
     };
     let mut batch = Batch::default();
     batch.insert(
-        Event {
-            path: "/repo/specs/home.screen.html".into(),
-            kind: Kind::File,
-        },
+        Event::new("/repo/specs/home.screen.html".into(), Kind::File),
         Action::Rebuild,
     );
     let text = crate::watch_output::failure(

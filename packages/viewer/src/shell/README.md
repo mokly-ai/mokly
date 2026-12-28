@@ -1319,9 +1319,14 @@ the layers unless the frame holds them, and waits for a list that runs. The
 registry hands the frame's `layers` event to the controller, which lists
 again while the session holds layers or after a failed list, and a `hover`
 or `click` that names an element that the held layers lack, which lists
-again too. A `geometry` event lists nothing. When an element pick starts, it
-registers its frames with `watchPick`, which reports a later failed list to
-the pick.
+again too. A `geometry` event lists nothing. While an element pick starts, it
+registers the frames that show with `watchPickStart` before it lists them,
+which reports a failed list to the pick at once, and the pick leaves that
+frame out.
+`picksElements` stays false until `onPickStart`. The pick then registers the
+frames that it started with `watchPick`, which reports a later failed list and
+a request error, and each ends the pick. A failed list reports to the watch of
+the moment, also when the list began before that watch.
 When a registry session ends, its element controller publishes the unavailable
 state and cancels its lists before registry consumers refresh their
 selection, markers, highlights and picks. A later session lists the layers of
@@ -1421,8 +1426,15 @@ its element markers become `unavailable` at once. A read uses the frame's last
 good list and never waits for a running one, whose new state starts the next
 read. A read that the frame answers with `missing-instance`, because its page
 removed a listed element, is no error: the read waits for the frame's next
-list, whose refresh reads again. Another failed read hides an element highlight
-on its frame until the next good read, as it hides an instance highlight.
+list, whose refresh reads again. `frame_element_reads.ts` sends the lists of
+one read, one at a time. It splits a list that the frame rejects with `limit`,
+so that the error reaches only the elements over the limit, and it measures
+each of them alone at the later reads of the same usage revision, until one
+fits. A split leaves out the elements that no consumer needs any more. An empty list
+tells such an element from a frame with too many pending requests, whose error
+fails the whole read. Another failed read, and a failed element of the
+highlight, hide an element highlight on its frame until the next good read, as
+a failed read hides an instance highlight.
 A host keeps an element by a description, under the
 [element references contract](../../../../docs/protocol/mokly-element-references.md).
 `element_description.ts` gives the parts of a description that a list of the

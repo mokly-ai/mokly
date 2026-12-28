@@ -18,6 +18,7 @@ use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 
 use crate::serve_watch::{CandidateWatch, watch_result};
+use crate::serve_watch_rules::RuleLinks;
 
 /// The module resolution inputs of a prepared generation.
 #[derive(PartialEq)]
@@ -43,13 +44,15 @@ pub(super) struct PlanInputs<'a> {
     stylesheet_resolution: WatchInputs,
     /// The files that end the way to a Storybook folder.
     blocked: BTreeSet<PathBuf>,
+    /// The real folder of each rule folder behind a link.
+    rule_links: RuleLinks,
     cache_root: Option<PathBuf>,
     cache_namespace: Option<PathBuf>,
 }
 
 impl<'a> PlanInputs<'a> {
     /// Borrow the plan inputs of `prepared`, with one read of each generation value.
-    pub(super) fn of(prepared: &'a PreparedServe) -> Self {
+    pub(super) fn of(prepared: &'a PreparedServe, rule_links: RuleLinks) -> Self {
         let catalogue = prepared.generation.catalogue();
         Self {
             config: Cow::Borrowed(&prepared.config),
@@ -61,6 +64,7 @@ impl<'a> PlanInputs<'a> {
                 .read_states
                 .as_ref()
                 .map_or_else(BTreeSet::new, |reads| reads.blocked()),
+            rule_links,
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(&prepared.config.repo_root).ok(),
             resolution: catalogue
@@ -86,6 +90,7 @@ impl<'a> PlanInputs<'a> {
             resolution,
             stylesheet_resolution,
             blocked,
+            rule_links,
             cache_root,
             cache_namespace,
         } = self;
@@ -96,6 +101,7 @@ impl<'a> PlanInputs<'a> {
             resources,
             stylesheet_resolution,
             blocked,
+            rule_links,
             cache_root,
             cache_namespace,
             resolution: resolution.map(|resolution| Resolution {
@@ -166,6 +172,7 @@ impl PlanRecord {
             namespace,
         );
         plan.block(&inputs.blocked);
+        plan.link_rules(&inputs.rule_links);
         let targets = plan.targets();
         Ok(Self {
             inputs: inputs.into_owned(),
