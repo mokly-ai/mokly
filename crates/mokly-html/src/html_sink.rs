@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 use std::mem;
+use std::ops::RangeInclusive;
 
 use html5ever::tendril::StrTendril;
 use html5ever::tree_builder::{ElementFlags, NodeOrText, QuirksMode, TreeSink};
@@ -10,7 +11,8 @@ use mokly_catalogue::html_driver::DriverSink;
 use mokly_catalogue::html_tokens::{Token, reserved_navigation_attribute};
 use mokly_catalogue::template_types::ignore_attribute_allowed;
 
-use crate::html_arena::{Arena, Handle};
+use crate::html_arena::{Arena, Entry, Handle};
+use crate::normalization;
 use crate::tree::{self, Element, Node};
 
 impl DriverSink for Arena {
@@ -139,12 +141,11 @@ impl TreeSink for Arena {
     }
     fn reparent_children(&self, node: &Handle, parent: &Handle) {
         let moved = {
-            let entry = &mut self.entries.borrow_mut()[node.index];
-            let shadow_root = entry.shadow_root;
-            let (kept, moved) = mem::take(&mut entry.children)
-                .into_iter()
-                .partition(|child| Some(child.index) == shadow_root);
-            entry.children = kept;
+            let mut entries = self.entries.borrow_mut();
+            let mut moved = mem::take(&mut entries[node.index].children);
+            if let Some(range) = shadow_range(&entries, &moved, entries[node.index].shadow_root) {
+                entries[node.index].children = moved.drain(range).collect();
+            }
             moved
         };
         for child in moved {
@@ -222,4 +223,34 @@ fn accepts_shadow_root(name: &str) -> bool {
             | "section"
             | "span"
     )
+}
+
+/// The children that stay on a shadow host: its shadow template, and the repair markers of each
+/// region that holds nothing else than the template and white space.
+fn shadow_range(
+    entries: &[Entry],
+    children: &[Handle],
+    shadow_root: Option<usize>,
+) -> Option<RangeInclusive<usize>> {
+    let shadow_root = shadow_root?;
+    let template = children
+        .iter()
+        .position(|child| child.index == shadow_root)?;
+    let (mut first, mut last) = (template, template);
+    let blank = |child: &Handle| matches!(&entries[child.index].node, Some(Node::Text(text)) if text.trim_ascii().is_empty());
+    let marker = |index: usize| {
+        entries[children[index].index]
+            .node
+            .as_ref()
+            .and_then(normalization::marker)
+    };
+    while let Some(start) = children[..first].iter().rposition(|child| !blank(child))
+        && let Some(end) = children[last + 1..].iter().position(|child| !blank(child))
+        && let Some((region, true)) = marker(start)
+        && marker(last + 1 + end) == Some((region, false))
+    {
+        first = start;
+        last += 1 + end;
+    }
+    Some(first..=last)
 }

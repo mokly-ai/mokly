@@ -33,7 +33,8 @@ letter case, stays with the element that a browser attaches its shadow root to.
 When the parser moves the other children of that element into a formatting
 clone, the template does not move. The rules of the HTML standard decide which
 elements can host a shadow root. An element hosts only its first such template,
-so a later one moves like other content. The served bytes write the mode in
+so a later one moves like other content. A region that holds only the template
+stays around it on the host. The served bytes write the mode in
 lowercase, and a browser attaches the same shadow root for them as for the
 authored markup.
 

@@ -9,8 +9,10 @@ use unimock::{MockFn, Unimock, matching};
 use crate::composition::{ComposeRequest, Composed, Composer, HtmlComposer};
 use crate::error::Result;
 use crate::fragment::{Fragment, FragmentRendererMock};
-use crate::tree::{self, Node};
+use crate::serialize;
+use crate::tree::{self, Node, RegionKind};
 
+use super::noscript_tests::compose_document;
 use super::support;
 
 fn compose_page(wrapper: &str) -> Result<Composed> {
@@ -62,5 +64,43 @@ fn delivered_page_wrapper_link_attributes_are_not_validated() {
         let document =
             compose_page(&wrapper).unwrap_or_else(|error| panic!("{attribute}: {error}"));
         assert!(!has_wrapper(&document), "{attribute}");
+    }
+}
+
+#[test]
+fn an_ignore_region_that_holds_only_a_shadow_template_stays_around_it_on_the_host() {
+    let template = "<template shadowrootmode=\"open\">Shadow</template>";
+    for (region, light) in [
+        (
+            format!("<mokly-ignore id='a'>{template}</mokly-ignore>"),
+            "",
+        ),
+        (
+            format!(
+                "<mokly-ignore id='b'><mokly-ignore id='a'>\n{template}\n</mokly-ignore></mokly-ignore>"
+            ),
+            "Text",
+        ),
+    ] {
+        let catalogue = support::prepared_html(
+            &format!("<nobr><div>{region}{light}<ui-note></ui-note></div></nobr>"),
+            "<nobr>Light</nobr>",
+        );
+        let document = compose_document(&catalogue);
+        let ignored = tree::walk(&document.tree)
+            .find_map(|node| match node {
+                Node::Region { region, children }
+                    if matches!(&region.kind, RegionKind::Ignore { id, .. } if id == "a") =>
+                {
+                    Some(children)
+                }
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(serialize::html(ignored).trim(), template);
+        let html = serialize::html(&document.tree);
+        assert!(html.contains("<nobr></nobr><div>"), "{html}");
+        let (_, host) = html.split_once("<div>").unwrap();
+        assert!(host.trim_start().starts_with(template), "{html}");
     }
 }

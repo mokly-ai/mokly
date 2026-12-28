@@ -82,6 +82,10 @@ fn a_shadow_root_template_stays_on_its_host_when_the_parser_moves_the_other_chil
             "<div><template shadowrootmode=\"open\"><b><p><template shadowrootmode=\"open\">X</template>Y</b></p></template></div>",
             "<div><template shadowrootmode=\"open\"><b></b><p><template shadowrootmode=\"open\">X</template><b>Y</b></p></template></div>",
         ),
+        (
+            "<svg><template shadowrootmode=\"OPEN\"></template><desc><template shadowrootmode=\"OPEN\"></template></desc></svg>",
+            "<svg><template shadowrootmode=\"OPEN\"></template><desc><template shadowrootmode=\"OPEN\"></template></desc></svg>",
+        ),
     ] {
         let html = serialize::html(&parse::html(DeliveredHtml::fragment(source)));
         assert_eq!(html, expected);
