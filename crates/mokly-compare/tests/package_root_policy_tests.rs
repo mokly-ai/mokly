@@ -1,6 +1,7 @@
 //! Package roots stay private in working and historical source trees.
 
 use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -62,7 +63,7 @@ fn parent_package_root_is_private_in_current_and_historical_policy() {
     let current_config = Loader {
         tree: current.clone(),
     }
-    .load(directory.path(), Some("tools/mokly.config.json"))
+    .load(directory.path(), Some(Path::new("tools/mokly.config.json")))
     .unwrap();
     let current_policy =
         FilePolicy::new(current, &current_config, &[], Default::default(), None).unwrap();
@@ -96,7 +97,7 @@ fn parent_package_root_is_private_in_current_and_historical_policy() {
     let historical_config = Loader {
         tree: historical.tree.clone(),
     }
-    .load(directory.path(), Some("tools/mokly.config.json"))
+    .load(directory.path(), Some(Path::new("tools/mokly.config.json")))
     .unwrap();
     let historical_policy = FilePolicy::new(
         historical.tree,

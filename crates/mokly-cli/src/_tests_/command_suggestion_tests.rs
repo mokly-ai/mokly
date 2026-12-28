@@ -1,5 +1,7 @@
 //! Public command hints from the parser through terminal formatting.
 
+use std::ffi::OsString;
+
 use crate::errors::Failure;
 use crate::output::{Mode, Style};
 use crate::parsing::{ParseError, parse};
@@ -50,7 +52,7 @@ fn parse_failure(arguments: &[&str]) -> Failure {
     let arguments: Vec<_> = ["mokly"]
         .into_iter()
         .chain(arguments.iter().copied())
-        .map(String::from)
+        .map(OsString::from)
         .collect();
     let Err(ParseError::Invalid(failure)) = parse(&arguments) else {
         panic!("expected invalid arguments: {arguments:?}");

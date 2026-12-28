@@ -161,8 +161,14 @@ export default { plugins: [{
             "MOKLY_DIAGNOSTIC",
             "MOKLY_PROGRESS",
             "GITHUB_ACTIONS",
+            "ALL_PROXY",
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "all_proxy",
+            "http_proxy",
             "https_proxy",
             "no_proxy",
+            "REQUEST_METHOD",
         ] {
             command.env_remove(name);
         }

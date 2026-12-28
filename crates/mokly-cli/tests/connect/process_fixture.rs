@@ -8,7 +8,7 @@ use std::process::{Command, ExitStatus, Stdio};
 use std::sync::Arc;
 
 use mokly_platform::processes::{ProcessGroup, ProcessGroups, ProcessTree, SystemProcessGroups};
-use rustix::process::{Pid, Signal, kill_process};
+use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process, waitid};
 use tempfile::TempDir;
 use tokio::process::{ChildStderr, ChildStdout};
 
@@ -35,8 +35,26 @@ impl Owned {
 
     /// Deliver a signal to Connect itself.
     pub(super) fn signal(&self, signal: Signal) {
-        let pid = Pid::from_raw(i32::try_from(self.id()).unwrap()).unwrap();
-        kill_process(pid, signal).expect("signal the Connect child");
+        kill_process(self.pid(), signal).expect("signal the Connect child");
+    }
+
+    /// Run `check` while every thread of Connect is stopped, then resume Connect.
+    ///
+    /// Connect writes to its run folder at any moment of a link. For example, a
+    /// change in the checkout replaces the runner state through a staging file.
+    /// If `check` panics, the drop of this value still kills the stopped Connect.
+    pub(super) fn while_stopped(&self, check: impl FnOnce()) {
+        self.signal(Signal::STOP);
+        // The wait leaves an exited Connect unreaped, as its process tree needs.
+        let options = WaitIdOptions::STOPPED | WaitIdOptions::EXITED | WaitIdOptions::NOWAIT;
+        let status = waitid(WaitId::Pid(self.pid()), options).unwrap().unwrap();
+        assert!(status.stopped(), "Connect must stop, not exit: {status:?}");
+        check();
+        self.signal(Signal::CONT);
+    }
+
+    fn pid(&self) -> Pid {
+        Pid::from_raw(i32::try_from(self.id()).unwrap()).unwrap()
     }
 
     /// Find the runner's private directory while Connect is still running.

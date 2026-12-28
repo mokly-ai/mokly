@@ -6,7 +6,7 @@ use mokly_platform::rename::SystemRename;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::error::Error;
-use crate::filesystem::{Entry, FilesMock, Identity};
+use crate::filesystem::{Entry, FilesMock, Identity, SystemFiles};
 use crate::reservation;
 
 #[test]
@@ -65,8 +65,13 @@ fn partial_marker_setup_cleans_once_and_preserves_failure_precedence() {
                     Ok(())
                 }),
         ));
-        let error =
-            reservation::acquire(&mock, &SystemRename, Path::new("/repo/site")).unwrap_err();
+        let error = reservation::acquire(
+            &mock,
+            &SystemRename,
+            Path::new("/repo"),
+            Path::new("/repo/site"),
+        )
+        .unwrap_err();
         if cleanup_fails {
             let Error::Recovery {
                 primary,
@@ -112,9 +117,25 @@ fn an_owner_file_that_this_writer_did_not_create_is_never_unlinked() {
             .returns(unexpected("not empty")),
         found(None),
     ));
-    let error = reservation::acquire(&mock, &SystemRename, Path::new("/repo/site")).unwrap_err();
+    let error = reservation::acquire(
+        &mock,
+        &SystemRename,
+        Path::new("/repo"),
+        Path::new("/repo/site"),
+    )
+    .unwrap_err();
     assert!(
         matches!(&error, Error::Recovery { cleanup, .. } if matches!(&**cleanup, Error::Unexpected { path } if path == "not empty")),
         "{error}"
     );
+}
+
+/// The root can go away between its check and the reservation.
+#[test]
+fn a_root_that_goes_away_before_the_reservation_is_not_made_again() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path().join("private");
+    let acquired = reservation::acquire(&SystemFiles, &SystemRename, &root, &root.join("site"));
+    assert!(matches!(acquired, Err(Error::Destination { path }) if path == root));
+    assert!(!root.exists());
 }

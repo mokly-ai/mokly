@@ -50,7 +50,7 @@ pub(super) fn prepare(fixture: &Value) -> Result<PreparedCatalogue> {
         directories,
         non_native,
     });
-    let config = Loader { tree: tree.clone() }.load(root, Some("mokly.config.json"))?;
+    let config = Loader { tree: tree.clone() }.load(root, Some(Path::new("mokly.config.json")))?;
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: tree.clone(),
         discovery: Arc::new(Discoverer { tree }),

@@ -8,6 +8,7 @@ pub mod error;
 pub mod flush;
 pub mod huge_pages;
 pub mod locks;
+pub mod private_directory;
 pub mod processes;
 pub mod programs;
 pub mod rename;
