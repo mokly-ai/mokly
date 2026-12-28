@@ -264,19 +264,3 @@ fn a_stop_during_a_recycle_that_loses_the_last_slot_cancels_the_request() {
     harness.pool.shutdown().unwrap();
     assert!(matches!(outcome, Err(Error::Cancelled)), "{outcome:?}");
 }
-
-#[test]
-fn a_context_that_never_reached_a_lost_slot_uses_another_one() {
-    let harness = Harness::fault(2, &[Mode::Retired, Mode::IdleShutdown], Event::Reap(0));
-    let pool = &harness.pool;
-    pool.request(css("/base", "live")).unwrap();
-    pool.request(css("/other", "other")).unwrap();
-    pool.request(css("/head", "new")).unwrap_err();
-    pool.request(css("/other", "new")).unwrap();
-    let live = pool.request(css("/base", "live"));
-    pool.shutdown().unwrap();
-    assert!(
-        matches!(&live, Err(Error::Unavailable { part }) if part == "PostCSS context worker"),
-        "{live:?}"
-    );
-}

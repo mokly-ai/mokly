@@ -110,10 +110,15 @@ impl Pool {
         } else {
             state.retired.insert(index);
             let State {
-                affinity, contexts, ..
+                affinity,
+                source_roots,
+                ..
             } = &mut *state;
-            // A context that never reached the process can still use another slot.
-            affinity.retain(|id, affinity| affinity.index != index || contexts.contains(id));
+            // A context of another root never reached this process, so another slot can take it.
+            let root = source_roots.get(&index);
+            affinity.retain(|_, affinity| {
+                affinity.index != index || Some(&affinity.source_root) == root
+            });
             if state.retired.len() == self.options.size.get() {
                 state.exhausted = !state.stopped;
                 state.stopped = true;
