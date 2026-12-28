@@ -70,7 +70,7 @@ cache headers and error envelopes. It needs
   Each member who can add a session to the branch can press it.
 - Open pull request opens the agent branch's pull request into its base, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says.
-- The start branch is the base, because the New branch dialog offers no other
+- The start branch is the base, because the New thread box offers no other
   target.
 - When GitHub deleted the start branch after a pull request from it merged,
   the base is the base of that merged pull request, as

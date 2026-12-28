@@ -1,5 +1,7 @@
 # Viewer Chrome
 
+Status: The Threads panel and the pill of a thread wait for Milestone 6 of the threads plan (`plans/threads.md#milestone-6-threads-panel-in-the-app`), and the New thread box for Milestone 7 (`plans/threads.md#milestone-7-new-thread-and-the-palette-in-the-app`).
+
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of [Viewer
 host](./viewer-host.md). The account trigger, the account menu and its Theme
@@ -7,9 +9,9 @@ choice are in [Viewer chrome: account menu](./viewer-chrome-account.md), with
 the bar of a [signed-out reader](./viewer-chrome-account.md#signed-out-readers),
 the check in the Changes section in [Viewer chrome: check
 slot](./viewer-chrome-check.md), the cloud before History in [Viewer chrome:
-cloud machine](./viewer-chrome-cloud.md), and the + beside the branch selector,
-the New branch dialog and the Agent tab of the right panel in [Viewer chrome:
-agents panel](./viewer-chrome-agent.md).
+cloud machine](./viewer-chrome-cloud.md), the Threads panel over the catalogue in [Viewer chrome:
+threads](./viewer-chrome-threads.md), and the Agent tab of the right panel in
+[Viewer chrome: agents panel](./viewer-chrome-agent.md).
 
 ## Slot Inventory
 
@@ -23,9 +25,7 @@ History, Share and the account. The package bar draws its mark, then
 while `topBarStart` is empty; then its end control and `topBarEnd`. Its search
 stands in the catalogue. When the bar's own width fits all five beside the
 package's own controls, the project fills `topBarStart`, the publication pill
-fills `topBarCenter` with the + of a [new
-branch](./viewer-chrome-agent.md#new-branch) joined to its right for a reader
-who can start one, and with its pull request on GitHub and View latest beside it
+fills `topBarCenter`, with its pull request on GitHub and View latest beside it
 when each applies, and history, share and account fill `topBarEnd`. The bar has
 no Settings action and no theme toggle: Settings and Theme are rows of the
 [account menu](./viewer-chrome-account.md#account-menu). While the [pick of a
@@ -41,7 +41,7 @@ metadata can use the project response's real workspace slug as its label. One
 switch width in rem chooses the layout: a bar at least that wide keeps every
 control of the full layout whole beside the package's own, also with the Mac
 window's buttons at one side. When the bar's own width is too narrow for all
-five, as on mobile, the publication pill and its + stay in `topBarCenter`, right
+five, as on mobile, the publication pill stays in `topBarCenter`, right
 after the mark, `topBarStart` stays empty, and `topBarEnd` holds a Firna
 **More** menu, which carries the project, history and share, then the [account
 rows](./viewer-chrome-account.md#more). This keeps the package's 48px top bar
@@ -64,11 +64,13 @@ fills the [check slot](./viewer-chrome-check.md), `hostTabs` with the [Comments
 tab](./screen-comments-viewer.md#the-comments-tab) and the [Agent
 tab](./viewer-chrome-agent.md#the-agent-tab), and `stageOverlay` with the [live
 stage](./viewer-chrome-live-stage.md): the note over the start branch's dimmed
-screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and `emptyState` stay
-empty, because the stage's [tag row](./viewer-chrome-live-stage.md#tag-row) adds
+screens. `railStart` holds the [Threads
+panel](./viewer-chrome-threads.md#the-panel). `statusEnd`, `railEnd`,
+`sidePanel` and `emptyState` stay empty, because the stage's [tag row](./viewer-chrome-live-stage.md#tag-row) adds
 nothing. Failed private comparisons show the package's [failure
 state](./viewer.md#private-artifact-limit). Each panel trigger opens a cloud
-overlay. The + opens the New branch dialog. The account, **More**, cloud and
+overlay. The + of the
+Threads panel opens the New thread box. The account, **More**, cloud and
 people controls open menus. One overlay and one menu can open at a time. Opening
 a menu closes the previous menu and takes its focus. Opening an overlay closes
 the menu.
@@ -91,15 +93,15 @@ documented React slots, not a package event or a replacement for its loader. A
 settled package control remains package-owned for its complete native pointer or
 keyboard activation and never causes the host to render the fallback again.
 
-| Slot          | Trigger                                                            | Opens                                                                                                                           |
-| ------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `project`     | Workspace and project                                              | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
-| `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
-| `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
-| `cloud`       | The cloud of the open reference's machine, only on the full bar    | The [status of the machine](./viewer-chrome-cloud.md#the-status)                                                                |
-| `history`     | History                                                            | The palette's History: the commits of the open reference, newest first, each a link to the reference at that commit             |
-| `share`       | Share                                                              | The link of the project, reference or one commit that the address names, its screen/view projection and Copy link               |
-| `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
+| Slot          | Trigger                                                                                          | Opens                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `project`     | Workspace and project                                                                            | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
+| `publication` | The publication pill: the thread and its branch, or the branch or pull request and its short SHA | The palette's Threads: the threads, then the branches and pull requests that belong to none                                     |
+| `newThread`   | The + of the Threads panel                                                                       | The [New thread box](./viewer-chrome-new-thread.md)                                                                             |
+| `cloud`       | The cloud of the open reference's machine, only on the full bar                                  | The [status of the machine](./viewer-chrome-cloud.md#the-status)                                                                |
+| `history`     | History                                                                                          | The palette's History: the commits of the open reference, newest first, each a link to the reference at that commit             |
+| `share`       | Share                                                                                            | The link of the project, reference or one commit that the address names, its screen/view projection and Copy link               |
+| `account`     | The reader's avatar                                                                              | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
 The project trigger uses the workspace display name when its authorized
 read succeeds and the readable slug while that optional read is pending or
@@ -118,7 +120,7 @@ limit is recorded in [Web product shell](./web-product-shell.md#viewer).
 
 Every panel is total over the states the route can be in: a panel that needs a
 publication the address does not have says so in its own body — history
-offers the switcher — rather than opening over an empty one. Share always has
+offers the Threads tab — rather than opening over an empty one. Share always has
 a link, because every viewer address names a reference, one commit of it, or
 the project. A panel whose read fails, except
 in the Share case below and for a [project list](./viewer-chrome-projects.md)
@@ -157,8 +159,8 @@ failure replaces the plan card with **This workspace couldn’t load**, its
 request reference and Try again, which repeats the workspace read. A failed read
 never tells an owner to ask an owner. `app/viewer/branch/workspace-unreadable`
 draws this read failure. Once the role resolves, the card is **Publishing to
-private projects is on Team**: an owner is offered **Upgrade** beside the
-switcher, and everyone else the one sentence asking an owner, which the
+private projects is on Team**: an owner is offered **Upgrade** beside
+Choose another thread, and everyone else the one sentence asking an owner, which the
 catalogue draws as `app/viewer/branch/plan` and `app/viewer/branch/plan-reader`.
 The copy is in [Billing](./billing.md). The [reference stage
 order](./viewer-builds.md#references-without-a-ready-publication) selects the
@@ -175,7 +177,7 @@ The cloud read operations, ordering and share validation are defined in
 Standalone entry chooses the project's default branch; pull request entry
 resolves the exact publication in the check URL and preselects Changes. A pull
 request shows its number and title in the pill, and its author and a link to
-GitHub in the switcher and the check card, read from the publication's own
+GitHub in the Threads tab and the check card, read from the publication's own
 `pullRequest` rather than from the address: a branch's address names no pull
 request, so only the publication can say which review produced it. An address
 that shows a publication which another reference uploaded for the same commit
@@ -185,12 +187,11 @@ An observation with no retained author login draws no author. The head SHA
 that the stage shows stays secondary to the branch or pull request that
 produced it. Switching a branch or pull request resolves its
 [ready target](./viewer-read-model.md#ready-target), or the stage that the reference order chooses. The pill and the
-switcher rows name no publication state, and the rows have no status dot:
+rows of the Threads tab name no publication state, and the rows have no status dot:
 only History names a failed build, for a member; there is no list page.
-Decision: the pill and the rows show the reference and its short SHA only
-(Cal, 2026-12-21). An agent branch's row has no line, and switching to it
-opens its own address, as [Viewer chrome: agents
-panel](./viewer-chrome-agent.md#the-branch-selector) says. History's rows open
+Decision: the pill and the rows show no state (Cal, 2026-12-21). [The
+address and the pill](./viewer-chrome-threads.md#the-address-and-the-pill)
+gives the pill of a thread. History's rows open
 the reference at one commit, as
 [Viewer history](./viewer-history.md#the-history-tab) says.
 
@@ -201,9 +202,9 @@ traps focus and returns it to the trigger on a dismissal. The exact geometry is
 the viewer top bar and panel compositions in [Viewer
 compositions](./folio-viewer.md).
 
-The search, the rows and the keys of the switcher are in [Viewer chrome:
-switcher](./viewer-chrome-switcher.md). The pill and History open tabs of the
-[command palette](./viewer-chrome-palette.md), which ⌘K also opens.
+The pill and History open tabs of the [command
+palette](./viewer-chrome-palette.md), which ⌘K also opens. That page gives
+the search, the rows and the keys.
 
 ## Mockup Representation
 
@@ -212,7 +213,8 @@ parts that the viewer renders its shell from, drawn with `interactive={false}`:
 the cloud controls sit in the embedded layout's host slots, and a sample screen
 fills each frame on the canvas. Non-ready cloud states stay cloud-owned. The six
 entries adopt `app/viewer/branch`, `app/viewer/pull-request`,
-`app/viewer/menus/projects`, `app/viewer/menus/switcher`,
+`app/viewer/menus/projects`,
+`app/viewer/menus/command-palette/threads`,
 `app/viewer/menus/command-palette/history` and `app/viewer/menus/share`. Each renders the cloud
 chrome in the three top-bar slots around that depiction, in both viewports and
 schemes, with canonical, empty, loading and error entries. The open account
@@ -225,7 +227,7 @@ bar. Decision: one switch width serves the application and the drawings, rather
 than a copy in the drawings or a minimum drawing width, because a copy can drift
 and a minimum width makes readers scroll sideways to reach the controls. Every
 other state renders one card inside the canvas — Nothing to show yet, a named
-pending operation, or the unavailable publication with the switcher as recovery
+pending operation, or the unavailable publication with the Threads tab as recovery
 — or the [view sandbox](./view-sandboxes.md) of a reference with nothing ready.
 The three answers the publication's own host can give before a catalogue mounts
 are the access pages: the exchange in flight, the refusal a retry can still fix,
@@ -242,7 +244,7 @@ and none of its controls, including the package skip link, takes focus. They
 carry no skip link: everything before the panel is the inert backdrop, so there
 is nothing between the start of the document and the main landmark for a reader
 to skip. The standalone and pull request screens carry the document heading in
-the chrome, where the switcher triggers already name the project and its
-publication. Missing-publication pages retain branch and pull request context
+the chrome, where the
+triggers already name the project and its publication. Missing-publication pages retain branch and pull request context
 without a publication SHA or published date. Mobile previews remain legible at
 390px, usable at 320px, and work with 200% text sizing.

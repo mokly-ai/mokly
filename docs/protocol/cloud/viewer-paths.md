@@ -1,5 +1,7 @@
 # Viewer Paths
 
+Status: The address of a thread waits for Milestone 6 of the threads plan (`plans/threads.md#milestone-6-threads-panel-in-the-app`).
+
 The path form of the viewer's addresses: how an address names a branch and a
 screen. [Viewer address state](./viewer-address-state.md) defines what each
 address shows and the keys that stay in the query.
@@ -12,6 +14,7 @@ address shows and the keys that stay in the query.
 | `/:workspace/:project`                               | The project                      |
 | `/:workspace/:project/branches/<branch>`             | A branch                         |
 | `/:workspace/:project/pull-requests/:number`         | A pull request                   |
+| `/:workspace/:project/threads/<short ID>`            | A [thread](./threads.md)         |
 | Each address above with `/~/<entry path>` at the end | One catalogue entry on that page |
 
 An example is

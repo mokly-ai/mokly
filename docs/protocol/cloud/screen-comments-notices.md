@@ -1,7 +1,9 @@
 # Screen Comments: Notices
 
+Status: The notice kind and the address key are still `thread` until Milestone 5 of the threads plan (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`).
+
 This is the notices sub-contract of [Screen comments](./screen-comments.md):
-the live notices of threads and comments, and the reads of the app that
+the live notices of comment threads and comments, and the reads of the app that
 follow them. [Screen comments: routes](./screen-comments-routes.md) gives the
 operations and the shapes that this page names.
 
@@ -10,10 +12,10 @@ operations and the shapes that this page names.
 Comments send one [notice kind](./live-channel.md#notices) to the live
 sockets of their project whose credential holds `reviews:read`.
 
-| Kind     | Sent on                                                            | `id`          | `sequence`                                |
-| -------- | ------------------------------------------------------------------ | ------------- | ----------------------------------------- |
-| `thread` | A new thread, a reply, an edit, a delete, a resolve or a reopen    | The thread ID | The thread's `version` after the write    |
-| `thread` | The delete of the last comment with text, which deletes the thread | The thread ID | One more than the thread's last `version` |
+| Kind             | Sent on                                                            | `id`          | `sequence`                                |
+| ---------------- | ------------------------------------------------------------------ | ------------- | ----------------------------------------- |
+| `comment-thread` | A new thread, a reply, an edit, a delete, a resolve or a reopen    | The thread ID | The thread's `version` after the write    |
+| `comment-thread` | The delete of the last comment with text, which deletes the thread | The thread ID | One more than the thread's last `version` |
 
 A read of a deleted thread returns `not-found`. A resolve that changes nothing
 sends no notice. Decision: one kind for a thread and its comments, rather than
@@ -28,8 +30,8 @@ the next read, as the [live channel](./live-channel.md#notices) says.
 ## Reads
 
 The app holds the threads of the shown screen in every state, and the filter
-chooses which rows show. On a `thread` notice, the app reads that thread with
-`getThread`:
+chooses which rows show. On a `comment-thread` notice, the app reads that thread with
+`getCommentThread`:
 
 - When the read returns `not-found`, the app removes the thread.
 - When the thread's `branch` and `pullRequest` are not the scope of the
@@ -57,16 +59,18 @@ shows, because a member can have deleted it since.
 
 ## The Thread Address
 
-The `thread` key of the
+The `commentThread` key of the
 [address](./viewer-address-state.md#panels-settings-and-history) names the
 open thread by its UUID. Opening a thread pushes one entry, as opening a panel
-does. Moving to another thread replaces that entry. The way back of the thread
+does. An address that
+still has the earlier key `thread` gets this key in the same history entry.
+Moving to another thread replaces that entry. The way back of the thread
 removes it. An address that names a thread opens the viewer on the Comments tab.
 When the address names a thread that the list of the shown screen does not hold,
 the app reads the list of the whole reference. Only when that list holds the
 thread does the app select its screen, or the use case that has the step of the
 thread. The answer moves nothing once the reader left the viewer or the
 reference. When the list does not hold it, or when the API refuses the reader the
-comments, the app removes `thread` with a correction that keeps every other
-key. While a thread shows open, Share adds its `thread` to the
+comments, the app removes `commentThread` with a correction that keeps every other
+key. While a thread shows open, Share adds its `commentThread` to the
 [link](./viewer-address-state.md#sharing) that the app copies.

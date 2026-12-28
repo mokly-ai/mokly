@@ -1,5 +1,7 @@
 # Live Channel
 
+Status: The kinds `thread` and `comment-thread` wait for Milestones 4 (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`) and 5 (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`) of the threads plan. Until then, `thread` is the kind of comments.
+
 The live channel pushes changes to the app. Each tab shares one WebSocket on
 the API origin per project with active subscribers. A socket carries two
 kinds of traffic. A notice tells the socket that a stored record of its
@@ -138,9 +140,10 @@ required read scope and a protocol page that defines its writes, `id`,
 | ---------------------------------------------- | ------------------- | -------------------------------------------------------------------- |
 | `build`, `build-log`                           | `builds:read`       | [Cloud build API](./cloud-build-api.md#live-notices)                 |
 | `agent-branch`, `agent-session`, `agent-event` | `agents:read`       | [Agent sessions notices](./agent-sessions-notices.md)                |
+| `thread`                                       | `agents:read`       | [Threads](./threads.md#live-notices)                                 |
 | `connect-link`                                 | `projects:read`     | [Connected machines](./connected-machines-routes.md#notices)         |
 | `view-sandbox`                                 | `publications:read` | [View sandboxes](./view-sandboxes.md#live-notices)                   |
-| `thread`                                       | `reviews:read`      | [Screen comments notices](./screen-comments-notices.md#live-notices) |
+| `comment-thread`                               | `reviews:read`      | [Screen comments notices](./screen-comments-notices.md#live-notices) |
 
 A browser session holds every scope and receives all known notice kinds.
 

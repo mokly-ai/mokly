@@ -1,5 +1,7 @@
 # Screen Comments: Viewer
 
+Status: The app still says "thread" for a conversation until Milestone 5 of the threads plan (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`).
+
 This is the app sub-contract of [Screen comments](./screen-comments.md): what
 the [viewer](./viewer.md) of the app shows of comments. The
 [routes](./screen-comments-routes.md) give the reads and the writes. The
@@ -7,7 +9,7 @@ the [viewer](./viewer.md) of the app shows of comments. The
 Comments tab uses the [shared controls](./shared-controls.md) and the
 registered `content/comment-thread` composition. The
 [notices](./screen-comments-notices.md) page gives the reads that the app makes
-while it shows comments, and the [`thread` address](./screen-comments-notices.md#the-thread-address).
+while it shows comments, and the [`commentThread` address](./screen-comments-notices.md#the-thread-address).
 
 ## Who Sees Comments
 
@@ -17,9 +19,9 @@ session reads prove it, as [Viewer builds](./viewer-builds.md) says, and so does
 a readable private project. On a public project, for a reader whose access
 neither proves, the first list read is the probe. Its `not-found` or
 `scope-missing` hides the comments. Until the probe answers, the app shows no
-comments. On the catalogue's home, only an address with a `thread` starts the
+comments. On the catalogue's home, only an address with a `commentThread` starts the
 probe. For a [signed-out reader](./viewer.md) of a public project, the app
-starts no probe and reads no comments. It keeps the `thread` key of the address,
+starts no probe and reads no comments. It keeps the `commentThread` key of the address,
 so the thread opens after Sign in.
 
 ## The Comments Tab
@@ -40,7 +42,7 @@ the compact layout, the viewer's panel sheet holds it, as it holds each tab.
 
 The pins show while the tab is current. In the compact layout, they show also
 while the sheet is closed. Another tab hides them. A change of the tab keeps the
-open thread, its drafts and the `thread` key of the address.
+open thread, its drafts and the `commentThread` key of the address.
 
 Decision by Cal on 2026-12-22: a tab of the right panel, not a panel of its own
 beside the stage, and no control in the bar. Decision by Cal on 2026-12-22: the
@@ -238,13 +240,11 @@ uses the [browser prompt](./web-product-shell.md#settings).
 ## Keyboard And Names
 
 Pins are buttons with an accessible name. The list reaches each thread by
-keyboard, because each row is a link. Each control of the tab takes the
-name of the words that it shows, as
-[Accessible name](./folio-chrome.md#compositions) says.
+keyboard, because each row is a link. Each control of the tab takes the name of the
+words that it shows, as [Accessible name](./folio-chrome.md#compositions) says.
 
 A press that replaces the focused control moves the focus with the task. A send
 control keeps it through its write, and the field takes it once the text
 clears. A thread that opens from its row gives it to the way back, and the way
 back gives it to the row. Edit gives it to its field, and Keep writing gives it
-to the field of the draft. A change that the reader
-did not make moves no focus.
+to the field of the draft. A change that the reader did not make moves no focus.

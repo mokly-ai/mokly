@@ -2,8 +2,10 @@
 
 Members of a project comment on the screens of its branches and pull
 requests: the stored screens of a commit, and the live screens of a
-[view sandbox](./view-sandboxes.md). A thread is
-a conversation about one screen, or about one part of a screen. Mokly Cloud
+[view sandbox](./view-sandboxes.md). A comment
+thread is a conversation about one screen, or about one part of a screen. These
+pages call it a thread, and the app calls it a conversation. The
+[threads](./threads.md) of a project are another record. Mokly Cloud
 stores the threads and checks who reads and writes them. The app places each
 thread on the frames that the viewer shows. This page gives the model.
 [Screen comments: routes](./screen-comments-routes.md) gives the API contract.

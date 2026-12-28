@@ -1,6 +1,6 @@
 # Viewer Compositions
 
-Status: A held touch on the publication pill or on the + joined to it still draws the press fill with the Button's rounded corners, and on a phone the fill reaches 2px past the frame, until the follow-up item for the press fill (`plans/follow-ups/pill-press-fill-misses-frame.md`) draws it in the frame's shape.
+Status: A held touch on the publication pill still draws the press fill with the Button's rounded corners, and on a phone the fill reaches 2px past the frame, until the follow-up item for the press fill (`plans/follow-ups/pill-press-fill-misses-frame.md`) draws it in the frame's shape. The pill of a thread waits for Milestone 6 of the threads plan (`plans/threads.md#milestone-6-threads-panel-in-the-app`).
 
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the
@@ -90,19 +90,17 @@ visible title would repeat them.
 
 **Publication pill**. The branch or pull request and what the stage shows of it,
 as one quiet registered Button that draws them as its content, so a press
-anywhere on the pill, its hairline included, opens the switcher and never moves
-the Mac window. The pill is a rounded frame on `surfaceMuted` with a hairline
+anywhere on the pill, its hairline included, opens the palette's Threads tab and never
+moves the Mac window. The pill is a rounded frame on `surfaceMuted` with a hairline
 and the 8px chrome radius, 32px tall and 40px on a phone, where the Button keeps
 its 44px target; the Button has no frame of its own. Hover darkens the fill to
 the ink at 5% over `surfaceMuted`, or 7% while pressed, and the hairline to its
 divider's stronger line. The keyboard's focus turns the hairline into a 1px
 `focus` line with a 3px glow around it, `accentSolid` at 35%, and no part of
-the bar cuts the glow. New branch's + joined to the pill takes the same fills,
-hairline and focus. Each of the two draws them in its own shape, with square
-corners where they meet. Decision: a line with a glow, rather than the glow
-alone, which is under 3:1 on the bar, or a 2px line inside the frame. The full
-pill draws the reference's glyph, branch or
-pull request, the reference, a short divider, the short SHA of the commit that
+the bar cuts the glow. Decision: a line with a glow, rather than the glow
+alone, which is under 3:1 on the bar, or a 2px line inside the frame. The full pill of a thread draws
+its title and its branch. Every other full pill draws the reference's glyph,
+branch or pull request, the reference, a short divider, the short SHA of the commit that
 the stage shows in muted mono and a trailing chevron in muted ink. A pending
 [View latest](./viewer-chrome-live-stage.md#the-newest-commit) keeps that SHA
 until the new screens install. The divider
@@ -122,19 +120,19 @@ Decision: the whole pill is one Button (decision 39, option B), so it has no
 dead area and can draw the branch in mono; a second control for the branch was
 rejected, because one action would then have two tab stops.
 
-**Panel**. The registered `panel` frame, which the switchers, history and share
-open over the stage. Desktop is a centered modal at most 480px wide and 76vh
+**Panel**. The registered `panel` frame, which the project
+switcher, the palette and share open over the stage. Desktop is a centered modal at most 480px wide and 76vh
 tall. Mobile is a bottom sheet: full width, flush to the
 bottom edge, 16px radius on its top corners only, at most 84vh, with a 36 by
 4px grab handle centered above its bar. Both take a sticky bar at least 52px
 tall, padded 8px above and below, 20px at the start and 12px at the end,
 hairline-bottomed, holding the panel's `h1` in the 15px `uiTitle` size on the
 left, with History's branch beside it in mono, and a compact quiet Close on the
-right. The switcher draws its search field in the bar in place of the visible
+right. The palette draws its search field in the bar in place of the visible
 title, up to Close, and the title stays the document's heading for assistive
 technology; the field is disabled, and fades, until there is something to
 search. On desktop only, a key strip on `surfaceMuted` under a hairline ends the
-switcher below its body, and its hints, `↑` `↓` Move, `↵` Open and `esc` Close,
+palette below its body, and its hints, `↑` `↓` Move, `↵` Open and `esc` Close,
 set each key in an 18px mono cap before the action in muted `uiSmall` text.
 The body scrolls, padded 16px above and 20px at the sides and below,
 or 32px below on a phone, with 20px between its groups. A group's label is
@@ -144,28 +142,27 @@ already its frame. Share sets its link and Copy link in one row, level with
 each other, and a phone sets Copy link at the panel's width under the link.
 A panel never nests a second panel or a dialog.
 
-**Publication row**. The rows a switcher, projects, history or share panel
-lists, built from the shared list rows at panel density with no hairline
+**Publication row**. The rows that the palette, the projects and the share
+panel list, built from the shared list rows at panel density with no hairline
 between them but under History's
 [pinned row](./viewer-history.md#the-history-tab): the ref, or the commit's
 title or time, as a 13px medium title, 14px on a phone, and a 12px muted line
 beneath. A History row has no status dot, its line names the author and the
 time, and the short SHA stands in mono before the row's end. A
-switcher row has no dot and names no state: its line holds a pull request's
-author and the short SHA, or the SHA alone, and an agent branch's row has no
-line. A branch reads in mono, as a reference
+row of a thread shows the avatar of its person, its title and its branch. A
+row of a branch or a pull request has no dot and names no state: its line
+holds a pull request's author and the short SHA, or the SHA alone. A branch reads in mono, as a reference
 does, at 13px also on a phone; a pull request keeps its number in semibold and
 its title in sans. A row that leads somewhere is one link, and a Share row
 that chooses its screen is one button, each over its whole frame as the Record
 row is, with no trailing label. The row's end, its mark, sits in a column of
-one width, empty on the other rows, so the SHAs line up. A switcher's rows are grouped under the uppercase group label — the
-default branch first, then the remaining branches, then pull requests — and a
-group named after something the user wrote, such as a workspace, takes a
+one width, empty on the other rows, so the SHAs line up. The rows of the Threads tab are grouped under the uppercase
+group label — the threads with the default branch first, then the branches and
+the pull requests that belong to no thread — and a group named after something the user wrote, such as a workspace, takes a
 sentence-case label instead, because uppercasing a name the user chose changes
 it. A row that cannot be opened links to its details instead. The row the
 reader is already on is no link or button. It takes a neutral fill, the `text`
-ink at 8% with no hue of its own, with the 8px chrome radius, and at its end it carries its mark in semibold `signalDeep`: `Current`
-in the switcher and the projects panel, and `Selected` on Share's chosen screen. History's current
+ink at 8% with no hue of its own, with the 8px chrome radius, and at its end it carries its mark in semibold `signalDeep`: `Current` in the Threads tab and the projects panel, and `Selected` on Share's chosen screen. History's current
 commit carries `Current` in place of its status, and stays a link until the
 address names its commit. History's one status, Build failed or Upload failed,
 stands in the same column in the danger ink.

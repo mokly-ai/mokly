@@ -1,30 +1,29 @@
 # Agent Sessions: Names And Tabs
 
+Status: A new branch still takes the form `{login}/{words}-{suffix}` until Milestone 4 of the threads plan (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`).
+
 This is the names and tabs sub-contract of [Agent sessions](./agent-sessions.md):
-the name of each agent branch, the title of each session, the tabs that each
+the words that a message
+gives to a new branch, the title of each session, the tabs that each
 reader hid, and their routes.
-[Viewer chrome: agents panel](./viewer-chrome-agent.md) owns the New branch
-dialog, and the tab row with its × and its session history.
+[Viewer chrome: agents panel](./viewer-chrome-agent.md) owns the
+tab row with its × and its session history.
 
-## Branch Names
+## Words From A Message
 
-- An adopted branch keeps its own name, and its start asks no model for
-  words. The rules below name a new agent branch.
-- The name of a new agent branch is `{login}/{words}-{suffix}`: the member's
-  GitHub login in lower case, the words that name the task of the start's
-  first message, and four random characters from `a` to `z` and `0` to `9`,
-  such as `calummoore/fix-login-button-7k2q`. The name is unique in the
-  project. Reason: lower case, because GitHub logins ignore case and Git
-  branch names do not.
+[Branch names](./threads.md#branch-names) of Threads owns the name of a new
+branch. An adopted branch keeps its own name.
+
 - A small model, Claude Haiku 5.5 of Anthropic with thinking off, names the
-  task of the first message in two to five words.
+  task of the first message in two to five words, when a new thread has a
+  message and no title.
 - The words hold only `a` to `z` and `0` to `9`, with one `-` between two
   words. Each other character of the model's answer ends a word. The words
   are cut at the end of a word to at most 40 characters.
 - When the model fails, refuses or gives no words, when it does not answer
   within 5 seconds, or when Mokly has no title key, the words are a city from
-  a fixed list, such as `calummoore/lisbon-7k2q`. The name alone never fails
-  a start.
+  a fixed list, such as `calummoore/lisbon`. The name alone never fails a
+  start.
 - Mokly pays for the words with the title key of
   [Session titles](#session-titles), with the same rules: no pool, no Mokly
   credits, and no personal or workspace login. Mokly sends Anthropic the
@@ -33,20 +32,11 @@ dialog, and the tab row with its × and its session history.
 - The start asks the model only after the start passes its checks of access,
   role, plan, repository, sandbox minutes and login, so a refused start sends
   nothing to Anthropic.
-- A name is free when no agent branch of the project has it. When the name is
-  taken, the start makes new random characters and keeps the words.
-  Decision: no check of the repository's branches on GitHub, because the four
-  random characters make a clash with a pushed branch rare.
-- The name never changes after the start.
 - Decision: the start waits for the model, at most 5 seconds, rather than
-  naming the branch later, because the sandbox makes the Git branch with its
-  name when the branch starts. The words of the message without a model were
-  not chosen, because they give weaker names. The session title was not
-  chosen, because Mokly sets it after the start.
-- The New branch dialog shows no name before Create. Decision: no proposed
-  name, rather than a proposal that the app reads again while the reader
-  types, because the words come from the whole first message and each read
-  would cost a model call.
+  naming the branch later, because Mokly makes the Git branch at once. The
+  words of the message without a model were not chosen, because they give
+  weaker names. The session title was not chosen, because Mokly sets it after
+  the start.
 
 ## Session Titles
 
@@ -55,7 +45,8 @@ dialog, and the tab row with its × and its session history.
 - Mokly starts the title when it stores the first message. Until the title is
   set, the session's tab says Untitled.
 - The write of the title sends an `agent-session` notice, as
-  [Notices](./agent-sessions-notices.md) says.
+  [Notices](./agent-sessions-notices.md) says. It can also name the branch's
+  [thread](./threads.md#titles).
 - A title never changes after it is set. Mokly writes a title only while the
   session has none.
 - A small model, Claude Haiku 5.5 of Anthropic with thinking off, names the
@@ -117,7 +108,7 @@ sessions: REST transport, member access, and `not-found` without it. A
 session that is not in the project also gets `not-found`.
 
 - `POST /v1/projects/{projectId}/agent-branches` takes no name, because
-  [Branch names](#branch-names) makes it. A body with a `name` gets
+  the branch has its own. A body with a `name` gets
   `validation-failed`, as each unknown field does.
 - `PUT /v1/projects/{projectId}/agent-sessions/{sessionId}/hidden` hides the
   reader's tab of the session. `DELETE .../agent-sessions/{sessionId}/hidden`

@@ -1,5 +1,7 @@
 # Agent Sessions: Routes
 
+Status: The adopt-only start route and the `thread` of a start branch wait for Milestone 4 of the threads plan (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`).
+
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
 [Agent sessions: turns](./agent-sessions-turns.md), which owns the turns. This
@@ -20,16 +22,14 @@ A supplied invalid or expired credential gets the refusal that
 [member access](./agent-sessions.md#roles). Without it, the route answers
 `not-found`.
 
-- `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
-  takes the first message as `message`, and exactly one of `startBranch` and
-  `branch`. With `startBranch`, it makes a new agent branch from that branch.
-  With `branch`, it adopts that existing branch, as
-  [Agent Branches](./agent-sessions.md#agent-branches) says: the agent branch
-  takes the name `branch`, and the default branch of the project's linked
-  repository is its start branch. It makes the agent branch, its
-  first session with the agent `claude`, and the message together, or none of
+- `POST /v1/projects/{projectId}/agent-branches` adopts an existing branch. It
+  takes the first message as `message`, and the branch as `branch`, as
+  [Agent Branches](./agent-sessions.md#agent-branches) says. It makes the
+  agent branch, its first session with the agent `claude`, the message and the
+  branch's [thread](./threads.md#what-makes-a-thread) together, or none of
   them, and it starts the branch's [sandbox](./agent-sessions-sandbox.md#start).
   It answers 201 with the branch and the session, as `branch` and `session`.
+  [Create](./threads.md#create) owns the start of a new branch.
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions` adds a
   session to an agent branch. It takes the first message, as `message`, and
   it answers 201 with the session.
@@ -88,9 +88,8 @@ A supplied invalid or expired credential gets the refusal that
   `@{`, spaces, ASCII control characters, and the characters `~`, `^`, `:`,
   `?`, `*`, `[`, and `\`. Slash-separated parts must contain at least one
   character. They cannot start with `.` or end with `.lock`. The whole name
-  cannot end with `.`. The start route returns `validation-failed` for a start
-  branch or a `branch` outside this rule, and for a body with both or neither
-  of them. The API does not check that the start branch or `branch` exists, as
+  cannot end with `.`. The start route returns `validation-failed` for a
+  `branch` outside this rule. The API does not check that `branch` exists, as
   [Start](./agent-sessions-sandbox.md#start) says.
 - After its other checks, the start route returns `validation-failed` for a
   `branch` that is the default branch, or that names an agent branch of the
@@ -105,15 +104,18 @@ A supplied invalid or expired credential gets the refusal that
 - The [session host](./catalogue-session-host.md#screen-grants) page owns the
   screen grant route of an agent branch.
 - `GET /v1/projects/{projectId}/start-branches` lists the branches that the
-  Start from list of the
-  [New branch dialog](./viewer-chrome-agent.md#new-branch) offers.
+  Start from list of the [New thread box](./viewer-chrome-new-thread.md) and
+  the Change branch list of a
+  [thread's menu](./viewer-chrome-threads.md#the-menu) offer.
 - The list gives the default branch of the project's linked repository first.
   Then come the other branches of that repository that the API observed and
   that GitHub did not delete, newest commit first, then by name. The branches
   with no commit date come after them, by name.
 - Each row gives the branch's `name`, and `default`, which says whether it is
   the default branch. Its `committedAt` gives the committer date of the
-  branch's head commit. The API keeps that date from its last read of the
+  branch's head commit. Its `thread` gives the `id` and the `title` of the
+  [thread](./threads.md) of the branch, archived threads included, or null.
+  The API keeps that date from its last read of the
   branch on GitHub, at a push, a build request or a setup build.
 - `committedAt` is null when the API has no date for the branch, such as for
   a default branch that the API never saw.
@@ -127,8 +129,8 @@ A supplied invalid or expired credential gets the refusal that
 - A project with no linked repository gets an empty page.
 - `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads an agent
   branch.
-- The branch read gives `adopted`, which is true when the branch existed
-  before its first session, so Mokly did not make it.
+- The branch read gives `adopted`, which is true when Mokly did not make the
+  branch.
 - The branch read gives `onGitHub`, which says whether the branch is
   [on GitHub](./agent-sessions-pull-request-route.md#open-pull-request).
 - The branch read gives the branch's pull request as `pullRequest`, or null.
@@ -146,8 +148,7 @@ A supplied invalid or expired credential gets the refusal that
 - `GET /v1/projects/{projectId}/agent-branches` lists the agent branches of the
   project, newest first, by `createdAt` and then by `id`. Each row is the
   branch as the branch read gives it.
-- Reason: the branch selector lists every agent branch of the project with the
-  state of its sandbox.
+
 - [Agent sessions: the pull request route](./agent-sessions-pull-request-route.md)
   owns `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request`,
   the route of Open pull request.

@@ -1,5 +1,7 @@
 # Screen Comments: Routes
 
+Status: The routes, the operations and the types still have the names without "comment" until Milestone 5 of the threads plan (`plans/threads.md#milestone-5-comment-threads-take-their-new-name`).
+
 This is the API sub-contract of [Screen comments](./screen-comments.md): the
 operations, their shapes and their refusals.
 [Screen comments: notices](./screen-comments-notices.md) gives the live
@@ -10,19 +12,19 @@ status of each reason.
 
 ## Operations
 
-| Operation       | Method and path                         | Scope           | Body            | Success            |
-| --------------- | --------------------------------------- | --------------- | --------------- | ------------------ |
-| `listThreads`   | `GET /v1/projects/{projectId}/threads`  | `reviews:read`  | None            | 200 `Page<Thread>` |
-| `createThread`  | `POST /v1/projects/{projectId}/threads` | `reviews:write` | `CreateThread`  | 201 `Thread`       |
-| `getThread`     | `GET /v1/threads/{threadId}`            | `reviews:read`  | None            | 200 `Thread`       |
-| `resolveThread` | `PATCH /v1/threads/{threadId}`          | `reviews:write` | `ResolveThread` | 200 `Thread`       |
-| `replyToThread` | `POST /v1/threads/{threadId}/comments`  | `reviews:write` | `Reply`         | 201 `Comment`      |
-| `editComment`   | `PATCH /v1/comments/{commentId}`        | `reviews:write` | `UpdateComment` | 200 `Comment`      |
-| `deleteComment` | `DELETE /v1/comments/{commentId}`       | `reviews:write` | `DeleteComment` | 204, no body       |
+| Operation              | Method and path                                 | Scope           | Body                   | Success                   |
+| ---------------------- | ----------------------------------------------- | --------------- | ---------------------- | ------------------------- |
+| `listCommentThreads`   | `GET /v1/projects/{projectId}/comment-threads`  | `reviews:read`  | None                   | 200 `Page<CommentThread>` |
+| `createCommentThread`  | `POST /v1/projects/{projectId}/comment-threads` | `reviews:write` | `CreateCommentThread`  | 201 `CommentThread`       |
+| `getCommentThread`     | `GET /v1/comment-threads/{threadId}`            | `reviews:read`  | None                   | 200 `CommentThread`       |
+| `resolveCommentThread` | `PATCH /v1/comment-threads/{threadId}`          | `reviews:write` | `ResolveCommentThread` | 200 `CommentThread`       |
+| `replyToCommentThread` | `POST /v1/comment-threads/{threadId}/comments`  | `reviews:write` | `Reply`                | 201 `Comment`             |
+| `editComment`          | `PATCH /v1/comments/{commentId}`                | `reviews:write` | `UpdateComment`        | 200 `Comment`             |
+| `deleteComment`        | `DELETE /v1/comments/{commentId}`               | `reviews:write` | `DeleteComment`        | 204, no body              |
 
-Each ID in a path is a UUID. `createThread` and `replyToThread` require an
+Each ID in a path is a UUID. `createCommentThread` and `replyToCommentThread` require an
 `Idempotency-Key` header, as [Versions and retries](#versions-and-retries)
-says. `listThreads` takes exactly one of `branch`, a branch name, and
+says. `listCommentThreads` takes exactly one of `branch`, a branch name, and
 `pullRequest`, a positive number, with the rules of `listPublications`, and
 these optional query parameters:
 
@@ -68,7 +70,7 @@ type ElementOwner =
   { kind: "root" } | { kind: "instance" | "slot"; key: string; copy: number };
 type Reference =
   { kind: "branch"; name: string } | { kind: "pull-request"; number: number };
-interface Thread {
+interface CommentThread {
   id: string;
   branch: string;
   pullRequest: number | null;
@@ -96,14 +98,14 @@ interface Comment {
 }
 ```
 
-| Shape           | Fields                                                                |
-| --------------- | --------------------------------------------------------------------- |
-| `Page<Thread>`  | `items: Thread[]`, `nextCursor: string \| null`, the shared list page |
-| `CreateThread`  | `reference: Reference`, `anchor: Anchor`, `body: string`              |
-| `ResolveThread` | `state: "open" \| "resolved"`, `version: number`                      |
-| `Reply`         | `body: string`                                                        |
-| `UpdateComment` | `body: string`, `version: number`                                     |
-| `DeleteComment` | `version: number`                                                     |
+| Shape                  | Fields                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `Page<CommentThread>`  | `items: CommentThread[]`, `nextCursor: string \| null`, the shared list page |
+| `CreateCommentThread`  | `reference: Reference`, `anchor: Anchor`, `body: string`                     |
+| `ResolveCommentThread` | `state: "open" \| "resolved"`, `version: number`                             |
+| `Reply`                | `body: string`                                                               |
+| `UpdateComment`        | `body: string`, `version: number`                                            |
+| `DeleteComment`        | `version: number`                                                            |
 
 Every field is required, except `stepIndex`. No object takes another field.
 IDs are UUIDs, and times are RFC 3339 UTC.
@@ -180,18 +182,18 @@ gets `payload-too-large`.
 
 ## Versions And Retries
 
-`Thread.version` starts at 1. Each write to the thread or to one of its
+`CommentThread.version` starts at 1. Each write to the thread or to one of its
 comments raises it. So a resolve or a reopen conflicts after any write that
 the reader has not read. `Comment.version` starts at 1, and each edit of that
 comment raises it.
 
-`resolveThread` takes the latest `Thread.version`. `editComment` and
+`resolveCommentThread` takes the latest `CommentThread.version`. `editComment` and
 `deleteComment` take the latest `Comment.version`. A stale version returns
 `version-conflict`, with `{currentVersion}` of that record. A resolve to the
 state that the thread already has, with the latest version, changes nothing
 and answers 200 with the thread.
 
-`createThread` and `replyToThread` take an `Idempotency-Key` UUID. The client
+`createCommentThread` and `replyToCommentThread` take an `Idempotency-Key` UUID. The client
 sends a new key for each new command and the same key for each retry of it.
 The server keeps the key with the new thread or comment. A key is unique in
 the project for each author and operation. A request with a key that the
@@ -208,17 +210,17 @@ the build reads. A bearer without the scope of the route gets `scope-missing`,
 at the [check point](./scopes.md#the-check-point). The domain reasons of each
 operation:
 
-| Operation       | Reasons                                                                                                        |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `listThreads`   | `validation-failed`; `not-found`, also for a reference that `listBranches` or `listPullRequests` does not list |
-| `createThread`  | `validation-failed`, `invalid-anchor`, `review-closed`, `not-found`, also for such a reference                 |
-| `getThread`     | `not-found`                                                                                                    |
-| `resolveThread` | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                     |
-| `replyToThread` | `validation-failed`, `not-found`, `review-closed`                                                              |
-| `editComment`   | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                     |
-| `deleteComment` | `validation-failed`, `not-found`, `permission-denied`, `version-conflict`                                      |
+| Operation              | Reasons                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `listCommentThreads`   | `validation-failed`; `not-found`, also for a reference that `listBranches` or `listPullRequests` does not list |
+| `createCommentThread`  | `validation-failed`, `invalid-anchor`, `review-closed`, `not-found`, also for such a reference                 |
+| `getCommentThread`     | `not-found`                                                                                                    |
+| `resolveCommentThread` | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                     |
+| `replyToCommentThread` | `validation-failed`, `not-found`, `review-closed`                                                              |
+| `editComment`          | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                     |
+| `deleteComment`        | `validation-failed`, `not-found`, `permission-denied`, `version-conflict`                                      |
 
-`resolveThread` returns `permission-denied` when the caller is neither the
+`resolveCommentThread` returns `permission-denied` when the caller is neither the
 thread author nor has project administration. `editComment` returns it when
 the caller is not the author. `deleteComment` returns it when the caller is
 neither the author nor has project administration.
