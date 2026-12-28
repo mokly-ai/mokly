@@ -3,8 +3,9 @@
 use sha2::{Digest, Sha256};
 
 use crate::command::{DEFAULT_OUTPUT_LIMIT, ProcessMode};
-use crate::error::{IoResult, Result};
+use crate::error::Result;
 use crate::identity::ObjectId;
+use crate::nonce::nonce;
 use crate::repository::GitRepository;
 
 /// Effective conversion settings for one pinned commit, without a preparation salt.
@@ -70,11 +71,7 @@ impl GitRepository {
     pub(crate) fn checkout_key(&self, commit: &ObjectId) -> Result<String> {
         let CheckoutSettings { mut hash, filtered } = self.checkout_settings(commit)?;
         if filtered {
-            let salt = tempfile::Builder::new()
-                .prefix("mokly-filter-generation-")
-                .tempdir()
-                .git()?;
-            hash.update(salt.path().as_os_str().as_encoded_bytes());
+            hash.update(nonce().as_bytes());
         }
         Ok(hex(hash))
     }

@@ -7,7 +7,8 @@ Mokly starts by name.
 `mokly-git`, `mokly-sidecar`, `mokly-compare`, `mokly-cli`, and `mokly-mcp`
 own child processes through it. `mokly-git`, `mokly-sidecar`,
 `mokly-compare`, and `mokly-cli` find each program that they start by name
-through it. `mokly-static` moves output with its exclusive rename.
+through it. `mokly-git` and `mokly-cli` create their private temporary
+directories through it. `mokly-static` moves output with its exclusive rename.
 `mokly-sidecar` lists the local volumes for its capture hint through it.
 `mokly-cli` turns off transparent huge pages for its process through it. It
 depends on no other workspace crate.
@@ -16,6 +17,7 @@ depends on no other workspace crate.
 
 - Rename files and directories atomically without replacing a destination.
 - Acquire nonblocking shared and exclusive file locks with handle-scoped release.
+- Create a temporary directory that only the current user can read on Unix.
 - Own child process trees or plain groups for helper-free commands. On Unix,
   reach descendants through parent links, also in a new session. On Windows,
   own a kill-on-close job object in both modes.
@@ -233,6 +235,8 @@ dev-dependency on the crate itself.
   which move a file or directory only when the destination is absent.
 - [`src/locks.rs`](./src/locks.rs) defines `Locks` and `SystemLocks`, which
   acquire nonblocking shared and exclusive `FileLock` guards.
+- [`src/private_directory.rs`](./src/private_directory.rs) defines `create`,
+  which makes a temporary directory with a new name and, on Unix, mode 0700.
 - [`src/processes.rs`](./src/processes.rs) defines `ProcessGroups` and
   `SystemProcessGroups`. They configure a child before spawn and attach it to
   a `ProcessTree` whose `ProcessGroup` guard terminates or kills the whole

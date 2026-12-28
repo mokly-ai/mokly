@@ -15,6 +15,7 @@ use crate::transaction::Cancellation;
 use crate::{fingerprint, location};
 
 pub(crate) struct WrittenFiles {
+    existing: PathBuf,
     pub(crate) root: PathBuf,
     pub(crate) paths: Paths,
     pub(crate) entries: Vec<Entry>,
@@ -22,8 +23,11 @@ pub(crate) struct WrittenFiles {
 }
 
 impl WrittenFiles {
-    pub(crate) fn new(root: PathBuf) -> Self {
+    /// Files below `root`. Their directories are made below `existing`, `root` or a
+    /// directory above it, which is never made again after it goes away.
+    pub(crate) fn new(existing: PathBuf, root: PathBuf) -> Self {
         Self {
+            existing,
             root,
             paths: Paths::default(),
             entries: Vec::new(),
@@ -53,8 +57,8 @@ impl WrittenFiles {
     ) -> Result<()> {
         let size = bytes.len() as u64;
         let destination = self.admit_file(path, size, cancellation)?;
-        let result =
-            ensure_parent(files, &destination).and_then(|()| files.write(&destination, bytes));
+        let result = ensure_parent(files, &self.existing, &destination)
+            .and_then(|()| files.write(&destination, bytes));
         self.failed |= result.is_err();
         result?;
         self.entries.push(Entry {
@@ -76,7 +80,7 @@ impl WrittenFiles {
     ) -> Result<()> {
         let size = stream.length();
         let destination = self.admit_file(path, size, cancellation)?;
-        let result = ensure_parent(files, &destination)
+        let result = ensure_parent(files, &self.existing, &destination)
             .and_then(|()| files.create_file(&destination))
             .and_then(
                 |mut output| match stream.copy_verified(input, expected, output.as_mut()) {
@@ -104,9 +108,9 @@ impl WrittenFiles {
     }
 }
 
-fn ensure_parent(files: &dyn Files, destination: &Path) -> Result<()> {
+fn ensure_parent(files: &dyn Files, root: &Path, destination: &Path) -> Result<()> {
     if let Some(parent) = destination.parent() {
-        location::directories(files, parent)?;
+        location::directories(files, root, parent)?;
     }
     Ok(())
 }

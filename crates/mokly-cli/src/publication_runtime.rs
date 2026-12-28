@@ -1,6 +1,5 @@
 //! Native publication adapter uses the same static pipeline as mokly build.
 
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use mokly_cli::cancellation::Cancellation;
@@ -31,14 +30,11 @@ impl StaticOutput for Output {
     fn build(&self, request: &BuildRequest, _: &dyn runtime::Cancellation) -> Result<Installed> {
         let options = Build {
             common: Common {
-                config: request
-                    .config
-                    .as_ref()
-                    .map(|path| path.to_string_lossy().into_owned()),
+                config: request.config.clone(),
                 base: request.base.clone(),
                 ..self.common.clone()
             },
-            out: Some(request.directory.to_string_lossy().into_owned()),
+            out: Some(request.directory.clone()),
             strict: request.strict,
             no_changes: request.no_changes,
         };
@@ -73,10 +69,6 @@ pub(super) fn finish<T>(runtime: Runtime, command: impl Future<Output = T>) -> T
     let result = runtime.block_on(command);
     runtime.shutdown_background();
     result
-}
-
-pub(super) fn config(path: &Option<String>) -> Option<PathBuf> {
-    path.as_ref().map(PathBuf::from)
 }
 
 #[cfg(test)]

@@ -11,7 +11,8 @@ use crate::filesystem::{Entry, Files};
 /// Source and runtime locations that no output may replace.
 #[derive(Clone, Debug)]
 pub struct Boundary {
-    /// Repository root for build, private parent for publish.
+    /// Repository root for build, private parent for publish. The caller made it, so an
+    /// absent one is refused and never made again.
     pub allowed: PathBuf,
     /// Lexical spelling of the allowed root when reached through an alias.
     pub lexical_allowed: Option<PathBuf>,
@@ -70,7 +71,7 @@ impl Boundary {
 }
 
 /// Resolve --out against the configuration directory; the default uses the repository.
-pub fn output(config: &ResolvedConfig, requested: Option<&str>) -> PathBuf {
+pub fn output(config: &ResolvedConfig, requested: Option<&Path>) -> PathBuf {
     normalize(&requested.map_or_else(
         || config.repo_root.join("mokly-static"),
         |path| config.file.parent().unwrap_or(&config.repo_root).join(path),
@@ -94,6 +95,7 @@ pub(crate) fn validate(
         || !lexical.starts_with(lexical_allowed)
         || real == allowed
         || !real.starts_with(&allowed)
+        || !matches!(files.entry(&allowed)?, Some(Entry::Directory(_)))
         || matches!(files.entry(&lexical)?, Some(Entry::Unsafe | Entry::File(_)))
     {
         return Err(Error::Destination {
@@ -152,8 +154,14 @@ pub(crate) fn missing<'a>(files: &dyn Files, path: &'a Path) -> Result<Vec<&'a P
     Ok(missing)
 }
 
-pub(crate) fn directories(files: &dyn Files, path: &Path) -> Result<()> {
-    for path in missing(files, path)?.into_iter().rev() {
+/// Makes the missing directories from `root` down to a path. An absent root is refused
+/// and never made again, also when it goes away while the directories are made.
+pub(crate) fn directories(files: &dyn Files, root: &Path, path: &Path) -> Result<()> {
+    let missing = missing(files, path)?;
+    if missing.last().is_some_and(|top| root.starts_with(top)) {
+        return Err(Error::Destination { path: root.into() });
+    }
+    for path in missing.into_iter().rev() {
         match files.mkdir(path) {
             Ok(()) => {}
             Err(_) if matches!(files.entry(path)?, Some(Entry::Directory(_))) => {}

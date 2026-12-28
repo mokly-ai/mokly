@@ -27,7 +27,7 @@ fn a_matched_regular_file_replaced_by_a_symlink_is_dropped() {
     let config = Loader {
         tree: actual.clone(),
     }
-    .load(directory.path(), Some("mokly.config.json"))
+    .load(directory.path(), Some(Path::new("mokly.config.json")))
     .unwrap();
     let listing = actual.clone();
     let projection = actual;

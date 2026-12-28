@@ -18,7 +18,7 @@ fn load(root: &Path, config: &str) -> Result<ResolvedConfig> {
     Loader {
         tree: Arc::new(WorkingTree),
     }
-    .load(&directory, Some("mokly.config.json"))
+    .load(&directory, Some(Path::new("mokly.config.json")))
 }
 
 fn storybook_folders(config: &ResolvedConfig) -> Vec<String> {

@@ -78,7 +78,8 @@ After successful publication, `publish` removes its private directory as a
 unit, including this reservation namespace and its lock directory.
 Unowned namespaces and symlinked namespace/lock directories are rejected.
 The `.mokly-export-transaction` marker records `schemaVersion: 2` and the
-output basename; `stage/` and `backup/` live inside that reservation.
+output basename, where U+FFFD replaces bytes that are not UTF-8; `stage/` and
+`backup/` live inside that reservation.
 Only the current reservation namespace participates in writer admission.
 An unrelated sibling file cannot claim a build lock. For an abandoned current
 reservation, confirm no writer is active and inspect the retained backup before

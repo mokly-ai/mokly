@@ -50,7 +50,9 @@ impl OutputTransactions {
             output,
             identity,
         } = destination;
-        let reservation = reservation::acquire(self.files.as_ref(), self.rename.as_ref(), &output)?;
+        let root = self.files.project(&boundary.allowed)?;
+        let reservation =
+            reservation::acquire(self.files.as_ref(), self.rename.as_ref(), &root, &output)?;
         let transaction = OutputTransaction {
             files: self.files.clone(),
             rename: self.rename.clone(),

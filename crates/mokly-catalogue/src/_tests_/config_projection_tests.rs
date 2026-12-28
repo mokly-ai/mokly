@@ -41,7 +41,7 @@ fn root_projection_errors_name_the_repository_relative_path_and_code() {
     )));
     let loader: &dyn ConfigLoader = &Loader { tree };
     let CatalogueError::Config(issue) = loader
-        .load(Path::new("/repo"), Some("mokly.config.json"))
+        .load(Path::new("/repo"), Some(Path::new("mokly.config.json")))
         .unwrap_err()
     else {
         panic!()
@@ -83,7 +83,7 @@ fn a_linked_root_names_the_link() {
             .returns(Ok(b"{}".to_vec())),
     )));
     let CatalogueError::Config(issue) = Loader { tree }
-        .load(Path::new("/repo"), Some("mokly.config.json"))
+        .load(Path::new("/repo"), Some(Path::new("mokly.config.json")))
         .unwrap_err()
     else {
         panic!()
@@ -139,7 +139,7 @@ fn a_linked_repository_accepts_roots_inside_its_resolved_target() {
         r#"{"repoRoot":"repository","roots":[{"dir":"../repo/specs"}],"renderer":"../repo/renderer.tsx"}"#,
     );
     let loader: &dyn ConfigLoader = &Loader { tree };
-    let resolved = loader.load(Path::new("/settings"), Some("mokly.config.json"));
+    let resolved = loader.load(Path::new("/settings"), Some(Path::new("mokly.config.json")));
     assert_eq!(
         resolved
             .as_ref()
@@ -159,7 +159,7 @@ fn a_linked_repository_rejects_roots_outside_its_resolved_target() {
     let tree =
         linked_repository_tree(r#"{"repoRoot":"repository","roots":[{"dir":"repository/specs"}]}"#);
     let loader: &dyn ConfigLoader = &Loader { tree };
-    let resolved = loader.load(Path::new("/settings"), Some("mokly.config.json"));
+    let resolved = loader.load(Path::new("/settings"), Some(Path::new("mokly.config.json")));
     assert!(
         matches!(resolved, Err(CatalogueError::Config(_))),
         "{resolved:?}"
@@ -215,7 +215,7 @@ fn a_part_resolves_its_paths_from_its_base_folder() {
         Loader {
             tree: two_bases_tree(config),
         }
-        .load(Path::new("/repo"), Some("mokly.config.json"))
+        .load(Path::new("/repo"), Some(Path::new("mokly.config.json")))
         .unwrap()
     };
     let resolved = load(
@@ -272,7 +272,7 @@ fn a_missing_part_directory_names_the_part_setting() {
             )),
     )));
     let CatalogueError::Config(issue) = Loader { tree }
-        .load(Path::new("/repo"), Some("mokly.config.json"))
+        .load(Path::new("/repo"), Some(Path::new("mokly.config.json")))
         .unwrap_err()
     else {
         panic!("expected a configuration error")
