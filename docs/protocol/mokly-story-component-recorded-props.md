@@ -43,6 +43,14 @@ them. A value that changes on each render, such as `new Date()`, gives a new
 record on each render. The entry that renders the use then shows a change in
 each comparison.
 
+A use reads each prop of an element in its
+[content](./mokly-story-component-uses.md#content) once, so its record holds
+the value that renders. When that read throws, the element records as a digest
+text, and the component or React gets the error where it reads the prop. An
+element deeper in the props of such an element, and each element of a use
+without content slots, reaches the component as the caller passed it. So the
+component reads the props of that element again.
+
 Decision: every value records without a failure, because a product use cannot
 change its props for Mokly. A failure was rejected, because a screen that
 renders in the product would then fail. A warning for each such value was

@@ -44,7 +44,13 @@ export class StoryUseRefs {
       refs.refByUse.set(replaces, null);
     }
     if (!ref) return;
-    const fields = new Map<string, unknown>(Object.entries(props));
+    let fields: Map<string, unknown>;
+    try {
+      fields = new Map(Object.entries(props));
+    } catch {
+      // React reads the same props before it renders the component, and it fails.
+      return;
+    }
     fields.delete("ref");
     const records = refs.byRef.get(ref);
     if (records) records.set(use, fields);

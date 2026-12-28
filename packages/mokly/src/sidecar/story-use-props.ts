@@ -40,6 +40,7 @@ export function storyUseDataProps(
   props: Record<string, unknown>,
   isElement: IsElement,
   declaredName?: DeclaredTypeName,
+  read?: StoryElementReader["read"],
 ): Record<string, unknown> {
   return (
     copyProps(props, 1, {
@@ -47,6 +48,7 @@ export function storyUseDataProps(
       ancestors: new Set(),
       isElement,
       declaredName,
+      read,
     }) ?? {}
   );
 }
@@ -127,7 +129,7 @@ function copyElement(
   state: CopyState,
 ): Data | undefined {
   if (depth > maxDataDepth || state.remaining < 3) return;
-  const { type, key, props } = elementDescription(element, state.declaredName);
+  const { type, key, props } = elementDescription(element, state);
   state.remaining -= 3;
   const copied = copyProps(props, depth + 1, state);
   if (copied) return { type: scalar(type)!, key: scalar(key)!, props: copied };

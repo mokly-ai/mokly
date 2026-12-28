@@ -16,6 +16,12 @@ import {
 import { storyComponentType } from "./story-components.js";
 import { projectStoryContent } from "./story-content-values.js";
 import type { IsElement } from "./story-element-props.js";
+import {
+  readProps,
+  settledProps,
+  withProps,
+  type ContentElements,
+} from "./story-prop-reads.js";
 import { mirrorStatics } from "./story-use-bindings.js";
 import {
   storyInvocation,
@@ -60,11 +66,13 @@ export function forwardedSlots(
   isElement: IsElement,
   props: Props,
   readInvocation: ReadInvocation,
+  elements: ContentElements,
 ): Map<string, string | undefined> {
   const name = slotNames();
   const slots = new Map<string, string | undefined>();
   for (const [prop, value] of Object.entries(props))
-    projectStoryContent(value, isElement, (element, at) => {
+    projectStoryContent(value, isElement, (supplied, at) => {
+      const element = elements.read(supplied);
       const source = forwardedSlot(element, readInvocation)?.draft.key;
       slots.set(name(element, prop, at), source);
       return element;
@@ -81,11 +89,13 @@ export function storyUseContent(
   instrumented: (type: object) => boolean,
   create: CreateSuppliedElement,
   readInvocation: ReadInvocation,
+  elements: ContentElements,
 ): Props {
   const React = runtime.react;
   const slotName = slotNames();
 
-  function elementSlot(element: Element, prop: string, at: string): Element {
+  function elementSlot(supplied: Element, prop: string, at: string): Element {
+    const element = elements.read(supplied);
     const type = element.type;
     const carried = readInvocation(element.props);
     const slot = suppliedSlot(
@@ -106,28 +116,30 @@ export function storyUseContent(
       const attachment = { ...original, slots: [...original.slots, slot] };
       const marked = create(
         type,
-        { ...element.props, [storyInvocation]: attachment },
+        Object.assign(readProps(element.props, supplied.props), {
+          [storyInvocation]: attachment,
+        }),
         element.key ?? undefined,
         element,
       );
       rememberSlot(marked, slot);
       return marked;
     }
-    const Mirror = mirrorStatics(
-      (injected) =>
-        withAuthoringErrors(() => {
-          const capture = React.useContext(runtime.contexts.styles);
-          return slotRegion(
-            runtime,
-            session,
-            slot,
-            capture,
-          )(React.cloneElement(element, injected));
-        }),
-      type,
-    );
+    const original = withProps(element, settledProps(element.props));
+    const Mirror = mirrorStatics((injected) => {
+      const output = React.cloneElement(original, injected);
+      return withAuthoringErrors(() => {
+        const capture = React.useContext(runtime.contexts.styles);
+        return slotRegion(runtime, session, slot, capture)(output);
+      });
+    }, type);
     rememberSlot(Mirror, slot);
-    return create(Mirror, { ...element.props }, element.key ?? undefined);
+    return create(
+      Mirror,
+      readProps(element.props, supplied.props),
+      element.key ?? undefined,
+      element,
+    );
   }
 
   const output: Props = { ...props };

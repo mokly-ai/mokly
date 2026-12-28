@@ -8,6 +8,13 @@ import { logical } from "./path-scope.js";
 import { StoryClassRenders } from "./story-class-renders.js";
 import { storyComponentType } from "./story-components.js";
 import {
+  ContentElements,
+  dataProps,
+  readProps,
+  settledProps,
+  withProps,
+} from "./story-prop-reads.js";
+import {
   bindingProxy,
   BodyBindings,
   classBase,
@@ -64,7 +71,11 @@ export class StoryUses {
     key,
     original,
   ) => {
-    const element = this.jsx()(type, props, key);
+    // React's factory reads the `ref`, and its read can give the author's error.
+    const element =
+      original && !dataProps(props)
+        ? withProps(original, props, type)
+        : this.jsx()(type, props, key);
     const use = invocation(props);
     if (
       original &&
@@ -83,6 +94,13 @@ export class StoryUses {
 
   private readonly readInvocation = (props: object): Invocation | undefined =>
     invocation(props) ?? this.factoryCopies.get(props);
+
+  private readonly keepUse = (from: object, to: object): void => {
+    for (const uses of [this.early, this.factoryCopies]) {
+      const use = uses.get(from);
+      if (use) uses.set(to, use);
+    }
+  };
 
   mark(
     type: object,
@@ -171,7 +189,7 @@ export class StoryUses {
     const element = create(
       type,
       direct && (known || retained)
-        ? { ...props, [storyInvocation]: use }
+        ? Object.assign(readProps(props, props), { [storyInvocation]: use })
         : props,
       key,
     );
@@ -192,15 +210,17 @@ export class StoryUses {
         );
       return element;
     }
+    const supplied = readProps(element.props, element.props);
+    const original = withProps(element, settledProps(supplied));
     const StoryUse = mirrorStatics((input) => {
       const prepared = this.prepare(input, use);
-      return withAuthoringErrors(() =>
-        prepared.finish(
-          this.scope.runtime.react.cloneElement(element, prepared.props),
-        ),
+      const output = this.scope.runtime.react.cloneElement(
+        original,
+        prepared.props,
       );
+      return withAuthoringErrors(() => prepared.finish(output));
     }, type);
-    return this.jsx()(StoryUse, { ...element.props }, element.key ?? undefined);
+    return this.jsx()(StoryUse, supplied, element.key ?? undefined);
   }
 
   body(
@@ -261,16 +281,19 @@ export class StoryUses {
     return this.generation.storyComponents.has(this.scope.folder, type);
   }
 
+  /** The read of the props can run the author's code, so it comes before the marked code. */
   private prepare(props: unknown, use: Invocation): PreparedStoryUse {
+    const { [storyInvocation]: _invocation, ...clean } = props as Props;
     return withAuthoringErrors(() =>
       prepareStoryUse(
         this.generation,
         this.scope,
-        props as Props,
+        clean,
         use,
         (type) => this.bodies.instrumented(type),
         this.createSupplied,
         this.readInvocation,
+        new ContentElements(this.keepUse),
       ),
     );
   }

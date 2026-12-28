@@ -14,13 +14,13 @@ import {
 import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 
 import type { Generation } from "./bundle.js";
+import type { ContentElements } from "./story-prop-reads.js";
 import {
   forwardedSlots,
   originalSlot,
   storyUseContent,
 } from "./story-use-content.js";
 import {
-  storyInvocation,
   type CreateSuppliedElement,
   type Invocation,
   type Props,
@@ -38,17 +38,18 @@ export interface StoryUseScope {
   folder: string;
 }
 
+/** `clean` holds props that the caller read, so no read here runs the author's code. */
 export function prepareStoryUse(
   generation: Generation,
   { runtime, folder }: StoryUseScope,
-  input: Props,
+  clean: Props,
   use: Invocation,
   instrumented: (type: object) => boolean,
   create: CreateSuppliedElement,
   readInvocation: (props: object) => Invocation | undefined,
+  elements: ContentElements,
 ): PreparedStoryUse {
   const React = runtime.react;
-  const { [storyInvocation]: _invocation, ...clean } = input;
   const session = React.use(runtime.contexts.session);
   const surrounding = React.use(runtime.contexts.owner);
   const capture = React.use(runtime.contexts.styles);
@@ -78,8 +79,11 @@ export function prepareStoryUse(
     const source = storySource(use.source, session);
     const record = (values: Props) =>
       instanceProps(
-        storyUseDataProps(values, React.isValidElement, (type) =>
-          generation.storyComponents.declaredName(folder, type),
+        storyUseDataProps(
+          values,
+          React.isValidElement,
+          (type) => generation.storyComponents.declaredName(folder, type),
+          elements.read,
         ),
       );
     const { placement, remember } = instancePlacement(
@@ -89,7 +93,12 @@ export function prepareStoryUse(
       () => ({
         record: useRecord(componentPath, record(clean).propsKey, source),
         sources: component.contentSlots
-          ? forwardedSlots(React.isValidElement, clean, readInvocation)
+          ? forwardedSlots(
+              React.isValidElement,
+              clean,
+              readInvocation,
+              elements,
+            )
           : new Map(),
       }),
     );
@@ -113,6 +122,7 @@ export function prepareStoryUse(
           instrumented,
           create,
           readInvocation,
+          elements,
         )
       : effective;
     draft = {

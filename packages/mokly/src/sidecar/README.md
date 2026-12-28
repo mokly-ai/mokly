@@ -1963,7 +1963,9 @@ and its location in development JSX.
   It records the instance with its recorded props and its invocation source.
   The component receives the props of the use with implicit slots from
   `storyUseContent`, or the caller's props when the entry sets `contentSlots`
-  to `false`. Outside a render session, it only removes the hidden prop.
+  to `false`. Outside a render session, it changes no prop. `StoryUses` reads
+  the props and removes the hidden prop before the call, outside
+  `withAuthoringErrors`, so an error of an author's getter gets no mark.
 - [`src/sidecar/story-use-content.ts`](./story-use-content.ts) holds
   `storyUseContent`, which gives each element in the content of a use its
   implicit slot and its slot name. An element of a component that Mokly
@@ -1971,6 +1973,13 @@ and its location in development JSX.
   supplied element renders through a Mokly element that places its slot
   region. An element that already carries a slot of another use forwards that
   slot. `originalSlot` gives the input owner of a use that arrives as content.
+- [`src/sidecar/story-prop-reads.ts`](./story-prop-reads.ts) holds `readProps`,
+  which copies props as a spread does. It reads each prop once, and the copy
+  throws the error of a failed read where the author's code or React reads that
+  prop. `ContentElements` gives each supplied element of one use with such a
+  copy, so the record and the render share one read. An element stays unchanged
+  when all its props are plain data properties. `withProps` gives an element
+  other props without a read of its own ones.
 - [`src/sidecar/story-content-values.ts`](./story-content-values.ts) holds
   `projectStoryContent`, which finds each element in a prop value: the whole
   value, or a member of an array, a plain object, a `Map`, or a `Set`, at any
@@ -2064,8 +2073,8 @@ and its location in development JSX.
   `displayName` or `name` on that chain, where an empty name and the `name`
   `default` count as absent. Without one, it takes the declared name of the
   first member that a module declares, from `StoryComponents.declaredName`,
-  else `anonymous`. A `StoryElementReader` carries `isElement` and that
-  declared-name reader through the props copy of `storyUseDataProps` and the
+  else `anonymous`. A `StoryElementReader` carries `isElement`, that
+  declared-name reader, and `ContentElements.read` through the props copy of `storyUseDataProps` and the
   digest of `propDigest`.
 
 ## Related Docs
