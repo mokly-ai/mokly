@@ -4,7 +4,6 @@ import type { ConfigEnv, UserConfig } from "vite";
 
 import type { MoklyViteLoaders } from "../vite.js";
 
-import type { SidecarError } from "./errors.js";
 import { confinedFile } from "./paths.js";
 import { bundleViteConfig } from "./vite-config-bundle.js";
 import { viteConfigFile } from "./vite-config-errors.js";
@@ -23,8 +22,8 @@ export interface LoadedSetup {
   config: UserConfig;
   /** The file that an error names, such as a config import whose hook threw. */
   locate(error: unknown): string | undefined;
-  /** The failure at `file`, or at the place that gave the setup. */
-  failure(error: unknown, file: string | undefined): SidecarError;
+  /** The config file or the Storybook folder, for an error that names no file. */
+  source: string;
 }
 
 /** Bundle local setup modules in memory and resolve installed packages for this side. */
@@ -65,8 +64,6 @@ async function loadConfig(
   argument: ConfigEnv | MoklyViteLoaders,
 ): Promise<LoadedSetup> {
   let locate = (error: unknown) => viteConfigFile(error, file);
-  const failure = (error: unknown, source = file) =>
-    viteSetupFailure(error, lookup.paths, source, vite.version);
   try {
     const optional = "app" in argument;
     const selected = optional
@@ -93,9 +90,14 @@ async function loadConfig(
       : exported);
     if (!isConfig(config))
       throw new Error("config must export or return an object.");
-    return { config, locate, failure };
+    return { config, locate, source: file };
   } catch (error) {
-    throw failure(error, locate(error));
+    throw viteSetupFailure(
+      error,
+      lookup.paths,
+      locate(error) ?? file,
+      vite.version,
+    );
   }
 }
 

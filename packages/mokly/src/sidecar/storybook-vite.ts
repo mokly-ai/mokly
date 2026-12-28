@@ -73,20 +73,6 @@ export async function loadStorybookVite(
       repairNextPostcss(vite, config, lookup, record),
   };
   let version = "unknown";
-  const failure = (error: unknown, file?: string) => {
-    const reason =
-      file === undefined
-        ? error
-        : viteSetupFailure(error, lookup.paths, file, vite.version);
-    return viteSetupFailure(
-      new Error(
-        `Storybook ${version} (tested ${testedStorybookRange}): ${detail(reason)}. Return app() from the optional Vite setup file.`,
-      ),
-      lookup.paths,
-      folder,
-      vite.version,
-    );
-  };
   try {
     return await withStorybookIo(() =>
       withStorybookPresets(setup, () =>
@@ -187,7 +173,7 @@ export async function loadStorybookVite(
                   plugins: [...adapted, storybookServerConditions(vite)],
                 },
                 locate: (error) => project?.locate(error),
-                failure,
+                source: folder,
                 main,
                 mainResult: {
                   ...(framework !== undefined && { framework }),
@@ -200,7 +186,14 @@ export async function loadStorybookVite(
       ),
     );
   } catch (error) {
-    throw failure(error);
+    throw viteSetupFailure(
+      new Error(
+        `Storybook ${version} (tested ${testedStorybookRange}): ${detail(error)}. Return app() from the optional Vite setup file.`,
+      ),
+      lookup.paths,
+      folder,
+      vite.version,
+    );
   } finally {
     restoreEnvironment(previousEnv);
     for (const initial of setup.nextInitialEnvs)

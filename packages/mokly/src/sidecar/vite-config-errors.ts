@@ -3,14 +3,30 @@ import { SourceMap } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { isRecord } from "./load-storybook-main.js";
 import { viteFile } from "./vite-urls.js";
 
-/** The file in the `id` of an error, which a virtual module does not give. */
+/**
+ * The file in the `id` of an error, or else in its `loc`, as Vite's own errors
+ * give it. A virtual module or a folder names no file.
+ */
 export function viteErrorFile(error: unknown): string | undefined {
-  if (!error || typeof error !== "object" || !("id" in error)) return;
-  return typeof error.id === "string" && viteFile(error.id)
-    ? error.id
-    : undefined;
+  if (!isRecord(error)) return;
+  const { id, loc } = error;
+  return [id, isRecord(loc) ? loc.file : undefined].find(
+    (name): name is string => typeof name === "string" && namesFile(name),
+  );
+}
+
+function namesFile(id: string): boolean {
+  const file = viteFile(id);
+  if (!file) return false;
+  try {
+    return !fs.statSync(file).isDirectory();
+  } catch {
+    // An error can name a file that does not exist.
+    return true;
+  }
 }
 
 /**

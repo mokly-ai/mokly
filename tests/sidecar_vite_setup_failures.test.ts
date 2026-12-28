@@ -1,7 +1,7 @@
 /**
  * The place that a failure of the Vite setup names, under the adapter's
- * diagnostics rule: the config import whose hook threw, else the file or the
- * Storybook folder that gave the setup, and never an absolute path or a
+ * diagnostics rule: the file that the error names, else the config import whose
+ * hook threw, else the file or the Storybook folder that gave the setup, and never an absolute path or a
  * virtual module. A `bundle` and a `transformViteCss` request both open the
  * setup, so both give the same failure.
  */
@@ -15,6 +15,8 @@ import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import { failure } from "./helpers/failed_lookups.js";
 
 const PREFIX = "vite: envPrefix option contains value ''";
+/** A file that an error names, but that no config imports. */
+const FLAGS = "config/flags.ts";
 const INVALID = 'export default { envPrefix: "" };';
 
 /** A config import with a plugin whose `configResolved` hook throws `error`. */
@@ -37,6 +39,28 @@ const cases: readonly [string, Record<string, string>, string][] = [
     "the config file of an invalid setting",
     { "vite.config.ts": INVALID },
     `vite.config.ts: ${PREFIX}`,
+  ],
+  [
+    "the config file of a setting that Mokly reads",
+    { "vite.config.ts": "export default { root: 17 };" },
+    "vite.config.ts: vite: ",
+  ],
+  [
+    "the file in the location of an error",
+    {
+      ...hook(
+        'Object.assign(new Error("bad flags"), { loc: { file: import.meta.dirname + "/flags.ts", line: 1, column: 0 } })',
+      ),
+      [FLAGS]: "export {};",
+    },
+    "config/flags.ts: vite: bad flags (Vite ",
+  ],
+  [
+    "the config import of a hook whose error names a folder",
+    hook(
+      'Object.assign(new Error("no page"), { id: import.meta.dirname + "/../" })',
+    ),
+    "config/hook.ts: vite: no page (Vite ",
   ],
   [
     "the config import of a hook that throws",
@@ -97,15 +121,15 @@ for (const [name, files, expected] of cases)
     assert.equal(transformed.message, bundled.message);
     // Serve watches these files for the correction.
     for (const { lookups } of [bundled, transformed])
-      for (const file of Object.keys(files))
+      for (const file of Object.keys(files).filter((name) => name !== FLAGS))
         assert.equal(typeof lookups[file], "string", file);
     await fixture.sidecar.call("shutdown");
   });
 
-test("a failed Vite setup that names no file has a fixed place", async (context) => {
+test("a failed Vite setup that names no file has a fixed place, also for a stylesheet", async (context) => {
   const fixture = await reviewFixture(context);
   await fixture.write("src/review.mockup.ts", reviewPage('"entry"'));
-  await fixture.write("config/value.ts", "export const value = 1;");
+  await fixture.write("src/site.css", ".site { color: red; }");
   await fixture.write(
     "vite.config.ts",
     `import fs from "node:fs";
@@ -114,15 +138,28 @@ test("a failed Vite setup that names no file has a fixed place", async (context)
        fs.writeFileSync(import.meta.dirname + "/config/value.ts", "export const value = 2;");
      } }] };`,
   );
-  const { message } = await failure(fixture.compile());
-  assert.match(
-    message,
-    /^Vite setup: vite: Vite setup changed during compilation at config\/value\.ts \(Vite /,
-  );
+  const requests = [
+    () => fixture.compile(),
+    () =>
+      fixture.sidecar.call("transformViteCss", {
+        setup: fixture.params,
+        stylesheet: "src/site.css",
+        file: path.join(fixture.root, "src/site.css"),
+      }),
+  ];
+  for (const request of requests) {
+    await fixture.write("config/value.ts", "export const value = 1;");
+    const { message } = await failure(request());
+    assert.match(
+      message,
+      /^Vite setup: vite: Vite setup changed during compilation at config\/value\.ts \(Vite /,
+    );
+    await fixture.replaceWorker();
+  }
   await fixture.sidecar.call("shutdown");
 });
 
-test("a failed Storybook setup names its folder, the config import of a hook, and the way out", async (context) => {
+test("a Storybook setup that Vite rejects names the config import of a hook, or else its folder", async (context) => {
   const project = path.posix.dirname(folder);
   const cases = [
     [
@@ -132,7 +169,7 @@ test("a failed Storybook setup names its folder, the config import of a hook, an
           viteFinal: (config) => ({ ...config, envPrefix: "" }),
         };`,
       },
-      /: envPrefix option contains value ''.*\. Return app\(\) from the optional Vite setup file\. \(Vite /,
+      `${folder}: ${PREFIX}`,
     ],
     [
       Object.fromEntries(
@@ -141,16 +178,13 @@ test("a failed Storybook setup names its folder, the config import of a hook, an
           text,
         ]),
       ),
-      new RegExp(
-        `: ${project}/config/hook\\.ts: vite: hook failed .*\\. Return app\\(\\) from the optional Vite setup file\\. \\(Vite `,
-      ),
+      `${project}/config/hook.ts: vite: hook failed (Vite `,
     ],
   ] as const;
-  for (const [files, reason] of cases) {
+  for (const [files, expected] of cases) {
     const { compile, worker } = await storySidecar(context, files);
     const { message } = await failure(compile());
-    assert.ok(message.startsWith(`${folder}: vite: Storybook `), message);
-    assert.match(message, reason);
+    assert.equal(message.slice(0, expected.length), expected);
     await worker.sidecar.call("shutdown");
   }
 });

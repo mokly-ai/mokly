@@ -290,8 +290,8 @@ If Mokly cannot load the project's `vite` package, the build fails.
 The error names `vite`. Check that the project installs a supported Vite 8 release.
 
 If the Vite setup does not start, the error names the file to correct, such as
-`vite.config.ts` or a file that it imports. With a Storybook setup, the error
-names the Storybook folder. An example is a setting that Vite rejects.
+`vite.config.ts` or a file that it imports. An example is a setting that Vite
+rejects. With a Storybook setup, the error can name the Storybook folder.
 
 When Vite cannot transform or resolve a JavaScript module, the error names
 the module and the plugin.

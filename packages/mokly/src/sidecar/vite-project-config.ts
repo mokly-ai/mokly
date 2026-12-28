@@ -73,7 +73,7 @@ export interface SetupFolders {
  * the setup, or else Storybook's merged setup of a Storybook folder, or the
  * app setup of the setup folder. `directory` is the configuration directory.
  * `failure` gives an error of a later step the place that the author can
- * correct: the config import that it names, else what gave the setup.
+ * correct: the file that it names, else what gave the setup.
  */
 export async function loadViteProjectConfig(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
@@ -123,10 +123,8 @@ export async function loadViteProjectConfig(
   const failure = (error: unknown) => {
     let file = viteErrorFile(error);
     for (const setup of loaded) file ??= setup.locate(error);
-    const source = loaded.find((setup) => setup.config === config);
-    return source
-      ? source.failure(error, file)
-      : viteSetupFailure(error, lookup.paths, file, vite.version);
+    file ??= loaded.find((setup) => setup.config === config)?.source;
+    return viteSetupFailure(error, lookup.paths, file, vite.version);
   };
   return { config, root, main, failure };
 }

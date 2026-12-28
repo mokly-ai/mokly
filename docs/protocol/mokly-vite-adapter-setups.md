@@ -79,16 +79,16 @@ what the author can correct:
 
 - the file that the error itself names, or else the config import whose code
   threw;
-- without such a file, the Vite config file. When the
+- without such a file, what gave the setup: the Vite config file, or the
+  Storybook folder of a setup that `storybook()` or that folder gives. When the
   [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) returns
   another object than the one that `app()` or `storybook()` gave it, the
   optional file;
-- for a setup that `storybook()` or a Storybook folder gives, always the
-  Storybook folder, under the
-  [Storybook setup rules](./mokly-vite-adapter-storybook.md#storybooks-merged-setup).
-  The message then names the file of the first rule, when there is one;
-- `Vite setup` for a failure of `bundle` that has none of these places, such as
+- `Vite setup` for a failure that has none of these places, such as a failure of
   a setup without a Vite config file.
+
+A Storybook setup that does not load follows its
+[own rule](./mokly-vite-adapter-storybook.md#storybooks-merged-setup) instead.
 
 A setup fails with the same message when a stylesheet transform is the first
 request that starts it. Decision: that message does not name the stylesheet,
