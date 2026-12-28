@@ -12,6 +12,7 @@ import { act } from "@testing-library/react";
 import { FrameError } from "@mokly/frame/internal";
 
 import { componentsHost, masks } from "./components_switch_fixture.js";
+import { flush } from "./data_fakes.js";
 import { failingLists } from "./element_pick_start_fixture.js";
 import { settle } from "./frame_element_page_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
@@ -79,6 +80,26 @@ test("an element highlight that Highlight components replaces before it shows re
   assert.equal(toggle.checked, true);
   assert.equal(masks(), 1);
 });
+
+for (const committed of [false, true])
+  test(`an element highlight whose frame is replaced leaves the claim of Highlight components alone ${committed ? "after" : "before"} it shows`, async (t) => {
+    const { desktop, host } = await twoFrames(t, (host) =>
+      host.handle().highlightElements([host.element]),
+    );
+    assert.equal(masks(), 1);
+    const { inspection } = host.registry();
+    // An adapter without usage updates mounts the frame again.
+    delete desktop.mounted.updateUsage;
+    const claim = inspection.claim("workspace");
+    await act(async () => {
+      if (committed) inspection.settle(claim);
+      await flush();
+    });
+    host.update(readyUpdate());
+    await settle();
+    assert.equal(inspection.current(claim), true);
+    assert.equal(masks(), 0);
+  });
 
 test("new usage of the shown frame of a waiting highlight brings the shown highlight back", async (t) => {
   const { desktop, host, mobile } = await twoFrames(t, highlightMobile);
