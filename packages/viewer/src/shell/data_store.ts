@@ -56,8 +56,8 @@ export interface ShellDataStore {
 
 /** The details that a part of the page needs beside the route's own. */
 export interface ExtraDetails {
-  /** The keys of the wanted details whose last load failed. */
-  failed: ReadonlySet<string>;
+  /** The keys of the wanted details whose files failed to load. */
+  failed: Pick<ReadonlySet<string>, "has">;
   retry(keys: readonly string[]): void;
   /** Load these details in place of the ones that were wanted before. */
   want(requests: readonly DetailRequest[]): void;

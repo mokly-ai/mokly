@@ -72,6 +72,23 @@ export default defineScreen({
   render: ({ scenario }) => cases[scenario](),
 });`;
 
+const pages = `
+import { renderToStaticMarkup } from "react-dom/server";
+import { definePage } from "@mokly/mokly";
+import { cases, catchLink } from "./cases.js";
+const page = (title, render) => definePage({ path: "page/" + title.toLowerCase(), title, description: "", render });
+const html = (body) => "<!doctype html><html><head></head><body>" + body + "</body></html>";
+const react = (title) => page(title, () => html(renderToStaticMarkup(cases[title]())));
+export const props = react("props");
+export const link = react("link");
+export const caught = react("caught");
+export const author = react("author");
+export const text = page("Text", () => { catchLink(); return html("Text"); });
+export const promise = page("Promise", async () => { catchLink(); throw new Error("Product error"); });
+export const ownCatch = page("Own", () => {
+  try { cases.failing().type(); } catch { return html("<i>Own fallback</i>"); }
+});`;
+
 const stories = `
 import { cases } from "./cases.js";
 export default { title: "Stories" };
@@ -104,6 +121,7 @@ test("an error of Mokly's own code that React or the author's code catches fails
   const fixture = await storyUseFixture(context, {
     "cases.tsx": cases,
     "screen.mockup.tsx": screen,
+    "page.mockup.tsx": pages,
     "Case.stories.tsx": stories,
     "renderer.tsx": renderer,
   });
@@ -134,6 +152,21 @@ test("an error of Mokly's own code that React or the author's code catches fails
     await assert.rejects(page("Hidden"), invalidProps);
     await assert.rejects(page("Caught"), unknownLink);
     assert.match((await page("Saved")).html, /<b>Saved<\/b>/u);
+  });
+
+  await context.test("a page of the author's own document", async () => {
+    const page = (name: string) => generation.page(`page.mockup.tsx#${name}`);
+    for (const name of ["link", "caught", "text", "promise"])
+      await assert.rejects(page(name), {
+        code: "render-failed",
+        message: unknownLink.message,
+      });
+    await assert.rejects(page("props"), {
+      code: "render-failed",
+      message: invalidProps.message,
+    });
+    assert.match((await page("author")).html, /<body><i>Fallback<\/i>/u);
+    assert.match((await page("ownCatch")).html, /<i>Own fallback<\/i>/u);
   });
 
   await context.test("content that React renders again stays", async () => {

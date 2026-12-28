@@ -18,6 +18,7 @@ import {
   TOOLBAR,
   type ComponentShape,
 } from "./instance_edit_fixture.js";
+import { HOME } from "./refresh_publication_fixtures.js";
 
 const set = (value: string) => ({ kind: "set", value });
 const TITLE = { [TOOLBAR]: { title: set("Quick") } };
@@ -107,7 +108,7 @@ test("a value that a narrower limit rejects stays in its field, and neither it n
   assert.ok(shell.form().getByText("Enter up to 3 characters."));
 });
 
-test("an unset prop that is now required is not sent", async (t) => {
+test("an unset prop that is now required shows its empty input with an error until the reader enters a value", async (t) => {
   const shell = await editedShell(t, "Action");
   await shell.settle(() =>
     fireEvent.click(shell.form().getByLabelText("Set Hint")),
@@ -123,6 +124,45 @@ test("an unset prop that is now required is not sent", async (t) => {
     [ACTION]: { label: set("Go on"), size: set("l") },
     ...TITLE,
   });
+  const hint = shell.form().getByLabelText<HTMLInputElement>("Hint");
+  assert.deepEqual(
+    [hint.hidden, hint.value, hint.getAttribute("aria-invalid")],
+    [false, "", "true"],
+  );
+  assert.ok(shell.form().getByText("Enter an allowed value."));
+  assert.equal(shell.form().queryByText("Not set"), null);
+  assert.ok(shell.form().getByRole("button", { name: "Undo Hint" }));
+  await shell.settle(() => fireEvent.input(hint, { target: { value: "Now" } }));
+  await shell.endDebounce();
+  assert.deepEqual(shell.sent()?.[ACTION], {
+    label: set("Go on"),
+    hint: set("Now"),
+    size: set("l"),
+  });
+  assert.equal(shell.form().queryByText("Enter an allowed value."), null);
+});
+
+test("a value that the reader took out never renders again when its prop becomes required", async (t) => {
+  const shell = await editedShell(t, "Action");
+  await shell.settle(() =>
+    fireEvent.click(shell.form().getByLabelText("Set Hint")),
+  );
+  // The render without the hint has no answer when the publication arrives.
+  await shell.publishNext();
+  await shell.answerAction(
+    changed((shape) => {
+      shape.required = ["label", "hint"];
+    }),
+  );
+  const without = { label: set("Go on"), size: set("l") };
+  assert.deepEqual(shell.sent()?.[ACTION], without);
+  await shell.settle(() =>
+    fireEvent.input(shell.form().getByLabelText("Label"), {
+      target: { value: "Much too long" },
+    }),
+  );
+  await shell.endDebounce();
+  assert.deepEqual(shell.sent()?.[ACTION], without);
 });
 
 test("a selected option follows its value to its new position", async (t) => {
@@ -168,6 +208,47 @@ test("a failed load keeps the edit out, and Try again brings it back", async (t)
   assert.equal(
     shell.form().getByLabelText<HTMLTextAreaElement>("Label").value,
     "Go on",
+  );
+});
+
+for (const last of ["Action", "Toolbar"] as const)
+  test(`the file after a failed one brings the edit back while the ${last} is selected`, async (t) => {
+    const shell = await editedShell(t, last);
+    await shell.publishNext();
+    await shell.failAction();
+    await shell.publishNext();
+    assert.deepEqual(shell.sent(), TITLE);
+    await shell.answerAction(FIRST_ACTION);
+    assert.deepEqual(shell.sent(), {
+      [ACTION]: { label: set("Go on"), hint: set("Later"), size: set("l") },
+      ...TITLE,
+    });
+  });
+
+test("the first file again after a failed one brings the edit back", async (t) => {
+  const shell = await editedShell(t, "Action");
+  await shell.publishNext();
+  await shell.failAction();
+  assert.deepEqual(shell.sent(), TITLE);
+  await shell.publishNext(true, "first");
+  assert.deepEqual(shell.sent(), {
+    [ACTION]: { label: set("Go on"), hint: set("Later"), size: set("l") },
+    ...TITLE,
+  });
+});
+
+test("Try again stays after a publication that keeps the failed file", async (t) => {
+  const shell = await editedShell(t, "Action");
+  await shell.publishNext();
+  await shell.failAction();
+  const requested = shell.source.details.length;
+  await shell.publishNext(true, "same");
+  assert.deepEqual(shell.sent(), TITLE);
+  assert.ok(shell.form().getByRole("button", { name: "Try again" }));
+  // The publication asked only for the file of the page and of the Toolbar.
+  assert.deepEqual(
+    shell.source.details.slice(requested).map(({ input }) => input.path),
+    [HOME, TOOLBAR],
   );
 });
 

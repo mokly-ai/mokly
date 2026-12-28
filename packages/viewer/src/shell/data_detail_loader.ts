@@ -1,6 +1,12 @@
 /** Load the detail set for one shell route and track its failures. */
 
-import { detailKey, type DetailRequest } from "../catalogue/detail_fences.js";
+import type { CatalogueReadModel } from "@mokly/model";
+
+import {
+  detailFileId,
+  detailKey,
+  type DetailRequest,
+} from "../catalogue/detail_fences.js";
 
 import type { ShellDataSnapshot } from "./data_commit.js";
 import {
@@ -22,6 +28,12 @@ interface DetailLoaderHost {
   changed(): void;
 }
 
+/** One failed load: its request, and the file that the index named for it. */
+interface FailedDetail {
+  file: string | undefined;
+  request: DetailRequest;
+}
+
 /** Own detail requests, deployment checks, and route-level failures. */
 export class DetailLoader {
   readonly #source: ShellDataSource | undefined;
@@ -31,7 +43,7 @@ export class DetailLoader {
   #deploymentLoading: AbortController | undefined;
   #checkingScreen: string | undefined;
   #wanted: readonly DetailRequest[] = [];
-  #failed: ReadonlySet<string> = new Set();
+  #failed: ReadonlyMap<string, FailedDetail> = new Map();
   #previousKeys: readonly string[] | undefined;
 
   constructor(source: ShellDataSource | undefined, host: DetailLoaderHost) {
@@ -39,8 +51,24 @@ export class DetailLoader {
     this.#host = host;
   }
 
-  get failed(): ReadonlySet<string> {
+  /** The failed loads that still count, by request key. */
+  get failed(): ReadonlyMap<string, FailedDetail> {
     return this.#failed;
+  }
+
+  /**
+   * Follow the snapshot that replaced the one of `previous`. Another index ends
+   * every load. A failure counts only for the file that failed, so it ends when
+   * the index names another file or none, and when a refresh loaded the file.
+   */
+  installed(previous: CatalogueReadModel): void {
+    const { details, index } = this.#host.snapshot();
+    if (index !== previous) this.abort();
+    const kept = [...this.#failed].filter(
+      ([key, { file, request }]) =>
+        !details.has(key) && detailFileId(index, request) === file,
+    );
+    if (kept.length < this.#failed.size) this.#failed = new Map(kept);
   }
 
   /** A first in-shell screen visit that would use another route's held file. */
@@ -116,13 +144,14 @@ export class DetailLoader {
         }
       });
     }
+    const { index } = this.#host.snapshot();
     for (const request of loads) {
       const key = detailKey(request);
       const controller = new AbortController();
       this.#loading.set(key, controller);
       void loadFencedDetail(
         source,
-        this.#host.snapshot().index,
+        index,
         request,
         controller.signal,
         deploymentRequest?.promise,
@@ -132,7 +161,8 @@ export class DetailLoader {
           this.#loading.delete(key);
           if (outcome.kind === "failed") {
             source.detailFailed?.(request);
-            this.#failed = new Set(this.#failed).add(key);
+            const file = detailFileId(index, request);
+            this.#failed = new Map(this.#failed).set(key, { file, request });
             this.#host.changed();
           } else this.#host.adopt(outcome);
         },
@@ -146,7 +176,7 @@ export class DetailLoader {
   }
 
   retry(keys: readonly string[]): void {
-    const failed = new Set(this.#failed);
+    const failed = new Map(this.#failed);
     for (const key of keys) failed.delete(key);
     this.#failed = failed;
     this.#host.changed();

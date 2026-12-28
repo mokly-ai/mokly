@@ -91,8 +91,8 @@ export class ShellDataController {
     return this.#failure;
   }
 
-  /** The keys of the requested details whose last load failed. */
-  get failed(): ReadonlySet<string> {
+  /** The failed loads whose files the installed index still names, by key. */
+  get failed(): DetailLoader["failed"] {
     return this.#details.failed;
   }
 
@@ -263,7 +263,7 @@ export class ShellDataController {
   #commit(next: ShellDataSnapshot, commit: () => void): void {
     const previous = this.#snapshot.index;
     this.#snapshot = next;
-    if (next.index !== previous) this.abortLoads();
+    this.#details.installed(previous);
     if (
       this.#connected &&
       next.index.live?.generation !== previous.live?.generation

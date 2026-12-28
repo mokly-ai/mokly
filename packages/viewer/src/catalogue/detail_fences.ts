@@ -40,6 +40,22 @@ export function detailKey(request: DetailRequest): string {
 }
 
 /**
+ * The identity of the file that the index names for a request, or none when it
+ * names no file. A historical file also belongs to its comparison.
+ */
+export function detailFileId(
+  index: CatalogueReadModel,
+  request: DetailRequest,
+): string | undefined {
+  if (request.snapshotId === undefined) {
+    const entry = currentEntry(index, request.path);
+    return entry && "detailId" in entry ? entry.detailId : undefined;
+  }
+  const record = removedRecord(index, request);
+  return record && `${index.comparisonUrl}:${record.entry.detailId}`;
+}
+
+/**
  * Bind a detail to its index record without checking its other content.
  * A current family file must match the index revision, then its parent
  * record's detail id, then the index identity, then that record's path and
@@ -57,8 +73,8 @@ export function fenceDetail(
       return { kind: "revision", detail };
     const entry = currentEntry(index, request.path);
     if (!entry) return { kind: "rejected" };
-    const detailId = "detailId" in entry ? entry.detailId : undefined;
-    if (detail.detailId !== detailId) return { kind: "deployment" };
+    if (detail.detailId !== detailFileId(index, request))
+      return { kind: "deployment" };
     if (!sameIdentity(detail.identity, index.identity))
       return { kind: "rejected" };
     return matchesEntry(entry, detail)
@@ -67,11 +83,7 @@ export function fenceDetail(
   }
   if (!sameIdentity(detail.identity, index.identity))
     return { kind: "rejected" };
-  const record = index.removedEntries.find(
-    (candidate) =>
-      candidate.entry.path === request.path &&
-      candidate.snapshotId === request.snapshotId,
-  );
+  const record = removedRecord(index, request);
   if (
     !record ||
     "revision" in detail ||
@@ -95,6 +107,14 @@ export function currentEntry(
     ...index.documents,
     ...index.useCases,
   ].find((entry) => entry.path === path);
+}
+
+/** The removed record that a historical request names in the index. */
+function removedRecord(index: CatalogueReadModel, request: DetailRequest) {
+  return index.removedEntries.find(
+    ({ entry, snapshotId }) =>
+      entry.path === request.path && snapshotId === request.snapshotId,
+  );
 }
 
 /** Compare only identity fields that this format defines. */
