@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { failOnAuthoringErrors } from "../authoring/errors.js";
 import { definitionData } from "../authoring/runtime.js";
 import type { RenderSession } from "../authoring/runtime.js";
 import type { RenderComponentParams } from "../generated/sidecar/RenderComponentParams.js";
@@ -24,7 +23,7 @@ export function render(
     params.handle,
     params,
     (session, scope) =>
-      failOnAuthoringErrors(() =>
+      scope.runtime.render(session, () =>
         renderEntry(generation, kind, params, session, scope),
       ),
   );
