@@ -88,6 +88,9 @@ test("a frame that does not answer after the return gets a new mount and no erro
   fixture.advance(4999);
   assert.deepEqual(heard, []);
   fixture.advance(1);
+  assert.deepEqual(heard, ["disposed"]);
+  assert.equal(fixture.replacements.at(-1), "about:blank");
+  fixture.load();
   assert.deepEqual(heard, ["disposed", "remount"]);
   assert.deepEqual(events, []);
   await assert.rejects(fixture.mounted.scrollTo(instanceKey), {
@@ -103,6 +106,7 @@ test("a request whose message was lost at the leave gives the frame a new mount"
   fixture.back();
   fixture.send({ type: "ready" }, fixture.sessionNonce);
   await settle();
+  fixture.load();
   assert.equal(lost.value, "disposed");
   assert.deepEqual(heard, ["disposed", "remount"]);
 });
@@ -135,6 +139,7 @@ test("a request that times out before the answer gives a new mount, and after it
   away.back();
   away.advance(1);
   await settle();
+  away.load();
   assert.equal(first.value, "timeout");
   assert.deepEqual(heardAway, ["disposed", "remount"]);
 

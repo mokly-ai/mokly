@@ -16,7 +16,7 @@ interface FrameOwner {
   dispose(): void;
   /** Hears the end of the mount, with the code of the end. */
   ended?: (code: FrameErrorCode) => void;
-  /** Hears after `ended` that the frame needs a new mount at once. */
+  /** Hears after `ended` that the frame needs a new document and mount. */
   remount?: () => void;
 }
 
@@ -34,9 +34,9 @@ const mounts = new WeakMap<HTMLIFrameElement, FrameOwner>();
  * `timeout`, which leaves a failed frame, and after an end that came with a
  * hidden host page, `end` hears `disposed` at the next load.
  * `remount` hears each later load of the assigned document while no built-in
- * mount owns the frame, and at once the end of a mount whose page answers no
- * more after the host page returned from the browser's cache. The abort of
- * `signal` stops both.
+ * mount owns the frame. It also hears that the frame is empty after a mount
+ * whose page answers no more ended, because the host page returned from the
+ * browser's cache. The abort of `signal` stops both.
  */
 export function watchSameOriginRemount(
   frame: HTMLIFrameElement,
@@ -55,7 +55,11 @@ export function watchSameOriginRemount(
   };
   owner.ended = finish;
   owner.remount = () => {
-    if (!signal.aborted) remount();
+    if (signal.aborted) return;
+    // An address with a fragment would stay in the document that answers no
+    // more, so the frame leaves that document first.
+    frame.addEventListener("load", remount, { once: true, signal });
+    frame.contentWindow?.location.replace("about:blank");
   };
   frame.addEventListener(
     "load",

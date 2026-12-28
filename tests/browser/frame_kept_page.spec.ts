@@ -97,15 +97,42 @@ async function leaveAndReturn(page: Page) {
     .toEqual([...returns, true]);
 }
 
+/**
+ * Move the content of the frame when the page returns. Playwright does not
+ * reach the frame of a kept page, so the page that owns the document does it.
+ */
+async function moveAtReturn(page: Page, cross: boolean) {
+  const frame = page.locator(FRAME);
+  if (cross)
+    await frame
+      .contentFrame()
+      .locator("body")
+      .evaluate((body) =>
+        window.addEventListener(
+          "pageshow",
+          () => (body.style.paddingTop = "40px"),
+          { once: true },
+        ),
+      );
+  else
+    await frame.evaluate((element: HTMLIFrameElement) =>
+      window.addEventListener(
+        "pageshow",
+        () => (element.contentDocument!.body.style.paddingTop = "40px"),
+        { once: true },
+      ),
+    );
+}
+
 /** The frame's page reports the instance under the pointer. */
-async function hoverInstance(page: Page) {
+async function hoverInstance(page: Page, moved: number) {
   await page.mouse.move(3, 3);
   await page.evaluate(() => {
     window.viewerHarness.get("one").events.length = 0;
   });
   const box = (await page.locator(FRAME).boundingBox())!;
-  await page.mouse.move(box.x + 12, box.y + 8);
-  await page.mouse.move(box.x + 15, box.y + 10);
+  await page.mouse.move(box.x + 12, box.y + moved + 8);
+  await page.mouse.move(box.x + 15, box.y + moved + 10);
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -124,12 +151,23 @@ async function hoverInstance(page: Page) {
 for (const cross of [false, true]) {
   const adapter = cross ? "a cross-origin" : "a same-origin";
 
-  test(`${adapter} frame keeps its inspection and its pick at each return`, async ({
+  test(`${adapter} frame keeps its marker, its inspection and its pick at each return`, async ({
     page,
   }) => {
     await openViewer(page, cross);
+    await page.evaluate((instance) => {
+      window.viewerHarness.get("one").setMarkers([{ id: "note", instance }]);
+    }, instance());
+    const marker = page.locator('[data-mokly-marker="note"]');
+    await expect(marker).toBeVisible();
+    const top = async () => (await marker.boundingBox())!.y;
+    const before = await top();
+    await moveAtReturn(page, cross);
     await leaveAndReturn(page);
-    await hoverInstance(page);
+    // The marker follows its element.
+    await expect.poll(top).toBeGreaterThan(before + 10);
+    const moved = (await top()) - before;
+    await hoverInstance(page, moved);
     await page.evaluate(async (instance) => {
       const { ref } = window.viewerHarness.get("one");
       await ref.current.highlightInstances([instance]);
@@ -139,7 +177,7 @@ for (const cross of [false, true]) {
 
     await leaveAndReturn(page);
     const box = (await page.locator(FRAME).boundingBox())!;
-    await page.mouse.click(box.x + 14, box.y + 8);
+    await page.mouse.click(box.x + 14, box.y + moved + 8);
     await expect
       .poll(() =>
         page.evaluate(() =>

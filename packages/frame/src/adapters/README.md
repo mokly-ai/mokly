@@ -102,8 +102,8 @@ gives their requirements.
   `cancelFrameMount`. Each mount releases its ownership from its `dispose` with
   the code of the end. `watchSameOriginRemount` watches a session's frame
   only when a built-in mount owns the frame at registration. It reports the
-  end of that mount at the release, and it asks for a new mount at once when
-  the mount asks for one. It reports the next load too after a
+  end of that mount at the release. When the mount asks for a new one, it
+  empties the frame and reports its load as a remount. It reports the next load too after a
   timeout, and only that load when the browser dropped the host page. It then
   reports a later load
   whose readable document matches the assigned resource. When the browser keeps

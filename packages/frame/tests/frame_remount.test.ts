@@ -180,9 +180,13 @@ test("a host page that the browser keeps keeps its mounts at each leave and retu
   assert.deepEqual(heard.slice(4), ["dispose"], "a released mount");
 });
 
-test("a watch hears the end of a mount that asks for a new one, and then the remount", () => {
-  const url = new URL("https://app.test/static/screen.html");
+test("a mount that asks for a new one ends at once, and the watch remounts the frame once it is empty", () => {
+  const url = new URL("https://app.test/static/screen.html#place");
   const { frame } = hostedFrame();
+  const opened: string[] = [];
+  Object.assign(frame, {
+    contentWindow: { location: { replace: (to: string) => opened.push(to) } },
+  });
   const watch = (signal: AbortSignal) => {
     const heard: string[] = [];
     watchSameOriginRemount(
@@ -194,15 +198,26 @@ test("a watch hears the end of a mount that asks for a new one, and then the rem
     );
     return heard;
   };
+  const load = () => frame.dispatchEvent(new Event("load"));
   const release = ownFrame(frame, () => release());
   const heard = watch(new AbortController().signal);
   release("disposed", true);
+  assert.deepEqual(
+    { heard, opened },
+    {
+      heard: ["disposed"],
+      opened: ["about:blank"],
+    },
+  );
+  load();
+  load();
   assert.deepEqual(heard, ["disposed", "remount"]);
 
   const controller = new AbortController();
   const releaseNext = ownFrame(frame, () => releaseNext());
   const stopped = watch(controller.signal);
-  controller.abort();
   releaseNext("disposed", true);
-  assert.deepEqual(stopped, [], "a watch that the shell stopped");
+  controller.abort();
+  load();
+  assert.deepEqual(stopped, ["disposed"], "a watch that the shell stopped");
 });

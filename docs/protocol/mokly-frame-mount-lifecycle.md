@@ -166,11 +166,14 @@ At a return, the adapters repair what the browser stopped or lost:
   loaded, or when `sameOriginAdapter` has not accepted it, because a browser can
   stop a load when it keeps the page.
 
-A mount that ends at a return sends no event, and its requests reject with
-`disposed`. The React shell mounts only that frame again, at once. The frame
-then loads again and loses its scroll position. A host highlight in it goes, a
-host pick that waits for the reader ends with `navigation`, and its markers are
-`unavailable` until the new mount is ready.
+A mount that ends at a return sends no event. A request that times out rejects
+with `timeout`, and each other request rejects with `disposed`. The React shell
+then empties only that frame and mounts it again. The new document has a frame
+probe that no earlier session reached, also when the address has a fragment.
+The frame loses its scroll position, and a page that the reader opened in it
+during the check and that has not loaded yet. A host highlight in the frame
+goes, a host pick that waits for the reader ends with `navigation`, and the
+markers of the frame are `unavailable` until the new mount is ready.
 
 Decision: the mount follows the life of its page, because then no second path
 must repair a page that works. These options were rejected:

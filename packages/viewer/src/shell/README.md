@@ -1254,7 +1254,8 @@ It tells the shell of each end of that mount at once, with the code of the
 end. Only an end at a `pagehide` that drops the host page waits for the next
 load. A host page that the browser keeps in its cache keeps its mounts, so the
 shell does nothing at the return. When a frame does not answer after the
-return, the helper tells the shell of the end and at once of the remount. At
+return, the helper tells the shell of the end, empties the frame, and then tells the
+shell to mount it again. At
 an end, the shell rejects readiness, aborts the session signal, drops the
 subscription and mount, removes the registry session, and sends
 `canvas-blur`, while its rendered status stays ready or becomes ready. A
