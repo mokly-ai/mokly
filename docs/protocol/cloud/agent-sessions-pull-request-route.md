@@ -62,10 +62,12 @@ cache headers and error envelopes. It needs
 
 ## Open Pull Request
 
-- An agent branch is on GitHub while the newest push that Mokly stored for its
-  name left a commit on the branch. Only the pushes to the project's linked
-  repository count. A push that deletes the branch ends this state.
-- Once the agent branch is on GitHub, the branch line of the Agent tab offers
+- An agent branch is on GitHub from the time that Mokly made it there for a
+  [thread](./threads.md#create), or while the newest push that Mokly stored
+  for its name left a commit on the branch. Only the pushes to the project's
+  linked repository count. A push that deletes the branch ends this state.
+- Once the agent branch is on GitHub and has a commit that its start branch
+  lacks, the branch line of the Agent tab offers
   **Open pull request**, while the API can use the reader's GitHub token.
   Each member who can add a session to the branch can press it.
 - Open pull request opens the agent branch's pull request into its base, as

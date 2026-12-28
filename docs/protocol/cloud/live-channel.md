@@ -1,7 +1,5 @@
 # Live Channel
 
-Status: The kind `thread` waits for Milestone 4 of the threads plan (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`).
-
 The live channel pushes changes to the app. Each tab shares one WebSocket on
 the API origin per project with active subscribers. A socket carries two
 kinds of traffic. A notice tells the socket that a stored record of its

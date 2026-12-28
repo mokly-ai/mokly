@@ -1,7 +1,5 @@
 # Agent Sessions: Names And Tabs
 
-Status: A new branch still takes the form `{login}/{words}-{suffix}` until Milestone 4 of the threads plan (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`).
-
 This is the names and tabs sub-contract of [Agent sessions](./agent-sessions.md):
 the words that a message
 gives to a new branch, the title of each session, the tabs that each

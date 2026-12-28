@@ -1,7 +1,5 @@
 # Agent Sessions: Routes
 
-Status: The adopt-only start route and the `thread` of a start branch wait for Milestone 4 of the threads plan (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`).
-
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
 [Agent sessions: turns](./agent-sessions-turns.md), which owns the turns. This

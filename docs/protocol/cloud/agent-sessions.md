@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: Threads, and an Agent tab without a draft on the default branch, wait for Milestones 4 (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`) and 7 (`plans/threads.md#milestone-7-new-thread-and-the-palette-in-the-app`) of the threads plan.
+Status: The New thread box, and an Agent tab without a draft on the default branch, wait for Milestone 7 of the threads plan (`plans/threads.md#milestone-7-new-thread-and-the-palette-in-the-app`).
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New thread box, or in the Agent tab of a

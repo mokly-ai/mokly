@@ -1,7 +1,5 @@
 # REST API
 
-Status: The reasons `branch-refused` and `thread-branch-taken` wait for Milestone 4 of the threads plan (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`).
-
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`,
 and the OAuth discovery document of [OAuth server](./oauth-server.md#discovery).
 The application and published catalogues are served by other origins; this

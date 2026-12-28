@@ -1,7 +1,5 @@
 # Threads
 
-Status: No thread exists yet. The server work of Milestone 4 of the threads plan (`plans/threads.md#milestone-4-threads-in-the-store-and-the-api`) builds this page.
-
 A thread is a named piece of active work in a project. Each thread stands for
 one Git branch, and every member of the project sees it. This page owns the
 threads, their names, their branches, their routes and their notices.
@@ -126,6 +124,7 @@ interface Thread {
 - With a message, it also takes the optional `model`, `effort`, `attachments`
   and `context` of a [session start](./agent-sessions-routes.md). Without a
   message, each of these fields gets `validation-failed`.
+- Each refusal of the checks comes before Mokly makes a branch on GitHub.
 - The route makes the branch on GitHub at the newest commit of the start
   branch, with the member's GitHub user token. With a message, it then makes
   the agent branch, its first session and its sandbox. It answers with
@@ -139,6 +138,10 @@ interface Thread {
   message, it leaves out the login, the pool, the limit of two and the pause
   of agent messages. So a title alone still makes a thread in a workspace with
   no session minutes.
+- Without the GitHub configuration, the key that seals
+  [agent logins](./agent-logins.md#routes) or the
+  [branch sandboxes](./agent-sessions-routes.md), the route answers
+  `operation-unavailable`.
 - `github-sign-in-required` refuses a member whose GitHub token Mokly cannot
   use.
 - `start-branch-missing` refuses a start branch that GitHub does not have.
