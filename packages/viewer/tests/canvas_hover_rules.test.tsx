@@ -4,7 +4,8 @@
  * one target keep its outline and measure it once, a usage revision under the
  * resting pointer takes the box of an instance with one copy from the
  * frame's boundary list, a host pick that starts under the resting pointer
- * ends the outline of an instance, over a frame whose ready usage is
+ * ends the outline of an instance and an element pick outlines the element
+ * there, over a frame whose ready usage is
  * malformed a change of the tab throws nothing, and a failed measurement
  * during a host's element pick shows no outline and ends no pick. The
  * elements of `element_canvas_fixture.tsx` are `main` (1), `div.toolbar` (2),
@@ -16,7 +17,7 @@ import { test, type TestContext } from "node:test";
 
 import { act } from "@testing-library/react";
 
-import type { Box } from "@mokly/frame";
+import type { Box, MountedFrame } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
 import { elementBox, elementBoxes, hover } from "./canvas_hover_fixture.js";
@@ -32,8 +33,11 @@ import {
 const ACTION_BOX: Box = { x: 5, y: 6, width: 70, height: 20 };
 
 /** A canvas in Inspect whose pointer rests on the Action, with its outline. */
-async function restingOnAction(t: TestContext) {
-  const canvas = await renderElementCanvas(t);
+async function restingOnAction(
+  t: TestContext,
+  shape?: (mounted: MountedFrame) => void,
+) {
+  const canvas = await renderElementCanvas(t, shape ? { shape } : {});
   const { emit, hovered, plan, registry, session } = canvas;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
   emit(hover(ACTION, 4, [ACTION_BOX]));
@@ -115,6 +119,22 @@ test("a host pick that starts under the resting pointer ends the outline of an i
   act(() => void registry.inspection.claim("pick"));
   await act(flush);
   assert.equal(hovered(), undefined);
+});
+
+test("a host's element pick that starts under the resting pointer outlines the element at once, before another hover", async (t) => {
+  const canvas = await restingOnAction(t, (mounted) => {
+    mounted.listElementBoundaries = async (elements) => elementBoxes(elements);
+  });
+  const { hovered, registry, session } = canvas;
+  act(() => void registry.inspection.claim("pick"));
+  await act(flush);
+  assert.equal(hovered(), undefined);
+  // The pick watches its frames only once each of them picks.
+  act(() => {
+    t.after(registry.elements.watchPick([session], () => undefined));
+  });
+  await act(flush);
+  assert.equal(hovered()?.name, "button.action");
 });
 
 test("over a frame whose ready usage is malformed, a change of the tab under the resting pointer throws nothing", async (t) => {

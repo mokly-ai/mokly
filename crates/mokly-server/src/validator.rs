@@ -1,7 +1,5 @@
 //! Strong SHA-256 entity tags and weak If-None-Match comparison.
 
-use std::io::Read;
-
 use axum::http::header::{CACHE_CONTROL, ETAG, IF_NONE_MATCH};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
@@ -31,19 +29,6 @@ impl Fingerprint {
 /// Hash a buffered resource once for its immutable version.
 pub(crate) fn bytes(bytes: &[u8]) -> Result<HeaderValue> {
     hash(&Sha256::digest(bytes))
-}
-
-/// Hash a captured file with a bounded buffer.
-pub(crate) fn reader(reader: &mut dyn Read) -> Result<HeaderValue> {
-    let mut buffer = vec![0; 64 * 1024];
-    let mut hash = Sha256::new();
-    loop {
-        match reader.read(&mut buffer) {
-            Ok(0) => return self::hash(&hash.finalize()),
-            Ok(length) => hash.update(&buffer[..length]),
-            Err(source) => return Err(InternalError::Io { source }.into()),
-        }
-    }
 }
 
 /// Format the binary SHA-256 result as a strong entity tag.

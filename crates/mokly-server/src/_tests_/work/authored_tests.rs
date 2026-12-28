@@ -12,6 +12,7 @@ use tokio::sync::Notify;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::assets::File;
+use crate::authored_delivery::RequestHead;
 use crate::backend::{Documents, DocumentsMock, GraphDocuments};
 use crate::public_read::PublicReaderMock;
 use crate::work::{Work, Workers};
@@ -88,10 +89,14 @@ async fn a_waiting_authored_request_leaves_a_worker_for_a_frame() {
     let first = {
         let workers = workers.clone();
         let documents = documents.clone();
-        tokio::spawn(async move { workers.authored(documents, path.into()).await })
+        tokio::spawn(async move {
+            workers
+                .authored(documents, path.into(), RequestHead::default())
+                .await
+        })
     };
     started.notified().await;
-    let mut second = Box::pin(workers.authored(documents, path.into()));
+    let mut second = Box::pin(workers.authored(documents, path.into(), RequestHead::default()));
     let checked = Arc::new(WakeSignal(Notify::new()));
     let waker = Waker::from(checked.clone());
     assert!(

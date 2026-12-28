@@ -13,36 +13,73 @@ use flate2::write::GzEncoder;
 use sha2::{Digest, Sha256};
 
 use crate::error::{InternalError, Result, ServerError};
+use crate::file_pass::FilePass;
 use crate::public_read::OpenedFile;
-use crate::validator;
+use crate::validator::{self, Fingerprint};
 
-/// An unnamed copy that can calculate its SHA-256 during the write.
-pub(crate) struct CaptureWriter {
-    file: File,
+/// Count the bytes of one representation, and hash them when asked. It keeps no byte.
+pub(crate) struct TagWriter {
     length: u64,
     sha: Option<Sha256>,
 }
 
-impl CaptureWriter {
-    /// Open temporary storage with an optional strong digest accumulator.
-    pub(crate) fn new(hash: bool) -> io::Result<Self> {
-        Ok(Self {
-            file: tempfile::tempfile()?,
+impl TagWriter {
+    /// Start with an optional strong digest accumulator.
+    pub(crate) fn new(hash: bool) -> Self {
+        Self {
             length: 0,
             sha: hash.then(Sha256::new),
-        })
+        }
+    }
+
+    /// Format the tag of the written bytes, when the writer calculated one.
+    pub(crate) fn finish(self) -> Result<Option<HeaderValue>> {
+        self.sha
+            .map(|sha| validator::hash(&sha.finalize()))
+            .transpose()
+    }
+}
+
+impl Write for TagWriter {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.length += bytes.len() as u64;
+        if let Some(sha) = &mut self.sha {
+            sha.update(bytes);
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// An unnamed copy that can calculate its SHA-256 during the write.
+pub(crate) struct CaptureWriter {
+    file: File,
+    tag: TagWriter,
+}
+
+impl CaptureWriter {
+    /// Open temporary storage with an optional strong digest accumulator.
+    pub(crate) fn new(hash: bool) -> Result<Self> {
+        match tempfile::tempfile() {
+            Ok(file) => Ok(Self {
+                file,
+                tag: TagWriter::new(hash),
+            }),
+            Err(source) => Err(InternalError::Io { source }.into()),
+        }
     }
 
     /// Transfer the completed file and the tag, when the writer calculated one.
     pub(crate) fn finish(self, content_type: String) -> Result<(OpenedFile, Option<HeaderValue>)> {
-        let tag = self
-            .sha
-            .map(|sha| validator::hash(&sha.finalize()))
-            .transpose()?;
+        let length = self.tag.length;
+        let tag = self.tag.finish()?;
         Ok((
             OpenedFile {
                 file: self.file,
-                length: self.length,
+                length,
                 content_type,
             },
             tag,
@@ -53,11 +90,7 @@ impl CaptureWriter {
 impl Write for CaptureWriter {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         let count = self.file.write(bytes)?;
-        self.length += count as u64;
-        if let Some(sha) = &mut self.sha {
-            sha.update(&bytes[..count]);
-        }
-        Ok(count)
+        self.tag.write(&bytes[..count])
     }
 
     fn flush(&mut self) -> io::Result<()> {
@@ -76,10 +109,11 @@ pub(crate) struct GzipMetadata {
 pub(crate) fn gzip_copy(
     source: &OpenedFile,
     known: Option<GzipMetadata>,
-) -> Result<(OpenedFile, GzipMetadata)> {
-    let writer = match write_gzip(source, known.is_none()) {
-        Ok(writer) => writer,
-        Err(source) => return Err(InternalError::Io { source }.into()),
+    pass: &FilePass,
+) -> Result<Option<(OpenedFile, GzipMetadata)>> {
+    let writer = CaptureWriter::new(known.is_none())?;
+    let Some((_, writer)) = encode(&mut AtOffset::new(source, 0), writer, pass)? else {
+        return Ok(None);
     };
     let (opened, tag) = writer.finish(source.content_type.clone())?;
     let metadata = match known {
@@ -90,13 +124,36 @@ pub(crate) fn gzip_copy(
             etag: tag.ok_or(ServerError::InvalidAssets)?,
         },
     };
-    Ok((opened, metadata))
+    Ok(Some((opened, metadata)))
 }
 
-fn write_gzip(source: &OpenedFile, hash: bool) -> io::Result<CaptureWriter> {
-    let mut encoder = GzEncoder::new(CaptureWriter::new(hash)?, Compression::fast());
-    io::copy(&mut AtOffset::new(source, 0), &mut encoder)?;
-    encoder.finish()
+/// Describe the gzip form of a live source and the version that it encodes, without a file.
+pub(crate) fn gzip_metadata(
+    source: OpenedFile,
+    pass: &FilePass,
+) -> Result<Option<(Fingerprint, GzipMetadata)>> {
+    let mut input = source.file.take(source.length);
+    let Some((version, writer)) = encode(&mut input, TagWriter::new(true), pass)? else {
+        return Ok(None);
+    };
+    let length = writer.length;
+    let etag = writer.finish()?.ok_or(ServerError::InvalidAssets)?;
+    Ok(Some((version, GzipMetadata { length, etag })))
+}
+
+fn encode<Output: Write>(
+    input: &mut dyn Read,
+    output: Output,
+    pass: &FilePass,
+) -> Result<Option<(Fingerprint, Output)>> {
+    let mut encoder = GzEncoder::new(output, Compression::fast());
+    let Some(version) = pass.run(input, &mut encoder)? else {
+        return Ok(None);
+    };
+    match encoder.finish() {
+        Ok(output) => Ok(Some((version, output))),
+        Err(source) => Err(InternalError::Io { source }.into()),
+    }
 }
 
 /// A reader limited to a capture's length, with its own byte offset.
