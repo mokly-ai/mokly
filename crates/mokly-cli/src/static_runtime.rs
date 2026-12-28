@@ -215,7 +215,7 @@ fn abandon<T>(
 
 struct LoadedConfig(ResolvedConfig);
 impl ConfigLoader for LoadedConfig {
-    fn load(&self, _: &Path, _: Option<&str>) -> mokly_catalogue::error::Result<ResolvedConfig> {
+    fn load(&self, _: &Path, _: Option<&Path>) -> mokly_catalogue::error::Result<ResolvedConfig> {
         Ok(self.0.clone())
     }
 }

@@ -1,6 +1,7 @@
 //! Nested config directories keep invocation locations rooted at the repository.
 
 use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -41,7 +42,10 @@ fn nested_example_layout_keeps_repository_relative_invocation_paths() {
         tree: Arc::new(WorkingTree),
     };
     let config = loader
-        .load(consumer.root(), Some("examples/basic/mokly.config.json"))
+        .load(
+            consumer.root(),
+            Some(Path::new("examples/basic/mokly.config.json")),
+        )
         .unwrap();
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: Arc::new(WorkingTree),

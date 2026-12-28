@@ -1,5 +1,7 @@
 //! Reporter precedence, redaction, glyph and width behaviour.
 
+use std::ffi::OsString;
+
 use mokly_model::fixed;
 
 use crate::codes::Code;
@@ -197,7 +199,7 @@ fn short_secrets_never_change_codes_or_fixed_error_copy() {
 /// U+009B, the one-character control sequence introducer, which clap keeps.
 #[test]
 fn syntax_failures_redact_echoed_secrets_and_escape_controls() {
-    let arguments = ["mokly", "serve", "--port=env-secret\u{9b}31m"].map(String::from);
+    let arguments = ["mokly", "serve", "--port=env-secret\u{9b}31m"].map(OsString::from);
     let Err(ParseError::Invalid(failure @ Failure::Syntax { .. })) = parse(&arguments) else {
         panic!("expected a syntax failure");
     };

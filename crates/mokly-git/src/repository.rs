@@ -107,7 +107,9 @@ pub trait Repository: Send + Sync {
     fn source_key(&self, commit: &ObjectId) -> Result<String> {
         Ok(commit.to_string())
     }
-    /// Extract a bounded source archive into a fresh directory.
+    /// Extract a bounded source archive into a fresh directory. The extraction also
+    /// makes and removes private directories beside `destination`, so the parent of
+    /// `destination` must be outside the repository.
     fn extract(&self, commit: &ObjectId, destination: &Path, limits: Limits) -> Result<()>;
 }
 

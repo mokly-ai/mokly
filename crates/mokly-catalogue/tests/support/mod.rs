@@ -35,5 +35,5 @@ pub fn load(directory: &Path, explicit: Option<&str>) -> Result<ResolvedConfig> 
     let loader: &dyn ConfigLoader = &Loader {
         tree: Arc::new(WorkingTree),
     };
-    loader.load(directory, explicit)
+    loader.load(directory, explicit.map(Path::new))
 }

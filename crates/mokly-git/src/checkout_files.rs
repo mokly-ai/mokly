@@ -12,6 +12,8 @@ pub(crate) trait BatchFiles: Send {
     fn open(&mut self, index: usize) -> Result<()>;
     /// Append converted bytes to the file of the entry at `index`.
     fn write(&mut self, index: usize, bytes: &[u8]) -> Result<()>;
+    /// Discard the files of a failed attempt before the next attempt starts.
+    fn clear(&mut self) -> Result<()>;
 }
 
 /// Converted bytes kept in memory; reads return them without a disk copy.
@@ -47,22 +49,44 @@ impl BatchFiles for MemoryFiles {
         file.extend_from_slice(bytes);
         Ok(())
     }
+
+    fn clear(&mut self) -> Result<()> {
+        self.files.iter_mut().for_each(Vec::clear);
+        Ok(())
+    }
+}
+
+/// Where the converted files of one batch go, and the bytes that they may take there.
+#[derive(Clone, Copy)]
+pub(crate) struct Scratch<'a> {
+    pub(crate) directory: &'a Path,
+    pub(crate) space: usize,
 }
 
 /// Converted files in a private directory, so a large file never has to fit in memory.
+/// Bytes past the space are not stored, and `complete` is then false.
 pub(crate) struct DirectoryFiles<'a> {
-    directory: &'a Path,
+    scratch: Scratch<'a>,
+    stored: usize,
+    complete: bool,
     paths: Vec<Option<PathBuf>>,
     current: Option<(usize, fs::File)>,
 }
 
 impl<'a> DirectoryFiles<'a> {
-    pub(crate) fn new(directory: &'a Path, count: usize) -> Self {
+    pub(crate) fn new(scratch: Scratch<'a>, count: usize) -> Self {
         Self {
-            directory,
+            scratch,
+            stored: 0,
+            complete: true,
             paths: vec![None; count],
             current: None,
         }
+    }
+
+    /// Whether the directory holds every converted byte.
+    pub(crate) fn complete(&self) -> bool {
+        self.complete
     }
 
     /// The file of each entry, in entry order; an entry that was never opened has none.
@@ -76,7 +100,7 @@ impl BatchFiles for DirectoryFiles<'_> {
         let Some(slot) = self.paths.get_mut(index) else {
             return Err(Error::MalformedOutput);
         };
-        let path = self.directory.join(format!("converted-{index}"));
+        let path = self.scratch.directory.join(format!("converted-{index}"));
         self.current = Some((index, fs::File::create(&path).git()?));
         *slot = Some(path);
         Ok(())
@@ -84,9 +108,24 @@ impl BatchFiles for DirectoryFiles<'_> {
 
     fn write(&mut self, index: usize, bytes: &[u8]) -> Result<()> {
         match &mut self.current {
-            Some((current, file)) if *current == index => file.write_all(bytes).git(),
+            Some((current, file)) if *current == index => {
+                let count = bytes.len().min(self.scratch.space - self.stored);
+                self.stored += count;
+                self.complete &= count == bytes.len();
+                file.write_all(&bytes[..count]).git()
+            }
             _ => Err(Error::MalformedOutput),
         }
+    }
+
+    fn clear(&mut self) -> Result<()> {
+        self.current = None;
+        for path in self.paths.iter_mut().filter_map(Option::take) {
+            fs::remove_file(path).git()?;
+        }
+        self.stored = 0;
+        self.complete = true;
+        Ok(())
     }
 }
 
@@ -114,6 +153,10 @@ impl BatchFiles for Indexed<'_> {
     fn write(&mut self, position: usize, bytes: &[u8]) -> Result<()> {
         let index = self.index(position)?;
         self.files.write(index, bytes)
+    }
+
+    fn clear(&mut self) -> Result<()> {
+        self.files.clear()
     }
 }
 
@@ -164,3 +207,7 @@ impl Write for EntryWriter<'_> {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/checkout_files_tests.rs"]
+mod checkout_files_tests;

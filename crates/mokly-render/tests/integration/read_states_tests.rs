@@ -1,7 +1,7 @@
 //! The states that the sidecar gives equal the native states on each platform, and a module that
 //! has another state at the mapping counts as changed.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -40,7 +40,7 @@ fn prepare(
         tree: Arc::new(WorkingTree),
     };
     let config = loader
-        .load(consumer.root(), Some("app/mokly.config.json"))
+        .load(consumer.root(), Some(Path::new("app/mokly.config.json")))
         .unwrap();
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: Arc::new(WorkingTree),

@@ -6,13 +6,13 @@ use std::io;
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-use mokly_platform::programs;
+use mokly_platform::{private_directory, programs};
 use runner_core::protocol::ids::{RootId, RunnerId};
 use runner_core::{
     AgentProgram, AgentSettings, Error, FileSettings, RootSettings, RunnerSettings, Settings,
     UpdateSettings,
 };
-use tempfile::{Builder, TempDir};
+use tempfile::TempDir;
 
 use crate::connect::run::Prepared;
 
@@ -76,19 +76,16 @@ impl RunnerInputs {
     }
 
     fn create_run_folder(checkout_root: &Path) -> io::Result<TempDir> {
-        let mut builder = Builder::new();
-        builder
-            .prefix("mokly-connect-")
-            .permissions(Permissions::from_mode(0o700));
+        let create = |root: &Path| private_directory::create(root, "mokly-connect-");
         let preferred = tempfile::env::temp_dir().canonicalize()?;
         if !preferred.starts_with(checkout_root) {
-            return builder.tempdir_in(preferred);
+            return create(&preferred);
         }
 
         for fallback in ["/tmp", "/var/tmp"] {
             if let Ok(root) = fs::canonicalize(fallback)
                 && !root.starts_with(checkout_root)
-                && let Ok(folder) = builder.tempdir_in(root)
+                && let Ok(folder) = create(&root)
             {
                 return Ok(folder);
             }

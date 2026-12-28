@@ -1,7 +1,9 @@
 //! Deterministic document bytes and frame probe markers with an explicit traversal stack.
 
 use crate::normalization::{ATTRIBUTE, NOSCRIPT_WRAPPER_MARK};
-use crate::noscript_tags::{Closers, End, Tag, write_end, writes_bytes};
+use crate::normalized_regions::REGION_MARKER;
+use crate::noscript_tags::{Closers, End, Tag, write_end};
+use crate::published_nodes::{publishes_marker, writes_bytes};
 use crate::text_mode::{TextMode, Token};
 use crate::tree::{Node, Region, RegionKind};
 
@@ -43,7 +45,8 @@ pub(crate) struct RawTextStart {
     pub(crate) name: String,
 }
 
-/// Serialize a normalization pass with marked generated wrappers.
+/// Serialize a normalization pass with marked generated wrappers and a repair marker for each region.
+/// The tag choice reads only the published bytes, so a repair marker changes no tag.
 /// A conservative retry escapes all text and disables plaintext prediction.
 pub(crate) fn for_normalization(nodes: &[Node], escape_text: bool) -> Serialized {
     document_with_options(nodes, escape_text, Some(NOSCRIPT_WRAPPER_MARK))
@@ -106,11 +109,7 @@ fn document_with_options(
                 mode.write_raw(text, &mut output)
             }
             Node::Text(text) => output.push_str(&escape(text)),
-            Node::Comment(text) => {
-                if !(mode.plaintext() && text.starts_with("mokly-normalize:")) {
-                    mode.write_raw(&format!("<!--{text}-->"), &mut output);
-                }
-            }
+            Node::Comment(text) => mode.write_raw(&format!("<!--{text}-->"), &mut output),
             Node::Doctype(name) => output.push_str(&format!("<!doctype {name}>")),
             Node::Element(element) => {
                 let plaintext = mode.plaintext();
@@ -120,7 +119,7 @@ fn document_with_options(
                 } else {
                     Closers::default()
                 };
-                let tag = Tag::for_element(element, &mode, closers, false);
+                let tag = Tag::for_element(element, &mode, closers, wrapper_mark.is_some());
                 if let Some(wrapper) = tag.open_wrapper(element, &mut mode, &mut closers) {
                     wrapper.write_start(&mut output, wrapper_mark);
                     pending.push(Step::WrapperEnd(wrapper.token, closers));
@@ -163,6 +162,8 @@ fn document_with_options(
             Node::Region { region, children } => {
                 let marker = if mode.plaintext() {
                     None
+                } else if wrapper_mark.is_some() {
+                    Some((REGION_MARKER, String::new()))
                 } else {
                     marker(region, &instances)
                 };
@@ -200,7 +201,7 @@ fn following_closers(pending: &[Step<'_>]) -> Closers {
         match step {
             Step::ElementEnd(_, _, _, closes) | Step::WrapperEnd(_, closes) => return *closes,
             Step::Node(node, _) if !writes_bytes(node) => continue,
-            Step::RegionEnd(_, None, _) => continue,
+            Step::RegionEnd(region, ..) if !publishes_marker(region) => continue,
             _ => break,
         }
     }
