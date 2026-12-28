@@ -103,6 +103,8 @@ the Plan does not stop a started read. Before the deletion, wait until each such
 read has closed the installed output, for at most 10 seconds. Without an open
 read there is no wait. The [forced exit](./mokly-terminal-errors.md#plain-compatibility)
 still ends the command during the wait.
+After it prints its result, publish waits for no file read, so a disk that does
+not answer cannot hold the exit.
 Decision: wait for the reads, because Windows cannot delete a directory that a
 read holds open. A retry of a failed deletion was rejected, because a longer
 read outlasts it.
@@ -116,7 +118,9 @@ installs it, and then holds the complete build. An earlier failure leaves no
 `site`.
 
 Publish requires a Git checkout with a commit even without comparisons, to
-identify the uploaded revision. With comparisons enabled, the base side renders
+identify the uploaded revision. On Unix, with `--no-changes`, the path of the
+checkout folder can hold bytes that are not UTF-8, as for `build --no-changes`. A
+render that needs JavaScript or PostCSS still needs a UTF-8 path. With comparisons enabled, the base side renders
 from the pinned merge base's sources under the
 [comparison contract](./mokly-comparison.md#sides). `--no-changes` requires no
 base history. Publish requires a clean

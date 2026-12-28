@@ -68,6 +68,12 @@ location, through a case or symlink alias, share one reservation. Builds into
 distinct destinations never conflict. The internal namespace has a
 regular `.owner` containing `mokly-export-reservations-v1` plus a newline and
 stays after `build` cleanup. Never put authored files or output directories inside it.
+No other build can see a new namespace before it has its `.owner`. A build that
+stops while it makes the namespace can leave one directory beside it,
+`.mokly-export-reservations-<number>-<number>/`, with at most the same `.owner`
+in it. No build uses that directory, so it is safe to delete it. Decision: make the
+namespace complete before it gets its name. The adoption of an empty directory of
+that name was rejected, because the user can own that directory.
 After successful publication, `publish` removes its private directory as a
 unit, including this reservation namespace and its lock directory.
 Unowned namespaces and symlinked namespace/lock directories are rejected.
