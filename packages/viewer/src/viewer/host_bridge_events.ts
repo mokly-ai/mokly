@@ -145,6 +145,7 @@ export function useHostBridgeEvents({
       if (!reservation || !picking.active || owned !== pickSessions.current)
         return;
       clearInspection(reservation.selection);
+      picking.ends.deliver();
     },
     [
       active,
@@ -175,6 +176,7 @@ export function useHostBridgeEvents({
       if (event.type === "pick-end") {
         if (!ownedPick) return;
         clearInspection({ reason: "escape" });
+        picking.ends.deliver();
         return;
       }
       if (!current || !visible || !validFrameUsage(session)) return;
@@ -191,6 +193,7 @@ export function useHostBridgeEvents({
       clearInspection,
       geometry,
       inspection,
+      picking,
       pickSessions,
       receiveInstance,
       report,

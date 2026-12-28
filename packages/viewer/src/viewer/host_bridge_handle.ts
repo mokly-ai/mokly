@@ -15,6 +15,7 @@ import type {
   PickEnd,
 } from "../host/types.js";
 import { inCompactLayout } from "../shell/canvas_layout.js";
+import { HostThrew } from "../shell/catalogue_boundary.js";
 import { FrameChooserContext } from "../shell/frame_chooser.js";
 import { scrollToFrameElement } from "../shell/frame_element_inspection.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
@@ -85,6 +86,7 @@ export function useViewerHostHandle({
   const presence = useContext(StagePresenceContext);
   const frames = useContext(FrameChooserContext);
   const delivery = usePickDelivery();
+  const hostThrew = useContext(HostThrew);
   const inspection = registry?.inspection;
   useImperativeHandle(
     handleRef ?? hostedRef,
@@ -93,7 +95,7 @@ export function useViewerHostHandle({
         try {
           flushSync(() => latestStore.current.select(selection));
         } catch (error) {
-          throw report(error, "selection");
+          throw hostThrew?.(error) ? error : report(error, "selection");
         }
       },
       highlightInstance: (instance) =>
@@ -189,8 +191,9 @@ export function useViewerHostHandle({
           });
         }, target),
       cancelPick: () => {
-        if (picking.active || picking.activating)
-          clearInspection({ reason: "cancelled" });
+        if (!picking.active && !picking.activating) return;
+        clearInspection({ reason: "cancelled" });
+        picking.ends.deliverToCaller();
       },
       setStageView: (view, options) => presence?.setView(view, options),
       showPanel() {
@@ -215,6 +218,7 @@ export function useViewerHostHandle({
       geometry,
       highlightElements,
       highlightInstances,
+      hostThrew,
       inspection,
       latestStore,
       operation,

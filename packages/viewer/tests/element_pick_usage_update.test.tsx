@@ -41,7 +41,7 @@ test("a ready usage update keeps the element pick and starts the frame's pick ag
   assert.deepEqual(host.errors, []);
 });
 
-test("usage that is not ready ends the element pick once with evidence in the run of the update", async (t) => {
+test("usage that is not ready ends the element pick once with evidence right after the run of the update", async (t) => {
   const { calls, mounted } = recordingMount();
   const updating = deferred<void>();
   mounted.updateUsage = async () => {
@@ -52,6 +52,7 @@ test("usage that is not ready ends the element pick once with evidence in the ru
   await act(() => host.handle().startPick("element"));
   calls.length = 0;
   host.update({ status: "pending" });
+  await Promise.resolve();
   // The frame has not applied the update yet.
   const atUpdate = [...host.picks];
   updating.resolve();
@@ -191,24 +192,26 @@ test("a ready usage update while the element pick activates cancels the activati
 });
 
 for (const target of ["element", "instance"] as const)
-  test(`a usage update that replaces a frame of an active ${target} pick ends the pick once with navigation in the run of the update`, async (t) => {
+  test(`a usage update that replaces a frame of an active ${target} pick ends the pick once with navigation right after the run of the update`, async (t) => {
     const { mounted } = recordingMount();
     delete mounted.updateUsage;
     const host = await usageUpdateHost(t, mounted);
     await act(() => host.handle().startPick(target));
     host.update(readyUpdate());
+    const inUpdate = [...host.picks];
     // The frame's removal ends nothing before a later microtask.
-    const atUpdate = [...host.picks];
+    await Promise.resolve();
+    const afterUpdate = [...host.picks];
     await settle();
     const ended = ["start", { reason: "navigation" }];
     assert.deepEqual(
-      { atUpdate, settled: host.picks },
-      { atUpdate: ended, settled: ended },
+      { inUpdate, afterUpdate, settled: host.picks },
+      { inUpdate: ["start"], afterUpdate: ended, settled: ended },
     );
     assert.deepEqual(host.errors, []);
   });
 
-test("a usage update that replaces a shown frame without element details ends the element pick once with navigation in the run of the update", async (t) => {
+test("a usage update that replaces a shown frame without element details ends the element pick once with navigation right after the run of the update", async (t) => {
   const desktop = recordingMount();
   const mobile = recordingMount();
   const plain: MountedFrame = mobile.mounted;
@@ -219,6 +222,7 @@ test("a usage update that replaces a shown frame without element details ends th
   });
   await act(() => host.handle().startPick("element"));
   host.update(readyUpdate(), "mobile");
+  await Promise.resolve();
   const atUpdate = [...host.picks];
   await settle();
   const ended = ["start", { reason: "navigation" }];

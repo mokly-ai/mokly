@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Imperative Use
 
-Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. An obsolete `highlightElements` call can still end the activation of a new pick, until the three pick end paths item (`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`) gives the end at another owner one path. A value that `onPickEnd` or `onSelectionChange` throws can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) gives such a value back to the host unchanged.
+Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. An obsolete `highlightElements` call can still end the activation of a new pick, until the three pick end paths item (`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`) gives the end at another owner one path.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.
@@ -202,6 +202,14 @@ product-safe `onError` without private paths. Unmount cancels without later
 callbacks, user callback exceptions are not reclassified as viewer errors, and
 during teardown every frame and runtime cleanup runs even when a host callback
 throws, after which the original exception is rethrown unchanged.
+
+`onPickEnd` runs after the viewer's work that ended the pick, at the latest in
+the next microtask, and before `onError` for the failure that ended it. A
+value that it throws stops no work of the viewer and changes no promise of a
+handle call. The value reaches the page unchanged, as an uncaught error.
+`cancelPick` throws it to its caller instead, after the pick ended. `select`
+throws a value of `onSelectionChange` to its caller unchanged, and the viewer
+keeps the selection.
 
 ## Frame Modes
 
