@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { getCallSites } from "node:util";
 
 import { SidecarError, detail } from "../sidecar/errors.js";
 
@@ -15,13 +16,9 @@ const raised = new AsyncLocalStorage<Raised>();
  * in the trace of another error. React names the caller for its own trace.
  */
 function inComponentTrace(): boolean {
-  const limit = Error.stackTraceLimit;
-  Error.stackTraceLimit = Infinity;
-  try {
-    return String(new Error().stack).includes("DetermineComponentFrameRoot");
-  } finally {
-    Error.stackTraceLimit = limit;
-  }
+  return getCallSites(200).some(
+    ({ functionName }) => functionName === "DetermineComponentFrameRoot",
+  );
 }
 
 /** Keep errors from Mokly's own render-time work fatal in a story. */
