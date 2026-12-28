@@ -191,9 +191,10 @@ export function useViewerHostHandle({
           });
         }, target),
       cancelPick: () => {
-        if (!picking.active && !picking.activating) return;
+        const { active } = picking;
+        if (!active && !picking.activating) return;
         clearInspection({ reason: "cancelled" });
-        picking.ends.deliverToCaller();
+        if (active) picking.ends.deliverToCaller();
       },
       setStageView: (view, options) => presence?.setView(view, options),
       showPanel() {

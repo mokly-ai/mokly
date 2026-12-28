@@ -19,12 +19,13 @@ export function useHostBridgeReports(
   );
   const [report] = useState(() =>
     viewerFailures(
+      () => callbacks.current,
       () => {
-        // The host hears the end of a pick before the failure that ended it.
+        // The host hears the end of a pick before the failure that ended it,
+        // and can unmount the viewer there.
         pickEnds.deliver();
-        return callbacks.current;
+        return active.current;
       },
-      () => active.current,
     ),
   );
   /** An element operation rejects with the error code of the frame. */

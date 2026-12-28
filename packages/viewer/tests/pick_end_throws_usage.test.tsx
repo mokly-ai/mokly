@@ -146,3 +146,33 @@ test("an unmount tells the host an end that still waits, and nothing later", asy
   assert.deepEqual(atUnmount, ["start", { reason: "evidence" }]);
   assert.deepEqual(host.picks, atUnmount);
 });
+
+test("a cancel of a new pick that still starts leaves the value of the earlier pick's end to the page", async (t) => {
+  const { host, uncaught, value } = await pickingHost(t, "instance");
+  let thrown: unknown;
+  host.update(pending());
+  const start = host.handle().startPick();
+  try {
+    host.handle().cancelPick();
+  } catch (error) {
+    thrown = error;
+  }
+  await act(() => assert.rejects(start, { code: "disposed" }));
+  assert.equal(thrown, undefined);
+  assert.deepEqual([...host.picks], ["start", { reason: "evidence" }]);
+  assert.deepEqual(uncaught, [value]);
+});
+
+test("a host that unmounts the viewer inside onPickEnd hears no later error", async (t) => {
+  const host = await usageUpdateHost(t, recordingMount().mounted);
+  await act(() => host.handle().startPick());
+  const record = host.picks.push.bind(host.picks);
+  host.picks.push = (...ends) => {
+    host.unmount();
+    return record(...ends);
+  };
+  host.emit({ type: "error", code: "timeout" });
+  await settle();
+  assert.deepEqual([...host.picks], ["start", { reason: "error" }]);
+  assert.deepEqual(host.errors, []);
+});

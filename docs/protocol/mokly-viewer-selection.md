@@ -207,7 +207,8 @@ throws, after which the original exception is rethrown unchanged.
 the next microtask, and before `onError` for the failure that ended it. A
 value that it throws stops no work of the viewer and changes no promise of a
 handle call. The value reaches the page unchanged, as an uncaught error.
-`cancelPick` throws it to its caller instead, after the pick ended. `select`
+`cancelPick` throws it to its caller instead, after the pick ended, and a
+teardown, a change of the source included, rethrows it as above. `select`
 throws a value of `onSelectionChange` to its caller unchanged, and the viewer
 keeps the selection.
 

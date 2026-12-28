@@ -214,7 +214,9 @@ cancels the activation. The `startPick` promise then rejects with the
 
 An error that your `onPickEnd` throws does not fail the call that ended the
 pick. It reaches the page's `error` event unchanged. `cancelPick()` throws it to
-you directly, and `select()` throws an error of your `onSelectionChange`.
+you directly, and `select()` throws an error of your `onSelectionChange`. When
+a new source ends the pick, the error reaches the React error boundary around
+the viewer.
 
 `highlightElements` and `scrollToElement` can reject with these frame adapter
 error codes.
