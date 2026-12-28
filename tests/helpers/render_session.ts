@@ -1,5 +1,7 @@
-import type { AuthoringRuntime } from "../../packages/mokly/src/authoring/runtime.js";
-import type { RenderSession } from "../../packages/mokly/src/authoring/runtime.js";
+import type {
+  AuthoringRuntime,
+  RenderSession,
+} from "../../packages/mokly/src/authoring/runtime.js";
 import type { Generation } from "../../packages/mokly/src/sidecar/bundle.js";
 import { renderSession } from "../../packages/mokly/src/sidecar/render-session.js";
 
