@@ -75,6 +75,14 @@ export function FrameOutdated() {
  * does not read it, and it carries no title, state or data attribute. The
  * host keeps its `src` and `sandbox`, so the element keeps its page and its
  * scroll position, and it never navigates.
+ *
+ * As a `standby`, the element loads a page that the frame may show next,
+ * under the frame's live page, at the frame's size, so the browser lays it
+ * out and paints it. Like a picture, it takes no input and no focus,
+ * assistive technology does not read it, and it carries no title, state or
+ * data attribute. The host reads it through `ref`. When the host renders the
+ * same element without `standby`, at the same place, with the same `src` and
+ * `sandbox`, the element becomes the frame's live element with no reload.
  */
 export function PreviewIframe({
   busy = false,
@@ -86,6 +94,7 @@ export function PreviewIframe({
   scrollable = true,
   src,
   srcDoc,
+  standby = false,
   title,
 }: {
   /** Whether the frame's document is loading. */
@@ -119,14 +128,17 @@ export function PreviewIframe({
   /** The markup of a captured document. */
   srcDoc?: string | undefined;
 } & (
-  { picture?: false; title: string } | { picture: true; title?: undefined }
+  | { picture?: false; standby?: false; title: string }
+  | { picture: true; standby?: false; title?: undefined }
+  | { picture?: false; standby: true; title?: undefined }
 )) {
-  if (picture)
+  if (picture || standby)
     return (
       <iframe
         aria-hidden="true"
-        className="mbk-frag mbk-frag-picture mbk-reset"
+        className={`mbk-frag ${picture ? "mbk-frag-picture" : "mbk-frag-standby"} mbk-reset`}
         inert
+        ref={standby ? ref : undefined}
         sandbox={sandbox}
         scrolling={scrollable ? undefined : "no"}
         src={src}

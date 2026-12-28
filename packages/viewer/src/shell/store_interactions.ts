@@ -5,6 +5,7 @@ import type { RefObject } from "react";
 
 import { useShellRoot, type ShellElements } from "./root_context.js";
 import { useShellKeyDown } from "./shell_key_bindings.js";
+import { useStandbyIntent } from "./standby_intent.js";
 import type { ShellStore } from "./store_context.js";
 
 /** Dismiss the tag picker on any outside click, including outside an embedded root. */
@@ -20,13 +21,17 @@ function dismissOverlays(
   if (heldFocus) elements.tagToggle.current?.focus();
 }
 
-/** Observe outside clicks in either delivery and bind standalone native input. */
+/**
+ * Observe outside clicks in either delivery, bind standalone native input,
+ * and start a standby at each intent on a link.
+ */
 export function useShellBindings(
   root: RefObject<HTMLElement | null>,
   store: ShellStore,
 ): (event: KeyboardEvent) => void {
   const elements = useShellRoot()?.elements;
   const keydown = useShellKeyDown(root, store);
+  useStandbyIntent(root, store);
   const latest = useRef(store);
   latest.current = store;
   useEffect(() => {
