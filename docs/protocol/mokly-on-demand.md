@@ -1,6 +1,6 @@
 # On-demand Serve
 
-Status: Concurrent requests for one document do not share a failed render: the next request renders the document again, and the same failure prints again. The repeated failure item (`plans/follow-ups/reload-prints-one-render-failure-twice.md`) decides whether that stays.
+Status: Concurrent requests for one document do not share a failed render: the next request renders the document again, and the same failure prints again. The repeated failure item (`plans/follow-ups/reload-prints-one-render-failure-twice.md`) decides whether that stays. The failure of a prop edit can still print when a newer edit replaces it during the print. The replaced prop edit item (`plans/follow-ups/replaced-preview-can-still-print-its-failure.md`) decides whether that stays.
 
 ## Startup And Completeness
 
