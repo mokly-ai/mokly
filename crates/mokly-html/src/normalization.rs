@@ -17,6 +17,8 @@ use crate::composition::Composed;
 use crate::error::Result;
 use crate::links::{self, Reference};
 use crate::normalized_regions::REGION_MARKER;
+use crate::noscript_holders::{Holder, Unclosed};
+use crate::serialize::Serialized;
 use crate::tree::{self, Element, Node, Region, RegionKind};
 use crate::{normalization_annotate, normalized_plaintext, normalized_regions};
 use crate::{normalized_usage, parse, regions, serialize};
@@ -49,7 +51,8 @@ pub(crate) struct Repair {
     pub(crate) elements: BTreeMap<String, Metadata>,
     pub(crate) regions: BTreeMap<String, Placement>,
     /// Fallback elements that an enclosing end tag closes.
-    pub(crate) unclosed: BTreeSet<String>,
+    pub(crate) unclosed: BTreeMap<String, Unclosed>,
+    pub(crate) holders: Vec<Holder>,
     pub(crate) moved: BTreeSet<String>,
     pub(crate) valid: BTreeSet<String>,
 }
@@ -92,34 +95,39 @@ pub fn composed(
 /// escapes all text and annotates the source again with plaintext prediction off. The
 /// parser then stays out of plaintext mode, so end tags, region markers, and repair
 /// identities stay available for restoration.
+/// When the parser closed the element whose end tag must close a nested noscript, the next
+/// parse gives that noscript a wrapper. Each choice of plaintext prediction has one such parse.
 fn reparse(
     nodes: Vec<Node>,
     entry: &ModelEntry,
     catalogue: &PreparedCatalogue,
 ) -> (Vec<Node>, Vec<Warning>) {
-    let source = nodes.clone();
-    let mut repair = Repair::default();
-    let marked = normalization_annotate::annotate(nodes, &mut repair);
-    let serialized = serialize::for_normalization(&marked, false);
-    let mut parsed = parse::html(DeliveredHtml::document(&serialized.html));
-    let plaintext_ok = serialized.plaintext.as_ref().is_none_or(|start| {
-        confirmed_plaintext(&parsed, &start.id)
-            && confirmed_plaintext(
-                &parse::html(DeliveredHtml::document(
-                    &serialized.html[..start.prefix_end],
-                )),
-                &start.id,
-            )
-    });
-    if !plaintext_ok || !confirmed_raw_text(&parsed, &serialized.raw_text) {
-        repair = Repair::default();
-        let retry = normalization_annotate::annotate_with_plaintext(source, &mut repair, false);
-        let retried = serialize::for_normalization(&retry, true);
-        parsed = parse::html(DeliveredHtml::document(&retried.html));
-    } else if let Some(start) = &serialized.plaintext {
-        normalized_plaintext::close_root(&mut parsed, &repair, &start.id);
-    }
-    parsed = normalized_regions::release(parsed, &repair);
+    let mut plaintext = true;
+    let mut wrapped = BTreeSet::new();
+    let (mut parsed, mut repair) = loop {
+        let mut repair = Repair::default();
+        let marked = normalization_annotate::annotate_with_choices(
+            nodes.clone(),
+            &mut repair,
+            plaintext,
+            &wrapped,
+        );
+        let serialized = serialize::for_normalization(&marked, !plaintext);
+        let mut parsed = parse::html(DeliveredHtml::document(&serialized.html));
+        if plaintext && !confirmed(&parsed, &serialized) {
+            plaintext = false;
+            wrapped.clear();
+            continue;
+        }
+        if let Some(start) = &serialized.plaintext {
+            normalized_plaintext::close_root(&mut parsed, &repair, &start.id);
+        }
+        let (released, stale) = normalized_regions::release(parsed, &repair);
+        if stale.is_empty() || !wrapped.is_empty() {
+            break (released, repair);
+        }
+        wrapped = stale;
+    };
     normalized_regions::classify(&parsed, &mut repair);
     parsed = normalized_regions::restore(parsed, &mut repair);
     let warnings = repair
@@ -161,6 +169,19 @@ fn reparse(
         })
         .collect();
     (parsed, warnings)
+}
+
+/// Whether the parse has each plaintext and raw-text start that the serializer predicted.
+fn confirmed(parsed: &[Node], serialized: &Serialized) -> bool {
+    serialized.plaintext.as_ref().is_none_or(|start| {
+        confirmed_plaintext(parsed, &start.id)
+            && confirmed_plaintext(
+                &parse::html(DeliveredHtml::document(
+                    &serialized.html[..start.prefix_end],
+                )),
+                &start.id,
+            )
+    }) && confirmed_raw_text(parsed, &serialized.raw_text)
 }
 
 fn confirmed_plaintext(nodes: &[Node], id: &str) -> bool {

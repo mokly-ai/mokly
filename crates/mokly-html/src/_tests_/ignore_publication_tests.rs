@@ -2,7 +2,7 @@
 
 use mokly_catalogue::html_input::DeliveredHtml;
 
-use crate::tree::{Node, RegionKind};
+use crate::tree::{self, Node, RegionKind};
 use crate::{parse, serialize, support};
 
 use super::noscript_tests::compose_document;
@@ -64,18 +64,71 @@ fn an_ignore_region_adds_no_wrapper_to_a_nested_noscript_and_keeps_its_place() {
     }
 }
 
+/// The component content closes the element around the nested noscript, before or inside it.
 #[test]
-fn an_ignore_region_that_parser_repair_moves_into_a_nested_noscript_stays_whole() {
-    let catalogue = support::prepared_html(
-        "<noscript><div><p><ui-note></ui-note><noscript></noscript></p><mokly-ignore id='a'>two</mokly-ignore></div></noscript>",
-        "<div>Note</div>",
-    );
-    let document = compose_document(&catalogue);
-    assert_eq!(document.warnings.len(), 1);
-    assert_eq!(
-        outline(body_of(&document.tree)),
-        "noscript(div(p() div(Note) noscript(p() a[two])))"
-    );
+fn a_nested_noscript_ends_before_later_content_when_the_parser_closed_the_element_around_it() {
+    for (warnings, component, body, published) in [
+        (
+            1,
+            "<ul><li>u</li></ul>",
+            "<p><ui-note></ui-note>[<noscript>n</noscript>]</p>",
+            "<p></p><ul><li>u</li></ul><applet><noscript>n</applet><p></p>",
+        ),
+        (
+            1,
+            "<div>u</div>",
+            "<div><p><b><ui-note></ui-note></b><span>[<noscript>m</noscript><noscript>n</noscript>]</span></p></div>",
+            "<div><p><b></b></p><div><b>u</b></div><span><applet><noscript>m</applet><applet><noscript>n</applet></span><p></p></div>",
+        ),
+        (
+            1,
+            "<li>u</li>",
+            "<ul><li><ui-note></ui-note>[<noscript>n</noscript>]</li></ul>",
+            "<ul><li></li><li>u</li><noscript>n</ul>",
+        ),
+        (
+            0,
+            "<h3>u</h3>",
+            "<p><noscript><b><ui-note></ui-note></b></noscript>[]</p>",
+            "<p><applet><noscript><b><h3>u</h3></b></applet></p>",
+        ),
+        (
+            1,
+            "<div>u</div>",
+            "<svg><g><noscript><ui-note></ui-note></noscript>[]</g></svg>",
+            "<svg><g><noscript></g></svg><div>u</div>",
+        ),
+        (
+            1,
+            "<div>u</div>",
+            "<svg><g><ui-note></ui-note>[<noscript>n</noscript>]</g></svg>",
+            "<svg><g></g></svg><div>u</div><applet><noscript>n</applet>",
+        ),
+    ] {
+        for (start, end) in [("", ""), ("<mokly-ignore id='a'>", "</mokly-ignore>")] {
+            let body = body.replace('[', start).replace(']', end);
+            let catalogue = support::prepared_html(
+                &format!("<noscript>{body}</noscript><p>after</p>"),
+                component,
+            );
+            let document = compose_document(&catalogue);
+            assert_eq!(document.warnings.len(), warnings, "{body}");
+            assert_eq!(tree::walk(&document.tree).any(|node| matches!(node, Node::Region { region, .. } if matches!(region.kind, RegionKind::Ignore { .. }))), !start.is_empty(), "{body}");
+            let html = serialize::html(&document.tree);
+            let (_, content) = html.split_once("<body>").unwrap();
+            let content: String = content
+                .split("<!--")
+                .map(|part| part.split_once("-->").map_or(part, |(_, rest)| rest))
+                .collect();
+            assert_eq!(
+                content,
+                format!("<noscript>{published}</noscript><p>after</p></body></html>"),
+                "{body}"
+            );
+            let browser = parse::html(DeliveredHtml::document(&html));
+            assert_eq!(serialize::html(&browser), html, "{body}");
+        }
+    }
 }
 
 #[test]
@@ -130,7 +183,7 @@ fn assert_published(body: &str, published: &str, tree: &str) {
 }
 
 fn body_of(nodes: &[Node]) -> &[Node] {
-    crate::tree::walk(nodes)
+    tree::walk(nodes)
         .find_map(|node| match node {
             Node::Element(element) if element.name == "body" => Some(&element.children),
             _ => None,

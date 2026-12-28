@@ -5,6 +5,7 @@ use std::mem;
 use std::vec::IntoIter;
 
 use crate::normalization::{self, ATTRIBUTE, NOSCRIPT_WRAPPER_MARK, Repair};
+use crate::noscript_holders::{self, number};
 use crate::tree::Node;
 
 /// Name of the private comments that carry each region through the final parse.
@@ -12,6 +13,7 @@ pub(crate) const REGION_MARKER: &str = "normalize";
 
 struct Host {
     node: Option<Node>,
+    number: Option<usize>,
     remaining: IntoIter<Node>,
     output: Vec<Node>,
     /// Markers that belong after the child that the walk is inside.
@@ -20,18 +22,34 @@ struct Host {
 
 /// Move region markers out of each fallback element that only an enclosing end tag closes.
 /// The parser puts them inside that element, after its last child. It also ignores some end
-/// tags before the closing one, so each marker returns to its recorded parent. A region that
-/// parser repair put inside the element keeps its end marker there.
-pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> Vec<Node> {
+/// tags before the closing one, so each marker returns to its recorded parent.
+/// The second result names each such element that needs a wrapper: no enclosing end tag closes it
+/// in this parse, or its own content already closed it.
+pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> (Vec<Node>, BTreeSet<String>) {
+    let mut stale = BTreeSet::new();
     if repair.unclosed.is_empty() {
-        return nodes;
+        return (nodes, stale);
     }
     let mut hosts = vec![Host::new(None, nodes)];
+    let mut open: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     while let Some(host) = hosts.last_mut() {
         if let Some(mut node) = host.remaining.next() {
             if let Some(children) = node.children_mut() {
                 let children = mem::take(children);
-                hosts.push(Host::new(Some(node), children));
+                if let Some(id) = host_id(&node)
+                    && let Some(fallback) = fallback(id, repair)
+                    && !number(fallback).is_some_and(|number| {
+                        open.get(&number)
+                            .is_some_and(|positions| !positions.is_empty())
+                    })
+                {
+                    stale.insert(fallback.to_owned());
+                }
+                let host = Host::new(Some(node), children);
+                if let Some(number) = host.number {
+                    open.entry(number).or_default().push(hosts.len());
+                }
+                hosts.push(host);
             } else {
                 host.output.push(node);
             }
@@ -39,30 +57,31 @@ pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> Vec<Node> {
         }
         let Some(mut host) = hosts.pop() else { break };
         let Some(mut node) = host.node.take() else {
-            return host.output;
+            return (host.output, stale);
         };
-        if let Some(id) = host_id(&node).filter(|id| repair.unclosed.contains(*id)) {
+        if let Some(positions) = host.number.and_then(|number| open.get_mut(&number)) {
+            positions.pop();
+        }
+        let position = |number: usize| open.get(&number)?.last().copied();
+        if let Some(id) = host_id(&node)
+            && let Some(unclosed) = repair.unclosed.get(id)
+        {
+            if noscript_holders::stale(unclosed.holder, &repair.holders, |number| {
+                position(number).is_some()
+            }) {
+                stale.insert(id.to_owned());
+            }
             let outside =
                 |node: &Node| recorded_parent(node, repair).is_some_and(|parent| parent != id);
-            let content = host
+            let kept = host
                 .output
                 .iter()
                 .rposition(|child| !outside(child))
                 .map_or(0, |last| last + 1);
-            let (inside, trailing) = host.output.split_at(content);
-            let started: BTreeSet<_> = inside.iter().filter_map(normalization::marker).collect();
-            let kept = trailing
-                .iter()
-                .rposition(|child| {
-                    normalization::marker(child)
-                        .is_some_and(|(region, start)| !start && started.contains(&(region, true)))
-                })
-                .map_or(content, |last| content + last + 1);
             for marker in host.output.split_off(kept) {
-                let parent = recorded_parent(&marker, repair);
-                let target = hosts
-                    .iter()
-                    .rposition(|host| host.node.as_ref().and_then(host_id) == parent)
+                let target = recorded_parent(&marker, repair)
+                    .and_then(number)
+                    .and_then(position)
                     .unwrap_or(hosts.len() - 1);
                 hosts[target].released.push(marker);
             }
@@ -75,18 +94,32 @@ pub(crate) fn release(nodes: Vec<Node>, repair: &Repair) -> Vec<Node> {
             parent.output.append(&mut parent.released);
         }
     }
-    Vec::new()
+    (Vec::new(), stale)
 }
 
 impl Host {
     fn new(node: Option<Node>, children: Vec<Node>) -> Self {
         Self {
+            number: node.as_ref().and_then(host_id).and_then(number),
             node,
             remaining: children.into_iter(),
             output: Vec::new(),
             released: Vec::new(),
         }
     }
+}
+
+/// The nearest unclosed HTML noscript around an element before the parse.
+fn fallback<'a>(id: &str, repair: &'a Repair) -> Option<&'a str> {
+    let mut parent = repair.elements.get(id)?.parent.as_str();
+    while !repair
+        .unclosed
+        .get(parent)
+        .is_some_and(|unclosed| unclosed.html)
+    {
+        parent = repair.elements.get(parent)?.parent.as_str();
+    }
+    Some(parent)
 }
 
 fn host_id(node: &Node) -> Option<&str> {

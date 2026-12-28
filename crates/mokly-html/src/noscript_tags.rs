@@ -3,6 +3,7 @@
 
 use crate::foreign_content::Namespace;
 use crate::normalization::ATTRIBUTE;
+use crate::noscript_holders::WRAPPED;
 use crate::published_nodes::{first_written, writes_bytes};
 use crate::serialize::escape;
 use crate::text_mode::{TextMode, Token};
@@ -49,6 +50,15 @@ impl<'a> Tag<'a> {
             && !mode.plaintext()
             && element.name.eq_ignore_ascii_case("noscript")
         {
+            let wrapped = private
+                && element
+                    .get(ATTRIBUTE)
+                    .is_some_and(|id| id.ends_with(WRAPPED));
+            let following = if wrapped {
+                Closers::default()
+            } else {
+                following
+            };
             Self::nested(element, mode.namespace_for("noscript"), following, private)
         } else {
             Self::paired(&element.name)
@@ -149,6 +159,15 @@ pub(crate) struct Wrapper {
 }
 
 impl Wrapper {
+    /// What the end tag of the wrapper closes.
+    pub(crate) fn closers(&self, mode: &TextMode) -> Closers {
+        Closers::default().before(
+            &Tag::paired(self.name),
+            self.token.namespace,
+            mode.in_html_template(),
+        )
+    }
+
     /// Write the wrapper start tag and, during normalization, its private mark.
     pub(crate) fn write_start(&self, output: &mut String, mark: Option<&'static str>) {
         output.push('<');
@@ -203,7 +222,7 @@ pub(crate) struct Closers {
 }
 
 impl Closers {
-    fn closes(self, namespace: Namespace) -> bool {
+    pub(crate) fn closes(self, namespace: Namespace) -> bool {
         match namespace {
             Namespace::Html => self.html != HtmlEnd::None,
             Namespace::Svg | Namespace::Math => self.foreign,

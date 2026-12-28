@@ -67,6 +67,14 @@ that comment inside the `noscript`, also when it ignored other end tags before
 the comment. Normalization moves the comment back to its recorded parent before
 it restores the regions.
 
+Parser repair of a component's content can close the element whose end tag must
+close a nested `noscript`, before that element or inside it. The end tag then
+closes something else or nothing, and the `noscript` would take the content after
+it. Normalization finds this in the parsed tree and parses again with a wrapper
+around that `noscript`. It does this once, and once more after the plaintext
+retry below. A page that omits no `noscript` end tag needs no second parse for
+this rule.
+
 Normalization checks the predicted plaintext start against its reparsed repair
 identity in both the full document and the prefix through that start tag.
 Later literal text cannot provide a replacement identity. If the parser did

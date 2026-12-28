@@ -62,6 +62,7 @@ mod normalized_keys;
 mod normalized_plaintext;
 mod normalized_regions;
 mod normalized_usage;
+mod noscript_holders;
 mod noscript_tags;
 mod noscript_text;
 mod pipeline;

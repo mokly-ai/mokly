@@ -69,7 +69,8 @@ that runs scripts ends the outer element at the first `</noscript` end tag,
 and a browser without scripts parses the content as elements. Serialization
 omits the inner end tag when an end tag of an enclosing element closes the
 inner element, with no other node or marker between them, so the parse keeps
-the authored tree. Otherwise an empty SVG or MathML element named `noscript`
+the authored tree. An end tag does not count when parser repair has already
+closed its element. Otherwise an empty SVG or MathML element named `noscript`
 closes in its start tag. A Review-ignore region writes no marker, so only its
 content counts for these rules. Any other inner element keeps its name, its
 attributes, and its children inside a wrapper of its namespace: an HTML
