@@ -7,6 +7,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+tempfile = "3.27.0"
 thiserror = "2.0.21"
 tracing = "0.1.44"
 unimock = { version = "0.6.8", optional = true }
@@ -21,7 +22,6 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Syste
 [dev-dependencies]
 # The integration tests use the mock-only test helpers of this crate.
 mokly-platform = { path = ".", features = ["mock"] }
-tempfile = "3.27.0"
 unimock = "0.6.8"
 
 [features]

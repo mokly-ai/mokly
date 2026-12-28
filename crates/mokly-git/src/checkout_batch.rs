@@ -1,6 +1,5 @@
 //! Filtered conversion requests: one Git process for each batch of files.
 
-use std::hash::{BuildHasher, RandomState};
 use std::time::Duration;
 
 use crate::checkout_files::{BatchFiles, EntryWriter, Indexed};
@@ -8,6 +7,7 @@ use crate::checkout_output::{BatchSink, HEADER_BYTES, conversion};
 use crate::command::{Cancellation, DEFAULT_OUTPUT_LIMIT, DEFAULT_STDERR_LIMIT, Request};
 use crate::error::{Error, Result};
 use crate::identity::ObjectId;
+use crate::nonce::nonce;
 use crate::repository::GitRepository;
 use crate::tree::Entry;
 
@@ -226,9 +226,7 @@ pub(crate) fn conversion_args(entry: &Entry, converted: bool) -> Vec<String> {
 /// A name that no repository content can predict. Git answers it with a
 /// `{sentinel} missing` record, which ends the file before it.
 fn sentinel() -> String {
-    let first = RandomState::new().hash_one(0u8);
-    let second = RandomState::new().hash_one(1u8);
-    format!("mokly-end-{first:016x}{second:016x}")
+    format!("mokly-end-{}", nonce())
 }
 
 #[cfg(test)]

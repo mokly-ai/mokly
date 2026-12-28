@@ -111,8 +111,10 @@ each header, not the converted size, so the decoder ends each converted file
 at the sentinel's `missing` record. The sentinel is random for each batch, so
 no file content can predict it. The decoder validates the blob id, the NUL
 framing, and the batch byte bound. A read keeps the converted files in memory
-within its byte bound. The extraction streams each file into an owned
-temporary file outside the repository. A path that starts with a space or a
+within its byte bound. The extraction streams each file into a private
+directory beside its destination, and removes that directory after each batch.
+On Unix, the directory has mode 0700. The caller keeps the destination outside
+the repository. A path that starts with a space or a
 tab converts alone, because Git strips that whitespace from a batch line. A
 single file also converts alone with `--filters`. Every file of a call above
 48 MiB streams alone: effective attributes and `core.autocrlf` select raw
@@ -161,9 +163,9 @@ read, reads through Git.
 
 Opaque digests stream converted stdout into SHA-256 without a temporary spool.
 Working dependency inputs retain Git clean normalization through
-`hash-object --stdin-paths`. Extraction copies regular converted files in
+`hash-object --stdin-paths`. Extraction moves regular converted files into place in
 bounded batches and preserves executable mode. It omits links and submodules.
-Copying checks cancellation after each chunk. Unsupported host names and
+It checks cancellation before each move. Unsupported host names and
 non-UTF-8 candidates are traced and skipped. Archive-only attributes never
 change source bytes. A destination must be fresh. A failed extraction removes
 its partial directory. Recoverable conversion failures omit individual files
@@ -217,7 +219,7 @@ cargo clippy -p mokly-git --all-targets -- -D warnings
 Consumers enable the `mock` feature to use every public trait with unimock.
 Unit tests assert argument order, budgets, and command counts. Integration
 tests execute Git and verify output limits, failed exit statuses, and partial
-extraction cleanup after cancellation during a streamed copy.
+extraction cleanup after cancellation between two moved files.
 
 ### Key Code
 
@@ -250,7 +252,8 @@ extraction cleanup after cancellation during a streamed copy.
   checked reads.
 - [`src/checkout.rs`](./src/checkout.rs) defines `Checkout`, the converted
   files of one batch. [`src/checkout_batch.rs`](./src/checkout_batch.rs) builds
-  the filtered batch request, and
+  the filtered batch request, [`src/nonce.rs`](./src/nonce.rs) makes its random
+  sentinel and the salt of the source key, and
   [`src/checkout_output.rs`](./src/checkout_output.rs) defines `BatchSink`,
   the decoder that splits its output at the sentinel records.
   [`src/checkout_files.rs`](./src/checkout_files.rs) defines `BatchFiles`, with

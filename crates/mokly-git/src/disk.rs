@@ -1,7 +1,7 @@
 //! Confined working reads and incremental immutable-source extraction.
 
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{self, ErrorKind, Read};
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -13,8 +13,9 @@ use crate::identity::RepoPath;
 /// An owned fresh extraction, removed on failure until `finish` succeeds.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ArchiveMock))]
 pub trait Archive: Send + Sync {
-    /// Open a new regular blob sink; unsupported host paths return none.
-    fn file(&mut self, path: &RepoPath, executable: bool) -> Result<Option<Box<dyn Write + Send>>>;
+    /// Move a finished file of the same volume to its new path. A path that the host
+    /// cannot store is skipped, and an existing file is never replaced.
+    fn place(&mut self, path: &RepoPath, file: &Path, executable: bool) -> Result<()>;
     /// Keep the complete extraction.
     fn finish(&mut self) -> Result<()>;
 }
@@ -159,7 +160,7 @@ impl Disk for SystemDisk {
 }
 
 impl Archive for Extraction {
-    fn file(&mut self, path: &RepoPath, executable: bool) -> Result<Option<Box<dyn Write + Send>>> {
+    fn place(&mut self, path: &RepoPath, file: &Path, executable: bool) -> Result<()> {
         if path
             .as_str()
             .split('/')
@@ -171,28 +172,24 @@ impl Archive for Extraction {
         }
         if !host_path(path) {
             tracing::trace!(%path, "skipping a name unsupported by the host");
-            return Ok(None);
+            return Ok(());
         }
         let path = self.destination.join(path.as_str());
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).git()?;
         }
-        let output = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-            .git()?;
+        if fs::symlink_metadata(&path).is_ok() {
+            return Err(io::Error::from(ErrorKind::AlreadyExists)).git();
+        }
         #[cfg(unix)]
-        output
-            .set_permissions(fs::Permissions::from_mode(if executable {
-                0o755
-            } else {
-                0o644
-            }))
-            .git()?;
+        fs::set_permissions(
+            file,
+            fs::Permissions::from_mode(if executable { 0o755 } else { 0o644 }),
+        )
+        .git()?;
         #[cfg(not(unix))]
         let _ = executable;
-        Ok(Some(Box::new(output)))
+        fs::rename(file, path).git()
     }
 
     fn finish(&mut self) -> Result<()> {

@@ -1,7 +1,9 @@
 //! Checkout-converted bytes retain the user's real repository filter context.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+use mokly_platform::private_directory;
 
 use crate::checkout_batch::{Active, FILTER_TIMEOUT, conversion_args, convert_entries, request};
 use crate::checkout_files::{DirectoryFiles, MemoryFiles};
@@ -59,10 +61,14 @@ impl GitRepository {
         entries: &[Entry],
         commit: &ObjectId,
         limits: Limits,
+        scratch: &Path,
     ) -> Result<Checkout> {
         validate_entries(entries, limits)?;
         self.ensure_checkout_objects(commit, entries)?;
-        conversion(Checkout::new(self, commit, entries, limits.bytes), entries)
+        conversion(
+            Checkout::new(self, commit, entries, limits.bytes, scratch),
+            entries,
+        )
     }
 }
 
@@ -128,8 +134,9 @@ fn validate_entries(entries: &[Entry], limits: Limits) -> Result<()> {
     Ok(())
 }
 
-/// Converted files of one extraction batch in a private temporary directory,
-/// removed on drop, so a large file never has to fit in memory.
+/// Converted files of one extraction batch in a private directory below the
+/// caller's scratch directory, removed on drop, so a large file never has to fit
+/// in memory.
 pub(crate) struct Checkout {
     _root: tempfile::TempDir,
     files: BTreeMap<RepoPath, PathBuf>,
@@ -141,11 +148,9 @@ impl Checkout {
         commit: &ObjectId,
         entries: &[Entry],
         limit: usize,
+        scratch: &Path,
     ) -> Result<Self> {
-        let root = tempfile::Builder::new()
-            .prefix("mokly-git-converted-")
-            .tempdir()
-            .git()?;
+        let root = private_directory::create(scratch, "mokly-git-converted-").git()?;
         let mut directory = DirectoryFiles::new(root.path(), entries.len());
         convert_entries(repository, commit, entries, &mut directory, limit)?;
         let mut files = BTreeMap::new();

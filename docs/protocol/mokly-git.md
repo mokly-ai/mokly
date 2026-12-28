@@ -25,7 +25,10 @@ Mokly starts inside a Git hook. `GIT_CONFIG_*` variables stay inherited.
 This preserves CI overrides such as `safe.directory`. Other environment
 values stay inherited. Checkout conversion preserves the user's repository
 working-directory context for filters. Converted output stays in memory or in
-owned temporary storage outside the repository. Git and LFS downloads retain their normal
+the staged entry of the [source cache](./mokly-base-cache.md), which is outside
+the repository. Mokly moves each converted file to its place there. On Unix, the
+directory of the converted files has mode 0700, so that only its owner can read
+them. Git and LFS downloads retain their normal
 object stores. An inherited attribute source cannot replace
 the pinned commit's attributes.
 

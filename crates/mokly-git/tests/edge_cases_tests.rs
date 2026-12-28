@@ -102,7 +102,11 @@ fn direct_archive_api_rejects_a_git_segment_and_removes_partial_data() {
     {
         let mut archive = disk.archive(&destination).unwrap();
         assert!(matches!(
-            archive.file(&RepoPath::parse("safe/.git/config").unwrap(), false),
+            archive.place(
+                &RepoPath::parse("safe/.git/config").unwrap(),
+                &temporary.path().join("converted"),
+                false
+            ),
             Err(Error::InvalidPath { .. })
         ));
     }
