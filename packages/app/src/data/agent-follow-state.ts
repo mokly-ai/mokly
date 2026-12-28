@@ -11,6 +11,14 @@ import type { Resource } from "./use-resource";
 export type AgentTab =
   { kind: "closed" } | { kind: "open"; sessionId?: string };
 
+type AgentLogState = Resource<readonly AgentSessionEvent[]>;
+
+/** A session and its log, both from one read that got every page. */
+export interface SettledAgentLog {
+  session: AgentSession;
+  events: readonly AgentSessionEvent[];
+}
+
 export interface AgentFollowState {
   branchId?: string;
   /** A ready null means the shown name has no agent branch. */
@@ -19,8 +27,14 @@ export interface AgentFollowState {
   sessions: Resource<readonly AgentSession[]>;
   events?: {
     sessionId: string;
-    state: Resource<readonly AgentSessionEvent[]>;
+    state: AgentLogState;
   };
+  /**
+   * The shown session and its log as the last complete read gave them, since
+   * the tab shows that session. The other fields can mix the answers of
+   * several reads and writes.
+   */
+  settled?: SettledAgentLog | undefined;
 }
 
 export type AgentFollowWrite =
@@ -55,6 +69,17 @@ export function initialAgentFollowState(
 
 export function selectedAgentSession(tab: AgentTab): string | undefined {
   return tab.kind === "open" ? tab.sessionId : undefined;
+}
+
+export function settledAgentLog(
+  sessions: readonly AgentSession[] | undefined,
+  log: { sessionId: string; follow: { state: () => AgentLogState } },
+): SettledAgentLog | undefined {
+  const session = sessions?.find(({ id }) => id === log.sessionId);
+  const state = log.follow.state();
+  return session && state.status === "ready"
+    ? { session, events: state.value }
+    : undefined;
 }
 
 export function agentReadError<T>(

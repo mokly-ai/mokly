@@ -93,7 +93,7 @@ fn private_reads_reject_escaping_aliases_but_keep_mapped_and_unavailable_witness
         digest: "range".into(),
         offset: 4,
         length: 3,
-        eof: false,
+        requested: Some(8),
         identity: None,
     });
     let evidence = Evidence {
@@ -140,7 +140,7 @@ fn private_reads_reject_escaping_aliases_but_keep_mapped_and_unavailable_witness
         [&ReadBaseline::ObservedRange {
             offset: 4,
             length: 3,
-            eof: false,
+            requested: Some(8),
             digest: "range".into(),
             identity: None,
         }]

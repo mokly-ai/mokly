@@ -16,6 +16,7 @@ import {
 } from "./design-site-test-helpers";
 import {
   actions,
+  buttonsIn,
   destination,
   drawnPage,
   facts,
@@ -185,6 +186,47 @@ test("the Workspace pane names its GitHub accounts in one fact, and only adminis
         id,
       );
     }
+});
+
+/** Each fact whose value is a group: the group's name and its controls. */
+function factGroups(page: DrawnPage): [string, string[]][] {
+  return byClass(page.main, "fo-facts").flatMap((list) =>
+    elements(list, (element) => attribute(element, "role") === "group").map(
+      (group): [string, string[]] => [
+        elements(
+          list,
+          (element) =>
+            element.tagName === "dt" &&
+            attribute(element, "id") === attribute(group, "aria-labelledby"),
+        )
+          .map(label)
+          .join(),
+        buttonsIn(group).map(label),
+      ],
+    ),
+  );
+}
+
+test("a fact's control is in a group that the fact's label names", () => {
+  for (const viewport of viewports)
+    for (const [id, groups] of [
+      [
+        "app/settings/workspace",
+        [
+          ["Slug", ["Change"]],
+          ["GitHub accounts", ["Manage"]],
+        ],
+      ],
+      ["app/settings/project", [["Slug", ["Change"]]]],
+      [
+        "app/account/install-app/suspended-unreadable",
+        [["App", ["Try again"]]],
+      ],
+      // A fact that holds no control is plain text beside its label.
+      ["app/settings/workspace/plan-member", [["Slug", ["Change"]]]],
+      ["app/account/install-app/suspended-loading", []],
+    ] as const)
+      assert.deepEqual(factGroups(drawnPage(id, viewport)), groups, id);
 });
 
 test("the settings index lists the panes available in each scope", () => {

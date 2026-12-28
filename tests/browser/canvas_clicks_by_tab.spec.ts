@@ -6,7 +6,9 @@
  * in the Browse tab a highlight only draws, so a link inside a highlighted
  * component follows, and a highlight label takes the clicks over it, selects
  * its component, and selects Inspect, where the selection's name tag takes
- * the label's place and the Inspect tab takes the label's focus; and on a
+ * the label's place and the Inspect tab takes the label's focus; on a use
+ * case, which has no Inspect, a label only draws, so a click on it reaches
+ * the page; and on a
  * variant set the Browse tab selects a frame, which Escape and the empty
  * canvas clear, after an Escape that ends the highlight.
  */
@@ -22,7 +24,13 @@ import {
   selection,
 } from "./canvas_selection_actions.js";
 import { openPanelTab } from "./panel_actions.js";
-import { canvasFrame, chooseViewport, setFrames } from "./workspace_actions.js";
+import { useCaseStep } from "./use_case_steps.js";
+import {
+  canvasFrame,
+  chooseViewport,
+  setFrames,
+  zoomToTags,
+} from "./workspace_actions.js";
 
 /** Welcome's address, also after the Frames filter names its viewport. */
 const WELCOME = /\/view\/example\/screens\/welcome\/(?:\?viewport=mobile)?$/u;
@@ -140,6 +148,35 @@ test("in the Browse tab a highlight label takes the clicks over it, also over a 
   await expect(page.locator(".mbk-highlight-layer")).toHaveCount(0);
   await expect(inspect).toBeFocused();
   await expect(drawnSelection(page, "Toolbar")).toBeVisible();
+});
+
+test("on a use case Highlight components labels each step's components, Escape ends it, and a click on a label reaches the page under it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/view/example/tour/");
+  await chooseViewport(page, "mobile");
+  await zoomToTags(page);
+  const toggle = await highlightComponents(page);
+  const label = page.getByText("Toolbar · toolbar", { exact: true });
+  await expect(label).toHaveCount(2);
+  await expect(page.locator("button.mbk-highlight-label")).toHaveCount(0);
+
+  const link = useCaseStep(page, 1)
+    .frameLocator("iframe")
+    .getByRole("link", { name: "Open the details screen", exact: true });
+  await link.focus();
+  await page.keyboard.press("Escape");
+  await expect(label).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await expect(toggle).not.toBeChecked();
+
+  await toggle.check();
+  await expect(label).toHaveCount(2);
+  const covered = await coveredPart(label.first(), link);
+  const over = (await label.first().boundingBox())!;
+  await page.mouse.click(over.x + covered.x, over.y + covered.y);
+  await expect(page).toHaveURL(DETAILS);
 });
 
 test("in the Browse tab a frame's label selects its frame, an Escape that ends Highlight components keeps it, and Escape or the empty canvas clears it", async ({

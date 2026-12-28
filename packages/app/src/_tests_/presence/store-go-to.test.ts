@@ -5,9 +5,13 @@ import type { StageView } from "@mokly/viewer";
 
 import type { PresenceLocation } from "../../api/types";
 
-import { place, presenceFixture, tab, view } from "./fixture";
-
-const elsewhere = "publication-b";
+import {
+  otherCommit as elsewhere,
+  place,
+  presenceFixture,
+  tab,
+  view,
+} from "./fixture";
 
 /** The reader's own zoom and pan, at a point of the Home screen's Desktop frame. */
 const own: StageView = {
@@ -39,7 +43,7 @@ type Live = ReturnType<typeof readerAtHome>;
 /** The old viewer ends its reports, and the page shows the person's place. */
 function arrive(live: Live, theirs: PresenceLocation) {
   live.presence.stageViewChange({ view: null, reader: false });
-  live.presence.place({ publication: theirs.publication, location: theirs });
+  live.presence.place({ kind: "ready", place: theirs });
 }
 
 test("Go to keeps the reader's own zoom and pan once the stage shows a section at a place that shows the reader's frame", () => {
@@ -112,4 +116,14 @@ test("Go to keeps no view after a move or a navigation of the reader's own", () 
     live.shows(0.5, theirs.screenPath ?? undefined);
     assert.deepEqual(live.views, [], name);
   }
+});
+
+test("Follow opens another reference even when it shows the same commit and screen", () => {
+  const live = presenceFixture();
+  const target: PresenceLocation = { ...place(), pullRequest: 12 };
+  live.at();
+  live.open(tab("maya-1", "maya", { location: place() }));
+  live.presence.startFollowing("maya");
+  live.hear({ type: "location", connection: "maya-1", location: target });
+  assert.deepEqual(live.navigations, [target]);
 });

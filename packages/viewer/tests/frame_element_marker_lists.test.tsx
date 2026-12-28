@@ -13,6 +13,8 @@ import { act } from "@testing-library/react";
 import type { ElementLayers } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import { flush } from "./data_fakes.js";
 import {
   elementHost,
@@ -106,7 +108,7 @@ test("a list that fails makes an element marker unavailable without a geometry e
   assert.deepEqual(host.markerStates.at(-1), [
     { id: "pin", status: "unavailable", cause: "unknown" },
   ]);
-  assert.equal(host.rendered.queryByText("pin"), null);
+  assertSameElement(host.rendered.queryByText("pin"), null);
 
   // The list runs for some frames, so a read at its start would show here.
   host.emit({ type: "layers" });

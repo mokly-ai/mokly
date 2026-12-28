@@ -9,7 +9,7 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::delivery_inputs::{DeliveryInputs, RendererLinks};
 use mokly_graph::document_store::Persistence;
-use mokly_graph::error::{GraphError, InternalError};
+use mokly_graph::error::GraphError;
 use mokly_graph::fragments::MemoFragments;
 use mokly_graph::graph::Graph;
 use mokly_graph::key::NodeKey;
@@ -68,12 +68,7 @@ impl RenderGraph for JavaScriptGraph {
             Ok(graph) => graph,
             Err(source) => {
                 return Err(GraphError::Attempt {
-                    failures: vec![match source.diagnostic() {
-                        Some(source) => GraphError::Runtime { source },
-                        None => GraphError::Internal(InternalError::Provider {
-                            source: Box::new(source),
-                        }),
-                    }],
+                    failures: vec![source.into_graph()],
                     warnings: catalogue.warnings,
                 });
             }

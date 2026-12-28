@@ -20,7 +20,7 @@ pub(crate) fn unavailable(error: &Error) -> Option<Fixed> {
             source: mokly_git::error::Error::Conversion { .. },
         } => Some(fixed!("base resource unavailable")),
         Error::Catalogue { source } => match source {
-            CatalogueError::Runtime { source } => runtime(source.code),
+            CatalogueError::Runtime { source, .. } => runtime(source.code),
             CatalogueError::Internal(_) => None,
             CatalogueError::Config(_)
             | CatalogueError::ConfigMissing { .. }
@@ -63,16 +63,7 @@ fn graph(error: &GraphError) -> Option<Fixed> {
         }
         GraphError::Internal(_) | GraphError::InputsChanged { .. } => None,
         GraphError::Html { source } => html(source),
-        GraphError::Css { source } => match source {
-            CssError::Runtime { source } => runtime(source.code),
-            CssError::Internal(_) => None,
-            CssError::RootRoute { .. }
-            | CssError::Import { .. }
-            | CssError::WorkspaceImport { .. }
-            | CssError::Asset { .. }
-            | CssError::Transform { .. }
-            | CssError::PostcssUnavailable { .. } => Some(VALIDATION),
-        },
+        GraphError::Css { source } => css(source),
         GraphError::Invalid { .. } | GraphError::ResourceUnavailable { .. } => Some(VALIDATION),
     }
 }
@@ -90,6 +81,20 @@ pub(crate) fn failure_code(error: &GraphError) -> Code {
             .find(|failure| graph(failure).is_none())
             .map_or(Code::ReviewInvalid, failure_code),
         _ => Code::ReviewInvalid,
+    }
+}
+
+fn css(error: &CssError) -> Option<Fixed> {
+    match error {
+        CssError::Repairable { source, .. } => css(source),
+        CssError::Runtime { source } => runtime(source.code),
+        CssError::Internal(_) => None,
+        CssError::RootRoute { .. }
+        | CssError::Import { .. }
+        | CssError::WorkspaceImport { .. }
+        | CssError::Asset { .. }
+        | CssError::Transform { .. }
+        | CssError::PostcssUnavailable { .. } => Some(VALIDATION),
     }
 }
 

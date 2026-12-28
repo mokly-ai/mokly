@@ -15,6 +15,8 @@ export interface BundleCaptureState {
   started: bigint;
   mode: BundleCapture;
   reads: Map<string, Uint8Array>;
+  /** The state of each file of `reads` before its read. */
+  states: Map<string, string>;
   durability?: CaptureDurability | undefined;
   evidence?: ResolutionEvidence;
   previews?: PreviewProbe;
@@ -34,6 +36,7 @@ export function startCapture(
     started: metadataRuntime.now(),
     mode,
     reads: new Map(),
+    states: new Map(),
     guardedCompile,
     ...(mode === "full" ? { durability } : {}),
   };

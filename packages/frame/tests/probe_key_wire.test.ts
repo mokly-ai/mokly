@@ -109,7 +109,7 @@ test("the built probe accepts a long key list without a published map and report
       shiftKey: true,
       repeat: true,
     }),
-    true,
+    false,
   );
   assert.deepEqual(messages(), [
     wire({

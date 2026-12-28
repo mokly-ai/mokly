@@ -1,11 +1,14 @@
 //! Stylesheet delivery, asset rewriting, and stable CSS Modules.
 #![warn(unreachable_pub)]
 
+pub mod compile_lookups;
 pub mod compiler;
 pub mod delivery_record;
 pub mod dependencies;
 pub mod error;
+mod import_lookup;
 pub mod import_names;
+mod import_start;
 pub mod modules;
 pub mod names;
 pub mod paths;
@@ -17,15 +20,22 @@ pub mod types;
 pub mod vite;
 pub mod watch_inputs;
 
+mod asset_lookup;
 mod delivery;
+mod file_lookup;
 mod module_checks;
 mod module_integrity;
+mod own_package;
 mod package;
+mod package_copy;
+mod package_exports;
 mod rename;
 mod rename_animations;
 mod rename_output;
 mod rename_selectors;
 mod source_position;
+mod workspace_extends;
+mod workspace_files;
 mod workspace_sources;
 mod workspace_tsconfig;
 

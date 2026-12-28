@@ -55,7 +55,7 @@ fn a_candidate_before_a_relative_typescript_source_ends_css_reuse() {
             let mut serving = runtime(&consumer);
             let first = generation(&serving, &consumer).0;
             assert_eq!(css(&first), RED, "{candidate}");
-            let watched = first.stylesheet_resolution_files().contains(candidate);
+            let watched = first.stylesheet_resolution().files.contains(candidate);
             Arc::make_mut(&mut serving).bundle_capture = BundleCapture::ServeEdit;
             let unchanged = generation(&serving, &consumer).0;
             assert_eq!(css(&unchanged), RED, "{candidate}");

@@ -1,7 +1,7 @@
 /* The Canvas viewer's loading and recovery: the shell before its catalogue
-   arrives, an entry that loads or failed, and the Changes availability
-   states. Each Canvas part keeps its own sheet; this sheet holds only the
-   layout and the states of these artboards. */
+   arrives, an entry whose frames are late or whose detail failed, and the
+   Changes availability states. Each Canvas part keeps its own sheet; this
+   sheet holds only the layout and the states of these artboards. */
 
 /* A stage that holds no section stands its state in the home guidance's
    card, in the middle of the stage. In the compact form, the card stands in
@@ -18,4 +18,16 @@
     align-items: flex-start;
     padding-top: 60px;
   }
+}
+
+/* The stage's one status for a screen reader while a shown frame is late.
+   The notes in the frames show it. */
+.cv-stage-status {
+  clip-path: inset(50%);
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }

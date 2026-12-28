@@ -66,7 +66,7 @@ test("a restored parsing scope first read after compilation rejects native outpu
   );
   const manifest = path.join(added, "package.json");
   const original = await fs.readFile(manifest, "utf8");
-  matureMetadata(context, new Set([manifest]));
+  const changed = matureMetadata(context);
   const params = nativeParams(root);
   const plan: ResolutionPlan = {
     paths: [path.join(known, "index.mjs"), path.join(known, "impl.js")],
@@ -82,11 +82,7 @@ test("a restored parsing scope first read after compilation rejects native outpu
     );
     const result = await build(options);
     await fs.writeFile(manifest, original);
-    await fs.utimes(
-      manifest,
-      new Date("2002-01-01T00:00:00.000Z"),
-      new Date("2002-01-01T00:00:00.000Z"),
-    );
+    changed(manifest);
     return result;
   };
   const guarded = await bundle(
@@ -122,11 +118,8 @@ test("an unused prepared target does not add its young metadata to the native pr
   );
   await write(path.join(unused, "never.js"), 'export const value = "unused";');
   await write(path.join(root, "entry.mjs"), 'export { value } from "known";');
-  matureMetadata(
-    context,
-    new Set(),
-    new Set([path.join(unused, "package.json")]),
-  );
+  const changed = matureMetadata(context);
+  changed(path.join(unused, "package.json"));
   const params = nativeParams(root);
   const plan: ResolutionPlan = {
     paths: [
@@ -157,4 +150,49 @@ test("an unused prepared target does not add its young metadata to the native pr
   assert.equal(code(guarded.result), code(complete.result));
   assert.equal(counted.counts.compilations, 1);
   assert.equal(counted.consumerCallbacks("./impl.js"), 0);
+});
+
+test("a manifest that changes after the plan preparation reads it rejects the guarded result", async (context) => {
+  const root = await nativeRoot(context);
+  const known = await packageAt(
+    path.join(root, "node_modules/known"),
+    "known",
+    'export { value } from "./impl.js";',
+  );
+  await write(path.join(known, "impl.js"), "export const value = 1;");
+  await write(path.join(root, "entry.mjs"), 'export { value } from "known";');
+  const manifest = path.join(known, "package.json");
+  const changed = matureMetadata(context);
+  const counted = countedCompile();
+  const read = fs.readFile;
+  const compilations: number[] = [];
+  context.mock.method(
+    fs,
+    "readFile",
+    async (...args: Parameters<typeof read>) => {
+      const text = await read(...args);
+      if (args[0] === manifest && !compilations.length) {
+        compilations.push(counted.counts.compilations);
+        await write(
+          manifest,
+          '{"name":"known","main":"index.mjs","type":"module"}',
+        );
+        changed(manifest);
+      }
+      return text;
+    },
+  );
+  await bundle(
+    nativeParams(root),
+    counted.compile,
+    unmeasured,
+    undefined,
+    "serveEdit",
+    {
+      paths: [path.join(known, "index.mjs"), path.join(known, "impl.js")],
+      imports: [[0, "./impl.js", "import-statement", 1, true]],
+    },
+  );
+  assert.deepEqual(compilations, [0]);
+  assert.equal(counted.counts.compilations, 2);
 });

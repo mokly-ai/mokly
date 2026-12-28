@@ -29,7 +29,7 @@ function styledWelcome(viewport: ArtboardViewport, version: FrameVersion) {
 
 /**
  * The restyled Welcome in Side by side: each frame's two versions as a pair,
- * at the same frame size, of which the stage shows the compared frame's.
+ * at the same frame size.
  */
 export function styledWelcomePairs(): CanvasFrameSpec[] {
   return sideBySideFrames((viewport, _scheme, version) =>

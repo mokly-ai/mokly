@@ -27,7 +27,6 @@ export function jsxSourcesPlugin(
   return {
     name: namespace,
     setup(build) {
-      if (!params.storiesFiles.length) return;
       build.onResolve(
         { filter: /^mokly:jsx-source$/, namespace },
         (args) => wrappers.get(args.importer)?.resolved,
@@ -64,7 +63,7 @@ export function jsxSourcesPlugin(
         contents: jsxModuleSource(
           params.sourceRoot,
           params.configurationDirectory,
-          true,
+          params.storiesFiles.length ? "stories" : "repository",
           wrappers.get(args.path)!.mode,
           original,
         ),

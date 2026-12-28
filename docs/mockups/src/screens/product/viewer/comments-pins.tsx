@@ -110,7 +110,7 @@ function DraftPin({ author }: { author: CommentAuthor }) {
 /**
  * Whether a thread has a pin on the stage: a thread on a part that the shown
  * publication places exactly or by a guess, in a view that the stage shows.
- * A thread on the screen, a part that is not in this publication and a
+ * A thread on the screen, a part that is not on this screen and a
  * view that the stage hides have none.
  */
 export function pinned(stage: CommentsStage, thread: DrawnThread): boolean {

@@ -29,8 +29,8 @@ type SetSelection = { frame: CanvasFrameSpec } | { instance: CanvasInstance };
  * shows the whole set at the set's compact zoom until a selection picks a
  * frame, and then that frame alone at the zoom that fits it, with the frame
  * picker, the pill of a selected instance on Inspect, and the open sheet that
- * the state asks for, with the canvas panned above the sheet. On the Changes
- * tab, the frames keep the compare mode that the state shows.
+ * the state asks for, with the canvas panned above the sheet. On Browse,
+ * the frames keep the compare mode that the state shows.
  */
 export function VariantSetArtboard({
   catalogue,

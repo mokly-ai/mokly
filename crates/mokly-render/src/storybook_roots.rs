@@ -50,7 +50,7 @@ impl StorybookReader for Runtime {
             Ok(MethodResult::Storybook(ReadStorybookReply::Failed { main_error })) => {
                 return Err(CatalogueError::Config(Issue::new(
                     Code::ConfigInvalid,
-                    MessageText::new().input(main_error),
+                    MessageText::new().input_lines(main_error),
                 )));
             }
             Ok(_) => {
@@ -61,7 +61,10 @@ impl StorybookReader for Runtime {
             }
             Err(source) => {
                 return Err(match source.diagnostic() {
-                    Some(source) => CatalogueError::Runtime { source },
+                    Some(diagnostic) => CatalogueError::Runtime {
+                        source: diagnostic,
+                        cause: Some(Box::new(source)),
+                    },
                     None => InternalError::Provider {
                         source: Box::new(source),
                     }

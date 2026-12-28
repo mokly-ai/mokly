@@ -31,7 +31,7 @@ fn every_method_and_result_round_trips() {
         (
             "bundle",
             json!({"entryFiles":[],"storiesFiles":[],"moduleResolution":{},"sourceRoot":"/checkout","configurationDirectory":".","repositoryRoots":[]}),
-            json!({"generation":"g","compiled":compiled("g"),"modules":[{"path":"specs/a.tsx","imports":["ui/button.tsx"]}]}),
+            json!({"generation":"g","compiled":compiled("g"),"modules":[{"path":"specs/a.tsx","imports":["ui/button.tsx"]}],"reused":false}),
         ),
         (
             "describe",

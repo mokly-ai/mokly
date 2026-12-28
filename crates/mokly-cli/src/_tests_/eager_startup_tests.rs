@@ -11,6 +11,7 @@ use mokly_render::runtime::Runtime;
 use mokly_sidecar::error::{Error, ProtocolError};
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
+use mokly_source_interface::read_states::FileStatesMock;
 use mokly_source_interface::tree::{Child, FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
@@ -79,6 +80,11 @@ fn eager_source_starts_before_the_head_bundle_and_a_failed_head_drains_it() {
         eager: Some(Arc::new(eager)),
         settings: ServeSettings::new(&config()),
         tree: tree.clone(),
+        states: Arc::new(Unimock::new(
+            FileStatesMock::state
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(None)),
+        )),
         head_published: Arc::new(AtomicBool::new(false)),
         runtime: Arc::new(Runtime::new(
             tree.clone(),

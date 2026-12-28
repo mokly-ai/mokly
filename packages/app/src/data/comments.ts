@@ -13,7 +13,9 @@ type Schemas = components["schemas"];
 export type Thread = Schemas["Thread"];
 export type ThreadState = Thread["state"];
 export type Comment = Schemas["Comment"];
-/** Where a thread started: its publication, screen, view and part. */
+/** The branch or pull request that owns a list of threads. */
+export type ThreadReference = Schemas["CreateThread"]["reference"];
+/** Where a thread started: its commit, screen, view and part. */
 export type ThreadAnchor = Schemas["Anchor"];
 
 /**
@@ -25,28 +27,29 @@ function commandHeaders(key: string) {
 }
 
 /**
- * Every thread of a publication in every state, newest first, to the last page,
+ * Every thread of a reference in every state, newest first, to the last page,
  * or only those of one screen. The counts of the filter need the whole list, so
  * the read has no cap.
  */
 export async function listScreenThreads(
   projectId: string,
-  publicationId: string,
+  reference: ThreadReference,
   screenPath: string | undefined,
 ): Promise<Thread[]> {
+  const ref =
+    reference.kind === "branch"
+      ? { branch: reference.name }
+      : { pullRequest: reference.number };
   const { items } = await followPages<Thread>(
     (cursor) =>
       expectBody((id) =>
-        api.GET(
-          "/v1/projects/{projectId}/publications/{publicationId}/threads",
-          {
-            params: {
-              path: { projectId, publicationId },
-              query: { screenPath, state: "all", limit: 100, cursor },
-            },
-            headers: correlationHeader(id),
+        api.GET("/v1/projects/{projectId}/threads", {
+          params: {
+            path: { projectId },
+            query: { ...ref, screenPath, state: "all", limit: 100, cursor },
           },
-        ),
+          headers: correlationHeader(id),
+        }),
       ),
     Infinity,
   );

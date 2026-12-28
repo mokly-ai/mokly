@@ -1,6 +1,6 @@
 /**
  * The change stepper's data under the
- * [Changes tab](../../../../docs/protocol/mokly-changes-controls.md#changes-tab):
+ * [change stepper](../../../../docs/protocol/mokly-changes-controls.md#change-stepper):
  * the routed entry's place among the entries that the Changes filter lists,
  * in the filter's order, and the entries before and after it. The Changes
  * filter alone defines the list: the reader's search and tags never narrow

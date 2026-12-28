@@ -1,8 +1,9 @@
 // Route-owned main-region rendering for the persistent Mokly shell: the
 // home, missing-route, and target views on the canvas, plus the title and
 // active-route helpers the document scaffold and progressive navigation use.
-// A target view's tabs stand in the right panel, and the compact
-// layout's entry bar names its entry over the canvas.
+// A target view's tabs stand in the right panel, the compact layout's entry
+// bar names its entry over the canvas, and the change stepper stays mounted
+// beside every view.
 
 import { ChangeStatus } from "@mokly/ui/change-status";
 import {
@@ -20,6 +21,7 @@ import { framePlan } from "./canvas_stage_geometry.js";
 import { useCaseFrames } from "./canvas_use_case_frames.js";
 import { useUseCasePick } from "./canvas_use_case_pick.js";
 import type { Catalogue } from "./catalogue.js";
+import { EntryChangeStepper } from "./change_stepper.js";
 import type { ShellContext } from "./context.js";
 import { ShellEntryBar } from "./entry_bar.js";
 import { useFrameChooser } from "./frame_chooser.js";
@@ -38,8 +40,9 @@ import { useShellStore } from "./store_context.js";
 import type { RouteTarget } from "./target.js";
 import { TargetPanel } from "./target_panel.js";
 import { useUseCaseChoice } from "./use_case_choice.js";
+import { useUseCaseInspection } from "./use_case_inspection.js";
 import { ComponentWorkspace } from "./workspace.js";
-import { workspaceKey } from "./workspace_entry.js";
+import { workspaceIdentity } from "./workspace_entry.js";
 
 /** One renderable Mokly shell state. */
 export type ShellView =
@@ -67,7 +70,7 @@ function TargetView(props: {
     target.entry.kind === "page" && !removed
       ? pageComparisonEvidence(props.catalogue, target.entry.path)
       : undefined;
-  const status = removed ? "Removed" : page?.status;
+  const status = removed ? "Removed" : publicEntryStatus(target.entry);
   const colorScheme = useShellStore().state.selection.colorScheme;
   // A use case keeps its own Frames choice. The compact layout shows one
   // step of a use case, which the entry bar's picker picks, and names a
@@ -94,13 +97,14 @@ function TargetView(props: {
     choose(scheme, viewport);
     useCase?.picker.onChange(frame.key);
   });
+  const inspection = useUseCaseInspection({
+    catalogue: props.catalogue,
+    choice,
+    entry: removed ? undefined : target.entry,
+    owner: target.entry.path,
+    picked: useCase?.picked,
+  });
   const previous = usePreviousVersionLabel(preview, colorScheme);
-  // The entry bar stands for the canvas section's head, which names a use
-  // case's status too.
-  const barStatus =
-    target.entry.kind === "use-case" && !removed
-      ? publicEntryStatus(target.entry)
-      : status;
   const stage = preview ? (
     <RemovedPreviewStage data={preview} onShown={previous.onShown} />
   ) : removed ? (
@@ -119,7 +123,7 @@ function TargetView(props: {
       <ShellEntryBar
         picker={useCase?.picker}
         quietLabel={previous.label}
-        status={barStatus ? <ChangeStatus status={barStatus} /> : undefined}
+        status={status ? <ChangeStatus status={status} /> : undefined}
         title={head.title}
       />
       {stage}
@@ -127,10 +131,15 @@ function TargetView(props: {
         catalogue={props.catalogue}
         context={props.context}
         page={page}
-        status={barStatus}
+        status={status}
         target={props.target}
-        useCase={removed ? undefined : { choice, choose }}
+        useCase={
+          removed
+            ? undefined
+            : { choice, choose, highlight: inspection.highlight }
+        }
       />
+      {inspection.overlay}
     </>
   );
 }
@@ -176,7 +185,7 @@ export function ShellMain(props: {
             catalogue={props.catalogue}
             context={props.context}
             entry={target.entry}
-            key={workspaceKey(props.catalogue, target.entry)}
+            key={workspaceIdentity(props.catalogue, target.entry)}
           />
         ) : (
           <TargetView
@@ -189,6 +198,7 @@ export function ShellMain(props: {
           />
         )
       ) : null}
+      <EntryChangeStepper />
     </MainRegion>
   );
 }

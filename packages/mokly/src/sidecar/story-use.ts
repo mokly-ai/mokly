@@ -3,17 +3,18 @@ import type { ReactNode } from "react";
 import { withAuthoringErrors } from "../authoring/errors.js";
 
 import type { Generation } from "./bundle.js";
+import { JsxSites } from "./jsx-sites.js";
 import { logical } from "./path-scope.js";
-import type { StorySite } from "./story-body-edits.js";
 import { StoryClassRenders } from "./story-class-renders.js";
 import { storyComponentType } from "./story-components.js";
 import {
+  bindingProxy,
   BodyBindings,
   classBase,
   mirrorStatics,
   reactClass,
-  readBindingStatic,
   refComponentKind,
+  type Body,
 } from "./story-use-bindings.js";
 import {
   prepareStoryUse,
@@ -30,30 +31,28 @@ import {
   type Props,
 } from "./story-use-invocation.js";
 import { StoryUseRefs } from "./story-use-refs.js";
+import { viteFile } from "./vite-urls.js";
+import { WrapperKeys } from "./wrapper-keys.js";
 
-type Body = (...args: unknown[]) => ReactNode;
 type Constructor = abstract new (...args: unknown[]) => object;
-
-interface JsxSource {
-  fileName: string;
-  lineNumber: number;
-  columnNumber: number;
-}
 
 export class StoryUses {
   readonly classBase = classBase;
+  readonly jsxSites: JsxSites;
+  readonly wrapperKeys = new WrapperKeys();
   private readonly bodies = new BodyBindings();
   private readonly early = new WeakMap<object, Invocation>();
   private readonly factoryCopies = new WeakMap<object, Invocation>();
   private readonly refs = new StoryUseRefs();
-  private readonly columns = new Map<string, Map<string, number>>();
   private readonly classes = new StoryClassRenders();
   private factory?: CreateElement;
 
   constructor(
     private readonly generation: Generation,
     private readonly scope: StoryUseScope,
-  ) {}
+  ) {
+    this.jsxSites = new JsxSites(generation.params.vite ? viteFile : undefined);
+  }
 
   private jsx(): CreateElement {
     return (this.factory ??= this.generation.require("react/jsx-runtime").jsx);
@@ -73,9 +72,10 @@ export class StoryUses {
       Object.hasOwn(props, "ref") &&
       refComponentKind(use.type) === "forwardRef"
     )
-      this.recordRefUse(
-        element,
+      this.refs.record(
+        element.props,
         use,
+        this.scope.runtime.currentSession(),
         this.readInvocation(original.props) ?? this.early.get(original.props),
       );
     return element;
@@ -95,6 +95,14 @@ export class StoryUses {
     this.declare(type, file, binding, offset);
   }
 
+  /** Mark a function that `make` creates, and give its hook the function. */
+  created<T extends object>(make: (self: { type?: T }) => T): T {
+    const self: { type?: T } = {};
+    self.type = make(self);
+    this.bodies.created(self.type);
+    return self.type;
+  }
+
   private declare(
     type: object,
     file: string,
@@ -108,26 +116,6 @@ export class StoryUses {
     });
   }
 
-  sites(file: string, sites: StorySite[]): void {
-    this.columns.set(
-      file,
-      new Map(
-        sites.map(([line, compiled, authored]) => [
-          `${line}:${compiled}`,
-          authored,
-        ]),
-      ),
-    );
-  }
-
-  source(site: JsxSource | undefined): JsxSource | undefined {
-    if (!site) return;
-    const columns = this.columns.get(site.fileName);
-    if (!columns) return site;
-    const columnNumber = columns.get(`${site.lineNumber}:${site.columnNumber}`);
-    return columnNumber === undefined ? undefined : { ...site, columnNumber };
-  }
-
   binding(
     value: unknown,
     file: string,
@@ -135,23 +123,10 @@ export class StoryUses {
     offset?: number,
   ): unknown {
     const bound = this.bodies.binding(value, (original) => {
-      if (typeof original === "function" && !reactClass(original)) {
-        const proxy: Body = new Proxy(original as Body, {
-          apply: (target, receiver: unknown, args: unknown[]) =>
-            this.body(proxy, receiver, args, target),
-          get: (target, key, receiver: unknown): unknown =>
-            receiver === proxy
-              ? readBindingStatic(target, key)
-              : Reflect.get(target, key, receiver),
-          construct: (target, args: unknown[], constructor) =>
-            Reflect.construct(
-              target,
-              args,
-              constructor === proxy ? target : constructor,
-            ),
-        });
-        return proxy;
-      }
+      if (typeof original === "function" && !reactClass(original))
+        return bindingProxy(original as Body, (proxy, receiver, args, target) =>
+          this.body(proxy, receiver, args, target),
+        );
       const type = original as Element["type"];
       const run = this.body.bind(this);
       const render: Body = (input) => this.jsx()(type, input as Props);
@@ -189,24 +164,34 @@ export class StoryUses {
     const use: Invocation = retained
       ? { ...retained, key: key === undefined ? retained.key : key }
       : { type, key, source, slots: [] };
-    if (this.bodies.instrumented(type) || retained) {
-      const element = create(
-        type,
-        known || retained ? { ...props, [storyInvocation]: use } : props,
-        key,
-      );
-      if (element?.type !== type) {
-        use.replaced = true;
-        return element;
-      }
-      if (!known && !retained) this.early.set(element.props, use);
-      else if (!invocation(element.props))
-        this.factoryCopies.set(element.props, use);
-      if (refKind === "forwardRef") this.recordRefUse(element, use, retained);
+    // A copy of the props loses a use that they do not carry. Only a named or a
+    // retained type can take that risk, because it must keep its type.
+    const named = retained !== undefined || this.bodies.named(type);
+    const direct = named || this.bodies.instrumented(type);
+    const element = create(
+      type,
+      direct && (known || retained)
+        ? { ...props, [storyInvocation]: use }
+        : props,
+      key,
+    );
+    if (element?.type !== type) {
+      use.replaced = true;
       return element;
     }
-    const element = create(type, props, key);
-    if (element?.type !== type) return element;
+    const carries = direct && invocation(element.props);
+    if (carries || named) {
+      if (!known && !retained) this.early.set(element.props, use);
+      else if (!carries) this.factoryCopies.set(element.props, use);
+      if (refKind === "forwardRef")
+        this.refs.record(
+          element.props,
+          use,
+          this.scope.runtime.currentSession(),
+          retained,
+        );
+      return element;
+    }
     const StoryUse = mirrorStatics((input) => {
       const prepared = this.prepare(input, use);
       return withAuthoringErrors(() =>
@@ -244,26 +229,19 @@ export class StoryUses {
     });
   }
 
-  private recordRefUse(
-    element: Element,
-    use: Invocation,
-    replaces?: Invocation,
-  ): void {
-    this.refs.record(
-      element.props,
-      use,
-      this.scope.runtime.currentSession(),
-      replaces,
-    );
-  }
-
   private forBody(
     self: object,
     props: unknown,
     ref?: unknown,
   ): Invocation | undefined {
     if (!props || typeof props !== "object") return;
-    let use = this.readInvocation(props) ?? this.early.get(props);
+    let use: Invocation | undefined;
+    try {
+      use = this.readInvocation(props);
+    } catch {
+      // A proxy that is no props object can reject the read.
+    }
+    use ??= this.early.get(props);
     if (!use && ref != null)
       use = this.refs.match(
         props,

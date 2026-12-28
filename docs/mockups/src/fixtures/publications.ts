@@ -2,7 +2,7 @@ import { compareBytewise } from "./api-order";
 import type { BuildName } from "./builds";
 import { githubAccounts, members, workspace, sample } from "./product";
 
-/** How a publication reads in a switcher row, a history row and the chrome. */
+/** How a publication reads in a switcher row and the chrome. */
 export type PublicationState = "ready" | "publishing" | "failed" | "none";
 
 /** The status tone each publication state takes in a row's decorative dot. */
@@ -177,31 +177,6 @@ export const pullRequests = [
     build: "pullRequest",
   },
 ] as const satisfies readonly PublicationRef[];
-
-/**
- * One publication in a branch's history, newest first. `listPublications`
- * returns no author, so a row says when it was admitted, what became of it and
- * which commit it came from, and nothing the cloud cannot read.
- */
-export interface PublicationRecord {
-  sha: string;
-  state: PublicationState;
-  time: string;
-  current?: boolean;
-}
-
-/** This branch's publications, newest first; the head is the current one. */
-export const history: readonly PublicationRecord[] = [
-  {
-    sha: publication.sha,
-    state: "ready",
-    time: publication.time,
-    current: true,
-  },
-  { sha: "5a1f9c3", state: "ready", time: "15 Sep, 09:12" },
-  { sha: "e0c4d78", state: "failed", time: "14 Sep, 18:40" },
-  { sha: "b62a015", state: "ready", time: "14 Sep, 11:05" },
-];
 
 /**
  * What a reader can do about a publication that did not arrive. The reviewer's

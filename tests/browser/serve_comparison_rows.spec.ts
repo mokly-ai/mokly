@@ -3,7 +3,7 @@
  * generation: Overlay on Card's set stacks Card's and Featured's own versions,
  * and the page requests one selection for each of those rows, and none for
  * Fresh, which the branch added, or Archived, which it removed. A set offers
- * its Changes tab and its compare modes while any shown row compares, also
+ * its Changes section and its compare modes while any shown row compares, also
  * when the routed row does not.
  */
 
@@ -18,7 +18,7 @@ import {
   PANE_SOURCE,
   selectedRequests,
 } from "./serve_comparison_ui.js";
-import { openPanelTab } from "./workspace_actions.js";
+import { openChanges } from "./workspace_actions.js";
 
 /** One row's Light frame on the canvas, while it shows Overlay. */
 function overlayFrame(page: Page, title: string): Locator {
@@ -42,8 +42,8 @@ test("Overlay on a variant set stacks each compared row's own versions from its 
     changes.paths;
   const requests = selectedRequests(page);
   await page.goto(`/view/${component}/`);
-  // The compare modes stand in the right panel's Changes tab.
-  await openPanelTab(page, "Changes");
+  // The compare modes stand in the Changes section of Browse.
+  await openChanges(page);
   await modeButton(page, "Overlay").click();
   const generations: string[] = [];
   for (const [title, path] of [
@@ -92,7 +92,7 @@ test("Overlay on a variant set stacks each compared row's own versions from its 
     expect(paths).not.toContain(quiet);
 });
 
-test("a variant set whose routed row has no comparison offers the Changes tab and compares its changed rows", async ({
+test("a variant set whose routed row has no comparison has the Changes section and compares its changed rows", async ({
   page,
   changes,
 }) => {
@@ -120,11 +120,7 @@ test("a variant set whose routed row has no comparison offers the Changes tab an
   for (const { changed, current, name, route } of cases) {
     const requests = selectedRequests(page);
     await page.goto(`/view/${route}/`);
-    await expect(
-      page.getByRole("tab", { name: "Changes", exact: true }),
-      `${name}: the Changes tab`,
-    ).toBeVisible();
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
     const overlay = modeButton(page, "Overlay");
     await expect(overlay, `${name}: the Overlay mode`).toBeVisible();
     await overlay.click();

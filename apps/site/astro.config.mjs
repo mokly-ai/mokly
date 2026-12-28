@@ -4,6 +4,7 @@ import { defineConfig } from "astro/config";
 
 import { codePanel } from "./src/docs/code-panel.ts";
 import { guideDocument } from "./src/docs/guides.ts";
+import { listRole } from "./src/docs/list-role.ts";
 import { referenceDocument } from "./src/docs/reference.ts";
 import { sampleFence, sampleTransformer } from "./src/docs/sample-fence.ts";
 import { settings } from "./src/settings.ts";
@@ -15,7 +16,13 @@ export default defineConfig({
   integrations: [react()],
   markdown: {
     processor: satteri({
-      hastPlugins: [sampleFence, codePanel, guideDocument, referenceDocument],
+      hastPlugins: [
+        sampleFence,
+        codePanel,
+        guideDocument,
+        referenceDocument,
+        listRole,
+      ],
     }),
     // The high-contrast GitHub themes keep highlighted tokens at 4.5:1 against
     // the code panel surface in each scheme, as docs/protocol/cloud/site-docs.md

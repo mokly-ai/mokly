@@ -42,8 +42,8 @@ A thread stays on its part in each new publication of the branch or pull
 request.
 
 - **May have moved:** Mokly found a part that is probably the same one.
-- **Not in this publication:** the part is gone. **View original** opens the
-  publication where the thread started, while it exists.
+- **Not on this screen:** the part is gone. **View original** opens the commit
+  where the thread started, with its screen and view.
 - **This view is hidden:** the thread started on another view, such as Desktop.
   **Show it** opens that view.
 

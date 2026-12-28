@@ -13,12 +13,15 @@ import { filled } from "../agent-shared/agent-shared.js";
  * line, over a body that scrolls its content between the head and the foot,
  * and the foot, which stays under the body, such as the lines over the
  * composer and the composer. A hairline closes the head. An absent head or
- * foot draws nothing.
+ * foot draws nothing. The column also holds a status that only assistive
+ * technology reads. It stays present while it says nothing, so that a word is
+ * announced when it appears.
  */
 export function AgentTab({
   children,
   foot,
   head,
+  status,
 }: {
   /** The body: a log, or a state. */
   children: ReactNode;
@@ -26,9 +29,14 @@ export function AgentTab({
   foot?: ReactNode;
   /** What stands over the body, in order from the top. */
   head?: ReactNode;
+  /** What the status says, such as "Working" as a turn starts. */
+  status?: string | undefined;
 }) {
   return (
     <div className="mbk-agent-tab mbk-reset">
+      <p className="mbk-agent-hidden mbk-reset" role="status">
+        {status}
+      </p>
       {filled(head) && (
         <div className="mbk-agent-tab-head mbk-reset">{head}</div>
       )}

@@ -109,7 +109,7 @@ test("a row without an address is a picture, which adds no link", () => {
   render(
     <UsageList affected={[]} usedBy={[row("Home", { href: undefined })]} />,
   );
-  assert.equal(screen.queryByRole("link"), null);
+  assertSameElement(screen.queryByRole("link"), null);
   assert.deepEqual(titles(), ["Home"]);
 });
 
@@ -132,7 +132,7 @@ test("Used by always shows, and the affected consumers show only when there are 
 test("a list of five rows shows them all, without Show all", () => {
   render(<UsageList affected={[]} usedBy={rows(5)} />);
   assert.equal(titles().length, 5);
-  assert.equal(screen.queryByRole("button"), null);
+  assertSameElement(screen.queryByRole("button"), null);
 });
 
 test("a longer list shows its first five rows, and Show all shows the rest", () => {
@@ -206,7 +206,7 @@ test("the section loads in a status, and a failed load offers Try again", () => 
   const { rerender } = render(<UsageStatus status="loading" />);
   assert.deepEqual(headings(), ["Used by"]);
   assert.equal(screen.getByRole("status").textContent, "Loading usage…");
-  assert.equal(screen.queryByRole("button"), null);
+  assertSameElement(screen.queryByRole("button"), null);
   let retries = 0;
   rerender(<UsageStatus onRetry={() => (retries += 1)} status="failed" />);
   assert.deepEqual(headings(), ["Used by"]);

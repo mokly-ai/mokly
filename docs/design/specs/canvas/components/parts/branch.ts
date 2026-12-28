@@ -2,11 +2,11 @@ import { COMPONENT_NAVIGATION } from "../../../parts/component_nav_data.js";
 import type { NavNode } from "../../../parts/nav.js";
 import { REMOVED_SCREEN_RECORDS } from "../../outcomes/parts/removed_entries.js";
 import type { CatalogueView } from "../../parts/catalogue.js";
+import type { CanvasChange } from "../../parts/change_steps.js";
 import { COMPONENT_IDENTITIES } from "../../parts/component_identity.js";
 import type { CanvasDestination } from "../../parts/destinations.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "../../parts/entries.js";
 import { CANVAS_ALL_ROWS, retarget } from "../../parts/nav_rows.js";
-import type { PanelTab } from "../../parts/panel.js";
 import { SET_FITS, type SetFit } from "../../parts/sketches.js";
 
 import { EXPLORER_PAGES as E } from "./destinations.js";
@@ -36,7 +36,6 @@ export const CHANGED_DEFAULT: CanvasEntry = {
   kind: "component",
   status: "changed",
   inspectable: true,
-  changed: true,
 };
 
 /**
@@ -50,17 +49,17 @@ export const REMOVED_COMPACT: CanvasEntry = {
   kind: "component",
   status: "removed",
   inspectable: true,
-  changed: true,
 };
 
 /**
  * Welcome and Details on the Action branch: unmodified and outside Changes,
  * yet their comparison is eligible, because the changed Action renders in
- * them, so their right panel has Changes.
+ * them, so their Browse has a Changes section, while they have no change
+ * stepper.
  */
 export const AFFECTED_ENTRIES = {
-  welcome: { ...CANVAS_ENTRIES.welcome, status: undefined, changed: true },
-  details: { ...CANVAS_ENTRIES.details, status: undefined, changed: true },
+  welcome: { ...CANVAS_ENTRIES.welcome, status: undefined },
+  details: { ...CANVAS_ENTRIES.details, status: undefined },
 } as const satisfies Record<string, CanvasEntry>;
 
 /** The key of a row of the Action's saved variants, by its slug. */
@@ -69,7 +68,10 @@ const variantKey = (slug: string) =>
 
 /** The keys of the rows that the explorer artboards select. */
 export const EXPLORER_KEYS = {
+  action: COMPONENT_NAVIGATION.action.id,
   default: variantKey("default"),
+  disabled: variantKey("disabled"),
+  secondary: variantKey("secondary"),
   compact: variantKey("compact"),
   farewell: REMOVED_SCREEN_RECORDS.farewell.key,
 } as const;
@@ -161,17 +163,35 @@ const REMOVAL_BRANCH_ROWS: readonly NavNode[] = [
 ];
 
 /**
- * Each branch's changes in the Changes filter's order, as the stepper counts
- * them: the Action, then Default, Disabled, and Secondary on the Action
- * branch; Welcome, which Specs lists first, then the same four on the
- * direct-change branch; and on the removal branch Farewell, which Specs
- * lists first, then the removed Compact.
+ * The Action branch's changes in the Changes filter's order, from which the
+ * change stepper counts: the Action, then Default, Disabled, and Secondary.
+ * Only Default has an artboard, so a step to another one is a picture.
  */
-export const BRANCH_CHANGES = {
-  action: { total: 4, defaultPosition: 2 },
-  direct: { total: 5, welcomePosition: 1 },
-  removal: { total: 2, farewellPosition: 1, compactPosition: 2 },
-} as const;
+const ACTION_CHANGES: readonly CanvasChange[] = [
+  { key: EXPLORER_KEYS.action },
+  { key: EXPLORER_KEYS.default, to: E.explorerUsage },
+  { key: EXPLORER_KEYS.disabled },
+  { key: EXPLORER_KEYS.secondary },
+];
+
+/**
+ * The direct-change branch's changes: Welcome, which Specs lists first, then
+ * the Action and its three saved variants, which no artboard of this branch
+ * shows.
+ */
+const DIRECT_CHANGE_LIST: readonly CanvasChange[] = [
+  { key: "welcome", to: E.explorerAffectedDirect },
+  ...ACTION_CHANGES.map(({ key }) => ({ key })),
+];
+
+/**
+ * The removal branch's changes: Farewell, which Specs lists first, then the
+ * removed Compact. The Action itself is unmodified, so it is no change.
+ */
+const REMOVAL_CHANGES: readonly CanvasChange[] = [
+  { key: EXPLORER_KEYS.farewell, to: E.explorerConsumer },
+  { key: EXPLORER_KEYS.compact, to: E.explorerRemovedBrowse },
+];
 
 /** The catalogue of the Action branch in the Changes filter. */
 export function actionBranchChanges(activeKey: string): CatalogueView {
@@ -179,7 +199,8 @@ export function actionBranchChanges(activeKey: string): CatalogueView {
     filter: "changes",
     activeKey,
     rows: ACTION_BRANCH_ROWS,
-    changedCount: BRANCH_CHANGES.action.total,
+    changedCount: ACTION_CHANGES.length,
+    changes: ACTION_CHANGES,
   };
 }
 
@@ -189,7 +210,8 @@ export function actionBranchAll(activeKey: string): CatalogueView {
     filter: "all",
     activeKey,
     rows: CANVAS_ALL_ROWS.map((row) => retarget(row, undefined)),
-    changedCount: BRANCH_CHANGES.action.total,
+    changedCount: ACTION_CHANGES.length,
+    changes: ACTION_CHANGES,
   };
 }
 
@@ -202,48 +224,33 @@ export const DIRECT_CHANGES: CatalogueView = {
   filter: "changes",
   activeKey: "welcome",
   rows: DIRECT_BRANCH_ROWS,
-  changedCount: BRANCH_CHANGES.direct.total,
+  changedCount: DIRECT_CHANGE_LIST.length,
+  changes: DIRECT_CHANGE_LIST,
 };
 
 /**
- * The artboards of the removal branch's two changes, by the right panel's
- * tab: on Browse, Farewell's previous version and the Action's variant set
- * with its removed Compact; on Inspect, the same set, and Farewell's
- * previous version on Browse, because a previous version has no Inspect; on
- * the Changes tab, their Changes artboards. The catalogue lists no
- * variants, so the Action's row stands for Compact.
+ * The artboards of the removal branch's two changes: Farewell's previous
+ * version, and the Action's variant set with its removed Compact. The
+ * catalogue lists no variants, so the Action's row stands for Compact.
  */
-const REMOVAL_TARGETS: Readonly<
-  Record<PanelTab, Readonly<Record<string, CanvasDestination>>>
-> = {
-  browse: {
-    [EXPLORER_KEYS.farewell]: E.explorerConsumer,
-    [COMPONENT_NAVIGATION.action.id]: E.explorerRemovedBrowse,
-  },
-  inspect: {
-    [EXPLORER_KEYS.farewell]: E.explorerConsumer,
-    [COMPONENT_NAVIGATION.action.id]: E.explorerRemoved,
-  },
-  changes: {
-    [EXPLORER_KEYS.farewell]: E.explorerConsumerChanges,
-    [COMPONENT_NAVIGATION.action.id]: E.explorerRemovedChanges,
-  },
+const REMOVAL_TARGETS: Readonly<Record<string, CanvasDestination>> = {
+  [EXPLORER_KEYS.farewell]: E.explorerConsumer,
+  [EXPLORER_KEYS.action]: E.explorerRemovedBrowse,
 };
 
 /**
  * The catalogue of the removal branch in the Changes filter, with one of its
- * two changes selected. A row keeps the right panel's tab.
+ * two changes selected. A row keeps the right panel's tab where its entry has
+ * an artboard on it.
  */
-export function removalChanges(
-  activeKey: string,
-  tab: PanelTab,
-): CatalogueView {
+export function removalChanges(activeKey: string): CatalogueView {
   return {
     filter: "changes",
     activeKey,
     rows: REMOVAL_BRANCH_ROWS,
-    targets: REMOVAL_TARGETS[tab],
-    changedCount: BRANCH_CHANGES.removal.total,
+    targets: REMOVAL_TARGETS,
+    changedCount: REMOVAL_CHANGES.length,
+    changes: REMOVAL_CHANGES,
   };
 }
 

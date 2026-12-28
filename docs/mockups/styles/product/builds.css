@@ -60,13 +60,19 @@
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
 }
-/* The commit, its dot and how long the build ran wrap as one piece, so the
-   dot never ends a line on its own. */
-.fo-build-commit {
+/* The commit and how long the build ran wrap as one piece. Only a group wider
+   than a whole line wraps inside, and then the dot moves with its time, so it
+   never ends a line on its own. */
+.fo-build-commit,
+.fo-build-time {
   display: inline-flex;
   align-items: center;
   column-gap: var(--mk-space-2);
   white-space: nowrap;
+}
+.fo-build-commit {
+  flex-wrap: wrap;
+  row-gap: var(--mk-space-1);
 }
 /* How long the build ran. Its digits keep one width, so the line does not
    move while the time counts. */

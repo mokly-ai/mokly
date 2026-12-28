@@ -7,6 +7,8 @@ import { render, screen, within } from "@testing-library/react";
 
 import { TopBar } from "../src/top-bar/top-bar.js";
 
+import { assertSameElement, assertSameList } from "./dom-assertions.js";
+
 function bar(container: HTMLElement): HTMLElement {
   const header = container.querySelector("header");
   assert.ok(header);
@@ -33,9 +35,9 @@ test("a bar that is not interactive draws its brand as a picture", () => {
   const header = bar(container);
   // No control in the bar acts without a script, and the bar draws no menu,
   // as the shell's bar does.
-  assert.deepEqual(within(header).queryAllByRole("button"), []);
-  assert.deepEqual(within(header).queryAllByRole("link"), []);
-  assert.equal(header.querySelector("[data-mokly-menu]"), null);
+  assertSameList(within(header).queryAllByRole("button"), []);
+  assertSameList(within(header).queryAllByRole("link"), []);
+  assertSameElement(header.querySelector("[data-mokly-menu]"), null);
   const brand = within(header).getByRole("img", { name: "Mokly" });
   assert.equal(brand.className, "mbk-brand mbk-reset");
   assert.equal(brand.textContent, "mokly.");
@@ -51,5 +53,5 @@ test("a bar that is not interactive keeps the address it is given", () => {
     screen.getByRole("link", { name: "Mokly" }).getAttribute("href"),
     "../home/",
   );
-  assert.deepEqual(screen.queryAllByRole("img"), []);
+  assertSameList(screen.queryAllByRole("img"), []);
 });

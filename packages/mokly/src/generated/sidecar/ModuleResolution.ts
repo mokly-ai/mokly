@@ -13,9 +13,9 @@ dependencyRoot?: string,
  */
 aliases: { [key in string]: string },
 /**
- * Ordered package conditions.
+ * Ordered package conditions. Omission keeps the bundler's default, unlike an empty list.
  */
-conditions: Array<string>,
+conditions?: Array<string>,
 /**
  * Consumer loader overrides.
  */

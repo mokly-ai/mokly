@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { Window } from "happy-dom";
+
 import type { ViewerTransport } from "../packages/viewer/dist/host/types.js";
 import {
   MAX_SNAPSHOT_DOCUMENT_BYTES,
@@ -23,20 +25,11 @@ interface FetchCall {
 }
 
 function documentFixture(): Document {
-  const src = { localName: "src", namespaceURI: null, value: "figure.svg" };
-  const image = { localName: "img", attributes: [src] };
-  const root = {
-    nodeType: 1,
-    get outerHTML() {
-      return `<html><head></head><body><img src="${src.value}">Archived</body></html>`;
-    },
-  };
-  return {
-    childNodes: [root],
-    documentElement: root,
-    querySelector: () => null,
-    querySelectorAll: () => [image],
-  } as unknown as Document;
+  const { DOMParser } = new Window();
+  return new DOMParser().parseFromString(
+    `<html><head></head><body><img src="figure.svg">Archived</body></html>`,
+    "text/html",
+  ) as unknown as Document;
 }
 
 function byteBody(size: number): ReadableStream<Uint8Array> {

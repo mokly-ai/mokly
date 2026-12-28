@@ -18,7 +18,7 @@ const screens = {
 export default defineScreen({
   title: "Pull request",
   description:
-    "Pull request — the check link's publication, with Changes preselected. The right panel's Changes tab holds the cloud's Mokly check, which says it succeeded, gives its changed, added and removed counts, and links the pull request's checks on GitHub. The phone keeps the panel's sheet closed.",
+    "Pull request — the check link's publication, with the Changes filter preselected. In the right panel, the Changes section of Browse holds the cloud's Mokly check under its heading, which says it succeeded, gives its changed, added and removed counts, and links the pull request's checks on GitHub, and then the compare modes. The change stepper stands on the canvas, left of the zoom pill. The phone keeps the panel's sheet closed and shows the stepper above the dock.",
 
   tags: ["product", "canvas", "viewer", "default"],
   useCasePaths: ["app/flows/browse"],

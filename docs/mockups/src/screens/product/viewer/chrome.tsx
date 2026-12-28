@@ -20,6 +20,7 @@ import type {
   AgentTab,
   CommentsView,
   ThreadsView,
+  InspectTab,
 } from "./published-viewer-types";
 import { StageCard } from "./stage-card";
 
@@ -50,12 +51,16 @@ type ViewerChromeProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
+      /** The right panel on Inspect, with a part selected. */
+      inspect?: InspectTab;
       /** The right panel on the Comments tab, with its pins. */
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
       /** The Threads panel above the catalogue. */
       threads?: ThreadsView;
+      /** The view that the address names, such as `desktop-light`. */
+      addressedView?: string;
       publication?: never;
       rail?: never;
       cloud?: never;
@@ -67,9 +72,11 @@ type ViewerChromeProps = {
       presence?: never;
       access?: never;
       agent?: never;
+      inspect?: never;
       comments?: never;
       commentsTab?: never;
       threads?: never;
+      addressedView?: never;
       publication: ReactNode;
       /** The Threads panel beside a stage with no catalogue. */
       rail?: ReactNode;
@@ -113,9 +120,11 @@ export function ViewerChrome({
   presence,
   access,
   agent,
+  inspect,
   comments,
   commentsTab,
   threads,
+  addressedView,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
     return (
@@ -158,9 +167,11 @@ export function ViewerChrome({
           {...(presence === undefined ? {} : { presence })}
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
+          {...(inspect === undefined ? {} : { inspect })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
           {...(threads === undefined ? {} : { threads })}
+          {...(addressedView === undefined ? {} : { addressedView })}
         />
       ) : (
         <ViewerStage

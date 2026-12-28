@@ -106,7 +106,6 @@ test("a row that leaves the comparison returns at once and renews before its pan
   t.after(unregisterDom);
   const host = heldHost();
   const props: ComparisonOptions = {
-    comparedFrame: `${ACTION}:light`,
     eligible: true,
     eligibilityKnown: true,
     entryId: ACTION,
@@ -123,21 +122,17 @@ test("a row that leaves the comparison returns at once and renews before its pan
       await flush();
     });
     const outline = view.result.current.generations?.get(OUTLINE);
-    await act(async () => view.result.current.selectMode("side"));
-    assert.deepEqual(host.labels().slice(2), ["HEAD action-1"]);
-    assert.equal(view.result.current.generations?.has(OUTLINE), false);
-    await act(async () => {
-      host.requests[2]!.answer(generationRoot("action-1"));
-      await flush();
+    view.rerender({
+      ...props,
+      frames: BOTH.filter(({ entry }) => entry.path === ACTION),
     });
-    await act(async () => view.result.current.selectMode("overlay"));
+    assert.equal(view.result.current.generations?.has(OUTLINE), false);
+    assert.equal(host.requests.length, 2);
+    view.rerender(props);
     const { generations } = view.result.current;
     assert.equal(generations?.get(OUTLINE), outline);
-    assert.deepEqual([...(generations?.pending ?? [])], [ACTION, OUTLINE]);
-    assert.deepEqual(host.labels().slice(3), [
-      "HEAD action-1",
-      "HEAD outline-1",
-    ]);
+    assert.deepEqual([...(generations?.pending ?? [])], [OUTLINE]);
+    assert.deepEqual(host.labels().slice(2), ["HEAD outline-1"]);
   } finally {
     view.unmount();
   }

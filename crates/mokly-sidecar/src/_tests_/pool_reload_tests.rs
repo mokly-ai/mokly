@@ -50,12 +50,13 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
                 );
                 Ok(match &request.call {
                     Call::Bundle(_) => MethodResult::Bundle(Box::new(results::Bundle {
+                        read_states: None,
                         plan: None,
                         unmapped_dependency_directories: None,
                         epoch: 0,
                         already_described: false,
                         cache: None,
-                        compile_count: 1,
+                        reused: false,
                         compiled: Arc::new(compiled("g")),
                         generation: "g".into(),
                         modules: Default::default(),
@@ -220,6 +221,7 @@ fn a_busy_second_process_reloads_maps_after_release_and_rebundle() {
         params: bundle(),
         capture: None,
         end_service: false,
+        expected_writes: None,
     }))
     .unwrap();
     pool.request(Call::CssModules(maps("new-control"))).unwrap();

@@ -195,7 +195,6 @@ impl NodeFactory {
         let diagnostics = reporting.clone();
         let timings = self.timings;
         let phases = PhaseState::default();
-        let compile_count = Arc::new(AtomicU64::new(0));
         let diagnostic_phases = phases.clone();
         let frame_discovery = discover_memory.clone();
         let tasks: Vec<Box<dyn FnOnce() + Send>> = vec![
@@ -232,7 +231,6 @@ impl NodeFactory {
             Box::new(ForwardEvents {
                 diagnostics: reporting.clone(),
                 phases: phases.clone(),
-                compile_count: compile_count.clone(),
             }),
             launch.version.clone(),
         )
@@ -252,7 +250,6 @@ impl NodeFactory {
                 discover_memory,
                 deadlines,
                 phases,
-                compile_count,
             }),
             control,
         })

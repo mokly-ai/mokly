@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import { reduceMotion } from "../agent/own-session";
 
 import {
@@ -69,7 +70,7 @@ test("a refused file holds Send until the reader removes it", async (t) => {
   await screen.findByText("Can’t send this type");
   assert.equal(send().disabled, true);
   fireEvent.click(screen.getByRole("button", { name: "Remove screen.mov" }));
-  assert.equal(screen.queryByText("screen.mov"), null);
+  assertSameElement(screen.queryByText("screen.mov"), null);
   await ready();
 });
 
@@ -141,7 +142,7 @@ test("a drop anywhere in the window attaches the files, and never opens them", a
   const cover = () => screen.queryByText("Drop files to attach");
 
   drag("dragenter", [], ["text/plain"]);
-  assert.equal(cover(), null, "dragged text shows no zone");
+  assertSameElement(cover(), null, "dragged text shows no zone");
   assert.equal(drag("drop", [], ["text/plain"]).defaultPrevented, false);
 
   drag("dragenter");
@@ -149,12 +150,12 @@ test("a drop anywhere in the window attaches the files, and never opens them", a
   drag("dragleave");
   assert.ok(cover(), "the drag moved from one element to another");
   drag("dragleave");
-  assert.equal(cover(), null, "the drag left the window");
+  assertSameElement(cover(), null, "the drag left the window");
 
   drag("dragenter");
   assert.equal(drag("dragover").defaultPrevented, true);
   assert.equal(drag("drop", [shot()]).defaultPrevented, true);
-  assert.equal(cover(), null);
+  assertSameElement(cover(), null);
   await screen.findByText("shot.png");
 });
 
@@ -227,5 +228,31 @@ test("a send that ends after the dialog closed says its end and closes nothing",
     await act(async () => gates.pop()?.(answer));
     await said(words);
     assert.equal(closes.length, 0);
+  }
+});
+
+// The close undoes the dialog's history entry, and the browser takes the
+// dialog's address away a moment later, so the dialog still stands then.
+// Catches an end that only the leaving dialog shows, and a second close,
+// which would undo one more entry.
+test("a send that ends between the dialog's close and its unmount says its end, and the dialog closes once", async (t) => {
+  reduceMotion(t);
+  const gates: ((answer: Response) => void)[] = [];
+  const gate = () => new Promise<Response>((resolve) => gates.push(resolve));
+  answering(t, [gate, gate]);
+  for (const [answer, words] of [
+    [limited(60), "Your feedback wasn’t sent"],
+    [accept(), "Feedback sent"],
+  ] as const) {
+    const { closes, leave } = await drawDialog();
+    write("A slow one");
+    await press();
+    await waitFor(() => assert.equal(gates.length, 1));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    assert.equal(closes.length, 1);
+    await act(async () => gates.pop()?.(answer));
+    leave();
+    await said(words);
+    assert.equal(closes.length, 1);
   }
 });

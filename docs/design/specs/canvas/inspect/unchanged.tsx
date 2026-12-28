@@ -11,8 +11,8 @@ import { CanvasStage } from "../parts/stage.js";
 
 /**
  * Profile, which the canonical branch did not modify, so its right panel has
- * Browse and Inspect, and no Changes tab. On a phone, the panel sheet is open
- * on Browse.
+ * Browse and Inspect, its Browse has no Changes section, and the canvas has
+ * no change stepper. On a phone, the panel sheet is open on Browse.
  */
 function Unchanged({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.profile;
@@ -36,7 +36,7 @@ function Unchanged({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasUnchangedScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "An unmodified screen: the right panel has Browse and Inspect, and no Changes tab. Profile renders in Light only, so its stage holds the Light frames and the Dark toggle names that. On a phone, the panel opens as a sheet on Browse.",
+    "An unmodified screen: the right panel has Browse and Inspect, Browse has no Changes section, and the canvas has no change stepper. Profile renders in Light only, so its stage holds the Light frames and the Dark toggle names that. On a phone, the panel opens as a sheet on Browse.",
   ...artboards({
     desktop: <Unchanged viewport="desktop" />,
     mobile: <Unchanged viewport="mobile" />,

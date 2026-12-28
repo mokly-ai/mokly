@@ -97,6 +97,26 @@ test("the compact layout fits one frame with only its label's room, at the stage
   assert.deepEqual(readingSize(stage, true), { width: 358, height: 614 });
 });
 
+test("a section of pairs keeps a narrow gap between its columns in each layout, and its row gap", () => {
+  const cells = [0, 1].flatMap((row) =>
+    [0, 1].map((column) => ({ column, row, width: 390, height: 844 })),
+  );
+  const size = { width: 0, height: 0 };
+  for (const [compact, row] of [
+    [false, 48],
+    [true, 34],
+  ] as const) {
+    const { columns, rows } = sectionExtent(
+      "screen",
+      cells,
+      size,
+      compact,
+      true,
+    );
+    assert.deepEqual([columns[2], rows[2]], [{ fixed: 14 }, { fixed: row }]);
+  }
+});
+
 test("a fixed reading frame wraps its text at 100% on a stage too narrow for a free one", () => {
   const stage = { left: 0, top: 0, width: 194, height: 180 };
   const zoom = (reading: { height: number; width: number }) =>

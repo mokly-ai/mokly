@@ -2,7 +2,7 @@
  * The host page of `changes_slot_host.ts`: it mounts the public `MoklyViewer`
  * over the copied comparison output with `sameOriginAdapter()`, on the entry
  * that the `entry` query names. The `slot` query chooses the host's content
- * for the Changes tab's `changesStart` slot: `link`, a host check with a link
+ * for the Changes section's `changesStart` slot: `link`, a host check with a link
  * to the address that the `link` query names, or `empty`, a host component
  * that renders nothing. Without the query, the host gives no slots.
  */

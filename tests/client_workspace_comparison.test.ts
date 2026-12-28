@@ -95,10 +95,7 @@ test("loaded comparison details merge with classification, deduplicate selectors
     markup,
     /Examined and excluded|mbk-evidence-excluded|Shared component changes/,
   );
-  assert.equal(
-    markup.split('<h3 class="mbk-reset">Comparison details</h3>').length - 1,
-    1,
-  );
+  assert.equal(markup.split("Comparison details").length - 1, 1);
   assert.equal(renderEvidence(data, true), markup);
 });
 

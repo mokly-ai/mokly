@@ -1,0 +1,6 @@
+/* The Changes section of Browse: the @mokly/ui stylesheets of a section of
+   the right panel, of the Changes section with its fold, and of the
+   comparison evidence. */
+@import "../../../../packages/ui/src/inspect-panel/inspect-panel.css";
+@import "../../../../packages/ui/src/changes-section/changes-section.css";
+@import "../../../../packages/ui/src/comparison-evidence/comparison-evidence.css";

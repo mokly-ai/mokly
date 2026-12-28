@@ -3,31 +3,44 @@
  * frame's document through its adapter, as the one-frame stage does, and
  * `@mokly/ui/canvas-frame` draws the bare frame with its label and size tag.
  * The frame shows the view of its own scheme, whatever the appearance. A
- * component frame measures its document's content once after each load, and
- * its workspace then gives it the size that the content needs. The frame's
+ * component frame measures its document's content once after each load, when
+ * the canvas shows it, and its workspace then gives it the size that the
+ * content needs. The frame's
  * document forwards its canvas input to the canvas that holds the frame.
  * While the frame's page takes no input, while the frame loads in any tab
  * or until its mount applies the Inspect state, the document takes no input
  * and the frame's box moves nothing alone. What lies over the frame, such as the canvas selection,
  * comes from the workspace, and a variant set's frame names itself in a
- * button that selects it.
+ * button that selects it. A frame whose page is not ready in time is late,
+ * under `frame_late.ts`. At a switch between two screens, the old page stays
+ * over the new one as a picture until the new page paints, under
+ * `frame_picture.ts`.
  */
 
-import { useContext, type ReactNode } from "react";
+import {
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
+import type { MountedFrame } from "@mokly/frame";
 import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
-import { useFrameAway } from "./canvas_frame_shown.js";
+import { useFrameAway, useFrameReveal } from "./canvas_frame_shown.js";
 import {
   measuredFrameSize,
   type CanvasFrameSize,
 } from "./canvas_frame_size.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
+import { useFrameLate } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import type { FrameReadyListener } from "./frame_mount_hook.js";
+import { useFramePicture } from "./frame_picture.js";
 import { useShellRoot } from "./root_context.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 import { generatedView } from "./stage_sources.js";
@@ -55,18 +68,81 @@ function frameSources(
 }
 
 /**
- * The listener that sizes a component frame: it measures each document once
- * its session is ready, and drops the size when the frame has loaded
- * another document by then.
+ * How long a frame stays out of sight while its size is not known, because an
+ * adapter may never answer. A built-in adapter ends its request as late.
  */
-function sizeListener(
-  key: string,
-  onSize: (key: string, size: CanvasFrameSize) => void,
-): FrameReadyListener {
-  return (mounted, signal) => {
+const SIZE_LIMIT = 5_000;
+
+/** A ready document that has no measurement yet. */
+interface UnmeasuredDocument {
+  /** Whether the canvas hid the frame when the document became ready. */
+  hidden: boolean;
+  mounted: MountedFrame;
+  signal: AbortSignal;
+}
+
+/**
+ * The measurement that sizes a component frame, if `onSize` hears of it. Each
+ * document is measured once, when its session is ready and the canvas shows
+ * the frame. A document in a hidden frame has no layout, so its measurement
+ * waits, without a timer or an observer, until the frame shows. A size that
+ * arrives after the frame loaded another document is dropped, and a document
+ * that the frame replaced is not measured. A size that arrives after the
+ * canvas hid the frame again is dropped too, because the document can have
+ * lost its layout before it was read, so the next show measures it again.
+ *
+ * A frame that loaded while hidden stays out of sight until its size is known,
+ * or until `SIZE_LIMIT` passes. It then shows at the size that it has, and a
+ * later answer still sizes it. Each show has its own wait, which ends when the
+ * canvas hides the frame and when the document's session ends.
+ */
+function useFrameMeasure(
+  shown: boolean,
+  onSize: ((size: CanvasFrameSize) => void) | undefined,
+): {
+  /** Hears of each document of the frame once its session is ready. */
+  onReady: FrameReadyListener | undefined;
+  /**
+   * Whether the canvas shows a frame that loaded while it was hidden, and
+   * whose size it still waits for, so the frame must not show another size.
+   */
+  unsized: boolean;
+} {
+  const [waiting, setWaiting] = useState<UnmeasuredDocument>();
+  // Whether the shown frame waited for its size for as long as it may.
+  const [overdue, setOverdue] = useState(false);
+  const latestSize = useRef(onSize);
+  latestSize.current = onSize;
+  useLayoutEffect(() => {
+    if (!shown || !waiting || waiting.signal.aborted) return;
+    const { hidden, mounted, signal } = waiting;
+    let ended = false;
+    const limit = hidden
+      ? setTimeout(() => setOverdue(true), SIZE_LIMIT)
+      : undefined;
+    const settle = () =>
+      setWaiting((current) => (current === waiting ? undefined : current));
+    signal.addEventListener("abort", settle, { once: true });
     void measuredFrameSize(mounted).then((size) => {
-      if (!signal.aborted) onSize(key, size);
+      if (ended) return;
+      if (!signal.aborted) latestSize.current?.(size);
+      settle();
     });
+    return () => {
+      ended = true;
+      clearTimeout(limit);
+      setOverdue(false);
+      signal.removeEventListener("abort", settle);
+    };
+  }, [shown, waiting]);
+  const unsized =
+    shown && waiting?.hidden === true && !overdue && !waiting.signal.aborted;
+  useFrameReveal(unsized);
+  return {
+    onReady: onSize
+      ? (mounted, signal) => setWaiting({ hidden: !shown, mounted, signal })
+      : undefined,
+    unsized,
   };
 }
 
@@ -94,17 +170,20 @@ export function CanvasLiveFrame({
   const input = useCanvasFrameInput(plan.key, plan.selected);
   const away = useFrameAway(plan);
   const { entry, scheme, viewport } = plan;
+  // A screen's frames keep the size of their viewport.
+  const measure = useFrameMeasure(
+    away === undefined,
+    plan.kind === "component" && onSize
+      ? (size) => onSize(plan.key, size)
+      : undefined,
+  );
   const frame = useViewFrame({
     away,
     entry,
     forwardScroll: input.forwardScroll,
     fragment,
     onCanvasInput: input.listener,
-    // A screen's frames keep the size of their viewport.
-    onReady:
-      plan.kind === "component" && onSize
-        ? sizeListener(plan.key, onSize)
-        : undefined,
+    onReady: measure.onReady,
     preview: plan.preview,
     sources: hasDarkFragments ? frameSources(plan, fragment) : [],
     stage,
@@ -113,6 +192,15 @@ export function CanvasLiveFrame({
     viewport,
   });
   const retry = useHeldFrameRetry(frame);
+  const picture = useFramePicture({
+    away: away !== undefined,
+    generation: frame.generation,
+    page: frame.page,
+    sandbox: frame.sandbox,
+    src: frame.initialSource,
+    status: frame.status,
+  });
+  const late = useFrameLate(frame, away === undefined, picture !== undefined);
   // The shell root keeps the selected frame's label for the sheet pan.
   const selectedLabel = useShellRoot()?.elements.selectedFrameLabel;
   return (
@@ -124,6 +212,8 @@ export function CanvasLiveFrame({
       height={size.height}
       held={frame.held}
       kind={plan.kind}
+      late={late}
+      loading={frame.waiting}
       label={plan.label}
       labelRef={plan.selected ? selectedLabel : undefined}
       onSelect={onSelect}
@@ -131,9 +221,18 @@ export function CanvasLiveFrame({
       retry={{ onClick: retry }}
       scheme={scheme}
       selected={plan.selected}
+      unsized={measure.unsized}
       width={size.width}
       wheelPans={input.forwardScroll}
     >
+      {picture ? (
+        <PreviewIframe
+          key={picture.generation}
+          picture
+          sandbox={picture.sandbox}
+          src={picture.src}
+        />
+      ) : null}
       {frame.source ? (
         <PreviewIframe
           busy={frame.status === "loading"}

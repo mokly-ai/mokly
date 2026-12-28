@@ -12,7 +12,7 @@ use crate::config_links;
 use crate::config_paths::confined_to_repository;
 use crate::config_postcss;
 use crate::config_types::{ResolvedConfig, ResolvedModules};
-use crate::config_validation::invalid;
+use crate::config_validation::{invalid, missing};
 use crate::error::Result;
 
 /// Validated module identities and all protected authored source aliases.
@@ -121,10 +121,15 @@ pub(crate) fn validate_inputs(
             .input(index)
             .fixed(fixed!("]"));
         confined(tree, config, &setting, path, true, LinkDiagnostic::NameLink)?;
-        if !has_manifest(tree, config, path) {
-            return Err(invalid(
-                setting_value(&setting, path).fixed(fixed!(" must contain package.json")),
-            ));
+        // A symbolic link before `..` in the authored spelling does not change the root.
+        let manifest = config.local_path(path).join("package.json");
+        let node = tree.project(&manifest);
+        if !matches!(&node, Ok(Some(node)) if node.kind == FileKind::File) {
+            let message = setting_value(&setting, path).fixed(fixed!(" must contain package.json"));
+            return Err(match node {
+                Ok(None) => missing(message, manifest),
+                _ => invalid(message),
+            });
         }
     }
     for path in config
@@ -233,8 +238,9 @@ fn confined_at(
         {
             return Err(error);
         }
-        return Err(invalid(
+        return Err(missing(
             setting_value(setting, value).fixed(fixed!(" does not exist")),
+            path,
         ));
     };
     let expected = if directory {
@@ -270,15 +276,6 @@ fn confined_at(
 /// authored value as input.
 fn setting_value(setting: &MessageText, value: &str) -> MessageText {
     setting.clone().fixed(fixed!(": ")).input(value)
-}
-
-/// The normalized root needs `package.json`. A symbolic link before `..` in
-/// the authored spelling does not change which directory that is.
-fn has_manifest(tree: &dyn SourceTree, config: &ResolvedConfig, value: &str) -> bool {
-    matches!(
-        tree.project(&config.local_path(value).join("package.json")),
-        Ok(Some(node)) if node.kind == FileKind::File
-    )
 }
 
 #[cfg(test)]

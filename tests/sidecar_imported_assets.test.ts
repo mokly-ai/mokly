@@ -93,6 +93,7 @@ test("a restored asset compilation reuses the captured module records", async (c
   assert.deepEqual(await restored.call("bundle", params), {
     generation: original.generation,
     restoredGeneration: original.generation,
+    readStates: original.readStates,
   });
   const reused = await restored.call<BundleResult>("bundle", {
     ...params,

@@ -1,7 +1,8 @@
 //! A byte-bounded store of stylesheet records, their context entries, and the reasons for the
 //! keys whose records it could not keep.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_model::material::digest;
@@ -22,9 +23,16 @@ pub(crate) enum Miss {
 }
 
 enum Charge<'a> {
-    Record { key: &'a String, record: &'a Record },
+    Record {
+        key: &'a String,
+        record: &'a Record,
+    },
     Context(&'a ContextEvidence),
     Miss(&'a String),
+    Rebuilt {
+        directory: &'a PathBuf,
+        digests: &'a BTreeSet<String>,
+    },
 }
 
 impl Miss {
@@ -43,6 +51,9 @@ pub(crate) struct StylesheetCache {
     /// The distinct context entries of the records. The store charges each entry once.
     contexts: Vec<Arc<ContextEvidence>>,
     misses: BTreeMap<String, Miss>,
+    /// The key digests of the stylesheets that compile again because one of their shared lookup
+    /// directories changed during a build, by directory.
+    pub(crate) rebuilt: BTreeMap<PathBuf, BTreeSet<String>>,
     limit: usize,
     /// A lost record prevents early context retirement for the rest of this store's lifetime.
     dropped: bool,
@@ -60,6 +71,7 @@ impl StylesheetCache {
             records: BTreeMap::new(),
             contexts: Vec::new(),
             misses: BTreeMap::new(),
+            rebuilt: BTreeMap::new(),
             limit,
             dropped: false,
         }
@@ -86,6 +98,13 @@ impl StylesheetCache {
 
     pub(crate) fn record(&self, key: &str) -> Option<Arc<Record>> {
         self.records.get(key).cloned()
+    }
+
+    pub(crate) fn records(&self) -> Vec<(String, Arc<Record>)> {
+        self.records
+            .iter()
+            .map(|(key, record)| (key.clone(), record.clone()))
+            .collect()
     }
 
     /// Retained PostCSS roots with this attempt's complete stylesheet settings.
@@ -169,6 +188,14 @@ impl StylesheetCache {
             Charge::Record { key, record } => size_of::<String>() + key.capacity() + record.bytes,
             Charge::Context(context) => context.bytes,
             Charge::Miss(key) => size_of::<(String, Miss)>() + key.capacity(),
+            Charge::Rebuilt { directory, digests } => {
+                let digests = digests
+                    .iter()
+                    .map(|key| size_of::<String>() + key.capacity());
+                size_of::<(PathBuf, BTreeSet<String>)>()
+                    + directory.capacity()
+                    + digests.sum::<usize>()
+            }
         }
     }
 
@@ -197,6 +224,7 @@ impl StylesheetCache {
         self.dropped = true;
         let removed = std::mem::take(&mut self.records);
         self.contexts.clear();
+        self.rebuilt.clear();
         self.misses.extend(
             removed
                 .into_keys()
@@ -224,6 +252,14 @@ impl StylesheetCache {
         }
     }
 
+    /// Forget the rebuilt stylesheets when they do not fit beside the records.
+    pub(crate) fn trim_rebuilt(&mut self) {
+        self.trim_misses();
+        if self.retained() > self.limit {
+            self.rebuilt.clear();
+        }
+    }
+
     fn retained(&self) -> usize {
         let records: usize = self
             .records
@@ -240,7 +276,12 @@ impl StylesheetCache {
             .keys()
             .map(|key| Self::charge(Charge::Miss(key)))
             .sum();
-        records + contexts + misses
+        let rebuilt: usize = self
+            .rebuilt
+            .iter()
+            .map(|(directory, digests)| Self::charge(Charge::Rebuilt { directory, digests }))
+            .sum();
+        records + contexts + misses + rebuilt
     }
 }
 

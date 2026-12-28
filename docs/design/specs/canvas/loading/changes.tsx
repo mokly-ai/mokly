@@ -62,7 +62,7 @@ const STATES = {
 /**
  * Welcome on the canvas while the catalogue holds no comparison result: its
  * four frames at one zoom, and the right panel on Browse, with no Changes
- * tab. A branch without changes shows the Welcome of its branch point. On a
+ * section. A branch without changes shows the Welcome of its branch point. On a
  * phone, the catalogue sheet is open over Welcome's frame.
  */
 function ChangesAvailability({
@@ -141,7 +141,7 @@ export const canvasChangesStatusScreen = defineScreen({
       variant(
         "without-changes",
         "Without Changes",
-        "A catalogue built without comparison data: the catalogue has no All and Changes filter and names no base, and the right panel has no Changes tab.",
+        "A catalogue built without comparison data: the catalogue has no All and Changes filter and names no base, Browse has no Changes section, and the canvas has no change stepper.",
       ),
     ],
   ),

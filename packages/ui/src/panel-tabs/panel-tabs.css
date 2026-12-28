@@ -90,6 +90,19 @@ span.mbk-panel-tab {
   box-shadow: var(--mbk-focus-glow-inset);
 }
 
+/* Forced colours drop the glow and paint the selected tab's rule in the
+   panel's own colour. There the focus outline also stands inside the tab, and
+   the rule takes the system highlight. */
+@media (forced-colors: active) {
+  .mbk-panel-tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .mbk-panel-tab:is([aria-selected="true"], [aria-current="true"])::after {
+    background: Highlight;
+  }
+}
+
 /* The label keeps the width of its bold form, so no tab shifts. */
 .mbk-panel-tab-label {
   display: inline-flex;
@@ -139,9 +152,11 @@ span.mbk-panel-tab {
    narrowed panel, so all five fit with no scroll. In a sheet, the space and
    the label shrink with the screen from 390px to 320px, by almost as much as
    the strip loses there. The count is by element type, because a hovered tab
-   button adds its key tooltip, a span, to the strip, and no tab may shift. */
+   button adds its key tooltip, a span, to the strip, and no tab may shift.
+   A browser that rounds each glyph's advance to whole pixels draws the
+   labels about 2px wider each, so the five tabs keep room for it. */
 .mbk-panel-tabs:has(> .mbk-panel-tab:nth-of-type(5)) {
-  --mbk-panel-tab-space: 5px;
+  --mbk-panel-tab-space: 4px;
 }
 
 @media (width < 73.75rem) {

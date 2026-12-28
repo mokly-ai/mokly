@@ -47,7 +47,14 @@ export function suppliedSlot(
     regionIds: [],
   };
   session.slots.push(draft);
-  return { draft, owner: { ...owner, slotKey: owner.slotKey ?? key } };
+  return {
+    draft,
+    owner: {
+      ...owner,
+      slotKey: owner.slotKey ?? key,
+      site: forwarded?.owner.site ?? `${owner.site ?? ""}/${key}`,
+    },
+  };
 }
 
 export function supplierStyleOwner(

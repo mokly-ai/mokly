@@ -38,12 +38,12 @@ A host that draws its own window controls over the top bar, such as the buttons
 of a desktop window, sets `--mokly-top-bar-inset-start` and
 `--mokly-top-bar-inset-end` to the room that those controls take. Each is a
 length, `0` by default, and the bar keeps at least its own padding on each
-side. In a desktop window without a title bar, such as a frameless Electron
-window, a drag on any part of the bar that takes no click moves the window.
-Each control and each host slot keep their clicks. A host marks the parts of
-its own slot content that move the window, with `-webkit-app-region: drag`, and
-turns that mark off where the focused skip link covers them. Viewer styles are
-scoped away from the surrounding application and host slot content. Internal
+side. The focused skip link starts after the start inset too. In a desktop
+window without a title bar, such as a frameless Electron window, a drag on any
+part of the bar that takes no click moves the window. Each control and each
+host slot keep their clicks. A host marks the parts of its own slot content that
+move the window, with `-webkit-app-region: drag`, and turns that mark off where
+the focused skip link covers them. Viewer styles are scoped away from the surrounding application and host slot content. Internal
 selectors, DOM structure, geometry, and other custom properties are not
 extension APIs.
 

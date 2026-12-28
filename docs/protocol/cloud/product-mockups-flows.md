@@ -10,7 +10,8 @@ The site's separate tour belongs to Design at
   app/account/choose-repository → app/account/project-created →
   app/viewer/branch/live/starting.
 - `app/flows/browse`: app/viewer/branch → app/viewer/menus/switcher →
-  app/viewer/pull-request → app/viewer/menus/history → app/viewer/menus/share.
+  app/viewer/pull-request → app/viewer/menus/command-palette/history →
+  app/viewer/menus/share.
 
 - `app/flows/invitation`: app/settings/members →
   app/settings/members/invite → email/invitation →

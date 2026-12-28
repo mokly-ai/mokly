@@ -169,6 +169,7 @@ export function hostClick(
   if (!target || !environment) return;
   if (elements?.inTagPicker(target)) return;
   if (elements?.inHostSlot(target)) return;
+  if (event.nativeEvent && elements?.outsideRoot(event.nativeEvent)) return;
   const anchor = target.closest<HTMLAnchorElement>("a[href]");
   if (!anchor || !eligibleAnchor(event, anchor)) return;
   const href = anchor.getAttribute("href");

@@ -5,6 +5,8 @@ import { act, fireEvent, within } from "@testing-library/react";
 
 import type { EntryDetailV6 } from "@mokly/model";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import { openPropsTab } from "./props_tab.js";
@@ -24,7 +26,7 @@ test("one screen detail request delivers the complete Props in declaration order
   fireEvent.click(view.getByRole("treeitem", { name: "Desktop · Light" }));
   openPropsTab(view.container);
   assert.equal(view.getByText("Loading props…").getAttribute("role"), "status");
-  assert.equal(view.queryByLabelText("Supplied props"), null);
+  assertSameElement(view.queryByLabelText("Supplied props"), null);
 
   const detail = {
     ...detailFileFixture({ path: HOME }),
@@ -46,7 +48,7 @@ test("one screen detail request delivers the complete Props in declaration order
   });
 
   assert.deepEqual(requests(), [{ path: HOME }]);
-  assert.equal(view.queryByText("Loading props…"), null);
+  assertSameElement(view.queryByText("Loading props…"), null);
   const props = within(view.getByLabelText("Supplied props"));
   assert.deepEqual(
     props.getAllByRole("term").map((term) => term.textContent),

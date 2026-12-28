@@ -4,6 +4,7 @@ import { MockLink } from "@mokly/mokly";
 
 import { ErrorDetails } from "../../components/error-details";
 
+import { ControlGroup } from "./control-group";
 import { Icon, iconSize } from "./icons";
 import type { IconName } from "./icons";
 import { SectionHeading } from "./navigation";
@@ -170,6 +171,21 @@ export function Pending(props: WaitProps) {
 }
 
 /**
+ * One fact: its label and its value. `"control"` marks a value that holds a
+ * control, which is then a group named by the label.
+ */
+export type FactRow = readonly [
+  label: string,
+  value: ReactNode,
+  holds?: "control" | undefined,
+];
+
+/** The id of a fact's label, made from its words. */
+function factId(label: string): string {
+  return "fact-" + label.toLowerCase().replaceAll(" ", "-");
+}
+
+/**
  * Read-only facts on one label column, so values align across sections. The
  * ruled variant separates each pair with a hairline instead of a filled panel,
  * because a grey box around a value reads as a disabled input.
@@ -178,15 +194,21 @@ export function Facts({
   rows,
   ruled = false,
 }: {
-  rows: readonly (readonly [string, ReactNode])[];
+  rows: readonly FactRow[];
   ruled?: boolean;
 }) {
   return (
     <dl className={"fo-facts" + (ruled ? " fo-facts-ruled" : "")}>
-      {rows.map(([label, value]) => (
+      {rows.map(([label, value, holds]) => (
         <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
+          <dt id={holds && factId(label)}>{label}</dt>
+          <dd>
+            {holds ? (
+              <ControlGroup wordsId={factId(label)}>{value}</ControlGroup>
+            ) : (
+              value
+            )}
+          </dd>
         </div>
       ))}
     </dl>

@@ -1,6 +1,6 @@
 //! One root's compiler and resolver retain hashes and projections without source payloads.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -16,6 +16,8 @@ pub(crate) struct Capture {
     pub(crate) stamp: InputStamp,
     pub(crate) evidence: ReadEvidence,
     pub(crate) consistent: bool,
+    /// The series of expected writes that the compile itself made, by the logical name of the file.
+    pub(crate) rewritten: BTreeMap<String, u64>,
 }
 
 impl Default for Capture {
@@ -24,6 +26,7 @@ impl Default for Capture {
             stamp: InputStamp::default(),
             evidence: ReadEvidence::default(),
             consistent: true,
+            rewritten: BTreeMap::new(),
         }
     }
 }
@@ -76,6 +79,9 @@ impl RecordingTree {
 }
 
 impl SourceTree for RecordingTree {
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.inner.link(path)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         let result = self.inner.project(path);
         let mut captured = self

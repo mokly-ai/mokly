@@ -10,6 +10,8 @@ import {
   type FloatingPanelSheet,
 } from "../src/floating-panel/floating-panel.js";
 
+import { assertSameElement } from "./dom-assertions.js";
+
 /** A sheet whose reports go into `calls`. */
 function sheet(
   calls: unknown[][],
@@ -62,7 +64,7 @@ test("a panel whose content names itself is no region, and only a scrolling body
       <nav aria-label="Catalogue" />
     </FloatingPanel>,
   );
-  assert.equal(screen.queryByRole("region"), null);
+  assertSameElement(screen.queryByRole("region"), null);
   const body = container.querySelector(".mbk-float-body");
   assert.equal(body?.getAttribute("data-floating-scroll"), null);
   assert.equal(

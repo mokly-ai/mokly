@@ -12,13 +12,22 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./browser_test.js";
 import {
   clickToolbar,
+  drawnSelection,
   openWelcome,
+  primaryAction,
   selection,
   selectionValue,
   toolbar,
+  WELCOME,
 } from "./canvas_selection_actions.js";
 import { passRenderingUpdates } from "./page_settling.js";
-import { canvasFrame, openPanelTab } from "./workspace_actions.js";
+import {
+  canvasFrame,
+  closeOpenSheet,
+  openPanelSheet,
+  openPanelTab,
+  viewportFrame,
+} from "./workspace_actions.js";
 
 /** The panel's scroller, which scrolls the body of the Browse tab. */
 const panelScroller = (page: Page) =>
@@ -147,4 +156,58 @@ test("a Variants row pressed in the Browse tab keeps its place, and Inspect then
   await expect
     .poll(() => selectionPlace(page))
     .toEqual(["Selection at top true"]);
+});
+
+test("on a phone, selections made while the panel's sheet is closed open Inspect at the last one, once", async ({
+  page,
+}) => {
+  // A short phone, where the details of a selection pass their region.
+  await page.setViewportSize({ width: 390, height: 667 });
+  await page.goto(WELCOME);
+  const frame = viewportFrame("mobile");
+  await expect(page.locator(frame)).toHaveAttribute(
+    "data-mokly-frame-state",
+    "ready",
+  );
+  const details = inspectDetails(page);
+  const scrollToEnd = () =>
+    details.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+  // The reader selects the Toolbar, scrolls its details to their end, and
+  // closes the sheet.
+  await openPanelTab(page, "Inspect");
+  await closeOpenSheet(page);
+  await clickToolbar(page, frame);
+  await openPanelSheet(page);
+  await scrollToEnd();
+  await expect
+    .poll(() => selectionPlace(page))
+    .toEqual(["Selection at top false"]);
+  await closeOpenSheet(page);
+
+  // Two selections while the sheet is closed: the Action, then the Toolbar.
+  await primaryAction(page, frame).click();
+  await expect(drawnSelection(page, "Action")).toBeVisible();
+  await clickToolbar(page, frame);
+  await expect(toolbar(page)).toBeVisible();
+  await expect(details).toBeHidden();
+  await openPanelSheet(page);
+  await expect(
+    selection(page).getByRole("link", { name: "Toolbar", exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() => selectionPlace(page))
+    .toEqual(["Selection at top true"]);
+
+  // The request is served: the reader's own scroll then holds, also through
+  // another close and open of the sheet.
+  await scrollToEnd();
+  const scrolled = await details.evaluate((element) => element.scrollTop);
+  expect(scrolled).toBeGreaterThan(0);
+  await closeOpenSheet(page);
+  await openPanelSheet(page);
+  await expect(details).toBeVisible();
+  await passRenderingUpdates(page);
+  expect(await details.evaluate((element) => element.scrollTop)).toBe(scrolled);
 });

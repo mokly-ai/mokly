@@ -16,13 +16,13 @@ import {
   phonePlaceholders,
 } from "../../../fixtures/command-palette";
 import { publication } from "../../../fixtures/publications";
-import { sydneyThread } from "../../../fixtures/threads";
 import { icons } from "../icons";
 import { Action } from "../page-parts";
 
 import { ViewerChrome } from "./chrome";
 import { KeyStrip } from "./panel-screen";
-import { ThreadsPanel } from "./threads-panel";
+import type { PublishedSubject } from "./published-slots";
+import type { AgentAccess } from "./published-viewer-types";
 
 /** The palette's name, which its dialog and its heading carry. */
 const title = "Search";
@@ -86,8 +86,32 @@ function PaletteTabs({ tab }: { tab: PaletteTab }) {
 }
 
 /**
+ * The viewer beneath the palette, as one value: its subject, which the pill
+ * names with any newer commit that the bar offers, what its reader has of
+ * the agents panel and of Comments, and the drawing of that viewer, which
+ * Close returns to, or none where no drawing shows it.
+ */
+export interface PaletteViewer {
+  subject: PublishedSubject;
+  access: AgentAccess;
+  commentsTab?: boolean;
+  close: string | undefined;
+}
+
+/** The ready viewer of Cal's branch, which the palette opens over. */
+const readyViewer: PaletteViewer = {
+  subject: {
+    label: publication.branch,
+    meta: { sha: publication.sha },
+    kind: "branch",
+  },
+  access: "start",
+  close: "app/viewer/branch",
+};
+
+/**
  * The command palette over the ready viewer: one search over the threads,
- * branches and pull requests, the history of the open branch, the screens of its
+ * the branches and the pull requests, the history of the open branch, the screens of its
  * catalogue and the viewer's actions. A desktop draws it as a dialog near the
  * top of the window, over the dimmed viewer, with the key strip at its foot.
  * A phone draws it as the panel's bottom sheet, without keys. The viewer
@@ -95,6 +119,7 @@ function PaletteTabs({ tab }: { tab: PaletteTab }) {
  *
  * `screen` names the drawing, and `rowActive` says whether a row is active
  * for the keys, which decides whether the strip names Move and Open.
+ * `beneath` is the viewer under the palette, by default Cal's branch.
  */
 export function PaletteScreen({
   screen,
@@ -102,6 +127,7 @@ export function PaletteScreen({
   query = "",
   viewport,
   rowActive,
+  beneath = readyViewer,
   children,
 }: {
   screen: string;
@@ -109,6 +135,7 @@ export function PaletteScreen({
   query?: string;
   viewport: Viewport;
   rowActive: boolean;
+  beneath?: PaletteViewer;
   children: ReactNode;
 }) {
   return (
@@ -118,13 +145,11 @@ export function PaletteScreen({
           viewport={viewport}
           published
           layered
-          publishedSubject={{
-            label: publication.branch,
-            thread: sydneyThread.title,
-            meta: { sha: publication.sha },
-            kind: "branch",
-          }}
-          threads={{ panel: <ThreadsPanel current={sydneyThread.id} /> }}
+          publishedSubject={beneath.subject}
+          access={beneath.access}
+          {...(beneath.commentsTab === undefined
+            ? {}
+            : { commentsTab: beneath.commentsTab })}
         />
       </LayerBeneath>
       <div
@@ -149,7 +174,7 @@ export function PaletteScreen({
               label="Close"
               tone="quiet"
               size="sm"
-              to="app/viewer/branch"
+              to={beneath.close}
             />
           }
           {...(viewport === "mobile"

@@ -145,8 +145,10 @@
 
 /* A component's frame takes its document's size, so it can be narrower than
    its label. The label then keeps its whole name and runs on past the
-   frame's right edge, into its column of the set or the gap beside it. */
-.cv-frame[data-cv-kind="component"] > .cv-frame-label {
+   frame's right edge, into its column of the set or the gap beside it. In
+   Side by side, whose columns stand close together, a name too long for the
+   frame ends in an ellipsis. */
+.cv-frame[data-cv-kind="component"]:not([data-cv-side]) > .cv-frame-label {
   min-width: 100%;
   right: auto;
   width: max-content;
@@ -207,6 +209,35 @@
   .cv-frame-clip::after {
     transition: none;
   }
+}
+
+/* A late frame dims the page that it still shows under the same veil, also
+   where the stage keeps its frames clear, as for the active frame and in the
+   compact layout. Before its first page, it holds nothing to dim, so it
+   draws no veil, also while another frame is active. Its note stands in its
+   middle at its own size, in the style of the frame's error note, so it
+   reads at every zoom. */
+.cv-frame[data-cv-late="kept"] > .cv-frame-clip::after {
+  opacity: var(--cv-frame-dim);
+}
+
+.cv-frame[data-cv-late="empty"] > .cv-frame-clip::after {
+  opacity: 0;
+}
+
+.cv-frame-late {
+  background: var(--cv-surface);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--cv-border);
+  color: var(--cv-text-secondary);
+  font: 400 12.5px/1.4 var(--cv-sans);
+  left: 50%;
+  max-width: calc(100% - 16px);
+  padding: 8px 12px;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
 }
 
 .cv-frame-scale {

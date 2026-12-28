@@ -448,12 +448,11 @@ meta of the component that passes it on.
 These elements record no use at the call site.
 
 - An element from a `createElement` call.
-- JSX with a `key` after a spread. Put the `key` before the spread.
 - JSX that an installed package ships compiled.
 - An element whose JSX runtime replaces its type. Emotion does this to apply
   the `css` prop.
 
-An element in the first three cases can still record a use as content of
+An element in the first two cases can still record a use as content of
 another use.
 Mokly must compile its story component and keep content slots enabled.
 

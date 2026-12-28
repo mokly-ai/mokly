@@ -3,7 +3,7 @@ import { defineUseCase } from "@mokly/mokly";
 export default defineUseCase({
   title: "Read a publication and share it",
   description:
-    "Cal moves from the branch he is reading into a pull request, checks what was published before, and copies the link.",
+    "Cal moves from the branch he is reading into a pull request, looks at the earlier commits, and copies the link.",
 
   tags: ["product", "folio"],
   steps: [
@@ -12,17 +12,17 @@ export default defineUseCase({
       screenPath: "app/viewer/menus/switcher",
       title: "Choose another reference",
       description:
-        "Branches come first with the default at the top, then pull requests; every row carries its publication state.",
+        "Branches come first with the default at the top, then pull requests.",
     },
     {
       screenPath: "app/viewer/pull-request",
       title: "Open the pull request",
     },
     {
-      screenPath: "app/viewer/menus/history",
-      title: "Look at what was published before",
+      screenPath: "app/viewer/menus/command-palette/history",
+      title: "Look at the earlier commits",
       description:
-        "Each publication keeps its own immutable link, so an earlier one opens without moving the branch.",
+        "History lists the branch's commits by day; each opens the branch at its commit without moving the branch.",
     },
     { screenPath: "app/viewer/menus/share", title: "Copy the link" },
   ],

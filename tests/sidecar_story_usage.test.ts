@@ -100,6 +100,7 @@ for (const { name, vite, forceProductionJsx } of [
         ["Card_Button-2-2", "Card_Button", 3, true],
         ["field-bare", "field", 4, false],
         ["Card_Button-saved", "Card_Button", 5, false],
+        ["Card_Button-ignored", "Card_Button", 6, false],
       ],
     );
     assert.deepEqual(result.instances[0]?.props, {
@@ -113,6 +114,7 @@ for (const { name, vite, forceProductionJsx } of [
       [24, 9],
       [25, 9],
       [7, 15],
+      [28, 9],
     ];
     assert.deepEqual(
       result.instances.map(({ source }) => source),
@@ -129,7 +131,7 @@ for (const { name, vite, forceProductionJsx } of [
     );
     assert.match(
       result.html,
-      /<button>Created directly<\/button><button>Key after spread<\/button>/u,
+      /<button>Created directly<\/button><!--mokly-instance:start [^>]*--><button>Key after spread<\/button>/u,
     );
     const story = await sidecar.call<RenderResult>("renderStory", {
       ...axes,

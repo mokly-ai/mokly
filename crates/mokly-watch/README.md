@@ -24,13 +24,29 @@ exact inputs with the `config` action. A root from `main.*` matches only
 stories files.
 An ancestor move schedules the strongest action of its required descendants.
 A move of a module resolution directory, or of its ancestor, schedules a
-rebuild. `Plan::targets` names each exact input that the scan of a root does
-not reach, such as one in the output directory.
+rebuild. `Plan::moved` gives the action of a folder that was made, removed, or
+renamed at a root or above one. The platform names only that folder, so Serve
+takes this action when it is stronger than the one of `classify`.
+`Plan::targets` names each exact input that the scan of a root does not reach,
+such as one in the output directory.
 The native observer watches each confined ancestor so repaired directories
 remain observable.
 
 `NativeObserver` implements `dyn Observer` over the platform `notify`
-backend. It attaches nonrecursive directory watches after a confined walk.
+backend. It attaches one watch for each directory after a confined walk.
+A directory can appear after the walk and before the registration of its
+parent, and then no event names it. So the observer looks again below each
+directory that it registered, for the roots and for each exact input, until
+nothing is new. An exact input whose parent directory existed needs no second
+look.
+A link can replace a directory in the same time, and the registration follows
+the link. So the observer checks the real path of each directory that it
+registered. It keeps a directory only when its path leads through no link, or
+when it is a root or lies below one and each link is above that root. The real
+path of such a root must be in the repository. Only a PostCSS directory can lie
+outside it. A batch of its own removes each other watch, and the observer then
+drops the pending events that only this watch reported. It keeps them when an
+earlier watch of the directory can have reported them.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that
 the roots of a plan need. Serve uses it to decide whether a candidate with
@@ -41,22 +57,42 @@ the root walk.
 `Plan::resolution` adds the resolution files of stylesheets, and the files and
 directories of modules. An input outside the repository needs the dependency
 folder that admits it, outside the cache locations.
+`Plan::block` watches the place of a file that blocks the way to a folder. No
+event there has an action. `Plan::replaced` names the blocking files that an
+event can have replaced, and Serve then looks for a directory or a link there.
 
 `dyn WatchFactory` and `dyn DirectoryWatch` own native handle creation and
-batched updates. Existing paths remain attached. Linux and Windows renew
-replaced directories: one batch removes the watch and then adds it again.
+batched updates. Existing paths remain attached. The observer renews replaced
+directories: one batch removes the watch and then adds it again.
 `NotifyFactory` is the platform `notify` adapter. Its handles send each
 batch to `update_paths` in one call. When an operation fails, `notify`
 returns that operation and the operations that it did not try. The handle
 then sends the untried operations in a new call. A failed removal whose
 watch or path is gone counts as removed. A failed addition is skipped when
 its directory vanished. The error kind or a recheck of source projection
-shows that the directory vanished. For any other failure, the handle keeps
-the first error and returns it after the rest of the batch. When `notify`
-names no failed operation, the handle cannot tell which operations of that
-call succeeded. It then stops and keeps its attachment state from before
-that call. It returns the first error, and a later update can try those
-operations again.
+shows that the directory vanished. At the end of the batch, the handle checks
+each skipped directory again, and adds it one more time when it is back. For
+any other failure, the handle keeps the first error and returns it after the
+rest of the batch, together with the additions that have a watch and the
+removals that still have one. A failure outside the repository is only a
+warning, so the observer keeps those directories. When `notify` names no
+failed operation, the handle cannot tell which operations of that call
+succeeded. It then tries none of them again and keeps its attachment state
+from before that call. It returns the first error, and a later update can try
+those operations again.
+
+FSEvents reports a whole tree for each path that it watches, keeps one watch
+for each real path, and fails when a process watches some hundred paths. So on
+macOS, `NotifyFactory` registers the real path of each directory with a
+recursive watch. `notify` then gives FSEvents only the paths that no other
+watch covers. The handle reports each event under every attached path of its
+directory. It drops the events of the other directories, such as pruned ones,
+but no rescan notice. FSEvents names only the highest directory of a move, so
+the handle adds each attached directory below it. The results are then the
+same as with one watch for each directory. When a link changes during a
+registration, the handle registers its new target one time. A removal follows
+a link at its path. So the handle keeps an unused watch while its path leads
+through a link.
 
 Unspecified directory writes are discarded before classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan

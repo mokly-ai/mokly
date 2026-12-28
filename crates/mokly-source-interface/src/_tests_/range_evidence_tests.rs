@@ -21,12 +21,12 @@ fn digest(bytes: &[u8]) -> String {
         .collect()
 }
 
-fn range(offset: u64, bytes: &[u8], eof: bool) -> ReadBaseline {
+fn range(offset: u64, bytes: &[u8], requested: Option<u64>) -> ReadBaseline {
     ReadBaseline::ObservedRange {
         identity: None,
         offset,
         length: bytes.len() as u64,
-        eof,
+        requested,
         digest: digest(bytes),
     }
 }
@@ -52,19 +52,25 @@ fn overlaps_conflicting_versions_short_files_and_eof_keep_their_meaning() {
     assert!(check(
         b"abcdef",
         BTreeSet::from([
-            range(0, b"abc", false),
-            range(1, b"bcd", false),
-            range(6, b"", true)
+            range(0, b"abc", Some(3)),
+            range(1, b"bcd", Some(3)),
+            range(6, b"", Some(3))
         ])
     ));
-    assert!(check(b"abcXYZ", BTreeSet::from([range(0, b"abc", false)])));
-    assert!(check(b"abc", BTreeSet::from([range(9, b"", true)])));
+    assert!(check(
+        b"abcXYZ",
+        BTreeSet::from([range(0, b"abc", Some(3))])
+    ));
+    assert!(check(b"abc", BTreeSet::from([range(9, b"", Some(3))])));
     assert!(!check(
         b"abcdef",
-        BTreeSet::from([range(0, b"abc", false), range(0, b"xyz", false)])
+        BTreeSet::from([range(0, b"abc", Some(3)), range(0, b"xyz", Some(3))])
     ));
-    assert!(!check(b"ab", BTreeSet::from([range(0, b"abc", false)])));
-    assert!(!check(b"abcd", BTreeSet::from([range(0, b"abc", true)])));
+    assert!(!check(b"ab", BTreeSet::from([range(0, b"abc", Some(3))])));
+    assert!(check(b"abc", BTreeSet::from([range(0, b"abc", None)])));
+    assert!(!check(b"abcd", BTreeSet::from([range(0, b"abc", None)])));
+    assert!(check(b"abc", BTreeSet::from([range(1, b"bc", Some(9))])));
+    assert!(!check(b"abcd", BTreeSet::from([range(1, b"bc", Some(9))])));
 }
 
 struct Counted {
@@ -88,7 +94,7 @@ fn range_checks_share_one_stream_and_linear_byte_reads() {
                 range(
                     (index * 64 * 1024) as u64,
                     &bytes[index * 64 * 1024..(index + 1) * 64 * 1024],
-                    false,
+                    Some(64 * 1024),
                 )
             })
             .collect();

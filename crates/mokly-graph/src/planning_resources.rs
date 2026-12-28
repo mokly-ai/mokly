@@ -68,9 +68,10 @@ impl Resources {
                     let Ok(bytes) = tree.read_public(&absolute) else {
                         continue;
                     };
+                    let edges = resource_edges::read(&path, &bytes).unwrap_or_default();
                     (
                         digest(&bytes),
-                        resource_edges::urls(&path, &bytes).unwrap_or_default(),
+                        edges.into_iter().map(|edge| edge.url).collect(),
                     )
                 } else if planning_document(&path) {
                     if !resource_digests::exists(tree, &config.repo_root, &path) {

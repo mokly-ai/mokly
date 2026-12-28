@@ -2,8 +2,6 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import { viewsUsingComponents } from "../review/shared_impact.js";
-
 import { useCanvasLayout } from "./canvas_layout.js";
 import { workspaceShownAxes } from "./frames_filter.js";
 import { useShellStore } from "./store_context.js";
@@ -25,11 +23,6 @@ import {
 export interface WorkspacePresentation {
   status: EntryStatus | undefined;
   comparisonEligible: boolean;
-  /**
-   * The axes keys of the selected views whose usage holds a changed
-   * component that the routed entry's detail names.
-   */
-  usingChanged: ReadonlySet<string>;
 }
 
 interface ActiveWorkspace extends WorkspaceDataState {
@@ -87,16 +80,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       variant?.value.path,
     ],
   );
-  const usingChanged = useMemo(
-    () =>
-      viewsUsingComponents(
-        data?.views.filter(
-          (view) => view.variantPath === variant?.value.path,
-        ) ?? [],
-        data?.relatedComponents ?? [],
-      ),
-    [data?.relatedComponents, data?.views, variant?.value.path],
-  );
   const value =
     workspace && selection && resolvedView
       ? {
@@ -106,7 +89,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           presentation: {
             status: resolvedView.status,
             comparisonEligible: resolvedView.comparisonEligible,
-            usingChanged,
           },
         }
       : undefined;

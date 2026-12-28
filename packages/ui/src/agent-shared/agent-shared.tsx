@@ -1,8 +1,8 @@
 /**
- * The internal pieces that the parts of the Agent tab share: the frame of a
- * host's glyph, which assistive technology skips because the words beside it
- * name it, words that only assistive technology reads, and the check of an
- * optional slot.
+ * The internal pieces that the parts of the Agent tab and the step list share:
+ * the frame of a host's glyph, which assistive technology skips because the
+ * words beside it name it, words that only assistive technology reads, and the
+ * check of an optional slot.
  */
 
 import type { ReactNode } from "react";

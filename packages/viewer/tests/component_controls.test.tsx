@@ -70,6 +70,7 @@ test("a failed render's alert names the props that the edited row's shown frames
   const hook = renderHook(
     ({ contexts }: { contexts: readonly GeneratedComponentView[] }) =>
       useComponentControls({
+        owner: "entry",
         comparing: false,
         contexts,
         data,

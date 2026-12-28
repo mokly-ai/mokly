@@ -1,6 +1,6 @@
 # Vite Adapter Inputs
 
-Status: Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The Next.js env files item (`plans/follow-ups/nextjs-dotenv-other-node-env.md`) decides which env files are inputs. A stylesheet that no module imports does not record its candidate Storybook folder as an input when the parts have only one candidate folder, so Serve keeps its old CSS when that folder appears. The single folder probe item (`plans/follow-ups/standalone-css-misses-single-folder-probe.md`) records the folder in that case too.
+Status: Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The Next.js env files item (`plans/follow-ups/nextjs-dotenv-other-node-env.md`) decides which env files are inputs. The lookup directory rule does not cover two cases yet, so Serve can rebuild without end when plugins write a new file into such a directory in each compile. The shared directory item (`plans/follow-ups/module-hook-and-stylesheet-writes-loop-serve.md`) covers a directory that a module and a stylesheet share. The uncached stylesheet item (`plans/follow-ups/uncached-stylesheet-writes-loop-serve.md`) covers stylesheets that the stylesheet cache cannot keep. An edit of a `next.config.ts` file does not reload the setup yet when a plain Vite config creates the Next.js plugin. The Next.js config item (`plans/follow-ups/next-config-lookup-any-setup.md`) decides how the setup records that file.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the inputs of a Vite compile, how Serve rebuilds, and the setup of the
@@ -28,8 +28,8 @@ These files are inputs of a Vite compile, present or absent:
   `.env.development`, and `.env.development.local` in the `envDir` of the
   setup;
 - each candidate Storybook folder of the parts, also the default `.storybook`
-  in a part's base folder when it is absent: the directory that the candidate
-  selects, or its absence, and the `main.*` candidate names of an absent folder;
+  in a part's base folder when it is absent: the directory that it selects, or
+  its absence with its `main.*` candidate names, and each link on the way;
 - for each Storybook folder whose
   [Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup)
   Mokly loads: the `main.*` file and its other candidate names, the files that
@@ -49,22 +49,24 @@ These files are inputs of a Vite compile, present or absent:
 
 A change to one of them causes a rebuild, reloads the setup, and moves the
 [render input key](./mokly-watch.md#invalidation-through-the-render-graph) of
-every entry that the setup compiles. A
-file that starts or stops matching a `rebuild` rule is also a change. In
-Serve, Mokly prepares again before publication when a rule match stops being
-a source, module, or stylesheet input. Mokly's watcher drives rebuilds. Each
-change that makes a setup transform again in the same process first reaches
-the `watchChange` hooks and the watcher listeners of the plugins of each
-setup, once. A `bundle` request never uses a transform of older bytes than the
-bytes that the graph reports.
+every entry that the setup compiles. A file that starts or stops matching a
+`rebuild` rule is also a change. In Serve, Mokly prepares again before
+publication when a rule match stops being a source, module, or stylesheet input.
+Mokly's watcher drives rebuilds. Each change that makes a setup transform again
+in the same process first reaches the `watchChange` hooks and the watcher
+listeners of the plugins of each setup, once. A `bundle` request never uses a
+transform of older bytes than the bytes that the graph reports.
 
-In Serve, a change to an input that reloads a setup, such as `main.*`, a
-preset module, a Vite config file, or an env file, replaces the sidecar process
-before the setup loads again. A change to a file that only a stylesheet
-transform reads keeps the process. Decision: a new process loads the setup
-again, because Storybook's preset loader and Node keep each module that they
-loaded, so a second load in one process gives the old setup. A reload in the
-same process was rejected for that reason.
+In Serve, a change to an input that reloads a setup, such as `main.*`, a preset
+module, a Vite config file, or an env file, replaces the sidecar process before
+the setup loads again. So does a change to a file that a plugin transforms with
+`transformRequest`, or to a compiler option, or a field that selects one, in a
+file that decides the layout of an imported workspace package. For these two
+kinds of file, the [rule for a change during a
+request](./mokly-watch-runtime.md#changes-during-a-vite-request) also applies. A
+change to another file that only a stylesheet transform reads keeps the process.
+Decision: a new process. Rejected: a reload in one process, because Storybook,
+Node, and Vite then keep what they loaded.
 
 The `bundle` and `transformViteCss` requests of a side use the same setups
 while these inputs stay unchanged. A change to the entry files or to the
@@ -73,15 +75,14 @@ part, the file compiles with the setup that the
 [setup rules](./mokly-vite-adapter-setups.md#the-setup-of-each-part) give its
 new part.
 
-A setup stores whether the last `bundle` request that used it has stories
-files. A `bundle` request that changes this value, such as with the first
-stories file or without the last one, makes the setup transform every module
-again. The setup does not load again. A `transformViteCss` request keeps the
-stored value. Decision: the setup keeps the value of the last `bundle`
-request, because a `transformViteCss` request carries no stories files. A
-setup key with the value of each request was rejected, because each
-stylesheet transform after a bundle with stories would then load the setup
-again.
+A setup stores whether the last `bundle` request that used it has stories files.
+A `bundle` request that changes this value, such as with the first stories file
+or without the last one, makes the setup transform every module again. The setup
+does not load again. A `transformViteCss` request keeps the stored value.
+Decision: the setup keeps the value of the last `bundle` request, because a
+`transformViteCss` request carries no stories files. Rejected: a setup key with
+the value of each request, because each stylesheet transform after a bundle with
+stories would then load the setup again.
 
 Each setup uses one snapshot of the bytes or absence of each dotenv candidate.
 The evidence of a setup describes what its loaders read, at each read: the bytes
@@ -102,6 +103,59 @@ can then stay unseen. It sends the same event for a config import through a
 TypeScript configuration whose `extends` chain it cannot read. A new file that
 takes over that import can then stay unseen.
 
+A `bundle` or `transformViteCss` request has as lookup inputs only the files
+and directories that the lookups of its own imports probe, and the lookups of
+its setup. A module that Vite keeps from an earlier request counts with the
+lookups of its transform. So the inputs of a request do not depend on the
+requests before it: an edit to a `package.json` that only JavaScript imports
+read does not transform a stylesheet again. A lookup directory is an input
+through the names of its files. It is each directory where a new file can win
+the lookup:
+
+- for a path that names no file exactly, such as `@/base` or a folder with an
+  index file, the directory that holds the path, and the directory at the path
+  when the file is not next to it;
+- for a stylesheet import of a package, the same directories of the local path
+  that wins over the package. A package root counts only when the lookup gets
+  to it.
+
+The names are from before the first lookup in the directory. For a module that
+Vite keeps, they are from the start of the request. So a file that appears later
+fails no request, and the next check finds it. A plugin can write a new file
+there in each compile. So when the directory also changed during the last
+bundle, or the last request for the same stylesheet, the names are from the end.
+The transforms of a build that share a directory follow this rule together: a
+change rebuilds each stylesheet that saw other names, once until a build changes
+none. Decision: Serve rebuilds once more after such a write. Rejected: a failed
+compile, because a file that lands at the start then ends Serve.
+
+These files are also lookup inputs, present or absent, because each can win the
+next lookup. A file that appears later counts as absent until the next check:
+
+- for a JavaScript or stylesheet import of a package, the `package.json` of the
+  package in each nearer `node_modules` directory that Vite searches;
+- for a CSS `@import` of a path from the root, such as `/theme.css`, that a
+  source file supplies, the file at exactly that path in the public directory of
+  the setup. The file is an input of the request, not of its setup. When a
+  request finds a file that is newer than the setup, a new sidecar process
+  answers the request, because Vite lists the public files only when a setup
+  loads. This also holds when no source file supplies the path, and when a
+  public file that an earlier request read is gone. Each public file that a
+  stylesheet imports is an input with each CSS transformer.
+
+A place that a link puts outside the allowed roots, or that cannot be read, is
+not a lookup input and fails no request. A package that a plugin loads is a
+setup lookup, as the plugin can keep it. Each file that decides the [source
+layout](./mokly-comparison-packages.md#workspace-package-sources) of an imported
+workspace package is a lookup input too, also when no layout matches. It has its
+state at the lookup, or at the end after an [expected
+write](./mokly-watch-runtime.md#changes-during-a-vite-request).
+
+Decision: each request keeps its own lookup inputs. Rejected: one list for each
+setup, because an input of one request then renders the others again, and the
+inputs depend on the request order. Rejected: no directories for a stylesheet,
+because Serve then keeps old CSS after a local file takes over a package import.
+
 Equal setup inputs use equal render identities on both sides. Their logical
 names and digests determine identity independently of the physical read paths.
 
@@ -118,18 +172,18 @@ native code, and the record then misses them. Rejected: inputs for the PostCSS
 config only, because an edit to another file that the setup reads then shows
 only after Serve restarts.
 
-A plugin's report of a file outside the source root and the selected
-dependency roots is skipped with a sidecar
-[`diagnostic` event](./mokly-sidecar.md#transport). For a report inside those
-roots, Mokly keeps each regular file or absent path. It skips each other
-existing path, such as a directory, with a diagnostic event. Serve does not
-watch a skipped path. A `watch.rules` entry with the `rebuild` action can
-rebuild after edits below a reported directory. Each file that the setup
-reports for a stylesheet is also a protected input under the
-[stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-transforms).
-Each file that a plugin loads or reports while Vite transforms a module is a
-bundler file input of the
-[source inventory](./mokly-source-protection.md#complete-source-inventory).
+A plugin's report of a file outside the source root and the selected dependency
+roots is skipped with a sidecar [`diagnostic`
+event](./mokly-sidecar.md#transport). For a report inside those roots, Mokly
+keeps each regular file or absent path. It skips each other existing path, such
+as a directory, with a diagnostic event. Serve does not watch a skipped path. A
+`watch.rules` entry with the `rebuild` action can rebuild after edits below a
+reported directory. Each file that the setup reports for a stylesheet is also a
+protected input under the [stylesheet
+rules](./mokly-vite-adapter-styles.md#stylesheet-transforms). Each file that a
+plugin loads or reports while Vite transforms a module is a bundler file input
+of the [source
+inventory](./mokly-source-protection.md#complete-source-inventory).
 
 Each file that a `composes` of a CSS Module reads is an input of that CSS
 Module, also when no plugin reports the file. A change to the file has the

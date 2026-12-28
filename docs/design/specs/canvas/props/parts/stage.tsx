@@ -7,6 +7,7 @@ import { DetailsStage } from "../../loading/parts/stage_state.js";
 import type { CanvasDestination } from "../../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
+import { lateFrames } from "../../parts/late_frames.js";
 import { CanvasShell } from "../../parts/shell.js";
 import { SET_FITS } from "../../parts/sketches.js";
 import { CanvasStage } from "../../parts/stage.js";
@@ -17,12 +18,13 @@ import { CanvasStage } from "../../parts/stage.js";
  * chosen variant's Light frame is selected, and on a phone its frame of the
  * appearance's scheme, with its corners and its size, at the set's fitted
  * zoom, and what lies over the edited variant's frames, such as the status
- * of a render in flight, joins the selection. Until the route's details
- * arrive, the stage holds their shipped state in place of the frames, with
- * no zoom pill and no Fit in the dock, because the canvas holds no section,
- * and the compact frame picker still picks the chosen frame. On a phone,
- * the frame picker shows the selected frame alone, under the open Inspect
- * sheet.
+ * of a render in flight, joins the selection. While the route's details
+ * load on a first page load, each frame is late with no earlier page, and
+ * the chosen frame stays selected. After their load failed, the stage holds
+ * the shipped failure in place of the frames, with no zoom pill and no Fit
+ * in the dock, because the canvas holds no section, and the compact frame
+ * picker still picks the chosen frame. On a phone, the frame picker shows
+ * the selected frame alone, under the open Inspect sheet.
  */
 export function ChosenVariantArtboard({
   design,
@@ -46,7 +48,7 @@ export function ChosenVariantArtboard({
   viewport: ArtboardViewport;
 }) {
   const entry = CANVAS_ENTRIES.action;
-  const section = details === undefined;
+  const section = details?.status !== "failed";
   return (
     <CanvasShell
       catalogue={{ filter: "all", activeKey: COMPONENT_NAVIGATION.action.id }}
@@ -59,21 +61,21 @@ export function ChosenVariantArtboard({
       viewport={viewport}
       zoom={section ? SET_FITS.action.zoom : undefined}
     >
-      {section ? (
-        <CanvasStage
-          entry={entry}
-          frames={frames}
-          overlays={overlays}
-          picked={frame.id}
-          selection={{ frame }}
-          zoom={SET_FITS.action.zoom}
-        />
-      ) : (
+      {details?.status === "failed" ? (
         <DetailsStage
           details={details}
           entry={entry}
           frames={frames}
           picked={frame.id}
+        />
+      ) : (
+        <CanvasStage
+          entry={entry}
+          frames={details === undefined ? frames : lateFrames(frames)}
+          overlays={overlays}
+          picked={frame.id}
+          selection={{ frame }}
+          zoom={SET_FITS.action.zoom}
         />
       )}
     </CanvasShell>

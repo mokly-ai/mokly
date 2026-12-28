@@ -36,8 +36,6 @@ The workspace's `manageUrl` is the organization's.
 - The pull request is Alex's, because Cal is the reader and Sam is the pending
   invitee; a fixture never makes one person both the actor and the subject.
   Sam contributes from a fork.
-- History is newest first with the head marked current, and one failed
-  publication, so the panel shows both Ready and Failed.
 - Two workspaces Cal can open, the first holding the project he is in.
   `accounts` names the GitHub accounts each one connects, which the
   projects panel lists beside its name: both of the team's, and none for
@@ -75,9 +73,11 @@ The workspace's `manageUrl` is the organization's.
 - One 40-character head per build. The published build's head is the branch's
   current publication, and the heads of the builds that switcher rows name are
   the SHAs those rows show, so a SHA never names two different builds.
-- `referenceHistory` merges the branch's publications with the build
-  publishing a newer push and the earlier build that failed, newest first;
-  the superseded build is not history.
+- `commit-history.ts` holds the branch's commits by day, newest first, as
+  History lists them. The newest commit is the running build's head, the
+  commit on the stage is the published build's, and the commit whose build
+  failed is the failed build's, so a SHA never names two commits.
+  The older commit also holds the promo banner that View original shows on Home.
 - `causeSentences` holds each cause's sentence from the
   [Viewer builds cause table](../../../protocol/cloud/viewer-builds.md#build-card),
   including its `output-limit` row. A policy test compares them word for word.

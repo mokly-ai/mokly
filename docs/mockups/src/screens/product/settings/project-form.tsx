@@ -119,6 +119,7 @@ export function ProjectForm({
                         size="sm"
                       />
                     </span>,
+                    "control",
                   ],
                   ["Repository", sample.repository],
                   ["Config", <code key="config">{projectConfig(builds)}</code>],

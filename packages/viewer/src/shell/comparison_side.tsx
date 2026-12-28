@@ -1,5 +1,5 @@
 /**
- * Side by side on the canvas: each version of the compared frame stands in
+ * Side by side on the canvas: each version of a compared frame stands in
  * its own canvas frame, whose label starts with its version's tag, Before or
  * Current. Both frames' viewports share one scroll controller, so their
  * ranges match and, with Scroll together on, scrolling either moves the
@@ -27,7 +27,7 @@ const MISSING = {
 } as const;
 
 /**
- * One version of the compared frame in its own canvas frame, in the layer of
+ * One version of a compared frame in its own canvas frame, in the layer of
  * its version, as a stack holds each version. A version without a document
  * keeps its explicit message under its Before or Current label, worded for
  * the entry's kind.

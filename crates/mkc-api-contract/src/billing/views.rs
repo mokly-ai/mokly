@@ -52,7 +52,10 @@ pub struct Subscription {
     /// carries the period on items.
     #[schema(required, format = DateTime)]
     pub current_period_end: Option<DateTime<Utc>>,
-    pub cancel_at_period_end: bool,
+    /// When Stripe ends the subscription; null while no end is scheduled. It equals the
+    /// period end for a cancellation in the Customer Portal.
+    #[schema(required, format = DateTime)]
+    pub ends_at: Option<DateTime<Utc>>,
     /// When the latest failed invoice was observed; null after a paid invoice clears the
     /// failure.
     #[schema(required, format = DateTime)]

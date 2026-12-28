@@ -2,6 +2,7 @@ import type { TestContext } from "node:test";
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, cleanup, render } from "@testing-library/react";
+import { Profiler } from "react";
 
 import type { FrameAdapter, FrameEvent, InstanceBoundary } from "@mokly/frame";
 import type { CatalogueReadModel, CatalogueUsage } from "@mokly/model";
@@ -40,9 +41,11 @@ export function registerShellDocument(t: TestContext, path = HOME_URL): void {
   });
 }
 
-interface MountedPreview {
+export interface MountedPreview {
   frame: HTMLIFrameElement;
   receive: ((event: FrameEvent) => void) | undefined;
+  /** The address of the document that the mount loads. */
+  url: string;
   updates: CatalogueUsage[];
   highlighted: readonly string[];
   clearedOnUpdate: (readonly string[])[];
@@ -55,6 +58,7 @@ function recordingAdapter(boundaries: readonly InstanceBoundary[]) {
       const mounted: MountedPreview = {
         frame,
         receive: view.onEvent,
+        url: view.url.href,
         updates: [],
         highlighted: [],
         clearedOnUpdate: [],
@@ -81,17 +85,25 @@ function recordingAdapter(boundaries: readonly InstanceBoundary[]) {
   return { adapter, mounts };
 }
 
+/**
+ * Render the standalone shell on the document's route. Its frames mount
+ * through a recording adapter, or through `frameAdapter` when one is given.
+ * `onCommit` hears each commit of the shell, after its changes reach the
+ * document and before its effects run.
+ */
 export async function renderPublicationShell(
   index: CatalogueReadModel,
   details: readonly DetailPair[],
   boundaries: readonly InstanceBoundary[] = [],
   source = new FakeDataSource(true),
+  frameAdapter?: FrameAdapter,
+  onCommit?: () => void,
 ) {
   const { adapter, mounts } = recordingAdapter(boundaries);
-  const view = render(
+  const shell = (
     <ShellStoreProvider
       context={{ embedded: false }}
-      frameAdapter={adapter}
+      frameAdapter={frameAdapter ?? adapter}
       frameBaseUrl={ORIGIN}
       index={index}
       initialDetails={details}
@@ -102,7 +114,16 @@ export async function renderPublicationShell(
       source={source}
     >
       <StandaloneShellContents />
-    </ShellStoreProvider>,
+    </ShellStoreProvider>
+  );
+  const view = render(
+    onCommit ? (
+      <Profiler id="shell" onRender={onCommit}>
+        {shell}
+      </Profiler>
+    ) : (
+      shell
+    ),
   );
   await act(flush);
   return {

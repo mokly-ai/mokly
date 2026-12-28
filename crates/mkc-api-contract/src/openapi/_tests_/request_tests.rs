@@ -4,7 +4,7 @@
 
 use serde_json::{Value, json};
 
-use crate::agent_sessions::view_sandbox::StartViewSandbox;
+use crate::agent_sessions::view_sandbox::{StartViewSandbox, ViewSandboxPreparation};
 use crate::github::input::{Install, Start};
 use crate::input::MagicLink;
 use crate::test_support::response_validation::{document, validator_at};
@@ -137,4 +137,41 @@ fn a_view_sandbox_start_names_the_head_or_one_full_commit() {
     }
     let empty = json!({"reference": {"kind": "branch", "name": ""}, "commit": null});
     assert!(start(empty).validate().is_err());
+}
+
+#[test]
+fn background_preparation_uses_a_coarse_outcome_without_build_details() {
+    let post = &document()["paths"]["/v1/projects/{projectId}/view-sandboxes"]["post"];
+    let mode = post["parameters"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|parameter| parameter["name"] == "mode")
+        .unwrap();
+    assert_eq!(mode["in"], "query");
+    assert_eq!(mode["required"], false);
+    assert_eq!(mode["schema"]["enum"], json!(["background"]));
+
+    let validate = validator_at(
+        "/paths/~1v1~1projects~1{projectId}~1view-sandboxes/post/responses/200/content/application~1json/schema",
+    );
+    for (outcome, name) in [
+        (ViewSandboxPreparation::Waiting, "waiting"),
+        (ViewSandboxPreparation::Failed, "failed"),
+        (ViewSandboxPreparation::Ready, "ready"),
+        (ViewSandboxPreparation::Stale, "stale"),
+    ] {
+        let value = serde_json::to_value(outcome).unwrap();
+        assert_eq!(value, json!({"outcome": name}));
+        assert!(validate.is_valid(&value), "{value}");
+    }
+    let with_build_details = json!({
+        "outcome": "waiting",
+        "buildId": "00000000-0000-0000-0000-000000000001",
+        "state": "running",
+    });
+    assert!(
+        !validate.is_valid(&with_build_details),
+        "background preparation must reject build details: {with_build_details}"
+    );
 }

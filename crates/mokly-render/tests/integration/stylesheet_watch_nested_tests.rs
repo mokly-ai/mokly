@@ -64,16 +64,19 @@ fn cached_nested_dependency_watch_inputs_follow_relinked_external_installations(
     let selected = dunce::canonicalize(one.path()).unwrap();
     let candidate = name(&selected.join("fixture-theme/package.json"));
     assert_eq!(
-        first.stylesheet_resolution_roots().get(&candidate),
+        first
+            .stylesheet_resolution()
+            .dependency_roots
+            .get(&candidate),
         Some(&selected),
         "roots: {:?}; files: {:?}",
-        first.stylesheet_resolution_roots(),
-        first.stylesheet_resolution_files()
+        first.stylesheet_resolution().dependency_roots,
+        first.stylesheet_resolution().files
     );
     let cached = generation(&consumer, &[]);
     assert_eq!(
-        cached.stylesheet_resolution_roots(),
-        first.stylesheet_resolution_roots()
+        cached.stylesheet_resolution().dependency_roots,
+        first.stylesheet_resolution().dependency_roots
     );
 
     unlink_directory(&linked);
@@ -82,13 +85,17 @@ fn cached_nested_dependency_watch_inputs_follow_relinked_external_installations(
     let selected = dunce::canonicalize(two.path()).unwrap();
     let candidate = name(&selected.join("fixture-theme/package.json"));
     assert_eq!(
-        switched.stylesheet_resolution_roots().get(&candidate),
+        switched
+            .stylesheet_resolution()
+            .dependency_roots
+            .get(&candidate),
         Some(&selected)
     );
-    assert!(switched.stylesheet_resolution_files().contains(&candidate));
+    assert!(switched.stylesheet_resolution().files.contains(&candidate));
     assert!(
         !switched
-            .stylesheet_resolution_files()
+            .stylesheet_resolution()
+            .files
             .iter()
             .any(|file| Path::new(file).starts_with(one.path()))
     );

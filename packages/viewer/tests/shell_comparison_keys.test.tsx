@@ -23,16 +23,12 @@ function Comparison({
         entryKind: "screen",
         frames: [],
         plans: new Map(),
-        sideKey: undefined,
       },
-      compared: undefined,
       controller,
       outcomes: [],
     },
-    eligible: true,
-    removedScreen: false,
+    offered: true,
     selected,
-    status: "Changed",
   });
 }
 
@@ -60,7 +56,6 @@ test("s and r act only on the shown comparison, and Refresh waits for a generati
         <Comparison
           controller={{
             busy: false,
-            comparedFrame: undefined,
             mode,
             ...(loaded ? { generations: new Map([["home", { url }]]) } : {}),
             refresh: () => {
@@ -68,7 +63,6 @@ test("s and r act only on the shown comparison, and Refresh waits for a generati
             },
             retry() {},
             selectMode() {},
-            setComparedFrame() {},
           }}
           selected={selected}
         />

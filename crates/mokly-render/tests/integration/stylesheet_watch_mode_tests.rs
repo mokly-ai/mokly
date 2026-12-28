@@ -78,7 +78,12 @@ fn build_and_historical_runtimes_deliver_css_without_watch_projections() {
             0,
             "historical={historical} must not project watch inputs"
         );
-        assert_eq!(generation.stylesheet_resolution_files(), BTreeSet::new());
-        assert!(generation.stylesheet_resolution_roots().is_empty());
+        assert_eq!(generation.stylesheet_resolution().files, BTreeSet::new());
+        assert!(
+            generation
+                .stylesheet_resolution()
+                .dependency_roots
+                .is_empty()
+        );
     }
 }

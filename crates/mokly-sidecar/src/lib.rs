@@ -28,6 +28,7 @@ mod draft_props_values;
 pub mod durable_recipe;
 pub mod error;
 mod error_text;
+pub mod failed_lookups;
 pub mod host_memory;
 pub mod instance_edit;
 mod method_results;

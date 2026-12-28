@@ -6,12 +6,15 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
 use mokly_catalogue::config::{normalize, relative};
 use mokly_sidecar::postcss_evidence::{Evidence, Read};
-use mokly_source_interface::read_evidence::{FileIdentity, ReadBaseline, ReadEvidence};
+use mokly_source_interface::read_evidence::{ReadBaseline, ReadEvidence};
 use mokly_source_interface::tree::SourceTree;
 
 use crate::postcss_inventory::Inventory;
+use crate::postcss_read_names::{
+    file_identity, linked_source, logical, mapped_read, private_alias,
+};
 use crate::side::SideInputs;
-use crate::source_paths::{self, SOURCE_INPUT_PREFIX};
+use crate::source_paths::SOURCE_INPUT_PREFIX;
 
 /// The late digests of one context's modules and other private reads. The attempt's tree
 /// keeps each answer, so a context hashes each input once, outside the map lock.
@@ -182,14 +185,14 @@ pub(crate) fn collect(
                 digest,
                 offset,
                 length,
-                eof,
+                requested,
                 identity,
             } => (
                 path,
                 ReadBaseline::ObservedRange {
                     offset: *offset,
                     length: *length,
-                    eof: *eof,
+                    requested: *requested,
                     digest: digest.clone(),
                     identity: identity.as_ref().map(file_identity),
                 },
@@ -203,76 +206,28 @@ pub(crate) fn collect(
         if let Some(name) = &inventoried {
             result.insert(format!("{SOURCE_INPUT_PREFIX}{name}"), baseline.clone());
         }
-        if let Some(name) = logical(path, side)
-            && (inventoried.is_none() || modules.contains(&name))
+        let name = logical(path, side);
+        if let Some(name) = &name
+            && modules.contains(name)
         {
-            let known_module = modules.contains(&name);
-            let name = if known_module {
-                name
-            } else {
-                private_alias(&physical, side).unwrap_or(name)
-            };
-            if !known_module {
-                if !mapped_read(tree, root, side, &name, &baseline) {
-                    continue;
-                }
-                if let Some(digest) = digests.late(tree, root, &name) {
-                    result.insert(name.clone(), ReadBaseline::Late(digest));
-                }
+            result.insert(name.clone(), baseline);
+            continue;
+        }
+        if inventoried.is_some() {
+            continue;
+        }
+        let name = linked_source(tree, root, side, &physical, &baseline).or_else(|| {
+            let name = private_alias(&physical, side).or(name)?;
+            mapped_read(tree, root, side, &name, &baseline).then_some(name)
+        });
+        if let Some(name) = name {
+            if let Some(digest) = digests.late(tree, root, &name) {
+                result.insert(name.clone(), ReadBaseline::Late(digest));
             }
             result.insert(name, baseline);
         }
     }
     result
-}
-
-/// Resolve authored aliases before a plain `node_modules` name selects the primary install.
-fn private_alias(path: &Path, side: &SideInputs) -> Option<String> {
-    let name = path
-        .strip_prefix(&side.source_root)
-        .ok()?
-        .to_string_lossy()
-        .replace('\\', "/");
-    source_paths::logical_source(&side.dependency_aliases, &name)
-}
-
-fn mapped_read(
-    tree: &dyn SourceTree,
-    root: &Path,
-    side: &SideInputs,
-    name: &str,
-    baseline: &ReadBaseline,
-) -> bool {
-    if let Some(canonical) = baseline
-        .identity()
-        .and_then(|identity| identity.canonical.as_ref())
-    {
-        return logical(&canonical.to_string_lossy(), side).is_some();
-    }
-    match tree.project(&root.join(name)) {
-        Ok(Some(node)) => {
-            node.identity.starts_with(root) || side.logical_dependency(&node.identity).is_some()
-        }
-        _ => true,
-    }
-}
-
-fn file_identity(identity: &mokly_sidecar::postcss_evidence::FileIdentity) -> FileIdentity {
-    FileIdentity {
-        object: identity.object.clone(),
-        canonical: identity
-            .canonical
-            .as_ref()
-            .map(|name| normalize(Path::new(name))),
-    }
-}
-
-fn logical(file: &str, side: &SideInputs) -> Option<String> {
-    let path = normalize(Path::new(file));
-    side.logical_dependency(&path).or_else(|| {
-        path.starts_with(&side.source_root)
-            .then(|| relative(&path, &side.source_root))
-    })
 }
 
 #[cfg(test)]

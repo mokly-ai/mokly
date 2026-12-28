@@ -2,9 +2,10 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
+use mokly_sidecar::failed_lookups::FailedLookups;
 
 /// The request queue of one PostCSS context.
 #[derive(Default)]
@@ -14,13 +15,20 @@ pub(crate) struct Turns {
     pub(crate) tickets: AtomicU64,
 }
 
+/// One failure, with the files whose change can repair it.
+#[derive(Clone)]
+pub(crate) struct Failure {
+    pub(crate) diagnostic: RuntimeDiagnostic,
+    pub(crate) lookups: Option<Arc<FailedLookups>>,
+}
+
 /// Failures that later requests of the context receive without a sidecar request.
 #[derive(Default)]
 pub(crate) struct Failures {
-    /// The diagnostic of each failed effective input.
-    inputs: BTreeMap<String, RuntimeDiagnostic>,
+    /// The failure of each failed effective input.
+    inputs: BTreeMap<String, Failure>,
     /// A timeout or crash after its retry, with the first ticket that it spares.
-    lost: Option<(u64, RuntimeDiagnostic)>,
+    lost: Option<(u64, Failure)>,
 }
 
 /// One request's turn. The next request of the context starts when it drops.
@@ -44,21 +52,21 @@ impl Turns {
 
 impl Turn<'_> {
     /// The recorded failure of this input, or a lost child that this request waited for.
-    pub(crate) fn failure(&self, key: &str) -> Option<RuntimeDiagnostic> {
-        if let Some(diagnostic) = self.failures.inputs.get(key) {
-            return Some(diagnostic.clone());
+    pub(crate) fn failure(&self, key: &str) -> Option<Failure> {
+        if let Some(failure) = self.failures.inputs.get(key) {
+            return Some(failure.clone());
         }
         match &self.failures.lost {
-            Some((spared, diagnostic)) if self.ticket < *spared => Some(diagnostic.clone()),
+            Some((spared, failure)) if self.ticket < *spared => Some(failure.clone()),
             _ => None,
         }
     }
 
     /// Record a failed input. A lost child also fails every request that already has a ticket.
-    pub(crate) fn fail(&mut self, key: &str, diagnostic: RuntimeDiagnostic, lost: bool) {
+    pub(crate) fn fail(&mut self, key: &str, failure: Failure, lost: bool) {
         if lost {
-            self.failures.lost = Some((self.tickets.load(Ordering::SeqCst), diagnostic.clone()));
+            self.failures.lost = Some((self.tickets.load(Ordering::SeqCst), failure.clone()));
         }
-        self.failures.inputs.insert(key.into(), diagnostic);
+        self.failures.inputs.insert(key.into(), failure);
     }
 }

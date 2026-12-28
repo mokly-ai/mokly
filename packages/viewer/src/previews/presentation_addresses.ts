@@ -1,3 +1,5 @@
+import { propertyOf } from "@mokly/frame/internal";
+
 import { rewriteCss } from "./presentation_css.js";
 import {
   asciiTrim,
@@ -22,7 +24,7 @@ export function rewriteDocumentAddresses(
   walk: AddressWalk,
 ): boolean {
   let changed = false;
-  for (const element of root.querySelectorAll("*")) {
+  for (const element of propertyOf(root, "querySelectorAll").call(root, "*")) {
     if (
       !walk.embedded &&
       (element.localName === "base" || isRefresh(element))
@@ -35,7 +37,7 @@ export function rewriteDocumentAddresses(
       element.removeAttribute("href");
       changed = true;
     }
-    for (const attribute of element.attributes) {
+    for (const attribute of propertyOf(element, "attributes")) {
       const replacement = rewriteAttribute(element, attribute, walk.base);
       if (replacement !== undefined && replacement !== attribute.value) {
         attribute.value = replacement;

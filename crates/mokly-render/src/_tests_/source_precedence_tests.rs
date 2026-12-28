@@ -10,6 +10,7 @@ use mokly_source_interface::tree::{Child, FileKind, Node, SourceTree, SourceTree
 use unimock::{MockFn, Unimock, matching};
 
 use crate::dependency_usage::DependencyUsageMock;
+use crate::input_stamp::InputStamp;
 use crate::side::{BaseSide, SideInputs};
 use crate::source_paths::INSTALLED_INPUT_PREFIX;
 use crate::sources::SideTree;
@@ -47,6 +48,7 @@ fn tree(sources: Unimock, dependencies: Unimock, usage: Unimock) -> SideTree {
         root: "/repo".into(),
         dependency_roots: vec!["/deps/app/node_modules".into(), "/deps/node_modules".into()],
         repository_roots: vec![],
+        pinned: true,
     }
 }
 
@@ -152,11 +154,14 @@ fn a_tracked_dependency_and_an_installed_one_have_two_physical_paths() {
             Ok(tracked.then(|| node(path, FileKind::File)))
         },
     ));
-    let dependencies = Unimock::new(
+    let dependencies = Unimock::new((
         SourceTreeMock::project
             .each_call(matching!(_))
             .answers(&|_, path| Ok(Some(node(path, FileKind::File)))),
-    );
+        SourceTreeMock::link
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(None)),
+    ));
     let tree: &dyn SourceTree = &tree(sources, dependencies, Unimock::new(()));
     for logical in [
         "/repo/node_modules/theme/skin.css",
@@ -180,13 +185,21 @@ fn an_installed_copy_of_a_tracked_file_has_its_own_physical_path() {
             Ok(tracked.then(|| node(path, FileKind::File)))
         },
     ));
-    let dependencies = Unimock::new(SourceTreeMock::project.each_call(matching!(_)).answers(
-        &|_, path| {
-            let link = path.starts_with("/deps/app/node_modules/theme")
-                || path.starts_with("/deps/app/node_modules/alias");
-            let real = Path::new("/deps/app").join(STORE);
-            Ok(Some(node(if link { &real } else { path }, FileKind::File)))
-        },
+    let dependencies = Unimock::new((
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers(&|_, path| {
+                let link = path.starts_with("/deps/app/node_modules/theme")
+                    || path.starts_with("/deps/app/node_modules/alias");
+                let real = Path::new("/deps/app").join(STORE);
+                Ok(Some(node(if link { &real } else { path }, FileKind::File)))
+            }),
+        SourceTreeMock::link
+            .each_call(matching!(_))
+            .answers(&|_, path| {
+                let link = path.ends_with("node_modules/theme") || path.ends_with("alias");
+                Ok(link.then(|| ".store/theme".into()))
+            }),
     ));
     let tree: &dyn SourceTree = &tree(sources, dependencies, Unimock::new(()));
     let physical = |path: &str| tree.physical(&Path::new("/repo").join(path)).unwrap();
@@ -225,4 +238,36 @@ fn postcss_source_paths_use_the_extracted_tracked_file() {
         .unwrap(),
         Path::new("/base/node_modules/theme/skin.css")
     );
+}
+
+/// The sidecar records the real directory of a Storybook folder. A projection keeps the written
+/// name of a package, so it never equals the record of a folder that is a link in `node_modules`.
+#[test]
+fn a_storybook_folder_that_is_a_link_in_node_modules_matches_only_its_recorded_directory() {
+    const FOLDER: &str = "/repo/deps/node_modules/named";
+    const ACTUAL: &str = "/repo/deps/node_modules/actual";
+    let stamp = InputStamp {
+        storybook_setups: BTreeMap::from([(FOLDER.into(), Some(ACTUAL.into()))]),
+        ..Default::default()
+    };
+    let matches = |selected: &'static str, kind| {
+        let project = SourceTreeMock::project.each_call(matching!(_));
+        let sources = Unimock::new(project.answers_arc(Arc::new(move |_, path| {
+            assert_eq!(path, Path::new(FOLDER));
+            Ok(Some(node(Path::new(selected), kind)))
+        })));
+        // The dependency tree answers no call, because the sidecar does not read it.
+        stamp.matches(&SideTree {
+            _base: None,
+            ..tree(sources, Unimock::new(()), Unimock::new(()))
+        })
+    };
+    for (selected, kind, expected) in [
+        (ACTUAL, FileKind::Directory, true),
+        ("/repo/deps/node_modules/later", FileKind::Directory, false),
+        ("/outside/actual", FileKind::Directory, false),
+        (ACTUAL, FileKind::File, false),
+    ] {
+        assert_eq!(matches(selected, kind), expected, "{selected} {kind:?}");
+    }
 }

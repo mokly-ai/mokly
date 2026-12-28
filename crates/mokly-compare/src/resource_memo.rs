@@ -14,7 +14,7 @@ use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_error::CompareResult;
 use crate::error::Result;
-use crate::resource_memo_state::{MemoState, PairKey};
+use crate::resource_memo_state::MemoState;
 
 /// Operation counts and retained-byte charges, independent of elapsed time.
 #[derive(Clone, Copy, Debug, Default)]
@@ -180,7 +180,7 @@ impl ResourceMemo for Memo {
     }
 
     fn equal(&self, before: &str, after: &str, aliases: &BTreeMap<String, String>) -> Result<bool> {
-        let key = PairKey::new(before, after, aliases);
+        let key = self.pair_key(before, after, aliases)?;
         if let Some(equal) = self
             .state
             .lock()

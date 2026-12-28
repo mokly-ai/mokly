@@ -5,16 +5,15 @@ import { PRESENCE_PAGES as P } from "./destinations.js";
 
 /**
  * Welcome in Inspect with other people on its canvas: the catalogue's
- * Changes filter opens the catalogue in Changes, the Browse tab opens the
- * overview, and the Changes tab opens Welcome's Changes in Current, as from
- * Welcome's other states in Inspect. No artboard shows the same people at
+ * Changes filter opens the catalogue in Changes, and the Browse tab opens the
+ * overview, as from Welcome's other states in Inspect. No artboard shows the same people at
  * another zoom, on another tab, or with the phone's sheet closed, so the zoom
- * controls, Fit and the sheet's close are pictures, and the tabs leave the
- * people behind.
+ * controls, Fit and the sheet's close are pictures, and the Browse tab leaves
+ * the people behind.
  */
 const welcome = {
   changes: C.catalogue,
-  canvas: { browseTab: C.overview, changesTab: C.changesCurrent },
+  canvas: { browseTab: C.overview },
 } as const;
 
 /**

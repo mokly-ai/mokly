@@ -84,7 +84,7 @@ impl Engine<'_> {
                     message: MessageText::new()
                         .input(&failure.story_id)
                         .fixed(fixed!(": "))
-                        .input(&failure.reason),
+                        .input_lines(&failure.reason),
                 },
             });
         }

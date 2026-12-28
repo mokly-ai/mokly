@@ -1,10 +1,8 @@
 /**
  * Which canvas frames a diff mode compares on the copied comparison output,
- * and how a compared frame shows its mode. On the wide canvas Overlay,
- * Difference and Swipe compare every shown frame, and Side by side compares
- * the first shown frame, Desktop before Mobile. The compact layout shows one
- * frame, which every mode compares: its Mobile frame while both viewports
- * show.
+ * and how a compared frame shows its mode. Every mode compares every shown
+ * frame, Desktop before Mobile. The compact layout shows one frame, its Mobile
+ * frame while both viewports show.
  */
 
 import { expect, type Locator } from "@playwright/test";
@@ -19,18 +17,16 @@ export type ScreenViewport = "desktop" | "mobile";
 const COMPACT_BELOW = 900;
 
 /**
- * The viewports whose frames of one scheme compare in `mode`, in the
- * canvas's order, while the Frames filter shows `shown` in a window
- * `width` pixels wide.
+ * The viewports whose frames of one scheme compare, in the canvas's order,
+ * while the Frames filter shows `shown` in a window `width` pixels wide.
  */
 export function comparedViewports(
   width: number,
   shown: "both" | ScreenViewport,
-  mode: CompareMode,
 ): ScreenViewport[] {
   if (shown !== "both") return [shown];
   if (width < COMPACT_BELOW) return ["mobile"];
-  return mode === "side" ? ["desktop"] : ["desktop", "mobile"];
+  return ["desktop", "mobile"];
 }
 
 /**

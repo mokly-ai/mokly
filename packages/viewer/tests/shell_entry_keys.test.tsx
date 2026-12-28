@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ChangesTab } from "../src/shell/changes_tab.js";
 import type { ShellContext } from "../src/shell/context.js";
 import { CatalogueNav } from "../src/shell/nav.js";
 import type { NavLeafNode, NavSectionNode } from "../src/shell/nav_tree.js";
@@ -61,7 +60,6 @@ const changed = [
 function treeStore(
   activeId: string | undefined,
   navigateLink: (href: string) => void,
-  panelShown: ShellStore["state"]["panelShown"] = "browse",
   view: "changes" | "all" = "changes",
 ) {
   const context: ShellContext = {
@@ -75,7 +73,6 @@ function treeStore(
     sections,
     state: {
       ...initial,
-      panelShown,
       selection: {
         ...initial.selection,
         view,
@@ -91,7 +88,7 @@ test("n and Shift+N follow the filtered tree, start at its ends, and do not wrap
   const paths: string[] = [];
   const open = (href: string) => paths.push(href);
   const entry = (id?: string, view?: "changes" | "all") => {
-    const store = treeStore(id, open, "browse", view);
+    const store = treeStore(id, open, view);
     show(<CatalogueNav context={store.context} />, store);
   };
   entry();
@@ -115,49 +112,17 @@ test("n and Shift+N follow the filtered tree, start at its ends, and do not wrap
   ]);
 });
 
-test("on Changes the same keys take the change stepper, including held keys and disabled ends", (t) => {
-  const show = commandView(t);
-  const paths: string[] = [];
-  const open = (href: string) => paths.push(href);
-  const entry = (path: string, tab: "browse" | "changes") => {
-    const store = treeStore(path, open, tab);
-    show(
-      <>
-        <CatalogueNav context={store.context} />
-        <ChangesTab details={null} path={path} status="Changed" />
-      </>,
-      store,
-    );
-  };
-  entry("first", "changes");
-  assert.equal(press("N", { shiftKey: true }), false);
-  assert.equal(press("n", { repeat: true }), true);
-  entry("last", "changes");
-  assert.equal(press("n"), false);
-  assert.equal(press("N", { repeat: true, shiftKey: true }), true);
-  entry("middle/unchanged", "changes");
-  assert.equal(press("n"), false, "there is no stepper");
-  assert.equal(press("N", { shiftKey: true }), false);
-  entry("first", "browse");
-  assert.equal(press("n"), true);
-  assert.deepEqual(paths, [
-    "/view/middle/untagged/",
-    "/view/middle/second/",
-    "/view/middle/second/",
-  ]);
-});
-
-test("Shift+C switches All and Changes only if the catalogue offers Changes", (t) => {
+test("g switches All and Changes only if the catalogue offers Changes", (t) => {
   const show = commandView(t);
   const views: string[] = [];
   for (const view of ["all", "changes"] as const) {
-    const store = treeStore(undefined, () => {}, "browse", view);
+    const store = treeStore(undefined, () => {}, view);
     const setView: ShellStore["setView"] = (next) => views.push(next);
     show(<CatalogueNav context={store.context} />, { ...store, setView });
-    assert.equal(press("C", { shiftKey: true }), true);
-    assert.equal(press("C", { repeat: true, shiftKey: true }), false);
+    assert.equal(press("g"), true);
+    assert.equal(press("g", { repeat: true }), false);
     show(<CatalogueNav context={{ base: "" }} />, { ...store, setView });
-    assert.equal(press("C", { shiftKey: true }), false);
+    assert.equal(press("g"), false);
   }
   assert.deepEqual(views, ["changes", "all"]);
 });

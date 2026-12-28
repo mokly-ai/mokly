@@ -78,6 +78,11 @@ export const nonRetryable: ReadonlySet<ApiReason> = new Set([
   "invitation-expired",
 ]);
 
+/** Whether the same request could go through on another try. */
+export function canRetry(error: ApiError): boolean {
+  return error.reason !== "unrecognized" && !nonRetryable.has(error.reason);
+}
+
 function retryCopy(error: ApiError): string {
   return error.retryAfterSeconds
     ? `Try again in ${error.retryAfterSeconds} seconds.`

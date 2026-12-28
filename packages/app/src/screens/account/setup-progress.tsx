@@ -1,3 +1,7 @@
+import { PlainList } from "@mokly/ui/plain-list";
+
+import { stepWords } from "../../viewer/build-copy";
+
 /** The three setup steps, named once so every step screen agrees on the order. */
 export const setupSteps = ["Workspace", "Install", "Repository"] as const;
 
@@ -26,9 +30,10 @@ export function completedSteps(state: SetupState): readonly SetupStep[] {
  * The progress strip attached to the foot of the account panel. It reports
  * where the reader is and what they have finished, and never spends the accent,
  * because the one fill on the screen belongs to the action that moves them
- * forward. Below the breakpoint the three labelled columns cannot hold their
- * words, so the strip becomes the current step's name, its position, and a
- * three-segment track.
+ * forward. The check is a picture, so a finished step also says "Done" to
+ * assistive technology. Below the breakpoint the three labelled columns cannot
+ * hold their words, so the strip becomes the current step's name, its position,
+ * and a three-segment track.
  */
 export function SetupProgress({
   step,
@@ -58,7 +63,7 @@ export function SetupProgress({
           ))}
         </div>
       </div>
-      <ol className="fo-steps" aria-label="Setup progress">
+      <PlainList as="ol" className="fo-steps" label="Setup progress">
         {setupSteps.map((label, index) => (
           <li
             key={label}
@@ -68,10 +73,15 @@ export function SetupProgress({
             <span className="fo-step-number" aria-hidden="true">
               {done(index) ? "✓" : index + 1}
             </span>
-            <span>{label}</span>
+            <span>
+              {label}
+              {done(index) && (
+                <span className="fo-sr-only">{", " + stepWords.done}</span>
+              )}
+            </span>
           </li>
         ))}
-      </ol>
+      </PlainList>
     </div>
   );
 }

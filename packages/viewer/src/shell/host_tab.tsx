@@ -1,12 +1,12 @@
 /**
  * The host's tabs of the right panel, under the
  * [host tab](../../../../docs/protocol/mokly-viewer-api.md#host-tab) rules:
- * the panel lists them after Browse, Inspect and Changes, in the host's
+ * the panel lists them after Browse and Inspect, in the host's
  * order, and the dock names the current one. The panel keeps its one width
  * and its separator on every tab.
  * The shell passes each tab's content to the panel and never reads it. A
- * host's value names a tab of the panel: `browse`, `inspect`, `changes`, or
- * a host tab's `id`. Any other value names Inspect. The shell's tab of the
+ * host's value names a tab of the panel: `browse`, `inspect`, or a host
+ * tab's `id`. Any other value names Inspect. The shell's tab of the
  * panel is the host's value itself.
  */
 
@@ -39,7 +39,7 @@ export function useHostTabs(): readonly ViewerHostTab[] {
 
 /** Whether a tab of the panel is one that the shell fills. */
 export function isShellTab(tab: PanelStripTab): tab is PanelTab {
-  return tab === "browse" || tab === "inspect" || tab === "changes";
+  return tab === "browse" || tab === "inspect";
 }
 
 /**

@@ -5,6 +5,7 @@ import { syncBuiltinESMExports } from "node:module";
 import {
   delivered,
   readArguments,
+  vectorArguments,
   vectorBytes,
   vectorInputs,
 } from "./postcss-read-arguments.js";
@@ -88,21 +89,16 @@ export function observeDescriptors(
     const original = fs[name];
     Object.defineProperty(fs, name, {
       value: function (fd: number, ...args: unknown[]) {
+        const vectors =
+          name === "readvSync" ? vectorInputs(args[0]) : undefined;
         const meta =
           name === "readvSync"
-            ? {
-                offset: 0,
-                position: typeof args[1] === "number" ? args[1] : null,
-                length: undefined,
-              }
-            : readArguments(args);
+            ? vectorArguments(args[1], vectors)
+            : readArguments(args, "sync");
         if (!meta) {
           invalidate(fd);
           return Reflect.apply(original, fs, [fd, ...args]);
         }
-        const vectors = name.startsWith("readv")
-          ? vectorInputs(args[0])
-          : undefined;
         const ticket = begin(fd, meta.position);
         try {
           const count: number = Reflect.apply(original, fs, [fd, ...args]);
@@ -110,14 +106,7 @@ export function observeDescriptors(
             name === "readvSync"
               ? vectorBytes(vectors, count)
               : delivered(args[0], meta.offset, count);
-          finish(
-            ticket,
-            bytes,
-            bytes?.length === 0 &&
-              (name === "readvSync"
-                ? vectors?.some((buffer) => buffer.byteLength > 0) === true
-                : (meta.length ?? 0) > 0),
-          );
+          finish(ticket, bytes, meta.requested);
           return count;
         } catch (error) {
           finish(ticket);
@@ -133,21 +122,15 @@ export function observeDescriptors(
       value: function (fd: number, ...args: unknown[]) {
         const done = args.at(-1);
         const inputs = args.slice(0, -1);
+        const vectors = name === "readv" ? vectorInputs(args[0]) : undefined;
         const meta =
           name === "readv"
-            ? {
-                offset: 0,
-                position: typeof inputs[1] === "number" ? inputs[1] : null,
-                length: undefined,
-              }
-            : readArguments(inputs);
+            ? vectorArguments(inputs[1], vectors)
+            : readArguments(inputs, "callback");
         if (!meta || typeof done !== "function") {
           invalidate(fd);
           return Reflect.apply(original, fs, [fd, ...args]);
         }
-        const vectors = name.startsWith("readv")
-          ? vectorInputs(args[0])
-          : undefined;
         const ticket = begin(fd, meta.position);
         try {
           return Reflect.apply(original, fs, [
@@ -159,14 +142,7 @@ export function observeDescriptors(
                 : name === "readv"
                   ? vectorBytes(vectors, values[1])
                   : delivered(values[2], meta.offset, values[1]);
-              finish(
-                ticket,
-                bytes,
-                bytes?.length === 0 &&
-                  (name === "readv"
-                    ? vectors?.some((buffer) => buffer.byteLength > 0) === true
-                    : (meta.length ?? 0) > 0),
-              );
+              finish(ticket, bytes, meta.requested);
               return Reflect.apply(done, this, values);
             },
           ]);

@@ -119,6 +119,7 @@ test("endService is no bundle setting: a request with it reuses a restored gener
       reply: {
         generation: stored.generation,
         restoredGeneration: "restore:stored",
+        readStates: stored.readStates,
       },
       compiled: false,
     },

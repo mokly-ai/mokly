@@ -11,7 +11,7 @@ interface MiniScreenProps {
    * Shown where links do nothing, such as in a comparison or on a branch of
    * its own, so it carries none. Elsewhere its links follow the depicted
    * tab: they open their screens' artboards on Browse, and stay inert on
-   * Inspect, on the Changes tab, and in a library sample.
+   * Inspect and in a library sample.
    */
   inert?: boolean;
   restyled?: boolean;

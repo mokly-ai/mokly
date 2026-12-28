@@ -55,6 +55,8 @@ export abstract class FrameBoxReader<Target> {
   private pending = false;
   private inFlight = false;
   private request = 0;
+  /** The moment of the latest selection or `geometry` event. */
+  protected since = 0;
 
   constructor(protected readonly registry: ShellFrameRegistry) {}
 
@@ -165,6 +167,7 @@ export abstract class FrameBoxReader<Target> {
   }
 
   private refresh(): void {
+    this.since = this.registry.geometry.lists.now();
     this.pending = true;
     void this.measure();
   }

@@ -45,7 +45,7 @@ fn config(dir: &str) -> ResolvedConfig {
         }],
     }
 }
-pub(super) fn plan(dir: &str) -> Plan {
+pub(crate) fn plan(dir: &str) -> Plan {
     Plan::new(&config(dir), &[], &[], &BTreeSet::new()).unwrap()
 }
 pub(super) fn catalogue() -> PreparedCatalogue {
@@ -67,9 +67,10 @@ pub(super) fn catalogue() -> PreparedCatalogue {
         warnings: vec![],
     }
 }
-pub(super) fn prepared(dir: &str, generation: Unimock) -> PreparedServe {
+pub(crate) fn prepared(dir: &str, generation: Unimock) -> PreparedServe {
     PreparedServe {
         recheck_vite_setup: false,
+        read_states: None,
         config: config(dir),
         generation: Arc::new(generation),
         summary: BuildSummary {
@@ -80,22 +81,15 @@ pub(super) fn prepared(dir: &str, generation: Unimock) -> PreparedServe {
         },
     }
 }
-pub(super) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<WatchedInputs> {
+pub(crate) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<WatchedInputs> {
     Arc::new(WatchedInputs {
         factory: Arc::new(factory),
         ready: Arc::new(Notify::new()),
-        state: Arc::new(Mutex::new(State {
-            plan: plan("specs"),
-            generation: None,
+        state: Arc::new(Mutex::new(State::new(
+            plan("specs"),
             observer,
-            pending: BTreeSet::new(),
-            refresh: false,
-            failed: false,
-            attach_reported: false,
-            closed: false,
-            started: SystemTime::UNIX_EPOCH,
-            record: None,
-        })),
+            SystemTime::UNIX_EPOCH,
+        ))),
     })
 }
 fn event(path: &str, kind: Kind) -> Event {
@@ -174,7 +168,10 @@ async fn adoption_replays_events_and_subscribes_before_copying_resources() {
         ObserverMock::replace.next_call(matching!((plan) if plan.exact.contains_key(std::path::Path::new("/repo/assets/during.svg")) && plan.exact.contains_key(std::path::Path::new("/repo/assets/later.svg")))).returns(Ok(())),
         ObserverMock::close.next_call(matching!()).returns(()),
     ));
-    let watch = watch(Arc::new(old.clone()), Unimock::new(()));
+    let clock = ObserversMock::now
+        .next_call(matching!())
+        .returns(SystemTime::UNIX_EPOCH);
+    let watch = watch(Arc::new(old.clone()), Unimock::new(clock));
     let subscribed = Arc::new(AtomicBool::new(false));
     let generation = Unimock::new((
         RenderGenerationMock::observe_resources
@@ -250,11 +247,20 @@ async fn failed_attempts_accept_repaired_imports_and_directory_events_rescan_onc
             .returns(vec![Ok(event("specs/new", Kind::Directory))]),
         ObserverMock::rescan.next_call(matching!(_)).returns(Ok(())),
     ));
-    let watch = watch(Arc::new(observer.clone()), Unimock::new(()));
+    let files = Unimock::new((
+        ObserversMock::now
+            .each_call(matching!())
+            .returns(SystemTime::UNIX_EPOCH),
+        ObserversMock::modified
+            .each_call(matching!(_))
+            .returns(None),
+        ObserversMock::touched.each_call(matching!(_)).returns(None),
+    ));
+    let watch = watch(Arc::new(observer.clone()), files);
     let reporter = Arc::new(Unimock::new(()));
     let mut batch = Batch::default();
     assert!(!watch.drain(&mut batch, reporter.clone()).await);
-    watch.failed();
+    watch.failed(None, &[]);
     assert!(watch.drain(&mut batch, reporter.clone()).await);
     assert_eq!(batch.events.len(), 1);
     assert_eq!(batch.action, Some(Action::Rebuild));

@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../tests/helpers/dom_assertions";
 import { api } from "../../api/client";
 import type { Configuration, OperatorNotice } from "../../api/types";
 import { closedNoticeKey } from "../../data/closed-notice";
@@ -150,7 +151,7 @@ test("the text is plain text, also markup, and a long text shows whole", async (
   answering(t, "signed-in", notice("markup", long));
   await page();
   assert.equal(bar()?.text, long);
-  assert.equal(document.querySelector(".fo-operator-notice b"), null);
+  assertSameElement(document.querySelector(".fo-operator-notice b"), null);
 });
 
 test("Close hides the notice and keeps it closed in this browser until a notice with another id comes", async (t) => {

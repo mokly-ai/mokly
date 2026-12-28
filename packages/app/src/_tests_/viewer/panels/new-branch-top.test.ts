@@ -9,6 +9,7 @@ import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import { ApiError } from "../../../api/errors";
 import type { Resource } from "../../../data/use-resource";
 import type { StartRow } from "../../../viewer/panels/start-from";
@@ -53,14 +54,17 @@ const failed: Resource<never> = {
 
 const listed: Resource<readonly StartRow[]> = {
   status: "ready",
-  value: [{ name: "main", detail: "Default" }],
+  value: [
+    { name: "main", detail: "Default" },
+    { name: "feature/cards", detail: "40m" },
+  ],
 };
 
-/** Draw the top row, and count the retries that the list asks for. */
+/** Draw the top row, and note the retries and the picks of the list. */
 async function drawTop(first: Reads) {
   const { NewBranchTop } =
     await import("../../../viewer/panels/new-branch-top");
-  const asked = { retries: 0 };
+  const asked = { retries: 0, picks: [] as string[] };
   const element = (reads: Reads) =>
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
@@ -68,7 +72,7 @@ async function drawTop(first: Reads) {
         project,
         start: reads.start,
         rows: reads.rows,
-        onPick: () => undefined,
+        onPick: (name: string) => asked.picks.push(name),
         query: reads.query ?? "",
         onQuery: () => undefined,
         onRetry: () => {
@@ -216,4 +220,79 @@ test("while the list's retry reads, the branch control keeps Start from and only
     false,
     "the top row waits",
   );
+});
+
+// Catches a branch control that turns into its placeholder while a typed
+// search reads after a failed read, which takes the list's anchor and the
+// control that Escape gives the focus back to, and a row that names the
+// search's read a second time.
+test("while a search reads after a failed read, the branch control stays, only the list names the read, and Escape gives the control the focus", async () => {
+  const { redraw } = await drawTop({
+    start: undefined,
+    rows: failed,
+  });
+  const control = screen.getByRole("button", { name: "Start from" });
+  await openList("Start from");
+  redraw({ start: undefined, rows: { status: "loading" }, query: "a" });
+  assert.deepEqual(statuses(), ["Reading the branches…"]);
+  assert.ok(
+    screen.queryByRole("button", { name: "Start from" }) === control,
+    "the control is another element",
+  );
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Search branches" }), {
+    key: "Escape",
+  });
+  assertSameElement(screen.queryByRole("listbox"), null);
+  assert.ok(document.activeElement === control, "the focus left the control");
+});
+
+// Catches a press that moves the focus out of the search: the browser moves
+// it at `mousedown`, unless that event's default is canceled. The press in
+// the search itself keeps its default, which places the caret.
+test("a press on the Start from list's cause, its padding, its Try again or its placeholder row leaves the focus in the search, and Try again takes it back from its row", async () => {
+  const { asked, redraw } = await drawTop({
+    start: undefined,
+    rows: failed,
+  });
+  const list = await openList("Start from");
+  const search = screen.getByRole("combobox", { name: "Search branches" });
+  const retry = within(list).getByRole("option", { name: "Try again" });
+  const keepsFocus = (part: Element) => !fireEvent.mouseDown(part);
+  assert.deepEqual(
+    {
+      cause: keepsFocus(screen.getByRole("alert")),
+      padding: keepsFocus(screen.getByTestId("start-from-list")),
+      retry: keepsFocus(retry),
+      search: keepsFocus(search),
+    },
+    { cause: true, padding: true, retry: true, search: false },
+  );
+  // Assistive technology can move the focus onto the row before it presses.
+  retry.focus();
+  fireEvent.click(retry);
+  assert.equal(asked.retries, 1);
+  assert.ok(
+    document.activeElement === search,
+    "the focus is not in the search",
+  );
+  redraw({ start: undefined, rows: { status: "loading" } });
+  const [region] = regions();
+  assert.ok(region);
+  assert.equal(keepsFocus(region), true, "the placeholder row");
+});
+
+// Catches a list that keeps the row of the pointer's last hover for its next
+// opening, whose Enter then picks another branch than the control names.
+test("a Start from list that opens again starts on the picked branch, not on the row that the pointer left", async () => {
+  const { asked } = await drawTop({ start: "feature/cards", rows: listed });
+  const list = await openList("Start from feature/cards");
+  const search = () =>
+    screen.getByRole("combobox", { name: "Search branches" });
+  const row = within(list).getByRole("option", { name: /^main/ });
+  fireEvent.pointerEnter(row, { pointerType: "mouse" });
+  assert.equal(search().getAttribute("aria-activedescendant"), row.id);
+  fireEvent.keyDown(search(), { key: "Escape" });
+  await openList("Start from feature/cards");
+  fireEvent.keyDown(search(), { key: "Enter" });
+  assert.deepEqual(asked.picks, ["feature/cards"]);
 });

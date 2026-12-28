@@ -1,6 +1,6 @@
 /**
  * The parts of the comparison evidence that a workspace and a whole-document
- * page share: the heading with the branch point, and each changed file as a
+ * page share: each changed file as a
  * card with its outcomes, then the stylesheets that were examined and
  * excluded, each as a static card.
  */
@@ -30,21 +30,6 @@ export interface EvidenceFiles {
 export interface EvidenceExclusions {
   paths: readonly string[];
   sentence: string;
-}
-
-/**
- * The heading of every comparison in Details, then its branch point when the
- * name is known. An empty or blank name leaves only the heading.
- */
-export function ComparisonHeading({ base }: { base: string }) {
-  return (
-    <>
-      <h3 className="mbk-reset">Comparison details</h3>
-      {base.trim() ? (
-        <p className="mbk-reset">Compared with the branch point on {base}.</p>
-      ) : null}
-    </>
-  );
 }
 
 /**

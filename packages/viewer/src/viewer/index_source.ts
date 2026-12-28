@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import type { FrameAdapter } from "@mokly/frame";
 import type { CatalogueReadModel } from "@mokly/model";
 
 import {
@@ -17,7 +18,11 @@ import {
   type LoadedIndex,
 } from "../catalogue/sources.js";
 import type { ViewerLiveSource } from "../host/live_source.js";
-import type { ViewerLiveTransport } from "../host/types.js";
+import type {
+  MoklyLiveViewerProps,
+  MoklyViewerProps,
+  ViewerLiveTransport,
+} from "../host/types.js";
 import type { ShellDataSource } from "../shell/data_source.js";
 import type { LiveViewerResume } from "../shell/live_selection.js";
 
@@ -29,38 +34,91 @@ import {
 import { embeddedLiveSource } from "./embedded_live_source.js";
 import { embeddedReads } from "./environment.js";
 
-/** The identity whose change remounts the shell: object, URL value, or origin. */
-function sourceIdentity(
-  source: IndexSource,
-  baseUrl: string | URL | undefined,
-): readonly unknown[] {
+export interface SourceIdentity {
+  index: IndexSource;
+  origin: string | undefined;
+  liveOrigin: string | undefined;
+  detail: DetailSource | undefined;
+  adapter: FrameAdapter;
+  indexKey: object;
+  sourceKey: object;
+  tag: object | undefined;
+}
+
+/** Keep both keys of the installed source while a candidate opens. */
+export function useSourceIdentity(
+  props: MoklyViewerProps | MoklyLiveViewerProps,
+  adapter: FrameAdapter,
+  installed: SourceIdentity | undefined,
+): SourceIdentity {
+  const { index: source, baseUrl, detail, sourceTag } = props;
+  const index = source instanceof URL ? source.href : source;
   let origin: string | undefined;
   try {
     origin = baseUrl === undefined ? undefined : sourceUrl(baseUrl).origin;
   } catch {
     origin = String(baseUrl);
   }
-  return [source instanceof URL ? source.href : source, origin];
+  const liveOrigin = "live" in props ? props.live.origin : undefined;
+  const indexKey = useMemo(
+    () =>
+      installed &&
+      index === installed.index &&
+      origin === installed.origin &&
+      liveOrigin === installed.liveOrigin
+        ? installed.indexKey
+        : {},
+    [index, origin, liveOrigin, installed],
+  );
+  const sourceKey = useMemo(
+    () =>
+      installed &&
+      indexKey === installed.indexKey &&
+      detail === installed.detail &&
+      adapter === installed.adapter
+        ? installed.sourceKey
+        : {},
+    [indexKey, detail, adapter, installed],
+  );
+  const tag = useMemo(
+    () => (installed?.sourceKey === sourceKey ? installed.tag : sourceTag),
+    [sourceKey],
+  );
+  return {
+    index,
+    origin,
+    liveOrigin,
+    detail,
+    adapter,
+    indexKey,
+    sourceKey,
+    tag,
+  };
 }
 
 /** One load of an index source, with retry; an object validates at once. */
 export function useIndexSource(
+  identity: object,
   source: IndexSource,
   baseUrl: string | URL | undefined,
-  live: ViewerLiveSource | undefined,
+  liveOrigin: string | undefined,
   getTransport: () => ViewerLiveTransport | undefined,
+  installed:
+    | { key: object; loaded: LoadedIndex; resume: LiveViewerResume | undefined }
+    | undefined,
 ) {
-  const [first, second] = sourceIdentity(source, baseUrl);
-  const liveOrigin = live?.origin;
-  const identity = useMemo(() => ({}), [first, second, liveOrigin]);
   const [attempt, setAttempt] = useState<{
     identity: object;
     resume?: LiveViewerResume;
+    preparingAgain?: true;
   }>();
   const activeAttempt = attempt?.identity === identity ? attempt : undefined;
-  const key = activeAttempt ?? identity;
-  const resume = activeAttempt?.resume;
+  if (attempt && !activeAttempt) setAttempt(undefined);
+  const key = activeAttempt ?? installed?.key ?? identity;
+  const reuse = installed?.key === key ? installed : undefined;
+  const resume = activeAttempt ? activeAttempt.resume : reuse?.resume;
   const immediate = useMemo(() => {
+    if (reuse) return { loaded: reuse.loaded };
     try {
       if (
         liveOrigin !== undefined &&
@@ -113,6 +171,15 @@ export function useIndexSource(
     (resume: LiveViewerResume) => setAttempt({ identity, resume }),
     [identity],
   );
+  const prepareAgain = useCallback(
+    () =>
+      setAttempt({
+        identity,
+        ...(resume ? { resume } : {}),
+        preparingAgain: true,
+      }),
+    [identity, resume],
+  );
   return {
     key,
     ...(current?.loaded ? { loaded: current.loaded } : {}),
@@ -120,6 +187,8 @@ export function useIndexSource(
     resume,
     retry: () => setAttempt({ identity, ...(resume ? { resume } : {}) }),
     reload,
+    prepareAgain:
+      activeAttempt?.preparingAgain && !reuse ? undefined : prepareAgain,
   };
 }
 

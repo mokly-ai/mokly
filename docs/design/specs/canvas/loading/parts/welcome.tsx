@@ -6,13 +6,12 @@ import { screenFrames } from "../../parts/frames.js";
 /**
  * Welcome while the catalogue holds no comparison result: the comparison
  * still runs, failed, found no change, or was not built. The entry then
- * carries no change status, so its section names no status and its right
- * panel has no Changes tab.
+ * carries no change status, so its section names no status and its Browse has
+ * no Changes section.
  */
 export const WELCOME_UNCLASSIFIED: CanvasEntry = {
   ...CANVAS_ENTRIES.welcome,
   status: undefined,
-  changed: false,
 };
 
 /** Welcome's saved variants, in Browse's list, with Welcome shown. */

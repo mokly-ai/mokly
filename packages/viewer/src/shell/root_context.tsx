@@ -133,6 +133,16 @@ export class ShellElements {
     return route;
   }
 
+  /**
+   * Whether a click's path misses the shell's root. Only a portal that host
+   * content draws can send such a click, because the shell draws no portal.
+   * The path holds also when the clicked link leaves the page meanwhile.
+   */
+  outsideRoot(event: Pick<Event, "composedPath">): boolean {
+    const root = this.root.current;
+    return root !== null && !event.composedPath().includes(root);
+  }
+
   inHostSlot(target: Node): boolean {
     return Boolean(
       this.slots.contains(target) || this.markers.current?.contains(target),

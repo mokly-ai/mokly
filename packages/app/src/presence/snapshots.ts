@@ -1,5 +1,7 @@
 import type { PersonColorIndex } from "@mokly/viewer";
 
+import type { PresenceLocation } from "../api/types";
+
 import { canvasOf, emptyCanvas } from "./people";
 import type { CanvasPresence, Person } from "./people";
 import { sameLocation } from "./place";
@@ -144,14 +146,14 @@ export class PresenceSnapshots {
     next: {
       reconnecting: boolean;
       following: FollowedPerson | undefined;
-      publication: string | undefined;
+      location: PresenceLocation | null | undefined;
     },
   ) {
     const bar = barSnapshot(this.barShown, people, next);
     const drawn = next.reconnecting ? emptyRoster : roster;
     const canvas = canvasSnapshot(
       this.canvasShown,
-      canvasOf(drawn, bar.people, next.publication),
+      canvasOf(drawn, bar.people, next.location),
     );
     if (bar === this.barShown && canvas === this.canvasShown) return;
     this.barShown = bar;

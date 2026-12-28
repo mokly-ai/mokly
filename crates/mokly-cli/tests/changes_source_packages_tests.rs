@@ -17,7 +17,8 @@ mod links;
 #[path = "changes_support/source_packages.rs"]
 mod source_packages;
 use changes_support::{run, run_configured, write};
-use source_packages::{built, workspace_fixture};
+use links::link_directory;
+use source_packages::{built, shared_layout, workspace_fixture};
 
 const CONFIG_PATH: &str = "app/mokly.config.json";
 const STYLESHEET_PATH: &str = "app/style.css";
@@ -99,6 +100,62 @@ fn changes_fall_back_to_the_working_override_when_the_base_entry_misses() {
     let root = workspace(Some("wrong"));
     write(root.path(), CONFIG_PATH, &config(Some("source")));
     assert_changes_use_source(root.path());
+}
+
+#[test]
+fn changes_use_the_layout_folders_that_installed_configurations_supply() {
+    let root = shared_layout(
+        &config(None),
+        r#"["@acme/build/tsconfig.json","../../app/node_modules/@acme/source/tsconfig.json"]"#,
+        &[],
+    );
+    for (file, options) in [
+        (
+            "packages/ui/node_modules/@acme/build",
+            r#""outDir":"${configDir}/esm""#,
+        ),
+        (
+            "app/node_modules/@acme/source",
+            r#""rootDir":"${configDir}/source""#,
+        ),
+    ] {
+        write(
+            root.path(),
+            &format!("{file}/tsconfig.json"),
+            &format!(r#"{{"compilerOptions":{{{options}}}}}"#),
+        );
+    }
+    assert_changes_use_source(root.path());
+}
+
+#[test]
+fn changes_read_each_sides_copy_of_a_linked_layout_configuration() {
+    let layout = |source: &str| {
+        format!(
+            r#"{{"compilerOptions":{{"outDir":"${{configDir}}/esm","rootDir":"${{configDir}}/{source}"}}}}"#
+        )
+    };
+    let root = shared_layout(
+        &config(None),
+        r#""@acme/layout/library.json""#,
+        &[("packages/layout/library.json", &layout("source"))],
+    );
+    let path = root.path();
+    let package = path.join("packages/ui");
+    fs::create_dir_all(package.join("node_modules/@acme")).unwrap();
+    link_directory(
+        &path.join("packages/layout"),
+        &package.join("node_modules/@acme/layout"),
+    );
+    fs::rename(package.join("source"), package.join("src2")).unwrap();
+    fs::remove_file(path.join("packages/layout/library.json")).unwrap();
+    write(path, "packages/layout/ui.json", &layout("src2"));
+    write(
+        path,
+        "packages/ui/tsconfig.json",
+        r#"{"extends":"@acme/layout/ui.json"}"#,
+    );
+    assert_changes_use_source(path);
 }
 
 #[test]

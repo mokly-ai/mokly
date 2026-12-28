@@ -114,7 +114,7 @@ impl Builder {
                                     &definition.source,
                                 )
                             {
-                                issue.entry_path = Some(format!("{path}/{slug}"));
+                                issue.entry_path = Some(format!("{path}/{slug}").into());
                             }
                             issue
                         })

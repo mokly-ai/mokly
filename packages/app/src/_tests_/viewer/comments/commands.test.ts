@@ -20,7 +20,7 @@ import { drawContent, field, held, refusal } from "./writes-harness";
  * the viewer goes and comes back.
  */
 const view: ThreadAnchor = {
-  publicationId: "publication",
+  commit: "a".repeat(40),
   screenPath: "app/home",
   viewport: "desktop",
   colorScheme: "light",
@@ -68,7 +68,11 @@ test("the same text on another part is a new command with a new key", async () =
   change({ newThread: composer({ part }) });
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   assert.notEqual(create.sent[0][2], create.sent[1][2]);
-  assert.deepEqual(create.sent[1][1], { anchor: part, body: "Same" });
+  assert.deepEqual(create.sent[1][1], {
+    reference: { kind: "branch", name: "cal/hero" },
+    anchor: part,
+    body: "Same",
+  });
 });
 
 test("a post outlives the viewer: the composer that comes back shows it, and its refusal keeps the key", async () => {

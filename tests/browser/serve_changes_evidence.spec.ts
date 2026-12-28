@@ -3,9 +3,9 @@ import { expect } from "@playwright/test";
 import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { test } from "./browser_test.js";
-import { changesPanel } from "./panel_parts.js";
+import { changesSection } from "./panel_parts.js";
 import { serveChanges } from "./serve_changes_fixture.js";
-import { openPanelTab } from "./workspace_actions.js";
+import { openChanges } from "./workspace_actions.js";
 
 test("native CSS evidence shares the published base and selected generations reject unsafe routes", async ({
   page,
@@ -89,10 +89,10 @@ test("native CSS evidence shares the published base and selected generations rej
         )
       ).status(),
     ).toBe(404);
-    // The changed screen's Changes tab holds its comparison details.
+    // The changed screen's Changes section holds its comparison details.
     await page.goto(`${fixture.url}/view/sample/`);
-    await openPanelTab(page, "Changes");
-    await expect(changesPanel(page)).toContainText("theme.css");
+    await openChanges(page);
+    await expect(changesSection(page)).toContainText("theme.css");
   } finally {
     await fixture.close();
   }

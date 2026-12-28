@@ -3,8 +3,8 @@
  * component compared on its variant set, its usage, the screens that its
  * change affects, a screen that also changed its own props, screen
  * inspection while it waits or is unavailable, and a removed saved variant
- * with the removed screen that used it, on Browse, on Inspect, and on its
- * Changes tab. `../../parts/destinations.ts` spreads them into
+ * on Browse, in Side by side and on Inspect, with the removed screen that
+ * used it. `../../parts/destinations.ts` spreads them into
  * `CANVAS_PAGES`, so Canvas links reach them.
  */
 export const EXPLORER_PAGES = {
@@ -28,10 +28,9 @@ export const EXPLORER_PAGES = {
   explorerInspectionUnavailableBrowse:
     "app/viewer/components/inspection/unavailable-browse",
   explorerRemoved: "app/viewer/components/removed",
-  explorerRemovedChanges: "app/viewer/components/removed/changes",
+  explorerRemovedSide: "app/viewer/components/removed/side-by-side",
   explorerRemovedBrowse: "app/viewer/components/removed/browse",
   explorerConsumer: "app/viewer/components/removed/consumer",
-  explorerConsumerChanges: "app/viewer/components/removed/consumer-changes",
 } as const;
 
 export type ExplorerDestination =

@@ -15,7 +15,7 @@ const parts = () => import("../../../viewer/comments/parts");
 
 const key = "ce104703a9377d67fc4d0f77b09cd80d2b54b51c433441eed266133081c1b94e";
 const scope = {
-  publicationId: "publication",
+  commit: "a".repeat(40),
   screenPath: "app/home",
   viewport: "mobile" as const,
   colorScheme: "light" as const,
@@ -82,14 +82,6 @@ test("a marker's state gives the place words, and only an absent part is away", 
   assert.equal(
     place({ id: "x", status: "unavailable", cause: "absent" }),
     "away",
-  );
-  assert.equal(
-    threadPlace(thread({ anchor: onInstance, originExpired: true }), {
-      id: "x",
-      status: "unavailable",
-      cause: "absent",
-    }),
-    "expired",
   );
   assert.equal(
     place({ id: "x", status: "unavailable", cause: "other-view" }),

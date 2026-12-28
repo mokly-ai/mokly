@@ -177,9 +177,17 @@ settles, so an asynchronous stale snapshot cannot lose a geometry wake-up.
 Replacement or disposal cancels scheduled work and prevents late results,
 errors or callbacks from reaching the host.
 
-Highlight masks, workspace inspection labels, and host markers share one
-boundary read when they target the same session. Validated usage adoption
-supersedes unresolved work for the prior usage before the refresh. A late old success or failure cannot
+Highlight masks, workspace inspection labels, host markers, and the outlines
+of selected instances that take boundary boxes, those of other readers
+included, share one instance boundary read when they target the same session
+and answer the same change. A read that started before a `geometry`
+notification never answers it. The outline of a hovered Layers row keeps its
+own read. Decision: a pan, a zoom, an outer scroll, or a `markers` change
+does not measure a selection outline again, because none of them moves an
+instance in its frame.
+
+Validated usage adoption supersedes unresolved work for the prior usage before
+the refresh. A late old success or failure cannot
 delay, replace or report against the fresh snapshot.
 
 ## Multi-Instance Highlight

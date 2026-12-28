@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import { heldUploads } from "../../data/upload-double";
 import { reduceMotion } from "../agent/own-session";
 
@@ -131,7 +132,7 @@ function lines(): (string | boolean | null)[][] {
 test("while agent messages are paused, the first message shows the quiet line, Create is off and Enter sends nothing", async (t) => {
   reduceMotion(t);
   const starts = answering(t, { paused: true });
-  await drawDialog(true);
+  await drawDialog();
   await screen.findByRole(
     "button",
     { name: "Start from main" },
@@ -178,6 +179,53 @@ test("a start refused as paused keeps the message, shows the line and reads the 
     ).value,
     "Give the cards one height",
   );
-  assert.deepEqual(screen.queryAllByRole("alert"), []);
+  assert.equal(screen.queryAllByRole("alert").length, 0);
   await waitFor(() => assert.equal(starts.reads, 2));
+});
+
+// Catches a refused search text that reads as a failed load, whose Try again
+// meets the same refusal each time, and a failed load that reads as no match.
+test("a search text that the start branches route refuses matches no branch, and a search that fails offers Try again", async (t) => {
+  reduceMotion(t);
+  answering(t, {
+    refuseSearch: (text) =>
+      text.includes("\t") ? "validation-failed" : "unavailable",
+  });
+  await drawDialog();
+  const control = { name: "Start from main" };
+  fireEvent.click(
+    await screen.findByRole("button", control, { timeout: 10_000 }),
+  );
+  const list = await screen.findByRole("listbox", { name: "Start from" });
+  const search = (text: string) =>
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Search branches" }),
+      { target: { value: text } },
+    );
+  search("release\t2");
+  await waitFor(() => assert.equal(list.textContent, "No branches match"));
+  assertSameElement(screen.queryByRole("alert"), null);
+  search("release");
+  await screen.findByText("The branches couldn’t load");
+  assert.equal(list.textContent, "Try again");
+});
+
+// Catches a close that keeps the search, whose list then opens again without
+// the picked branch, so Enter picks another one.
+test("a press on the branch control that closes the Start from list clears its search", async (t) => {
+  reduceMotion(t);
+  answering(t);
+  await drawDialog();
+  const named = { name: "Start from main" };
+  const control = await screen.findByRole("button", named, { timeout: 10_000 });
+  const search = () =>
+    screen.findByRole<HTMLInputElement>("combobox", {
+      name: "Search branches",
+    });
+  fireEvent.click(control);
+  fireEvent.change(await search(), { target: { value: "cards" } });
+  fireEvent.click(control);
+  assertSameElement(screen.queryByRole("listbox"), null);
+  fireEvent.click(control);
+  assert.equal((await search()).value, "");
 });

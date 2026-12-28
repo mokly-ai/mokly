@@ -53,10 +53,16 @@ test("the inspector lists changed files, applying styles, then exclusions", () =
     home,
   );
 
+  // The fold's head counts the changed file, without the excluded one.
+  const headEnd = markup.indexOf("</summary>");
+  const details = markup.slice(headEnd + "</summary>".length);
+  assert.match(
+    markup.slice(0, headEnd),
+    /Comparison details <span[^>]*>1 file<\/span>$/,
+  );
   assert.equal(
-    markup,
+    details,
     '<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">' +
-      '<h3 class="mbk-reset">Comparison details</h3>' +
       '<p class="mbk-reset">Rendered content changed.</p>' +
       '<p class="mbk-reset">Changes to these files may affect this screen:</p>' +
       changedFileList(
@@ -68,7 +74,7 @@ test("the inspector lists changed files, applying styles, then exclusions", () =
       ) +
       '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this screen.</p>' +
       examinedFiles(TOKENS) +
-      "</section>",
+      "</section></details>",
   );
 });
 
@@ -98,7 +104,7 @@ test("the terminal line names the screen or the variant it compared", () => {
   } as unknown as WorkspaceData);
   assert.match(
     screen,
-    /<p class="mbk-reset">No changes to this screen\.<\/p><\/section>$/,
+    /<p class="mbk-reset">No changes to this screen\.<\/p><\/section><\/details>$/,
   );
 
   const component = renderEvidence(
@@ -115,6 +121,6 @@ test("the terminal line names the screen or the variant it compared", () => {
   );
   assert.match(
     component,
-    /<p class="mbk-reset">No changes to this variant\.<\/p><\/section>$/,
+    /<p class="mbk-reset">No changes to this variant\.<\/p><\/section><\/details>$/,
   );
 });

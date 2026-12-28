@@ -1,5 +1,7 @@
 # Instance Ids
 
+Status: Two uses that one JSX tag creates with equal props, in two slots inside one outer slot, still share one id, such as the icon of each row in a list. The equal uses item (`plans/follow-ups/equal-uses-in-two-slots-share-one-id.md`) decides whether the second use takes a number.
+
 This page continues the [instance contract](./mokly-instances.md). It defines
 the local id of each instance, the numbers of repeated ids, and the
 `instance-numbered` warning.

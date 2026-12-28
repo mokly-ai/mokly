@@ -5,9 +5,9 @@ import { test } from "node:test";
 
 import { renderHook } from "@testing-library/react";
 
-import type { Publication, PullRequest } from "../../../api/types";
-import { useReadOnlyState } from "../../../viewer/comments/use-comments-reads";
-import { publication } from "../fixtures";
+import type { PullRequest } from "../../../api/types";
+import type { ThreadReference } from "../../../data/comments";
+import { useCommentPullState } from "../../../viewer/comments/use-comments-reads";
 import { project } from "../stage-view-fixtures";
 
 /*
@@ -17,11 +17,11 @@ import { project } from "../stage-view-fixtures";
 type Addressed = Pick<PullRequest, "number" | "state">;
 const merged: Addressed = { number: 7, state: "merged" };
 
-function lineOf(shown: Partial<Publication>, pullRequest?: Addressed) {
+function stateOf(reference: ThreadReference, pullRequest?: Addressed) {
   return renderHook(() =>
-    useReadOnlyState({
+    useCommentPullState({
       project,
-      publication: { ...publication(), ...shown },
+      reference,
       pullRequest,
       shown: false,
     }),
@@ -29,14 +29,10 @@ function lineOf(shown: Partial<Publication>, pullRequest?: Addressed) {
 }
 
 test("a publication that takes comments keeps the composer at the address of a merged pull request", () => {
-  assert.equal(lineOf({ canComment: true, pullRequest: null }, merged), null);
+  assert.equal(stateOf({ kind: "branch", name: "main" }, merged), undefined);
 });
 
 test("the addressed pull request closes the composer only of its own publication", () => {
-  const { pullRequest } = publication();
-  const own = { ...pullRequest, number: 7 } as Publication["pullRequest"];
-  const other = { ...pullRequest, number: 8 } as Publication["pullRequest"];
-  const closed = { canComment: false };
-  assert.equal(lineOf({ ...closed, pullRequest: own }, merged), "merged");
-  assert.equal(lineOf({ ...closed, pullRequest: other }, merged), null);
+  assert.equal(stateOf({ kind: "pull-request", number: 7 }, merged), "merged");
+  assert.equal(stateOf({ kind: "pull-request", number: 8 }, merged), undefined);
 });

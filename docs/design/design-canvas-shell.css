@@ -38,6 +38,13 @@
   position: relative;
 }
 
+/* The change stepper stands in the canvas between the floating panels, left
+   of the zoom pill, whose half width keeps its distance. */
+.cv-work {
+  --mbk-canvas-inset-end: 320px;
+  --mbk-canvas-inset-start: 260px;
+}
+
 /* The stage: the canvas between the floating panels, above the zoom pill,
    where the selected entry stands centred or, once zoomed, panned onto its
    first frame. */
@@ -184,6 +191,11 @@
 
 /* Small laptops narrow the panels, so the canvas keeps its room. */
 @container cv (width < 73.75rem) {
+  .cv-work {
+    --mbk-canvas-inset-end: 292px;
+    --mbk-canvas-inset-start: 232px;
+  }
+
   .cv-work > .cv-float[data-side="left"] {
     width: 224px;
   }

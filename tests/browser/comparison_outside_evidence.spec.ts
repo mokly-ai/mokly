@@ -62,7 +62,7 @@ test.describe("desktop component and screen evidence", () => {
     await expect(page.locator("[data-workspace-status]")).toHaveText(
       "Unmodified",
     );
-    // Its detail makes the comparison eligible, which adds the Changes tab
+    // Its detail makes the comparison eligible, which adds the Changes section
     // that then holds the comparison details.
     await awaitRoutedDetail(page, comparisonPaths.consumingComponent);
     const evidence = await openChangesEvidence(page);

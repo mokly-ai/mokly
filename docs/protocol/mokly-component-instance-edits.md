@@ -16,15 +16,8 @@ that Action with the new label.
 The [Props tab](./mokly-component-inspector-sections.md#props-tab) of a
 selected instance holds the same form as the Props tab of an entry, under the
 rules of the [controls design](./mokly-component-controls-design.md). The form
-shows when all of these hold:
-
-- Serve can edit props, or prepares to do so, as for the entry's own form.
-- The catalogue lists the instance's component as a current component.
-- A control edits at least one prop of the component.
-
-Otherwise, Props lists the instance's props and slots, read-only. This is the
-case in a static build, in an embedded viewer without a live source, on a
-removed entry, and with a Serve that takes no instance edits.
+follows the [rendering boundary](./mokly-component-controls.md#rendering-boundary).
+When it is read-only, Props lists the instance's props and slots.
 
 The fields come from the prop schema, the controls, and the control order of
 the component. Its [detail file](./mokly-entry-details.md#files) holds them,
@@ -44,7 +37,7 @@ as `Reset to details`, and restores the props that the view gave it.
 ## Several Edits
 
 An edit belongs to the entry or to one instance. The edits of the entry and of
-its instances add up, and one render shows them all. A selection of another
+its instances add up, and each render shows them all. A selection of another
 item keeps every edit. Undo takes back one prop. Reset takes back the edits of
 the selected item only, and the edits of the others stay. All edits of a page
 go when an edit of the entry goes: at a navigation to another entry, at a
@@ -89,8 +82,7 @@ page gives the other props, so their values add no error and no override.
 The render capability of the
 [live descriptor](./mokly-shell-delivery.md#live-descriptor) carries
 `instances: true`. An embedded viewer can be newer than the Serve that it
-follows, and an earlier Serve rejects a request with `instances`. So the viewer
-offers the form only when the capability has this field. Decision: an optional
+follows, and an earlier Serve rejects a request with `instances`. Decision: an optional
 field, not a new version of the descriptor, because an earlier viewer ignores
 the field and still edits the entry's own props.
 

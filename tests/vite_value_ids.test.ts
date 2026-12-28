@@ -57,7 +57,7 @@ test("the files of a stylesheet value follow the id that the fetch confines", as
     input as never,
     imports,
     "test",
-    { forModule: () => new Map() } as never,
+    { forModule: () => new Map(), lookups: () => [] } as never,
     values,
   );
   const result = await fetch(viteUrl(id), "/real/src/page.ts");

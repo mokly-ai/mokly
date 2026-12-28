@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 
 import { AgentGlyph, AgentHiddenText } from "../agent-shared/agent-shared.js";
+import { PlainList } from "../plain-list/plain-list.js";
 
 /** One step of the work: a tool call, a message, or a child thread. */
 export type AgentWorkStep =
@@ -77,11 +78,11 @@ export function AgentSteps({
   who: string;
 }) {
   return (
-    <ul className="mbk-agent-steps mbk-reset">
+    <PlainList className="mbk-agent-steps">
       {steps.map((step, index) => (
         <Step key={index} step={step} who={who} />
       ))}
       {children}
-    </ul>
+    </PlainList>
   );
 }

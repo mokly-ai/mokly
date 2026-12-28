@@ -25,6 +25,39 @@ export function* mappedPaths(
   mode: "all" | "selected",
 ): Generator<string> {
   if (!config.paths) return;
+  const base = config.baseUrl ?? config.paths.directory;
+  for (const [, filled] of filledPaths(config, name, mode))
+    yield path.resolve(base, filled);
+}
+
+/**
+ * The targets that esbuild uses of the most-specific key. It ignores a
+ * declaration file and, without a `baseUrl`, a target that is written like a
+ * package. An absolute target stays as written.
+ */
+export function* usedPaths(
+  config: PathSettings,
+  name: string,
+): Generator<string> {
+  if (!config.paths) return;
+  const base = config.baseUrl ?? config.paths.directory;
+  for (const [written, filled] of filledPaths(config, name, "selected"))
+    if (
+      !/\.d\.ts$/i.test(filled) &&
+      (config.baseUrl !== undefined ||
+        path.isAbsolute(written) ||
+        /^(?:\.{1,2}$|\.{0,2}[\\/])/.test(written))
+    )
+      yield path.isAbsolute(filled) ? filled : path.resolve(base, filled);
+}
+
+/** Each target as written, and with the part of the name that `*` matches. */
+function* filledPaths(
+  config: PathSettings,
+  name: string,
+  mode: "all" | "selected",
+): Generator<[written: string, filled: string]> {
+  if (!config.paths) return;
   let entries = Object.entries(config.paths.targets);
   if (mode === "selected") {
     const exact = entries.find(([pattern]) => pattern === name);
@@ -44,12 +77,10 @@ export function* mappedPaths(
       }
     entries = selected ? [selected] : [];
   }
-  const { directory } = config.paths;
   for (const [pattern, targets] of entries) {
     for (const target of targets) {
       const filled = substituteTarget(pattern, target, name, "first");
-      if (filled !== undefined)
-        yield path.resolve(config.baseUrl ?? directory, filled);
+      if (filled !== undefined) yield [target, filled];
     }
   }
 }

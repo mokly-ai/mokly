@@ -37,6 +37,11 @@ export function useDesignNavigation(): NavigationState {
   return useContext(NavigationContext);
 }
 
+/** The artboard that renders a part; none outside an artboard. */
+export function useArtboard(): DesignDestination | undefined {
+  return useContext(ArtboardContext);
+}
+
 /**
  * Marks a link to the artboard that renders it, such as the selected region
  * or an action already in effect, as the current page.

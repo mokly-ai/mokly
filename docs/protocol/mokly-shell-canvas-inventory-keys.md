@@ -21,7 +21,6 @@ as a bottom sheet.
 | `app/viewer/keys/hints/button`      | Keyboard shortcuts (variant) | The Keyboard shortcuts button hovered                    | Browse | None        |
 | `app/viewer/keys/hints/browse`      | Keyboard shortcuts (variant) | The Browse tab hovered                                   | Browse | None        |
 | `app/viewer/keys/hints/inspect`     | Keyboard shortcuts (variant) | The Inspect tab hovered                                  | Browse | None        |
-| `app/viewer/keys/hints/changes`     | Keyboard shortcuts (variant) | The Changes tab hovered                                  | Browse | None        |
 
 ## Keyboard Shortcuts
 

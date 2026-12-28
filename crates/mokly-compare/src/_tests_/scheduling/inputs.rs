@@ -6,7 +6,7 @@ use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::Closure;
-use mokly_graph::resource_reach::ReachedResource;
+use mokly_graph::resource_reach::{ReachedResource, ResourceReach};
 use mokly_html::composition::Composed;
 use mokly_html::parse;
 use mokly_model::axes::ColorScheme;
@@ -57,6 +57,14 @@ pub(super) fn closure(index: usize) -> Closure {
             path: format!("static/{index}.png"),
             owner: EvidenceOwner::Entry,
             ignores: [].into(),
+        }],
+        references: vec![ResourceReach {
+            path: format!("static/{index}.png"),
+            owner: EvidenceOwner::Entry,
+            instance_key: None,
+            ignores: [].into(),
+            source: format!("static/generated/{}", route(index)),
+            url: format!("../../{index}.png"),
         }],
         ..Default::default()
     }

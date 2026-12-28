@@ -119,7 +119,7 @@ test("a selection on another frame is no selection for the outline: over the sam
 
 test("no outline shows outside Inspect or in the compact layout, under Highlight components it shows the highlighted component under the pointer, never an element, and a host's instance highlight keeps the outline of Inspect", () => {
   const over = { ...base, key: toolbar, element: 2 };
-  for (const mode of ["browse", "changes"] as const)
+  for (const mode of ["browse", "compare"] as const)
     assert.equal(canvasHoverTarget({ ...over, mode }), undefined, mode);
   assert.equal(canvasHoverTarget({ ...over, wide: false }), undefined);
   // The host's highlight leaves the clicks of Inspect as they are, so the
@@ -158,7 +158,7 @@ test("during a host pick only an element pick shows an outline: the element unde
     claim: "pick" as const,
     elementPick: true,
   };
-  for (const mode of ["browse", "inspect", "changes"] as const)
+  for (const mode of ["browse", "inspect", "compare"] as const)
     assert.deepEqual(canvasHoverTarget({ ...pick, mode }), element(2), mode);
   assert.deepEqual(
     canvasHoverTarget({ ...pick, selected: element(2) as CanvasSelected }),

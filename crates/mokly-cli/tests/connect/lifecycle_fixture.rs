@@ -1,5 +1,6 @@
 //! Run the Connect lifecycle on its own thread with injected services.
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -20,6 +21,7 @@ use mokly_cli::connect::warnings::WarningSink;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_link::machine::LinkMachine;
+use mokly_link::socket::{LinkEnd, Lost};
 use runner_core::{Connector, Error, HelperCommands, OutputFilter, Settings, Shutdown};
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
@@ -93,6 +95,27 @@ impl EmbeddedRunner for HeldRunner {
 /// Find the run folder owned by the prepared runner.
 pub(super) fn run_folder(inputs: &Prepared) -> &Path {
     inputs.runner.as_ref().unwrap().state_file.parent().unwrap()
+}
+
+/// Check that a forced stop dropped the link without a close code.
+///
+/// The host sees the end of the stream, or a reset. The kernel sends a reset
+/// when Connect drops the socket with a host frame that it has not read, such
+/// as the HTTP/2 `SETTINGS` acknowledgement.
+#[track_caller]
+pub(super) fn assert_forced_end(ended: LinkEnd) {
+    assert!(
+        matches!(
+            ended,
+            LinkEnd::Lost(
+                Lost::Ended
+                    | Lost::Io {
+                        kind: ErrorKind::ConnectionReset
+                    }
+            )
+        ),
+        "expected the forced end of the socket: {ended:?}"
+    );
 }
 
 /// The command result and the agent end observed at the time it returned.

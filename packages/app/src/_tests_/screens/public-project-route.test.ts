@@ -13,6 +13,7 @@ import {
 } from "@testing-library/react";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../tests/helpers/dom_assertions";
 import type { ApiReason } from "../../api/reasons";
 import type { Session } from "../../api/types";
 import { forget, seen } from "../press-doubles";
@@ -109,7 +110,7 @@ test("an answer that closes the project sends a signed-out reader to sign in wit
     answers.project = reason;
     const view = render(await route());
     await waitFor(() => assert.deepEqual(seen.replaced, [signIn(address)]));
-    assert.equal(screen.queryByText(/^Read by/), null, reason);
+    assertSameElement(screen.queryByText(/^Read by/), null, reason);
     view.unmount();
   }
 });
@@ -157,7 +158,7 @@ test("a sign-out keeps a public project open and shows nothing more of a private
   await waitFor(() => screen.getByText("Read by a person"));
   answers.project = "not-found";
   await act(async () => signOut?.());
-  assert.equal(screen.queryByText(/^Read by/), null);
+  assertSameElement(screen.queryByText(/^Read by/), null);
   await waitFor(() => assert.deepEqual(seen.replaced, [signIn(address)]));
 });
 

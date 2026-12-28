@@ -32,9 +32,12 @@ export function useWorkspacePicks({
   data,
   entry,
   mode,
+  owner,
 }: {
   data: WorkspaceData;
   entry: WorkspaceData["entry"];
+  /** The owner of the entry's state, under `entry_owner.ts`. */
+  owner: string;
   /** The tab whose rules the canvas follows, asked when a click or Escape arrives. */
   mode: () => CanvasMode;
 }) {
@@ -44,6 +47,7 @@ export function useWorkspacePicks({
   const savedVariant = set && isComponentVariant(entry);
   const routedScheme = wide ? "light" : store.state.selection.colorScheme;
   const [picked, dispatch] = useCanvasSelectionState(
+    owner,
     savedVariant
       ? { kind: "frame", frame: `${entry.path}:${routedScheme}` }
       : undefined,

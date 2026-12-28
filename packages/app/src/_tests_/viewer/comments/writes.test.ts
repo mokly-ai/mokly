@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, screen } from "@testing-library/react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import type { Thread } from "../../../data/comments";
 import type { CommentCalls } from "../../../viewer/comments/content";
 import { comment, thread } from "../../data/comment-fixtures";
@@ -34,8 +35,9 @@ test("a post keeps its text while it runs, and a refusal keeps the draft and sen
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   const [first, second] = create.sent;
   assert.deepEqual(first[1], {
+    reference: { kind: "branch", name: "cal/hero" },
     anchor: {
-      publicationId: "publication",
+      commit: "a".repeat(40),
       screenPath: "app/home",
       viewport: "desktop",
       colorScheme: "light",
@@ -80,7 +82,7 @@ test("a resolve that meets a version conflict shows the thread as it now is, wit
     resolve.answer().fail(refusal("version-conflict", 409)),
   );
   assert.deepEqual(did, ["read t"]);
-  assert.equal(screen.queryByRole("alert"), null);
+  assertSameElement(screen.queryByRole("alert"), null);
 });
 
 test("a comment without an author names its menu without one", async () => {

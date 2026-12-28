@@ -4,6 +4,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { ModulePaths } from "./module-paths.js";
 import type { ConsumerRequire } from "./paths.js";
+import { ViteCompilerOptions } from "./vite-compiler-options.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteCssTransform } from "./vite-css-transform.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
@@ -15,10 +16,18 @@ import {
 } from "./vite-invalidation.js";
 import type { ViteSnapshot } from "./vite-invalidation.js";
 import { ViteJsxSources } from "./vite-jsx-sources.js";
+import {
+  keepLoadedInputs,
+  nestedInputsChanged,
+  outdatedNestedInputs,
+  settleNestedInputs,
+} from "./vite-nested-inputs.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteCompileSettings, ViteInputs } from "./vite-plugin.js";
+import { removedPublicFile } from "./vite-public-imports.js";
 import { captureReactPeers, type VitePeers } from "./vite-react-peers.js";
 import { ViteLookup } from "./vite-resolution.js";
+import { setupKey } from "./vite-setup-key.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
 import { viteSetup } from "./vite-setup.js";
 import type { ViteGraphSetup } from "./vite-setups.js";
@@ -35,7 +44,10 @@ interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
   lookup: ViteLookup;
   stylesheets: Map<string, ViteStylesheetSnapshot>;
   observed: Map<string, string | null>;
+  compilerOptions: ViteCompilerOptions;
   resolutions: ViteInputs["resolutions"];
+  /** Each public file that a request read since the setup loaded. */
+  publicFiles: Set<string>;
 }
 
 export type ViteChanges = Awaited<ReturnType<typeof changedViteInputs>>;
@@ -68,6 +80,7 @@ export class ViteContext {
       this.setup?.snapshot,
       this.setup?.stylesheets.values() ?? [],
       this.setup?.observed ?? new Map(),
+      this.setup?.lookup.setupLookups.layouts ?? new Map(),
     );
   }
 
@@ -82,6 +95,7 @@ export class ViteContext {
       runtimeKey: string;
       changed: ViteChanges;
       events: ReadonlyMap<string, ViteWatchEvent>;
+      started: ViteInputs[];
     },
   ) {
     const { entry, changed, events } = options;
@@ -115,42 +129,8 @@ export class ViteContext {
       resolutions: new Map(),
     };
     this.input = input;
-    const setupFields = {
-      vite: true,
-      viteInputs: true,
-      evaluation: false,
-      entryFiles: false,
-      parts: true,
-      storiesFiles: false,
-      fileParts: false,
-      instanceNameProps: false,
-      moduleResolution: true,
-      sourceRoot: true,
-      configurationDirectory: true,
-      repositoryRoots: true,
-    } satisfies Record<keyof BundleParams, boolean>;
-    const { rebuildFiles: _rebuildFiles, ...setupInputs } =
-      params.viteInputs ?? {};
-    const values: Record<string, unknown> = {
-      ...params,
-      sourceRoot: paths.sourceRoot,
-      configurationDirectory: directory,
-      repositoryRoots: paths.repositoryRoots,
-      viteInputs: setupInputs,
-    };
-    const key = JSON.stringify([
-      Object.fromEntries(
-        Object.entries(setupFields).flatMap(([name, included]) =>
-          included ? [[name, values[name]]] : [],
-        ),
-      ),
-      paths.dependencyRoots,
-      paths.dependencyRoot,
-      folders,
-      Object.entries(require.snapshot()).sort(([left], [right]) =>
-        left < right ? -1 : left > right ? 1 : 0,
-      ),
-    ]);
+    options.started.push(input);
+    const key = setupKey(params, paths, directory, folders, require);
     const previous = this.setup?.key === key ? this.setup : undefined;
     if (entry !== undefined)
       input.compile = { storyUses: params.storiesFiles.length > 0 };
@@ -166,6 +146,10 @@ export class ViteContext {
     const reloadSetup =
       !previous ||
       changed.metadata ||
+      !previous.files.record.reusable ||
+      removedPublicFile(previous) ||
+      (await nestedInputsChanged(previous, events)) ||
+      previous.compilerOptions.changed.length > 0 ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -177,6 +161,7 @@ export class ViteContext {
     }
     if (!this.setup) {
       this.setupStarted = true;
+      if (previous) input.lookup.setupLookups = previous.lookup.setupLookups;
       const setup = await viteSetup(
         vite,
         directory,
@@ -188,6 +173,8 @@ export class ViteContext {
         this.diagnostic,
         previous?.files.record,
       );
+      for (const [key, fact] of paths.lookups.layouts)
+        input.lookup.setupLookups.layouts.set(key, fact);
       this.setup = {
         ...setup,
         key,
@@ -198,7 +185,9 @@ export class ViteContext {
         lookup: input.lookup,
         stylesheets: new Map(),
         observed: new Map(),
+        compilerOptions: new ViteCompilerOptions(),
         resolutions: input.resolutions,
+        publicFiles: new Set(),
       };
     }
     const setup = this.setup;
@@ -207,11 +196,7 @@ export class ViteContext {
     input.styles = setup.styles;
     input.resolutions = setup.resolutions;
     input.lookup = setup.lookup;
-    input.lookup.updatePaths(paths);
-    // Cached JS transforms can keep an earlier owner alias without resolving it again.
-    input.lookup.ownerAliasManifests = new Map(
-      entry === undefined ? undefined : setup.snapshot?.ownerAliasManifests,
-    );
+    input.lookup.paths = paths;
     input.lookup.bind(vite, setup.server.environments.ssr!);
     if (entry !== undefined) {
       input.external = viteExternalResolver(vite, setup.server, input.lookup);
@@ -220,9 +205,9 @@ export class ViteContext {
     if (setup === previous) {
       for (const [file, digest] of changed.files)
         setup.observed.set(file, digest);
-      if (entry !== undefined || events.size || changed.directories.size) {
-        if (compileChanged || changed.directories.size)
-          input.resolutions.clear();
+      const lookups = changed.directories.size > 0 || changed.layouts;
+      if (entry !== undefined || events.size || lookups) {
+        if (compileChanged || lookups) input.resolutions.clear();
         for (const id of input.resolutions.keys()) {
           const file = viteFile(id);
           if (file && events.has(file)) input.resolutions.delete(id);
@@ -236,18 +221,54 @@ export class ViteContext {
       }
       for (const [directory, names] of changed.directories)
         setup.snapshot?.directories.set(directory, names);
+      // No transform that used these facts is left.
+      if (changed.layouts)
+        for (const kept of [setup.snapshot, ...setup.stylesheets.values()])
+          if (kept) kept.layouts = new Map();
     } else if (entry !== undefined) {
       invalidateViteModules(setup.server, undefined, changed, events);
     }
     if (entry !== undefined) {
+      const nested = setup.pluginReports.nested.files(setup.stylesheetValues);
       for (const [file, bytes] of setup.snapshot?.files ?? [])
         if (
-          setup.snapshot?.metadata[file] !== undefined &&
-          !setup.snapshot.reports.has(file)
+          nested.has(file) ||
+          (setup.snapshot?.metadata[file] !== undefined &&
+            !setup.snapshot.reports.has(file))
         )
           input.files.set(file, bytes);
     }
     return { setup, input };
+  }
+
+  /** Keep the nested files that a failed request loaded. */
+  keepLoaded(written: (file: string) => boolean): void {
+    if (this.setup) keepLoadedInputs(this.setup, this.input!, written);
+  }
+
+  /** Keep the layout files that the lookups of the request read. */
+  keepOptions(): void {
+    this.setup?.compilerOptions.add(this.input!.paths.lookups.layouts.values());
+  }
+
+  /** The files whose earlier state Vite or a plugin can keep. */
+  async outdated(): Promise<string[]> {
+    if (!this.setup) return [];
+    const { compilerOptions } = this.setup;
+    return [
+      ...compilerOptions.changed,
+      ...(await outdatedNestedInputs(this.setup)),
+    ];
+  }
+
+  /** Take the state now of each kept file, or of those that `expects` accepts. */
+  async settle(
+    expects?: (file: string) => boolean,
+    nested = true,
+  ): Promise<void> {
+    if (!this.setup) return;
+    this.setup.compilerOptions.settle(expects);
+    if (nested) await settleNestedInputs(this.setup, expects);
   }
 
   async dispose(): Promise<void> {

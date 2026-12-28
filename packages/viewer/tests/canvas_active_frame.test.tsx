@@ -5,6 +5,8 @@ import { act, fireEvent, within } from "@testing-library/react";
 
 import type { FrameEvent } from "@mokly/frame";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import {
   ActiveCanvas,
   activeCanvas,
@@ -132,7 +134,7 @@ test("a press in another frame keeps the active frame there while the first fram
   }
 });
 
-test("the active frame belongs to its entry, so a frame of the next entry with its key is not active", async (t) => {
+test("the active frame belongs to its entry, so a frame of the next entry with its key is not active, also after a return to the first entry", async (t) => {
   registerDom(t);
   const [first, second] = twoPlans();
   const { adapter, mounts, scrolls } = fakeAdapter();
@@ -147,6 +149,16 @@ test("the active frame belongs to its entry, so a frame of the next entry with i
     assert.deepEqual(dims(view.container), [false, true]);
     view.rerender(node("two"));
     await act(flush);
+    assert.deepEqual(scrolls, [[false, true], []]);
+    assert.deepEqual(dims(view.container), [false, false]);
+    // Back to the first entry, with no press on the second: no frame is
+    // active, so each frame forwards the wheel and none dims.
+    view.rerender(node("one"));
+    await act(flush);
+    assert.deepEqual(
+      mounts.map((mount) => mount.canvasScroll),
+      [true, true],
+    );
     assert.deepEqual(scrolls, [[false, true], []]);
     assert.deepEqual(dims(view.container), [false, false]);
   } finally {
@@ -260,7 +272,7 @@ test("Escape ends the active frame from a focused checkbox or radio and stays wi
       input.type = type;
       view.container.firstElementChild!.append(input);
       input.focus();
-      assert.equal(document.activeElement, input);
+      assertSameElement(document.activeElement, input);
       const escape = new KeyboardEvent("keydown", {
         bubbles: true,
         cancelable: true,

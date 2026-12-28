@@ -206,6 +206,7 @@ impl Fixture {
                     ignores: [].into(),
                 })
                 .collect(),
+            hints: [].into(),
             references: vec![ResourceReach {
                 path: "static/icon.png".into(),
                 owner: EvidenceOwner::Component {

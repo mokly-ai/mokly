@@ -69,6 +69,20 @@ export interface WorkspaceData {
   compared?: ComparedEntry;
 }
 
+/** What Highlight components reads of the routed entry, also of a use case. */
+export interface InspectedEntry extends Pick<
+  WorkspaceData,
+  "components" | "removed" | "viewUsagePending"
+> {
+  entry: { path: string };
+}
+
+/** A shown view that Highlight components draws on. */
+export interface InspectedView extends GeneratedComponentView {
+  /** The step of a use case that shows the view of its screen. */
+  step?: { index: number; screenPath: string };
+}
+
 /**
  * The routed entry's workspace, projected from the published index and the
  * route's held details. A current component variant uses its parent's detail

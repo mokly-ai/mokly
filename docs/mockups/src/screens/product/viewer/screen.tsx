@@ -16,6 +16,7 @@ import type {
   AgentTab,
   CommentsView,
   ThreadsView,
+  InspectTab,
 } from "./published-viewer-types";
 
 /**
@@ -58,12 +59,16 @@ type ViewerScreenProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
+      /** The right panel on Inspect, with a part selected. */
+      inspect?: InspectTab;
       /** The right panel on the Comments tab, with its pins. */
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
       /** The Threads panel above the catalogue. */
       threads?: ThreadsView;
+      /** The view that the address names, such as `desktop-light`. */
+      addressedView?: string;
       publication?: never;
       rail?: never;
       cloud?: never;
@@ -82,9 +87,11 @@ type ViewerScreenProps = {
       presence?: never;
       access?: never;
       agent?: never;
+      inspect?: never;
       comments?: never;
       commentsTab?: never;
       threads?: never;
+      addressedView?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
@@ -116,9 +123,11 @@ export function ViewerScreen({
   presence,
   access,
   agent,
+  inspect,
   comments,
   commentsTab,
   threads,
+  addressedView,
   publication,
   rail,
   cloud,
@@ -150,9 +159,11 @@ export function ViewerScreen({
           {...(presence === undefined ? {} : { presence })}
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
+          {...(inspect === undefined ? {} : { inspect })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
           {...(threads === undefined ? {} : { threads })}
+          {...(addressedView === undefined ? {} : { addressedView })}
         />
       ) : (
         <main id="main" className="fo-viewer-main">

@@ -84,6 +84,44 @@ export default { define: { __COPY__: JSON.stringify(copy.join()) } };`,
   },
 );
 
+testViteVersions(
+  "a file that replaces a folder in an extends lookup of a config import replaces the setup",
+  async (context, vite) => {
+    const fixture = await reviewFixture(context, "head", vite);
+    const { root, write } = fixture;
+    const settings = (file: string) =>
+      JSON.stringify({ compilerOptions: { paths: { settings: [file] } } });
+    await write("src/review.mockup.ts", reviewPage("__COPY__"));
+    await write("before.ts", 'export default "before";');
+    await write("after.ts", 'export default "after";');
+    await write("tsconfig.json", '{"extends":"./base"}');
+    // Vite fails on a folder in this place, so its own files use other settings.
+    await write("src/tsconfig.json", "{}");
+    await write("base.json", settings("./before.ts"));
+    await write("base/other.txt", "");
+    await write(
+      "vite.config.mjs",
+      "import copy from 'settings'; export default { define: { __COPY__: JSON.stringify(copy) } };",
+    );
+    const body = async () =>
+      JSON.stringify(await fixture.render(await fixture.compile()));
+
+    const { metadataInputs } = (await fixture.compile()).compiled;
+    assert.equal(metadataInputs["base"], null);
+    assert.match(await body(), /<body>before<\/body>/);
+    // A new file in the folder decides nothing, so the worker keeps the setup.
+    await write("base/later.txt", "");
+    assert.match(await body(), /<body>before<\/body>/);
+
+    await fs.rm(path.join(root, "base"), { recursive: true });
+    await write("base", settings("./after.ts"));
+    await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+    await fixture.replaceWorker();
+    assert.match(await body(), /<body>after<\/body>/);
+    await fixture.sidecar.call("shutdown");
+  },
+);
+
 test("Vite rejects a file that takes over an import between two config loads", async (context) => {
   const fixture = await reviewFixture(context);
   const gate = await setupGate(context);

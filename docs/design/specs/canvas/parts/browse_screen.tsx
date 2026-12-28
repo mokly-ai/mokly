@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { FramesFilterProps } from "../../library/inspector/frames-filter.js";
 import { SUBJECTS, type ScreenSubject } from "../../parts/subjects.js";
 import type { CatalogueTag } from "../../parts/tags.js";
@@ -15,7 +17,7 @@ interface BrowseFramesState {
 }
 
 /** The four frames of a screen in both schemes, as the Frames filter shows them. */
-const ALL_FRAMES = {
+export const ALL_FRAMES = {
   count: 4,
   filter: {
     viewports: true,
@@ -25,6 +27,15 @@ const ALL_FRAMES = {
     dark: true,
     highlight: false,
   },
+} as const satisfies BrowseFramesState;
+
+/**
+ * The Frames section of such a screen while a compare mode other than Current
+ * shows: a comparison cannot be highlighted.
+ */
+export const COMPARED_FRAMES = {
+  ...ALL_FRAMES,
+  filter: { ...ALL_FRAMES.filter, unavailable: "comparison" },
 } as const satisfies BrowseFramesState;
 
 /** The state of a screen's Browse that an artboard depicts. */
@@ -39,18 +50,21 @@ export interface ScreenBrowseState {
 
 /** What a screen's Browse shows of the screen itself. */
 interface ScreenBrowseSubject {
+  /** The Changes section, where the screen has something to compare. */
+  changes?: ReactNode;
   entry: CanvasEntry;
   subject: ScreenSubject;
   variants: readonly InspectVariant[];
 }
 
 /**
- * Browse for a depicted screen: its head with its Details rows, its
- * variants, its frames with Highlight components, and the use case that
- * shows it, if any.
+ * Browse for a depicted screen: its head with its Details rows, its Changes
+ * section where it has one, its variants, its frames with Highlight
+ * components, and the use case that shows it, if any.
  */
 export function ScreenBrowse({
   activeTag,
+  changes,
   entry,
   frames = ALL_FRAMES,
   initial,
@@ -66,6 +80,7 @@ export function ScreenBrowse({
         rows={<SubjectRows activeTag={activeTag} subject={id} />}
         source={subject.source}
       />
+      {changes}
       <InspectVariants variants={variants} />
       <InspectFrames
         count={frames.count}

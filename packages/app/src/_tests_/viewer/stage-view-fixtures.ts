@@ -11,6 +11,7 @@ export const project: Project = {
   visibility: "private",
   requireApproval: false,
   canAdmin: true,
+  canComment: true,
   publishingAllowed: false,
   automaticBuilds: false,
   repositoryConnected: false,

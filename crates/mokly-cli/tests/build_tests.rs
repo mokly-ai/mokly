@@ -91,7 +91,7 @@ fn plain_and_rich_builds_report_only_the_work_performed() {
 }
 
 #[test]
-fn warnings_print_once_and_strict_fails_before_any_write() {
+fn warnings_print_once_and_strict_fails_before_installation() {
     let directory = TempDir::new().unwrap();
     write(directory.path(), "mokly.config.json", "{}");
     write(
@@ -127,7 +127,10 @@ fn warnings_print_once_and_strict_fails_before_any_write() {
         "plain",
     );
     assert_eq!(output.status.code(), Some(1));
-    assert_eq!(masked_stdout(&output.stdout), RENDERING);
+    assert_eq!(
+        masked_stdout(&output.stdout),
+        format!("{RENDERING}Rendering catalogue (<duration>)\nWriting static output…\n")
+    );
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
         format!("{warning}[mokly/build-invalid] 1 build warning with --strict\n")

@@ -29,14 +29,16 @@ export function followAgentEvents(
     // A message answer can arrive ahead of events the client has yet to read.
     // Only a page read moves `after`, so the next read still fills that gap.
     apply: (event: AgentSessionEvent) => receive([event]),
-    async read(mayRead: () => boolean): Promise<void> {
+    /** Read the events after the last read, and answer whether a read got them. */
+    async read(mayRead: () => boolean): Promise<boolean> {
       const items: AgentSessionEvent[] = [];
       let through = after;
       let readPageSuccessfully = false;
+      let complete = true;
       try {
         while (mayRead()) {
           const page = await readPage(through);
-          if (!mayRead()) return;
+          if (!mayRead()) return false;
           items.push(...page.items);
           readPageSuccessfully = true;
           const last = Math.max(through, page.items.at(-1)?.sequence ?? 0);
@@ -52,17 +54,18 @@ export function followAgentEvents(
           through = next;
         }
       } catch (caught) {
-        if (!mayRead()) return;
+        complete = false;
+        if (!mayRead()) return false;
         if (!readPageSuccessfully && state.status !== "ready") {
           state = agentReadError(state, caught);
           show();
         }
       }
 
-      if (mayRead() && readPageSuccessfully) {
-        after = through;
-        receive(items);
-      }
+      if (!mayRead() || !readPageSuccessfully) return false;
+      after = through;
+      receive(items);
+      return complete;
     },
   };
 }

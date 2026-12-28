@@ -85,8 +85,17 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   latestIdentity.current = input.identity;
   latestUsage.current = input.usage;
 
+  // The source and the element whose load `status` reports. Until the mount
+  // of a new source or a new element starts, such as at a switch between two
+  // screens or at a new document key, the frame reports `loading`, so no
+  // render counts the old page for the new element.
+  const [statusSource, setStatusSource] = useState(input.source);
+  const [statusGeneration, setStatusGeneration] = useState(input.generation);
+
   useLayoutEffect(() => {
     const element = frameRef.current;
+    setStatusSource(input.source);
+    setStatusGeneration(input.generation);
     if (!registry || !input.enabled || !input.source || !element) {
       setStatus(input.source ? "ready" : "unavailable");
       return;
@@ -126,6 +135,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
         event.type === "error" &&
         isFrameFailure(event.code, session.status === "loading")
       ) {
+        session.failed = true;
         session.status = "error";
         setStatus("error");
         registry.changed();
@@ -186,7 +196,11 @@ export function useMountedShellFrame(input: MountedFrameInput): {
         await finishMountedUsage(registry, session, replace, () => {
           session.initializing = false;
           readiness.resolve(mounted);
-          if (!controller.signal.aborted && active.current === session) {
+          if (
+            !controller.signal.aborted &&
+            active.current === session &&
+            !session.failed
+          ) {
             session.status = "ready";
             setStatus("ready");
             registry.changed();
@@ -245,7 +259,13 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       void adoptUsage(registry, session, input.usage, replace, setStatus);
   }, [input.identity, input.layout, input.sources, input.usage, registry]);
 
-  const held = useFrameHold(registry, active, input, status);
+  const shownStatus =
+    statusSource === input.source &&
+    statusGeneration === input.generation &&
+    !input.waiting
+      ? status
+      : "loading";
+  const held = useFrameHold(registry, active, input, shownStatus);
   // The frame loads again from the press on, so no commit shows the failure.
   const retry = useCallback(() => {
     setStatus("loading");
@@ -254,5 +274,5 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   const scrollBy = useCallback((deltaY: number) => {
     void active.current?.mounted?.scrollBy?.(deltaY).catch(() => {});
   }, []);
-  return { frameRef, held, retry, scrollBy, status };
+  return { frameRef, held, retry, scrollBy, status: shownStatus };
 }

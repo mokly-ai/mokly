@@ -13,6 +13,7 @@ import {
   modeButton,
   navRow,
 } from "./comparison_ui.js";
+import { answerFirst } from "./page_clock.js";
 import {
   consumerSource,
   consumerTitled,
@@ -36,18 +37,15 @@ test("a watched update resets failed diffs to Current without generating", async
   const failing = `${SELECTED_ENDPOINT}?path=${encodeURIComponent(changed)}`;
   allowBrowserError(responseFailure(changes.url, failing, 503));
   // One temporary comparison failure, as Serve answers a capture it cannot finish.
-  await page.route(
-    `**${failing}`,
-    (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: "application/json",
-        body: JSON.stringify({
-          code: "comparison-unavailable",
-          message: "The comparison is unavailable. Try again.",
-        }),
+  await answerFirst(page, `**${failing}`, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({
+        code: "comparison-unavailable",
+        message: "The comparison is unavailable. Try again.",
       }),
-    { times: 1 },
+    }),
   );
   const requests = selectedRequests(page);
   await page.goto(`/view/${changed}/?viewport=desktop`);

@@ -1,5 +1,7 @@
 /** Inert HTML transformation for one snapshot document presentation. */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import type { SnapshotPresentation } from "./presentation.js";
 import { rewriteDocumentAddresses } from "./presentation_addresses.js";
 import { resolvedAddress } from "./presentation_url.js";
@@ -15,7 +17,7 @@ export function presentSnapshotDocument(
   sourceAddress: string,
   parse: (source: string) => Document,
 ): SnapshotPresentation {
-  if (!doc.documentElement)
+  if (!propertyOf(doc, "documentElement"))
     throw new Error("The snapshot document is unavailable.");
   prepareDocument(doc, snapshotAddress, parse);
   return {
@@ -46,14 +48,16 @@ function prepareDocument(
 
 /** The effective base before a snapshot removes its base elements. */
 export function snapshotDocumentBase(doc: Document, fallback: string): string {
-  const href = doc.querySelector("base[href]")?.getAttribute("href");
+  const href = propertyOf(doc, "querySelector")
+    .call(doc, "base[href]")
+    ?.getAttribute("href");
   return href == null
     ? fallback
     : (resolvedAddress(href, fallback) ?? fallback);
 }
 
 function serializeDocument(doc: Document): string {
-  return Array.from(doc.childNodes, (node) => {
+  return Array.from(propertyOf(doc, "childNodes"), (node) => {
     if (node.nodeType === DOCUMENT_TYPE_NODE)
       return serializeDoctype(node as DocumentType);
     if (node.nodeType === COMMENT_NODE)

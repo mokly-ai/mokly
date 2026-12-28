@@ -77,6 +77,25 @@ export abstract class PhysicalPathInputs extends PhysicalInputReader {
     }
   }
 
+  /** Whether a path names an entry. Its parent keeps the kind, so no content is read. */
+  entry(file: string): boolean {
+    if (!this.complete) return false;
+    try {
+      this.pathLinks(file);
+      return this.complete && this.pathKinds.get(file) !== "absent";
+    } catch {
+      this.complete = false;
+      return false;
+    }
+  }
+
+  /** Record that a path is absent, or its entry in the parent folder. A later folder can keep `noFile`. */
+  observe(file: string, missing: "absent" | "noFile"): boolean {
+    const present = this.entry(file);
+    if (!present) this.save(file, { kind: missing });
+    return present;
+  }
+
   /** Optional selection observes absence and regular-file paths without reading bodies. */
   optionalFile(file: string): boolean | undefined {
     const value = this.capturePath(file);
@@ -93,9 +112,11 @@ export abstract class PhysicalPathInputs extends PhysicalInputReader {
     try {
       this.pathLinks(file);
       if (!this.complete) return undefined;
-      const value = this.readFilePath(file, this.pathKinds.get(file));
+      const known = this.pathKinds.get(file);
+      const value = this.readFilePath(file, known);
       if (value.kind === "file") this.save(value.path, { kind: "filePath" });
-      if (value.kind === "absent") this.save(file, value);
+      if (value.kind === "absent")
+        this.save(file, this.withoutFile(file, known));
       return value;
     } catch {
       this.complete = false;

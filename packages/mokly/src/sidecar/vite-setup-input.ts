@@ -2,11 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { fileDigest, missingFile } from "./file-digests.js";
+import { loopedLink } from "./looped-links.js";
 
 export interface SetupInput {
   name: string;
   file: string | undefined;
   digest: string | null;
+  /** The file is a link that leads back to itself. */
+  looped?: true;
 }
 
 export function setupChanged(name: string): never {
@@ -24,11 +27,15 @@ export function candidateLocation(file: string): string {
   }
 }
 
-/** A directory with a candidate's name stays watchable without being hashed. */
+/**
+ * A directory with a candidate's name stays watchable without being hashed. A link that
+ * leads back to itself counts as absent, because each tool then takes the next candidate.
+ */
 export async function setupCandidate(
   name: string,
   file: string,
 ): Promise<SetupInput> {
+  if (loopedLink(file)) return { name, file, digest: null, looped: true };
   try {
     const stat = fs.statSync(file, { throwIfNoEntry: false });
     if (stat && !stat.isFile()) return { name, file: undefined, digest: null };

@@ -5,12 +5,14 @@ import type { PostcssFailure } from "../generated/sidecar/PostcssFailure.js";
 import type { ProcessCssParams } from "../generated/sidecar/ProcessCssParams.js";
 
 import { SidecarError, detail } from "./errors.js";
+import type { FailedLookups } from "./failed-lookups.js";
 
 interface Reply {
   id: number;
   result?: CssResult;
   error?: string;
   postcss?: PostcssFailure;
+  lookups?: FailedLookups;
 }
 
 interface PhaseMessage {
@@ -52,7 +54,10 @@ export class PostcssProcess {
       this.pending.delete(message.id);
       if (message.error)
         pending.reject(
-          new SidecarError("bundle-failed", message.error, message.postcss),
+          Object.assign(
+            new SidecarError("bundle-failed", message.error, message.postcss),
+            { lookups: message.lookups },
+          ),
         );
       else pending.resolve(message.result!);
     });

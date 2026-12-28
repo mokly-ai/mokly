@@ -43,6 +43,8 @@ test("version 10 installs the list before subscribing and sends only the newest 
     "m",
     "Mod+k",
     "Ctrl+k",
+    "Shift++",
+    "+",
     "m",
     "invalid",
   ]);
@@ -59,7 +61,10 @@ test("version 10 installs the list before subscribing and sends only the newest 
   );
   assert.deepEqual(
     requests()[0],
-    request(1, { type: "canvas-keys", keys: ["m", "Mod+k", "Ctrl+k"] }),
+    request(1, {
+      type: "canvas-keys",
+      keys: ["m", "Mod+k", "Ctrl+k", "Shift++"],
+    }),
   );
   ack(1);
   ack(2);
@@ -114,6 +119,9 @@ for (const version of [9, 8] as const) {
       [["subscribe", version]],
     );
     for (const event of [...fixed, fixed[4]]) send(event);
-    assert.deepEqual(events, [fixed[4], fixed[5], fixed[4]]);
+    assert.deepEqual(events.splice(0), [fixed[4], fixed[5], fixed[4]]);
+    await frame.canvasKeys!(["Shift+Escape", "Shift++"]);
+    for (const event of fixed) send(event);
+    assert.deepEqual(events, [fixed[0], fixed[4]]);
   });
 }

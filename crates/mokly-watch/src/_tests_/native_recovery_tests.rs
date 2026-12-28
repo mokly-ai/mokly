@@ -7,7 +7,7 @@ use mokly_css::dependencies::{DirectoryDependency, PluginInput};
 use mokly_source_interface::tree::{FileKind, Node, SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::backend::{DirectoryWatch, DirectoryWatchMock, WatchFactoryMock};
+use crate::backend::{DirectoryWatch, DirectoryWatchMock, PartialUpdate, WatchFactoryMock};
 use crate::error::Error;
 use crate::event::{Event, Kind};
 use crate::observer::Observer;
@@ -66,9 +66,14 @@ fn failed_root_attachment_keeps_the_previous_observer_and_targets() {
     let failed = Unimock::new(
         DirectoryWatchMock::update
             .next_call(matching!((add, _) if add.contains(&path("/repo/new"))))
-            .returns(Err(Error::Observer {
-                source: notify::Error::generic("fixture attach failure"),
-            })),
+            .answers(&|_, _, _| {
+                Err(PartialUpdate {
+                    attached: BTreeSet::new(),
+                    error: Error::Observer {
+                        source: notify::Error::generic("fixture attach failure"),
+                    },
+                })
+            }),
     );
     let next = Unimock::new(
         DirectoryWatchMock::update
@@ -143,7 +148,6 @@ fn unspecified_directory_modifications_are_dropped_before_replacement() {
     observer.rescan(&plan).unwrap();
 }
 #[test]
-#[cfg(any(target_os = "linux", target_os = "android", target_os = "windows"))]
 fn directory_replacement_removes_and_adds_the_same_path_in_one_batch() {
     let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
     let watch = Unimock::new((

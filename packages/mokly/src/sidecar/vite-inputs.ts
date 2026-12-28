@@ -18,11 +18,15 @@ export async function recordViteInput(
   input.files.set(file, bytes);
 }
 
-/** Reject changed loader inputs before a recipe can report stale physical digests. */
+/**
+ * Reject changed loader inputs before a recipe can report stale physical digests, and record
+ * the state of each verified file.
+ */
 export async function verifyViteInputs(input: ViteInputs): Promise<void> {
+  const states = (input.states = new Map<string, string>());
   for (const [file, bytes] of input.files) {
     const digest = createHash("sha256").update(bytes).digest("hex");
-    if ((await fileDigest(file)) !== digest)
+    if ((await fileDigest(file, states)) !== digest)
       throw new Error(
         `${input.paths.name(file)} changed during Vite compilation`,
       );

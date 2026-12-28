@@ -201,8 +201,10 @@ The check has one known limit. A path can be replaced and restored after its
 first observation, inside one timestamp tick of the file system. When every
 checked identity and stamp then returns to its first value, and the recorded
 evidence matches the files at the final read, the evidence counts as stable.
-The bundle cache can then store a compilation whose module selection came
-from the intermediate state. A Serve edit can then also reuse its plan. The
+The [selected module check](./mokly-sidecar-path-evidence.md#selected-module)
+rejects a module selection from the intermediate state that contradicts the
+recorded files. For a lookup where that check proves nothing, the bundle cache
+can still store such a compilation, and a Serve edit can reuse its plan. The
 likelihood is Rare: both changes of the path must fall inside one tick after
 its first observation, and every checked identity and stamp must return to
 its first value. No production case is known. The rule for recent changes

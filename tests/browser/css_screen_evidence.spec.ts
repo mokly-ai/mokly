@@ -68,7 +68,7 @@ test.describe("desktop at-rule evidence", () => {
     for (const lead of [UNNAMED_LEAD, MATCHED_LEAD, EXCLUDED_LEAD])
       await expect(evidence.getByText(lead, { exact: true })).toHaveCount(0);
     expect(await evidenceSpacing(evidence)).toMatchObject({
-      paragraph: "8px",
+      paragraph: "0px",
       list: "8px",
       cards: {
         gap: "10px",

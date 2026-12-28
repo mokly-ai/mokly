@@ -89,11 +89,7 @@ for (const link of [false, true]) {
 test("unsupported config evidence disables reuse without failing a valid compilation", async (context) => {
   const { write, params } = await source(context);
   await write("entry.ts", "export const value='valid';");
-  await write("tsconfig.json", '{"extends":"fixture-config/base.json"}');
-  await write(
-    "node_modules/fixture-config/base.json",
-    '{"compilerOptions":{}}',
-  );
+  await write("tsconfig.json", '{"extends":[1]}');
   const result = await bundle(params, build);
   assert.deepEqual(
     result.result.modules.map((module) => module.path),
@@ -195,7 +191,7 @@ test("a grown directory rejects reuse before resolving an excess link", async (c
       inputs: {
         [directoryKey]: {
           kind: "directory",
-          entries: [{ name: "alias", kind: "link", target: selected }],
+          entries: [{ name: "alias", kind: "directoryLink", target: selected }],
         },
       },
     }),

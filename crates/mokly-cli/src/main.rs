@@ -13,6 +13,7 @@ mod base_dependency_sources;
 mod base_render_admission;
 mod bundle_runtime;
 mod cache_directory;
+mod cause_text;
 mod changes_base;
 mod changes_base_sources;
 mod changes_freshness;
@@ -21,6 +22,9 @@ mod changes_source_admission;
 mod changes_static;
 mod changes_validation_admission;
 mod command_diagnostics;
+mod compile_lookups;
+#[cfg(windows)]
+mod console_input_mode;
 #[cfg(test)]
 #[path = "_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
@@ -42,6 +46,7 @@ mod one_shot_summary;
 mod pool_drain;
 mod publication_runtime;
 mod publication_target;
+mod raw_mode;
 mod render_runtime;
 mod render_store_runtime;
 mod serve_base;
@@ -104,12 +109,16 @@ mod serve_trace_fields;
 mod serve_trace_stages;
 mod serve_warnings;
 mod serve_watch;
+mod serve_watch_attempts;
 mod serve_watch_events;
 mod serve_watch_files;
+mod serve_watch_moves;
 mod serve_watch_plan;
+mod serve_watch_state;
 mod skills_install;
 mod static_runtime;
 mod static_setup;
+mod stop_signals;
 mod terminal;
 mod viewer_assets;
 

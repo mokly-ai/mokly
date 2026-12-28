@@ -20,6 +20,8 @@ export interface CanvasComparison {
   fitKey(live: string): string;
   /** The section's frames during the compare, from the live frames. */
   frames(live: readonly StageFrame[]): readonly StageFrame[];
+  /** Whether the section holds Before and Current pairs, as in Side by side. */
+  pairs: boolean;
 }
 
 export const CanvasComparisonContext = createContext<

@@ -2,11 +2,12 @@
  * Focus after Try again on the example Serve host, under the recovery focus
  * rule of the viewer protocol: the pressed button leaves, so focus moves to
  * the status that replaces it, and then to the content that replaces the
- * status. The routed detail fails once, and the retried read waits until the
- * test lets it through.
+ * status. The routed stage has no status: its section shows while the
+ * detail loads, so focus moves to its first frame. The routed detail fails
+ * once, and the retried read waits until the test lets it through.
  */
 
-import { expect, type Page, type Route } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 
 import { readEntryDetail } from "@mokly/viewer";
 
@@ -52,7 +53,24 @@ test.beforeEach(({ allowBrowserError, baseURL }) => {
   allowBrowserError(networkFailure(baseURL!, DETAIL));
 });
 
-test("Try again on the stage focuses its loading state, then its first frame", async ({
+/**
+ * Press Try again on the routed stage. The section shows at once, while the
+ * retried read waits, so the first shown frame takes focus once its page
+ * takes input, and keeps it when the detail arrives.
+ */
+async function retryStage(
+  held: readonly Route[],
+  stage: Locator,
+  frame: Locator,
+): Promise<void> {
+  await stage.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect.poll(() => held.length).toBe(1);
+  await expect(frame).toBeFocused();
+  await held[0]!.continue();
+  await expect(frame).toBeFocused();
+}
+
+test("Try again on the stage focuses its first frame while the detail loads", async ({
   page,
 }) => {
   const held = await openFailed(page);
@@ -60,12 +78,7 @@ test("Try again on the stage focuses its loading state, then its first frame", a
     .getByRole("alert")
     .filter({ hasText: "This component could not be shown" });
   await expect(stage).toBeVisible();
-  await retry(
-    held,
-    stage,
-    page.locator("[data-mokly-stage]").filter({ hasText: "Loading preview…" }),
-  );
-  await expect(page.locator("#mb-main iframe").first()).toBeFocused();
+  await retryStage(held, stage, page.locator("#mb-main iframe").first());
 });
 
 test("Try again on a screen whose first frame the Frames filter hides focuses the first shown frame", async ({
@@ -82,13 +95,8 @@ test("Try again on a screen whose first frame the Frames filter hides focuses th
   const stage = page
     .getByRole("alert")
     .filter({ hasText: "This screen could not be shown" });
-  await retry(
-    held,
-    stage,
-    page.locator("[data-mokly-stage]").filter({ hasText: "Loading preview…" }),
-  );
+  await retryStage(held, stage, page.getByTitle("Welcome — mobile — light"));
   await expect(page.getByTitle("Welcome — desktop — light")).toBeHidden();
-  await expect(page.getByTitle("Welcome — mobile — light")).toBeFocused();
 });
 
 test("Try again in Props focuses Loading props, then the panel heading", async ({

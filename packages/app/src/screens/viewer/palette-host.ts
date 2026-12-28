@@ -42,18 +42,16 @@ export interface PaletteWrites {
 }
 
 /**
- * What the palette can list of the open catalogue: the index that the app
- * read for a ready publication, or the state of that read under the stage's
- * own rule, `catalogueReadiness`, or nothing to list.
+ * What the palette can list: the installed catalogue, or the stage's state
+ * while it has no catalogue to list.
  */
 export function paletteScreens(
   catalogue: ViewerCatalogue,
   onReload: () => void = () => window.location.reload(),
 ): PaletteScreens {
-  const hosted = catalogue.hosted;
-  if (hosted?.kind === "publication")
-    return { status: "ready", index: hosted.index };
-  if (hosted?.kind === "live" || catalogue.liveOrigin !== undefined)
+  const installed = catalogue.source?.installed;
+  if (installed) return { status: "ready", index: installed.snapshot.index };
+  if (catalogue.hosted?.kind === "live" || catalogue.liveOrigin !== undefined)
     return { status: "none", live: true };
   const publication = catalogue.publication;
   if (publication?.state !== "ready") return { status: "none", live: false };

@@ -2,7 +2,11 @@
 export class PackageJson {
   private folderExports: boolean | undefined;
 
-  constructor(readonly entries: Array<[string, unknown]>) {}
+  constructor(
+    readonly entries: Array<[string, unknown]>,
+    /** The keys whose first value is not retained. */
+    private readonly unread: ReadonlySet<string> = new Set(),
+  ) {}
 
   get folderExportsPossible(): boolean {
     return (this.folderExports ??= this.values("exports").some((value) =>
@@ -14,6 +18,11 @@ export class PackageJson {
     return this.entries
       .filter(([name]) => name === key)
       .map(([, value]) => value);
+  }
+
+  /** The value that esbuild uses for a repeated key, or `undefined` when it was not retained. */
+  first(key: string): unknown {
+    return this.unread.has(key) ? undefined : this.values(key)[0];
   }
 }
 
@@ -69,6 +78,7 @@ export function parsePackageJson(
   const read = (depth: number): unknown => {
     if (peek() === "{") {
       const entries: Array<[string, unknown]> = [];
+      const unread = new Set<string>();
       next();
       while (token !== "}") {
         const key: unknown = JSON.parse(token!);
@@ -77,11 +87,14 @@ export function parsePackageJson(
         next();
         if (depth > 0 || token?.startsWith('"') || fields.includes(key))
           entries.push([key, read(depth + 1)]);
-        else skip();
+        else {
+          if (!entries.some(([name]) => name === key)) unread.add(key);
+          skip();
+        }
         if (token === ",") next();
       }
       next();
-      return new PackageJson(entries);
+      return new PackageJson(entries, unread);
     }
     if (peek() === "[") {
       const items: unknown[] = [];

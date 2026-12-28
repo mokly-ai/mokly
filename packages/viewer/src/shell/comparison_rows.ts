@@ -89,22 +89,25 @@ export function removedComparisonPlans(
 
 /**
  * Find each row's comparison facts by entry id. A sibling supplies its
- * projected views and the base path from its held detail.
+ * projected views and the base path from its held detail. `usingChanged` gives
+ * the axes keys of a row's views that use a changed component.
  */
 export function comparedRows(
   data: Pick<WorkspaceData, "compared" | "variants">,
   routed: string,
-  usingChanged: ReadonlySet<string> = new Set(),
+  usingChanged: (entry: string) => ReadonlySet<string> = () => new Set(),
 ): (entry: string) => ComparedRow | undefined {
   return (entry) => {
     if (entry === routed)
       return data.compared
-        ? { compared: data.compared, usingChanged }
+        ? { compared: data.compared, usingChanged: usingChanged(entry) }
         : undefined;
     const row = data.variants.find((variant) => variant.value.path === entry);
     const compared = row
       ? publicComparedEntry(row.value, undefined, row.basePath)
       : undefined;
-    return compared ? { compared, usingChanged: new Set() } : undefined;
+    return compared
+      ? { compared, usingChanged: usingChanged(entry) }
+      : undefined;
   };
 }

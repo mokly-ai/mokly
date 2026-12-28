@@ -58,6 +58,15 @@ function isText(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }
 
+function isCommit(value: unknown): value is string | null {
+  return (
+    value === null ||
+    (typeof value === "string" &&
+      (value.length === 40 || value.length === 64) &&
+      !/[^a-f0-9]/.test(value))
+  );
+}
+
 function isNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
@@ -72,14 +81,17 @@ function isOneOf<T>(known: readonly T[], value: unknown): value is T {
 
 function frame(value: unknown): PresenceFrame | undefined {
   if (!isFields(value)) return undefined;
-  const { publication, screenPath, viewport, colorScheme, stepIndex } = value;
-  if (!isText(publication) || !isText(screenPath)) return undefined;
+  const { branch, commit, screenPath, viewport, colorScheme, stepIndex } =
+    value;
+  if (!isText(branch) || !isCommit(commit) || !isText(screenPath))
+    return undefined;
   if (!isOneOf(schemes, colorScheme)) return undefined;
   if (viewport !== undefined && !isOneOf(frameViewports, viewport))
     return undefined;
   if (stepIndex !== undefined && !isIndex(stepIndex)) return undefined;
   return {
-    publication,
+    branch,
+    commit,
     screenPath,
     colorScheme,
     ...(viewport === undefined ? {} : { viewport }),
@@ -89,17 +101,17 @@ function frame(value: unknown): PresenceFrame | undefined {
 
 function location(value: unknown): PresenceLocation | undefined {
   if (!isFields(value)) return undefined;
-  const { publication, branch, pullRequest, screenPath } = value;
+  const { branch, commit, pullRequest, screenPath } = value;
   const { viewport, colorScheme } = value;
-  if (!isText(publication) || !isText(branch)) return undefined;
+  if (!isText(branch) || !isCommit(commit)) return undefined;
   if (pullRequest !== null && !(isIndex(pullRequest) && pullRequest > 0))
     return undefined;
   if (screenPath !== null && !isText(screenPath)) return undefined;
   if (!isOneOf(placeViewports, viewport) || !isOneOf(schemes, colorScheme))
     return undefined;
   return {
-    publication,
     branch,
+    commit,
     pullRequest,
     screenPath,
     viewport,

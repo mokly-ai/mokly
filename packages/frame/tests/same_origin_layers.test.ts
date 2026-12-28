@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { Window as BrowserWindow } from "happy-dom";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import { frameView, instanceKey } from "../../../tests/helpers/fake_frame.js";
 import { sameOriginAdapter } from "../dist/adapters/same_origin_adapter.js";
 
@@ -22,8 +23,7 @@ test("a same-origin mount lists layer objects whose ids outlive a usage update",
   const doc = page.document;
   doc.body.innerHTML = `<!--mokly-instance:start id="r-0" instance="${instanceKey}"--><button id="go">a</button><!--mokly-instance:end id="r-0"-->`;
   Object.defineProperty(page, "frameElement", { value: frame });
-  Object.defineProperty(doc, "readyState", { value: "complete" });
-  Object.defineProperty(doc, "fonts", { value: new page.EventTarget() });
+  withMembers(doc, { fonts: new page.EventTarget(), readyState: "complete" });
   Object.defineProperty(frame, "contentDocument", { value: doc });
   frame.dispatchEvent(new host.Event("load"));
   const mounted = await sameOriginAdapter().mount(

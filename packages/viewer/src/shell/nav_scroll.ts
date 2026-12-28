@@ -6,21 +6,29 @@ import type {
   NavigationRow,
   NavigationSection,
 } from "@mokly/ui/catalogue-tree";
+import { useHeldReveal } from "@mokly/ui/held-reveal";
 
 import { routeKey } from "./data_requests.js";
 import { ElementRefs } from "./element_refs.js";
 import { sameNavFilters } from "./nav_reveal.js";
+import { scrollToNearestWithin } from "./scroll_within.js";
 import type { ShellStore } from "./store_context.js";
 
-/** Bind the rail scroller to its stored offset, routes, and folder reveals. */
+/**
+ * Bind the rail scroller to its stored offset, routes, and folder reveals. The
+ * scroll to a new route's row waits while the catalogue hides, such as in a
+ * closed sheet, and a folder reveal takes its place. Each scroll moves the
+ * rail scroller only.
+ */
 export function useNavigationScroll(
-  store: ShellStore,
+  store: Pick<ShellStore, "interactive" | "state">,
   sections: readonly NavigationSection[],
 ) {
   const currentRow = useRef<HTMLAnchorElement>(null);
   const [summaries] = useState(() => new ElementRefs<string, HTMLElement>());
   const visible = useMemo(() => visibleSummaries(sections), [sections]);
   const scroll = useRef<HTMLDivElement>(null);
+  const held = useHeldReveal(scroll);
   const initialScroll = useRef(store.state.navScroll);
   const mounted = useRef(false);
   const settled = useRef<ShellStore["state"]["revealedFolder"]>(undefined);
@@ -46,8 +54,11 @@ export function useNavigationScroll(
     }
     if (scrolledRoute.current === routeInstallation) return;
     scrolledRoute.current = routeInstallation;
-    currentRow.current?.scrollIntoView({ block: "nearest" });
-  }, [interactive, currentKey, entryKind, routeInstallation]);
+    held.request((scroller) => {
+      if (currentRow.current)
+        scrollToNearestWithin(scroller, currentRow.current);
+    });
+  }, [held, interactive, currentKey, entryKind, routeInstallation]);
   useLayoutEffect(() => {
     const pane = scroll.current;
     if (!interactive || !pane || !revealed) return;
@@ -56,12 +67,13 @@ export function useNavigationScroll(
       ? summaries.ref(revealed.key).current
       : undefined;
     if (summary) {
+      held.cancel();
       summary.focus({ preventScroll: true });
-      summary.scrollIntoView({ block: "nearest" });
+      scrollToNearestWithin(pane, summary);
     }
     if (summary || !sameNavFilters(selection, revealed.selection))
       settled.current = revealed;
-  }, [interactive, revealed, selection, summaries, visible]);
+  }, [held, interactive, revealed, selection, summaries, visible]);
   return useMemo(
     () => ({
       scrollRef: scroll,

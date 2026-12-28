@@ -37,6 +37,7 @@ import {
   showMode,
 } from "./comparison_ui.js";
 import { inspectHead, inspectTitle } from "./inspect_head.js";
+import { changesSection } from "./panel_parts.js";
 import { chooseViewport, setFrames } from "./workspace_actions.js";
 
 test.describe("desktop stylesheet Details", () => {
@@ -70,19 +71,16 @@ test.describe("desktop stylesheet Details", () => {
       await openChangesEvidence(page);
       await expectEvidenceFiles(evidence, files);
     }
-    // Details merge every compared view, so the Light views alone, which
-    // stay unmodified, keep the same facts.
+    // The Light views alone stay unmodified, so nothing shown compares, and
+    // the section returns with the Dark views.
     await setFrames(page, { light: true, dark: false });
     await expect(page.locator("[data-workspace-status]")).toHaveText(
       "Unmodified",
     );
-    // The Frames filter stands in the Browse tab; the details show in Changes.
+    await expect(changesSection(page)).toHaveCount(0);
+    await setFrames(page, { dark: true, light: false });
     await openChangesEvidence(page);
     await expectEvidenceFiles(evidence, files);
-    await expect(
-      evidence.getByText(EXCLUDED_LEAD, { exact: true }),
-    ).toBeVisible();
-    await expectExcludedFiles(evidence, [sheets.theme]);
   });
 
   test("a screen names outside matches and keeps its unresolved paragraph", async ({
@@ -120,8 +118,8 @@ test.describe("desktop stylesheet Details", () => {
     await expect(page.locator("[data-workspace-status]")).toHaveText(
       "Unmodified",
     );
-    // Its detail makes the comparison eligible, which adds the Changes tab
-    // that then holds the comparison details.
+    // Its detail makes the comparison eligible, which adds the Changes
+    // section that then holds the comparison details.
     await awaitRoutedDetail(page, comparisonPaths.consumer);
     const evidence = await openChangesEvidence(page);
     await openStylesheetCards(evidence, 1);

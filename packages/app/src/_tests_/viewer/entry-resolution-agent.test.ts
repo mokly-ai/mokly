@@ -11,6 +11,7 @@ import { discoveryLeave } from "../data/agent-fixtures";
 import { agentBranch, agentSession } from "./agent-fixtures";
 import { branchRow } from "./build-fixtures";
 import { noRouteList, reads, readTarget } from "./entry-resolution-fixture";
+import { publication } from "./fixtures";
 
 /*
  * A branch address that can name an agent branch, as `viewer-address-state.md`
@@ -83,6 +84,10 @@ test("a project address shows an agent branch's own stage when that branch is th
     nextCursor: null,
   });
   double.getAgentBranch = async () => branch;
+  double.listPublications = async () => ({
+    items: [publication({ id: readTarget.id, branch: branch.name })],
+    nextCursor: null,
+  });
   const entry = await resolveEntry(
     { ...agentAddress(branch), ref: undefined },
     double,
@@ -90,6 +95,38 @@ test("a project address shows an agent branch's own stage when that branch is th
     discoveryLeave(),
   );
   assert.equal(entry.kind === "agent-branch" && entry.branch, branch);
+});
+
+test("an agent branch without a ready target shows the start branch target, not a historical upload", async () => {
+  const branch = agentBranch({
+    sandbox: { state: "paused", step: null, link: null },
+  });
+  const { double } = reads({
+    branches: [
+      branchRow(branch.name),
+      branchRow(branch.startBranch, { latestPublicationId: readTarget.id }),
+    ],
+  });
+  double.listAgentSessions = async () => ({
+    items: [agentSession(branch, "first")],
+    nextCursor: null,
+  });
+  double.getAgentBranch = async () => branch;
+  double.listPublications = async () => ({
+    items: [publication({ id: "historical", branch: branch.startBranch })],
+    nextCursor: null,
+  });
+  const entry = await resolveEntry(
+    agentAddress(branch),
+    double,
+    noRouteList,
+    discoveryLeave(),
+  );
+  assert.deepEqual(entry, {
+    kind: "agent-branch",
+    branch,
+    stage: { kind: "publication", publication: readTarget },
+  });
 });
 
 test("a not-found session list keeps the branch and its publication", async () => {

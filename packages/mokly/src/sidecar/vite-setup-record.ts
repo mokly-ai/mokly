@@ -5,6 +5,7 @@ import path from "node:path";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { missingFile } from "./file-digests.js";
+import { loopedLink } from "./looped-links.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
@@ -48,6 +49,8 @@ export class SetupRecord {
   changed: string | undefined;
   /** Whether a file appeared between two native lookups of the same candidate. */
   appeared = false;
+  /** Whether a request can keep the setup, because the record holds each candidate. */
+  reusable = true;
   /** The gaps of this record that an author must know. */
   readonly notes = new Set<string>();
 
@@ -82,6 +85,13 @@ export class SetupRecord {
     const bytes = fileBytes(file);
     this.settingRead(file, digestOf(bytes));
     return bytes;
+  }
+
+  /** Whether a setting that the load read is a link that leads back to itself. */
+  get loopedSettings(): boolean {
+    for (const [file, digest] of this.settings)
+      if (digest === null && loopedLink(file)) return true;
+    return false;
   }
 
   settingRead(file: string, digest: string | null): void {
@@ -144,9 +154,17 @@ export class SetupRecord {
       this.changed ??= read.name;
   }
 
-  /** The selected file of each lookup and the links on its path, for a live reuse check. */
+  /**
+   * The selected file of each lookup, the links on its path, and the settings and candidates
+   * that reached no file, for a live reuse check.
+   */
   selections(): ReuseEvidence["inputs"] {
     const inputs: ReuseEvidence["inputs"] = {};
+    for (const [file, digest] of this.settings)
+      if (digest === null) inputs[file] = { kind: "noFile" };
+    for (const [file, probe] of this.probes)
+      if (probe === null || probe.kind === "directory")
+        inputs[file] = { kind: "noFile" };
     for (const probe of this.probes.values())
       if (probe?.kind === "file") inputs[probe.real] = { kind: "filePath" };
     for (const [file, target] of this.links)
@@ -161,6 +179,17 @@ export class SetupRecord {
         digest === undefined ? [] : [[file, new Set([digest])]],
       ),
     );
+  }
+
+  /** Each file that a failed setup read or looked for, with its digest or absence. */
+  *failedReads(): Generator<[string, string | null | undefined]> {
+    for (const [file, probe] of this.probes)
+      if (!probe) yield [file, null];
+      else if (probe.kind === "file") yield [file, undefined];
+    yield* this.settings;
+    yield* this.files;
+    for (const { file, digest } of this.env.values())
+      if (file !== null) yield [file, digest];
   }
 
   private linked(file: string): void {
@@ -200,7 +229,7 @@ function fileBytes(file: string): Buffer | null {
       ? readFileSync(file)
       : null;
   } catch (error) {
-    if (missingFile(error)) return null;
+    if (missingFile(error) || loopedLink(file)) return null;
     throw error;
   }
 }
@@ -232,7 +261,7 @@ function realPath(file: string): string | null {
   try {
     return fs.realpathSync.native(file);
   } catch (error) {
-    if (missingFile(error)) return null;
+    if (missingFile(error) || loopedLink(file)) return null;
     throw error;
   }
 }

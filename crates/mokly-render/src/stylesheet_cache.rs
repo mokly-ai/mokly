@@ -9,6 +9,7 @@ use mokly_css::types::{Bundle, StylesheetBundler, StylesheetRoot};
 use mokly_source_interface::read_evidence::ReadEvidence;
 use mokly_source_interface::tree::SourceTree;
 
+use crate::changed_layouts::Writes;
 use crate::stylesheet_closures::ClosureCompilations;
 use crate::stylesheet_compiler::{Compilation, RootCompiler};
 use crate::stylesheet_record::{ContextEvidence, Record};
@@ -22,12 +23,19 @@ pub(crate) struct CachedStylesheets {
     /// Ordered record stamps and observations use the original attempt tree.
     pub(super) tree: Arc<dyn SourceTree>,
     pub(crate) vite_env: Option<StylesheetEnv>,
+    /// The files that only expected writes changed before this attempt.
+    pub(super) rewritten: BTreeMap<String, Writes>,
     /// Logical paths in records are relative to this repository root.
     pub(super) root: PathBuf,
     /// Every root key starts with these effective configuration settings.
     pub(super) settings: String,
     /// A cold parallel batch holds this store's guard through its final commit.
     pub(super) shared: Arc<Mutex<StylesheetCache>>,
+    /// The current disk, for the lookup directories that changed during the attempt. Only the
+    /// watched side of Serve has one, because `tree` keeps the names of its first read.
+    pub(super) current_tree: Option<Arc<dyn SourceTree>>,
+    /// The keys of the roots that this attempt compiled since its last settlement.
+    pub(super) compiled: Mutex<BTreeSet<String>>,
     /// A live borrowed head store requires serial lookups.
     pub(super) head: Weak<Mutex<StylesheetCache>>,
     /// An attempt's local records and miss reasons must be empty for a batch.
@@ -58,9 +66,12 @@ impl CachedStylesheets {
             inner,
             tree,
             vite_env: None,
+            rewritten: BTreeMap::new(),
             root,
             settings,
             shared,
+            current_tree: None,
+            compiled: Mutex::default(),
             head: Weak::new(),
             local: Mutex::new(local),
             closure_compilations: Mutex::new(closure_compilations),
@@ -69,6 +80,12 @@ impl CachedStylesheets {
             checked: Mutex::default(),
             replayed: Mutex::default(),
         }
+    }
+
+    /// Settle the shared lookup directories of each build against the current disk.
+    pub(crate) fn with_current_tree(mut self, tree: Option<Arc<dyn SourceTree>>) -> Self {
+        self.current_tree = tree;
+        self
     }
 
     /// Historical attempts borrow head records without owning or writing the head store.
@@ -96,6 +113,7 @@ impl CachedStylesheets {
         {
             let record = lock(&source).record(key);
             if let Some(record) = record {
+                let record = self.follow_writes(key, record, &source);
                 if record.stamp.matches(self.tree.as_ref())
                     && self
                         .vite_env
@@ -206,6 +224,10 @@ impl StylesheetBundler for CachedStylesheets {
         }
         self.commit(key, compilation, None)
     }
+
+    fn settle(&self) -> Result<BTreeMap<String, BTreeSet<String>>> {
+        self.settle_directories()
+    }
 }
 
 pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -271,3 +293,7 @@ mod stylesheet_preparation_tests;
 #[cfg(test)]
 #[path = "_tests_/stylesheet_retirement_tests.rs"]
 mod stylesheet_retirement_tests;
+
+#[cfg(test)]
+#[path = "_tests_/lookup_settlement_tests.rs"]
+mod lookup_settlement_tests;

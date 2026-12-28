@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 
 import { AttachmentFace } from "../agent-attachment/agent-attachment.js";
 import { filled } from "../agent-shared/agent-shared.js";
+import { PlainList } from "../plain-list/plain-list.js";
 
 /** One file of a sent message. */
 export interface AgentSentAttachment {
@@ -87,9 +88,9 @@ export function AgentPromptAttachments({
   onOpen?: ((key: string) => void) | undefined;
 }) {
   return (
-    <ul
-      aria-label={label}
-      className="mbk-agent-attachments mbk-agent-sent-attachments mbk-reset"
+    <PlainList
+      className="mbk-agent-attachments mbk-agent-sent-attachments"
+      label={label}
     >
       {filled(lead) && (
         <li className="mbk-agent-attachment-item mbk-reset">{lead}</li>
@@ -102,7 +103,7 @@ export function AgentPromptAttachments({
           <SentChip attachment={attachment} onOpen={onOpen} />
         </li>
       ))}
-    </ul>
+    </PlainList>
   );
 }
 

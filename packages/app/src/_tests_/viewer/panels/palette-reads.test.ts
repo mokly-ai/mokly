@@ -21,7 +21,7 @@ import type { PaletteInput } from "../../../viewer/panels/command-palette";
 import type { PaletteTab } from "../../../viewer/panels/palette-tabs";
 import { apiFailure } from "../../api-responses";
 import { branchRow } from "../build-fixtures";
-import { publication } from "../fixtures";
+import { historyEntry } from "../history-fixtures";
 
 import { actionInput, index } from "./palette-fixtures";
 
@@ -58,7 +58,7 @@ const answering: Middleware = {
   async onRequest({ schemaPath }) {
     if (schemaPath.endsWith("/history"))
       return json({
-        items: [{ kind: "publication", publication: publication() }],
+        items: [historyEntry({ publicationId: "p1" })],
         nextCursor: null,
       });
     if (schemaPath.endsWith("/branches")) {
@@ -90,7 +90,7 @@ after(() => api.eject(answering));
 function input(
   tab: PaletteTab,
   onClose: () => void,
-  currentId = "p1",
+  shownCommit = historyEntry().sha,
 ): PaletteInput {
   const nothing = () => undefined;
   return {
@@ -105,7 +105,7 @@ function input(
       onFollow: nothing,
     },
     history: {
-      currentId,
+      shownCommit,
       refLabel: "main",
       publicationRef: { kind: "branch", name: "main" },
     },
@@ -148,12 +148,12 @@ function provided(children: ReactNode) {
 async function palette(
   tab: PaletteTab,
   onClose: () => void = () => undefined,
-  currentId?: string,
+  shownCommit?: string,
 ) {
   const { CommandPalette } =
     await import("../../../viewer/panels/command-palette");
   return createElement(CommandPalette, {
-    input: input(tab, onClose, currentId),
+    input: input(tab, onClose, shownCommit),
   });
 }
 
@@ -186,7 +186,7 @@ async function projectPages() {
   const tabs = {
     switcher: await palette("switcher"),
     history: await palette("history"),
-    historyOfNext: await palette("history", undefined, "p2"),
+    historyOfNext: await palette("history", undefined, "a".repeat(40)),
   };
   return (open?: keyof typeof tabs) => {
     routed.page = open ? tabs[open] : null;
@@ -289,7 +289,7 @@ test("after a version failure, Screens names its own failure and offers Reload",
     // The version headline is the stage card's own, which keeps the
     // diagnostic in its Details. The tab names its own failure.
     screen.getByText("Screens couldn’t load");
-    assert.equal(screen.queryByText(/compatible viewer/), null);
+    assert.equal(screen.queryAllByText(/compatible viewer/).length, 0);
     const reload = seen.buttons.find((button) => button.label === "Reload");
     assert.ok(reload, "Reload is drawn");
     reload.onPress?.();

@@ -105,17 +105,29 @@ const COMPACT_GAPS: Readonly<
   "use-case": { column: 16, row: 34 },
 };
 
-/** The padding and the gaps of a section, in its layout's form. */
+/**
+ * The gap between the columns of a section that holds Before and Current
+ * pairs, which has twice the columns: narrow, so the frames stay readable.
+ */
+const PAIRS_COLUMN_GAP = 14;
+
+/**
+ * The padding and the gaps of a section, in its layout's form, and with the
+ * narrow column gap while it holds `pairs`.
+ */
 export function sectionSpacing(
   kind: CanvasSectionKind,
   compact: boolean,
+  pairs = false,
 ): {
   gaps: { column: number; row: number };
   padding: CanvasPadding;
 } {
-  return compact
-    ? { gaps: COMPACT_GAPS[kind], padding: compactPadding(kind) }
-    : { gaps: SECTION_GAPS[kind], padding: sectionPadding(kind) };
+  const gaps = (compact ? COMPACT_GAPS : SECTION_GAPS)[kind];
+  return {
+    gaps: pairs ? { ...gaps, column: PAIRS_COLUMN_GAP } : gaps,
+    padding: compact ? compactPadding(kind) : sectionPadding(kind),
+  };
 }
 
 /** The widest reading frame, a comfortable measure for a document. */
@@ -185,6 +197,7 @@ export function sectionExtent(
   cells: readonly CanvasCell[],
   reading: CanvasSize,
   compact = false,
+  pairs = false,
 ): CanvasExtent {
   const sized = cells
     .filter((cell) => !cell.hidden)
@@ -194,7 +207,7 @@ export function sectionExtent(
       row: cell.row,
       width: kind === "document" ? reading.width : (cell.width ?? 0),
     }));
-  const { gaps, padding } = sectionSpacing(kind, compact);
+  const { gaps, padding } = sectionSpacing(kind, compact, pairs);
   return {
     columns: axis(
       padding.left,

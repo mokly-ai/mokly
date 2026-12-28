@@ -8,6 +8,8 @@ import { createRef } from "react";
 
 import { EntryBar, type EntryBarFrame } from "../src/entry-bar/entry-bar.js";
 
+import { assertSameElement } from "./dom-assertions.js";
+
 const FRAMES: readonly EntryBarFrame[] = [
   { kind: "mobile", label: "Mobile · Light", value: "mobile-light" },
   { kind: "mobile", label: "Mobile · Dark", value: "mobile-dark" },
@@ -21,7 +23,7 @@ test("the bar names the entry: its title tag, a component's kind tag and its sta
   const bar = container.querySelector("[data-entry-bar]");
   assert.ok(bar);
   assert.equal(bar.textContent, "WelcomeChanged");
-  assert.equal(screen.queryByRole("combobox"), null);
+  assertSameElement(screen.queryByRole("combobox"), null);
   rerender(<EntryBar component title="Action" />);
   assert.equal(bar.textContent, "ActionComponent");
 });
@@ -63,7 +65,7 @@ test("the host's statusEnd content follows the status in its own container, whic
   );
   assert.equal(slotRef.current?.dataset.moklySlot, "statusEnd");
   rerender(<EntryBar slot={false} title="Welcome" />);
-  assert.equal(container.querySelector("[data-mokly-slot]"), null);
+  assertSameElement(container.querySelector("[data-mokly-slot]"), null);
 });
 
 test("the frame picker is a native select named Frame that lists the frames and reports a pick", () => {

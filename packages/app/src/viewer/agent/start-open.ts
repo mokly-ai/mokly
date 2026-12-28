@@ -35,9 +35,10 @@ export interface StartOpen {
  * once. The request lives in the app, so it
  * survives a remount of the viewer, and it belongs to the branch that the
  * start made, or to another key that the caller gives: once the viewer shows
- * another, the request is gone. The Agent tab's `a` key makes the same
- * request, only while an entry shows, so the key never acts later on another
- * entry.
+ * another, the request is gone. The tab's key, `a` for the Agent tab and `c`
+ * for the Comments tab, makes the same request, only while an entry shows, so
+ * the key never acts later on another entry. The key needs no `branch`: the
+ * Comments tab has none while no thread is open.
  */
 export function useStartOpen(input: {
   /** The ID of the tab. */
@@ -53,7 +54,7 @@ export function useStartOpen(input: {
   const { tab, branch, panel } = input;
   const { choose, handle, shown } = panel;
   const [requested, setRequested] = useState<{
-    branch: string;
+    branch: string | undefined;
     sheet: boolean;
   }>();
   const [mounted, setMounted] = useState(false);
@@ -70,8 +71,8 @@ export function useStartOpen(input: {
   }, [requested, branch]);
 
   const show = useCallback(() => {
-    if (branch !== undefined && shown && mounted) request(branch);
-  }, [branch, shown, mounted, request]);
+    if (shown && mounted) setRequested({ branch, sheet: true });
+  }, [branch, shown, mounted]);
 
   const named = requested !== undefined && shown && mounted ? tab : undefined;
   const sheet = requested?.sheet === true;

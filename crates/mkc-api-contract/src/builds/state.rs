@@ -26,6 +26,7 @@ pub enum BuildTriggerView {
     Setup,
     Request,
     Rerun,
+    Open,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]

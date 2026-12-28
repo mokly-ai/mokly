@@ -7,6 +7,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { CatalogueNavigation } from "../src/catalogue-navigation/catalogue-navigation.js";
 
+import { assertSameElement, assertSameList } from "./dom-assertions.js";
 import { column, leaf, link, specs } from "./navigation-fixture.js";
 
 /** An address for every filter but the shown one, like a static artboard. */
@@ -48,7 +49,7 @@ test("a filter with an address is a link, and the shown filter's link is the cur
       ],
     ],
   );
-  assert.deepEqual(within(filter).queryAllByRole("button"), []);
+  assertSameList(within(filter).queryAllByRole("button"), []);
   fireEvent.click(within(filter).getByRole("link", { name: "All" }));
   assert.deepEqual(calls, []);
 });
@@ -88,8 +89,8 @@ test("a column that is not operable draws Collapse all, the shown filter, and th
   );
   const nav = screen.getByRole("navigation", { name: "Catalogue" });
   // No control of the column acts without a script.
-  assert.deepEqual(within(nav).queryAllByRole("button"), []);
-  assert.equal(within(nav).queryByRole("separator"), null);
+  assertSameList(within(nav).queryAllByRole("button"), []);
+  assertSameElement(within(nav).queryByRole("separator"), null);
   const collapse = nav.querySelector(".mbk-nav-collapse");
   assert.equal(collapse?.tagName, "SPAN");
   assert.equal(collapse?.getAttribute("role"), "img");
@@ -138,7 +139,7 @@ test("a search in a column that is not operable draws its controls as pictures, 
     />,
   );
   const nav = screen.getByRole("navigation", { name: "Catalogue" });
-  assert.deepEqual(within(nav).queryAllByRole("button"), []);
+  assertSameList(within(nav).queryAllByRole("button"), []);
   for (const name of ["Search catalogue", "Close search"]) {
     const picture = within(nav).getByRole("img", { name });
     assert.equal(picture.tagName, "SPAN", name);
@@ -184,7 +185,7 @@ test("a filter without an address in a column that is not operable is text", () 
     />,
   );
   const filter = screen.getByRole("group", { name: "Catalogue filter" });
-  assert.deepEqual(within(filter).queryAllByRole("link"), []);
+  assertSameList(within(filter).queryAllByRole("link"), []);
   assert.deepEqual(
     [...filter.children].map((option) => [
       option.tagName,
@@ -229,5 +230,8 @@ test("a row without an address is a picture of the row with every row mark", () 
   assert.equal(picture.getAttribute("aria-current"), "page");
   // The picture holds exactly what the link holds, the changed wording too.
   assert.equal(picture.innerHTML, row.innerHTML);
-  assert.equal(within(container).queryByRole("link", { name: /Save/u }), row);
+  assertSameElement(
+    within(container).queryByRole("link", { name: /Save/u }),
+    row,
+  );
 });

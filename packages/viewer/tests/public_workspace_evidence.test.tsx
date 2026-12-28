@@ -171,7 +171,7 @@ test("a published screen keeps its catalogue view evidence in Current", () => {
   );
   assert.match(
     markup,
-    /<p class="mbk-reset">No changes to this screen\.<\/p><\/section>$/,
+    /<p class="mbk-reset">No changes to this screen\.<\/p><\/section><\/details>$/,
   );
 });
 
@@ -211,7 +211,7 @@ test("a published component keeps its selected saved view's evidence", () => {
     );
     assert.match(
       markup,
-      /<p class="mbk-reset">No changes to this variant\.<\/p><\/section>$/,
+      /<p class="mbk-reset">No changes to this variant\.<\/p><\/section><\/details>$/,
     );
   }
 });

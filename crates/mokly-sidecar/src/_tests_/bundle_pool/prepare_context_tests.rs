@@ -20,7 +20,7 @@ use super::{Events, answer, hit, params, pool};
 fn resolution() -> ModuleResolution {
     ModuleResolution {
         dependency_root: Some("/workspace".into()),
-        conditions: vec!["style".into()],
+        conditions: Some(vec!["style".into()]),
         ..Default::default()
     }
 }
@@ -39,6 +39,7 @@ pub(super) fn bundle_request(modules: &[&str]) -> BundleRequest {
             modules: modules.iter().map(|module| (*module).into()).collect(),
         }),
         end_service: false,
+        expected_writes: None,
     }
 }
 
@@ -82,7 +83,7 @@ fn recorder(events: Events, prepared: Arc<Mutex<Vec<PrepareContext>>>) -> Unimoc
                 };
                 events.lock().unwrap().push(event);
                 Ok(if matches!(request.call, Call::Bundle(_)) {
-                    answer("seed", 0)
+                    answer("seed", true)
                 } else {
                     MethodResult::Empty
                 })
@@ -207,7 +208,7 @@ fn a_worker_replaced_after_prepare_context_receives_it_again_before_the_bundle()
                                 Call::PrepareContext(_) => {
                                     ("prepare:replacement", MethodResult::Empty)
                                 }
-                                Call::Bundle(_) => ("bundle:replacement", answer("fresh", 1)),
+                                Call::Bundle(_) => ("bundle:replacement", answer("fresh", false)),
                                 _ => panic!("unexpected call"),
                             };
                             captured.lock().unwrap().push(event.into());

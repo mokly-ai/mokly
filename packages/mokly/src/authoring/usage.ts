@@ -7,11 +7,15 @@ import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 import type { InvocationSource } from "../generated/sidecar/InvocationSource.js";
 
 import { digest, encodeProps } from "./data.js";
+import { firstFreeId, type InstanceId } from "./instance-names.js";
 import type {
   AuthoringRuntime,
+  HeldId,
+  InputIds,
   Owner,
   RenderSession,
   StyleCapture,
+  UseInputs,
 } from "./runtime.js";
 
 export function inputOwner(owner: Owner): InputOwner {
@@ -28,29 +32,101 @@ export function inputScope(owner: InputOwner, slotKey: string | undefined) {
   ];
 }
 
+export function useRecord(
+  componentPath: string,
+  propsKey: string,
+  source: InvocationSource | undefined,
+): string {
+  const site = source && [source.path, source.line, source.column];
+  return JSON.stringify([componentPath, propsKey, site]);
+}
+
+function oneInstance(held: HeldId, use: UseInputs): boolean {
+  return (
+    held.record === use.record &&
+    [...use.sources].every(
+      ([name, source]) =>
+        !held.sources.has(name) || held.sources.get(name) === source,
+    )
+  );
+}
+
+/**
+ * The id of a use in its input scope. `local` is its id in its own slot, which
+ * each placement of the slot repeats, and `base` is that id without its number.
+ * `read` can read authored values, so it runs only when another slot of the
+ * scope holds an id that the use can take.
+ */
+function scopeId(
+  { held, sites }: InputIds,
+  site: string | undefined,
+  local: string,
+  base: string,
+  read: () => UseInputs,
+): string {
+  let ids = sites.get(site);
+  if (!ids) sites.set(site, (ids = new Map<string, string>()));
+  const placed = ids.get(local);
+  if (placed !== undefined) return placed;
+  let inputs: UseInputs | undefined;
+  const taken = {
+    has(id: string) {
+      const use = held.get(id);
+      return (
+        use !== undefined &&
+        (use.sites.has(site) || !oneInstance(use, (inputs ??= read())))
+      );
+    },
+  };
+  const id = taken.has(local) ? firstFreeId(base, taken) : local;
+  ids.set(local, id);
+  const use = held.get(id);
+  if (use) use.sites.add(site);
+  else
+    held.set(id, {
+      order: held.size,
+      sites: new Set([site]),
+      sources: new Map(),
+    });
+  return id;
+}
+
+/** Place a use, whose caller remembers its draft before React renders another use. */
 export function instancePlacement(
   session: RenderSession,
   parent: Owner,
-  id: string,
+  local: InstanceId,
+  read: () => UseInputs,
 ) {
-  parent.seen.add(id);
+  parent.seen.add(local.id);
   const owner = inputOwner(parent);
   const scope = inputScope(owner, parent.slotKey);
   const scopeKey = JSON.stringify(scope);
-  let orders = session.inputOrders.get(scopeKey);
-  if (!orders) {
-    orders = new Map();
-    session.inputOrders.set(scopeKey, orders);
+  let ids = session.inputIds.get(scopeKey);
+  if (!ids) {
+    ids = { held: new Map(), sites: new Map() };
+    session.inputIds.set(scopeKey, ids);
   }
-  const order = orders.get(id) ?? orders.size;
-  orders.set(id, order);
+  const base = local.numbered ? local.id.replace(/-\d+$/u, "") : local.id;
+  const id = scopeId(ids, parent.site, local.id, base, read);
+  const use = ids.held.get(id)!;
+  const firstSlot = session.slots.length;
   return {
-    regionId: session.nextRegion(),
-    key: digest(["mokly-instance-v1", ...scope, id]),
-    id,
-    owner,
-    ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
-    order,
+    placement: {
+      regionId: session.nextRegion(),
+      key: digest(["mokly-instance-v1", ...scope, id]),
+      id,
+      owner,
+      ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
+      order: use.order,
+      ...(id === base ? {} : { numbered: true }),
+    },
+    /** `propsKey` names the props of the use before a temporary edit. */
+    remember(draft: InstanceDraft, propsKey: string) {
+      use.record ??= useRecord(draft.componentPath, propsKey, draft.source);
+      for (const { name, sourceSlotKey } of session.slots.slice(firstSlot))
+        if (!use.sources.has(name)) use.sources.set(name, sourceSlotKey);
+    },
   };
 }
 

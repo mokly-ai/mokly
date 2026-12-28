@@ -6,11 +6,12 @@
  * [active frame contract](../../../../docs/protocol/mokly-shell-canvas-active-frame.md#dimmed-frames).
  */
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, useLayoutEffect } from "react";
 
 import type { StageFrame } from "./canvas_stage_geometry.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import type { FrameAway } from "./frame_layout_context.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 
 /** Whether the frame that reads it shows on the canvas; true outside one. */
 export const CanvasFrameShownContext = createContext(true);
@@ -39,4 +40,17 @@ export function useFrameAway(plan: {
   const covered = useCanvasComparison()?.covered ?? false;
   if (plan.hidden) return "other-view";
   return shown && !covered ? undefined : "comparison";
+}
+
+/**
+ * Refresh the geometry when a frame that was out of sight appears. What the
+ * canvas draws over a frame, such as the highlight, does not draw while the
+ * frame is out of sight, and a frame can appear without a change of size.
+ */
+export function useFrameReveal(outOfSight: boolean): void {
+  const registry = useOptionalShellFrameRegistry();
+  useLayoutEffect(() => {
+    if (!outOfSight) return;
+    return () => registry?.refreshGeometry();
+  }, [outOfSight, registry]);
 }

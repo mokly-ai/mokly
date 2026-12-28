@@ -5,6 +5,8 @@
  * function here only reads the document.
  */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 /** The authored value that keeps a region from pairing with anything. */
 const SCROLL_OFF = "off";
 
@@ -62,14 +64,18 @@ function collapse(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+function attribute(element: Element, name: string): string | null {
+  return propertyOf(element, "getAttribute").call(element, name);
+}
+
 /** Whether a region is marked `data-mokly-scroll="off"`. */
 export function isScrollOff(element: Element): boolean {
-  return element.getAttribute(NAME_ATTRIBUTE) === SCROLL_OFF;
+  return attribute(element, NAME_ATTRIBUTE) === SCROLL_OFF;
 }
 
 /** A region's valid authored name; `off` and malformed values are none. */
 export function authoredName(element: Element): string | undefined {
-  const value = element.getAttribute(NAME_ATTRIBUTE);
+  const value = attribute(element, NAME_ATTRIBUTE);
   return value !== null && value !== SCROLL_OFF && NAME_GRAMMAR.test(value)
     ? value
     : undefined;
@@ -77,13 +83,13 @@ export function authoredName(element: Element): string | undefined {
 
 /** A region's nonempty `id`, exactly as authored. */
 export function regionId(element: Element): string | undefined {
-  const value = element.getAttribute("id");
+  const value = attribute(element, "id");
   return value ? value : undefined;
 }
 
 /** The first token of an explicit `role`, ASCII-lowercased. */
 function explicitRole(element: Element): string | undefined {
-  const value = element.getAttribute("role");
+  const value = attribute(element, "role");
   const token = value === null ? undefined : firstToken(value);
   return token === undefined ? undefined : asciiLowercase(token);
 }
@@ -93,14 +99,16 @@ function explicitRole(element: Element): string | undefined {
  * `aria-labelledby` names, trimmed with whitespace runs collapsed.
  */
 export function accessibleName(element: Element): string {
-  const label = element.getAttribute("aria-label");
+  const label = attribute(element, "aria-label");
   if (label !== null) return collapse(label);
-  const labelledBy = element.getAttribute("aria-labelledby");
+  const labelledBy = attribute(element, "aria-labelledby");
   if (labelledBy === null) return "";
+  const doc = propertyOf(element, "ownerDocument");
+  const byId = propertyOf(doc, "getElementById");
   const texts: string[] = [];
   for (const id of labelledBy.split(ASCII_WHITESPACE)) {
-    const target = id ? element.ownerDocument.getElementById(id) : null;
-    if (target) texts.push(target.textContent ?? "");
+    const target = id ? byId.call(doc, id) : null;
+    if (target) texts.push(propertyOf(target, "textContent") ?? "");
   }
   return collapse(texts.join(" "));
 }
@@ -142,9 +150,12 @@ function words(text: string, limit: number, into: string[]): void {
  */
 export function textFingerprint(region: Element): ReadonlySet<string> {
   const found: string[] = [];
-  for (const element of region.querySelectorAll("*"))
+  for (const element of propertyOf(region, "querySelectorAll").call(
+    region,
+    "*",
+  ))
     if (HEADING.test(element.localName) || explicitRole(element) === "heading")
-      words(element.textContent ?? "", Infinity, found);
-  words(region.textContent ?? "", FINGERPRINT_WORDS, found);
+      words(propertyOf(element, "textContent") ?? "", Infinity, found);
+  words(propertyOf(region, "textContent") ?? "", FINGERPRINT_WORDS, found);
   return new Set(found.filter((word) => [...word].length >= 2));
 }

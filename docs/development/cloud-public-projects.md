@@ -31,7 +31,8 @@ describes the public components and their boundaries.
   Mokly Cloud. Publication Re-run delivers the same result. Build Re-run retries
   an eligible current head after a failure, timeout or cancellation.
 - **Hosted viewer.** The app hosts the viewer surface with branch and pull
-  request switching, publication history and sharing in its cloud chrome.
+  request switching, [History](../protocol/cloud/viewer-history.md) and
+  sharing in its cloud chrome.
 - **Standalone workspace.** Sign up, connect a GitHub organization, and browse
   any project's branches and pull requests without arriving from a link.
 - **Desktop app.** An Electron app for macOS and Linux opens the same product
@@ -136,8 +137,10 @@ generated client; `cargo xtask openapi --check` reports drift, as the
 inspection or tests with `npm run mockups:build`, which writes the ignored
 `mokly-static/`. Then run `npm run mockups:check`, a strict build
 into an ignored `.context` directory, `npm run mockups:test` and
-`npm run mockups:typecheck`. Commit the authored source, styles and assets;
-Mokly writes nothing else into the repository and keeps its caches outside it.
+`npm run mockups:typecheck`. Commit the authored source, styles and assets.
+Mokly keeps its caches outside the repository, and
+[No Writes](../protocol/mokly-runtime.md#no-writes) lists the files that
+commands write into it.
 The tests compare two independent builds. Changes render the
 `origin/main` merge base from its sources, so they need trusted history and
 registry access; [Mockup comparison base](../protocol/cloud/mockup-baselines.md)

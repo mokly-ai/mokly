@@ -29,7 +29,7 @@ export async function runDependencyAuditPr({
     const { summary, log, now } = await readPrInputs(options, readFile, clock);
     const body = renderPrBody({ log, now, configuration });
     const github = createPrGitHub(configuration, fetch);
-    const git = createPrGit({ runCommand, cwd, env });
+    const git = createPrGit({ runCommand, cwd, env, logger });
     const pulls = await github.openPullRequests();
     const branch = await git.inspectBranch();
     if (summary.ok) {

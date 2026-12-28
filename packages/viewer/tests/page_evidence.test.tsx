@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
 import { detailKey } from "../src/catalogue/detail_fences.js";
 import { holdDetail } from "../src/catalogue/held_details.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
@@ -63,7 +62,7 @@ test("an unchanged document shows its status and no comparison details", () => {
   assert.equal(section(markup), undefined);
 });
 
-test("an unmodified document that moved keeps its evidence in the Changes tab, with its terminal line", (t) => {
+test("an unmodified document that moved has no Changes section", (t) => {
   registerDom(t);
   const html = standaloneMarkup({
     index: indexFixture((index) => {
@@ -73,17 +72,10 @@ test("an unmodified document that moved keeps its evidence in the Changes tab, w
   });
   assert.deepEqual(status(html), ["Unmodified", "Unmodified", "Unmodified"]);
   assert.match(html, /Moved from<\/span>.*?manual\/guide<\/code>/u);
-  assert.equal(
-    changesSection(html),
-    '<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">' +
-      '<h3 class="mbk-reset">Comparison details</h3>' +
-      '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p>' +
-      examinedFiles("mockups/page.css") +
-      '<p class="mbk-reset">No changes to this page.</p></section>',
-  );
+  assert.equal(changesSection(html), undefined);
 });
 
-test("an added document shows Added without a terminal line", () => {
+test("an added document shows Added and no comparison details", () => {
   const added = {
     changes: { status: "ready", kind: "added", included: true },
   } as const;
@@ -92,11 +84,7 @@ test("an added document shows Added without a terminal line", () => {
     publishedIndex(added),
   );
   assert.deepEqual(status(markup), ["Added", "Added", "Added"]);
-  assert.equal(
-    section(markup),
-    '<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">' +
-      '<h3 class="mbk-reset">Comparison details</h3></section>',
-  );
+  assert.equal(section(markup), undefined);
 });
 
 test("Changes that are not ready show no page status or comparison details", () => {
@@ -155,7 +143,7 @@ test("a removed document keeps its Removed badge and no comparison details", () 
   assert.equal(section(markup), undefined);
 });
 
-test("the standalone shell renders the page evidence of the held detail in the Changes tab", (t) => {
+test("the standalone shell renders the page evidence of the held detail in a closed fold of the Changes section, which counts the files", (t) => {
   registerDom(t);
   const html = standaloneMarkup({
     index: publishedIndex(CHANGED_PAGE),
@@ -164,17 +152,26 @@ test("the standalone shell renders the page evidence of the held detail in the C
   });
   assert.deepEqual(status(html), ["Changed", "Changed", "Changed"]);
   assert.equal(html.split(CHANGED_SECTION).length, 2);
-  assert.equal(changesSection(html), CHANGED_SECTION);
+  assert.deepEqual(changesSection(html), {
+    evidence: CHANGED_SECTION,
+    modes: 0,
+    open: false,
+    summary: "Comparison details 2 files",
+  });
 });
 
-test("each page starts the card of a stylesheet that both pages list by the open rule", async (t) => {
+test("each page starts its fold closed and the card of a stylesheet that both pages list by the open rule", async (t) => {
   registerShellDocument(t);
   const pages = await mountTwoPages();
   assert.equal(pages.card().open, true);
+  assert.equal(pages.fold().open, false);
   pages.card().open = false;
+  pages.fold().open = true;
   // The same page renders again, and keeps the reader's choice.
   await pages.open("guide");
   assert.equal(pages.card().open, false);
+  assert.equal(pages.fold().open, true);
   await pages.open(NEXT_PAGE);
   assert.equal(pages.card().open, true);
+  assert.equal(pages.fold().open, false);
 });

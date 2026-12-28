@@ -7,6 +7,7 @@ import type { TestContext } from "node:test";
 import { act, render } from "@testing-library/react";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../tests/helpers/dom_assertions";
 import type { Build } from "../../api/types";
 import { BuildTime } from "../../viewer/build-time";
 
@@ -86,7 +87,7 @@ test("a working build's timer stops when the card unmounts", (t) => {
 test("a build no worker started shows no time and starts no timer", (t) => {
   const intervals = liveIntervals(t);
   const view = render(time(build({ state: "queued", startedAt: null })));
-  assert.equal(view.container.querySelector("time"), null);
+  assertSameElement(view.container.querySelector("time"), null);
   assert.equal(view.container.textContent, "");
   assert.equal(intervals(), 0);
 

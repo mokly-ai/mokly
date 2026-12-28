@@ -10,7 +10,7 @@ import { splitBundleRequest } from "./bundle-request.js";
 import { bundle } from "./bundle.js";
 import type { Generation } from "./bundle.js";
 import { CaptureDurability } from "./capture-durability.js";
-import { bundleResult, restore, reuse } from "./compiled.js";
+import { bundleResult, restore, reuse, restoredResult } from "./compiled.js";
 import { describe } from "./describe.js";
 import { SidecarError, detail, handleLocation, protocol } from "./errors.js";
 import { HtmlInput } from "./html_input.js";
@@ -53,6 +53,13 @@ export class Session {
     this.workers =
       workers ?? new PostcssWorkers(diagnostic, operation, undefined, phase);
     this.vite = new ViteCompiler(phase);
+  }
+
+  private counted(compile: typeof build): typeof build {
+    return (options) => {
+      this.operation("esbuild");
+      return compile(options);
+    };
   }
 
   async call(request: Request): Promise<unknown> {
@@ -101,16 +108,20 @@ export class Session {
       case "readStorybook":
         return readStorybook(request.params);
       case "bundle": {
-        const { params, capture, plan, preparation, endService } =
-          splitBundleRequest(request.params);
+        const { params, capture, preparation, ...rest } = splitBundleRequest(
+          request.params,
+        );
+        const writes = rest.expectedWrites;
         try {
           let source: Generation | undefined;
+          let readStates: Record<string, string> | undefined;
           const previous = await reuse(
             this.generations.values(),
             params,
             capture,
-            (candidate) => {
+            (candidate, states) => {
               source = candidate;
+              readStates = states;
             },
           );
           const evidence = previous?.compiled.reuseEvidence;
@@ -120,36 +131,30 @@ export class Session {
                 generation: previous,
                 result: bundleResult(
                   previous,
-                  undefined,
+                  { readStates, reused: true },
                   undefined,
                   this.checkSize,
                 ),
               }
             : params.vite
-              ? await this.vite.bundle(params, this.compile, capture)
+              ? await this.vite.bundle(params, this.compile, capture, writes)
               : await bundle(
                   params,
-                  (options) => {
-                    this.operation("esbuild");
-                    return this.compile(options);
-                  },
+                  this.counted(this.compile),
                   this.measurements,
                   capture === "full" && this.capture
                     ? new CaptureDurability(this.capture)
                     : undefined,
                   capture,
-                  plan,
-                  (options) => {
-                    this.operation("esbuild");
-                    return this.kept.compile(options);
-                  },
+                  rest.plan,
+                  this.counted((options) => this.kept.compile(options)),
                 );
           const reply: BundleReply =
             source &&
             this.restored.has(source) &&
             result.compiled.reuseEvidence === evidence &&
             result.plan === undefined
-              ? { generation: generation.id, restoredGeneration: source.id }
+              ? restoredResult(source, result)
               : result;
           this.generations.set(generation.id, generation);
           this.restored.delete(generation);
@@ -159,7 +164,7 @@ export class Session {
             await this.workers.dispose(preparation.context).catch(() => {});
           throw error;
         } finally {
-          if (endService && !params.vite) await this.kept.endIdleService();
+          if (rest.endService && !params.vite) await this.kept.endIdleService();
         }
       }
       case "restoreGeneration": {

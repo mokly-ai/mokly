@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import type { CloudState } from "../../../fixtures/cloud-machine";
+import { paletteTabPaths } from "../../../fixtures/command-palette";
 import { Brand } from "../navigation";
 import { ControlPlaceholder } from "../placeholders";
 
@@ -104,7 +105,7 @@ export function ViewerBar({
           </span>
         )}
         <span className="fo-top-fixed fo-full-bar-only">
-          <HistoryTrigger to="app/viewer/menus/history" disabled={waiting} />
+          <HistoryTrigger to={paletteTabPaths.history} disabled={waiting} />
         </span>
         <span className="fo-top-fixed fo-full-bar-only">
           <ShareTrigger

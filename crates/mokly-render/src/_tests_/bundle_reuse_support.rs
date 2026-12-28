@@ -23,12 +23,13 @@ pub(super) fn definitions() -> Definitions {
 /// A new result with this reuse evidence.
 pub(super) fn fresh(evidence: ReuseEvidence) -> results::Bundle {
     results::Bundle {
+        read_states: None,
         plan: None,
         generation: "fresh".into(),
         epoch: 9,
         already_described: false,
         cache: None,
-        compile_count: 1,
+        reused: false,
         modules: Default::default(),
         unmapped_dependency_directories: None,
         compiled: Arc::new(CompiledGeneration {

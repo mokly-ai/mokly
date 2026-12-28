@@ -48,7 +48,7 @@ const breaking = group.kind === "breaking";
       <p class="site-release-group-hint">Read before you upgrade.</p>
     )}
   </div>
-  <ul>
+  <ul role="list">
     {group.notes.map((note) => (
       <ReleaseNote note={note} />
     ))}

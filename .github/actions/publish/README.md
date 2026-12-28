@@ -92,9 +92,9 @@ pass it in a workflow shell command. The receiver controls repository access.
 
 Success means the receiver completed the publication; this action has no
 outputs.
-Errors propagate the CLI's nonzero exit code and typed category. The complete
-local build remains in the private directory reported by
-`Mokly publish build: {directory}`. A failed upload keeps it for inspection.
+Errors propagate the CLI's nonzero exit code and typed category. A failed
+upload keeps the complete local build in the directory reported by
+`Mokly publish build: {directory}`, for inspection.
 
 ## Development
 

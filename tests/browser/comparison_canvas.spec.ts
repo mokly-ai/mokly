@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { PANE_DOCUMENT_URL } from "./comparison_frames.js";
 import {
   awaitPaneDocuments,
   comparisonSection,
@@ -104,6 +105,12 @@ test("a zoom gesture and a canvas key inside a pane reach the canvas", async ({
 test("a component frame in a compare takes the larger size of its two versions", async ({
   page,
 }) => {
+  // The name of the image hides the load state of the document.
+  await page.route(PANE_DOCUMENT_URL, async (route) => {
+    const response = await route.fetch();
+    const body = `${await response.text()}<img name="readyState" alt="" hidden>`;
+    await route.fulfill({ response, body });
+  });
   await openMode(page, comparisonPaths.component, "Overlay");
   // Every eligible row of the variant set compares; this reads the Light
   // frame of the routed row, the component's own example.

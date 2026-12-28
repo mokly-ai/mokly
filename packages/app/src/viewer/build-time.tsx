@@ -25,15 +25,15 @@ function useClock(): number {
   return now;
 }
 
-/** One elapsed time after its dot. */
+/** One elapsed time after its dot, which stay together when the line wraps. */
 function Elapsed({ elapsed }: { elapsed: number }) {
   return (
-    <>
+    <span className="fo-build-time">
       <span aria-hidden="true">·</span>
       <time className="fo-build-elapsed" dateTime={elapsedDuration(elapsed)}>
         {elapsedText(elapsed)}
       </time>
-    </>
+    </span>
   );
 }
 

@@ -46,11 +46,13 @@ fn rejected_restore_retires_only_its_token_then_bundles_once() {
                     Err(Error::Remote {
                         code: RemoteCode::Request(RequestCode::BundleFailed),
                         message: "rejected".into(),
+                        lookups: None,
+                        changed_layouts: Default::default(),
                     })
                 }
                 Call::Bundle(_) => {
                     requested.lock().unwrap().push("bundle");
-                    Ok(answer("fresh", 1))
+                    Ok(answer("fresh", false))
                 }
                 _ => panic!("unexpected call"),
             })),
@@ -123,7 +125,7 @@ fn disk_transport_failure_uses_existing_recovery_without_loading_the_seed_again(
                         .answers_arc(Arc::new(move |_, request, _| {
                             assert!(matches!(request.call, Call::Bundle(_)));
                             captured.lock().unwrap().push("bundle");
-                            Ok(answer("seed", 1))
+                            Ok(answer("seed", false))
                         })),
                     WorkerMock::resident_bytes
                         .some_call(matching!())
@@ -163,6 +165,7 @@ fn cancellation_during_restore_does_not_retire_or_write_the_record() {
             params: params(),
             capture: None,
             end_service: false,
+            expected_writes: None,
         })),
         Err(Error::Cancelled)
     ));
@@ -186,9 +189,11 @@ fn a_restore_retirement_store_fault_reports_unavailable_for_an_incomplete_result
                 Call::RestoreGeneration(_) => Err(Error::Remote {
                     code: RemoteCode::Request(RequestCode::BundleFailed),
                     message: "rejected".into(),
+                    lookups: None,
+                    changed_layouts: Default::default(),
                 }),
                 Call::Bundle(_) => {
-                    let mut result = answer("partial", 1);
+                    let mut result = answer("partial", false);
                     if let MethodResult::Bundle(bundle) = &mut result {
                         let compiled = Arc::make_mut(&mut bundle.compiled);
                         Arc::make_mut(&mut compiled.reuse_evidence).complete = false;

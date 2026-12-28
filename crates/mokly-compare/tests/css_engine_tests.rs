@@ -11,6 +11,9 @@ mod engine_support;
 
 use engine_support::{Fixture, entry};
 
+#[path = "css_engine_tests/hint_tests.rs"]
+mod hint_tests;
+
 #[test]
 fn linked_rules_change_components_from_own_pages_and_leave_consumers_affected() {
     let fixture = Fixture::new(&[

@@ -43,8 +43,8 @@ function commentsOf<const Under extends string, const Name extends string>(
  * element, on the screen, resolved and with a deleted comment; the changes
  * to the reader's own comment, with the delete's question, a version
  * conflict and the open menu; a refused reply, with the reply while it
- * posts; the places of a thread's part, with a guess, a part not in this
- * publication and an expired original; and the start of a thread on the
+ * posts; the places of a thread's part, with a guess and a part not in this
+ * publication; and the start of a thread on the
  * screen, with the pick of a part, the picked part, the comment while it
  * posts and the question before a draft goes.
  */
@@ -76,7 +76,6 @@ export const viewerCommentsSituations = [
   underList("place"),
   commentsOf("place", "guess"),
   commentsOf("place", "not-here"),
-  commentsOf("place", "expired"),
   underList("new"),
   commentsOf("new", "pick"),
   commentsOf("new", "part"),

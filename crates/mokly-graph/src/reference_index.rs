@@ -18,8 +18,8 @@ use crate::resource_edges;
 pub trait ReferenceIndex: Send + Sync {
     /// Atomically read cached edges and the identity that actually supplied them.
     fn get_identified(&self, path: &str) -> Option<ReferenceEdges> {
-        self.get(path).map(|urls| ReferenceEdges {
-            urls,
+        self.get(path).map(|references| ReferenceEdges {
+            references,
             identity: None,
         })
     }
@@ -31,14 +31,14 @@ pub trait ReferenceIndex: Send + Sync {
         _identity: Option<ContentIdentity>,
     ) -> Result<ReferenceEdges> {
         Ok(ReferenceEdges {
-            urls: self.parse(path, bytes)?,
+            references: self.parse(path, bytes)?,
             identity: None,
         })
     }
     /// Read a previously parsed edge set without reading source bytes again.
-    fn get(&self, path: &str) -> Option<Vec<String>>;
+    fn get(&self, path: &str) -> Option<Vec<ReferenceEdge>>;
     /// Parse and retain one file. Equal races reuse the first stored result.
-    fn parse(&self, path: &str, bytes: &[u8]) -> Result<Vec<String>>;
+    fn parse(&self, path: &str, bytes: &[u8]) -> Result<Vec<ReferenceEdge>>;
     /// The references of one inline style text, equal to a direct scan.
     fn style_references(&self, source: &str) -> Arc<[Reference]>;
 }
@@ -49,11 +49,20 @@ pub struct MemoryReferenceIndex {
     styles: Arc<dyn ReferenceCache>,
 }
 
+/// One address that an authored file writes, with the mark of its own element.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReferenceEdge {
+    /// Address as the file writes it.
+    pub url: String,
+    /// A speculative hint, as in `ResourceReference`. CSS writes none.
+    pub speculative: bool,
+}
+
 /// Parsed edges and their exact source receipt, selected by one cache operation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ReferenceEdges {
     /// First stored reference edges, even when another parse loses a race.
-    pub urls: Vec<String>,
+    pub references: Vec<ReferenceEdge>,
     /// Identity of those edges' source; absent when their source is unknown.
     pub identity: Option<ContentIdentity>,
 }
@@ -82,11 +91,11 @@ impl ReferenceIndex for MemoryReferenceIndex {
             .get(path)
             .cloned()
     }
-    fn get(&self, path: &str) -> Option<Vec<String>> {
-        self.get_identified(path).map(|edges| edges.urls)
+    fn get(&self, path: &str) -> Option<Vec<ReferenceEdge>> {
+        self.get_identified(path).map(|edges| edges.references)
     }
-    fn parse(&self, path: &str, bytes: &[u8]) -> Result<Vec<String>> {
-        Ok(self.parse_identified(path, bytes, None)?.urls)
+    fn parse(&self, path: &str, bytes: &[u8]) -> Result<Vec<ReferenceEdge>> {
+        Ok(self.parse_identified(path, bytes, None)?.references)
     }
     fn parse_identified(
         &self,
@@ -99,7 +108,7 @@ impl ReferenceIndex for MemoryReferenceIndex {
             return Ok(first.clone());
         }
         let first = ReferenceEdges {
-            urls: resource_edges::urls(path, bytes)?,
+            references: resource_edges::read(path, bytes)?,
             identity,
         };
         edges.insert(path.into(), first.clone());

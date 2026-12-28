@@ -40,9 +40,9 @@ async function working(
   events: AgentSessionEvent[],
 ): Promise<number> {
   await drawOwnSession(activity, events);
-  const lines = screen
-    .queryAllByRole("status")
-    .filter((line) => line.textContent === "Working");
+  const lines = screen.queryAllByText("Working");
+  // Only the tab's status announces the work, never the line and its time.
+  assert.ok(!lines.some((line) => line.closest("[role=status]")));
   cleanup();
   return lines.length;
 }

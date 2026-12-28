@@ -41,9 +41,9 @@ the selected instance on the frame that holds the selection. The name tag
 takes the label's place, so the two never cover each other. It keeps its place
 above the top-left corner of the box, and it still names the instance's
 component. It never moves below its box. Every other frame keeps the
-instance's label, because a selection belongs to one frame. The Browse tab and
-Changes draw no component selection, so they keep the selected instance's
-label. The size tag keeps its place below the middle of the box at every
+instance's label, because a selection belongs to one frame. The Browse tab
+draws no component selection, so it keeps the selected instance's label. The
+size tag keeps its place below the middle of the box at every
 depth, also where it covers a stacked neighbour. The
 [label rule](./mokly-component-workspace-design.md#frames-filter-and-highlighting)
 places the labels, and it records Cal's decision on these places.

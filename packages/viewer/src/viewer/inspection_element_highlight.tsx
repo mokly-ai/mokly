@@ -122,9 +122,8 @@ export function ViewerElementHighlight({
       return;
     }
     for (const { session } of frames) {
-      const { cycle, pending, result } = geometry.snapshot(session);
-      if (pending || result?.kind !== "error" || reported.current.has(cycle))
-        continue;
+      const { cycle, result } = geometry.snapshot(session);
+      if (result?.kind !== "error" || reported.current.has(cycle)) continue;
       reported.current.add(cycle);
       onError(result.error);
     }

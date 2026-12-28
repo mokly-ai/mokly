@@ -4,6 +4,8 @@ import type { ReactNode, RefObject } from "react";
 import { appAddress } from "../config";
 
 import { AppLink } from "./app-link";
+import { Fact } from "./fact";
+import type { FactRow } from "./fact";
 import { Icon, iconSize } from "./icons";
 import type { IconName } from "./icons";
 import { TextBar, WaitRegion } from "./placeholders";
@@ -277,16 +279,13 @@ export function Facts({
   rows,
   ruled = false,
 }: {
-  rows: readonly (readonly [string, ReactNode])[];
+  rows: readonly FactRow[];
   ruled?: boolean;
 }) {
   return (
     <dl className={"fo-facts" + (ruled ? " fo-facts-ruled" : "")}>
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
+      {rows.map((row) => (
+        <Fact key={row[0]} row={row} />
       ))}
     </dl>
   );

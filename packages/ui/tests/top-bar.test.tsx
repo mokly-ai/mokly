@@ -7,6 +7,8 @@ import { render, screen } from "@testing-library/react";
 
 import { TopBar } from "../src/top-bar/top-bar.js";
 
+import { assertSameElement, assertSameList } from "./dom-assertions.js";
+
 test("the bar names its brand as the shell specs query it, and holds no search", () => {
   const { container } = render(<TopBar />);
   const bar = container.querySelector("header");
@@ -16,8 +18,8 @@ test("the bar names its brand as the shell specs query it, and holds no search",
   const brand = screen.getByRole("link", { name: "Mokly" });
   assert.equal(brand.getAttribute("href"), "/");
   assert.equal(brand.textContent, "mokly.");
-  assert.equal(screen.queryByRole("searchbox"), null);
-  assert.deepEqual(screen.queryAllByRole("button"), []);
+  assertSameElement(screen.queryByRole("searchbox"), null);
+  assertSameList(screen.queryAllByRole("button"), []);
 });
 
 test("the bar of the shell has no menu button, whatever drawer state it is given", () => {
@@ -32,8 +34,8 @@ test("the bar of the shell has no menu button, whatever drawer state it is given
         onDrawer={(open) => drawers.push(open)}
       />,
     );
-    assert.equal(container.querySelector("[data-mokly-menu]"), null);
-    assert.equal(
+    assertSameElement(container.querySelector("[data-mokly-menu]"), null);
+    assertSameElement(
       screen.queryByRole("button", { name: /catalogue navigation/u }),
       null,
     );
@@ -93,6 +95,6 @@ test("the host's slots follow the brand, fill the centre column, and follow the 
   // The host's start slot follows the brand, so the brand is the mark alone.
   const brand = screen.getByRole("link", { name: "Mokly" });
   assert.equal(brand.textContent, "");
-  assert.equal(brand.querySelector(".mbk-name"), null);
+  assertSameElement(brand.querySelector(".mbk-name"), null);
   assert.ok(brand.querySelector(".mbk-mark svg"));
 });

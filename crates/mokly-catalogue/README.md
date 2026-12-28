@@ -349,7 +349,8 @@ The property test of the source maps over the vendored HTML corpus lives in
   load and resolves each configured module.
 - [`src/config_paths.rs`](./src/config_paths.rs) gives
   `ResolvedConfig::repository_path`, the lexical resolver of config-relative
-  paths, and `package_roots` in that form. Its `part_renderer`,
+  paths, `package_roots` in that form, and `package_root_folders`, the same
+  roots as absolute folders. Its `part_renderer`,
   `file_renderers`, and `part_postcss` accessors return the resolved module paths.
   The shared
   `confined_to_repository` predicate checks configured input paths against the
@@ -405,7 +406,8 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [`src/definition_provider.rs`](./src/definition_provider.rs) defines
   `DefinitionProvider`, the boundary that describes JavaScript definitions.
 - [`src/working_tree.rs`](./src/working_tree.rs) defines `WorkingTree`, the
-  working-tree `SourceTree` adapter.
+  working-tree `SourceTree` adapter. It also reads native file states as
+  `FileStates`.
 - [`src/protection.rs`](./src/protection.rs) defines `SourcePolicy`, which
   classifies private sources and their physical aliases.
 - [`src/html_input.rs`](./src/html_input.rs) defines `AuthoredHtml` and
@@ -440,7 +442,9 @@ The property test of the source maps over the vendored HTML corpus lives in
   `STORY_RENDER_FAILED` identifies a saved story error document.
   The message of an `Issue` or a `Warning` is a `MessageText` of
   `mokly-model`: Mokly's words are fixed parts, and each value is an input
-  part. `CatalogueError::text` gives the text of an error in the same form,
+  part. `CatalogueError::Runtime` also keeps the adapter failure that its
+  diagnostic describes, for a caller that reads its typed data.
+  `CatalogueError::text` gives the text of an error in the same form,
   and its `Display` prints the joined text. One Mokly word is an input part:
   the code of a source-tree failure, such as `ENOENT`, which
   `SourceError::code` of `mokly-source-interface` returns, because that

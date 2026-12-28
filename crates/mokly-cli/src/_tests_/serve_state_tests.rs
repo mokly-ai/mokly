@@ -83,6 +83,7 @@ fn prepared() -> PreparedServe {
     });
     PreparedServe {
         recheck_vite_setup: false,
+        read_states: None,
         config: ResolvedConfig {
             input: Config::default(),
             file: "/repo/mokly.config.json".into(),

@@ -143,10 +143,9 @@ The named exports of a CSS Module are the named exports of Vite's own
 stylesheet module, such as `class`. The core installs them with the class
 maps through [`cssModules`](./mokly-sidecar.md#methods).
 
-Decision: the esbuild
-[export rule](./mokly-imported-styles-modules.md#composition-and-exports) was
-rejected under the adapter, because it drops names that the project's own
-build exports.
+Decision: the esbuild [export
+rule](./mokly-imported-styles-modules.md#composition-and-exports) was rejected
+under the adapter, because it drops names that the project's own build exports.
 
 ## Catalogues Without JavaScript
 

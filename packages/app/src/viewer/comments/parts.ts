@@ -62,13 +62,11 @@ export function commentPerson(
 /**
  * Where the shown publication has a thread's part, from its marker's state:
  * `exact` or `guess` where the viewer places it, `away` where it reports the
- * part as absent, `expired` for an absent part whose origin publication
- * expired, `hidden` where the stage does not show its view, and `unknown`
+ * part as absent, `hidden` where the stage does not show its view, and `unknown`
  * where the viewer cannot tell, which gives no words. A thread on the screen
  * is `exact`.
  */
-export type ThreadPlace =
-  "exact" | "guess" | "away" | "expired" | "hidden" | "unknown";
+export type ThreadPlace = "exact" | "guess" | "away" | "hidden" | "unknown";
 
 export function threadPlace(
   thread: Thread,
@@ -78,14 +76,13 @@ export function threadPlace(
   if (state === undefined) return "unknown";
   if (state.status !== "unavailable")
     return state.match === "guess" ? "guess" : "exact";
-  if (state.cause === "absent")
-    return thread.originExpired ? "expired" : "away";
+  if (state.cause === "absent") return "away";
   return state.cause === "other-view" ? "hidden" : "unknown";
 }
 
 /** Whether a place leaves the part out of the shown publication. */
 export function partAway(place: ThreadPlace): boolean {
-  return place === "away" || place === "expired";
+  return place === "away";
 }
 
 /**

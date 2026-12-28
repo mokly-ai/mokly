@@ -1,6 +1,6 @@
 //! Batched native registrations behind an injectable boundary.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -9,6 +9,7 @@ use mokly_source_interface::tree::{FileKind, SourceTree};
 use notify::{PathOp, RecommendedWatcher, UpdatePathsError, Watcher};
 
 use crate::error::{Error, Result};
+use crate::shared_watch::{SharedEvents, SharedPaths, SharedWatch};
 
 /// Receives platform events without filesystem access on the native callback.
 pub trait NativeEvents: Send + Sync {
@@ -16,15 +17,23 @@ pub trait NativeEvents: Send + Sync {
     fn send(&self, event: notify::Result<notify::Event>);
 }
 
+/// A batch in which an operation failed.
+#[derive(Debug)]
+pub struct PartialUpdate {
+    /// The additions that have a watch, and the removals that still have one.
+    pub attached: BTreeSet<PathBuf>,
+    /// The first failure.
+    pub error: Error,
+}
+
+/// The additions of a batch that still exist and have a watch.
+pub type Attachment = std::result::Result<BTreeSet<PathBuf>, PartialUpdate>;
+
 /// One native handle, updated once per directory batch.
 #[cfg_attr(test, unimock::unimock(api = DirectoryWatchMock))]
 pub trait DirectoryWatch: Send {
-    /// Apply removals and additions; return the additions that still exist.
-    fn update(
-        &mut self,
-        add: &BTreeSet<PathBuf>,
-        remove: &BTreeSet<PathBuf>,
-    ) -> Result<BTreeSet<PathBuf>>;
+    /// Apply removals and additions.
+    fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment;
 }
 
 /// Native handle construction belongs to the composition root.
@@ -43,6 +52,10 @@ struct NotifyWatch {
     watcher: Box<dyn PathUpdates>,
     attached: BTreeSet<PathBuf>,
     tree: Arc<dyn SourceTree>,
+    /// Whether each watch covers the directories below it. FSEvents reports a whole tree for each
+    /// path, and it fails above about a tenth of the files that a process may open. `notify` gives
+    /// it only the paths that no other watch covers.
+    recursive: bool,
 }
 
 #[cfg_attr(test, unimock::unimock(api = PathUpdatesMock))]
@@ -58,11 +71,36 @@ impl PathUpdates for RecommendedWatcher {
 
 impl WatchFactory for NotifyFactory {
     fn create(&self, events: Arc<dyn NativeEvents>) -> Result<Box<dyn DirectoryWatch>> {
+        if !cfg!(target_os = "macos") {
+            return self.handle(events, false);
+        }
+        let paths = Arc::new(SharedPaths::default());
+        let shared = SharedEvents {
+            paths: paths.clone(),
+            events,
+        };
+        Ok(Box::new(SharedWatch {
+            watch: self.handle(Arc::new(shared), true)?,
+            paths,
+            targets: BTreeMap::new(),
+            registered: BTreeSet::new(),
+            tree: self.tree.clone(),
+        }))
+    }
+}
+
+impl NotifyFactory {
+    fn handle(
+        &self,
+        events: Arc<dyn NativeEvents>,
+        recursive: bool,
+    ) -> Result<Box<dyn DirectoryWatch>> {
         match notify::recommended_watcher(move |event| events.send(event)) {
             Ok(watcher) => Ok(Box::new(NotifyWatch {
                 watcher: Box::new(watcher),
                 attached: BTreeSet::new(),
                 tree: self.tree.clone(),
+                recursive,
             })),
             Err(source) => Err(Error::Observer { source }),
         }
@@ -70,56 +108,51 @@ impl WatchFactory for NotifyFactory {
 }
 
 impl DirectoryWatch for NotifyWatch {
-    fn update(
-        &mut self,
-        add: &BTreeSet<PathBuf>,
-        remove: &BTreeSet<PathBuf>,
-    ) -> Result<BTreeSet<PathBuf>> {
+    fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment {
         let mut operations = Vec::new();
+        let mut outcome = Outcome::default();
         for path in remove {
             if self.attached.contains(path) {
                 operations.push(Operation::Remove(path.clone()));
             }
         }
-        let mut attached = BTreeSet::new();
+        if self.recursive {
+            // The removal of a tree first would give each path below it to the platform.
+            operations.reverse();
+        }
         for path in add {
             if self.attached.contains(path) && !remove.contains(path) {
-                attached.insert(path.clone());
+                outcome.attached.insert(path.clone());
             } else {
                 operations.push(Operation::Add(path.clone()));
             }
         }
-        let mut error = None;
-        while !operations.is_empty() {
-            let batch = operations.iter().map(Operation::path_op).collect();
-            match self.watcher.apply(batch) {
-                Ok(()) => {
-                    for operation in operations.drain(..) {
-                        self.applied(operation, &mut attached);
-                    }
-                }
-                Err(update) => {
-                    let update = *update;
-                    if update.origin.is_none() {
-                        error.get_or_insert(Error::Observer {
-                            source: update.source,
-                        });
-                        operations.clear();
-                        continue;
-                    }
-                    let applied = operations.len().saturating_sub(update.remaining.len() + 1);
-                    for operation in operations.drain(..applied) {
-                        self.applied(operation, &mut attached);
-                    }
-                    self.failed(operations.remove(0), update.source, &mut error);
-                }
-            }
-        }
+        self.apply(operations, &mut outcome);
+        let returned = std::mem::take(&mut outcome.vanished)
+            .into_iter()
+            .filter(|path| is_directory(self.tree.as_ref(), path))
+            .map(Operation::Add)
+            .collect();
+        self.apply(returned, &mut outcome);
+        let Outcome {
+            attached, error, ..
+        } = outcome;
         match error {
-            Some(error) => Err(error),
+            Some(error) => Err(PartialUpdate {
+                attached: &attached | &(remove & &self.attached),
+                error,
+            }),
             None => Ok(attached),
         }
     }
+}
+
+/// What the operations of one update did.
+#[derive(Default)]
+struct Outcome {
+    attached: BTreeSet<PathBuf>,
+    vanished: Vec<PathBuf>,
+    error: Option<Error>,
 }
 
 enum Operation {
@@ -127,21 +160,51 @@ enum Operation {
     Remove(PathBuf),
 }
 
-impl Operation {
-    fn path_op(&self) -> PathOp {
-        match self {
-            Self::Add(path) => PathOp::watch_non_recursive(path.clone()),
-            Self::Remove(path) => PathOp::unwatch(path.clone()),
+impl NotifyWatch {
+    fn path_op(&self, operation: &Operation) -> PathOp {
+        match operation {
+            Operation::Add(path) if self.recursive => PathOp::watch_recursive(path.clone()),
+            Operation::Add(path) => PathOp::watch_non_recursive(path.clone()),
+            Operation::Remove(path) => PathOp::unwatch(path.clone()),
         }
     }
-}
 
-impl NotifyWatch {
-    fn applied(&mut self, operation: Operation, attached: &mut BTreeSet<PathBuf>) {
+    /// Send the operations, and go on after each one that fails.
+    fn apply(&mut self, mut operations: Vec<Operation>, outcome: &mut Outcome) {
+        while !operations.is_empty() {
+            let batch = operations
+                .iter()
+                .map(|operation| self.path_op(operation))
+                .collect();
+            match self.watcher.apply(batch) {
+                Ok(()) => {
+                    for operation in operations.drain(..) {
+                        self.applied(operation, outcome);
+                    }
+                }
+                Err(update) => {
+                    let update = *update;
+                    if update.origin.is_none() {
+                        outcome.error.get_or_insert(Error::Observer {
+                            source: update.source,
+                        });
+                        return;
+                    }
+                    let applied = operations.len().saturating_sub(update.remaining.len() + 1);
+                    for operation in operations.drain(..applied) {
+                        self.applied(operation, outcome);
+                    }
+                    self.failed(operations.remove(0), update.source, outcome);
+                }
+            }
+        }
+    }
+
+    fn applied(&mut self, operation: Operation, outcome: &mut Outcome) {
         match operation {
             Operation::Add(path) => {
                 self.attached.insert(path.clone());
-                attached.insert(path);
+                outcome.attached.insert(path);
             }
             Operation::Remove(path) => {
                 self.attached.remove(&path);
@@ -149,7 +212,7 @@ impl NotifyWatch {
         }
     }
 
-    fn failed(&mut self, operation: Operation, source: notify::Error, error: &mut Option<Error>) {
+    fn failed(&mut self, operation: Operation, source: notify::Error, outcome: &mut Outcome) {
         match operation {
             Operation::Remove(path)
                 if matches!(
@@ -159,9 +222,11 @@ impl NotifyWatch {
             {
                 self.attached.remove(&path);
             }
-            Operation::Add(path) if vanished(&source, self.tree.as_ref(), &path) => {}
+            Operation::Add(path) if vanished(&source, self.tree.as_ref(), &path) => {
+                outcome.vanished.push(path);
+            }
             _ => {
-                error.get_or_insert(Error::Observer { source });
+                outcome.error.get_or_insert(Error::Observer { source });
             }
         }
     }
@@ -171,6 +236,10 @@ fn vanished(error: &notify::Error, tree: &dyn SourceTree, path: &Path) -> bool {
     matches!(&error.kind, notify::ErrorKind::PathNotFound)
         || matches!(&error.kind, notify::ErrorKind::Io(source) if matches!(source.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory))
         || matches!(tree.project(path), Ok(node) if node.as_ref().is_none_or(|node| node.kind != FileKind::Directory))
+}
+
+fn is_directory(tree: &dyn SourceTree, path: &Path) -> bool {
+    matches!(tree.project(path), Ok(Some(node)) if node.kind == FileKind::Directory)
 }
 
 #[cfg(test)]

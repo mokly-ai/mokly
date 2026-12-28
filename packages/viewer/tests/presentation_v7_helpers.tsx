@@ -1,7 +1,7 @@
 /**
  * Presentation helpers over the protocol fixtures: the embedded viewer's first
- * render, the embedded shell once it holds details, and the compare mode tiles
- * that a render offers.
+ * render, the embedded shell once it holds details, and the compare modes that
+ * a render offers.
  */
 
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
@@ -125,9 +125,12 @@ export function heldEmbeddedMarkup(
   );
 }
 
+/** The mark of the Changes section of the Browse tab in a render. */
+export const CHANGES_SECTION = /data-inspect-section="changes"/u;
+
 /**
- * The modes of the compare mode tiles that the Changes tab of a render
- * offers, in their order; none while the tab has no Compare section.
+ * The compare modes that the Changes section of a render offers, in their
+ * order; none for an entry without the section.
  */
 export function offeredModeTiles(markup: string): string[] {
   return [...markup.matchAll(/data-diff-mode="(\w+)"/gu)].map(

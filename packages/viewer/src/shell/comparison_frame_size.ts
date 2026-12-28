@@ -7,7 +7,7 @@
  * measurement. No other comparison frame size depends on a measurement.
  */
 
-import { measureContentBox } from "@mokly/frame/internal";
+import { measureContentBox, propertyOf } from "@mokly/frame/internal";
 
 import {
   browserFrameScheduler,
@@ -72,7 +72,7 @@ export function measureLoadedDocument(
   return followPresentedDocument(frame, scheduler, () => {
     if (measured) return;
     const doc = presentedDocument(frame);
-    if (doc?.readyState !== "complete") return;
+    if (!doc || propertyOf(doc, "readyState") !== "complete") return;
     measured = true;
     report(documentFrameSize(doc));
   });

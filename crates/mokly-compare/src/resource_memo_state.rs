@@ -9,11 +9,17 @@ use mokly_model::review_affected::ReviewSide;
 use crate::resource_memo::{ResourceFact, ResourceWork};
 
 #[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
-pub(crate) struct PairKey(String, String, BTreeMap<String, String>);
+pub(crate) struct PairKey(String, String, Option<BTreeMap<String, String>>);
 
 impl PairKey {
-    pub(crate) fn new(before: &str, after: &str, aliases: &BTreeMap<String, String>) -> Self {
-        Self(before.into(), after.into(), aliases.clone())
+    /// `aliases` holds the aliases that the base file names, or none when the comparison maps
+    /// no address.
+    pub(crate) fn new(
+        before: &str,
+        after: &str,
+        aliases: Option<BTreeMap<String, String>>,
+    ) -> Self {
+        Self(before.into(), after.into(), aliases)
     }
 }
 

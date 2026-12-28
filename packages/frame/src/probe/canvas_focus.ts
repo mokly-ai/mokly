@@ -1,4 +1,6 @@
+import { elementMethods } from "../dom_methods.js";
 import type { FrameEvent } from "../frame_adapter.js";
+import type { PageDocument } from "../page_types.js";
 
 type CanvasFocus = Extract<
   FrameEvent,
@@ -7,7 +9,7 @@ type CanvasFocus = Extract<
 
 /** Report the document's focus once per change, at most once per frame. */
 export function canvasFocus(
-  doc: Document,
+  doc: PageDocument,
   schedule: () => void,
   emit: (event: CanvasFocus) => void,
 ) {
@@ -32,7 +34,11 @@ export function canvasFocus(
       if (!pending) return;
       pending = false;
       const visible = doc.hasFocus()
-        ? (doc.activeElement?.matches(":focus-visible") ?? false)
+        ? !!doc.activeElement &&
+          elementMethods(doc.defaultView!).matches.call(
+            doc.activeElement,
+            ":focus-visible",
+          )
         : null;
       if (visible === last) return;
       last = visible;

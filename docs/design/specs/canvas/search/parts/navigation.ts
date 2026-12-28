@@ -33,7 +33,7 @@ function open(
 /**
  * The authored transitions of the Search artboards.
  * `../../parts/navigation_states.ts` spreads them into the family's states.
- * The Changes filter, the Inspect and Changes tabs, Zoom in, and the close of
+ * The Changes filter, the Inspect tab, the compare modes, Zoom in, and the close of
  * the phone's catalogue sheet keep the search open, which no artboard shows, so
  * they are pictures. The tag
  * controls of the query `welcome` keep that query, which no artboard shows
@@ -52,7 +52,6 @@ export const SEARCH_NAVIGATION_STATES = {
       zoomIn: C.zoomed,
       fit: S.searchClosed,
       inspectTab: C.layersDefault,
-      changesTab: C.changesCurrent,
       close: C.overview,
     },
   },

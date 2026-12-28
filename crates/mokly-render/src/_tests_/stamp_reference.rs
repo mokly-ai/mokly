@@ -40,14 +40,8 @@ impl InputStamp {
             );
         }
         for path in storybook_setups.keys() {
-            result.storybook_setups.insert(
-                path.clone(),
-                tree.project(path)
-                    .ok()
-                    .flatten()
-                    .filter(|node| node.kind == FileKind::Directory)
-                    .map(|node| node.identity),
-            );
+            let folder = tree.directory(path).ok().flatten();
+            result.storybook_setups.insert(path.clone(), folder);
         }
         for path in memberships.keys() {
             result

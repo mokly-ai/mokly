@@ -46,7 +46,7 @@ const team: Billing = {
     status: "active",
     trialEnd: null,
     currentPeriodEnd: "2030-10-15T12:00:00Z",
-    cancelAtPeriodEnd: false,
+    endsAt: null,
     paymentFailedAt: null,
   },
   agentPool: emptyAgentPool("team", 3),
@@ -133,4 +133,20 @@ test("the window opens a Stripe page in the browser and a tab leaves for it", as
   withWindow(tab.page, () => (went = openStripe(gone.write, address)));
   assert.deepEqual(gone.trips, [[address]]);
   assert.equal(went, false);
+});
+
+test("the end of a Checkout return keeps the page's other pairs as written", async () => {
+  const { withoutCheckout } =
+    await import("../../settings/panes/billing-stripe");
+  assert.equal(
+    withoutCheckout(
+      "/acme/site",
+      "?note=one%20two&flag&checkout=success&settings=billing",
+    ),
+    "/acme/site?note=one%20two&flag&settings=billing",
+  );
+  assert.equal(
+    withoutCheckout("/acme/-/settings/billing", "?checkout=cancelled"),
+    "/acme/-/settings/billing",
+  );
 });

@@ -20,7 +20,7 @@ import {
   type Area,
   type LabelSize,
 } from "./highlight_label_places.js";
-import type { WorkspaceData } from "./workspace_data.js";
+import type { InspectedEntry } from "./workspace_data.js";
 
 export interface WorkspaceHighlightLabel {
   /** The range id of the copy whose box places the label. */
@@ -65,7 +65,7 @@ export interface WorkspaceLabelRules {
  * chip where it gives way to the selection's name tag under `rules`.
  */
 export function workspaceHighlightLabels(
-  data: WorkspaceData,
+  data: Pick<InspectedEntry, "components">,
   measured: readonly MeasuredHighlightFrame[],
   rules: WorkspaceLabelRules = {},
 ): readonly WorkspaceHighlightLabel[] {

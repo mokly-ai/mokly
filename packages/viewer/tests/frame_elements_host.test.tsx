@@ -87,7 +87,7 @@ const listenerCases: readonly [string, ViewerEvents][] = [
 ];
 
 for (const [name, listener] of listenerCases) {
-  test(`a host ${name} listener alone lists the layers of a shown Changes frame`, async (t) => {
+  test(`a host ${name} listener alone lists the layers of a frame that Browse shows`, async (t) => {
     const { errors, lists, mounts, viewer } = elementViewer(t);
 
     const view = render(viewer("mobile"));
@@ -97,11 +97,11 @@ for (const [name, listener] of listenerCases) {
       await act(flush);
       assert.deepEqual(lists, ["mobile"]);
 
-      const changes = view.getByRole("tab", { name: "Changes" });
-      fireEvent.click(changes);
+      const browse = view.getByRole("tab", { name: "Browse" });
+      fireEvent.click(browse);
       view.rerender(viewer("desktop"));
       await act(flush);
-      assert.equal(changes.getAttribute("aria-selected"), "true");
+      assert.equal(browse.getAttribute("aria-selected"), "true");
       assert.equal(
         view.container
           .querySelector('iframe[data-workspace-frame="desktop"]')

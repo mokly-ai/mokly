@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use mokly_source_interface::tree::{FileKind, Node, SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::backend::{DirectoryWatch, DirectoryWatchMock, WatchFactoryMock};
+use crate::backend::{DirectoryWatch, DirectoryWatchMock, PartialUpdate, WatchFactoryMock};
 use crate::error::Error;
 use crate::event::{Event, Kind};
 use crate::native::NativeObserver;
@@ -198,8 +198,11 @@ fn external_attachment_failure_warns_without_blocking_startup_or_adoption() {
                         .iter()
                         .any(|candidate| !candidate.starts_with(path("/repo")))
                     {
-                        Err(Error::Observer {
-                            source: notify::Error::generic("external attachment failed"),
+                        Err(PartialUpdate {
+                            attached: paths(&["/nested/node_modules"]),
+                            error: Error::Observer {
+                                source: notify::Error::generic("external attachment failed"),
+                            },
                         })
                     } else {
                         Ok(add.clone())
@@ -229,6 +232,7 @@ fn external_attachment_failure_warns_without_blocking_startup_or_adoption() {
         };
         let repository_observed = observer.observes(&path("/repo"));
         let external_observed = observer.observes(&path("/deps/node_modules"));
+        let attached_beside_the_failure = observer.observes(&path("/nested/node_modules"));
         let errors = observer.take();
         observer.close();
         assert!(
@@ -237,6 +241,7 @@ fn external_attachment_failure_warns_without_blocking_startup_or_adoption() {
         );
         assert!(repository_observed);
         assert!(!external_observed);
+        assert!(attached_beside_the_failure);
         assert_eq!(errors.len(), 1);
         assert!(matches!(&errors[0], Err(Error::Observer { .. })));
     }

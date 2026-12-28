@@ -10,6 +10,7 @@ import type { BundleExports } from "./bundle-exports.js";
 import type { Generation } from "./bundle.js";
 import { cssModulePrefix, namedClasses } from "./css-modules.js";
 import { SidecarError, detail } from "./errors.js";
+import { callSiteFiles } from "./module-files.js";
 import { rendererFiles } from "./part-renderers.js";
 import { StoryUses } from "./story-use.js";
 
@@ -49,6 +50,7 @@ export function evaluate(generation: Generation): BundleExports {
               reviewMaterialKey,
             }),
             css: (file: string) => generation.maps![file],
+            callSiteFile: callSiteFiles(generation.params, generation.modules),
             storyUses,
             style: (name: keyof typeof styleAdapters, adapter: unknown) => {
               styleAdapters[name] = adapter;

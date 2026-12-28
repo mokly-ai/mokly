@@ -22,6 +22,7 @@ pub struct CommandSpec {
     input: Option<String>,
     environment: Vec<(String, Option<String>)>,
     keep_going: bool,
+    retry_once: bool,
 }
 
 impl CommandSpec {
@@ -34,6 +35,7 @@ impl CommandSpec {
             input: None,
             environment: Vec::new(),
             keep_going: false,
+            retry_once: false,
         }
     }
 
@@ -101,6 +103,18 @@ impl CommandSpec {
     /// Whether the later commands of a suite run after this command fails.
     pub(crate) fn keeps_going(&self) -> bool {
         self.keep_going
+    }
+
+    /// Let a suite run this command once more after it fails. Only a command
+    /// that downloads dependencies gets this, never a build or a test.
+    pub(crate) fn retry_once(mut self) -> Self {
+        self.retry_once = true;
+        self
+    }
+
+    /// Whether a suite runs this command once more after it fails.
+    pub(crate) fn retries_once(&self) -> bool {
+        self.retry_once
     }
 
     /// Inspect the working directory without changing the display command.

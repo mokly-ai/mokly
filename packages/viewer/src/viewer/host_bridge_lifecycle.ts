@@ -52,21 +52,20 @@ export function useHostBridgeLifecycle({
     active.current = true;
     navigationEnd.current = () => clearInspection({ reason: "navigation" });
     const unsubscribe = registry.subscribeEvents(receive);
-    let revisions = new Map(
-      registry
-        .values()
-        .map((session) => [session, session.usageRevision] as const),
-    );
+    let revisions = usageRevisions(registry.values());
     const unsubscribeRegistry = registry.subscribe(() => {
       const sessions = registry.values();
-      const changedEvidence = sessions.filter(
-        (session) =>
-          revisions.has(session) &&
-          revisions.get(session) !== session.usageRevision,
-      );
-      revisions = new Map(
-        sessions.map((session) => [session, session.usageRevision] as const),
-      );
+      // The first usage of a frame that mounted while its detail loaded
+      // changes no evidence: no inspection can use pending usage.
+      const changedEvidence = sessions.filter((session) => {
+        const seen = revisions.get(session);
+        return (
+          seen !== undefined &&
+          !seen.pending &&
+          seen.revision !== session.usageRevision
+        );
+      });
+      revisions = usageRevisions(sessions);
       if (changedEvidence.length) evidenceChanged(changedEvidence);
     });
     return () => {
@@ -113,4 +112,19 @@ export function useHostBridgeLifecycle({
     if (mode !== "current") clearInspection({ reason: "navigation" });
     registry?.refreshGeometry();
   }, [clearInspection, mode, registry]);
+}
+
+/** The usage revision of each session, and whether its usage is pending. */
+function usageRevisions(
+  sessions: readonly ShellFrameSession[],
+): Map<ShellFrameSession, { revision: number; pending: boolean }> {
+  return new Map(
+    sessions.map((session) => [
+      session,
+      {
+        revision: session.usageRevision,
+        pending: session.usage.status === "pending",
+      },
+    ]),
+  );
 }

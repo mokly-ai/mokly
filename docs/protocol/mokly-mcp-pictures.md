@@ -1,5 +1,7 @@
 # Mokly MCP Pictures
 
+Status: A call can be cancelled or reach its time limit while the browser of its picture shuts down. The server then counts that picture as ended at once, so a third browser can start before the shutdown ends. The picture slot item (`plans/follow-ups/cancelled-picture-frees-slot-before-browser-ends.md`) decides how the server keeps the limit of two in that case.
+
 This page gives the rules of the `render_entry` tool of the
 [Mokly MCP server](./mokly-mcp.md). The tool makes a picture of one view of
 the catalogue, as serve renders it now.

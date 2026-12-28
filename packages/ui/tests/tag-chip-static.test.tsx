@@ -9,6 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { TagIcon } from "../src/icons/icons.js";
 import { TagChip } from "../src/tag-chip/tag-chip.js";
 
+import { assertSameList } from "./dom-assertions.js";
+
 const GLYPH = renderToStaticMarkup(<TagIcon size={11} />);
 
 test("a chip with an address is a link that carries its tag and its fill", () => {
@@ -44,7 +46,7 @@ test("a link chip names its tag, has no pressed state, and reports no press", ()
   assert.ok(chip.classList.contains("active"));
   fireEvent.click(chip);
   assert.deepEqual(presses, []);
-  assert.deepEqual(screen.queryAllByRole("button"), []);
+  assertSameList(screen.queryAllByRole("button"), []);
 });
 
 test("a chip that is not interactive and has no address is a picture of itself", () => {
@@ -64,8 +66,8 @@ test("a chip that is not interactive and has no address is a picture of itself",
       tag="forms"
     />,
   );
-  assert.deepEqual(screen.queryAllByRole("button"), []);
-  assert.deepEqual(screen.queryAllByRole("link"), []);
+  assertSameList(screen.queryAllByRole("button"), []);
+  assertSameList(screen.queryAllByRole("link"), []);
   const chip = screen.getByText("forms");
   assert.equal(chip.tagName, "SPAN");
   assert.equal(chip.className, "mbk-chip tag active mbk-reset");

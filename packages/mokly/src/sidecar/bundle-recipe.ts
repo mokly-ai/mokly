@@ -19,10 +19,12 @@ import { bundleResult, generationId, restore } from "./compiled.js";
 import { metadataDigest } from "./file-digests.js";
 import type { Measurements } from "./measurements.js";
 import type { ModulePaths } from "./module-paths.js";
+import { recordBundlePackages } from "./nearer-packages.js";
 import type { ConsumerRequire } from "./paths.js";
+import type { BundleInputs } from "./plugins.js";
 import { prepareRecipeEncoding } from "./recipe-encoding.js";
 import type { ResolutionEvidence } from "./resolution-evidence.js";
-import { resolutionInputs } from "./resolution-inputs.js";
+import { resolutionInputs, skippedDigest } from "./resolution-inputs.js";
 import type { ServeEditImports } from "./serve-edit-imports.js";
 import { namePreviews, recordPreviewInputs } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
@@ -37,7 +39,7 @@ export interface CompiledBundle {
   params: BundleParams;
   paths: ModulePaths;
   require: ConsumerRequire;
-  inputs: { files: Map<string, Uint8Array>; cssModules: Set<string> };
+  inputs: Pick<BundleInputs, "files" | "cssModules" | "states">;
   compiled: Pick<BuildResult, "metafile" | "outputFiles" | "warnings">;
   inputPaths: Map<string, string>;
   previewProbe: PreviewProbe;
@@ -95,6 +97,7 @@ export async function bundleRecipe(
   const metadataInputs: Record<string, string | null> = {};
   const storybook = require.storybook();
   const importedAssets = importedAssetPaths(inputs.files);
+  const readStates: Record<string, string> = {};
   measurements.runSync("sidecar.bundle.inputs", () => {
     for (const module of graph) {
       const absolute = physical.get(module.path)!;
@@ -107,6 +110,8 @@ export async function bundleRecipe(
           `Bundled source bytes were not recorded: ${module.path}`,
         );
       module.digest = createHash("sha256").update(text).digest("hex");
+      const state = inputs.states?.get(absolute);
+      if (state) readStates[module.path] = state;
       if (importedAssets.has(module.path)) module.importedAsset = true;
       if (sourced) {
         hash.update(
@@ -138,7 +143,7 @@ export async function bundleRecipe(
   for (const root of paths.dependencyRoots) {
     const file = path.join(root, "react/package.json");
     metadataInputs[paths.name(file)] = physicalInputs[file] =
-      await metadataDigest(file, physicalInputs);
+      await skippedDigest(paths, file, physicalInputs);
   }
   let reactVersion: string | null = null;
   try {
@@ -156,14 +161,22 @@ export async function bundleRecipe(
     ))
       throw error;
   }
-  const directories = await measurements.run("sidecar.bundle.resolution", () =>
-    resolutionInputs(
-      paths,
-      physical.values(),
-      physicalInputs,
-      metadataInputs,
-      editImports?.listed,
-    ),
+  const directories = await measurements.run(
+    "sidecar.bundle.resolution",
+    async () => {
+      await recordBundlePackages(
+        compiled.metafile!,
+        paths,
+        path.resolve(params.sourceRoot, params.configurationDirectory),
+      );
+      return resolutionInputs(
+        paths,
+        physical.values(),
+        physicalInputs,
+        metadataInputs,
+        editImports?.listed,
+      );
+    },
   );
   const coherent =
     folderEvidence &&
@@ -179,7 +192,7 @@ export async function bundleRecipe(
   const toolchain = await toolchainIdentity();
   if (reuseEvidence.uncaptured === "serveEdit")
     Object.assign(reuseEvidence.inputs, previewProbe.links);
-  if (!toolchain || !storybookInputsConsistent) {
+  if (!toolchain || !storybookInputsConsistent || paths.lookups.loops.size) {
     reuseEvidence.complete = false;
     delete reuseEvidence.uncaptured;
   }
@@ -271,7 +284,8 @@ export async function bundleRecipe(
     retainedPlan = capturedPlan(namedPlan, reuseEvidence);
   }
   const encoding = new Map<object, string>();
-  const result = bundleResult(generation, retainedPlan, encoding);
+  const extras = { plan: retainedPlan, readStates, reused: false };
+  const result = bundleResult(generation, extras, encoding);
   if (reusable && !compilation.reuseEvidence.complete) {
     delete compilation.metadataIdentity;
     compilation.identity = createHash("sha256")

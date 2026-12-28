@@ -161,13 +161,9 @@ function ShellRoot({ children }: { children: ReactNode }) {
   return <div ref={root.ref}>{children}</div>;
 }
 
-/** A Changes tab's mode keys. */
-function ModeKeys(props: {
-  enabled: boolean;
-  offered: readonly Mode[];
-  onMode: (mode: Mode) => void;
-}) {
-  useCompareModeKeyAction(props.enabled, props.offered, props.onMode);
+/** A Changes section's mode keys. */
+function ModeKeys(props: { shown: boolean; onMode: (mode: Mode) => void }) {
+  useCompareModeKeyAction(props.shown, props.onMode);
   return null;
 }
 
@@ -199,18 +195,14 @@ function standaloneStore() {
   });
 }
 
-test("a mode key anywhere on a standalone shell's document selects the latest offered mode and loses its default, but not while the keys are off", () => {
+test("a mode key anywhere on a standalone shell's document selects its mode and loses its default, but not while the section does not show", () => {
   const store = standaloneStore();
   const selected: Mode[] = [];
-  const shell = (enabled: boolean, offered: readonly Mode[]) => (
+  const shell = (shown: boolean) => (
     <ShellStoreBoundary value={store}>
       <ShellRootProvider>
         <ShellRoot>
-          <ModeKeys
-            enabled={enabled}
-            offered={offered}
-            onMode={(mode) => selected.push(mode)}
-          />
+          <ModeKeys onMode={(mode) => selected.push(mode)} shown={shown} />
         </ShellRoot>
       </ShellRootProvider>
     </ShellStoreBoundary>
@@ -226,13 +218,11 @@ test("a mode key anywhere on a standalone shell's document selects the latest of
     document.body.dispatchEvent(event);
     return event.defaultPrevented;
   };
-  const view = render(shell(true, ["current", "side"]));
+  const view = render(shell(true));
   try {
     assert.equal(press("2"), true);
-    assert.equal(press("3"), false);
-    view.rerender(shell(true, ["current", "side", "overlay"]));
     assert.equal(press("3"), true);
-    view.rerender(shell(false, MODES));
+    view.rerender(shell(false));
     assert.equal(press("4"), false);
     assert.deepEqual(selected, ["side", "overlay"]);
   } finally {

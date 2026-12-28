@@ -12,9 +12,9 @@ export function browseTab(scope: Page | Locator): Locator {
   return scope.getByRole("tabpanel", { name: "Browse", exact: true });
 }
 
-/** The body of the Changes tab. */
-export function changesPanel(scope: Page | Locator): Locator {
-  return scope.getByRole("tabpanel", { name: "Changes", exact: true });
+/** The Changes section of the Browse tab, where the entry has it. */
+export function changesSection(scope: Page | Locator): Locator {
+  return browseTab(scope).getByRole("region", { name: "Changes", exact: true });
 }
 
 /** A toggle of the Frames filter in the Browse tab. */

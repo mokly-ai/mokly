@@ -41,7 +41,7 @@ pub(super) fn request() -> Request {
         source_identity: "commit".into(),
         configuration: RepoPath::parse("mokly.config.json").unwrap(),
         resolution: ModuleResolution {
-            conditions: vec!["browser".into()],
+            conditions: Some(vec!["browser".into()]),
             package_roots: vec!["packages/ui".into()],
             ..ModuleResolution::default()
         },
@@ -87,7 +87,10 @@ fn identical_inputs_use_head_without_cache_or_package_manager() {
             .collect::<Vec<_>>(),
         [PathBuf::from("/repo"), PathBuf::from("/repo/packages/ui")]
     );
-    assert_eq!(result.module_resolution.conditions, ["browser"]);
+    assert_eq!(
+        result.module_resolution.conditions,
+        Some(vec!["browser".into()])
+    );
     assert!(result.warning.is_none());
 }
 

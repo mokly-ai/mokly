@@ -2,7 +2,13 @@ import { asApiError, unexpectedError } from "../api/errors";
 import type { LiveNotice } from "../api/types";
 
 import type { AgentWatchSchedule } from "./agent-reader";
-import type { Comment, getThread, listScreenThreads, Thread } from "./comments";
+import type {
+  Comment,
+  getThread,
+  listScreenThreads,
+  Thread,
+  ThreadReference,
+} from "./comments";
 import { heldThreads } from "./held-threads";
 import type { LiveClient, LiveState } from "./live-client";
 import { entryHolds, listedPath } from "./thread-entry";
@@ -11,8 +17,8 @@ import type { Resource } from "./use-resource";
 
 export interface ThreadWatchInput {
   projectId: string;
-  /** The shown publication, and the branch of its scope. */
-  publicationId: string;
+  /** The reference of the shown screens and its branch, also for a pull request. */
+  reference: ThreadReference;
   branch: string;
   /** The shown entry, whose threads the watch follows. */
   entry: ThreadEntry;
@@ -53,14 +59,16 @@ const pollIntervalMs = 15_000;
 const refusals: readonly string[] = ["not-found", "scope-missing"];
 
 /**
- * Follow the threads of one entry of a publication: the list, the notices of
+ * Follow the threads of one entry of a reference: the list, the notices of
  * its project, and the poll while no socket is open. A read that fails for a
  * while leaves the list behind, and the poll then reads it again. The
  * [reads](../../../../docs/protocol/cloud/screen-comments-notices.md#reads)
  * give the rules.
  */
 export function watchThreads(input: ThreadWatchInput): ThreadWatch {
-  const { projectId, publicationId, branch, entry } = input;
+  const { projectId, reference, branch, entry } = input;
+  const pullRequest =
+    reference.kind === "pull-request" ? reference.number : null;
   const { reads, schedule, live, show } = input;
   const held = heldThreads();
   /** The threads outside the scope or on another screen. */
@@ -93,7 +101,7 @@ export function watchThreads(input: ThreadWatchInput): ThreadWatch {
     try {
       const threads = await reads.listScreenThreads(
         projectId,
-        publicationId,
+        reference,
         listedPath(entry),
       );
       take(threads.filter(({ anchor }) => entryHolds(entry, anchor)));
@@ -122,7 +130,7 @@ export function watchThreads(input: ThreadWatchInput): ThreadWatch {
     const take = held.startThread();
     try {
       const thread = await reads.getThread(threadId);
-      if (thread.branch !== branch) {
+      if (thread.branch !== branch || thread.pullRequest !== pullRequest) {
         ignored.add(threadId);
       } else if (held.has(threadId)) {
         take(thread);

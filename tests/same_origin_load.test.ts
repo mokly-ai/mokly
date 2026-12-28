@@ -5,6 +5,8 @@ import { registerFrameSession } from "../packages/frame/dist/adapters/frame_sess
 import { createMountAuthentication } from "../packages/frame/dist/adapters/same_origin_identity.js";
 import { initialFrameLoad } from "../packages/frame/dist/adapters/same_origin_load.js";
 
+import { documentDouble } from "./helpers/document_members.js";
+
 const light = new URL("https://app.test/static/screen.mobile.html");
 const dark = new URL("https://app.test/static/screen.mobile.dark.html");
 
@@ -128,9 +130,9 @@ function fakeDocument(
   url: URL,
   readyState: DocumentReadyState,
 ): Document {
-  return {
+  return documentDouble({
     URL: url.href,
     defaultView: { frameElement: frame },
     readyState,
-  } as unknown as Document;
+  });
 }

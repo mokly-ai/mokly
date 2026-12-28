@@ -30,8 +30,8 @@ pub enum ReadBaseline {
         offset: u64,
         /// Number of delivered bytes.
         length: u64,
-        /// Whether this read also observed end of file.
-        eof: bool,
+        /// Number of bytes that the read asked for, or none for the rest of the file.
+        requested: Option<u64>,
         /// SHA-256 of only the delivered range.
         digest: String,
         /// Descriptor-bound identity when available.

@@ -185,7 +185,7 @@ function Hover({ moves }: { moves: Moves }) {
 }
 
 /** The shell's page, which the watch of a host's layer observes. */
-function Root({ children }: { children: ReactNode }) {
+export function Root({ children }: { children: ReactNode }) {
   const root = useShellRoot();
   return <div ref={root?.ref}>{children}</div>;
 }

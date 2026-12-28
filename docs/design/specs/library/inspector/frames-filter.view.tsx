@@ -8,6 +8,7 @@ import type { FramesFilterProps } from "./frames-filter.js";
  * components, word for word, so a depicted switch reads as the shell's does.
  */
 const HIGHLIGHT_REASONS = {
+  comparison: "Choose Current to highlight components.",
   empty: "No registered components are used in this view.",
   unavailable: "Component inspection is unavailable for this view.",
   loading: "Waiting for the component preview.",

@@ -2,6 +2,13 @@
 
 use serde::de::Error;
 use serde::{Deserialize, Deserializer};
+#[cfg(feature = "openapi")]
+use utoipa::openapi::{
+    RefOr, Schema,
+    schema::{ObjectBuilder, Type},
+};
+
+const MAX_BRANCH_BYTES: usize = 255;
 
 pub(super) fn required_option<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
 where
@@ -21,11 +28,36 @@ where
 
 pub(super) fn branch<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
     let branch = String::deserialize(deserializer)?;
-    if (1..=255).contains(&branch.len()) && !branch.chars().any(char::is_control) {
+    if (1..=MAX_BRANCH_BYTES).contains(&branch.len()) && !branch.chars().any(char::is_control) {
         Ok(branch)
     } else {
         Err(D::Error::custom("invalid branch"))
     }
+}
+
+#[cfg(feature = "openapi")]
+pub(super) fn branch_schema() -> RefOr<Schema> {
+    ObjectBuilder::new()
+        .schema_type(Type::String)
+        .description(Some(
+            "The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters.",
+        ))
+        .min_length(Some(1))
+        .max_length(Some(MAX_BRANCH_BYTES))
+        .pattern(Some(r"^[^\x00-\x1f\x7f-\x9f]+(?![\s\S])"))
+        .into()
+}
+
+pub(super) fn commit<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    let sha = Option::<String>::deserialize(deserializer)?;
+    if let Some(value) = &sha
+        && !(matches!(value.len(), 40 | 64) && lowercase_hex(value))
+    {
+        return Err(D::Error::custom("invalid commit"));
+    }
+    Ok(sha)
 }
 
 pub(super) fn pull_request<'de, D: Deserializer<'de>>(
@@ -53,15 +85,17 @@ pub(super) fn instance_key<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<String>, D::Error> {
     let key = String::deserialize(deserializer)?;
-    if key.len() == 64
-        && key
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
-    {
+    if key.len() == 64 && lowercase_hex(&key) {
         Ok(Some(key))
     } else {
         Err(D::Error::custom("invalid instance key"))
     }
+}
+
+fn lowercase_hex(value: &str) -> bool {
+    value
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
 }
 
 pub(super) fn coordinate<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {

@@ -13,8 +13,10 @@ use super::computed::Computed;
 /// The text of one terminal message: Mokly's fixed copy, the values that
 /// Mokly computes, and input from outside Mokly.
 ///
-/// Two messages are equal when their parts have the same kinds and texts.
-#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+/// Two messages are equal when their parts have the same kinds and texts. Two
+/// equal printed texts can come from different parts, so a caller that prints
+/// each text once compares [`Message::printed_key`].
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct Message {
     parts: Vec<Part>,
 }
@@ -32,7 +34,7 @@ pub enum LineFeeds {
 
 /// One part of a message. Its kind tells the redactor what to do with its
 /// text. Only the redaction module reads the parts.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) enum Part {
     /// A string literal compiled into the binary, such as Mokly's copy. Only
     /// the [`fixed!`](mokly_model::fixed!) macro builds it. Never escaped,

@@ -9,13 +9,19 @@ import { routedEntryId } from "../navigation/traversal";
 import {
   namePage,
   pageTitle,
+  pathOf,
   recordedPage,
   recordOpening,
 } from "./billing-return";
-import { endCheckoutReturn } from "./checkout-record";
+import {
+  checkoutPage,
+  checkoutRecord,
+  endCheckoutReturn,
+} from "./checkout-record";
 import type { CheckoutHost } from "./context";
 import { availablePanes, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
+import { landingOf } from "./panes/billing-stripe";
 import { paneQuery, paneRoute, queryWithoutSettings } from "./routes";
 import type { SettingsSection } from "./routes";
 import { scopeSlugs } from "./scope";
@@ -40,6 +46,39 @@ export function openSettingsOver(
 }
 
 /**
+ * Open the settings dialog on `pane` over the page that an undo of a settings
+ * route led to, as the step that the undo took back. The page keeps its own
+ * query.
+ */
+export function openOverLanded(pane: SurfaceId): void {
+  const { pathname, search } = window.location;
+  writeAddress(paneQuery(pathname, pane, search), false);
+}
+
+/**
+ * Record the page beneath the Billing pane of a workspace, with its title: its
+ * own, or else the one that the account's live Checkout record of the same
+ * workspace gives the same page. No control opened the dialog over the page of
+ * a wide Checkout landing, so only that record knows its title.
+ */
+function recordBeneath(
+  userId: string,
+  workspaceId: string,
+  pathname: string,
+  search: string,
+): void {
+  const now = Date.now();
+  const started = checkoutPage(checkoutRecord(userId, now), {
+    id: workspaceId,
+  });
+  const title =
+    pageTitle(userId, pathname, now, workspaceId) ??
+    (started && pathOf(started.page) === pathname ? started.title : undefined);
+  const page = recordedPage(pathname, search, title);
+  recordOpening(userId, workspaceId, page, routedEntryId(), now);
+}
+
+/**
  * What the dialog over a page tells the Billing pane about a Checkout, for
  * the signed-in account `userId`: a Checkout started now returns to the page
  * beneath the dialog, and a landing's return ends once the pane takes the
@@ -59,9 +98,30 @@ export function dialogCheckout(
         pageTitle(userId, pathname, Date.now()),
       ),
     }),
-    landingCleared: (workspaceId) =>
-      endCheckoutReturn(userId, workspaceId, Date.now()),
+    // A cancelled landing ends its return before the dialog records the page
+    // beneath, so the page is recorded here while the return has its title.
+    landingCleared: (workspaceId) => {
+      recordBeneath(userId, workspaceId, pathname, search);
+      endCheckoutReturn(userId, workspaceId, Date.now());
+    },
   };
+}
+
+/**
+ * End the return of the Checkout landing that the dialog's address carries, if
+ * any, as the reader closes the dialog on any pane. The dialog reads the
+ * account and then the workspace. A close between those reads ends the
+ * account's one return, whatever its workspace, and a close before both ends
+ * none, because nothing says yet whose record the tab holds.
+ */
+export function endLandingReturn(
+  search: string,
+  userId: string | undefined,
+  workspaceId: string | undefined,
+): void {
+  if (landingOf(search) === undefined) return;
+  if (userId === undefined) return;
+  endCheckoutReturn(userId, workspaceId, Date.now());
 }
 
 /**
@@ -106,14 +166,7 @@ export function useDialogOpening({
       }),
     );
     if (pane === "billing" && workspace && userId !== undefined) {
-      const now = Date.now();
-      recordOpening(
-        userId,
-        workspace.id,
-        recordedPage(pathname, search, pageTitle(userId, pathname, now)),
-        routedEntryId(),
-        now,
-      );
+      recordBeneath(userId, workspace.id, pathname, search);
     }
     if (!compact) return;
     // The pane is one that the scope gives, so it has an address; the index

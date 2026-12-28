@@ -38,7 +38,9 @@ test("bundle recipes carry one module graph and fail with a typed size diagnosti
   const params = bundleParams();
   const recipe = compiled();
   const modules = [{ path: "entry.ts", imports: [] }];
-  const result = bundleResult(restore(params, recipe, modules));
+  const result = bundleResult(restore(params, recipe, modules), {
+    reused: false,
+  });
   assert.deepEqual(result.modules, modules);
   assert.ok(!Object.hasOwn(result.compiled, "modules"));
   assert.throws(
@@ -113,6 +115,7 @@ test("recipe size counts shared members once at exact transport limits", () => {
           imports: [edge],
         },
       ],
+      reused: false,
       ...(larger === "response"
         ? { unmappedDependencyDirectories: [edge.repeat(256)] }
         : {}),

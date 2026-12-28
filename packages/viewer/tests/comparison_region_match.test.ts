@@ -20,6 +20,7 @@ import {
   type ElementOptions,
   type FakeElement,
 } from "./comparison_region_fakes.js";
+import { nameControls } from "./comparison_scroll_fakes.js";
 
 /** A region: overflow auto with a hundred pixels of range. */
 function region(
@@ -118,6 +119,20 @@ test("duplicate ids fall through to a unique role and accessible name", () => {
     role: "navigation",
   });
   assert.equal(pair(source, before, after), asElement(landmark));
+});
+
+test("a form pairs by its label when a control hides its document", () => {
+  const before = new FakeRegionDocument();
+  const after = new FakeRegionDocument();
+  const attributes = { "aria-labelledby": "title", role: "region" };
+  const [source, target] = [before, after].map((doc) => {
+    doc.add("h2", { attributes: { id: "title" }, text: "Filters" });
+    region(doc, "form", { "aria-label": "Other", role: "region" });
+    const form = region(doc, "form", attributes);
+    nameControls(form, "ownerDocument");
+    return form;
+  });
+  assert.equal(pair(source!, before, after), asElement(target!));
 });
 
 test("a name only on the source pairs by role and accessible name", () => {

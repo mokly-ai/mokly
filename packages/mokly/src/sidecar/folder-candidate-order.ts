@@ -69,6 +69,16 @@ export function extensionOrders(settings: ModuleResolution): ExtensionOrders {
   };
 }
 
+function targetExtensions(
+  { base, kind }: Pick<CandidateTarget, "base" | "kind">,
+  orders: ExtensionOrders,
+): readonly string[] {
+  if (["import-rule", "composes-from"].includes(kind)) return orders.style;
+  return /(?:^|[/\\])node_modules(?:[/\\]|$)/.test(base)
+    ? orders.installed
+    : orders.source;
+}
+
 function* files(base: string, extensions: readonly string[]) {
   yield base;
   for (const extension of extensions) yield base + extension;
@@ -88,26 +98,45 @@ function* indexes(directory: string, extensions: readonly string[]) {
  * `main` prefers the index files.
  */
 export function* folderCandidateOrder(
-  { base, exact, manifest, kind }: CandidateTarget,
+  target: CandidateTarget,
   mainFields: readonly string[],
   orders: ExtensionOrders,
 ): Generator<string> {
-  if (exact) {
-    yield* files(base, []);
-    return;
-  }
-  const extensions = ["import-rule", "composes-from"].includes(kind)
-    ? orders.style
-    : /(?:^|[/\\])node_modules(?:[/\\]|$)/.test(base)
-      ? orders.installed
-      : orders.source;
+  yield* besideCandidates(target, orders);
+  if (!target.exact)
+    yield* insideCandidates(target, mainFields, orders, "module");
+}
+
+/** The paths that esbuild tries before it looks into the folder of a target. */
+export function* besideCandidates(
+  target: Pick<CandidateTarget, "base" | "exact" | "kind">,
+  orders: ExtensionOrders,
+): Generator<string> {
+  yield* files(
+    target.base,
+    target.exact ? [] : targetExtensions(target, orders),
+  );
+}
+
+/**
+ * The paths that esbuild tries in the folder of a target. For an import of a
+ * folder that has `module` and no `main`, esbuild keeps the index file as a
+ * second result, and uses it when another import loads that file. `first`
+ * names which of the two an import gets.
+ */
+export function* insideCandidates(
+  { base, manifest, kind }: Omit<CandidateTarget, "exact">,
+  mainFields: readonly string[],
+  orders: ExtensionOrders,
+  first: "module" | "index",
+): Generator<string> {
+  const extensions = targetExtensions({ base, kind }, orders);
   const target = (field: string) => {
-    const [value] = manifest?.values(field) ?? [];
+    const value = manifest?.first(field);
     return typeof value === "string" && value ? value : undefined;
   };
-  yield* files(base, extensions);
   if (
-    kind === "require-call" &&
+    (kind === "require-call" || first === "index") &&
     !mainFields.length &&
     target("main") === undefined
   )
@@ -128,6 +157,7 @@ const unfolded =
 
 /** The Go lowercase of esbuild folds each code point alone. */
 export function foldedName(name: string): string {
+  if (/^[ -~]*$/.test(name)) return name.toLowerCase();
   return Array.from(name, (character) => {
     if (character === "\u0130") return "i";
     return unfolded.test(character) ? character : character.toLowerCase();

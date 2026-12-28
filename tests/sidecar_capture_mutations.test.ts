@@ -15,7 +15,7 @@ import {
 } from "./helpers/native_resolution.js";
 import { afterEvidence, capture } from "./helpers/sidecar_capture.js";
 
-test("a transient higher candidate keeps live reuse but cannot produce a durable recipe", async (context) => {
+test("a higher candidate that is away during the compile ends the reuse", async (context) => {
   const root = await nativeRoot(context);
   await write(
     path.join(root, "entry.mjs"),
@@ -55,15 +55,12 @@ test("a transient higher candidate keeps live reuse but cannot produce a durable
     captured.result.modules.map((module) => module.path),
     ["entry.mjs", "values/value.js"],
   );
-  assert.equal(captured.result.compiled.reuseEvidence.complete, true);
+  assert.equal(captured.result.compiled.reuseEvidence.complete, false);
   assert.equal(captured.result.compiled.reuseEvidence.durable, false);
-  assert.equal(
-    (await reuse([captured.generation], params))?.compiled.runtimeKey,
-    captured.generation.runtimeKey,
-  );
+  assert.equal(await reuse([captured.generation], params), undefined);
 });
 
-test("an exact lookup witnesses the directory before esbuild caches a later open lookup", async (context) => {
+test("a higher candidate that appears after esbuild lists its directory ends the reuse", async (context) => {
   const root = await nativeRoot(context);
   await write(
     path.join(root, "entry.mjs"),
@@ -119,10 +116,7 @@ test("an exact lookup witnesses the directory before esbuild caches a later open
     captured.result.modules.map((module) => module.path),
     ["entry.mjs", "later.mjs", "values/marker.ts", "values/value.js"],
   );
-  assert.equal(captured.result.compiled.reuseEvidence.complete, true);
+  assert.equal(captured.result.compiled.reuseEvidence.complete, false);
   assert.equal(captured.result.compiled.reuseEvidence.durable, false);
-  assert.equal(
-    (await reuse([captured.generation], params))?.compiled.runtimeKey,
-    captured.generation.runtimeKey,
-  );
+  assert.equal(await reuse([captured.generation], params), undefined);
 });

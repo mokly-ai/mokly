@@ -725,6 +725,11 @@ jobs:
       - name: Install dependencies
         if: matrix.install_dependencies
         run: npm ci || npm ci
+      # Electron otherwise downloads its binary when the desktop tests first
+      # start it, and a test gets no second attempt.
+      - name: Install Electron
+        if: matrix.command == 'cloud-desktop'
+        run: npx --no-install install-electron || npx --no-install install-electron
       # A browser row restores the Chromium package entry that the browser job
       # saves, and installs as the browser job does. It never saves.
       - name: Name the Chromium package cache
@@ -763,7 +768,6 @@ jobs:
           for suite in $ADDITIONAL_SUITES; do
             cargo xtask check --suite "$suite"
           done
-      # Electron downloads its binary when the desktop tests first start it.
       - name: Save Electron download
         if: matrix.command == 'cloud-desktop' && github.ref == 'refs/heads/main' && steps.electron-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0

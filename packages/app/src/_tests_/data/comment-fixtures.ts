@@ -2,10 +2,11 @@ import type { Comment, Thread } from "../../data/comments";
 import { pathEntry } from "../../data/thread-entry";
 
 export const shownScreen = "app/home";
+export const shownCommit = "a".repeat(40);
 
 export const threadScope = {
   projectId: "project",
-  publicationId: "publication",
+  reference: { kind: "branch", name: "cal/hero" } as const,
   branch: "cal/hero",
   entry: pathEntry(shownScreen),
 };
@@ -30,8 +31,9 @@ export function thread(over: Partial<Thread> = {}): Thread {
   return {
     id: "thread-1",
     branch: threadScope.branch,
+    pullRequest: null,
     anchor: {
-      publicationId: threadScope.publicationId,
+      commit: shownCommit,
       screenPath: shownScreen,
       viewport: "mobile",
       colorScheme: "light",
@@ -39,7 +41,6 @@ export function thread(over: Partial<Thread> = {}): Thread {
     },
     state: "open",
     readOnly: null,
-    originExpired: false,
     version: 1,
     authorId: "maya",
     authorName: "Maya Chen",

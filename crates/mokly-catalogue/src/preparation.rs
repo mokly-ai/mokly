@@ -58,6 +58,17 @@ pub struct PreparedCatalogue {
 pub trait CatalogueBuilder: Send + Sync {
     /// Discover, describe, parse, and validate one source-tree pass.
     fn prepare(&self, config: &ResolvedConfig, output: Option<&Path>) -> Result<PreparedCatalogue>;
+
+    /// Prepare the same pass. A failure that holds no warnings adds the ones that came
+    /// before it to `warnings`.
+    fn prepare_with_warnings(
+        &self,
+        config: &ResolvedConfig,
+        output: Option<&Path>,
+        _warnings: &mut Vec<Warning>,
+    ) -> Result<PreparedCatalogue> {
+        self.prepare(config, output)
+    }
 }
 
 /// Catalogue coordinator with no direct filesystem or sidecar dependency.
@@ -74,39 +85,29 @@ pub struct Builder {
 
 impl CatalogueBuilder for Builder {
     fn prepare(&self, config: &ResolvedConfig, output: Option<&Path>) -> Result<PreparedCatalogue> {
-        self.prepare_with_scan(config, output, None)
+        self.prepare_with_warnings(config, output, &mut Vec::new())
     }
-}
 
-struct PreviewMockBuilder {
-    builder: Builder,
-    scan: fn(&str) -> bool,
-}
-
-impl CatalogueBuilder for PreviewMockBuilder {
-    fn prepare(&self, config: &ResolvedConfig, output: Option<&Path>) -> Result<PreparedCatalogue> {
-        self.builder
-            .prepare_with_scan(config, output, Some(self.scan))
+    fn prepare_with_warnings(
+        &self,
+        config: &ResolvedConfig,
+        output: Option<&Path>,
+        warnings: &mut Vec<Warning>,
+    ) -> Result<PreparedCatalogue> {
+        self.prepare_with_scan(config, output, None, warnings)
     }
 }
 
 impl Builder {
-    /// Use a JavaScript syntax check for preview warnings during preparation.
-    pub fn with_preview_mock_scan(self, scan: fn(&str) -> bool) -> Arc<dyn CatalogueBuilder> {
-        Arc::new(PreviewMockBuilder {
-            builder: self,
-            scan,
-        })
-    }
-
-    fn prepare_with_scan(
+    pub(crate) fn prepare_with_scan(
         &self,
         config: &ResolvedConfig,
         output: Option<&Path>,
         scan: Option<fn(&str) -> bool>,
+        found: &mut Vec<Warning>,
     ) -> Result<PreparedCatalogue> {
         let inventory = self.discovery.discover(config, output)?;
-        self.validate(config, inventory, scan)
+        self.validate(config, inventory, scan, found)
     }
 
     #[tracing::instrument(name = "catalogue.validate", skip_all, err)]
@@ -115,6 +116,7 @@ impl Builder {
         config: &ResolvedConfig,
         inventory: Inventory,
         scan: Option<fn(&str) -> bool>,
+        found: &mut Vec<Warning>,
     ) -> Result<PreparedCatalogue> {
         let paths: Vec<_> = inventory
             .files
@@ -167,7 +169,10 @@ impl Builder {
             }
             let bytes = match self.tree.read(&file.absolute) {
                 Ok(bytes) => bytes,
-                Err(error) => return Err(source_failure(&file.path, &error)),
+                Err(error) => {
+                    found.append(&mut prepared.warnings);
+                    return Err(source_failure(&file.path, &error));
+                }
             };
             let text = match String::from_utf8(bytes) {
                 Ok(text) => text,
@@ -221,7 +226,11 @@ impl Builder {
                 Err(issue) => issues.push(issue),
             }
         }
-        self.append_definitions(&mut prepared, config, &mut failed, &mut issues)?;
+        if let Err(error) = self.append_definitions(&mut prepared, config, &mut failed, &mut issues)
+        {
+            found.append(&mut prepared.warnings);
+            return Err(error);
+        }
         if config.file.starts_with(&config.repo_root) {
             prepared
                 .model

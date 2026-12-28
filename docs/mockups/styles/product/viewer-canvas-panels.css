@@ -181,22 +181,24 @@
 [data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-current) {
   background: color-mix(in srgb, var(--mk-color-text) 8%, transparent);
 }
-/* The entry the stage shows, pinned first when History's page does not hold
-   it: a rule below it sets it apart from the newest-first rows that follow.
-   A pinned row with no row after it draws no rule. */
+/* The entry the stage shows, pinned in a group of its own first when
+   History's page does not hold it: a rule in the middle of the gap below
+   its group sets it apart from the day groups that follow. A pinned group
+   with no group after it draws no rule. */
 [data-color-scheme]
+  .fo-ref-group:has(+ .fo-ref-group)
   .fo-canvas-rows
-  li:has(> .fo-canvas-row-pinned):not(:last-child) {
+  li:has(> .fo-canvas-row-pinned) {
   position: relative;
-  margin-bottom: calc(2 * var(--mk-space-2) + 1px);
 }
 [data-color-scheme]
+  .fo-ref-group:has(+ .fo-ref-group)
   .fo-canvas-rows
-  li:has(> .fo-canvas-row-pinned):not(:last-child)::after {
+  li:has(> .fo-canvas-row-pinned)::after {
   content: "";
   position: absolute;
   inset-inline: var(--mk-space-3);
-  bottom: calc(-1 * var(--mk-space-2) - 1px);
+  bottom: calc(-0.5 * (var(--mk-space-4) + 1px));
   border-top: 1px solid var(--mk-color-border);
 }
 /* The row that a search's keys are on, while the search holds the focus: the
@@ -250,6 +252,41 @@
   line-height: var(--mk-type-ui-small-line);
   font-weight: var(--mk-font-semibold);
 }
+/* A row's one status, such as Build failed, in the danger ink, on one line.
+   As a link of its own it stands over the row's link, whose press area
+   fills the row, so a press on it opens its own place. */
+[data-color-scheme] .fo-canvas-row-flag {
+  position: relative;
+  z-index: 1;
+  color: var(--mk-color-danger);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+  white-space: nowrap;
+}
+[data-color-scheme] a.fo-canvas-row-flag {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+}
+/* A flag that is a link reaches past its words through a transparent band,
+   so the row keeps its height: an 8px slop for a pointer, and the 44px
+   touch target on a phone, below. The band stops at the row's end, inside
+   the row. */
+[data-color-scheme] a.fo-canvas-row-flag::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--mk-space-2)) 0 calc(-1 * var(--mk-space-2))
+    calc(-1 * var(--mk-space-2));
+}
+[data-color-scheme] a.fo-canvas-row-flag:hover {
+  text-decoration-color: currentColor;
+}
+[data-color-scheme] a.fo-canvas-row-flag:focus-visible {
+  border-radius: var(--mk-radius-small);
+  outline: 2px solid var(--mk-color-focus);
+  outline-offset: 2px;
+}
 
 /* Share: the link and Copy link in one row, Copy link level with the field,
    and on a phone the link above a full-width Copy link. A refused copy puts
@@ -278,6 +315,19 @@
   }
   [data-color-scheme] .fo-canvas-row-end {
     min-width: 3rem;
+  }
+  /* A list with a flag keeps one end column as wide as the flag, in each of
+     its groups, so its SHAs still line up. */
+  [data-color-scheme]
+    :is(.fo-canvas-rows, .fo-panel-stack):has(.fo-canvas-row-flag)
+    .fo-canvas-row-end {
+    min-width: 5.25rem;
+  }
+  /* On a phone the flag's band reaches the 44px touch target. */
+  [data-color-scheme] a.fo-canvas-row-flag::before {
+    inset-block: calc(
+      (var(--mk-type-ui-small-line) - var(--mk-layout-row-min)) / 2
+    );
   }
   [data-color-scheme] .fo-canvas-share-link {
     grid-template-columns: minmax(0, 1fr);

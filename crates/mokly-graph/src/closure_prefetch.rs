@@ -7,6 +7,7 @@ use mokly_model::message_text::MessageText;
 
 use crate::closure::Walker;
 use crate::error::{Result, invalid};
+use crate::reference_index::ReferenceEdge;
 use crate::references::ResourceReference;
 use crate::urls::local_target;
 
@@ -15,17 +16,19 @@ pub(crate) fn prefetch(
     source: &str,
     references: &[ResourceReference],
 ) -> Result<()> {
-    urls(
+    let mut urls = references.iter().map(|reference| reference.url.as_str());
+    read(walker, source, &mut urls)
+}
+
+pub(crate) fn edges(walker: &Walker, source: &str, edges: &[ReferenceEdge]) -> Result<()> {
+    read(
         walker,
         source,
-        &references
-            .iter()
-            .map(|reference| reference.url.clone())
-            .collect::<Vec<_>>(),
+        &mut edges.iter().map(|edge| edge.url.as_str()),
     )
 }
 
-pub(crate) fn urls(walker: &Walker, source: &str, urls: &[String]) -> Result<()> {
+fn read(walker: &Walker, source: &str, urls: &mut dyn Iterator<Item = &str>) -> Result<()> {
     let mut paths = BTreeSet::new();
     for url in urls {
         let Ok(Some(route)) = local_target(source, url) else {

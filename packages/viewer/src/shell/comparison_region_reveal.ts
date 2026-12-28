@@ -3,8 +3,14 @@
  * enclose it, innermost first, moving each as little as possible.
  */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import type { ScrollOffset } from "./comparison_scroll_mirror.js";
-import { isInnerRegion } from "./comparison_scroll_regions.js";
+import {
+  elementRect,
+  isInnerRegion,
+  regionOffset,
+} from "./comparison_scroll_regions.js";
 
 /**
  * How far to move one axis so a target shows inside a visible span: to its
@@ -25,7 +31,11 @@ export function nearestEdge(
 /** The inner regions strictly enclosing a target, innermost first. */
 export function enclosingRegions(target: Element): Element[] {
   const regions: Element[] = [];
-  for (let node = target.parentElement; node; node = node.parentElement)
+  for (
+    let node = propertyOf(target, "parentElement");
+    node;
+    node = propertyOf(node, "parentElement")
+  )
     if (isInnerRegion(node)) regions.push(node);
   return regions;
 }
@@ -36,24 +46,25 @@ export function enclosingRegions(target: Element): Element[] {
  * `clientWidth` by `clientHeight`.
  */
 export function revealOffset(region: Element, target: Element): ScrollOffset {
-  const box = region.getBoundingClientRect();
-  const rect = target.getBoundingClientRect();
+  const box = elementRect(region);
+  const rect = elementRect(target);
+  const { x, y } = regionOffset(region);
   return {
     x:
-      region.scrollLeft +
+      x +
       nearestEdge(
         rect.left,
         rect.right,
-        box.left + region.clientLeft,
-        region.clientWidth,
+        box.left + propertyOf(region, "clientLeft"),
+        propertyOf(region, "clientWidth"),
       ),
     y:
-      region.scrollTop +
+      y +
       nearestEdge(
         rect.top,
         rect.bottom,
-        box.top + region.clientTop,
-        region.clientHeight,
+        box.top + propertyOf(region, "clientTop"),
+        propertyOf(region, "clientHeight"),
       ),
   };
 }

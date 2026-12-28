@@ -51,7 +51,7 @@ export function viewName(thread: DrawnThread): string | undefined {
 
 /** Whether the shown publication does not have the thread's part. */
 export function partAway(thread: DrawnThread): boolean {
-  return thread.place === "away" || thread.place === "expired";
+  return thread.place === "away";
 }
 
 /** The glyph of a thread's part: its kind, or the absent part's. */
@@ -61,7 +61,7 @@ function partGlyph(thread: DrawnThread): CommentGlyphName {
 
 /**
  * What follows the part's name: nothing for the screen, that the part is
- * not in this publication, that it may have moved in a row, and otherwise
+ * not on this screen, that it may have moved in a row, and otherwise
  * its view, with the hidden mark where the stage hides that view.
  */
 function PartWhere({

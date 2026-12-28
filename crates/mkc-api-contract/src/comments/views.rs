@@ -15,6 +15,9 @@ pub struct Thread {
     pub id: Uuid,
     /// Branch of the thread's scope.
     pub branch: String,
+    /// Pull request of the thread's scope, or null for a branch thread.
+    #[schema(required, minimum = 1)]
+    pub pull_request: Option<i64>,
     /// Original anchor.
     pub anchor: Anchor,
     #[expect(
@@ -26,8 +29,6 @@ pub struct Thread {
     /// The stored pull request state when it makes the thread read-only. Null otherwise.
     #[schema(required, inline)]
     pub read_only: Option<ThreadReadOnly>,
-    /// Whether the original publication has expired.
-    pub origin_expired: bool,
     /// Version of the thread. Each write to it or a comment in it raises this value.
     #[schema(minimum = 1, maximum = 9007199254740991.0)]
     pub version: i64,

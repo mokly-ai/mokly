@@ -92,7 +92,7 @@ function Workspace({
   wide: boolean;
 }) {
   const root = useShellRoot();
-  const [state, dispatch] = useCanvasSelectionState(undefined);
+  const [state, dispatch] = useCanvasSelectionState("entry", undefined);
   seen.registry = useOptionalShellFrameRegistry();
   seen.store = useShellStore();
   // The workspace's frames keep their identity between renders.
@@ -113,13 +113,15 @@ function Workspace({
   });
   seen.picks = picks;
   const views = useWorkspaceSelection({
+    comparing: mode === "compare",
+    owner: "entry",
     data,
     frames: plans,
     chooseFrame: (frame) => picks.selectFrame(frame.key),
     picks,
     edited: NO_EDITS,
     previewViews: [],
-    tab: mode,
+    tab: mode === "compare" ? "browse" : mode,
     wide,
   });
   seen.views = views;

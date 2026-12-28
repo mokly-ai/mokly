@@ -3,6 +3,7 @@
 use serde::Deserialize;
 use utoipa::ToSchema;
 
+use crate::agent_sessions::view_sandbox::ViewSandboxReference;
 use crate::error::{ApiError, Result};
 
 use super::anchor::Anchor;
@@ -14,6 +15,8 @@ pub(super) const MAX_JSON_INTEGER: i64 = 9_007_199_254_740_991;
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateThread {
+    /// The branch or pull request where the thread starts.
+    pub reference: ViewSandboxReference,
     /// The screen, view and part where the thread starts.
     pub anchor: Anchor,
     /// Plain text of 1 to 5,000 characters after trimming surrounding white space.
@@ -67,9 +70,10 @@ pub struct DeleteComment {
 }
 
 impl CreateThread {
-    /// Check the body and anchor form.
+    /// Check the body, reference and anchor form.
     pub fn validate(&self) -> Result<()> {
         validate_body(&self.body)?;
+        self.reference.validate()?;
         self.anchor.validate()
     }
 }

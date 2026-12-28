@@ -56,9 +56,9 @@ test("the trial, the cancellation and the failed payment each name themselves", 
   assert.ok(!trial.html.includes("Renews"));
 
   const ending = await pane(
-    team({ subscription: subscription({ cancelAtPeriodEnd: true }) }),
+    team({ subscription: subscription({ endsAt: "2030-11-02T12:00:00Z" }) }),
   );
-  assert.ok(ending.html.includes(fact("Plan", "Team ends 15 Oct")));
+  assert.ok(ending.html.includes(fact("Plan", "Team ends 2 Nov")));
 
   // A failed invoice replaces Manage billing with the one thing to do.
   const failed = await pane(

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { MetaRow } from "../../../parts/metadata_row.js";
 import { COMPONENT_IDENTITIES } from "../../parts/component_identity.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "../../parts/entries.js";
@@ -40,28 +42,32 @@ export function ActionExcludedBrowse() {
 }
 
 /**
- * Browse for the Getting started page: a page's Browse holds its head
- * alone, with its change status beside its title where the branch changed
- * it, and the page has no Inspect.
+ * Browse for the Getting started page: its head, with its change status
+ * beside its title where the branch changed it, and its Changes section
+ * where changed CSS files reach it. The page has no Inspect.
  */
 export function PageBrowse({
+  changes,
   entry = EVIDENCE_ENTRIES.page,
 }: {
+  /** The Changes section, where the page lists changed CSS files. */
+  changes?: ReactNode;
   /** The page as the depicted branch lists it, changed by default. */
   entry?: CanvasEntry | undefined;
 }) {
   return (
-    <InspectHead
-      description="A handbook to accompany the example screens."
-      entry={entry}
-      rows={
-        <>
+    <>
+      <InspectHead
+        description="A handbook to accompany the example screens."
+        entry={entry}
+        rows={
           <MetaRow name="tags" label="Tags">
             documents
           </MetaRow>
-        </>
-      }
-      source="specs/catalogue.tsx"
-    />
+        }
+        source="specs/catalogue.tsx"
+      />
+      {changes}
+    </>
   );
 }

@@ -108,6 +108,7 @@ fn prepared_bundle(context: &str) -> Call {
             modules: vec!["postcss.mjs".into()],
         }),
         end_service: false,
+        expected_writes: None,
     })
 }
 

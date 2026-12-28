@@ -12,7 +12,7 @@ use mokly_source_interface::tree::FileKind;
 
 use crate::error::Result;
 use crate::runtime::Runtime;
-use crate::{bundle, definition_handle, definition_input, diagnostics};
+use crate::{bundle_repairs, definition_handle, definition_input, diagnostics};
 
 pub(crate) fn describe(
     runtime: &Runtime,
@@ -22,7 +22,7 @@ pub(crate) fn describe(
     if files.is_empty() && config.modules.renderers.iter().all(Option::is_none) {
         return Ok(Definitions::default());
     }
-    let (mut generation, described) = bundle::describe(runtime, config, files)?;
+    let (mut generation, described) = bundle_repairs::describe(runtime, config, files)?;
     generation.unattributed = unattributed(&described, files);
     let mut registrations: Vec<_> = described
         .story_registrations

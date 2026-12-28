@@ -4,16 +4,17 @@ The `mokly-cli` tests cover native commands, comparison, and process recovery.
 Run commands from the repository root.
 
 The [login prompt tests](./login_prompt_tests.rs) use an isolated loopback
-receiver on Linux. They check empty terminal input, cancellation, and the
-browser opener's process group, detached output and pasted-code fallback.
+receiver on Linux. They check empty terminal input, cancellation, the
+terminal settings after a stop signal at the prompt or in a blocked write, and
+the browser opener's process group, detached output and pasted-code fallback.
 
 The [publish receiver tests](./publish_receiver_tests.rs) run the native
 CLI against loopback OAuth, project lookup, and upload routes. They cover
 credential priority, project selection, both checkout checks, and redaction.
 They check direct loopback connections with a proxy configured, the
-exact root Plan URL, cancellation before and during refresh, and the one
-fresh Plan after an authorization refusal. The redaction test also checks the
-environment of a PostCSS child.
+exact root Plan URL, cancellation before and during refresh, the forced exit
+at a later signal, and the one fresh Plan after an authorization refusal. The
+redaction test also checks the environment of a PostCSS child.
 
 Changes integration tests isolate cache directories for each child process.
 They check exact entry names through the native build composition, including
@@ -149,13 +150,14 @@ releases it. One test sends two signals with delivery times one second apart.
 It checks that the second signal starts the force stop while the graceful stop
 waits, and that the command returns only after the test releases the force
 stop. It also checks that the force stop ends the agent while the run folder
-still exists, and that the folder is gone after the command returns. Another
-test puts a file in the place of the run folder, so the deletion fails. It
-checks the warning with the cause, and that the command keeps the exit status
-of a refused exchange. A third test gives the lifecycle a signal source that
-cannot open. It checks the `server-failed` line and status 1. It also checks
-that the command sends no exchange and starts no serve, and that the run folder
-is gone.
+still exists, and that the folder is gone after the command returns. The host
+must see the link end without a close code. It sees the end of the stream, or a
+reset when the command left a host frame unread. Another test puts a file in
+the place of the run folder, so the deletion fails. It checks the warning with
+the cause, and that the command keeps the exit status of a refused exchange. A
+third test gives the lifecycle a signal source that cannot open. It checks the
+`server-failed` line and status 1. It also checks that the command sends no
+exchange and starts no serve, and that the run folder is gone.
 
 [`connect/signal_tests.rs`](./connect/signal_tests.rs) runs the same lifecycle
 fixture with the helpers of

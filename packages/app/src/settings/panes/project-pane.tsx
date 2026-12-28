@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { publishesFromCi, visibilityLabel } from "../../api/labels";
 import type { Project } from "../../api/types";
 import { Action } from "../../components/action";
+import type { FactRow } from "../../components/fact";
 import { Field } from "../../components/field";
 import { formFailure } from "../../components/form-failure";
 import { Facts } from "../../components/page-parts";
@@ -42,7 +43,7 @@ function ProjectLayout({
   modal,
 }: {
   name: ReactNode;
-  facts: readonly (readonly [string, ReactNode])[];
+  facts: readonly FactRow[];
   save: ReactNode;
   builds: ReactNode;
   modal?: ReactNode;
@@ -173,6 +174,7 @@ export function ProjectPane({ project }: { project: Project }) {
               />
             )}
           </span>,
+          project.canAdmin ? "control" : undefined,
         ],
         ["Repository", project.repository],
         ["Config", <code key="config">{project.configPath}</code>],

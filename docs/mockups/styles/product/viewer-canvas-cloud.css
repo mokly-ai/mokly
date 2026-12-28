@@ -55,8 +55,13 @@
 }
 
 /* The status: the machine's name with its state at the row's end, then its
-   facts or its setup steps under a hairline. */
+   facts or its setup steps under a hairline. The package's step list reads
+   the Canvas roles of the viewer's root. The status stands outside that root,
+   so it declares them from the same roles of the Canvas palette. */
 [data-color-scheme] .fo-cloud-status {
+  --cv-signal-deep: var(--mk-color-signal-deep);
+  --cv-text-muted: var(--mk-color-text-muted);
+  color: var(--mk-color-text);
   display: grid;
   gap: var(--mk-space-2);
   padding: var(--mk-space-1) 10px;
@@ -97,8 +102,7 @@
   border-color: var(--mk-color-accent-solid);
   background: var(--mk-color-accent-solid);
 }
-[data-color-scheme] .fo-cloud-facts,
-[data-color-scheme] .fo-cloud-steps {
+[data-color-scheme] .fo-cloud-facts {
   display: grid;
   gap: 6px;
   margin: 0;
@@ -118,27 +122,6 @@
 }
 [data-color-scheme] .fo-cloud-fact dd {
   margin: 0;
-}
-[data-color-scheme] .fo-cloud-step {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--mk-space-2);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-[data-color-scheme] .fo-cloud-step[data-step="waiting"] {
-  color: var(--mk-color-text-muted);
-}
-[data-color-scheme] .fo-cloud-step-glyph {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: var(--mk-type-ui-small-line);
-}
-[data-color-scheme] .fo-cloud-step[data-step="done"] > .fo-cloud-step-glyph {
-  color: var(--mk-color-accent);
 }
 [data-color-scheme] .fo-cloud-note {
   margin: 0;

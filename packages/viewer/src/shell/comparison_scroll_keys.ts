@@ -1,5 +1,7 @@
 /** Map scroll keys pressed inside a comparison pane onto its shared viewport. */
 
+import { propertyOf } from "@mokly/frame/internal";
+
 import type { ScrollOffset } from "./comparison_scroll_mirror.js";
 
 /** CSS pixels one arrow key scrolls, matching the browser's line step. */
@@ -27,34 +29,29 @@ export interface ScrollArea {
   range: ScrollOffset;
 }
 
-interface TargetElement {
-  isContentEditable?: boolean;
-  localName: string;
-}
-
 const EDITABLE = new Set(["input", "select", "textarea"]);
 const SPACE_ACTIVATED = new Set(["button", "summary"]);
 
-function isElement(
-  target: EventTarget | null,
-): target is EventTarget & TargetElement {
-  const candidate: (EventTarget & Partial<TargetElement>) | null = target;
-  return typeof candidate?.localName === "string";
+/** The tag of a key's target; a document or a window has none. */
+function tagOf(target: EventTarget | null): string | undefined {
+  return target ? propertyOf(target as Element, "localName") : undefined;
 }
 
 /** Whether a key belongs to the focused control rather than to scrolling. */
 function ownedByControl(event: ScrollKey): boolean {
   const path = event.composedPath();
   const focused = path[0] ?? event.target;
+  const tag = tagOf(focused);
   if (
-    isElement(focused) &&
-    (focused.isContentEditable || EDITABLE.has(focused.localName))
+    tag !== undefined &&
+    (EDITABLE.has(tag) ||
+      propertyOf(focused as HTMLElement, "isContentEditable"))
   )
     return true;
   return (
     event.key === " " &&
-    (path.length > 0 ? path : [focused]).some(
-      (target) => isElement(target) && SPACE_ACTIVATED.has(target.localName),
+    (path.length > 0 ? path : [focused]).some((target) =>
+      SPACE_ACTIVATED.has(tagOf(target) ?? ""),
     )
   );
 }

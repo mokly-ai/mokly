@@ -44,7 +44,6 @@ fn deadline_uses_the_injected_clock_and_the_method_duration() {
         discover_memory: Arc::new(AtomicBool::new(false)),
         deadlines,
         phases: PhaseState::default(),
-        compile_count: Arc::new(AtomicU64::new(0)),
     };
     worker
         .request(
@@ -102,7 +101,6 @@ fn admission_discovers_postcss_children_without_consuming_the_worker_scan() {
             duration: AtomicU64::new(0),
         }),
         phases: PhaseState::default(),
-        compile_count: Arc::new(AtomicU64::new(0)),
     };
     worker
         .request(
@@ -150,7 +148,6 @@ fn the_memory_warning_reaches_the_terminal_as_one_fixed_sentence() {
             duration: AtomicU64::new(0),
         }),
         phases: PhaseState::default(),
-        compile_count: Arc::new(AtomicU64::new(0)),
     };
     worker.memory_pressure();
     assert_eq!(

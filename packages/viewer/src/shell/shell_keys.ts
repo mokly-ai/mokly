@@ -8,6 +8,7 @@ import type { HostKeyCommand } from "./host_keys.js";
 import {
   SHELL_KEY_COMMANDS,
   type FrameCanvasKey,
+  type KeyBinding,
   type ShellKeyActions,
   type ShellKeyCommand,
 } from "./shell_key_table.js";
@@ -35,6 +36,25 @@ export type ShellKeyDown = Pick<
 export interface ShellKeyDownActions extends ShellKeyActions {
   /** Whether the entry's right panel offers this host tab. */
   offersHostTab?(tab: string): boolean;
+}
+
+/**
+ * Whether the switch lets a key act, and the right panel offers the tab that
+ * a host key opens. The router and the key list of the frames ask it alike,
+ * so a frame keeps each key that this rule refuses.
+ */
+export function keyAvailable(
+  command: KeyCommand,
+  { singleCharacter }: KeyBinding,
+  singleKeys: boolean,
+  offersHostTab?: (tab: string) => boolean,
+): boolean {
+  if (!singleKeys && singleCharacter) return false;
+  return (
+    command.place !== "host" ||
+    command.tab === undefined ||
+    offersHostTab?.(command.tab) === true
+  );
 }
 
 function run(command: ShellKeyCommand, actions: ShellKeyActions): boolean {
@@ -82,7 +102,9 @@ export function routeShellKeyDown(
     // keeps its lower matching priority even when the first command is
     // absent, unless that command yields.
     matchedName = key.name;
-    if (!singleKeys && key.singleCharacter) return;
+    // A frame's list lacks such a key, so a later match acts in both places.
+    if (!keyAvailable(command, key, singleKeys, actions.offersHostTab))
+      continue;
     if (typing && !key.inTextField) return;
     if (event.repeat && !command.repeat) return;
     if (
@@ -91,8 +113,6 @@ export function routeShellKeyDown(
     )
       return;
     if (command.place === "host") {
-      if (command.tab !== undefined && !actions.offersHostTab?.(command.tab))
-        return;
       event.preventDefault();
       command.run();
       return;

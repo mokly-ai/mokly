@@ -53,6 +53,7 @@ export function recipeEncodingFixture(larger = "restore"): {
         imports: [edge],
       },
     ],
+    reused: false,
     ...(larger === "response"
       ? { unmappedDependencyDirectories: [edge.repeat(256)] }
       : {}),

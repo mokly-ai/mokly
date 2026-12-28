@@ -2,16 +2,24 @@ import type { Plugin, ResolvedConfig } from "vite";
 
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
-import { fileDigest, metadataDigest } from "./file-digests.js";
-import { metadataPath } from "./resolution-inputs.js";
+import { metadataDigest } from "./file-digests.js";
+import type { LayoutFact } from "./layout-facts.js";
+import { metadataPath, skippedDigest } from "./resolution-inputs.js";
+import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
+import { endStates, settleLayouts } from "./vite-layout-inputs.js";
+import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
+import { recordNestedInputs } from "./vite-nested-inputs.js";
+import type { CheckedSetup } from "./vite-nested-inputs.js";
+import { keepViteLookups } from "./vite-owner-aliases.js";
+import { keepViteReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
+import type { RequestWrites } from "./vite-request-writes.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
-import type { ViteSetup } from "./vite-setup.js";
-import { ViteStylesheetValues } from "./vite-stylesheet-values.js";
+import { inlineText, ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
 
 export interface ViteStylesheetSnapshot {
@@ -19,6 +27,7 @@ export interface ViteStylesheetSnapshot {
   digest: string;
   dependencies: Map<string, string | null>;
   ownerAliasManifests: ReadonlyMap<string, string | null>;
+  layouts: ReadonlyMap<string, LayoutFact>;
 }
 
 class InlineStylesheet {
@@ -39,6 +48,8 @@ class InlineStylesheet {
     config: ResolvedConfig,
     private readonly input: ViteInputs,
     stylesheet: string,
+    /** The lookups of its imports, for the module that keeps the text. */
+    readonly lookups: LookupRecord,
   ) {
     this.file = viteCssPath(file);
     this.id = `${this.file}?inline`;
@@ -59,6 +70,10 @@ export class ViteCssTransform {
   readonly values = new ViteStylesheetValues();
   /** The stylesheet whose native transform runs now, for its lookups. */
   current: InlineStylesheet | undefined;
+  /** A lookup found a public file that is newer than the list of the setup. */
+  stalePublicFiles = false;
+  /** The lookup directories that changed during the last request of a stylesheet. */
+  private readonly changedDirectories = new Map<string, ReadonlySet<string>>();
   private turn: Promise<unknown> = Promise.resolve();
 
   /**
@@ -86,6 +101,7 @@ export class ViteCssTransform {
     id: string,
     config: ResolvedConfig,
     input: ViteInputs,
+    lookups: LookupRecord,
     transform: (stylesheet: InlineStylesheet) => Promise<T>,
   ): Promise<T> {
     const file = await input.paths.resolve(viteFile(id)!);
@@ -94,6 +110,7 @@ export class ViteCssTransform {
       config,
       input,
       input.paths.name(file),
+      lookups,
     );
     const result = await this.exclusive(stylesheet, () =>
       transform(stylesheet),
@@ -135,14 +152,21 @@ export class ViteCssTransform {
   }
 
   async run(
-    setup: ViteSetup,
+    setup: CheckedSetup,
     input: ViteInputs,
     stylesheet: string,
     physical: string,
+    writes: RequestWrites | undefined,
   ): Promise<{ result: ViteCssResult; snapshot: ViteStylesheetSnapshot }> {
     const { server } = setup;
     const file = await input.paths.resolve(physical);
-    const active = new InlineStylesheet(file, server.config, input, stylesheet);
+    const active = new InlineStylesheet(
+      file,
+      server.config,
+      input,
+      stylesheet,
+      input.paths.lookups,
+    );
     this.active = active;
     try {
       await recordViteInput(input, file);
@@ -150,7 +174,12 @@ export class ViteCssTransform {
       const graph = environment.moduleGraph;
       const prior = graph.getModuleById(active.id);
       if (prior) graph.invalidateModule(prior);
-      await environment.transformRequest(`/@fs/${active.id}`);
+      try {
+        await environment.transformRequest(`/@fs/${active.id}`);
+      } catch (error) {
+        keepViteReports(setup.pluginReports, input, environment, active.id);
+        throw error;
+      }
       const dependencies: ViteCssResult["dependencies"] = {};
       const importedBy: ViteCssResult["importedBy"] = {};
       const reported = new Set<string>();
@@ -159,6 +188,8 @@ export class ViteCssTransform {
         environment,
         active.id,
       );
+      for (const lookups of setup.pluginReports.lookups(environment, active.id))
+        keepViteLookups(input.paths, lookups);
       const inputs = new Set([
         ...pluginReports.keys(),
         ...active.imports.keys(),
@@ -186,10 +217,17 @@ export class ViteCssTransform {
         setup,
         new Set([stylesheet, ...Object.keys(dependencies)]),
       );
+      const nested = await recordNestedInputs(
+        setup,
+        input,
+        active.id,
+        dependencyDigests,
+        writes,
+      );
       const metadata = await viteMetadata(
         input,
         setup.state,
-        new Set([file, ...inputs]),
+        new Set([file, ...inputs, ...nested.rewritten]),
       );
       const sourceDigest = await metadataDigest(
         file,
@@ -199,17 +237,26 @@ export class ViteCssTransform {
       if (!sourceDigest || active.text === undefined)
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
-        if ((await fileDigest(name)) !== digest)
+        if (input.paths.lookups.vacancies.has(name)) continue;
+        if (nested.replaced.has(name) || nested.rewritten.has(name)) continue;
+        if ((await skippedDigest(input.paths, name)) !== digest)
           throw new Error(
             `${input.paths.metadataName(name)} changed during Vite compilation`,
           );
       }
+      const { entries, changed } = await settleDirectories(
+        [metadata],
+        this.changedDirectories.get(stylesheet),
+      );
+      this.changedDirectories.set(stylesheet, changed);
+      const changedLayouts = settleLayouts([metadata]);
       return {
         snapshot: {
           file,
           digest: sourceDigest,
           dependencies: dependencyDigests,
-          ownerAliasManifests: input.lookup.ownerAliasManifests,
+          ownerAliasManifests: input.paths.lookups.manifests,
+          layouts: input.paths.lookups.layouts,
         },
         result: {
           text: active.text,
@@ -218,6 +265,15 @@ export class ViteCssTransform {
           dependencies,
           importedBy,
           metadataInputs: metadata.metadataInputs,
+          ...(changedLayouts.length && {
+            changedLayouts: endStates(changedLayouts),
+          }),
+          metadataDirectories: Object.fromEntries(
+            [...metadata.lookups].map((directory) => [
+              input.paths.metadataName(directory),
+              [...entries.get(directory)!.files],
+            ]),
+          ),
           envInputs: setup.state.envInputs,
         },
       };
@@ -229,15 +285,4 @@ export class ViteCssTransform {
       if (delivered) invalidateViteModule(graph, delivered);
     }
   }
-}
-
-function inlineText(code: string): string {
-  const value = /^export default ("(?:[^"\\]|\\[\s\S])*")\s*;?$/.exec(
-    code.trim(),
-  )?.[1];
-  if (!value) throw new Error("Vite did not return an inline stylesheet");
-  const text: unknown = JSON.parse(value);
-  if (typeof text !== "string")
-    throw new Error("Vite did not return an inline stylesheet");
-  return text;
 }

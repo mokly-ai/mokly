@@ -17,7 +17,9 @@ export function instrumentFunction(
   fn: ComponentFunction,
   self: string,
   helper: string,
+  around?: { open: string; close: string },
 ): void {
+  const { open, close } = around ?? { open: "", close: "" };
   let count = 0;
   for (const param of fn.params) {
     if (param.type === "AssignmentPattern" || param.type === "RestElement")
@@ -30,12 +32,26 @@ export function instrumentFunction(
     (_, index) => `${helper}Arg${index}`,
   );
   if (fn.type === "ArrowFunctionExpression") {
-    const rest = [...parameters, `...${helper}Rest`].join(",");
-    edits.insert(
-      fn.start!,
-      `(${rest})=>${helper}.body(${self},void 0,[${rest}],`,
+    const slots = parameters.map((name) => ({ name, absent: "" }));
+    const rest = { name: `...${helper}Rest`, absent: "" };
+    if (around) {
+      // An arrow in `around` is no `forwardRef` render, so its parameters and
+      // the props are enough. React Compiler rejects some callbacks with a rest
+      // parameter. A default keeps the `length` of the function.
+      for (let index = count; index < Math.max(fn.params.length, 1); index++)
+        slots.push(
+          fn.params[index]?.type === "RestElement"
+            ? rest
+            : { name: `${helper}Arg${index}`, absent: "=void 0" },
+        );
+    } else slots.push(rest);
+    const names = slots.map(({ name }) => name).join(",");
+    const list = slots.map(({ name, absent }) => name + absent).join(",");
+    edits.wrap(
+      fn,
+      `${open}(${list})=>${helper}.body(${self},void 0,[${names}],`,
+      `)${close}`,
     );
-    edits.insert(fn.end!, ")");
     return;
   }
   const head =
@@ -46,7 +62,7 @@ export function instrumentFunction(
     head,
     `(${parameters.join(",")}){return ${helper}.body(${self},this,arguments,${inner} `,
   );
-  edits.insert(fn.end!, ",new.target);}");
+  edits.wrap(fn, open, `,new.target);}${close}`);
 }
 
 export function instrumentClass(

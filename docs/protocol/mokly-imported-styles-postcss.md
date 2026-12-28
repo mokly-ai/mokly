@@ -33,8 +33,9 @@ the module of the root's owner part, the source root, repository roots, and
 resolution settings.
 `disposeContext` releases that context independently of bundle generations. The sidecar
 bundles the module's local imports with esbuild, resolves every bare package
-import from its importer with Node's `import` conditions, and externalizes
-it, so plugin packages and native bindings run unbundled from the consumer's
+import from its importer with Node's `import` conditions and the
+[authored conditions](./mokly-configuration-module-resolution.md#conditions),
+and externalizes it, so plugin packages and native bindings run unbundled from the consumer's
 `node_modules`; a record-form package name resolves the same way from the
 module's directory. `import.meta.url`, `import.meta.dirname`, and
 `import.meta.filename` of each bundled local source are rewritten to that
@@ -188,7 +189,8 @@ Processed CSS and its dependency metadata count toward the PostCSS cache's
 64 MiB byte bound; an oversized result is returned without cache retention.
 A stylesheet bundle is reused across preparations while its sources, its
 assets, each plugin-reported file, the file list and the file contents of each
-reported directory, and its private PostCSS read evidence are unchanged. Decision:
+reported directory, its private PostCSS read evidence, and the files, candidates,
+and directories that resolve its imports are unchanged. Decision:
 the private evidence of one PostCSS context is kept and checked once for all
 bundles of that context. A larger stylesheet cache bound was rejected, because
 a copy of that evidence in each bundle fills any fixed bound at a few hundred

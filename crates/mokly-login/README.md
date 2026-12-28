@@ -51,7 +51,8 @@ each test.
 - [`Client`](src/client.rs) discovers the OAuth endpoints, gets a code
   through its `Interaction`, and exchanges it. It saves a rotated pair
   before it returns from `refresh`. `RefreshCancellation` supplies the
-  stop request. Logout attempts revocation before it
+  stop request, and the `RefreshProtection` that holds back a forced exit
+  from the refresh request to the saved pair. Logout attempts revocation before it
   removes the local login.
 - [`Store`](src/store.rs) keeps credentials in Keychain on macOS and
   Credential Manager on Windows. On Linux, or when the native store refuses

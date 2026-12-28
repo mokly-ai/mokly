@@ -106,7 +106,7 @@ function linkSession(logicalLink: (value: string) => string): RenderSession {
     dependencyRoots: [],
     sourcePaths: new Map(),
     location: "test",
-    inputOrders: new Map(),
+    inputIds: new Map(),
     instances: [],
     slots: [],
     registrations: {

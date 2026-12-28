@@ -5,6 +5,7 @@ import { act, fireEvent, within } from "@testing-library/react";
 
 import { currentDocumentPath } from "@mokly/model";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import { DEPLOYMENT_PATH } from "../src/catalogue/delivery_paths.js";
 import { serveLiveSource } from "../src/index.js";
 import { snapshotViewPath, viewRoute } from "../src/navigation/routes.js";
@@ -26,7 +27,7 @@ test("the transport follows Serve's selection redirect and renews the live gener
   const view = await renderEmbeddedServe(t, serve, {
     defaultSelection: { screenPath: HOME_PATH, viewport: "desktop" },
     live: serveLiveSource({ origin: SERVE_ORIGIN }),
-    panelTab: "changes",
+    panelTab: "browse",
     onPanelTabChange: () => undefined,
     transport: serve.transport,
   });
@@ -126,7 +127,7 @@ test("a URL viewer without a live source keeps Props read-only", async (t) => {
     props?.textContent ?? "",
     /Open this catalogue locally to edit props/,
   );
-  assert.equal(props?.querySelector("input"), null);
+  assertSameElement(props?.querySelector("input"), null);
 });
 
 test("a URL viewer without a live source keeps comparisons pinned", async (t) => {
@@ -137,7 +138,6 @@ test("a URL viewer without a live source keeps comparisons pinned", async (t) =>
   });
   await view.select({ screenPath: HOME_PATH });
   const buttons = within(view.container);
-  act(() => fireEvent.click(buttons.getByRole("tab", { name: "Changes" })));
   await act(async () => {
     fireEvent.click(buttons.getByRole("button", { name: "Side by side" }));
     await flush();
@@ -184,7 +184,7 @@ test("a live source with a pinned index checks deployment and reads Side by side
   const view = await renderEmbeddedServe(t, serve, {
     defaultSelection: { screenPath: HOME_PATH, viewport: "desktop" },
     live: serveLiveSource({ origin: SERVE_ORIGIN }),
-    panelTab: "changes",
+    panelTab: "browse",
     onPanelTabChange() {},
     transport: serve.transport,
   });
@@ -244,7 +244,6 @@ test("a replaced live deployment reopens the active comparison mode", async (t) 
   });
   const viewer = within(view.container);
   const overlay = () => viewer.getByRole("button", { name: "Overlay" });
-  act(() => fireEvent.click(viewer.getByRole("tab", { name: "Changes" })));
   await act(async () => {
     fireEvent.click(overlay());
     await flush();

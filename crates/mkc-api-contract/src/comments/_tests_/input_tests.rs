@@ -3,8 +3,8 @@
 #![allow(clippy::unwrap_used)]
 
 use mkc_mokly_contract::index_values::{ColorScheme, Viewport};
-use uuid::Uuid;
 
+use crate::agent_sessions::view_sandbox::ViewSandboxReference;
 use crate::comments::anchor::{Anchor, AnchorPart};
 use crate::comments::input::{CreateThread, DeleteComment, Reply, ResolveThread, UpdateComment};
 use crate::comments::views::ThreadState;
@@ -13,7 +13,7 @@ use crate::error::{ApiError, Result};
 #[test]
 fn comment_commands_accept_only_the_documented_trimmed_body_lengths() {
     let anchor = Anchor {
-        publication_id: Uuid::nil(),
+        commit: "c".repeat(40),
         screen_path: "main/Card".parse().unwrap(),
         step_index: None,
         viewport: Viewport::Desktop,
@@ -26,6 +26,9 @@ fn comment_commands_accept_only_the_documented_trimmed_body_lengths() {
             (
                 "create",
                 CreateThread {
+                    reference: ViewSandboxReference::Branch {
+                        name: "main".into(),
+                    },
                     anchor: anchor.clone(),
                     body: body.clone(),
                 }

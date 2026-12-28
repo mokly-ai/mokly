@@ -1,4 +1,6 @@
+import { domNode, pageDocument, targetOf } from "../dom_methods.js";
 import { linkEvent, type LinkEvent } from "../navigation/external.js";
+import type { PageMutation, PageWindow } from "../page_types.js";
 
 import { canvasFocus } from "./canvas_focus.js";
 import { canvasPointerInput } from "./canvas_input.js";
@@ -21,7 +23,7 @@ import type {
 
 /** One document's event core, independent of its transport and callback realm. */
 export const probeRuntime = (
-  win: Window,
+  win: PageWindow,
   metadata: ProbeMetadata,
   environment: ProbeEnvironment,
   navigate: ProbeNavigation,
@@ -34,7 +36,8 @@ export const probeRuntime = (
     earlierCanvasKeys,
   }: ProbeRuntimeOptions = {},
 ) => {
-  const doc = win.document,
+  const doc = pageDocument(win.document),
+    node = doc.getRootNode(),
     reader = inspection(doc, metadata, () => (pickingElement = false));
   const controller = new environment.AbortController();
   const options = { signal: controller.signal, capture: true };
@@ -42,7 +45,9 @@ export const probeRuntime = (
   let events: readonly ProbeSubscription[] = [],
     keys: readonly string[] = [];
   // `layersChanged`, from the options, marks a `layers` event that waits.
-  let active = false,
+  // A failed read clears only `active`, and a good list sets it from `held`.
+  let held = false,
+    active = false,
     pickingElement = false,
     inspecting = false,
     pending = 0,
@@ -56,13 +61,14 @@ export const probeRuntime = (
     try {
       return operation();
     } catch (error) {
+      handleInstanceBoxLimit(error);
       active = false;
       throw error;
     }
   };
   const handleInstanceBoxLimit = (error: unknown) => {
     if (!pickingElement || error !== "limit" || metadata.error) return false;
-    active = false;
+    held = active = false;
     return true;
   };
   const fail = (error: unknown) => {
@@ -91,7 +97,7 @@ export const probeRuntime = (
     let hover: ReturnType<typeof point> | undefined;
     try {
       if (pointer !== false && events.includes("hover"))
-        hover = point(pointer, active ? keys : undefined);
+        hover = point(pointer, held ? keys : undefined);
       else if (active) reader.__cached();
     } catch (error) {
       pointer = false;
@@ -113,13 +119,8 @@ export const probeRuntime = (
     pending ||= environment.requestAnimationFrame(tick);
   };
   const focus = canvasFocus(doc, schedule, emit);
-  const canvas = canvasPointerInput(
-    win,
-    environment.AbortController,
-    schedule,
-    emit,
-  );
-  const position = canvasPointer(win, pointerState, schedule, emit);
+  const canvas = canvasPointerInput(win, doc, environment, schedule, emit);
+  const position = canvasPointer(win, doc, pointerState, schedule, emit);
   const subscribe = (subscribed: readonly ProbeSubscription[]) => {
     if (controller.signal.aborted) return;
     canvas.__subscribe(subscribed);
@@ -143,8 +144,8 @@ export const probeRuntime = (
     let hit: ReturnType<typeof point> | undefined;
     let error: ReturnType<typeof inspectionError> | undefined;
     try {
-      if (active || pickingElement || events.includes("click"))
-        hit = point(event, active ? keys : undefined);
+      if (held || pickingElement || events.includes("click"))
+        hit = point(event, held ? keys : undefined);
     } catch (failure) {
       active = false;
       error = inspectionError(failure);
@@ -152,15 +153,15 @@ export const probeRuntime = (
     let link: LinkEvent | undefined;
     if (
       (event.type === "click" && takesInput(event)) ||
-      (hit?.key && active) ||
+      (hit?.key && held) ||
       (pickingElement && hit?.element !== undefined)
     )
       stop(event);
-    else link = linkEvent(event, doc, navigate);
+    else link = linkEvent(event, node, navigate);
     if (link && events.includes(link.type)) event.preventDefault();
     try {
       if (error) fail(error);
-      if (hit && (hit.key !== null || (!active && hit.element !== undefined)))
+      if (hit && (hit.key !== null || (!held && hit.element !== undefined)))
         emit({ type: "click", ...hit });
     } finally {
       if (link) emit(link);
@@ -193,10 +194,9 @@ export const probeRuntime = (
   win.addEventListener("click", activate, options);
   win.addEventListener("auxclick", activate, options);
   on("keydown", (event) => {
-    if (event.key === "Escape" && (active || pickingElement)) {
+    if (event.key === "Escape" && (held || pickingElement)) {
       event.preventDefault();
-      active = false;
-      pickingElement = false;
+      held = active = pickingElement = false;
       emit({ type: "pick-end", reason: "escape" });
     } else forward(event, true);
   });
@@ -209,7 +209,7 @@ export const probeRuntime = (
     "scroll",
     (event) => {
       changed();
-      if (event.target === doc) position.__scroll();
+      if (targetOf(event) === node) position.__scroll();
     },
     passive,
   );
@@ -218,7 +218,7 @@ export const probeRuntime = (
   win.addEventListener("focus", focus.__changed, options);
   win.addEventListener("blur", focus.__changed, options);
   doc.fonts.addEventListener("loadingdone", changed, options);
-  const mutated = (records: MutationRecord[]) => {
+  const mutated = (records: readonly PageMutation[]) => {
     if (elements) {
       if (records.some(({ type }) => type === "childList"))
         elements.__invalidate();
@@ -229,8 +229,8 @@ export const probeRuntime = (
   };
   const resize = new environment.ResizeObserver(changed),
     mutations = new environment.MutationObserver(mutated);
-  if (doc.body) resize.observe(doc.body);
-  mutations.observe(doc, {
+  if (doc.body) resize.observe(domNode(doc.body));
+  mutations.observe(domNode(node), {
     attributes: true,
     childList: true,
     characterData: true,
@@ -252,7 +252,11 @@ export const probeRuntime = (
   };
   win.addEventListener("pagehide", dispose, options);
   return {
-    __list: () => run(reader.__list),
+    __list() {
+      const boundaries = run(reader.__list);
+      active = held;
+      return boundaries;
+    },
     __highlight: (
       requested: readonly string[],
       mode: "off" | "highlight" | "pick",
@@ -260,12 +264,13 @@ export const probeRuntime = (
       run(() => {
         // Every highlight request ends the reuse, a clear and a refusal too.
         reader.__invalidate();
+        held = false;
         if (mode !== "off") {
           reader.__keys(requested);
           reader.__list();
         }
         keys = requested;
-        active = mode !== "off";
+        held = active = mode !== "off";
       }),
     __scroll: (key: string) => run(() => reader.__scroll(key)),
     // A browser can return a promise here, which no caller may clone.

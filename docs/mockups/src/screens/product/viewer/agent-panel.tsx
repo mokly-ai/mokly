@@ -7,7 +7,6 @@ import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
 
 import { staticNoop } from "../../../components/static-controls";
 import { agentCopy } from "../../../fixtures/agent-copy";
-import { currentScreen } from "../../../fixtures/viewer-catalogue";
 
 import { expandsSheet, UnderLogParts } from "./agent-under";
 import type { UnderLog } from "./agent-under";
@@ -39,7 +38,7 @@ export function SessionLog({ children }: { children: ReactNode }) {
 
 /**
  * The agents panel, on the cloud's Agent tab, the host tab of the viewer's
- * right panel, after Browse, Inspect and Changes: over the canvas's right
+ * right panel, after Browse, Inspect and Comments: over the canvas's right
  * edge on desktop, at the panel's width, and in the panel's bottom sheet on a
  * phone, whose grabber and close control the package draws. The tab has no
  * close control of its own. Its content is the package's tab column: its head is
@@ -55,6 +54,7 @@ export function AgentPanel({
   children,
   under,
   sheet = "open",
+  status,
 }: {
   viewport: Viewport;
   /** The tab row and the branch line of an agent branch. */
@@ -63,10 +63,11 @@ export function AgentPanel({
   under: UnderLog;
   /** Whether a phone's sheet is open on the tab or closed. */
   sheet?: "open" | "closed";
+  /** What a screen reader hears at this moment, such as "Working". */
+  status?: string | undefined;
 }) {
   return (
     <RightPanel
-      changes={currentScreen.changed}
       shown="agent"
       sheet={
         viewport === "mobile" && sheet === "open"
@@ -76,6 +77,7 @@ export function AgentPanel({
     >
       <AgentTab
         head={head}
+        status={status}
         foot={
           under.kind === "none" ? undefined : <UnderLogParts under={under} />
         }

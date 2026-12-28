@@ -12,6 +12,7 @@ use mokly_cli::redaction::Redactor;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Publication};
+use mokly_model::output::upload_fields::{Branch, ConfigPath};
 use mokly_model::output::validation::{INDEX, MANIFEST, MARKER, digest};
 use mokly_platform::rename::SystemRename;
 use mokly_publish::completion::Outcome;
@@ -61,12 +62,13 @@ fn install(root: &Path) -> Artifact {
     let metadata = Publication {
         mokly_version: "0.14.0".into(),
         repository: Repository::parse("example.com/team/project").unwrap(),
-        branch: "feature".into(),
+        branch: Branch::new("feature").unwrap(),
         head_sha: "a".repeat(40),
         pull_request: None,
     }
     .metadata(&BuildInventory {
-        config_path: "mokly.config.json".into(),
+        config_path: ConfigPath::new(Path::new("/repo/mokly.config.json"), Path::new("/repo"))
+            .unwrap(),
         exported_at: "2026-09-26T12:00:00.000Z".into(),
         comparison: None,
     })

@@ -7,17 +7,14 @@ import {
 
 /**
  * An artboard whose Fit refits its own frames and whose dock opens its own
- * panel sheet, which a phone shows open, with its other transitions.
+ * panel sheet, which a phone shows open, with its catalogue filters.
  */
 const fitted = (
   design: EvidenceDestination,
-  {
-    canvas = {},
-    ...filters
-  }: Pick<NavigationState, "all" | "canvas" | "changes"> = {},
+  filters: Pick<NavigationState, "all" | "changes"> = {},
 ): NavigationState => ({
   ...filters,
-  canvas: { ...canvas, fit: design, panelSheet: design },
+  canvas: { fit: design, panelSheet: design },
 });
 
 /**
@@ -26,9 +23,9 @@ const fitted = (
  * Each depicted branch is a story of its own. On the branch whose changed
  * stylesheet applies to Welcome, the matched styles in Changes and the
  * excluded styles in All open each other through the catalogue's filter,
- * and each shows its own compare mode. The page's two tabs open each other.
- * No artboard shows these entries zoomed, in another mode, on another tab,
- * or with the sheet closed, so those controls are pictures.
+ * and each shows its own compare mode. No artboard shows these entries
+ * zoomed, in another mode, on another tab, or with the sheet closed, so those
+ * controls are pictures.
  */
 export const EVIDENCE_NAVIGATION_STATES = {
   [E.evidenceStyles]: fitted(E.evidenceStyles, {
@@ -41,11 +38,6 @@ export const EVIDENCE_NAVIGATION_STATES = {
   }),
   [E.evidenceUnchanged]: fitted(E.evidenceUnchanged),
   [E.evidenceUnchangedAction]: fitted(E.evidenceUnchangedAction),
-  [E.evidencePage]: fitted(E.evidencePage, {
-    canvas: { browseTab: E.evidencePageInspect },
-  }),
-  [E.evidencePageInspect]: fitted(E.evidencePageInspect, {
-    canvas: { changesTab: E.evidencePage },
-  }),
+  [E.evidencePage]: fitted(E.evidencePage),
   [E.evidenceIgnored]: fitted(E.evidenceIgnored),
 } satisfies Record<EvidenceDestination, NavigationState>;

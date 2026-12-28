@@ -94,12 +94,15 @@ test("comparison modes fit a narrow viewport with a wider fallback font", async 
   await render(page, 390);
   await page.addStyleTag({
     content:
-      ".mbk-compare-modes .mbk-compare-name, .mbk-compare-modes .mbk-compare-tile { font-family: Verdana, sans-serif !important }",
+      ".mbk-compare-modes, .mbk-compare-modes * { font-family: Verdana, sans-serif !important }",
   });
   const modes = page.getByRole("group", { name: "Comparison mode" });
   const choices = modes.getByRole("button");
   await expect(choices).toHaveCount(5);
-  await expect(choices.first()).toHaveCSS("font-family", "Verdana, sans-serif");
+  await expect(page.getByText("Scroll together")).toHaveCSS(
+    "font-family",
+    "Verdana, sans-serif",
+  );
   const bounds = (await modes.boundingBox())!;
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
   expect(

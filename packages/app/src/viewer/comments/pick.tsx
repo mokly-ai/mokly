@@ -1,16 +1,15 @@
 import { useCallback, useRef, useState } from "react";
 
 import type {
-  DetailSource,
   ElementRef,
   MoklyViewerHandle,
   PickEnd,
+  ViewerSourceSnapshot,
 } from "@mokly/viewer";
 
 import { Action } from "../../components/action";
 import { CommentGlyph } from "../../components/comment-icons";
 import type { ThreadAnchor } from "../../data/comments";
-import { decodedDetail } from "../catalogue-source.web";
 
 import { commentCopy } from "./copy";
 import { scopedStore } from "./scoped-store";
@@ -24,13 +23,13 @@ export interface PickedParts {
   instance?: ThreadAnchor;
 }
 
-/** The anchor of a picked element in the shown publication. */
+/** The anchor of a picked element at the shown commit. */
 export function elementAnchor(
-  publicationId: string,
+  commit: string,
   element: ElementRef,
 ): ThreadAnchor {
   return {
-    publicationId,
+    commit,
     screenPath: element.screenPath,
     ...(element.stepIndex === undefined
       ? {}
@@ -86,16 +85,14 @@ function findInstance(
  */
 export async function instancePart(
   element: ThreadAnchor,
-  detail: DetailSource,
+  detail: ViewerSourceSnapshot["readDetail"],
   titles: ReadonlyMap<string, string>,
 ): Promise<ThreadAnchor | undefined> {
   const { part } = element;
   if (part.kind !== "element" || part.owner?.kind !== "instance")
     return undefined;
   const { key } = part.owner;
-  const file = await detail(element.screenPath);
-  if (typeof file === "string" || file instanceof URL) return undefined;
-  const found = findInstance(await decodedDetail(file), key);
+  const found = findInstance(await detail(element.screenPath), key);
   const title = found && titles.get(found.componentId);
   if (found === undefined || title === undefined) return undefined;
   return {
@@ -144,16 +141,24 @@ export interface CommentPick {
  */
 export function useCommentPick(input: {
   handle: () => MoklyViewerHandle | null;
-  publicationId: string | undefined;
-  detail: DetailSource | undefined;
+  commit: string | undefined;
+  detail: ViewerSourceSnapshot["readDetail"] | undefined;
+  ownsDetail?: () => boolean;
   titles: ReadonlyMap<string, string>;
-  /** The screen and the publication, whose change drops the pick. */
+  /** The reader, thread scope, commit and screen of this draft's pick. */
   scope: string;
 }): CommentPick {
-  const { handle, publicationId, detail, titles } = input;
+  const { handle, commit, detail, titles, ownsDetail, scope } = input;
   const [picking, setPicking] = useState(false);
-  const { value: record, change } = usePickRecord(input.scope);
-  const own = useRef(false);
+  const { value: record, change } = usePickRecord(scope);
+  const own = useRef<{
+    scope: string;
+    commit: string;
+    detail: typeof detail;
+    ownsDetail: typeof ownsDetail;
+    titles: typeof titles;
+    change: typeof change;
+  }>(undefined);
   const clear = useCallback(() => change(() => undefined), [change]);
   const choose = useCallback(
     (choice: PickChoice) =>
@@ -163,28 +168,38 @@ export function useCommentPick(input: {
 
   const start = useCallback(() => {
     const viewer = handle();
-    if (viewer === null) return;
-    own.current = true;
+    if (viewer === null || commit === undefined || ownsDetail?.() === false)
+      return;
+    const next = { scope, commit, detail, ownsDetail, titles, change };
+    own.current = next;
     setPicking(true);
     viewer.hidePanel();
     viewer.startPick("element").catch(() => {
-      own.current = false;
+      if (own.current !== next) return;
+      own.current = undefined;
       setPicking(false);
       handle()?.showPanel();
     });
-  }, [handle]);
+  }, [handle, scope, commit, detail, ownsDetail, titles, change]);
   const cancel = useCallback(() => handle()?.cancelPick(), [handle]);
   const onPickStart = useCallback(() => {
     if (own.current) setPicking(true);
   }, []);
   const onPickEnd = useCallback(
     (event: PickEnd) => {
-      if (!own.current) return;
-      own.current = false;
+      const started = own.current;
+      if (!started) return;
+      own.current = undefined;
       setPicking(false);
       handle()?.showPanel();
-      if (!("element" in event) || publicationId === undefined) return;
-      const element = elementAnchor(publicationId, event.element);
+      if (
+        !("element" in event) ||
+        started.scope !== scope ||
+        started.ownsDetail?.() === false
+      )
+        return;
+      const { commit, detail, titles, change } = started;
+      const element = elementAnchor(commit, event.element);
       const parts: PickedParts = { element };
       const pending = detail !== undefined;
       change(() => ({ parts, pending, choice: undefined }));
@@ -203,7 +218,7 @@ export function useCommentPick(input: {
         settle(undefined),
       );
     },
-    [handle, publicationId, detail, titles, change],
+    [handle, scope],
   );
   const picked = record?.parts;
   const choice =

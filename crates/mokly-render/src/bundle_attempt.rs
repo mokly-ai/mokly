@@ -4,13 +4,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
+use mokly_model::storybook::StorybookEntry;
 use mokly_sidecar::bundle_outcomes::CacheOutcome;
-use mokly_sidecar::methods::{Bundle, BundleCapture, BundleRequest, Call};
+use mokly_sidecar::definitions::Definitions;
+use mokly_sidecar::methods::{Bundle, BundleCapture, BundleRequest, Call, Describe};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
-use mokly_sidecar::resolution_plan::ResolutionPlan;
 use mokly_sidecar::results;
 
 use crate::bundle::BundleState;
+use crate::changed_layouts::{self, LayoutRequest};
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
 use crate::leases::BundleEpoch;
@@ -30,12 +32,14 @@ pub(crate) fn request(
         cache = tracing::field::Empty
     );
     let _scope = span.enter();
-    let result = match runtime.pool.request(Call::Bundle(BundleRequest {
+    let layouts = runtime.changed_layouts.as_deref();
+    let mut result = match runtime.pool.request(Call::Bundle(BundleRequest {
         preparation,
-        plan: edit_plan(runtime, params),
+        plan: plan_inputs::edit(runtime, params),
         params: params.clone(),
         capture: Some(runtime.bundle_capture),
         end_service: runtime.end_service,
+        expected_writes: layouts.map(|layouts| layouts.expected(&LayoutRequest::Bundle)),
     })) {
         Ok(result) => result.into_bundle(),
         Err(source) => return Err(RenderError::Sidecar { source }),
@@ -45,6 +49,7 @@ pub(crate) fn request(
         result.cache.unwrap_or(CacheOutcome::Unavailable).as_str(),
     );
     span.record("status", "ok");
+    changed_layouts::settle_bundle(layouts, &mut result);
     if runtime.bundle_capture == BundleCapture::Full
         && let Some(records) = &runtime.edit_plans
         && let Some(plan) = &result.plan
@@ -55,6 +60,11 @@ pub(crate) fn request(
             .unwrap_or_else(|error| error.into_inner())
             .insert(params, plan.clone(), result.compiled.reuse_evidence.clone());
     }
+    if let (Some(links), Some(vite)) = (&runtime.folder_links, &result.compiled.vite) {
+        let folders = vite.storybook_setups.keys();
+        let root = Path::new(&params.source_root);
+        links.record(root, folders, &vite.storybook_links);
+    }
     let epoch = BundleEpoch {
         number: result.epoch,
         id: result.generation.clone(),
@@ -63,21 +73,19 @@ pub(crate) fn request(
     Ok((result, epoch))
 }
 
-fn edit_plan(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> {
-    if runtime.bundle_capture != BundleCapture::ServeEdit || runtime.base.is_some() {
-        return None;
+/// Evaluate a generation, and read its definitions.
+pub(crate) fn describe_generation(
+    runtime: &Runtime,
+    generation: &str,
+    storybook_entries: &BTreeMap<String, Arc<Vec<StorybookEntry>>>,
+) -> Result<Definitions> {
+    match runtime.pool.request(Call::Describe(Describe {
+        generation: generation.into(),
+        storybook_entries: storybook_entries.clone(),
+    })) {
+        Ok(result) => Ok(result.into_definitions()),
+        Err(source) => Err(RenderError::Sidecar { source }),
     }
-    let records = runtime.edit_plans.as_ref()?;
-    let record = records
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .get(params)?;
-    plan_inputs::current(
-        &record.plan,
-        &record.evidence,
-        runtime.physical_inputs.as_ref(),
-    )
-    .then(|| record.plan.clone())
 }
 
 /// Apply disk publication when the core serves a retained state directly.

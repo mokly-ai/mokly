@@ -18,6 +18,12 @@ export interface CommentEntry {
 /** The shown catalogue's entries, by their path. */
 export type CommentEntries = ReadonlyMap<string, CommentEntry>;
 
+export type CommentEntriesRead =
+  | { status: "pending" | "failed" }
+  | { status: "ready"; entries: CommentEntries };
+
+export const noCommentEntries: CommentEntries = new Map();
+
 /**
  * Each current entry of the catalogue, with the threads that belong to it: a
  * component's set is one entry under each of its paths, because the stage
@@ -120,7 +126,7 @@ export function shownView(
  * the same way, such as to Light on a screen without a dark view.
  */
 export function screenAnchor(
-  publicationId: string,
+  commit: string,
   screenPath: string,
   wanted: CommentView,
   views: CommentEntry["views"],
@@ -130,7 +136,7 @@ export function screenAnchor(
     Number(view.colorScheme === wanted.colorScheme);
   const [nearest = wanted] = [...views].sort((a, b) => rank(b) - rank(a));
   return {
-    publicationId,
+    commit,
     screenPath,
     viewport: nearest.viewport,
     colorScheme: nearest.colorScheme,

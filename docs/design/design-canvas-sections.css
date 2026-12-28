@@ -18,6 +18,12 @@
   scroll-initial-target: nearest;
 }
 
+/* The wrap of a scrolled section leaves the section its only child, so it
+   keeps the hairline that the section draws before the next one. */
+.cv-initial:not(:last-child) > .mbk-inspect-section {
+  border-bottom: 1px solid var(--cv-border);
+}
+
 /* ---- Inspect's split ------------------------------------------------ */
 
 /* Inspect splits the panel's body: the Layers tree at the top takes one

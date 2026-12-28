@@ -74,10 +74,9 @@ export const CHANGED_REASONS: EntryChangeReason[] = [
   { kind: "dependency", path: "mockups/handbook.css" },
 ];
 
-/** The exact comparison details the shell renders for {@link CHANGED}. */
+/** The exact comparison evidence the shell renders for {@link CHANGED}. */
 export const CHANGED_SECTION =
   '<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">' +
-  '<h3 class="mbk-reset">Comparison details</h3>' +
   '<p class="mbk-reset">Changes to these files may affect this page:</p>' +
   changedFileList(
     evidenceCard("mockups/actions.css", {
@@ -144,8 +143,7 @@ export function published(
 
 /**
  * Render the routed `guide` page through the shell's main region, in the
- * store of `index`, whose Changes filter decides whether the page has a
- * Changes tab. The fixture's index does not list the page.
+ * store of `index`. The fixture's index does not list the page.
  */
 export function renderPage(
   catalogue: Catalogue,
@@ -167,9 +165,10 @@ export function renderPage(
 export const NEXT_PAGE = "next";
 
 /**
- * A mounted main region whose Changes tab lists `guide` and a second page.
+ * A mounted main region whose Changes filter lists `guide` and a second page.
  * Both pages list the same changed stylesheet, and both details are held.
- * `open` moves to a page, and `card` finds the stylesheet's card.
+ * `open` moves to a page, `fold` finds the Comparison details, and `card` the
+ * stylesheet's card.
  */
 export async function mountTwoPages() {
   const changes = { status: "ready", kind: "changed", included: true } as const;
@@ -215,14 +214,14 @@ export async function mountTwoPages() {
     });
   const view = render(page("guide"));
   await act(flush);
+  const only = (selector: string): HTMLDetailsElement => {
+    const found = view.container.querySelectorAll<HTMLDetailsElement>(selector);
+    assert.equal(found.length, 1);
+    return found[0]!;
+  };
   return {
-    card(): HTMLDetailsElement {
-      const cards = view.container.querySelectorAll<HTMLDetailsElement>(
-        "[data-page-evidence] details",
-      );
-      assert.equal(cards.length, 1);
-      return cards[0]!;
-    },
+    card: () => only("[data-page-evidence] details"),
+    fold: () => only("details[data-changes-details]"),
     open: (path: string) => settled(() => view.rerender(page(path))),
   };
 }
@@ -244,12 +243,22 @@ export const section = (markup: string) =>
     markup,
   )?.[0];
 
-/** The page's comparison details in its Changes tab; it needs a registered DOM. */
-export function changesSection(markup: string): string | undefined {
+/**
+ * The Changes section of the page's Browse tab: its fold's summary, whether
+ * the fold is open, and its evidence. It needs a registered DOM.
+ */
+export function changesSection(markup: string) {
   document.body.innerHTML = markup;
-  const tab = document.querySelector(
-    '[role="tabpanel"][id$="mb-panel-body-changes"]',
+  const section = document.querySelector(
+    '[id$="mb-panel-body-browse"] [data-inspect-section="changes"]',
   );
-  assert.ok(tab, "the page has a Changes tab");
-  return tab.querySelector("[data-page-evidence]")?.outerHTML;
+  if (!section) return undefined;
+  const fold = section.querySelector("details");
+  assert.ok(fold);
+  return {
+    evidence: fold.querySelector("[data-page-evidence]")?.outerHTML,
+    modes: section.querySelectorAll("[data-diff-mode]").length,
+    open: fold.open,
+    summary: fold.querySelector("summary")?.textContent,
+  };
 }

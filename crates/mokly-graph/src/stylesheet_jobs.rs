@@ -1,6 +1,6 @@
 //! Graph preparation bundles each stylesheet root as one render-worker job.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_css::paths;
 use mokly_css::types::{Bundle, OpaqueAsset, StylesheetRoot};
@@ -17,6 +17,16 @@ impl StylesheetWorker for Graph {
         check_cancelled(self.workers.as_ref())?;
         match self.stylesheets.bundle(root) {
             Ok(bundle) => Ok(bundle),
+            Err(source) => Err(GraphError::Css { source }),
+        }
+    }
+}
+
+impl Graph {
+    /// The file names of each lookup directory that changed while the roots compiled.
+    pub(crate) fn settled_directories(&self) -> Result<BTreeMap<String, BTreeSet<String>>> {
+        match self.stylesheets.settle() {
+            Ok(directories) => Ok(directories),
             Err(source) => Err(GraphError::Css { source }),
         }
     }

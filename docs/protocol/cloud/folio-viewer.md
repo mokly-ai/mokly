@@ -103,7 +103,9 @@ corners where they meet. Decision: a line with a glow, rather than the glow
 alone, which is under 3:1 on the bar, or a 2px line inside the frame. The full
 pill draws the reference's glyph, branch or
 pull request, the reference, a short divider, the short SHA of the commit that
-the stage shows in muted mono and a trailing chevron in muted ink. The divider
+the stage shows in muted mono and a trailing chevron in muted ink. A pending
+[View latest](./viewer-chrome-live-stage.md#the-newest-commit) keeps that SHA
+until the new screens install. The divider
 and the SHA stand only where the stage shows a commit. No pill names a state,
 an author or a date, as the
 [slot inventory](./viewer-chrome.md#slot-inventory) says. The compact pill draws
@@ -145,10 +147,10 @@ A panel never nests a second panel or a dialog.
 **Publication row**. The rows a switcher, projects, history or share panel
 lists, built from the shared list rows at panel density with no hairline
 between them but under History's
-[pinned row](./viewer-build-navigation.md#history-and-switcher): the ref or the
-publication time as a 13px medium title, 14px on a phone, and a 12px muted
-line beneath. A History row leads with a decorative status dot, its line
-names the state, and the short SHA stands in mono before the row's end. A
+[pinned row](./viewer-history.md#the-history-tab): the ref, or the commit's
+title or time, as a 13px medium title, 14px on a phone, and a 12px muted line
+beneath. A History row has no status dot, its line names the author and the
+time, and the short SHA stands in mono before the row's end. A
 switcher row has no dot and names no state: its line holds a pull request's
 author and the short SHA, or the SHA alone, and an agent branch's row has no
 line. A branch reads in mono, as a reference
@@ -164,8 +166,9 @@ it. A row that cannot be opened links to its details instead. The row the
 reader is already on is no link or button. It takes a neutral fill, the `text`
 ink at 8% with no hue of its own, with the 8px chrome radius, and at its end it carries its mark in semibold `signalDeep`: `Current`
 in the switcher and the projects panel, and `Selected` on Share's chosen screen. History's current
-publication carries no mark, because its state line already says Current
-publication.
+commit carries `Current` in place of its status, and stays a link until the
+address names its commit. History's one status, Build failed or Upload failed,
+stands in the same column in the danger ink.
 
 **Build card**. One [cloud build](./viewer-builds.md) in the stage, drawn in
 place of the State card and at most 760px wide: a `surface` card that floats on

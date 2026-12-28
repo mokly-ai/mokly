@@ -18,12 +18,12 @@ import type {
 import {
   captureFrame,
   currentFrameCapture,
-  frameEntryKeys,
   frameIsShown,
   frameTargetKeys,
   matchFrameInstances,
   validFrameUsage,
 } from "./frame_instances.js";
+import { activateFramePick, type ShellPickScope } from "./frame_pick.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -98,9 +98,10 @@ export class ShellInspectionController {
     );
   }
 
+  /** Run `action` under `claim`; the end of the claim aborts `signal`. */
   run<T>(
     claim: ShellInspectionClaim,
-    action: (current: () => boolean) => Promise<T>,
+    action: (current: () => boolean, signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
     const operation = this.operation;
     const current = () => operation === this.operation && this.current(claim);
@@ -208,41 +209,18 @@ export class ShellInspectionController {
     return runInspection(work, action);
   }
 
-  startPick(scope: readonly ShellFrameSession[]): Promise<void> {
+  /**
+   * Take the pick's claim at once, then activate the pick of `scope`, which
+   * a function can give after a wait under the claim.
+   */
+  startPick(scope: ShellPickScope): Promise<void> {
     const active = this.pick;
     if (active && this.current(active.claim)) return active.promise;
     if (this.snapshot.active?.kind === "pick") return Promise.resolve();
-    const captures = scope.map(captureFrame);
     const claim = this.claim("pick");
-    const activation = this.run(claim, async (current) => {
-      const stopping = this.registry.elements.waitForPickStop();
-      if (stopping) await stopping;
-      const ready = await Promise.all(
-        captures.map(({ session }) => session.ready),
-      );
-      if (
-        !current() ||
-        !captures.length ||
-        captures.some(
-          (capture) =>
-            !currentFrameCapture(this.registry, capture) ||
-            capture.session.status !== "ready" ||
-            !validFrameUsage(capture.session) ||
-            !frameEntryKeys(capture.session).length,
-        )
-      )
-        throw new FrameError("unavailable");
-      const selected = new Set(scope);
-      for (const session of this.registry.values()) {
-        if (!selected.has(session))
-          ignoreFrameOperation(() => session.mounted?.highlight([], "off"));
-      }
-      await Promise.all(
-        scope.map((session, index) =>
-          ready[index]!.highlight(frameEntryKeys(session), "pick"),
-        ),
-      );
-    }).catch((error: unknown) => {
+    const activation = this.run(claim, (current, signal) =>
+      activateFramePick(this.registry, scope, current, signal),
+    ).catch((error: unknown) => {
       if (this.current(claim))
         void this.clearClaim(claim).catch(() => undefined);
       throw error;

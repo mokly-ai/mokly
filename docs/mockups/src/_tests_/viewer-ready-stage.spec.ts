@@ -103,10 +103,13 @@ for (const viewport of ["desktop", "mobile"] as const)
         ).toHaveCount(0);
         // The workspace, the dock and the catalogue's sheet run no script:
         // every control that they draw is a native control or a picture of
-        // itself.
+        // itself. The change stepper's step past the first change is a
+        // disabled button.
         for (const part of ["[data-workspace]", "[data-canvas-dock]"])
           await expect(
-            viewer.locator(part).getByRole("button", { includeHidden: true }),
+            viewer
+              .locator(part)
+              .getByRole("button", { disabled: false, includeHidden: true }),
             part,
           ).toHaveCount(0);
         for (const name of ["Expand catalogue", "Close catalogue"])
@@ -119,17 +122,22 @@ for (const viewport of ["desktop", "mobile"] as const)
             viewer.getByRole("group", { name: "Zoom" }).getByRole("img"),
           ).toHaveCount(3);
           // The right panel shows Browse, the tab that a full page load
-          // opens, before Inspect and Changes, and the Browse tab's head and
-          // Frames filter name the screen's frames.
+          // opens, before Inspect, and the Browse tab's head and Frames filter
+          // name the screen's frames. Changes is a section of Browse and no
+          // tab.
           const panel = viewer.getByRole("region", { name: "Panel" });
           await expect(
             panel.getByRole("img", { name: "Browse" }),
           ).toHaveAttribute("aria-current", "true");
-          for (const tab of ["Inspect", "Changes"])
-            await expect(
-              panel.getByRole("img", { name: tab }),
-              tab,
-            ).toBeVisible();
+          await expect(
+            panel.getByRole("img", { name: "Inspect" }),
+          ).toBeVisible();
+          await expect(
+            panel.getByRole("heading", { level: 3, name: "Changes" }),
+          ).toBeVisible();
+          await expect(
+            panel.getByRole("img", { name: "Changes", exact: true }),
+          ).toHaveCount(0);
           await expect(
             panel.getByRole("heading", { level: 2, name: "Home" }),
           ).toBeVisible();
@@ -152,6 +160,11 @@ for (const viewport of ["desktop", "mobile"] as const)
               dock.getByRole("img", { name: control }),
             ).toBeVisible();
         }
+        // The change stepper gives Home's place among the changed screens, on
+        // the canvas beside the panel and above a phone's dock.
+        await expect(
+          viewer.getByRole("group", { name: "Changes", exact: true }),
+        ).toContainText("Change 1 of 2");
         await expect(
           page.getByRole("heading", { level: 1, includeHidden: true }),
         ).toHaveText(sample.project + " · " + publication.branch);

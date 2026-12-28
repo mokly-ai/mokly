@@ -9,6 +9,8 @@ import {
 import { storyComponentType } from "./story-components.js";
 import type { Props } from "./story-use-invocation.js";
 
+export type Body = (...args: unknown[]) => ReactNode;
+
 const mirrors = new WeakMap<object, unknown>();
 
 export function mirroredType(type: object): unknown {
@@ -45,6 +47,7 @@ export function refComponentKind(
 
 export class BodyBindings {
   private readonly marked = new WeakSet<object>();
+  private readonly made = new WeakSet<object>();
   private readonly wrappers = new WeakMap<object, object>();
 
   mark(type: object, restoreName?: "default"): void {
@@ -53,9 +56,27 @@ export class BodyBindings {
     this.marked.add(type);
   }
 
-  instrumented(type: object): boolean {
+  /** Mark a function that a module creates. A prototype can still turn it into a class. */
+  created(type: object): void {
+    this.made.add(type);
+  }
+
+  /** A module gives the type a name, so Mokly knows it before it evaluates JSX. */
+  named(type: object): boolean {
     for (const candidate of componentValues(type))
       if (this.marked.has(candidate)) return true;
+    return false;
+  }
+
+  instrumented(type: object): boolean {
+    if (this.named(type)) return true;
+    let forwardRef = false;
+    for (const candidate of componentValues(type)) {
+      // React drops the use of a forwardRef element with a ref. A stand-in keeps it.
+      forwardRef ||= reactType(candidate) === forwardRefType;
+      if (this.made.has(candidate) && !forwardRef && !reactClass(candidate))
+        return true;
+    }
     return false;
   }
 
@@ -64,7 +85,14 @@ export class BodyBindings {
   }
 
   binding(value: unknown, make: (original: object) => object): unknown {
-    if (!storyComponentType(value) || this.instrumented(value)) return value;
+    if (!storyComponentType(value)) return value;
+    // A circular import can bind a function before its module marks it.
+    const previous = this.wrappers.get(value);
+    if (previous) return previous;
+    if (this.instrumented(value)) {
+      this.marked.add(value);
+      return value;
+    }
     if (typeof value === "function") {
       const prototype: unknown = value.prototype;
       const hasPrototypeMembers =
@@ -77,8 +105,6 @@ export class BodyBindings {
       )
         return value;
     } else if (!innerType(value)) return value;
-    const previous = this.wrappers.get(value);
-    if (previous) return previous;
     const wrapper = make(value);
     this.wrappers.set(value, wrapper);
     mirrors.set(wrapper, value);
@@ -87,7 +113,7 @@ export class BodyBindings {
   }
 }
 
-export function readBindingStatic(original: object, key: PropertyKey): unknown {
+function readBindingStatic(original: object, key: PropertyKey): unknown {
   const value: unknown = Reflect.get(original, key);
   if (key !== Symbol.hasInstance || typeof value !== "function") return value;
   const descriptor = Reflect.getOwnPropertyDescriptor(original, key);
@@ -95,6 +121,33 @@ export function readBindingStatic(original: object, key: PropertyKey): unknown {
   if (descriptor?.configurable === false && descriptor.writable === false)
     return value;
   return (...args: unknown[]): unknown => Reflect.apply(value, original, args);
+}
+
+/** Send each call of a function through `body`, and each other operation to the function. */
+export function bindingProxy(
+  original: Body,
+  body: (
+    proxy: Body,
+    receiver: unknown,
+    args: unknown[],
+    original: Body,
+  ) => ReactNode,
+): Body {
+  const proxy: Body = new Proxy(original, {
+    apply: (target, receiver: unknown, args: unknown[]) =>
+      body(proxy, receiver, args, target),
+    get: (target, key, receiver: unknown): unknown =>
+      receiver === proxy
+        ? readBindingStatic(target, key)
+        : Reflect.get(target, key, receiver),
+    construct: (target, args: unknown[], constructor) =>
+      Reflect.construct(
+        target,
+        args,
+        constructor === proxy ? target : constructor,
+      ),
+  });
+  return proxy;
 }
 
 /** Binding results and slot mirrors forward reads of component statics. */

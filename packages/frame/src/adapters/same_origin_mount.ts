@@ -1,5 +1,6 @@
 import type { CatalogueUsage } from "@mokly/model";
 
+import { propertyOf } from "../dom_methods.js";
 import type {
   Box,
   ElementBoundary,
@@ -179,7 +180,7 @@ export function mountLocalDocument(
     };
     const adoptLoadedDocument = () => {
       const doc = localFrameAccess(frame).document();
-      if (!doc || doc.defaultView?.frameElement !== frame) {
+      if (!doc || propertyOf(doc, "defaultView")?.frameElement !== frame) {
         reject(new FrameError("origin"));
         dispose();
         return;
@@ -198,9 +199,9 @@ export function mountLocalDocument(
         return;
       }
       if (operationsDocument === authenticated) return;
-      if (new URL(authenticated.URL).hash !== url.hash) {
+      if (new URL(propertyOf(authenticated, "URL")).hash !== url.hash) {
         try {
-          authenticated.defaultView.location.replace(url.href);
+          propertyOf(authenticated, "defaultView")!.location.replace(url.href);
         } catch {
           reject(new FrameError("origin"));
           dispose();

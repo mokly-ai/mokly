@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { jsonObject, parseEsbuildConfig } from "./config-json.js";
+import { skippedMetadata } from "./file-digests.js";
 import type { MetadataFact } from "./metadata-proof.js";
 import { parsePackageJson } from "./package-json.js";
 
@@ -256,13 +257,7 @@ async function regularFile(file: string): Promise<boolean> {
   try {
     return (await fs.stat(file)).isFile();
   } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      ["ENOENT", "ENOTDIR"].includes(String(error.code))
-    )
-      return false;
+    if (skippedMetadata(error)) return false;
     throw error;
   }
 }

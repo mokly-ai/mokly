@@ -17,6 +17,7 @@ import {
   finish,
   invalidate,
   nativeSyncReaders,
+  readToEnd,
   wholeRead,
 } from "./postcss-read-position.js";
 
@@ -44,9 +45,10 @@ export function observeFileReads(): void {
     value: function (...args: unknown[]): unknown {
       const file = filename(args[0]);
       const selected = options(args[1]);
-      if (typeof args[0] === "number" && selected && nativeSyncReaders()) {
-        const bytes: unknown = Reflect.apply(sync, fs, [args[0], selected.raw]);
-        return Buffer.isBuffer(bytes) && selected.encoding
+      if (typeof args[0] === "number" && nativeSyncReaders()) {
+        const native = selected ? [args[0], selected.raw] : args;
+        const bytes = readToEnd(args[0], () => Reflect.apply(sync, fs, native));
+        return Buffer.isBuffer(bytes) && selected?.encoding
           ? bytes.toString(selected.encoding)
           : bytes;
       }
@@ -102,7 +104,7 @@ export function observeFileReads(): void {
               finish(
                 ticket,
                 !error && Buffer.isBuffer(bytes) ? bytes : undefined,
-                true,
+                Infinity,
               );
             return Reflect.apply(
               done,
@@ -152,7 +154,7 @@ export function observeFileReads(): void {
           selected.raw,
         ]);
         if (fd !== undefined)
-          finish(ticket, Buffer.isBuffer(bytes) ? bytes : undefined, true);
+          finish(ticket, Buffer.isBuffer(bytes) ? bytes : undefined, Infinity);
         return file
           ? deliver(file, bytes, selected.encoding)
           : Buffer.isBuffer(bytes) && selected.encoding

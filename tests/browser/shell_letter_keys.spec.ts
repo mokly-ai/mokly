@@ -3,29 +3,37 @@ import { expect } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test as browserTest } from "./browser_test.js";
-import { changesTabPaths, test as changesTest } from "./changes_tab_test.js";
-import { changeCount } from "./changes_tab_ui.js";
+import {
+  changesSectionPaths,
+  test as changesTest,
+} from "./changes_section_test.js";
+import { changeCount } from "./changes_section_ui.js";
 import { browseTab, dockButton } from "./panel_parts.js";
 import type {} from "./viewer_harness.js";
 
 changesTest(
-  "c opens Changes and n steps through its change list",
+  "g lists the changes in the catalogue, n steps through them, and g lists every entry again",
   async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/view/${changesTabPaths.details}/`);
-    await expect(page.getByRole("tab", { name: "Changes" })).toBeVisible();
+    await page.goto(`/view/${changesSectionPaths.details}/`);
+    const filter = page.locator('button[data-filter="changed"]');
+    await expect(filter).toHaveAttribute("aria-pressed", "false");
     await page.getByRole("main").focus();
-    await page.keyboard.press("c");
-    await expect(page.getByRole("tab", { selected: true })).toHaveText(
-      "Changes",
-    );
+    await page.keyboard.press("g");
+    await expect(filter).toHaveAttribute("aria-pressed", "true");
     await expect(changeCount(page)).toHaveText("Change 2 of 5");
     await page.keyboard.press("Shift+N");
-    await expect(page).toHaveURL(`/view/${changesTabPaths.added}/`);
+    await expect(page).toHaveURL(
+      new RegExp(`/view/${changesSectionPaths.added}/`, "u"),
+    );
     await expect(changeCount(page)).toHaveText("Change 1 of 5");
     await page.keyboard.press("n");
-    await expect(page).toHaveURL(`/view/${changesTabPaths.details}/`);
+    await expect(page).toHaveURL(
+      new RegExp(`/view/${changesSectionPaths.details}/`, "u"),
+    );
     await expect(changeCount(page)).toHaveText("Change 2 of 5");
+    await page.keyboard.press("g");
+    await expect(filter).toHaveAttribute("aria-pressed", "false");
   },
 );
 

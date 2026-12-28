@@ -158,17 +158,17 @@ fails validation, and an unavailable location is omitted, never guessed from
 definition attribution or stack traces. A call site inside `node_modules`
 or a selected dependency root omits this optional source metadata.
 
-The sidecar supplies the location for a `defineComponent` wrapper through the
-JSX development shim of its [bundling rules](./mokly-sidecar.md#bundling). The
-location reaches only wrappers that `defineComponent` identified, through the
-reserved `__moklySource` prop. The shim passes the invocation `key` of a
-wrapper through the reserved `__moklyKey` prop. The wrapper strips
-`__moklySource` and `__moklyKey` before prop and slot validation, hashing, and
-the consumer render, exactly as it strips `moklyInstance`. Both names are
-reserved from authored props and slots, and no development runtime or
+The sidecar supplies the location of compiled JSX for a `defineComponent`
+wrapper under its [bundling rules](./mokly-sidecar.md#bundling). The
+location reaches only wrappers that `defineComponent` identified, through
+the reserved `__moklySource` prop. The invocation `key` of a wrapper reaches
+it through the reserved `__moklyKey` prop. The wrapper strips
+`__moklySource` and `__moklyKey` before prop and slot validation, hashing,
+and the consumer render, exactly as it strips `moklyInstance`. Both names
+are reserved from authored props and slots, and no development runtime or
 attribute reaches the fragment. Programmatic `createElement` calls and
-transformed modules without invocation information omit `source`. The shim
-also supplies the location of a
+transformed modules without invocation information omit `source`. The JSX
+development shim supplies the location of a
 [story component use](./mokly-story-component-uses.md) to its record, and the
 story component receives no location prop.
 

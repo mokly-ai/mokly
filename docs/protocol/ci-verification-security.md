@@ -30,8 +30,8 @@ Workflows other than CI use no npm cache. Their deploy, preview, and nightly
 jobs run uncached installs, so they add no entry and restore nothing into a
 job that holds credentials.
 
-The desktop partition restores the Electron download that its tests start.
-Only a run on `main` saves it, after the tests.
+The desktop partition restores the Electron download and installs Electron
+before its tests. Only a run on `main` saves it, after the tests.
 
 Every CI job that installs Chromium restores the system package downloads of
 its Chromium install: the Mokly browser and static-delivery jobs, the cloud
@@ -87,12 +87,15 @@ A short failure of a download source does not fail a job. Only the download
 gets another attempt, never a build, a test, or a job.
 
 - **npm:** Each workflow step that installs npm or the workspace packages runs
-  its npm command once more when the command fails. The retry of npm itself
-  covers a request that fails, but not a response that stops halfway. npm ends
-  a connection that is silent for 60 seconds. A failure that is not a download
+  its npm command once more when the command fails. The `npm ci` of the
+  Repository suite and the npm commands of the dependency update job do the
+  same. The retry of npm itself covers a request that fails, but not a response
+  that stops halfway. npm ends a connection that is silent for 60 seconds. A failure that is not a download
   failure, such as a lockfile that does not match, fails both attempts within
   seconds. npm itself is downloaded before it is installed, because an install
   of npm that stops halfway removes the npm that runs it.
+- **Electron and cargo-audit:** The step that installs Electron for the desktop
+  tests, and the download of the `cargo-audit` source, each get one more attempt.
 - **Cargo:** Cargo retries each download up to five times. It fetches Git
   dependencies with the `git` command. Rejected: the Git client that Cargo
   contains, because it fails on the `103 Early Hints` responses that github.com

@@ -9,11 +9,16 @@ import {
   instanceProps,
   instanceRegion,
   invocationSource,
+  useRecord,
 } from "../authoring/usage.js";
 import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 
 import type { Generation } from "./bundle.js";
-import { originalSlot, storyUseContent } from "./story-use-content.js";
+import {
+  forwardedSlots,
+  originalSlot,
+  storyUseContent,
+} from "./story-use-content.js";
 import {
   storyInvocation,
   type CreateSuppliedElement,
@@ -63,14 +68,31 @@ export function prepareStoryUse(
   let draft: InstanceDraft | undefined;
   if (component) {
     const componentPath = component.path;
-    const { id, numbered } = resolveInstanceId(
+    const local = resolveInstanceId(
       componentPath.split("/").at(-1)!,
       parent.seen,
       use.key,
       clean,
       generation.params.instanceNameProps,
     );
-    const placement = instancePlacement(session, parent, id);
+    const source = storySource(use.source, session);
+    const record = (values: Props) =>
+      instanceProps(
+        storyUseDataProps(values, React.isValidElement, (type) =>
+          generation.storyComponents.declaredName(folder, type),
+        ),
+      );
+    const { placement, remember } = instancePlacement(
+      session,
+      parent,
+      local,
+      () => ({
+        record: useRecord(componentPath, record(clean).propsKey, source),
+        sources: component.contentSlots
+          ? forwardedSlots(React.isValidElement, clean, readInvocation)
+          : new Map(),
+      }),
+    );
     const edit = instanceEdit(session, placement.key, componentPath);
     // The element that React made keeps its other props, so an unset prop is
     // undefined.
@@ -93,18 +115,13 @@ export function prepareStoryUse(
           readInvocation,
         )
       : effective;
-    const source = storySource(use.source, session);
     draft = {
       ...placement,
       componentPath,
-      ...instanceProps(
-        storyUseDataProps(effective, React.isValidElement, (type) =>
-          generation.storyComponents.declaredName(folder, type),
-        ),
-      ),
-      ...(numbered ? { numbered } : {}),
+      ...record(effective),
       ...(source ? { source } : {}),
     };
+    remember(draft, edit ? record(clean).propsKey : draft.propsKey);
   }
 
   const styleOwner =

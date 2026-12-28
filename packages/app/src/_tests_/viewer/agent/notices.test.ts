@@ -87,6 +87,10 @@ test("a refused send shows the notice of its reason, and every other reason stay
     sendRefusal(refusal("agent-login-required", { plan: "gold" })),
     { kind: "no-login", data: undefined },
   );
+  // The page's pause line answers a pause, so the composer shows no failure.
+  assert.deepEqual(sendRefusal(refusal("agent-messages-paused")), {
+    kind: "paused",
+  });
   assert.equal(sendRefusal(refusal("unavailable")), undefined);
   // A spent refusal whose data this build cannot read is the composer's own.
   assert.equal(

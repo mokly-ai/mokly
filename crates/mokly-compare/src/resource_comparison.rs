@@ -14,25 +14,45 @@ use crate::resource_memo::{Memo, ResourceMemo};
 use crate::resource_memo_state::PairKey;
 
 impl Memo {
+    /// The aliases that one stylesheet names.
+    fn named_aliases(
+        &self,
+        side: ReviewSide,
+        route: &str,
+        aliases: &BTreeMap<String, String>,
+    ) -> Result<BTreeMap<String, String>> {
+        Ok(self
+            .fact(side, route)?
+            .references
+            .iter()
+            .filter_map(|path| Some((path.clone(), aliases.get(path)?.clone())))
+            .collect())
+    }
+
+    /// Key a comparison by the aliases that change its result.
+    pub(crate) fn pair_key(
+        &self,
+        before: &str,
+        after: &str,
+        aliases: &BTreeMap<String, String>,
+    ) -> Result<PairKey> {
+        let maps = !aliases.is_empty() && after.ends_with(".css");
+        let aliases = maps
+            .then(|| self.named_aliases(ReviewSide::Before, before, aliases))
+            .transpose()?;
+        Ok(PairKey::new(before, after, aliases))
+    }
+
     pub(crate) fn normalized_fingerprint(
         &self,
         side: ReviewSide,
         route: &str,
         aliases: &BTreeMap<String, String>,
     ) -> Result<Option<String>> {
-        let fact = self.fact(side, route)?;
         if !route.ends_with(".css") {
-            return Ok(fact.digest);
+            return Ok(self.fact(side, route)?.digest);
         }
-        let aliases: BTreeMap<_, _> = fact
-            .references
-            .iter()
-            .filter_map(|path| {
-                aliases
-                    .get(path)
-                    .map(|target| (path.clone(), target.clone()))
-            })
-            .collect();
+        let aliases = self.named_aliases(side, route, aliases)?;
         let key = (side, route.to_owned(), aliases.clone());
         if let Some(hash) = self
             .state
@@ -89,7 +109,7 @@ impl Memo {
         after: &str,
         aliases: &BTreeMap<String, String>,
     ) -> Result<Arc<RuleDiff>> {
-        let key = PairKey::new(before, after, aliases);
+        let key = self.pair_key(before, after, aliases)?;
         {
             let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
             if let Some(content) = state.diff_keys.get(&key).cloned()

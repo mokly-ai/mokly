@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use mokly_catalogue::config::relative;
 use mokly_compare::base_vite_env::{ViteEnvInputs, candidate_digest};
 use mokly_css::error::{CssError, InternalError, Result};
 use mokly_css::types::Bundle;
@@ -13,6 +14,7 @@ use mokly_source_interface::tree::SourceTree;
 
 use crate::input_stamp::InputStamp;
 use crate::runtime::Runtime;
+use crate::storybook_links::FolderLinks;
 use crate::stylesheet_cache::CachedStylesheets;
 
 pub(crate) struct WorkingEnvInputs {
@@ -73,16 +75,31 @@ impl InputStamp {
 pub(crate) struct StylesheetEnv {
     tree: Arc<dyn SourceTree>,
     base: Option<Arc<WorkingEnvInputs>>,
+    folder_links: Option<Arc<FolderLinks>>,
 }
 
 impl StylesheetEnv {
     pub(crate) fn current(&self, stamp: &InputStamp) -> bool {
+        let folders = stamp.storybook_setups.keys();
+        let links = self.folder_links.as_ref();
         stamp.vite_env_current(self.tree.as_ref())
+            && links.is_none_or(|links| links.current(folders))
     }
 
-    pub(crate) fn deliver(&self, stamp: &InputStamp, bundle: &mut Bundle) -> Result<()> {
+    pub(crate) fn deliver(
+        &self,
+        root: &Path,
+        stamp: &InputStamp,
+        bundle: &mut Bundle,
+    ) -> Result<()> {
         if let Some(base) = &self.base {
             base.record(&stamp.vite_env);
+        }
+        if let Some(links) = &self.folder_links {
+            let paths = links.paths(stamp.storybook_setups.keys());
+            bundle
+                .resolution_files
+                .extend(paths.iter().map(|path| relative(path, root)));
         }
         for input in stamp.vite_env.iter().filter(|input| input.render) {
             bundle.resolution_files.insert(input.name.clone());
@@ -107,6 +124,7 @@ impl CachedStylesheets {
         self.vite_env = Some(StylesheetEnv {
             tree: runtime.dependency_tree.clone(),
             base: runtime.vite_base_env.clone(),
+            folder_links: runtime.folder_links.clone(),
         });
         self
     }

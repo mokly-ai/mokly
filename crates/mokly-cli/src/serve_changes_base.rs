@@ -111,16 +111,22 @@ pub(super) struct AttemptBase {
     pub(super) progress: Arc<dyn ChangeProgress>,
 }
 
+/// The warnings of a base preparation that Serve prints. A failure gives the warnings that came
+/// before it and the warnings that its error holds, which can repeat them.
 pub(super) fn preparation_warnings(prepared: &BasePreparationResult) -> Vec<Warning> {
     let warnings = match prepared {
         Ok(base) => base.generation.catalogue().warnings.clone(),
-        Err(error) => match &*error.source {
-            Error::Catalogue {
-                source: CatalogueError::Invalid { warnings, .. },
-            } => warnings.clone(),
-            Error::Graph { source } => source.warnings(),
-            _ => Vec::new(),
-        },
+        Err(error) => {
+            let mut warnings = error.warnings.clone();
+            match &*error.source {
+                Error::Catalogue {
+                    source: CatalogueError::Invalid { warnings: held, .. },
+                } => warnings.extend(held.iter().cloned()),
+                Error::Graph { source } => warnings.extend(source.warnings()),
+                _ => {}
+            }
+            warnings
+        }
     };
     warnings
         .into_iter()
@@ -136,27 +142,10 @@ impl BaseProvider for AttemptBase {
     }
     fn prepare(&self, request: &BaseRequest<'_>) -> BasePreparationResult {
         let prepared = self.inner.prepare(request);
-        let records = match &prepared {
-            Ok(base) => base.generation.catalogue().warnings.clone(),
-            Err(error) => match &*error.source {
-                Error::Catalogue {
-                    source: CatalogueError::Invalid { warnings, .. },
-                } => warnings.clone(),
-                Error::Graph { source } => source.warnings(),
-                _ => Vec::new(),
-            },
-        };
         self.warnings
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .extend(
-                records
-                    .iter()
-                    .filter(|warning| {
-                        matches!(warning.code, "base-dependencies" | "base-conversion")
-                    })
-                    .cloned(),
-            );
+            .extend(preparation_warnings(&prepared));
         let prepared = prepared?;
         if !matches!(self.progress.status(ChangesStatus::Pending), Ok(true)) {
             return Err(BasePreparationError::new(

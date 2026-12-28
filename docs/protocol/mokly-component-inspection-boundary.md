@@ -42,7 +42,7 @@ ranges, and follow scroll, nested scroll containers, frame resize, pan and
 zoom, fonts and images loading, and viewport and theme swaps. Clip to the
 visible frame and its clipping ancestors; do not highlight unrelated content
 covered by occluding elements. Clipping follows the containing block of fixed
-elements, transformed ancestors, and inner scrollers. Zero-area and hidden
+and absolute elements, transformed ancestors, and inner scrollers. Zero-area and hidden
 instances stay inspectable in the inspector without an invented rectangle.
 Unsupported boundaries report unavailable inspection explicitly.
 

@@ -1,11 +1,11 @@
 //! Captured batch results preserve attachment state through partial platform failures.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
-use notify::{PathOp, UpdatePathsError};
+use notify::{PathOp, RecursiveMode, UpdatePathsError};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::error::Error;
@@ -48,6 +48,7 @@ fn an_unknown_applied_prefix_keeps_previous_attachment_state_for_retry() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
+        recursive: false,
         attached: paths(&["/repo/old"]),
         tree: Arc::new(Unimock::new(())),
     };
@@ -78,8 +79,13 @@ fn missing_removals_and_vanished_additions_do_not_stop_the_remaining_batch() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
+        recursive: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
-        tree: Arc::new(Unimock::new(())),
+        tree: Arc::new(Unimock::new(
+            SourceTreeMock::project
+                .next_call(matching!((path) if path == &PathBuf::from("/repo/b")))
+                .returns(Ok(None)),
+        )),
     };
     let attached = paths(&["/repo/a", "/repo/c"]);
     assert_eq!(
@@ -96,6 +102,49 @@ fn missing_removals_and_vanished_additions_do_not_stop_the_remaining_batch() {
         watcher.update(&attached, &BTreeSet::new()).unwrap(),
         attached
     );
+}
+
+#[test]
+fn a_directory_that_returns_during_the_batch_is_tried_one_more_time() {
+    for returns in [Ok(()), Err(())] {
+        let native = Unimock::new((
+            PathUpdatesMock::apply
+                .next_call(matching!((operations) if operations.len() == 2))
+                .answers(&|_, operations| {
+                    Err(failed(operations, 0, notify::Error::path_not_found()))
+                }),
+            PathUpdatesMock::apply
+                .next_call(matching!((operations) if operations.len() == 1))
+                .returns(Ok(())),
+            PathUpdatesMock::apply
+                .next_call(matching!((operations) if matches!(&operations[..], [PathOp::Watch(path, _)] if path == &PathBuf::from("/repo/a"))))
+                .answers_arc(Arc::new(move |_, operations| match returns {
+                    Ok(()) => Ok(()),
+                    Err(()) => Err(failed(operations, 0, notify::Error::path_not_found())),
+                })),
+        ));
+        let mut watcher = NotifyWatch {
+            watcher: Box::new(native),
+            recursive: false,
+            attached: BTreeSet::new(),
+            tree: Arc::new(Unimock::new(
+                SourceTreeMock::project
+                    .next_call(matching!((path) if path == &PathBuf::from("/repo/a")))
+                    .returns(Ok(Some(Node {
+                        identity: "/repo/a".into(),
+                        kind: FileKind::Directory,
+                        lexical_kind: FileKind::Directory,
+                    }))),
+            )),
+        };
+        let add = paths(&["/repo/a", "/repo/b"]);
+        let attached = match returns {
+            Ok(()) => add.clone(),
+            Err(()) => paths(&["/repo/b"]),
+        };
+        assert_eq!(watcher.update(&add, &BTreeSet::new()).unwrap(), attached);
+        assert_eq!(watcher.attached, attached);
+    }
 }
 
 #[test]
@@ -125,6 +174,7 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
     ));
     let mut watcher = NotifyWatch {
         watcher: Box::new(native),
+        recursive: false,
         attached: paths(&["/repo/old-a", "/repo/old-b"]),
         tree: Arc::new(Unimock::new(
             SourceTreeMock::project
@@ -136,17 +186,52 @@ fn other_failures_keep_the_first_error_and_still_apply_later_operations() {
                 }))),
         )),
     };
-    let error = watcher
+    let partial = watcher
         .update(
             &paths(&["/repo/a", "/repo/b", "/repo/c"]),
             &paths(&["/repo/old-a", "/repo/old-b"]),
         )
         .unwrap_err();
     assert!(
-        matches!(error, Error::Observer { source } if matches!(&source.kind, notify::ErrorKind::Generic(message) if message == "first failure"))
+        matches!(partial.error, Error::Observer { source } if matches!(&source.kind, notify::ErrorKind::Generic(message) if message == "first failure"))
+    );
+    assert_eq!(
+        partial.attached,
+        paths(&["/repo/a", "/repo/c", "/repo/old-a"])
     );
     assert_eq!(
         watcher.attached,
         paths(&["/repo/a", "/repo/c", "/repo/old-a"])
     );
+}
+
+/// A stream needs one path for `/repo` until its removal. Each removal below it comes first.
+#[test]
+fn a_recursive_handle_removes_the_directories_of_a_tree_before_the_tree() {
+    let native = Unimock::new((
+        PathUpdatesMock::apply
+            .next_call(matching!(_))
+            .answers(&|_, operations| {
+                assert!(operations.iter().all(|operation| {
+                    matches!(operation, PathOp::Watch(_, config) if config.recursive_mode() == RecursiveMode::Recursive)
+                }));
+                Ok(())
+            }),
+        PathUpdatesMock::apply
+            .next_call(matching!(_))
+            .answers(&|_, operations| {
+                let removed: Vec<_> = operations.iter().map(PathOp::as_path).collect();
+                assert_eq!(removed, ["/repo/a/b", "/repo/a", "/repo"].map(Path::new));
+                Ok(())
+            }),
+    ));
+    let mut watcher = NotifyWatch {
+        watcher: Box::new(native),
+        recursive: true,
+        attached: BTreeSet::new(),
+        tree: Arc::new(Unimock::new(())),
+    };
+    let (none, tree) = (BTreeSet::new(), paths(&["/repo", "/repo/a", "/repo/a/b"]));
+    assert_eq!(watcher.update(&tree, &none).unwrap(), tree);
+    assert_eq!(watcher.update(&none, &tree).unwrap(), none);
 }

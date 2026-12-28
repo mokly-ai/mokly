@@ -16,6 +16,8 @@ use crate::types::{
     ViteRouteSetup, ViteStylesheetFolder,
 };
 
+mod compiler_import_tests;
+
 fn root() -> StylesheetRoot {
     StylesheetRoot {
         path: "css/base.css".into(),
@@ -40,19 +42,25 @@ fn compiler(files: &[(&str, &str)], assets: bool) -> Compiler {
     let project = SourceTreeMock::project
         .each_call(matching!(_))
         .answers_arc(Arc::new(move |_, path| {
-            Ok((projection.contains_key(path)
-                || projection
-                    .keys()
-                    .any(|candidate| candidate.starts_with(path)))
-            .then(|| Node {
-                identity: path.into(),
-                lexical_kind: FileKind::File,
-                kind: FileKind::File,
-            }))
+            let kind = if projection.contains_key(path) {
+                FileKind::File
+            } else {
+                FileKind::Directory
+            };
+            Ok(projection
+                .keys()
+                .any(|candidate| candidate.starts_with(path))
+                .then(|| Node {
+                    identity: path.into(),
+                    lexical_kind: kind,
+                    kind,
+                }))
         }));
     let read = SourceTreeMock::read
-        .each_call(matching!((path) if path.to_string_lossy().ends_with(".css")))
-        .answers_arc(Arc::new(move |_, path| Ok(files[path].clone())));
+        .each_call(matching!(_))
+        .answers_arc(Arc::new(move |_, path| {
+            Ok(files.get(path).cloned().unwrap_or_default())
+        }));
     let mock = Arc::new(if assets {
         Unimock::new((
             project,
@@ -67,7 +75,6 @@ fn compiler(files: &[(&str, &str)], assets: bool) -> Compiler {
     Compiler {
         tree: mock.clone(),
         repo_root: "/repo".into(),
-        resolution: Default::default(),
         resolver: Arc::new(SourceResolver {
             settings: Default::default(),
             tree: mock,
@@ -146,7 +153,6 @@ fn later_renderer_folder_routes_reject_nonportable_module_paths() {
         tree: mock.clone(),
         repo_root: "/repo".into(),
         resolver: mock,
-        resolution: Default::default(),
         processor: Arc::new(IdentityProcessor),
     };
     let root = StylesheetRoot {
@@ -277,7 +283,6 @@ fn renderer_owned_imports_are_removed_before_postcss_is_called() {
     let compiler: &dyn StylesheetBundler = &Compiler {
         tree: mock.clone(),
         repo_root: "/repo".into(),
-        resolution: Default::default(),
         resolver: mock.clone(),
         processor: mock,
     };

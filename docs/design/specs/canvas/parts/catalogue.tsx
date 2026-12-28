@@ -14,6 +14,7 @@ import {
   type NavNode,
 } from "../../parts/nav.js";
 
+import type { CanvasChange } from "./change_steps.js";
 import type { CanvasDestination } from "./destinations.js";
 import { CANVAS_ALL_ROWS, CANVAS_CHANGES_ROWS, retarget } from "./nav_rows.js";
 import type { PanelTab } from "./panel.js";
@@ -26,8 +27,7 @@ export interface CatalogueView {
   activeKey?: string | undefined;
   /**
    * The artboards that other rows open where they differ from what the row
-   * rule gives, by the row's key, such as a row of the Changes filter that
-   * keeps the Changes tab on another entry's comparison.
+   * rule gives, by the row's key.
    */
   targets?: Readonly<Record<string, CanvasDestination>> | undefined;
   /**
@@ -35,6 +35,12 @@ export interface CatalogueView {
    * such as a catalogue that a tag filters.
    */
   rows?: readonly NavNode[] | undefined;
+  /**
+   * The entries that the Changes filter lists, in its order, from which the
+   * change stepper counts: the canonical branch's by default, and none for a
+   * catalogue whose `rows` replace the canonical ones.
+   */
+  changes?: readonly CanvasChange[] | undefined;
   /** The open search over the rows; the search is closed by default. */
   search?: CatalogueSearch | undefined;
   /** The Changes filter's availability, while the comparison is not ready. */

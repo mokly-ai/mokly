@@ -58,6 +58,9 @@ test("an inspection error keeps a frame, and a reported failure recovers with Tr
               });
             return () => {};
           },
+          // The frames mount while the detail loads, and its usage reaches
+          // them in place.
+          updateUsage: async () => {},
           dispose() {},
         };
       },

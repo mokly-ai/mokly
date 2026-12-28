@@ -18,6 +18,7 @@ import {
   navRow,
 } from "./comparison_ui.js";
 import { inspectTitle } from "./inspect_head.js";
+import { answerFirst } from "./page_clock.js";
 import { endedRequests, passRenderingUpdates } from "./page_settling.js";
 import { responseFailure } from "./shell_error_allowances.js";
 import { canvasFrame, setFrames } from "./workspace_actions.js";
@@ -75,10 +76,8 @@ test("a failed comparison stays in the screen and retries explicitly", async ({
   const index = await comparisonIndex(request, baseURL);
   const failing = `/${index.comparisonUrl}snapshots/before/mokly-generated/${comparisonPaths.changed}/index.mobile.html`;
   allowBrowserError(responseFailure(baseURL!, failing, 500));
-  await page.route(
-    `**${failing}`,
-    (route) => route.fulfill({ status: 500, body: "failed" }),
-    { times: 1 },
+  await answerFirst(page, `**${failing}`, (route) =>
+    route.fulfill({ status: 500, body: "failed" }),
   );
   await page.goto(`/view/${comparisonPaths.changed}/`);
   await chooseMode(page, "Overlay");
@@ -108,10 +107,8 @@ test("a retry presents the pinned generation, and leaving abandons a pending ref
   const generation = new URL(index.comparisonUrl, baseURL).href;
   const failing = `/${index.comparisonUrl}snapshots/before/mokly-generated/${comparisonPaths.changed}/index.mobile.html`;
   allowBrowserError(responseFailure(baseURL!, failing, 503));
-  await page.route(
-    `**${failing}`,
-    (route) => route.fulfill({ status: 503, body: "unavailable" }),
-    { times: 1 },
+  await answerFirst(page, `**${failing}`, (route) =>
+    route.fulfill({ status: 503, body: "unavailable" }),
   );
   await page.goto(`/view/${comparisonPaths.changed}/?viewport=mobile`);
   // The Frames filter shows the Mobile · Light frame alone, so one frame

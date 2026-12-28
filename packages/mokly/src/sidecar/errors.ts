@@ -1,7 +1,13 @@
 import type { PostcssFailure } from "../generated/sidecar/PostcssFailure.js";
 import type { RemoteCode } from "../generated/sidecar/RemoteCode.js";
+import type { RemoteError } from "../generated/sidecar/RemoteError.js";
 
 export class SidecarError extends Error {
+  /** The files whose change can repair the failure. */
+  lookups?: RemoteError["lookups"];
+  /** The files that changed during a failed Vite request, with their last states. */
+  changedLayouts?: RemoteError["changedLayouts"];
+
   constructor(
     readonly code: RemoteCode,
     message: string,

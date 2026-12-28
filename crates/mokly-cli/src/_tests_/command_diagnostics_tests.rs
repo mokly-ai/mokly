@@ -1,27 +1,33 @@
 //! Diagnostic output preserves each source and a supplied JavaScript stack,
 //! and hides a secret that a line break of a cause splits.
 
+use std::collections::BTreeMap;
+
+use mokly_catalogue::error::CatalogueError;
 use mokly_cli::build::BuildError;
 use mokly_cli::publication::error::Error;
 use mokly_cli::redaction::Redactor;
+use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
 use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
+use mokly_sidecar::error::{self as sidecar, RequestCode};
 
 use super::causes;
 
 #[test]
 fn the_cause_chain_keeps_javascript_frames_and_redacts_every_line() {
+    let rejected = sidecar::Error::Remote {
+        code: sidecar::RemoteCode::Request(RequestCode::RenderFailed),
+        message: "consumer private-token failed\n    at render (private-token.js:3:2)".into(),
+        lookups: None,
+        changed_layouts: BTreeMap::new(),
+    };
     let error = Error::Build {
         failure: Box::new(BuildError::Interrupted {
             source: Box::new(BuildError::Rendering {
                 source: Box::new(GraphError::Runtime {
-                    source: RuntimeDiagnostic {
-                        code: RuntimeCode::Render,
-                        message: MessageText::new().input(
-                            "consumer private-token failed\n    at render (private-token.js:3:2)",
-                        ),
-                    },
+                    source: rejected.diagnostic().unwrap(),
                 }),
                 warnings: vec![],
             }),
@@ -71,7 +77,7 @@ pub(super) fn rendering(message: &str) -> BuildError {
         source: Box::new(GraphError::Runtime {
             source: RuntimeDiagnostic {
                 code: RuntimeCode::Render,
-                message: MessageText::new().input(message),
+                message: MessageText::new().input_lines(message),
             },
         }),
         warnings: vec![],
@@ -224,4 +230,27 @@ fn a_secret_across_the_cut_text_before_a_nested_cause_is_hidden() {
             "{case}"
         );
     }
+}
+
+#[test]
+fn a_secret_that_spans_the_crate_tag_of_a_catalogue_diagnostic_is_hidden_in_its_cause() {
+    let failure = || CssError::Import {
+        stylesheet: "ui/a.css".into(),
+        specifier: "./gone.css".into(),
+    };
+    let error = BuildError::Catalogue {
+        source: CatalogueError::Runtime {
+            source: failure().diagnostic().unwrap(),
+            cause: Some(Box::new(failure())),
+        },
+    };
+    let words = "could not resolve CSS @import in ";
+    let end = ": ./gone.css; use an existing stylesheet inside repoRoot\n";
+    assert_eq!(
+        causes(&error, &Redactor::default()),
+        format!("Diagnostic causes:\n  catalogue preparation failed\n  {words}ui/a.css{end}")
+    );
+    let secret = format!("css/build-invalid] {words}ui/a");
+    let hidden = causes(&error, &Redactor::collect(&[], Some(&secret)));
+    assert!(!hidden.contains("ui/a"), "{hidden}");
 }

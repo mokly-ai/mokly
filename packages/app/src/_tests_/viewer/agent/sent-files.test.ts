@@ -17,6 +17,7 @@ import {
 } from "@testing-library/react";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import type { AgentAttachment } from "../../../data/agent-attachments";
 
 import { failedTurn, reader } from "./failed-turn-fixture";
@@ -116,7 +117,7 @@ test("only a picture that loads draws a thumbnail and opens larger, a failed one
   await act(async () => {
     fireEvent.click(screen.getByTestId("close-agent-picture"));
   });
-  assert.equal(screen.queryByRole("img", { name: "shot.png" }), null);
+  assertSameElement(screen.queryByRole("img", { name: "shot.png" }), null);
 
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   assert.deepEqual(resent, [

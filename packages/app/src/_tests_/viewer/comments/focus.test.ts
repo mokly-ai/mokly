@@ -1,10 +1,10 @@
 import "../../dom";
 
-import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { act, fireEvent, screen } from "@testing-library/react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import type { Thread } from "../../../data/comments";
 import type { CommentCalls } from "../../../viewer/comments/content";
 import { comment, thread } from "../../data/comment-fixtures";
@@ -27,13 +27,13 @@ test("the send control keeps the focus over its write, and the field takes it at
   const send = button("Post comment");
   act(() => send.focus());
   fireEvent.click(send);
-  assert.equal(focused(), send);
+  assertSameElement(focused(), send);
   await act(async () => create.answer().fail(refusal("unavailable")));
-  assert.equal(focused(), send);
-  assert.equal(button("Try again"), send);
+  assertSameElement(focused(), send);
+  assertSameElement(button("Try again"), send);
   fireEvent.click(send);
   await act(async () => create.answer().ok(thread()));
-  assert.equal(focused(), field("Comment on Home"));
+  assertSameElement(focused(), field("Comment on Home"));
 });
 
 test("a row hands the focus to the way back, which hands it to the row", async () => {
@@ -57,9 +57,9 @@ test("a row hands the focus to the way back, which hands it to the row", async (
   const row = screen.getByRole("link");
   act(() => row.focus());
   fireEvent.click(row);
-  assert.equal(focused(), button("Comments"));
+  assertSameElement(focused(), button("Comments"));
   fireEvent.click(button("Comments"));
-  assert.equal(focused(), screen.getByRole("link"));
+  assertSameElement(focused(), screen.getByRole("link"));
 });
 
 test("a thread that the reader did not open from the list takes no focus", async () => {
@@ -67,7 +67,7 @@ test("a thread that the reader did not open from the list takes no focus", async
   page.change({
     open: { thread: thread(), onBack: () => undefined },
   });
-  assert.equal(focused(), document.body);
+  assertSameElement(focused(), document.body);
 });
 
 test("Keep writing gives the focus to the field of the draft", async () => {
@@ -81,7 +81,7 @@ test("Keep writing gives the focus to the field of the draft", async () => {
   const keep = button("Keep writing");
   act(() => keep.focus());
   fireEvent.click(keep);
-  assert.equal(focused(), field("Comment on Home"));
+  assertSameElement(focused(), field("Comment on Home"));
 });
 
 test("Edit focuses its field, and Cancel gives the focus to the comment's menu", async () => {
@@ -97,9 +97,9 @@ test("Edit focuses its field, and Cancel gives the focus to the comment's menu",
   await act(async () => {
     fireEvent.click(screen.getByText("Edit"));
   });
-  assert.equal(focused(), field("Edit comment"));
+  assertSameElement(focused(), field("Edit comment"));
   const cancel = button("Cancel");
   act(() => cancel.focus());
   fireEvent.click(cancel);
-  assert.equal(focused(), menu());
+  assertSameElement(focused(), menu());
 });

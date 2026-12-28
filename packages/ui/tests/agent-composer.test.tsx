@@ -127,5 +127,5 @@ test("the attachments stand over the field, and the drop zone covers the frame a
   );
   assert.equal(box.lastElementChild?.textContent, "Drop files to attach");
   rerender(frame(false));
-  assert.equal(box.querySelector(".mbk-agent-composer-drop"), null);
+  assertSameElement(box.querySelector(".mbk-agent-composer-drop"), null);
 });

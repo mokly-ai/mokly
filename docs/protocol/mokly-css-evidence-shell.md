@@ -12,9 +12,9 @@ selector text appears only in the details list. Excluded resources never
 produce Changes rows.
 
 The comparison details of screens, component variants and whole-document
-pages show the shared heading of the
-[presentation contract](./mokly-css-evidence-presentation.md#details-copy),
-also while the selected entry's detail loads.
+pages stand in the shared fold of the [presentation
+contract](./mokly-css-evidence-presentation.md#details-copy). The fold starts
+closed, and its head counts the files of the files list.
 
 The approved design is the Comparison evidence folder of the Canvas family,
 recorded in the
@@ -75,7 +75,7 @@ presentation rules fix, and the entries that show none:
   under an "Examined and excluded" heading. An excluded-only screen is not in
   Changes, offers no comparison, and shows no evidence. The
   [status lines](./mokly-css-evidence-presentation.md#status-lines) say how
-  the evidence of an unmodified entry with a Changes tab ends.
+  the evidence of an unmodified entry with a Changes section ends.
 - The linked Excluded and Matched styles,
   `app/viewer/evidence/styles/excluded` and `app/viewer/evidence/styles`,
   show the same changed Welcome in All and in Changes. They show the same
@@ -83,7 +83,7 @@ presentation rules fix, and the entries that show none:
   excluded file. They add no explanatory sentence that the viewer does not
   show. `app/viewer/evidence/unchanged` depicts the excluded-only state for
   Details in the same branch: the Details row of the catalogue in the Excluded
-  styles opens it. It has no Changes tab, so it shows no evidence.
+  styles opens it. It has no Changes section, so it shows no evidence.
 - The evidence container and the approved designs both render eight pixels
   above each paragraph or list outside the cards, and fourteen pixels between
   such a list and the paragraph that follows it. The cards of a list stand ten
@@ -101,11 +101,11 @@ presentation rules fix, and the entries that show none:
   view heading "Components this screen uses changed", or "Components this
   variant uses changed" for a component.
 - A whole-document page in Changes shows its current document, with no
-  compare modes and no view heading. It shows the same comparison details and
-  files list, led by "Changes to these files may affect this page:", with the
-  page sentences of the presentation contract under each file. A page may use
-  component elements, but it has no usage records, so its comparison details
-  link no changed component.
+  compare modes and no view heading. While it lists a changed file, it shows
+  the same comparison details and files list, led by "Changes to these files
+  may affect this page:", with the page sentences of the presentation contract
+  under each file. A page may use component elements, but it has no usage
+  records, so its comparison details link no changed component.
   Its status sits beside its title, as a screen's does. Long evidence scrolls
   inside the [inspector](./mokly-component-inspector-design.md#right-panel),
   so it stays reachable and the document stays visible. On narrow screens

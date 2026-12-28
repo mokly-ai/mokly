@@ -158,3 +158,10 @@ where
 {
     T::deserialize(deserializer).map(Some)
 }
+
+pub(crate) fn full_commit_sha(value: &str) -> bool {
+    matches!(value.len(), 40 | 64)
+        && value
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}

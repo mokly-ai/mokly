@@ -1,7 +1,7 @@
 //! Package roots keep one normalized meaning in every source tree.
 
 use std::io;
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_source_interface::error::SourceError;
@@ -9,7 +9,7 @@ use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::config_inputs::validate_inputs;
-use crate::config_types::{Config, ModuleResolution, ResolvedConfig};
+use crate::config_types::{Config, ModuleResolution, ResolvedConfig, StylesheetRule};
 use crate::error::CatalogueError;
 
 fn config(roots: &[&str]) -> ResolvedConfig {
@@ -134,4 +134,44 @@ fn only_the_normalized_root_satisfies_the_manifest_rule() {
         ("/repo/tools/ui/package.json", FileKind::File),
     ]);
     validate_inputs(&normalized_root, &config(&["link/../ui"])).unwrap();
+}
+
+#[test]
+fn an_error_of_an_absent_path_names_the_path_that_repairs_it() {
+    let tree = tree(&[("/repo/packages/ui", FileKind::Directory)]);
+    let missing = |config| {
+        let CatalogueError::Config(issue) = validate_inputs(&tree, &config).unwrap_err() else {
+            panic!()
+        };
+        issue.missing.map(|path| *path)
+    };
+    let settings = |input| ResolvedConfig {
+        input,
+        ..config(&[])
+    };
+    let postcss = Config {
+        postcss: Some("new/postcss.mjs".into()),
+        ..Default::default()
+    };
+    let stylesheets = Config {
+        stylesheets: Some(vec![StylesheetRule {
+            r#match: "**".into(),
+            stylesheets: vec!["new/x.css".into()],
+            light_stylesheets: None,
+            dark_stylesheets: None,
+        }]),
+        ..Default::default()
+    };
+    for (config, expected) in [
+        (settings(stylesheets), Some("/repo/tools/new/x.css")),
+        (settings(postcss), Some("/repo/tools/new/postcss.mjs")),
+        (config(&["../missing"]), Some("/repo/missing")),
+        (
+            config(&["../packages/ui"]),
+            Some("/repo/packages/ui/package.json"),
+        ),
+        (config(&["../../outside"]), Some("/outside")),
+    ] {
+        assert_eq!(missing(config), expected.map(PathBuf::from));
+    }
 }

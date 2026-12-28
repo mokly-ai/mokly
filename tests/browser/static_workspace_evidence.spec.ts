@@ -47,7 +47,7 @@ async function expectAffectedConsumers(page: Page): Promise<void> {
 }
 
 /**
- * The changed screen's Details, in its Changes tab, name the changed
+ * The changed screen's comparison details name the changed
  * component that affects it.
  */
 async function expectChangedComponent(page: Page): Promise<void> {
@@ -93,10 +93,10 @@ for (const suffix of ["", "/", "/index.html"])
       page.locator('[data-inspect-section="affected"]'),
       "Changed screen",
     ).click();
-    // The link names the screen's comparison, which opens on the Changes tab.
+    // The link names the screen's comparison, which opens in Browse.
     await expect(
-      page.getByRole("tab", { name: "Changes", exact: true }),
-    ).toHaveAttribute("aria-selected", "true");
+      page.getByRole("button", { name: "Side by side", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     // The routed instance is the selection once its detail arrives: Inspect's
     // Selection section names its component.
     await openPanelTab(page, "Inspect");

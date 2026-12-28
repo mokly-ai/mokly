@@ -1,7 +1,9 @@
 /**
  * A use case whose step screen the next deployment removed: the outgoing
- * document keeps its loading stage until the full page load, whether the
- * removed step's detail fails after the deployment changed or before.
+ * document keeps the use case's section until the full page load, whether
+ * the removed step's detail fails after the deployment changed or before.
+ * The section's frames load beside the details, so the removed step's frame
+ * asks the next deployment for a page that it no longer has.
  */
 
 import fs from "node:fs/promises";
@@ -30,8 +32,10 @@ const STEP_URL = "/mokly-viewer/entries/extra.json";
 const SETTLED_URL = "/__mokly-test/step-answered";
 /** Whether the outgoing document ever showed a stage that could not be shown. */
 const UNAVAILABLE_SEEN = "mokly-test-unavailable-seen";
-/** The outgoing stage's busy state after the shell handled the step's answer. */
-const STAGE_BUSY = "mokly-test-stage-busy";
+/** Whether the outgoing stage showed its section after the step's answer. */
+const STAGE_SECTION = "mokly-test-stage-section";
+/** The removed step's page, which the next deployment does not have. */
+const STEP_PAGE = "/static/mokly-generated/extra/index.desktop.html";
 
 /**
  * In the outgoing document, record any stage that could not be shown, and
@@ -61,7 +65,9 @@ async function recordStepAnswer(page: Page): Promise<void> {
               const stage = document.querySelector("[data-mokly-stage]");
               sessionStorage.setItem(
                 stageKey,
-                stage?.getAttribute("aria-busy") ?? "absent",
+                stage?.querySelector(".mbk-canvas-section")
+                  ? "section"
+                  : "absent",
               );
               void original(settledUrl);
             }),
@@ -72,7 +78,7 @@ async function recordStepAnswer(page: Page): Promise<void> {
     },
     {
       settledUrl: SETTLED_URL,
-      stageKey: STAGE_BUSY,
+      stageKey: STAGE_SECTION,
       stepUrl: STEP_URL,
       unavailableKey: UNAVAILABLE_SEEN,
     },
@@ -134,10 +140,12 @@ test.beforeEach(() => {
   site = first;
 });
 
-test("a removed step that fails after another deployment keeps the use case loading", async ({
+test("a removed step that fails after another deployment keeps the use case section", async ({
   page,
+  allowBrowserError,
 }) => {
-  const requests = staticRequests(page);
+  allowBrowserError(missingResourceNotice(`${host.url}${STEP_PAGE}`));
+  const requests = staticRequests(page, [`${host.url}${STEP_PAGE}`]);
   await page.goto(`${host.url}/view/home/`);
   await expect(page.locator("#mb-main h2")).toHaveText("Home");
   await recordStepAnswer(page);
@@ -187,16 +195,17 @@ test("a removed step that fails after another deployment keeps the use case load
   expect(
     await page.evaluate(
       (keys) => keys.map((key) => sessionStorage.getItem(key)),
-      [UNAVAILABLE_SEEN, STAGE_BUSY],
+      [UNAVAILABLE_SEEN, STAGE_SECTION],
     ),
-  ).toEqual([null, "true"]);
+  ).toEqual([null, "section"]);
   requests.assert();
 });
 
-test("a removed step that fails before the other details keeps the use case loading", async ({
+test("a removed step that fails before the other details keeps the use case section", async ({
   page,
   allowBrowserError,
 }) => {
+  allowBrowserError(missingResourceNotice(`${host.url}${STEP_PAGE}`));
   allowBrowserError(missingResourceNotice(`${host.url}${STEP_URL}`));
   allowBrowserError(
     missingResourceNotice(`${host.url}/mokly-viewer/deployment.json`),
@@ -256,13 +265,12 @@ test("a removed step that fails before the other details keeps the use case load
   const clicked = page.locator('a[data-route="tour/index.html"]').click();
   // Hold the tour's own detail, which shows the next deployment, until the
   // shell has handled the removed step's 404. The step failed first, but the
-  // tour still loads, so the stage keeps loading.
+  // tour still loads, so the stage keeps the tour's section.
   await held;
   await settled;
-  await expect(page.locator("#mb-main [data-mokly-stage]")).toHaveAttribute(
-    "aria-busy",
-    "true",
-  );
+  await expect(
+    page.locator("#mb-main [data-mokly-stage] .mbk-canvas-section"),
+  ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(pageLoadStarted).toBe(false);
   const reloaded = page.waitForEvent("load");
@@ -276,8 +284,8 @@ test("a removed step that fails before the other details keeps the use case load
   expect(
     await page.evaluate(
       (keys) => keys.map((key) => sessionStorage.getItem(key)),
-      [UNAVAILABLE_SEEN, STAGE_BUSY],
+      [UNAVAILABLE_SEEN, STAGE_SECTION],
     ),
-  ).toEqual([null, "true"]);
+  ).toEqual([null, "section"]);
   expect(failures).toEqual([`404 ${host.url}${STEP_URL}`]);
 });

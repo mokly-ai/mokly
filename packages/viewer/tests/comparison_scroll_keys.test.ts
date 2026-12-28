@@ -7,6 +7,8 @@ import {
   type ScrollKey,
 } from "../src/shell/comparison_scroll_keys.js";
 
+import { fakeTarget } from "./comparison_scroll_fakes.js";
+
 const AREA = { height: 800, range: { x: 300, y: 2000 } };
 const PAGE = 700;
 
@@ -84,14 +86,14 @@ test("editable controls keep their keys and Space activates buttons", () => {
   ])
     assert.equal(
       scrollKeyTarget(
-        press("PageDown", { target: target as never }),
+        press("PageDown", { target: fakeTarget(target) as never }),
         from,
         AREA,
       ),
       undefined,
     );
   for (const localName of ["button", "summary"]) {
-    const target = { localName } as never;
+    const target = fakeTarget({ localName }) as never;
     assert.equal(
       scrollKeyTarget(press(" ", { target }), from, AREA),
       undefined,
@@ -106,7 +108,7 @@ test("editable controls keep their keys and Space activates buttons", () => {
   }
   assert.deepEqual(
     scrollKeyTarget(
-      press(" ", { target: { localName: "a" } as never }),
+      press(" ", { target: fakeTarget({ localName: "a" }) as never }),
       from,
       AREA,
     ),
@@ -115,8 +117,12 @@ test("editable controls keep their keys and Space activates buttons", () => {
 });
 
 test("Space and arrows stay with an input inside a shadow root", () => {
-  const target = Object.assign(new EventTarget(), { localName: "div" });
-  const input = Object.assign(new EventTarget(), { localName: "input" });
+  const target = fakeTarget(
+    Object.assign(new EventTarget(), { localName: "div" }),
+  );
+  const input = fakeTarget(
+    Object.assign(new EventTarget(), { localName: "input" }),
+  );
   for (const key of [" ", "ArrowDown"]) {
     const event = Object.assign(press(key, { target }), {
       composedPath: () => [input, target],

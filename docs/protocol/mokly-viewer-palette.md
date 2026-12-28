@@ -200,20 +200,19 @@ validation alert are labels rather than controls: each names its own state in
 information and is held to the decorative hairline standard. The badges draw
 `--chrome-border`, and the alert draws `--mbk-danger-edge`.
 
-Six controls keep a hairline boundary. These draw `--chrome-border`: the
-segmented control group of the All/Changes filter; the compare-mode tiles and
-frame chips of the Changes tab; a pressed icon control, such as an embedded
-document's Dark preview toggle; and a resting tag chip. The resting resize grip
-on the floating catalogue's edge draws `--chrome-border-strong`. The group
-fills its selected segment, a selected tile and a chosen frame chip draw a
-`--mbk-accent-deep` edge, the chip also fills with `signalSoft`, and the grip
-draws the accent while hovered, focused or dragged. A pressed icon control
-fills with the accent tint and draws its glyph in the accent, and a selected
-tag chip fills with the accent. Decision: the shipped hairlines, not the
-control edge, because each control already shows its state through a fill or
-the accent, a frame chip's label also names its frame, and the design mockups
-render them. No other boundary may claim these exceptions; a control state that
-draws a boundary must reach 3:1 against its own fill or the surface around it.
+Five controls keep a hairline boundary. These draw `--chrome-border`: the
+segmented control group of the All/Changes filter; the compare-mode row of the
+Changes section; a pressed icon control, such as an embedded document's Dark
+preview toggle; and a resting tag chip. The resting resize grip on the floating
+catalogue's edge draws `--chrome-border-strong`. The group
+fills its selected segment, the shown mode draws a `--mbk-accent-deep` edge, and
+the grip draws the accent while hovered, focused or dragged. A pressed icon
+control fills with the accent tint and draws its glyph in the accent, and a
+selected tag chip fills with the accent. Decision: the shipped hairlines, not
+the control edge, because each control already shows its state through a fill or
+the accent, and the design mockups render them. No other boundary may claim
+these exceptions; a control state that draws a boundary must reach 3:1 against
+its own fill or the surface around it.
 
 Disabled controls are outside the contrast minimums, as WCAG allows. They use
 `--chrome-disabled-bg`, `--chrome-disabled-edge` and `--chrome-disabled-ink`

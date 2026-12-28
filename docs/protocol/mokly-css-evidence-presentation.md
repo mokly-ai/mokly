@@ -47,12 +47,11 @@ the screen's, with the page wording. A removed page, and Changes that are not
 ready, have no page status and no page evidence.
 
 Each compared frame of a loaded comparison has one view heading, a line of
-the comparison details in the Changes tab: the frame's viewport, or its
-variant in a variant set, then “ · ” and its scheme, then “ · ” and its view's
-label, for example “Desktop · Light · Screen changed”. A Light view that
-stands in for the frame's Dark view adds “ · Light only”. Decision: the
-heading names the frame's scheme, not its viewport alone, because the canvas
-shows both schemes at once.
+the comparison details: the frame's viewport, or its variant in a variant set,
+then “ · ” and its scheme, then “ · ” and its view's label, for example
+“Desktop · Light · Screen changed”. A Light view that stands in for the frame's
+Dark view adds “ · Light only”. Decision: the heading names the frame's scheme,
+not its viewport alone, because the canvas shows both schemes at once.
 
 `ReviewState` has no resource-only variant. A view says “Styles this screen uses
 changed” when its state is `changed`, its review entry has a reason, every
@@ -84,18 +83,16 @@ component's markup change reaches the heading through usage. Every other
 
 ## Details Copy
 
-Screens, component variants and whole-document pages use one shared heading,
-“Comparison details”, in their comparison details.
-[Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence)
+Screens, component variants and whole-document pages show their comparison
+details in one fold, “Comparison details”, of the [Changes
+section](./mokly-changes-controls.md#changes-section). [Changes and
+evidence](./mokly-component-inspector-design.md#changes-and-evidence)
 says which entries show them. The comparison details do not name the branch
-point, because the Compared rail of the
-[Changes tab](./mokly-changes-controls.md#changes-tab) names it.
-
-The rail's name is the `base` ref of the catalogue index, in every delivery.
-An empty or blank name is unknown, and the rail then reads `Branch point`
-alone. During navigation, the rail shows the same name while the destination's
-detail loads and after it loads. The name never comes from a route or from a
-default.
+point, because the [catalogue's
+foot](./mokly-shell-design-navigation.md#catalogue-panel) names the base under
+the Changes filter. That name is the `base` ref of the catalogue index, in
+every delivery, and never comes from a route or from a default. An empty or
+blank name is unknown.
 
 For a component entry, the comparison details use these sentences:
 
@@ -112,7 +109,7 @@ Component copy names the shown entry a variant, as the
 [variants contract](./mokly-variants.md) and the list of saved variants do.
 The parent's own entry uses the same word.
 
-A screen's comparison details list only the sorted retained files beneath “Changes to these files may affect this screen:”. Excluded stylesheet evidence shows for an entry with a Changes tab, under either filter.
+A screen's comparison details list only the sorted retained files beneath “Changes to these files may affect this screen:”. Excluded stylesheet evidence shows for an entry with a Changes section, under either filter.
 
 A whole-document page uses the screen sentences with “page” in place of
 “screen”. Its files list follows “Changes to these files may affect this
@@ -232,4 +229,5 @@ A current whole-document page shows Added, Changed or Unmodified beside its
 title once its Changes are ready, from the catalogue change kind: Added when
 the base side lacks the page, Changed when Changes names it, and otherwise
 Unmodified. A removed page keeps its Removed badge. A page that the Changes
-filter lists shows its comparison details once its status is known.
+filter lists shows its comparison details once its status is known and they
+list a changed file.

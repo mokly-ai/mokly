@@ -97,6 +97,7 @@ export function BranchPanel({
   children,
   under = composerAtRest,
   sheet,
+  status,
 }: {
   viewport: Viewport;
   head: BranchHead;
@@ -104,6 +105,8 @@ export function BranchPanel({
   under?: UnderLog;
   /** Whether a phone's sheet is open on the tab, as by default, or closed. */
   sheet?: "open" | "closed";
+  /** What a screen reader hears at this moment, such as "Working". */
+  status?: string | undefined;
 }) {
   const row = (
     <SessionTabs
@@ -118,6 +121,7 @@ export function BranchPanel({
     <AgentPanel
       viewport={viewport}
       under={under}
+      status={status}
       {...(sheet === undefined ? {} : { sheet })}
       head={
         <>

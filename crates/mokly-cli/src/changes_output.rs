@@ -6,6 +6,7 @@ use mokly_compare::comparison_types::ComparisonCounts;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 
+use crate::base_diagnostics;
 use crate::build::BuildChanges;
 use crate::codes::Code;
 use crate::computed_values::PhaseDuration;
@@ -146,14 +147,8 @@ pub fn diagnostics(style: &Style, changes: &BuildChanges, redactor: &Redactor) -
     diagnostics
         .iter()
         .flat_map(|diagnostic| {
-            let text = Message::new()
-                .fixed(fixed!("base "))
-                .input(base_commit)
-                .fixed(fixed!(": [mokly/"))
-                .fixed(diagnostic.code.presentation().0)
-                .fixed(fixed!("] "))
-                .append(diagnostic.message.clone());
-            redactor.redact(&text).split_line_feeds()
+            let line = base_diagnostics::line(base_commit, diagnostic);
+            redactor.redact(&line).split_line_feeds()
         })
         .map(|line| {
             let mut text = SafeText::from(indent);

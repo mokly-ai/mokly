@@ -180,6 +180,25 @@ fn bundle_and_render_failures_have_no_internal_wrapper_text() {
 }
 
 #[test]
+fn a_module_that_throws_keeps_the_configuration_warnings() {
+    let root = fixture();
+    write(
+        root.path(),
+        "mokly.config.json",
+        r#"{"stylesheets":[{"match":"@(home|other)/**","stylesheets":[]}]}"#,
+    );
+    write(
+        root.path(),
+        "specs/item.mockup.ts",
+        "throw new Error('evaluation exploded'); export const data=1;",
+    );
+    failure(
+        &root,
+        "[mokly/warning] configuration \"mokly.config.json\": stylesheet match \"@(home|other)/**\" uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead.\n[mokly/build-invalid] specs/item.mockup.ts: evaluation exploded\n",
+    );
+}
+
+#[test]
 fn sidecars_start_in_the_resolved_repository_from_a_nested_invocation() {
     let root = fixture();
     fs::create_dir(root.path().join("nested")).unwrap();

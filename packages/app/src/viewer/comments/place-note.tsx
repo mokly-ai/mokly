@@ -5,26 +5,35 @@ import { TextButton } from "@mokly/ui/text-button";
 import { Action } from "../../components/action";
 import { CommentGlyph } from "../../components/comment-icons";
 import type { Thread } from "../../data/comments";
-import { publicationPath } from "../../navigation/paths";
+import { referencePath } from "../../navigation/paths";
 
 import { commentCopy } from "./copy";
 import type { ThreadPlace } from "./parts";
 import { PlaceNote } from "./thread";
 
-/** The origin publication of a thread, at its screen and view. */
+/** The thread's original commit, screen and view. */
 export function originalHref(
   project: { workspaceSlug: string; slug: string },
   thread: Thread,
 ): string {
   const { anchor } = thread;
+  const reference =
+    thread.pullRequest === null
+      ? { kind: "branch" as const, name: thread.branch }
+      : { kind: "pull-request" as const, number: thread.pullRequest };
   const query = new URLSearchParams({
     catalogueScreen: anchor.screenPath,
     viewport: anchor.viewport,
     scheme: anchor.colorScheme,
   });
   return (
-    publicationPath(project.workspaceSlug, project.slug, anchor.publicationId) +
-    "?" +
+    referencePath(
+      project.workspaceSlug,
+      project.slug,
+      reference,
+      anchor.commit,
+    ) +
+    "&" +
     query.toString()
   );
 }
@@ -32,12 +41,10 @@ export function originalHref(
 /**
  * The note under an open thread's heading that says where the shown
  * publication or the stage has its part: that the part may have moved, that
- * it is not in this publication, with View original, that the original
- * publication expired, or that the stage hides its view, with Show it. A
- * place that the viewer does not know gives no note.
+ * it is not on this screen, with View original, or that the stage hides its
+ * view, with Show it. A place that the viewer does not know gives no note.
  */
 export function placeNote(input: {
-  thread: Thread;
   place: ThreadPlace;
   onViewOriginal: () => void;
   onShowView: () => void;
@@ -62,12 +69,6 @@ export function placeNote(input: {
             singleLine
             onPress={input.onViewOriginal}
           />
-        </PlaceNote>
-      );
-    case "expired":
-      return (
-        <PlaceNote>
-          <span>{commentCopy.expired}</span>
         </PlaceNote>
       );
     case "hidden":

@@ -26,6 +26,7 @@ impl Message {
         text.parts().iter().fold(self, |message, part| match part {
             MessagePart::Fixed(words) => message.fixed_with(*words, feeds),
             MessagePart::Input(value) => message.input_with(value, feeds),
+            MessagePart::InputLines(value) => message.input_with(value, feeds),
             MessagePart::Escaped(input) => message.escaped_input(input.value(), input.escape()),
             MessagePart::LeftOut(part) => message.left_out(left_out(part)),
         })
@@ -39,6 +40,17 @@ impl Message {
             .fold(self, |message, part| message.left_out(left_out(part)))
     }
 
+    /// Add the parts of another message as text that does not print, such as a
+    /// failure that printed before. A match reads or leaves out each part, and
+    /// reads an escaped value raw or in its escaped form.
+    pub(crate) fn left_out_message(self, other: Message) -> Self {
+        other
+            .parts()
+            .iter()
+            .cloned()
+            .fold(self, |message, part| message.left_out(part))
+    }
+
     /// Add `printed`, which prints in the place of `text` of a failure, such
     /// as other words between its two causes. A match reads `text` or
     /// `printed`, never both, and a secret that spans the place hides all of
@@ -50,6 +62,14 @@ impl Message {
             .part(Part::BreakStart(fixed!("")))
             .append(printed.into())
             .part(Part::BreakEnd(fixed!("")))
+    }
+
+    /// Return true when the message prints on more than one line.
+    pub(crate) fn has_line_breaks(&self) -> bool {
+        self.parts().iter().any(|part| match part {
+            Part::Input(_) | Part::Escaped(..) | Part::EscapedLineFeed => false,
+            part => part.prints() && part.text().contains('\n'),
+        })
     }
 
     /// Add the text that the next break prints in the place of.
@@ -80,11 +100,13 @@ impl Message {
 }
 
 /// The part of a message for a part that does not print: fixed text stays
-/// fixed, and each other part is input.
+/// fixed, an escaped value keeps its escape, so a match reads both spellings,
+/// and each other part is input.
 pub(super) fn left_out(part: &MessagePart) -> Part {
     match part {
         MessagePart::Fixed(words) => Part::Fixed(*words),
         MessagePart::LeftOut(part) => left_out(part),
+        MessagePart::Escaped(input) => Part::Escaped(input.value().to_owned(), input.escape()),
         part => Part::Input(part.text().to_owned()),
     }
 }

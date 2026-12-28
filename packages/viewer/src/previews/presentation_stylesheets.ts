@@ -1,6 +1,9 @@
+import { propertyOf } from "@mokly/frame/internal";
+
 /** Select persistent sheets and sheets in the document's preferred style set. */
 export function activeStylesheets(doc: Document): Element[] {
-  const sheets = Array.from(doc.querySelectorAll("style, link[href]")).filter(
+  const select = propertyOf(doc, "querySelectorAll");
+  const sheets = Array.from(select.call(doc, "style, link[href]")).filter(
     (element) => {
       const type = element.getAttribute("type")?.trim().toLowerCase();
       if (type && type !== "text/css") return false;
@@ -11,9 +14,7 @@ export function activeStylesheets(doc: Document): Element[] {
       );
     },
   );
-  const defaultStyle = Array.from(
-    doc.querySelectorAll("meta[http-equiv][content]"),
-  )
+  const defaultStyle = Array.from(select.call(doc, "meta[http-equiv][content]"))
     .find(
       (meta) =>
         meta.getAttribute("http-equiv")?.toLowerCase() === "default-style",

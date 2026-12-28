@@ -4,6 +4,7 @@ import type { InlineConfig, Plugin, UserConfig } from "vite";
 
 import type { ViteSetupInputs } from "../generated/sidecar/ViteSetupInputs.js";
 
+import { recordLookups } from "./resolution-lookups.js";
 import { moklyViteAssetPlugin } from "./vite-assets.js";
 import { recordViteConfigResolution } from "./vite-config-resolution.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
@@ -11,7 +12,11 @@ import type { ViteCssTransform } from "./vite-css-transform.js";
 import { recordLookupFolder } from "./vite-import-probes.js";
 import type { loadVite } from "./vite-peers.js";
 import { VitePluginReports } from "./vite-plugin-inputs.js";
-import { moklyViteFirstPlugin, moklyVitePlugin } from "./vite-plugin.js";
+import {
+  moklyViteFirstPlugin,
+  moklyViteJsxPlugin,
+  moklyVitePlugin,
+} from "./vite-plugin.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import { loadViteProjectConfig } from "./vite-project-config.js";
@@ -51,6 +56,13 @@ export async function viteSetup(
   const postcss = new VitePostcssLookup(paths, diagnostic);
   // Cached config and preset modules can omit reads when only CSS changes.
   const record = previous ?? new SetupRecord(paths);
+  current().setupReads = () => [
+    ...[...postcss.candidates].map((file): [string, undefined] => [
+      file,
+      undefined,
+    ]),
+    ...record.failedReads(),
+  ];
   for (const folder of [directory, folders.root])
     recordLookupFolder(record, folder);
   const env = new ViteEnv(inputs?.baseEnv, paths, mode, record);
@@ -62,24 +74,28 @@ export async function viteSetup(
   };
   const setup = await env.run(() =>
     recordViteConfigResolution(lookup, record, () =>
-      loadSetup(
-        vite,
-        directory,
-        folders,
-        inputs?.config,
-        [
-          pluginReports.resolvePlugin(current),
-          first,
-          moklyViteAssetPlugin(current),
-          moklyVitePlugin(current, css),
-        ],
-        lookup,
-        css,
-        current,
-        postcss,
-        env,
-        rebuild,
-        record,
+      recordLookups(lookup.setupLookups, () =>
+        loadSetup(
+          vite,
+          directory,
+          folders,
+          inputs?.config,
+          [
+            pluginReports.resolvePlugin(current),
+            first,
+            moklyViteJsxPlugin(current),
+            moklyViteAssetPlugin(current),
+            moklyVitePlugin(current, css),
+          ],
+          lookup,
+          css,
+          pluginReports,
+          current,
+          postcss,
+          env,
+          rebuild,
+          record,
+        ),
       ),
     ),
   );
@@ -114,6 +130,7 @@ async function loadSetup(
   plugins: Plugin[],
   lookup: ViteLookup,
   css: ViteCssTransform,
+  pluginReports: VitePluginReports,
   current: () => ViteInputs,
   postcss: VitePostcssLookup,
   env: ViteEnv,
@@ -164,18 +181,18 @@ async function loadSetup(
         postcss.configure(vite, config);
         configureViteCss(config, lookup, css);
       },
-      (plugins) => hookViteCss(plugins, css, current),
+      (plugins) => hookViteCss(plugins, css, pluginReports, current),
     );
     return vite.createServer(resolved);
   });
   lookup.bind(vite, server.environments.ssr!);
-  const paths = lookup.paths;
-  for (const file of paths.lookupFiles) record.candidate(file);
+  const { paths, setupLookups } = lookup;
+  for (const file of setupLookups.files) record.candidate(file);
   for (const [file, digest] of paths.workspaceLookups.fileObservations())
     record.read(file, digest);
   const files: SetupFiles = {
     record,
-    lookupDirectories: new Set(paths.lookupDirectories),
+    lookupDirectories: new Set(setupLookups.directories),
     envFiles: [
       ...envFiles(server.config.mode, server.config.envDir),
       ...record.storybookEnv,

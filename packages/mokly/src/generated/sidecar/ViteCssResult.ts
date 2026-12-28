@@ -33,9 +33,22 @@ importedBy: { [key in string]: string },
  */
 metadataInputs: { [key in string]: string | null },
 /**
- * Storybook setup candidates and the directories they selected for standalone CSS.
+ * The state at the end of the request of each file that changed while it ran and that Vite
+ * or a plugin can keep in memory, such as a workspace layout file.
+ */
+changedLayouts?: { [key in string]: string | null },
+/**
+ * The file names in each directory where a new file can change a lookup.
+ */
+metadataDirectories?: { [key in string]: Array<string> },
+/**
+ * The Storybook folder candidates and the directories they select. A request that names a graph gets only the folder of that graph.
  */
 storybookSetups?: { [key in string]: string | null },
+/**
+ * The links that each of these candidates passes, with their written targets. A broken one also gives, with none, the first path that must become a directory.
+ */
+storybookLinks?: { [key in string]: { [key in string]: string | null } },
 /**
  * Dotenv paths used for reuse validation, with their logical identity.
  */

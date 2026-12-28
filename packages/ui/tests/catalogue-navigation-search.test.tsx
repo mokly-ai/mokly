@@ -82,14 +82,14 @@ test("the toggle ends the column's head, and the field's row stands between the 
   assert.equal(toggle().getAttribute("aria-expanded"), "false");
   // A closed row stays mounted and hides its field.
   assert.equal(row().hasAttribute("hidden"), true);
-  assert.equal(screen.queryByRole("searchbox"), null);
+  assertSameElement(screen.queryByRole("searchbox"), null);
   assert.equal(field().id, "root-mb-search");
   assert.equal(field().value, "hom");
   assert.equal(field().placeholder, "Search");
 
   rerender(<CatalogueNavigation {...column()} />);
-  assert.equal(nav.querySelector("[data-mokly-search]"), null);
-  assert.equal(
+  assertSameElement(nav.querySelector("[data-mokly-search]"), null);
+  assertSameElement(
     screen.queryByRole("button", { name: "Search catalogue" }),
     null,
   );
@@ -228,7 +228,7 @@ test("the tooltip and the search's controls name the search keys only while the 
   );
   assert.equal(toggle().title, "Search catalogue");
   assert.deepEqual(keys(), [null, null]);
-  assert.equal(row().querySelector("kbd"), null);
+  assertSameElement(row().querySelector("kbd"), null);
   for (const [shortcut, title] of [
     ["command", "Search catalogue (⌘K)"],
     ["control", "Search catalogue (Ctrl K)"],
@@ -275,7 +275,7 @@ test("the search field shows its platform's key hint before the tag picker", () 
   assert.ok(hint().nextElementSibling?.hasAttribute("data-picker"));
   rerender(node("control"));
   assert.equal(hint().textContent, "Ctrl K");
-  assert.equal(hint().querySelector("svg"), null);
+  assertSameElement(hint().querySelector("svg"), null);
   rerender(node("command", false));
   assert.equal(hint().textContent, "K");
   assert.equal(field().getAttribute("aria-keyshortcuts"), null);

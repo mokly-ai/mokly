@@ -1,0 +1,8 @@
+/* A list without markers and without an indent, which PlainList draws. The
+   rule precedes every component's sheet, so the class of each list can set
+   its own margin and padding. */
+.mbk-plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

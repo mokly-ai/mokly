@@ -18,7 +18,7 @@ const SCREEN_FRAMES = {
 } as const;
 
 /**
- * Browse for a screen without Changes: its head, then its variants, its
+ * Browse for a screen without a Changes section: its head, then its variants, its
  * frames, and the use case that shows it, if any.
  */
 function ScreenBrowse({
@@ -54,7 +54,8 @@ function ScreenBrowse({
 
 /**
  * Browse for Details on the styles branch: it links only the stylesheet
- * whose changed styles apply nowhere on it, so Browse names no comparison.
+ * whose changed styles apply nowhere on it, so Browse has no
+ * Changes section.
  */
 export function ExcludedOnlyBrowse() {
   return (
@@ -68,8 +69,8 @@ export function ExcludedOnlyBrowse() {
 
 /**
  * Browse for Welcome on the excluded content branch: its only differences
- * lie in its navigation, which the comparison leaves out, so Browse names no
- * comparison.
+ * lie in its navigation, which the comparison leaves out, so Browse has no
+ * Changes section.
  */
 export function IgnoredBrowse() {
   return (

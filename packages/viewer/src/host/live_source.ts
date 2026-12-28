@@ -22,3 +22,15 @@ export function serveLiveSource({
     [liveSource]: true as const,
   });
 }
+
+/**
+ * A host's start of a Serve of the shown stored catalogue. The viewer offers
+ * the Props form over the stored frames, holds each edit, and sends the held
+ * edits once the host gives it the live source of the same catalogue.
+ */
+export interface ViewerLiveStart {
+  state: "idle" | "starting" | "failed" | "unavailable";
+  /** The note of read-only Props while `state` is `unavailable`. */
+  reason?: string;
+  start(): void;
+}

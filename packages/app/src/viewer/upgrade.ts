@@ -8,7 +8,7 @@ import type { CheckoutStart } from "../components/checkout-upgrade";
  */
 export function viewerCheckout(project: Project): CheckoutStart {
   return {
-    workspace: { id: project.workspaceId, slug: project.workspaceSlug },
+    workspace: { id: project.workspaceId },
     title: project.name,
   };
 }

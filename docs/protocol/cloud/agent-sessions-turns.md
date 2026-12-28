@@ -163,8 +163,11 @@ A turn shows the line of its cause:
   before: the first starts a turn or waits,
   and each later one steers that turn or waits with it. A refusal stands at
   the composer, as for its own message, and its **Try again** sends the
-  refused message and those after it (call 2772). Decision: one send for
-  each, rather than one joined message, which can pass the body limit.
+  refused message and those after it (call 2772). A notice in the composer's
+  place or a pause of agent messages keeps those messages, so that **Try
+  again** stands once the composer can send again. The field keeps its own
+  text. Decision: one send for each, rather than one joined message, which can
+  pass the body limit.
 - A stopped turn keeps the reply as far as it went.
 - After the end of a turn, the composer is ready again.
 - Mokly ends a turn itself when its runner cannot report the end: when its

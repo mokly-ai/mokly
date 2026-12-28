@@ -66,6 +66,8 @@ export interface ShellFrameSession {
   mounted?: MountedFrame;
   pointer?: FramePointerEvent;
   ready: Promise<MountedFrame>;
+  /** Set while a usage update replaces the mount, for an adapter without `updateUsage`. */
+  replacing?: boolean;
   source: string;
   status: "error" | "loading" | "ready";
   usage: CatalogueUsage;

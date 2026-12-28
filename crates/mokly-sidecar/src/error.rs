@@ -5,6 +5,7 @@
 //! `Display` writes the same text, so each tag and each sentence has one
 //! copy.
 
+use std::collections::BTreeMap;
 use std::io;
 
 use mokly_model::message_text::MessageText;
@@ -13,6 +14,7 @@ use thiserror::Error;
 use ts_rs::TS;
 
 use crate::diagnostics::DefinitionCode;
+use crate::failed_lookups::FailedLookups;
 use crate::methods::Call;
 use crate::postcss_failure::PostcssFailure;
 
@@ -26,6 +28,8 @@ pub enum Error {
     Postcss {
         /// Structured processor failure.
         source: PostcssFailure,
+        /// The files whose change can repair the failure.
+        lookups: Option<FailedLookups>,
     },
     /// A request's process crashed on both attempts.
     RequestCrashed {
@@ -63,6 +67,10 @@ pub enum Error {
         code: RemoteCode,
         /// Diagnostic detail returned by the sidecar.
         message: String,
+        /// The files whose change can repair the failure.
+        lookups: Option<FailedLookups>,
+        /// The files that changed during the request, with their states at its end.
+        changed_layouts: BTreeMap<String, Option<String>>,
     },
     /// A request exceeded the deadline on both attempts.
     RequestTimeout {

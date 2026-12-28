@@ -39,7 +39,7 @@ pub(super) fn resolution(config: &ResolvedConfig) -> ModuleResolution {
     ModuleResolution {
         dependency_root: None,
         aliases: authored.aliases.unwrap_or_default(),
-        conditions: authored.conditions.unwrap_or_default(),
+        conditions: authored.conditions,
         loaders,
         main_fields: authored.main_fields.unwrap_or_default(),
         resolve_extensions: authored.resolve_extensions.unwrap_or_default(),

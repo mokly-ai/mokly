@@ -100,7 +100,7 @@ test("same-origin marker states cover hidden, missing, other-screen, comparison 
     host.props.index = index;
     host.render();
   });
-  // The modes stand in the band of the right panel's Changes tab.
+  // The modes stand in the Changes section of the Browse tab.
   await chooseMode(page, "Side by side");
   await expectMarkerUnavailable(page, "visible", "comparison");
   await chooseMode(page, "Current");

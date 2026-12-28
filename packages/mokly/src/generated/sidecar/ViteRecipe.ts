@@ -23,6 +23,18 @@ envInputs?: Array<ViteEnvInput>,
  */
 storybookSetups?: { [key in string]: string | null },
 /**
+ * The state at the end of the request of each file that changed while it ran and that Vite
+ * or a plugin can keep in memory, such as a workspace layout file. The metadata inputs hold
+ * the state that a lookup read.
+ */
+changedLayouts?: { [key in string]: string | null },
+/**
+ * The links that each setup candidate passes, with their written targets. A broken one also
+ * gives, with none, the first path that must become a directory. A candidate without links
+ * has no entry.
+ */
+storybookLinks?: { [key in string]: { [key in string]: string | null } },
+/**
  * Virtual entry URL used by the module runner.
  */
 entry: string,

@@ -8,7 +8,6 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use futures_util::StreamExt;
 use mokly_cli::connect::runner::supervisor::EmbeddedRunner;
-use mokly_link::socket::{LinkEnd, Lost};
 use mokly_link::wire::status::{ServeState, StatusLine};
 use runner_core::{
     Connector, Error, FileSettings, HelperCommands, OutputFilter, Settings, Shutdown,
@@ -19,7 +18,9 @@ use tokio_util::sync::CancellationToken;
 use super::doubles::{IdleRunner, prepared};
 use super::host::{ExchangeReply, TestHost, UpgradeReply};
 use super::http::guarded;
-use super::lifecycle_fixture::{AgentDrop, HeldRunner, RunningLifecycle, run_folder};
+use super::lifecycle_fixture::{
+    AgentDrop, HeldRunner, RunningLifecycle, assert_forced_end, run_folder,
+};
 use super::run_tests::next_serve;
 use super::signal_fixture::{ControlledSignals, UnavailableSignals};
 
@@ -94,7 +95,6 @@ async fn connect_second_signal_waits_for_force_stopped_agents_before_deleting_ru
         assert_eq!(agent_started.recv().await, Some(()));
 
         signals.send(0).unwrap();
-        // Keep the status stream open through socket shutdown to avoid a host stream reset.
         let goodbye = (&mut status)
             .filter(|line| ready(*line == StatusLine::Goodbye))
             .next()
@@ -141,7 +141,7 @@ async fn connect_second_signal_waits_for_force_stopped_agents_before_deleting_ru
         );
         assert_eq!(release.send(()), Err(()));
         assert!(!run_folder.try_exists().unwrap());
-        assert_eq!(link.ended.await, LinkEnd::Lost(Lost::Ended));
+        assert_forced_end(link.ended.await);
     })
     .await;
 }

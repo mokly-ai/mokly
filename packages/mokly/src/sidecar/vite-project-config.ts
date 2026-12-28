@@ -15,7 +15,8 @@ import type { SetupRecord } from "./vite-setup-record.js";
 import { partStorybookFolders } from "./vite-setups.js";
 import type { ViteEnv } from "./vite-working-env.js";
 
-type StorybookSetupProbes = NonNullable<ViteRecipe["storybookSetups"]>;
+/** Each candidate Storybook folder with the directory that it selects, or `null`. */
+export type StorybookSetupProbes = NonNullable<ViteRecipe["storybookSetups"]>;
 
 /**
  * Select the Storybook folders of the parts that exist, in configuration

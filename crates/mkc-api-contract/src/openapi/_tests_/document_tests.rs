@@ -142,7 +142,7 @@ fn presence_paths_share_the_entry_path_schema_and_limit_both_fields() {
     let location = validator_at("/components/schemas/PresenceLocation");
     let frame = validator_at("/components/schemas/PresenceFrame");
     let mut place = json!({
-        "publication": "00000000-0000-0000-0000-000000000001",
+        "commit": "a".repeat(40),
         "branch": "main",
         "pullRequest": null,
         "screenPath": "a".repeat(256),
@@ -150,12 +150,21 @@ fn presence_paths_share_the_entry_path_schema_and_limit_both_fields() {
         "colorScheme": "light",
     });
     let mut anchor = json!({
-        "publication": "00000000-0000-0000-0000-000000000001",
+        "commit": null,
+        "branch": "main",
         "screenPath": "a".repeat(256),
         "colorScheme": "light",
     });
     assert!(location.is_valid(&place));
     assert!(frame.is_valid(&anchor));
+
+    place["commit"] = Value::Null;
+    anchor["commit"] = json!("b".repeat(64));
+    assert!(location.is_valid(&place));
+    assert!(frame.is_valid(&anchor));
+    anchor["commit"] = json!("A".repeat(64));
+    assert!(!frame.is_valid(&anchor));
+    anchor["commit"] = json!("b".repeat(64));
 
     place["screenPath"] = json!("a".repeat(257));
     anchor["screenPath"] = place["screenPath"].clone();
@@ -168,6 +177,13 @@ fn presence_paths_share_the_entry_path_schema_and_limit_both_fields() {
     assert!(!frame.is_valid(&anchor));
     place.as_object_mut().unwrap().remove("screenPath");
     assert!(!location.is_valid(&place));
+
+    place["screenPath"] = Value::Null;
+    anchor["screenPath"] = json!("account/home");
+    place.as_object_mut().unwrap().remove("commit");
+    anchor.as_object_mut().unwrap().remove("commit");
+    assert!(!location.is_valid(&place));
+    assert!(!frame.is_valid(&anchor));
 }
 
 #[test]

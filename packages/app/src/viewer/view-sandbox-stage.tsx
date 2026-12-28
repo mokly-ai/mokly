@@ -2,13 +2,13 @@ import { AgentStartSteps } from "@mokly/ui/agent-start-steps";
 
 import type { Project } from "../api/types";
 import { Action } from "../components/action";
-import { AgentIcon } from "../components/agent-icons";
 import { ErrorDetails } from "../components/error-details";
 import { StateMessage } from "../components/page-parts";
 import type { ViewSandbox } from "../data/view-sandboxes";
 
 import { spentDay, spentWords } from "./agent/spent";
 import type { Spent } from "./agent/state";
+import { setupStepStates } from "./setup-step-states";
 import { setupSteps } from "./setup-steps";
 import { StageCard } from "./stage-card";
 import type { ViewSandboxStage } from "./view-sandbox";
@@ -28,12 +28,8 @@ export function StageViewStarting({
   return (
     <StageCard>
       <AgentStartSteps
+        {...setupStepStates}
         title={viewSandboxCopy.starting}
-        glyphs={{
-          done: <AgentIcon name="done" size={13} />,
-          running: <AgentIcon name="running" size={14} />,
-          waiting: <AgentIcon name="next" size={13} />,
-        }}
         steps={setupSteps(repository, sandbox?.sandbox.step)}
       />
     </StageCard>

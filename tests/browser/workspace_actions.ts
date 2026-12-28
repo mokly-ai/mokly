@@ -10,6 +10,8 @@ import {
 export {
   closeOpenSheet,
   openCatalogueSheet,
+  openChanges,
+  openComparisonDetails,
   openPropsTab,
   openUsage,
   openPanelSheet,

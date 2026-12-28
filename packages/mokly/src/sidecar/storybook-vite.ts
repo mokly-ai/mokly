@@ -10,6 +10,7 @@ import type { MainResults } from "./load-storybook-main.js";
 import { confinedFile } from "./paths.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { withStorybookIo } from "./storybook-load.js";
+import { evaluatedMain } from "./storybook-main-candidate.js";
 import {
   captureNextEnv,
   withStorybookPresets,
@@ -101,7 +102,8 @@ export async function loadStorybookVite(
               const base = path.join(folder, "main");
               const main = loader.getInterpretedFile(base);
               if (!main) throw new Error("Mokly could not find main.*");
-              await confinedFile(lookup.paths.sourceRoot, main);
+              const { file } = await evaluatedMain(main);
+              await confinedFile(lookup.paths.sourceRoot, file);
               const mainConfig: unknown = await loader.importModule(main);
               const framework = storybookFramework(mainConfig);
               setup.env = vite.loadEnv(

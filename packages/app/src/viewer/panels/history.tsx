@@ -4,33 +4,32 @@ import { PaneResource } from "../../components/resource-state";
 
 import type { HistoryRead } from "./history-read";
 import { paletteNoMatch, matchingWords } from "./palette-tabs";
-import { PanelList } from "./panel-rows";
 import type { WaitingPanelRow } from "./panel-rows";
+import { RefGroup } from "./ref-group";
 import { SearchList } from "./search-list";
 import type { ListField } from "./search-list";
 
 /**
- * An entry while the history's read runs: its state, its time and its head
- * are the read's.
+ * A commit while the history's read runs, in the commit row's shape: its
+ * title, its line and its SHA are the read's, and it has no dot.
  */
-const waitingEntry: WaitingPanelRow = {
+const waitingCommit: WaitingPanelRow = {
   id: "waiting",
   waiting: true,
   title: "",
   detail: "",
-  status: true,
   sha: true,
 };
 
 /**
- * This reference's publications and builds, newest first. Every row is an
- * immutable link, a failed attempt opens its own details rather than an absent
- * catalogue, and a build opens its build's details. The entry the stage shows
- * always has its row, pinned first when the page does not hold it, and the
- * search's keys start on it. It is the command palette's History tab, whose
- * `query` and `history` the palette holds: the read is the one that All's
- * search shares, and the search keeps the rows whose words hold the query,
- * as `SearchList` gives the keys.
+ * The commits of this reference by day, newest first, or the uploads of a
+ * project with no GitHub link in the same shape. A row opens the reference at
+ * its commit, and names no state but one failure at its end. The commit on
+ * the stage always has its row, pinned first when the page does not hold it,
+ * and the search's keys start on it. It is the command palette's History tab,
+ * whose `query` and `history` the palette holds: the read is the one that
+ * All's search shares, and the search keeps the rows whose words hold the
+ * query, as `SearchList` gives the keys.
  */
 export function HistoryPanel({
   refLabel,
@@ -48,30 +47,33 @@ export function HistoryPanel({
   history: HistoryRead;
   onChoose: () => void;
 }) {
-  const { state, reload, rows } = history;
-  const label = refLabel ?? "Every publication";
+  const { state, reload, groups, rows } = history;
   // The loaded listbox and its placeholder list are one list to a screen
   // reader, so both take one name.
-  const listName = refLabel ? "Publications of " + refLabel : label;
-  const shown = matchingWords(rows, query);
+  const listName = refLabel ? "History of " + refLabel : "History";
+  const shown = groups.map((group) => ({
+    ...group,
+    rows: matchingWords(group.rows, query),
+  }));
+  const matched = shown.flatMap((group) => group.rows);
   return (
     <SearchList
       field={field}
       query={query}
       onQuery={onQuery}
-      groups={[{ label, name: refLabel !== undefined, rows: shown }]}
-      start={shown.find((row) => row.current)?.id}
+      groups={shown}
+      start={matched.find((row) => row.current)?.id}
       listName={listName}
     >
       {({ listbox }) => (
         <PaneResource
           resource={state}
           waiting={
-            // The list draws one placeholder row in the row's own frame. No
-            // text place here is the read's, so it is named for screen
-            // readers.
+            // The group draws one placeholder row in the commit row's own
+            // frame. No text place here is the read's, so it is named for
+            // screen readers.
             <Pending label="Loading history" labelMode="screen-reader-only">
-              <PanelList label={listName} rows={[waitingEntry]} />
+              <RefGroup label={listName} waiting="6em" row={waitingCommit} />
             </Pending>
           }
           failure="History couldn’t load"
@@ -80,7 +82,7 @@ export function HistoryPanel({
           {() =>
             rows.length === 0 ? (
               <StateMessage
-                title="No earlier publications"
+                title="No earlier commits"
                 icon="branch"
                 action={
                   <Action
@@ -88,11 +90,11 @@ export function HistoryPanel({
                     tone="primary"
                     size="md"
                     onPress={onChoose}
-                    testID="history-choose-publication"
+                    testID="history-choose-branch"
                   />
                 }
               />
-            ) : shown.length === 0 ? (
+            ) : matched.length === 0 ? (
               <StateMessage title={paletteNoMatch.history.title}>
                 {paletteNoMatch.history.line}
               </StateMessage>

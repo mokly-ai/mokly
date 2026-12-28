@@ -60,12 +60,13 @@ pub(super) fn result(
     evidence: Arc<ReuseEvidence>,
 ) -> results::Bundle {
     results::Bundle {
+        read_states: None,
         plan,
         generation: "generation".into(),
         epoch: 1,
         already_described: false,
         cache: None,
-        compile_count: 1,
+        reused: false,
         modules: Default::default(),
         unmapped_dependency_directories: None,
         compiled: Arc::new(CompiledGeneration {

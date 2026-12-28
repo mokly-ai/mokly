@@ -150,8 +150,8 @@ function panArea(
  * height: marks that fit above the sheet by the least distance, and marks
  * that do not fit until the top of the selection's own tag meets the bottom
  * of the entry bar. One rule moves every kind of selection, an instance, an
- * element, or a whole frame, so no artboard places its own. The Changes tab
- * and a stage without a drawn selection take no pan.
+ * element, or a whole frame, so no artboard places its own. A comparison
+ * draws no selection, and a stage without a drawn selection takes no pan.
  */
 export function useSheetPan(
   selection: DrawnSelection | undefined,

@@ -1,6 +1,7 @@
 // The route stage renderer of the served Mokly shell: the routed entry's
-// stage, which waits for the entry's detail. A screen, a component, a page,
-// a Markdown document and a use case stand on the canvas in both layouts.
+// section, which the index places while the entry's detail loads. Only a
+// failed detail replaces it. A screen, a component, a page, a Markdown
+// document and a use case stand on the canvas in both layouts.
 // All embedded consumer documents are sandboxed without script permission.
 
 import { CanvasReadingStage } from "./canvas_reading.js";
@@ -12,6 +13,7 @@ import {
 } from "./canvas_workspace.js";
 import type { Catalogue } from "./catalogue.js";
 import { useRouteDelivery } from "./data_context.js";
+import { useEntryOwner } from "./entry_owner.js";
 import { RetryContent, useRetryFocus } from "./retry_focus.js";
 import { routedEntries } from "./selection.js";
 import { StageDelivery } from "./stage_delivery.js";
@@ -30,9 +32,9 @@ export function TargetStage(props: {
   useCaseStep?: string | undefined;
 }) {
   const delivery = useRouteDelivery();
-  const focus = useRetryFocus();
+  const focus = useRetryFocus(useEntryOwner());
   const entry = props.target.entry;
-  if (delivery && delivery.status !== "ready")
+  if (delivery?.status === "failed")
     return (
       <StageDelivery delivery={delivery} focus={focus} kind={entry.kind} />
     );
@@ -62,10 +64,14 @@ export function TargetStage(props: {
           fragment={props.fragment}
         />
       ) : current.kind === "page" || current.kind === "document" ? (
+        // Another page or document mounts its own reading stage, so the
+        // earlier page never shows under the new title. A fragment or a
+        // scheme of the same entry keeps it.
         <CanvasReadingStage
           catalogue={props.catalogue}
           entry={current}
           fragment={props.fragment}
+          key={current.path}
         />
       ) : null}
     </RetryContent>

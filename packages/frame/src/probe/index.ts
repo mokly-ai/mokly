@@ -1,3 +1,6 @@
+import { pageDocument } from "../dom_methods.js";
+import type { PageNodes, PageTemplate } from "../page_types.js";
+
 import { elementInspection } from "./elements.js";
 import { inspectionError } from "./inspection.js";
 import { probeNavigation } from "./links.js";
@@ -68,10 +71,10 @@ const receive = (event: MessageEvent<unknown>): void => {
     if (!nonce) {
       nonce = message.nonce;
       version = spoken;
-      const doc = win.document;
-      const maps = doc.querySelectorAll<HTMLTemplateElement>(
+      const doc = pageDocument(win.document);
+      const maps = doc.querySelectorAll(
         "template[data-mokly-frame-probe]",
-      );
+      ) as PageNodes<PageTemplate>;
       const metadata =
         maps.length === 1
           ? readMetadata(maps[0]!.content.textContent)
@@ -81,7 +84,7 @@ const receive = (event: MessageEvent<unknown>): void => {
         win,
         accepted,
         win,
-        probeNavigation(doc, accepted),
+        probeNavigation(win.document, accepted),
         (event) =>
           send(event.type === "error" ? { ...event, requestId: null } : event),
         {

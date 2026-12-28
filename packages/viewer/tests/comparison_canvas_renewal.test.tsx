@@ -113,7 +113,6 @@ function Workspace({
       entryKind="screen"
       frames={generations ? comparedFrames(shown, generations, rows) : []}
       plans={new Map(shown.map((frame) => [frame.key, frame]))}
-      sideKey={undefined}
     >
       <Probe shown={shown} />
     </ComparisonCanvas>

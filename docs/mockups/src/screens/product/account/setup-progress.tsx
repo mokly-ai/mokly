@@ -1,3 +1,5 @@
+import { cloudCopy } from "../../../fixtures/cloud-machine";
+
 /** The three setup steps, named once so every step screen agrees on the order. */
 export const setupSteps = ["Workspace", "Install", "Repository"] as const;
 
@@ -14,9 +16,10 @@ function stepsBefore(step: SetupStep): readonly SetupStep[] {
  * position and what the reader has finished: completed steps take a check, the
  * current step takes an ink chip, and the strip never spends the accent,
  * because the one fill on the screen belongs to the action that moves the user
- * forward. A step the reader passed without doing is not claimed: a workspace
- * that publishes with the CLI reaches the repository step with nothing
- * installed. Below the breakpoint the three labelled columns cannot hold their
+ * forward. The check is a picture, so a finished step also says "Done" to
+ * assistive technology. A step the reader passed without doing is not claimed:
+ * a workspace that publishes with the CLI reaches the repository step with
+ * nothing installed. Below the breakpoint the three labelled columns cannot hold their
  * words, so the strip becomes the current step's name, its position, and a
  * three-segment track that fills as steps complete.
  */
@@ -58,7 +61,14 @@ export function SetupProgress({
             <span className="fo-step-number" aria-hidden="true">
               {done(index) ? "✓" : index + 1}
             </span>
-            <span>{label}</span>
+            <span>
+              {label}
+              {done(index) && (
+                <span className="fo-sr-only">
+                  {", " + cloudCopy.stepStates.done}
+                </span>
+              )}
+            </span>
           </li>
         ))}
       </ol>

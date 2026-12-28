@@ -48,6 +48,9 @@ struct Unconverted {
 }
 
 impl SourceTree for Unconverted {
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        WorkingTree.link(path)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         WorkingTree.project(path)
     }
@@ -93,7 +96,6 @@ fn generation(
         stylesheets: Arc::new(Compiler {
             tree: tree.clone(),
             repo_root: config.repo_root.clone(),
-            resolution: Default::default(),
             resolver: Arc::new(SourceResolver {
                 settings: Default::default(),
                 tree,

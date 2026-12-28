@@ -160,8 +160,10 @@ function PackageSlotEnd({ slots }: { slots: ViewerSlots }) {
 /**
  * Compose the cloud actions into the package's three documented top-bar
  * slots, the Mokly check, when the publication has one, into the Changes
- * tab's `changesStart`, and the Comments tab and the Agent tab, for a reader
- * who has each, in that order, as the tabs of `hostTabs`. Without a check the
+ * section's `changesStart`, and the Comments tab and the Agent tab, for a reader
+ * who has each, in that order, as the tabs of `hostTabs`. The stage overlay
+ * holds the cover of an agent branch's start, or the compact bar's note of a
+ * newer commit. Without a check the
  * package gets no `changesStart`, so its slot takes no space.
  */
 export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
@@ -173,10 +175,16 @@ export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
     topBarEnd: <PackageSlotEnd slots={slots} />,
     ...(slots.check === undefined ? {} : { changesStart: slots.check }),
     ...(tabs.length === 0 ? {} : { hostTabs: tabs }),
-    // The note is passive, so the reader still pans and picks the screens.
-    ...(slots.cover === undefined
+    // The overlay is passive, so the reader still pans and picks the screens;
+    // only the note of a newer commit takes a press, in its own box.
+    ...(slots.cover === undefined && slots.note === undefined
       ? {}
-      : { stageOverlay: { content: slots.cover, pointerEvents: "none" } }),
+      : {
+          stageOverlay: {
+            content: slots.cover ?? slots.note,
+            pointerEvents: "none",
+          },
+        }),
   };
 }
 

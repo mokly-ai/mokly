@@ -17,7 +17,6 @@ import type { ReactNode } from "react";
 export type CanvasIconName =
   | "branch"
   | "browse"
-  | "changes"
   | "chevron"
   | "close"
   | "component"
@@ -61,18 +60,6 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
     <>
       <path d="M1.8 8c1.5-2.9 3.7-4.4 6.2-4.4s4.7 1.5 6.2 4.4c-1.5 2.9-3.7 4.4-6.2 4.4S3.3 10.9 1.8 8z" />
       <circle cx={8} cy={8} r={2.1} />
-    </>
-  ),
-  changes: () => (
-    <>
-      <rect height={11.6} rx={2.6} width={11.6} x={2.2} y={2.2} />
-      <path d="M8 2.2v11.6" />
-      <path
-        d="M8 2.2h3.2a2.6 2.6 0 0 1 2.6 2.6v6.4a2.6 2.6 0 0 1-2.6 2.6H8z"
-        fill="currentColor"
-        fillOpacity={0.28}
-        stroke="none"
-      />
     </>
   ),
   chevron: () => <path d="m4.5 6.3 3.5 3.5 3.5-3.5" />,

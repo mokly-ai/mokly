@@ -8,6 +8,7 @@ use mokly_catalogue::config::ConfigLoader;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::CatalogueBuilder;
 use mokly_graph::types::{GraphFactory, RenderGeneration};
+use mokly_source_interface::read_states::ReadStates;
 
 use crate::build::{BuildChanges, BuildError, BuildSummary};
 use crate::grammar::Common;
@@ -22,6 +23,8 @@ pub struct PreparedServe {
     pub summary: BuildSummary,
     /// A formerly owned watch rule match must enter the Vite setup before publication.
     pub recheck_vite_setup: bool,
+    /// The file states that the preparation read, for the comparison before publication.
+    pub read_states: Option<Arc<ReadStates>>,
 }
 
 /// Preparation boundary shared with later watch candidates.
@@ -80,6 +83,7 @@ impl ServePreparation for CatalogueServe {
         }
         Ok(PreparedServe {
             recheck_vite_setup: false,
+            read_states: None,
             config,
             generation,
             summary: BuildSummary {

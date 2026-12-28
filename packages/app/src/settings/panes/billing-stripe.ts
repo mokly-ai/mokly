@@ -1,6 +1,7 @@
 import { isDesktopShell } from "../../navigation/desktop-shell";
-import { readQuery } from "../../navigation/query";
+import { readQuery, removeQueryKeys } from "../../navigation/query";
 import { openBeside } from "../../navigation/web-setup";
+import { checkoutKeys } from "../routes";
 import type { Write } from "../write";
 
 /** How the reader arrived back from a Stripe-hosted Checkout session. */
@@ -13,11 +14,9 @@ export function landingOf(search: string): Landing | undefined {
   return one === "success" || one === "cancelled" ? one : undefined;
 }
 
-/** The pane's address without the Checkout return. */
+/** The pane's address without the Checkout return, and the rest as written. */
 export function withoutCheckout(pathname: string, search: string): string {
-  const query = new URLSearchParams(search);
-  query.delete("checkout");
-  const rest = query.toString();
+  const rest = removeQueryKeys(search, checkoutKeys);
   return rest.length > 0 ? `${pathname}?${rest}` : pathname;
 }
 

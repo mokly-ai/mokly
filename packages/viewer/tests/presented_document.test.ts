@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { documentDouble } from "../../../tests/helpers/document_members.js";
 import {
   followPresentedDocument,
   presentedDocument,
@@ -71,7 +72,7 @@ test("a presented document is recognised from its commit", () => {
     presentedDocument(frame as unknown as HTMLIFrameElement),
     undefined,
   );
-  frame.contentDocument = { URL: "about:srcdoc" };
+  frame.contentDocument = documentDouble({ URL: "about:srcdoc" });
   assert.equal(
     presentedDocument(frame as unknown as HTMLIFrameElement),
     frame.contentDocument,

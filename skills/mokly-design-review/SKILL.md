@@ -49,8 +49,11 @@ background.
 
 1. Choose the Changes filter above the tree. It lists the entries that
    changed or moved.
-2. Open each listed entry, then its Changes tab. Use Side by side, Swipe, or
-   Difference to find each difference. The number keys 1 to 5 choose a mode.
+2. Open each listed entry. Next change, at the bottom of the canvas, opens the
+   next one. In the Changes section of the Browse tab, use Side by side, Swipe,
+   or Difference to find each difference. The number keys 1 to 5 choose a mode.
+   An added or a removed screen, a page, a document and a flow have no compare
+   mode. Read the document itself, and follow each changed step of a flow.
 3. Read the Frames toggles in the Browse tab. A change can affect one viewport
    or one color scheme only. A dot on a toggle marks a hidden changed frame.
    On a narrow screen, turn on each marked toggle, then choose each frame in

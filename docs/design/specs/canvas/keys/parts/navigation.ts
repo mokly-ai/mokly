@@ -16,7 +16,6 @@ const overview = {
     fit: C.overview,
     browseTab: C.overview,
     inspectTab: C.layersDefault,
-    changesTab: C.changesCurrent,
     keys: K.keySheet,
   },
 } as const;
@@ -40,6 +39,5 @@ export const KEY_NAVIGATION_STATES = {
   [K.keyHintsFit]: overview,
   [K.keyHintsBrowse]: overview,
   [K.keyHintsInspect]: overview,
-  [K.keyHintsChanges]: overview,
   [K.keyHintsButton]: overview,
 } satisfies Record<KeyDestination, NavigationState>;

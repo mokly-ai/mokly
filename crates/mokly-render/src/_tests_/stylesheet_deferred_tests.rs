@@ -39,6 +39,7 @@ fn plain_forks_defer_real_dependency_reads_on_success_and_partial_failure() {
             root: "/repo".into(),
             dependency_roots: vec!["/deps/node_modules".into()],
             repository_roots: vec![],
+            pinned: false,
         });
         let compiler = CapturingCompiler {
             tree: sources.clone(),
@@ -46,6 +47,7 @@ fn plain_forks_defer_real_dependency_reads_on_success_and_partial_failure() {
             resolution: Resolution::default(),
             postcss: None,
             watch_sources: None,
+            read_states: None,
             side: SideInputs {
                 source_root: "/repo".into(),
                 repository_roots: vec![],

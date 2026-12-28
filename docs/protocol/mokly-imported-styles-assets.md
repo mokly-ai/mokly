@@ -1,5 +1,7 @@
 # Imported Stylesheet Assets And Delivery
 
+Status: With a configuration in a subfolder and the Vite adapter, a relative URL of a package stylesheet that leads out of the `node_modules` folder starts from the logical name of the stylesheet, not yet from its real path. So the URL can name another image, or fail the build. The Vite asset URL item (`plans/follow-ups/vite-asset-url-leaves-a-dependency-root.md`) makes it start from the real path.
+
 Continuation of [Imported Stylesheet Delivery](./mokly-imported-styles.md).
 
 ## Assets, Links And Delivery
@@ -13,20 +15,28 @@ such a string is never an already-delivered asset. Quoted `data:`, `http:`,
 `https:`, and `//` values stay external. A local `@import` at the end of a
 file without a semicolon still belongs to the prelude.
 
-A relative URL resolves against the referring stylesheet; `?query` and
-`#hash` are removed for resolution and restored on the rewritten route. The
-target must be a regular file inside the repository, reached without a
-symbolic link; a missing, non-regular, or escaping target fails. An imported
-asset and a nested `@import` target are protected inputs of the source
-inventory; a document that references one of them as a public file fails
-with the protected-target diagnostic of the
-[referenced closure](./mokly-public-closure.md), whose reason names the
-importing stylesheet. An in-repository `node_modules` asset is allowed, and
-its route holds its full repository-relative path in the
-[route form](./mokly-imported-styles.md#routes-and-ownership); when that
-logical path is a symlink into an in-repository workspace package, both the
-logical and the physical identity enter the inventory, and physically
-installed package code is not inventoried.
+A relative URL resolves against the referring stylesheet; `?query` and `#hash`
+are removed for resolution and restored on the rewritten route. As in esbuild,
+it starts from the directory of the stylesheet's real path. So when
+`node_modules/ui` links to `packages/ui`, `url(../logo.svg)` in that package
+names `packages/logo.svg` before `node_modules/logo.svg`. When the URL from
+the written path reaches the same file, the asset keeps the name of that path,
+because its route uses it. Decision: the file from the written path stays when
+the real path gives no file that Mokly can read. It also stays when it has the
+same bytes as a real file that no asset route can name, as in pnpm's store.
+With other bytes, the build fails on the route of the real file. The target
+must be a regular file inside the repository, reached without a symbolic link;
+a missing, non-regular, or escaping target fails. An imported asset and a
+nested `@import` target are protected inputs of the source inventory; a
+document that references one of them as a public file fails with the
+protected-target diagnostic of the [referenced
+closure](./mokly-public-closure.md), whose reason names the importing
+stylesheet. An in-repository `node_modules` asset is allowed, and its route
+holds its full repository-relative path in the [route
+form](./mokly-imported-styles.md#routes-and-ownership); when that logical path
+is a symlink into an in-repository workspace package, both the logical and the
+physical identity enter the inventory, and physically installed package code
+is not inventoried.
 
 Only these extensions, matched case-sensitively, are assets; every other
 extension fails. The [content type rule](./mokly-content-types.md) gives them

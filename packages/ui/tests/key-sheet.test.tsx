@@ -193,7 +193,7 @@ test("the dock ends with the Keyboard shortcuts button only when the host opens 
   let pressed = 0;
   const { rerender } = render(<CanvasDock onCatalogue={() => {}} />);
   const dock = screen.getByRole("group", { name: "Canvas controls" });
-  assert.equal(
+  assertSameElement(
     within(dock).queryByRole("button", { name: "Keyboard shortcuts" }),
     null,
   );

@@ -2,6 +2,7 @@ import { alexFiles, turnFiles } from "./agent-files";
 import type { ChangedFile } from "./agent-files";
 import { members, sample } from "./product";
 import { branches, publication } from "./publications";
+import type { SampleChange } from "./viewer-catalogue";
 
 /**
  * Mockup-only facts of the agents panel, which its drawings show. Cal made
@@ -132,6 +133,16 @@ export interface FinishedTurnFacts {
   time: string;
   files: readonly ChangedFile[];
 }
+
+/**
+ * What the agent's turn below made of the hero's action, as its prompt asks
+ * and its reply says: the primary tone, and wider. The screens of an agent
+ * branch that the turn changed draw it.
+ */
+export const turnChange = {
+  tone: "accent",
+  wide: true,
+} as const satisfies SampleChange;
 
 /**
  * The turn that the canonical drawing shows finished. Its work starts with

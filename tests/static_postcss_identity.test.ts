@@ -81,9 +81,9 @@ test("PostCSS readers retain the opened identity before a same-byte symlink reta
     const range = { offset: 0, length: 3 };
     const expected =
       reader === "descriptor"
-        ? { kind: "byte-range", ...range, eof: false }
+        ? { kind: "byte-range", ...range, requested: 3 }
         : reader === "handle"
-          ? { kind: "byte-range", ...range, eof: true }
+          ? { kind: "byte-range", ...range }
           : { kind: "whole-file" };
     assert.deepEqual(
       result.readEvidence.reads.filter((read) => read.path === file),

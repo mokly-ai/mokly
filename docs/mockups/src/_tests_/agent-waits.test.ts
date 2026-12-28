@@ -142,7 +142,7 @@ test("while the Agent tab reads the branch and after the read failed, the stage 
         );
       const actions = [
         ...html.matchAll(
-          /class="fo-sample-action( fo-sample-action-edited)?"/g,
+          /class="fo-sample-action( fo-sample-action-accent fo-sample-action-wide)?"/g,
         ),
       ];
       assert.ok(actions.length > 0, where);

@@ -16,7 +16,7 @@ const propSchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    tab: { enum: ["browse", "inspect", "changes", "host"] },
+    tab: { enum: ["browse", "inspect", "host"] },
     /** The label of the host tab that the dock names while `tab` is `host`. */
     hostLabel: text,
     zoom: { type: "integer", minimum: 1, maximum: 800 },

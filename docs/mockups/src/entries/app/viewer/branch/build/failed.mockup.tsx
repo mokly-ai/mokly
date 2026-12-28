@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Build · Failed",
   description:
-    "Build — a build whose install failed: the cause's one sentence, the failed step marked, the output's tail with npm's own error, and Try again. History's failed build row opens it.",
+    "Build — a build whose install failed: the cause's one sentence, the failed step marked, the output's tail with npm's own error, and Try again. History's Build failed, at the end of the commit's row, opens it.",
   tags: ["product", "canvas", "viewer", "failed"],
   propSchema: {
     type: "object",

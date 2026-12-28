@@ -66,7 +66,9 @@ pub trait Work: Send + Sync {
         route: String,
         dispatch: Arc<Dispatch>,
     ) -> Result<Vec<Warning>>;
-    /// Resolve a generated document off the HTTP event loop.
+    /// Resolve a generated document off the HTTP event loop. This and each method below print
+    /// a failure where the work ends, so a client that disconnects cannot lose it, and the
+    /// caller prints nothing more.
     async fn generated(&self, documents: Arc<dyn Documents>, route: String)
     -> Result<Option<File>>;
     /// Render a stylesheet and prepare its validator on the native worker.
@@ -85,7 +87,8 @@ pub trait Work: Send + Sync {
     ) -> Result<Option<SharedAsset>>;
     /// Coalesce a page's work and bound admission and duration.
     /// The render and response encoding run on a blocking thread behind eight
-    /// server-wide queue tickets. The job fails after ten seconds.
+    /// server-wide queue tickets. The job fails after ten seconds. A preview that a newer
+    /// edit of its page replaced prints no failure.
     async fn preview(&self, job: PreviewJob) -> std::result::Result<PreparedPreview, Rejection>;
     /// Stop admission and wait for active blocking graph calls.
     async fn stop(&self);

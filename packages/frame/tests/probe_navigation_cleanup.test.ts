@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { documentDouble } from "../../../tests/helpers/document_members.js";
 import { probeRuntime } from "../src/probe/runtime.js";
 import type { ProbeEnvironment } from "../src/probe/runtime_types.js";
 
@@ -54,7 +55,8 @@ function navigableFrame() {
       },
     },
   );
-  const doc = {
+  const doc = documentDouble({
+    getRootNode: () => doc,
     get defaultView() {
       return navigated ? null : win;
     },
@@ -65,7 +67,7 @@ function navigableFrame() {
       listeners.delete(type);
     },
     fonts: new EventTarget(),
-  } as unknown as Document;
+  });
   const runtime = probeRuntime(
     win as unknown as Window,
     { ranges: [], links: [] },

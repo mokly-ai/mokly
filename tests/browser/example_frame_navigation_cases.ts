@@ -40,11 +40,19 @@ export function registerExampleFrameNavigation(
       await chooseViewport(page, viewport);
       const iframe = page.locator(canvasFrame(viewport));
       const frame = iframe.contentFrame();
+      // The check reads the address of the document that the frame shows,
+      // so it names the page in view, not only the page that `src` opened.
       const expectFrameRoute = (entry: string, fragment = "") =>
-        expect(iframe).toHaveAttribute(
-          "src",
-          `/static/mokly-generated/${entry}/index.${viewport}.html${fragment}`,
-        );
+        expect
+          .poll(() =>
+            iframe.evaluate((element: HTMLIFrameElement) => {
+              const shown = element.contentWindow?.location;
+              return shown ? `${shown.pathname}${shown.hash}` : null;
+            }),
+          )
+          .toBe(
+            `/static/mokly-generated/${entry}/index.${viewport}.html${fragment}`,
+          );
       await frame
         .getByRole("link", { name: "Review catalogue details" })
         .click();

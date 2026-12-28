@@ -2,23 +2,43 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 
 import { cooperativeYield } from "./cooperative-yield.js";
+import { openedState } from "./file-states.js";
 
 const digestBuffer = Buffer.allocUnsafe(64 * 1024);
 const INPUT_WORKERS = 4;
 
 /** Only a missing candidate is absence. Permission and other read failures are errors. */
 export function missingFile(error: unknown): boolean {
+  return failedWith(error, ["ENOENT", "ENOTDIR"]);
+}
+
+/**
+ * Whether esbuild skips a manifest or a configuration. It also skips a link that leads back
+ * to itself. A reuse check must not use this rule, because esbuild can follow a longer chain
+ * of links than the operating system.
+ */
+export function skippedMetadata(error: unknown): boolean {
+  return missingFile(error) || failedWith(error, ["ELOOP"]);
+}
+
+function failedWith(error: unknown, codes: string[]): boolean {
   return (
     !!error &&
     typeof error === "object" &&
     "code" in error &&
-    ["ENOENT", "ENOTDIR"].includes(String(error.code))
+    codes.includes(String(error.code))
   );
 }
 
-/** Hash an opened file with a fixed 64 KiB buffer, independent of its length. */
-export async function fileDigest(file: string): Promise<string | null> {
-  return digestFile(file, digestBuffer, false);
+/**
+ * Hash an opened file with a fixed 64 KiB buffer, independent of its length. `states` gets the
+ * state of the file before the read.
+ */
+export async function fileDigest(
+  file: string,
+  states?: Map<string, string>,
+): Promise<string | null> {
+  return digestFile(file, digestBuffer, false, states);
 }
 
 function firstRead(handle: number, buffer: Buffer): Promise<number> {
@@ -34,6 +54,7 @@ async function digestFile(
   file: string,
   buffer: Buffer,
   overlapFirstRead: boolean,
+  states?: Map<string, string>,
 ): Promise<string | null> {
   const pause = cooperativeYield();
   if (pause) await pause;
@@ -46,6 +67,8 @@ async function digestFile(
       const stat = fs.fstatSync(handle);
       if (stat.isDirectory()) return null;
       if (!stat.isFile()) throw new Error("not a regular file");
+      const state = states && openedState(handle);
+      if (state) states.set(file, state);
       const hash = createHash("sha256");
       let first = overlapFirstRead;
       for (;;) {
@@ -88,11 +111,13 @@ export async function metadataDigest(
  * Reuse owns four reusable buffers while the first reads wait for the filesystem.
  * The `first` inputs are read before the others, and `failed` names an input that
  * differs. The checks stop at the first difference, so the order changes no result.
+ * `states` gets the state of each input before its read.
  */
 export async function currentFileInputs(
   inputs: Readonly<Record<string, string | null>>,
   first: Iterable<string> = [],
   failed?: (file: string) => void,
+  states?: Map<string, string>,
 ): Promise<boolean> {
   const leading = new Set([...first].filter((file) => file in inputs));
   const values = [
@@ -109,7 +134,7 @@ export async function currentFileInputs(
   return everyInput(values, async ([file, expected]) => {
     const buffer = buffers.pop()!;
     try {
-      const same = (await digestFile(file, buffer, true)) === expected;
+      const same = (await digestFile(file, buffer, true, states)) === expected;
       if (!same) failed?.(file);
       return same;
     } finally {

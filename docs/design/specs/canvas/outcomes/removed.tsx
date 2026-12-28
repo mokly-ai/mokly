@@ -6,16 +6,14 @@ import {
 } from "../../parts/artboards.js";
 import { screenFrames } from "../parts/frames.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
-import type { PanelTab } from "../parts/panel.js";
 import { FITS } from "../parts/sketches.js";
 
 import { OUTCOME_PAGES as O } from "./parts/destinations.js";
 import { removedState } from "./parts/metadata.js";
 import { PendingArtboard, PreviousArtboard } from "./parts/removed_artboard.js";
-import { CANONICAL_STEPS, canonicalRemoved } from "./parts/removed_branches.js";
+import { canonicalRemoved } from "./parts/removed_branches.js";
 import { REMOVED_SCREEN_RECORDS as R } from "./parts/removed_entries.js";
-import { RemovedChanges, RemovedScreenBrowse } from "./parts/removed_panel.js";
-import { pendingInspectStates } from "./parts/removed_pending.js";
+import { RemovedScreenBrowse } from "./parts/removed_panel.js";
 import {
   MissingView,
   farewellFrames,
@@ -31,35 +29,21 @@ const LIGHT_ROW = { count: 2, lightOnly: true } as const;
 
 /**
  * Farewell, which the canonical branch removed, selected from the Changes
- * filter: its previous version on its two Light frames. On the Changes tab,
- * the rail holds the version before alone, no compare mode shows, and a
- * phone shows the one frame. Browse keeps the record of the branch point,
- * and a phone opens it in the panel sheet.
+ * filter on Browse: its previous version on its two Light frames, and the
+ * record of the branch point. The change stepper gives its place among the
+ * branch's changes. A phone shows the one frame, with the stepper above the
+ * dock.
  */
-function Farewell({
-  tab,
-  viewport,
-}: {
-  tab: PanelTab;
-  viewport: ArtboardViewport;
-}) {
-  const browse = tab === "browse";
+function Farewell({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <PreviousArtboard
-      catalogue={canonicalRemoved(R.farewell, tab)}
+      catalogue={canonicalRemoved(R.farewell)}
       compactZoom={FITS.phone}
-      design={browse ? O.removedInspect : O.removed}
+      design={O.removed}
       frames={farewellFrames()}
-      panel={
-        browse ? (
-          <RemovedScreenBrowse frames={LIGHT_ROW} record={R.farewell} />
-        ) : (
-          <RemovedChanges step={CANONICAL_STEPS.farewell} />
-        )
-      }
+      panel={<RemovedScreenBrowse frames={LIGHT_ROW} record={R.farewell} />}
       record={R.farewell}
-      sheet={browse ? "panel" : undefined}
-      tab={tab}
+      tab="browse"
       viewport={viewport}
       zoom={FITS.profile}
     />
@@ -73,13 +57,13 @@ function Farewell({
 function Survey({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <PreviousArtboard
-      catalogue={canonicalRemoved(R.survey, "changes")}
+      catalogue={canonicalRemoved(R.survey)}
       compactZoom={FITS.phone}
       design={O.removedLong}
       frames={surveyFrames()}
-      panel={<RemovedChanges step={CANONICAL_STEPS.survey} />}
+      panel={<RemovedScreenBrowse frames={LIGHT_ROW} record={R.survey} />}
       record={R.survey}
-      tab="changes"
+      tab="browse"
       viewport={viewport}
       zoom={FITS.profile}
     />
@@ -88,9 +72,13 @@ function Survey({ viewport }: { viewport: ArtboardViewport }) {
 
 /**
  * Invite while its previous version loads, and Archive after its request
- * failed. No artboard shows Archive loading again, so its Try again is
- * a picture. The compact frame picker lists the views that the catalogue
- * index names.
+ * failed. The previous version of a screen comes from the removed entry's
+ * detail, the historical file that also carries the description, so the
+ * stage and the head wait and fail together. The change stepper shows in
+ * both. No artboard shows Archive loading again, so each Try again is a
+ * picture. The compact frame picker lists the views that the catalogue index
+ * names. On a phone, the failed state opens the panel sheet, and the loading
+ * state shows the stepper above the dock.
  */
 function Pending({
   failed,
@@ -100,19 +88,23 @@ function Pending({
   viewport: ArtboardViewport;
 }) {
   const record = failed ? R.archive : R.invite;
+  const status = failed ? "failed" : "loading";
   return (
     <PendingArtboard
-      catalogue={canonicalRemoved(record, "changes")}
+      catalogue={canonicalRemoved(record)}
       design={failed ? O.removedUnavailable : O.removedLoading}
       frames={screenFrames(() => null, ["light"])}
       panel={
-        <RemovedChanges
-          step={failed ? CANONICAL_STEPS.archive : CANONICAL_STEPS.invite}
+        <RemovedScreenBrowse
+          details={{ status }}
+          frames={LIGHT_ROW}
+          record={record}
         />
       }
       record={record}
-      status={failed ? "failed" : "loading"}
-      tab="changes"
+      sheet={failed ? "panel" : undefined}
+      status={status}
+      tab="browse"
       viewport={viewport}
     />
   );
@@ -129,7 +121,7 @@ function Pending({
 function NoView({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <PreviousArtboard
-      catalogue={canonicalRemoved(R.timeline, "browse")}
+      catalogue={canonicalRemoved(R.timeline)}
       compactZoom={FITS.phone}
       design={O.removedNoView}
       frames={timelineFrames()}
@@ -146,21 +138,15 @@ function NoView({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasRemovedScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Farewell, which the branch removed, opens as a section of its historical views: one frame for each view, with the Removed status and Showing previous version in the section head. Its Changes tab holds the version before alone and the comparison details, and offers no compare mode.",
+    "Farewell, which the branch removed, opens as a section of its historical views: one frame for each view, with the Removed status and Showing previous version in the section head. Browse keeps the record of the branch point: its description, path, source and folders. It has no current version, so Browse has no Changes section, Highlight components is unavailable, and its panel has no Inspect tab. The change stepper on the canvas gives its place among the branch's changes.",
   ...artboardStates(
     {
-      state: "changes",
-      title: "Changes",
-      desktop: <Farewell tab="changes" viewport="desktop" />,
-      mobile: <Farewell tab="changes" viewport="mobile" />,
+      state: "browse",
+      title: "Browse",
+      desktop: <Farewell viewport="desktop" />,
+      mobile: <Farewell viewport="mobile" />,
     },
     [
-      removedState(
-        "inspect",
-        "Browse",
-        "Farewell's Browse keeps the record of the branch point: its description, path, source and folders. Highlight components is unavailable, and its panel has no Inspect tab, because a previous version has nothing to inspect. On a phone, the panel sheet is open.",
-        (viewport) => <Farewell tab="browse" viewport={viewport} />,
-      ),
       removedState(
         "long",
         "Long screen",
@@ -170,13 +156,13 @@ export const canvasRemovedScreen = defineScreen({
       removedState(
         "loading",
         "Loading",
-        "Invite while its previous version loads: the canvas holds the status line in place of the section, so neither the zoom pill nor the dock's Fit shows.",
+        "Invite while its previous version loads: the canvas holds the status line in place of the section, so neither the zoom pill nor the dock's Fit shows, while the change stepper does. Browse shows the record of the branch point that the catalogue index gives at once, and Loading description… where the description stands.",
         (viewport) => <Pending failed={false} viewport={viewport} />,
       ),
       removedState(
         "unavailable",
         "Unavailable",
-        "Archive after its previous version could not be loaded: the canvas says so, and Try again repeats the request. Current output never stands in for the missing history.",
+        "Archive after its previous version could not be loaded: the canvas says so, the head reads Description couldn’t be loaded., and each Try again loads the previous version again. Current output never stands in for the missing history. On a phone, the panel sheet is open.",
         (viewport) => <Pending failed viewport={viewport} />,
       ),
       removedState(
@@ -184,30 +170,6 @@ export const canvasRemovedScreen = defineScreen({
         "No mobile view",
         "Timeline was only ever drawn at desktop width, so the place of its mobile frame holds the note. Its second sentence shows only while no Desktop frame shows, as on a phone or with Desktop hidden.",
         (viewport) => <NoView viewport={viewport} />,
-      ),
-      ...pendingInspectStates(
-        {
-          record: R.farewell,
-          catalogue: canonicalRemoved(R.farewell, "browse"),
-          frames: () => screenFrames(() => null, ["light"]),
-          pages: {
-            loading: O.removedInspectLoading,
-            unavailable: O.removedInspectUnavailable,
-          },
-          inspect: (details) => (
-            <RemovedScreenBrowse
-              details={details}
-              frames={LIGHT_ROW}
-              record={R.farewell}
-            />
-          ),
-        },
-        {
-          loading:
-            "Farewell on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source and folders, and Loading description… where the description stands. On a phone, the panel sheet is open.",
-          unavailable:
-            "Farewell on Browse after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
-        },
       ),
     ],
   ),

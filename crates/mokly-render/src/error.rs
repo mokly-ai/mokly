@@ -1,5 +1,6 @@
 //! Typed adapter failures preserve their subsystem sources.
 
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::error::CssError;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
@@ -91,6 +92,15 @@ pub enum RenderError {
     Input {
         /// Instance or receiving-slot key.
         key: String,
+    },
+    /// Another failure, with the files whose change can repair it. Only a Serve head, which
+    /// watches these files, gives this variant.
+    #[error("{source}")]
+    Repairable {
+        /// The original failure, never another `Repairable`.
+        source: Box<RenderError>,
+        /// The files that the bundle read or looked for.
+        lookups: Box<CompileLookups>,
     },
     /// An unhandled data or source error.
     #[error("[mokly-render/internal] {0}")]

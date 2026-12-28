@@ -1,6 +1,6 @@
 # Imported Stylesheet Delivery
 
-Status: Under the Vite adapter, a local `@import` after a style rule does not fail yet with an older supported Vite such as 8.1.7. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too.
+Status: Under the Vite adapter, a local `@import` after a style rule does not fail yet with an older supported Vite such as 8.1.7. The late import item (`plans/follow-ups/vite-floor-accepts-late-css-import.md`) makes it fail there too. Without the Vite adapter, a stylesheet `@import` can also select the file that a package exports only for the `import` condition, which the resolution rule of this page does not name. The import condition item (`plans/follow-ups/css-import-implicit-import-condition.md`) decides whether that stays. An export target that names one file, such as `./x`, can also select `x.css`, which esbuild refuses. The exact export target item (`plans/follow-ups/css-exact-export-target-tries-more-names.md`) decides whether that stays. Without the Vite adapter, an `@import` does not read a `package.json` that is itself a symbolic link yet, so the main fields and the `exports` of that file do not apply. The linked manifest item (`plans/follow-ups/css-symlinked-manifest-is-not-read.md`) decides which linked manifests Mokly reads.
 
 ## Delivery
 
@@ -60,7 +60,7 @@ adapter, the configured stylesheets `design/base.scss` and
 `design/base.scss.css` thus share one route. Such a pair fails with the
 [route collision diagnostic](./mokly-imported-styles-errors.md#build-build-invalid).
 `styles` and `assets` are reserved as the
-first segment of document routes. Nothing is written into the repository:
+first segment of document routes. [No Writes](./mokly-runtime.md#no-writes) lists the files that commands write into the repository.
 Serve answers the routes through
 [generation delivery](./mokly-imported-styles-assets.md#validation-and-the-render-cache),
 `build` writes them into its
@@ -185,18 +185,19 @@ graph, under the
 [folder graph rule](./mokly-vite-adapter-styles.md#folder-graphs) of the
 adapter.
 
-`@import` resolution prepends `style` to the consumer's conditions and main
-fields, or to `main,module` when the consumer sets none, because the `style`
-export condition and the `style` main field are not selected by default.
-Every other module resolution setting, including aliases, package roots,
-extensions, and the symlink policy, is shared with the JavaScript graph. The
-stylesheet pass evaluates no consumer JavaScript.
+`@import` resolution prepends `style` to the consumer's [conditions](./mokly-configuration-module-resolution.md#conditions) and main
+fields, or to `main,module` when the consumer sets no main fields, because no default includes `style`.
+Package `exports` follow esbuild's key and path rules, and an import fails when its active target is `null` or not a path inside the package.
+When no export matches, or its path is malformed or absent, lookup goes on to outer package folders. A base with working-tree
+dependencies can need the outer copy after an upgrade. Rejected: esbuild's stop at the nearest package.
+Every other module resolution setting, including aliases, package roots, extensions, and
+the symlink policy, is shared with the JavaScript graph. As in esbuild, an `@import` tries no script, JSON, or text extension. In a folder, it tries the files that the main fields of the folder's own `package.json` name, then the `index` file, with the other extensions. When they leave out `.css`, `index.css` counts only when no other path of the whole lookup gives a file. For a folder that a package export selects, `index.css` is the only choice, unless the export key ends with a slash and has no `*`. The stylesheet pass evaluates no consumer JavaScript.
 HTML-only comparison uses working-tree package stylesheets on both sides
 and warns when dependency identities differ under the
 [HTML dependency policy](./mokly-comparison.md#html-package-styles).
 An aliased `@import` skips relative-file lookup; a plain bare `@import` first
 tries a relative URL from the importing stylesheet's directory, then Node
-package lookup from that directory.
+package lookup from that directory. As in esbuild, both start from the directory of the stylesheet's real path. So when `node_modules/ui` links to `packages/ui`, `../base.css` in that package names `packages/base.css`, never `node_modules/base.css`, and `theme/x.css` names `packages/ui/node_modules/theme/x.css` before `node_modules/theme/x.css`. On the base side, a committed link leads to its target in the base commit, never to the target that it has in the working tree. After the folders above the real path come the selected dependency roots. When the same import from the written path gives the same file, the file keeps the name of that path, because routes and scoped class names use it. Decision: for a package lookup, the copy from the written path also stays when both copies are the same version of a package, the file has the same bytes in both, and no asset route can name the folder of the real one, as in pnpm's store, because its images would fail the build. It also stays when the lookup from the real path gives no file. Otherwise, a link outside `node_modules` on the real path gives no file. As in esbuild, a path from that directory that ends in `/` names a folder only, and a path that starts with `.` also does when its last segment is `.` or `..`. As in esbuild, a stylesheet can import its own package by name. Its own package is the folder of the nearest `package.json` above its real path, or above the configuration directory for an aliased import. When that manifest has the imported name and `exports`, only this package can give the file: an import that its `exports` do not match fails, also when an installed copy has the file. A manifest without a name or without `exports` changes nothing, and no manifest above it counts. Stylesheets do not follow TypeScript mappings, which esbuild tries first. So when the nearest `tsconfig.json`, else `jsconfig.json`, outside `node_modules` sets `paths`, `baseUrl`, or `extends`, or is unreadable, an installed file still wins over the own package, and its lookup starts from the written path. Decision: such an import does not go on to an installed copy, because the manifest and the stylesheet come from the same side of a comparison.
 
 ## Bundling
 

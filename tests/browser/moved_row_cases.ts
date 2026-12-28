@@ -24,7 +24,6 @@ import {
   type MovedHost,
 } from "./moved_rows.js";
 import { previousVersionLabel } from "./previous_version.js";
-import { revealInPanel } from "./workspace_actions.js";
 
 /** Register the row and Details cases on `host`, which `test` serves. */
 export function registerMovedRowCases(
@@ -119,7 +118,7 @@ export function registerMovedRowCases(
     }
   });
 
-  test("a pure move opens Unmodified and its comparison details name its previous path", async ({
+  test("a pure move opens Unmodified and has no Changes section", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -129,16 +128,6 @@ export function registerMovedRowCases(
     );
     await awaitRoutedDetail(page, moves.pureMovedScreen);
     await expectNoCompareModes(page);
-    // The comparison details stand in the Changes tab, which a pure move
-    // in Changes keeps.
-    const evidence = page.locator("[data-workspace-evidence]");
-    await revealInPanel(page, evidence);
-    await expect(evidence).toContainText(
-      `The previous version is at ${PREVIOUS}/receipt, where it was before the move.`,
-    );
-    await expect(evidence).toContainText("No changes to this screen.");
-    await page.reload();
-    await expect(evidence).toContainText("No changes to this screen.");
   });
 
   test("a variant removed from a moved screen opens with links to that screen", async ({

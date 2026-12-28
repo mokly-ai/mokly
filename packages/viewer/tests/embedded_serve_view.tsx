@@ -18,7 +18,8 @@ import { flush } from "./data_fakes.js";
 import { unregisterDom } from "./dom_teardown.js";
 import { APP_ORIGIN, INDEX_URL, type EmbeddedServe } from "./embedded_serve.js";
 
-const frameAdapter: FrameAdapter = {
+/** A frame adapter whose mounts resolve at once and report nothing. */
+export const stubFrameAdapter: FrameAdapter = {
   async mount() {
     return {
       dispose: () => undefined,
@@ -26,6 +27,7 @@ const frameAdapter: FrameAdapter = {
       listInstanceBoundaries: async () => [],
       scrollTo: async () => undefined,
       subscribe: () => () => undefined,
+      updateUsage: async () => undefined,
     };
   },
 };
@@ -38,12 +40,8 @@ type Options = (
   ServeProps<UrlProps & { live?: never }> | ServeProps<MoklyLiveViewerProps>
 ) & { index?: string | URL };
 
-/** Mount a URL-backed viewer on the page that Serve allows to read it. */
-export async function renderEmbeddedServe(
-  t: TestContext,
-  serve: EmbeddedServe,
-  options: Options,
-) {
+/** Give the test the page that Serve allows to read it, until the test ends. */
+export function registerServeDom(t: TestContext, serve: EmbeddedServe): void {
   GlobalRegistrator.register({
     url: APP_ORIGIN,
     settings: {
@@ -92,12 +90,21 @@ export async function renderEmbeddedServe(
     restore();
     await unregisterDom();
   });
+}
+
+/** Mount a URL-backed viewer on the page that Serve allows to read it. */
+export async function renderEmbeddedServe(
+  t: TestContext,
+  serve: EmbeddedServe,
+  options: Options,
+) {
+  registerServeDom(t, serve);
   const ref = createRef<MoklyViewerHandle>();
   const mounts: FrameMount[] = [];
   const adapter: FrameAdapter = {
     mount(frame, view) {
       mounts.push(view);
-      return frameAdapter.mount(frame, view);
+      return stubFrameAdapter.mount(frame, view);
     },
   };
   const element = (props: Options) =>

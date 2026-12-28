@@ -67,9 +67,10 @@ and the package stylesheet of the Layers tree set. Chromium supports the propert
 Safari, Firefox, and the browsers of iPhone and iPad do not. There, such a
 panel opens at its top.
 
-`design-canvas-changes.css` comes next. It styles the Changes tab's Compared
-rail, the comparison details, and Side by side on the stage. It imports the
-package stylesheet of the comparison evidence. The sheets for individual
+`design-canvas-changes.css` comes next. It styles Side by side on the stage.
+The sheets of the parts of the `changes/` group style the change stepper, the
+Changes section, its compare modes and its comparison details, and import the
+package stylesheets of those parts. The sheets for individual
 Canvas folders follow in order. They are `design-canvas-outcomes.css`,
 `design-canvas-flows.css`, `design-canvas-loading.css`,
 `design-canvas-search.css`, `design-canvas-components.css`, and

@@ -1,7 +1,5 @@
 # Viewer Address State
 
-Status: Following a person in presence still opens the publication address, which then redirects to its reference at its commit. The follow-up item Presence names a publication (`plans/follow-ups/presence-names-a-publication.md`) in `mokly-ai/mokly-cloud` moves it to the reference address.
-
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
 reference addresses, the address of a reference at one commit, alias
@@ -12,16 +10,16 @@ resolution, URL round trips, panels and browser history. See
 
 Every address and link of the app names a project, a branch, a pull request, or
 one of the last two at one commit, never a publication (Cal, 2026-12-21). An
-address without a commit follows what it names and never gains a branch or a
-commit. Decision: only a commit opened in History pins one, because a reader
-shares the branch, and a project address stays in the address bar (Cal,
-2026-12-22). A build page and a GitHub check still lead to one commit.
+address without a commit resolves afresh on open. The project address stays.
+Pushes do not change [pinned screens](./view-sandboxes.md). History, build links, GitHub checks,
+[Go to and Follow](./live-presence.md#go-to-and-follow), and
+[View original](./screen-comments.md#places-in-other-publications) can pin a commit.
 
 | Entry               | Resolution                                                                 |
 | ------------------- | -------------------------------------------------------------------------- |
 | Branch alias        | That branch's `latestPublicationId`                                        |
 | PR alias            | That PR's `latestPublicationId`                                            |
-| Standalone          | Default branch's ready target, otherwise newest ready publication          |
+| Standalone          | Default branch's ready target, otherwise newest ready target of any branch |
 | Reference at commit | The project's newest ready publication of that commit, else a view sandbox |
 
 Aliases are `/:workspaceSlug/:projectSlug/branches/<name>` and
@@ -55,8 +53,8 @@ router-reserved `screen`. The app writes no such address. Without a ready target
 alias remains and shows the reference's view sandbox, build, failed newest
 publication or Nothing to show yet, as [Viewer
 builds](./viewer-builds.md#references-without-a-ready-publication) orders them.
-An alias that shows its view sandbox or its running build resolves again once a
-build has published, and then shows the new publication. An agent branch alias
+An alias that shows its running build resolves again once a build has
+published, and an alias on live screens stays live. An agent branch alias
 follows [The live stage](./viewer-chrome-agent.md#the-live-stage) when the
 session list names an agent branch for the reader. The list requires [member
 access](./agent-sessions.md#roles). Otherwise the ordinary branch alias rules
@@ -87,8 +85,9 @@ Reference rows carry `newestPublication` with the newest attempt's state,
 admission time and head SHA. The switcher follows each paginated list that it
 reads, the agent branches included, through `nextCursor`, at most 20 pages of 50
 rows. A capped list says how many rows it read and offers both ways on.
-Standalone entry follows the same complete branch traversal when the default
-branch has no ready target. History reads one page, as
+Without a default ready target, standalone entry scans the branch list and
+chooses its newest ready target in publication admission order. If branches
+share it, the first branch row wins. History reads one page, as
 [History And Switcher](./viewer-build-navigation.md#history-and-switcher) says.
 
 ## Selection Mapping
@@ -203,11 +202,10 @@ not reset package state. Alias resolution and settings query writes carry every
 selection key unchanged. `thread` names the
 [open thread](./screen-comments-notices.md#the-thread-address).
 
-On a newer-publication notification, keep the current publication and complete
-selection mounted and offer **View latest**. At an alias or a project it shows the newer
-publication in place and keeps the selection without its snapshot. At one
-commit it opens the reference's alias. The visible tab polls the shown
-reference every sixty seconds; a hidden tab does not. Never move a reader silently.
+When the shown reference has a newer head, the commit and the selection stay,
+and the bar offers the head. [The newest commit](./viewer-chrome-live-stage.md#the-newest-commit)
+owns the offer and its destination. An [agent branch](./viewer-chrome-live-stage.md#the-stage-and-the-pill)
+has its own stage rule.
 
 ## Sharing
 

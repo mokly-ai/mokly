@@ -94,14 +94,12 @@ test("links stay inert while a version is still loading", async ({ page }) => {
 
 /** Each pane document's offset beside its shared viewport's, in one task. */
 function readStack(section: Locator): Promise<[number, number][]> {
-  return section.evaluate((element) => {
-    const viewports = [
-      ...element.querySelectorAll<HTMLElement>("[data-comparison-viewport]"),
-    ];
+  return section.evaluateAll((figures) => {
+    const find = <T extends HTMLElement>(selector: string) =>
+      figures.flatMap((figure) => [...figure.querySelectorAll<T>(selector)]);
+    const viewports = find("[data-comparison-viewport]");
     return (["before", "after"] as const).map((side, index) => {
-      const frame = element.querySelector<HTMLIFrameElement>(
-        `.mb-pane--${side} iframe`,
-      )!;
+      const frame = find<HTMLIFrameElement>(`.mb-pane--${side} iframe`)[0]!;
       const viewport = viewports[Math.min(index, viewports.length - 1)]!;
       return [
         frame.contentDocument!.scrollingElement!.scrollTop,

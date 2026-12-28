@@ -28,6 +28,7 @@ const SHIM: &str = r#"#!/usr/bin/env node
 import { systemRuntime } from @RUNTIME@;
 import { runShim } from @SHIM@;
 
+@PRELUDE@
 const runtime = systemRuntime();
 process.exitCode = await runShim(process.argv.slice(2), {
   ...runtime,
@@ -54,12 +55,18 @@ pub(super) fn write_page_and_packages(root: &Path) {
 /// Make the npm shim the checkout's CLI, with the test build as its native binary.
 /// Node reads the main module by its real path, so the `.mjs` name makes it an ES module.
 pub(super) fn install_shim(root: &Path, home: &Path) {
+    install_shim_with_prelude(root, home, "");
+}
+
+/// Install the shim with a probe that can wait for the test host.
+pub(super) fn install_shim_with_prelude(root: &Path, home: &Path, prelude: &str) {
     let sources = workspace().join("packages/mokly/src");
     let module = home.join("shim/mokly.mjs");
     fs::create_dir(module.parent().unwrap()).unwrap();
     let source = SHIM
         .replace("@RUNTIME@", &specifier(&sources.join("runtime.mjs")))
         .replace("@SHIM@", &specifier(&sources.join("shim.mjs")))
+        .replace("@PRELUDE@", prelude)
         .replace(
             "@BINARY@",
             &serde_json::to_string(env!("CARGO_BIN_EXE_mokly")).unwrap(),

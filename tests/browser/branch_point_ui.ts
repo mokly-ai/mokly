@@ -7,7 +7,11 @@ import { chooseMode } from "./comparison_ui.js";
 import { expectHostPath, type EntryHost } from "./entry_hosts.js";
 import type { MovedHost } from "./moved_rows.js";
 import { awaitSelectedComparison } from "./serve_comparison_ui.js";
-import { openCatalogueSheet, revealInPanel } from "./workspace_actions.js";
+import {
+  openCatalogueSheet,
+  openComparisonDetails,
+  revealInPanel,
+} from "./workspace_actions.js";
 
 /**
  * How one host runs the branch-point checks. The hosts of the moved cases
@@ -101,9 +105,9 @@ export async function expectHead(
 }
 
 /**
- * Switch the comparison band of the Changes tab to Side by side. On Serve
+ * Switch the compare modes of the Changes section to Side by side. On Serve
  * the click waits for the comparison that it requests, through its
- * redirect. In the compact layout the band stands in the panel's sheet.
+ * redirect. In the compact layout the modes stand in the panel's sheet.
  */
 export async function compareSideBySide(
   page: Page,
@@ -115,16 +119,15 @@ export async function compareSideBySide(
 }
 
 /**
- * The saved props block of the comparison details, which the Changes tab
- * holds: its Before and Current text.
+ * The saved props block of the comparison details, which the Changes
+ * section holds: its Before and Current text.
  */
 export async function expectSavedProps(
   page: Page,
   before: string,
   after: string,
 ): Promise<void> {
-  const evidence = page.locator("[data-workspace-evidence]");
-  await revealInPanel(page, evidence);
+  const evidence = await openComparisonDetails(page);
   await expect(
     evidence.getByRole("heading", { name: "Saved props changed" }),
   ).toBeVisible();
@@ -141,7 +144,7 @@ export async function expectSavedProps(
  * Show the navigation under the Changes filter, opening the drawer at a
  * narrow width, and return it.
  */
-export async function openChanges(page: Page): Promise<Locator> {
+export async function openChangesFilter(page: Page): Promise<Locator> {
   const nav = page.locator("nav.mbk-nav");
   // Below the layout breakpoint the dock's Catalogue opens the catalogue's
   // sheet, once an open panel sheet has closed.
@@ -157,7 +160,7 @@ export async function openChanges(page: Page): Promise<Locator> {
 
 /** Activate one navigation row under the Changes filter. */
 export async function activateRow(page: Page, entryId: string): Promise<void> {
-  const nav = await openChanges(page);
+  const nav = await openChangesFilter(page);
   await nav.locator(`a[data-nav-row][data-entry-id="${entryId}"]`).click();
 }
 
@@ -166,7 +169,7 @@ export async function activateRow(page: Page, entryId: string): Promise<void> {
  * that the query matches.
  */
 export async function search(page: Page, query: string): Promise<void> {
-  await openChanges(page);
+  await openChangesFilter(page);
   await searchCatalogue(page, query);
 }
 

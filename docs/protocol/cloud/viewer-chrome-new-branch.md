@@ -1,7 +1,5 @@
 # Viewer Chrome: New Branch
 
-Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control.
-
 This is the New branch sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch): the +
 beside the branch selector and the New branch dialog that it opens.
@@ -77,8 +75,9 @@ beside the branch selector and the New branch dialog that it opens.
   Details beneath. The field keeps the message, and Create reads Try again.
 - The branch control names the start branch: the shown branch, until the
   reader picks another. With no start branch after a failed read, it says
-  "Start from" alone, also while the list's Try again reads again. A press on
-  it opens the Start from list.
+  "Start from" alone, also while the list's search or its Try again reads. A
+  press on it opens the Start from list. Escape in the list gives it the focus
+  back.
 - The Start from list has a search field, "Search branches". Then come the
   shown branch with "This branch", during a search only when its name holds
   the text, the default branch with "Default", and the other branches, each
@@ -97,7 +96,7 @@ beside the branch selector and the New branch dialog that it opens.
   named "Reading the branches" for screen readers only. After a failed read,
   the list starts with the cause, "The branches couldn’t load", as an alert.
   Try again is the list's one row and its active row, with the focus in the
-  search.
+  search. A pointer press in the open list leaves the focus in the search.
 - Decision: Start from only in the New branch dialog, because the branch
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.

@@ -15,9 +15,9 @@ import { DefaultControls } from "./props.js";
  * Inspect for the Action's saved variant Default on the Action branch, with
  * its Light frame selected, and on a phone its frame of the appearance's
  * scheme: the Layers tree of the set's frames, open on that frame, and the
- * selected frame. Inspect shows the current frames whatever mode the Changes
- * tab holds, and the Props tab edits Default, also while Overlay stays chosen
- * there. A leaf component renders no registered component, so its tree lists
+ * selected frame. Inspect shows the current frames whatever compare mode is
+ * chosen on Browse, and the Props tab edits Default, also while Overlay stays
+ * chosen there. A leaf component renders no registered component, so its tree lists
  * elements alone.
  */
 export function DefaultInspect({

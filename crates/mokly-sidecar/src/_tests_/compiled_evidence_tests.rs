@@ -20,6 +20,7 @@ fn file_and_path_observations_admit_marked_reuse_without_admitting_full_reuse() 
             ),
             ("/pkg/build.js".into(), PhysicalInput::FilePath),
             ("/pkg/missing.ts".into(), PhysicalInput::Absent),
+            ("/pkg/dangling.json".into(), PhysicalInput::NoFile),
             (
                 "/pkg/link".into(),
                 PhysicalInput::Link {

@@ -11,7 +11,7 @@ use mokly_git::command::{
 use mokly_git::error;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::Publication;
-use mokly_model::output::validation::{hexadecimal, text};
+use mokly_model::output::validation::hexadecimal;
 
 use crate::error::{Error, OutputResult, Result};
 use crate::hints::OutputHints;
@@ -161,19 +161,19 @@ impl Checkout for GitCheckout {
             &["symbolic-ref", "--quiet", "--short", "HEAD"],
             cancellation,
         ) {
-            Ok(bytes) => line(&bytes)?.to_owned(),
+            Ok(bytes) => line_bytes(&bytes)?.to_vec(),
             Err(Error::Git {
                 source:
                     error::Error::CommandFailed {
                         status: Some(1), ..
                     },
-            }) => "HEAD".to_owned(),
+            }) => b"HEAD".to_vec(),
             Err(error) => return Err(error),
         };
-        let branch = actions.branch(&symbolic);
-        if !text(&branch, 255) {
-            return Err(Error::Repository);
-        }
+        let branch = match actions.branch(&symbolic) {
+            Ok(branch) => branch,
+            Err(source) => return Err(Error::Branch { source }),
+        };
         Ok(Publication {
             mokly_version: version.to_owned(),
             repository,
@@ -230,10 +230,14 @@ impl GitCheckout {
 }
 
 fn line(bytes: &[u8]) -> Result<&str> {
-    let Ok(value) = std::str::from_utf8(bytes) else {
-        return Err(Error::Checkout);
-    };
-    let value = value.strip_suffix('\n').unwrap_or(value);
+    std::str::from_utf8(line_bytes(bytes)?)
+        .ok()
+        .ok_or(Error::Checkout)
+}
+
+/// The bytes of a line of Git without its line feed.
+fn line_bytes(bytes: &[u8]) -> Result<&[u8]> {
+    let value = bytes.strip_suffix(b"\n").unwrap_or(bytes);
     if value.is_empty() {
         return Err(Error::Checkout);
     }

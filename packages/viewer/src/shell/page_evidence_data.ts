@@ -1,4 +1,4 @@
-/** The change status of one page, and the stylesheet evidence of its Changes tab. */
+/** The change status of one page, and the stylesheet evidence of its Changes section. */
 
 import type { EvidenceReasons } from "../review/types.js";
 import { viewEvidenceReasons } from "../review/view_evidence.js";

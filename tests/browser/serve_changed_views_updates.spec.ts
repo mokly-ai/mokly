@@ -22,12 +22,13 @@ import {
 import { framesToggle } from "./panel_parts.js";
 import { test } from "./serve_comparison_test.js";
 import {
-  canvasFrame,
-  openVariant,
-  expectFrameSource,
   NARROW_WINDOW,
+  canvasFrame,
+  expectFrameSource,
   openCatalogueSheet,
+  openChanges,
   openPanelTab,
+  openVariant,
   setFrames,
 } from "./workspace_actions.js";
 
@@ -54,7 +55,7 @@ async function expectDarkMarked(page: Page): Promise<void> {
   );
 }
 
-/** The shown status and whether the Changes tab's band offers modes. */
+/** The shown status and whether the Changes section offers modes. */
 async function expectShownStatus(
   page: Page,
   path: string,
@@ -64,10 +65,10 @@ async function expectShownStatus(
   await awaitRoutedDetail(page, path);
   await expect(page.locator("[data-workspace-status]")).toHaveText(status);
   // Show the panel, which the compact layout holds in a sheet, so a check
-  // that its band is absent reads the panel's tabs.
+  // that its modes are absent reads the panel.
   await openPanelTab(page, "Browse");
   if (!comparison) return expectNoCompareModes(page);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(
     page.getByRole("group", { name: "Comparison mode" }),
   ).toBeVisible();

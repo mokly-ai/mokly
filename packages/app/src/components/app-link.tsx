@@ -26,10 +26,11 @@ export function AppLink({
   /** Takes the destination's place, for a link a guard has to answer first. */
   onPress?: () => void;
   /**
-   * The option of a listbox that the link is, with the option's id and
-   * whether it is selected. The link keeps its address and its presses.
+   * The option of a listbox that the link is, with the option's id, whether
+   * it is selected and, when more than its own content names it, the ids of
+   * the elements that do. The link keeps its address and its presses.
    */
-  option?: { id: string; selected: boolean };
+  option?: { id: string; selected: boolean; labelledBy?: string };
 }) {
   const router = useRouter();
   const press = useCallback(
@@ -60,6 +61,7 @@ export function AppLink({
       className={className}
       aria-current={current ? "page" : undefined}
       aria-label={label}
+      aria-labelledby={option?.labelledBy}
       role={option && "option"}
       id={option?.id}
       aria-selected={option?.selected}

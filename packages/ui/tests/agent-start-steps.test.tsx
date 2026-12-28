@@ -7,7 +7,7 @@ import { render, screen } from "@testing-library/react";
 
 import { AgentStartSteps } from "../src/agent-start-steps/agent-start-steps.js";
 
-test("the start is busy, with its title and each step in order with the glyph of its state", () => {
+test("the start draws its title, and each step in order with the glyph and the word of its state", () => {
   const { container } = render(
     <AgentStartSteps
       glyphs={{
@@ -21,10 +21,12 @@ test("the start is busy, with its title and each step in order with the glyph of
         { label: "Installing dependencies", state: "waiting" },
       ]}
       title="Starting the sandbox"
+      words={{ done: "Done", running: "Running", waiting: "Waiting" }}
     />,
   );
   const start = container.firstElementChild!;
-  assert.equal(start.getAttribute("aria-busy"), "true");
+  // Assistive technology can ignore a busy element, so the progress is not one.
+  assert.equal(container.querySelectorAll("[aria-busy]").length, 0);
   const title = start.firstElementChild!;
   assert.equal(title.textContent, "Starting the sandbox");
   assert.equal(
@@ -36,13 +38,14 @@ test("the start is busy, with its title and each step in order with the glyph of
       .getAllByRole("listitem")
       .map((step) => [
         step.textContent,
+        step.getAttribute("aria-current"),
         step.getAttribute("data-step"),
         step.querySelector("[data-glyph]")?.getAttribute("data-glyph"),
       ]),
     [
-      ["Created the branch", "done", "done"],
-      ["Cloning the repository", "running", "running"],
-      ["Installing dependencies", "waiting", "waiting"],
+      ["Created the branch, Done", null, "done", "done"],
+      ["Cloning the repository, Running", "step", "running", "running"],
+      ["Installing dependencies, Waiting", null, "waiting", "waiting"],
     ],
   );
 });

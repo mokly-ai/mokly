@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+import test from "node:test";
+
+import { fileState } from "../packages/mokly/src/sidecar/file-states.js";
+
+import { failure, project } from "./helpers/failed_lookups.js";
+
+for (const [name, module, repairs] of [
+  [
+    "a file that a plugin rejects",
+    `export default {plugins: [{postcssPlugin: "rules", Once() {
+      if (fs.readFileSync(rules + "present.txt", "utf8") !== "good")
+        throw new Error("rejected");
+    }}]};`,
+    ["rules/present.txt"],
+  ],
+  [
+    "a file that a plugin misses",
+    `export default {plugins: [{postcssPlugin: "rules", Once() {
+      try {
+        fs.readFileSync(rules + "gone.txt");
+      } catch (cause) {
+        throw new Error("no rules", { cause });
+      }
+    }}]};`,
+    ["rules/gone.txt"],
+  ],
+  [
+    "a file that a plugin misses below the working directory",
+    `export default {plugins: [{postcssPlugin: "rules", Once() {
+      fs.readFileSync("rules/gone.txt");
+    }}]};`,
+    ["rules/gone.txt"],
+  ],
+  [
+    "a computed module that a plugin misses",
+    `export default {plugins: [{postcssPlugin: "rules", Once() {
+      createRequire(import.meta.url)("../rules/" + ["gone"].join() + ".json");
+    }}]};`,
+    ["rules/gone.json"],
+  ],
+  [
+    "a computed folder without an index",
+    `export default {plugins: [{postcssPlugin: "rules", Once() {
+      createRequire(import.meta.url)(["../rules/folder"].join());
+    }}]};`,
+    ["rules/folder/index.js", "rules/folder/package.json"],
+  ],
+  [
+    "the missing main file of a computed folder",
+    `export default {plugins: [{postcssPlugin: "rules", Once() {
+      createRequire(import.meta.url)(["../rules/main"].join());
+    }}]};`,
+    ["rules/main/dist/main.js", "rules/main/package.json"],
+  ],
+  [
+    "a computed import that a plugin misses",
+    `export default {plugins: [{postcssPlugin: "rules", async Once() {
+      await import(["../rules/gone.mjs"].join());
+    }}]};`,
+    ["rules/gone.mjs"],
+  ],
+  [
+    "the files that a plugin reported before its failure",
+    `export default {plugins: [{postcssPlugin: "rules", Once(_, {result}) {
+      result.messages.push({type: "dependency", file: rules + "gone.txt"});
+      result.messages.push({type: "dir-dependency", dir: rules + "new"});
+      throw new Error("rejected");
+    }}]};`,
+    ["rules/gone.txt", "rules/new"],
+  ],
+  [
+    "a module that the configuration misses",
+    'import "../plugins/gone.mjs"; export default {plugins: []};',
+    ["plugins/gone.mjs", "plugins/gone.mts"],
+  ],
+  [
+    "a module that the configuration cannot run",
+    'import "../plugins/broken.mjs"; export default {plugins: []};',
+    ["plugins/broken.mjs"],
+  ],
+  [
+    "a plugin that is not installed",
+    "export default {plugins: {fresh: {}}};",
+    ["node_modules/fresh/package.json", "node_modules/fresh/index.js"],
+  ],
+] as const)
+  test(`a failed PostCSS request names ${name}`, async (context) => {
+    const { root, css } = await project(context, {
+      "app/view.css": "a{}",
+      "rules/present.txt": "bad",
+      "rules/folder/other.txt": "",
+      "rules/main/package.json": '{"main":"dist/main.js"}',
+      "plugins/broken.mjs": 'throw new Error("broken");',
+      "config/postcss.mjs": `import fs from "node:fs";
+        import { createRequire } from "node:module";
+        const rules = import.meta.dirname + "/../rules/";
+        ${module}`,
+    });
+    const { lookups } = await failure(css());
+    for (const file of ["config/postcss.mjs", ...repairs])
+      assert.equal(
+        lookups[file],
+        fileState(path.join(root, file)) ?? null,
+        file,
+      );
+  });
+
+test("a failed PostCSS request names no reported file of a package", async (context) => {
+  const { css } = await project(context, {
+    "app/view.css": "a{}",
+    "node_modules/example/data.json": "{}",
+    "config/postcss.mjs": `const file =
+        import.meta.dirname + "/../node_modules/example/data.json";
+      export default {plugins: [{postcssPlugin: "rules", Once(_, {result}) {
+        result.messages.push({type: "dependency", file});
+        throw new Error("rejected");
+      }}]};`,
+  });
+  const { lookups } = await failure(css());
+  assert.ok("config/postcss.mjs" in lookups);
+  assert.ok(!("node_modules/example/data.json" in lookups));
+});

@@ -26,7 +26,11 @@ const named = compact ? "site-visually-hidden" : undefined;
 ---
 
 {(release.groups.length > 0 || release.upgrade.length > 0) && (
-  <ul aria-label={`Notes in ${release.version}`} class="site-release-counts">
+  <ul
+    aria-label={`Notes in ${release.version}`}
+    class="site-release-counts"
+    role="list"
+  >
     {release.groups.map((group) => (
       <li>
         <a

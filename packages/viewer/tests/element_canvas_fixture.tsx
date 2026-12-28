@@ -106,7 +106,7 @@ function Canvas({
   seen: Seen;
 }) {
   const root = useShellRoot();
-  const [state, dispatch] = useCanvasSelectionState(undefined);
+  const [state, dispatch] = useCanvasSelectionState("entry", undefined);
   seen.registry = useOptionalShellFrameRegistry();
   // The workspace's frames keep their identity between renders.
   const plans = useMemo(() => [plan], [plan]);

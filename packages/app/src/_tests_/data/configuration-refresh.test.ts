@@ -3,6 +3,7 @@ import "../dom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
 import { act, render } from "@testing-library/react";
 import { createElement } from "react";
@@ -10,7 +11,9 @@ import { createElement } from "react";
 import type { Configuration } from "../../api/types";
 import {
   ConfigurationProvider,
+  useAgentMessagesPaused,
   useConfiguration,
+  useReportPause,
 } from "../../data/configuration-provider";
 import { configurationRefreshMs } from "../../data/configuration-refresh";
 
@@ -140,4 +143,96 @@ test("a read again that says the same keeps the page's answer as it is", async (
   await act(async () => undefined);
   assert.equal(page.requests.length, 2);
   assert.equal(page.seen.length, before);
+});
+
+/**
+ * One page load whose reads the test answers one at a time, and whether agent
+ * messages are paused, as every surface of the page reads it.
+ */
+function pausedPage() {
+  const tab = agentSchedule();
+  const schedule = { ...tab.schedule, now: () => 0 };
+  const reads: PromiseWithResolvers<Configuration>[] = [];
+  const readAnswer = () => {
+    const read = Promise.withResolvers<Configuration>();
+    reads.push(read);
+    return read.promise;
+  };
+  const page = {
+    paused: false,
+    report: () => undefined as void,
+    answer: undefined as Answer | undefined,
+  };
+  function Fact() {
+    page.paused = useAgentMessagesPaused();
+    page.report = useReportPause();
+    return null;
+  }
+  function Surface() {
+    page.answer = useConfiguration();
+    return null;
+  }
+  const drawn = (surface: boolean) =>
+    createElement(ConfigurationProvider, {
+      readAnswer,
+      schedule,
+      children: [
+        createElement(Fact, { key: "fact" }),
+        surface && createElement(Surface, { key: "surface" }),
+      ],
+    });
+  const view = render(drawn(false));
+  const step = async (change: () => void) => {
+    await act(async () => {
+      change();
+      await setImmediate();
+    });
+    return page.paused;
+  };
+  return {
+    /** The API refuses a send as paused. */
+    refuse: () => step(() => page.report()),
+    /** The one read that runs gets its answer, or fails without one. */
+    land: (answer?: Configuration) =>
+      step(() => {
+        assert.equal(reads.length, 1, "one read runs");
+        const read = reads.shift();
+        if (answer) read?.resolve(answer);
+        else read?.reject(new Error("unavailable"));
+      }),
+    readAgain: () => step(() => tab.tick(configurationRefreshMs)),
+    /** A surface that reads the answer again after a failed read mounts. */
+    mount: () => step(() => view.rerender(drawn(true))),
+    /** The answer that this surface reads. */
+    answer: () => page.answer,
+  };
+}
+
+test("a refused send pauses agent messages through a failed read and an older answer, until a read that started after the refusal says that they are on", async () => {
+  const page = pausedPage();
+  assert.equal(await page.land(first), false);
+  await page.mount();
+  const answer = page.answer();
+  assert.deepEqual(answer, { status: "ready", value: first });
+  assert.equal(await page.refuse(), true, "refused");
+  assert.equal(await page.land(), true, "a failed read");
+  // The next read starts, and then another send is refused.
+  await page.readAgain();
+  await page.refuse();
+  assert.equal(await page.land(first), true, "an older answer");
+  assert.equal(await page.land({ ...first }), false, "a newer answer");
+  assert.equal(page.answer(), answer, "the same facts keep the held answer");
+});
+
+test("a refused send pauses agent messages also where no read succeeded yet, and a second failed first read leaves them paused", async () => {
+  const page = pausedPage();
+  assert.equal(await page.land(), false);
+  assert.equal(await page.refuse(), true, "refused");
+  assert.equal(await page.land(), true, "a failed refresh");
+  await page.mount();
+  assert.equal(await page.land(), true, "a failed read on mount");
+  await page.readAgain();
+  assert.equal(await page.land(noticed), true, "an answer that says paused");
+  await page.readAgain();
+  assert.equal(await page.land(first), false, "a newer answer");
 });

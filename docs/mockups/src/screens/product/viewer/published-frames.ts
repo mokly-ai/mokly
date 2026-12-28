@@ -76,6 +76,28 @@ function frameOf(viewport: Viewport, scheme: ColorScheme): ScreenFrame {
 }
 
 /**
+ * The frames that an address's view shows on a full load, such as the view
+ * where a comment thread started: the viewport that it names, in both
+ * schemes, in the first column, because the scheme toggles start on. A
+ * phone's compact layout picks that viewport's frame in the named scheme,
+ * alone in the first cell, with the entry's slug leading its name.
+ */
+export function addressedFrames(
+  view: string,
+  compact: boolean,
+): readonly ScreenFrame[] {
+  const frame = screenFrames.find((candidate) => candidate.key === view);
+  if (frame === undefined)
+    throw new Error("The " + view + " frame is missing.");
+  if (!compact)
+    return screenFrames
+      .filter((candidate) => candidate.viewport === frame.viewport)
+      .map((candidate) => ({ ...candidate, column: 0 }));
+  const slug = currentScreen.path.split("/").at(-1) ?? currentScreen.path;
+  return [{ ...frame, label: slug + " · " + frame.label, column: 0, row: 0 }];
+}
+
+/**
  * The one frame that the compact layout shows on a phone, as the viewer
  * picks it: the mobile frame of the document's scheme, or the mobile Light
  * frame of a screen without a dark view. It stands alone in the section's

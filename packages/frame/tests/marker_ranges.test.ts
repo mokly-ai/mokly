@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { CatalogueUsage } from "@mokly/model";
 
+import type { PageRange } from "../src/page_types.js";
 import { inspection } from "../src/probe/inspection.js";
 import { compactRanges } from "../src/probe/metadata.js";
 import { documentRanges } from "../src/probe/ranges.js";
@@ -18,7 +19,7 @@ import {
 type Ranges = Extract<CatalogueUsage, { status: "ready" }>["ranges"];
 
 /** The shared reader, over the metadata that both frame adapters build. */
-function probe(body: string, ranges: Ranges): Range[] {
+function probe(body: string, ranges: Ranges): PageRange[] {
   return documentRanges(markerDocument(body), {
     ranges: compactRanges(ranges)!,
     links: [],

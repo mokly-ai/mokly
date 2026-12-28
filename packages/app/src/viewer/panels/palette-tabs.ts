@@ -63,8 +63,8 @@ export const paletteNoMatch: Readonly<
     line: "Try another word, or clear the search.",
   },
   history: {
-    title: "No publication or build matches",
-    line: "Clear the search to see this branch’s history.",
+    title: "No commit matches",
+    line: "Clear the search to see this branch’s commits.",
   },
   screens: {
     title: "No screen matches",
@@ -151,8 +151,8 @@ export function recentBranches(
 }
 
 /**
- * The rows whose title, detail or short SHA holds the search, ignoring case
- * and outer spaces, as History's search matches the words of its rows.
+ * The rows whose title, detail, short SHA or status holds the search, ignoring
+ * case and outer spaces, as History's search matches the words of its rows.
  */
 export function matchingWords(
   rows: readonly PanelRow[],
@@ -161,7 +161,7 @@ export function matchingWords(
   const needle = search.trim().toLowerCase();
   if (needle.length === 0) return [...rows];
   return rows.filter((row) =>
-    [row.title, row.detail, row.sha].some((text) =>
+    [row.title, row.detail, row.sha, row.flag?.label].some((text) =>
       text?.toLowerCase().includes(needle),
     ),
   );

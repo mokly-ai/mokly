@@ -11,7 +11,7 @@ use crate::test_support::response_validation::validator_at;
 
 fn anchor(part: Value) -> Value {
     json!({
-        "publicationId": "00000000-0000-4000-8000-000000000001",
+        "commit": "a".repeat(40),
         "screenPath": "Examples/Card",
         "viewport": "mobile",
         "colorScheme": "light",
@@ -168,6 +168,29 @@ fn anchor_screen_path_uses_the_shared_entry_path_rules() {
             result.err().map(|error| error.classify()),
             error,
             "{path:?}"
+        );
+    }
+}
+
+#[test]
+fn anchor_requires_a_full_lowercase_commit_sha() {
+    let validator = validator_at("/components/schemas/Anchor");
+    for (commit, valid) in [
+        ("0".repeat(39), false),
+        ("a".repeat(40), true),
+        ("a".repeat(41), false),
+        ("A".repeat(40), false),
+        ("g".repeat(64), false),
+        ("f".repeat(64), true),
+        ("f".repeat(65), false),
+    ] {
+        let mut input = anchor(json!({"kind": "screen"}));
+        input["commit"] = json!(commit);
+        assert_eq!(validator.is_valid(&input), valid, "{commit}");
+        assert_validation(
+            from_value::<Anchor>(input).unwrap().validate(),
+            valid,
+            &commit,
         );
     }
 }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { documentDouble } from "../../../tests/helpers/document_members.js";
 import { ownFrame } from "../dist/adapters/frame_mount.js";
 import { watchSameOriginRemount } from "../dist/internal.js";
 
@@ -10,7 +11,7 @@ test("remount recovery requires an unowned readable document of the assigned res
   const controller = new AbortController();
   const show = (address: string | undefined) => {
     Object.defineProperty(frame, "contentDocument", {
-      value: address ? { URL: address } : null,
+      value: address ? documentDouble({ URL: address }) : null,
       configurable: true,
     });
   };
@@ -74,7 +75,7 @@ test("remount recovery requires an unowned readable document of the assigned res
 test("a custom mount without a built-in owner gets no recovery watch", () => {
   const url = new URL("https://app.test/static/screen.html");
   const frame = Object.assign(new EventTarget(), {
-    contentDocument: { URL: url.href },
+    contentDocument: documentDouble({ URL: url.href }),
   }) as HTMLIFrameElement;
   const controller = new AbortController();
   let remounts = 0;

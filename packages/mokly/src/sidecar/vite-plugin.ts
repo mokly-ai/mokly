@@ -5,10 +5,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import { cssModulePrefix } from "./css-modules.js";
 import { jsxModuleSource } from "./jsx-module-source.js";
 import type { ModulePaths } from "./module-paths.js";
-import {
-  storyBodySource,
-  transformStoryBodies,
-} from "./story-body-transform.js";
+import { transformSource, viteModuleForm } from "./source-transform.js";
 import { nextFontModulePrefix } from "./storybook-vite-next-fonts.js";
 import {
   authoringModuleSource,
@@ -28,6 +25,7 @@ import {
   resolveViteLibrary,
   resolveViteModule,
 } from "./vite-module-resolve.js";
+import { followJsx, placeJsx, reportJsxMoves } from "./vite-moved-jsx.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { VitePeers } from "./vite-react-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -59,7 +57,14 @@ export interface ViteInputs {
   entry: string;
   entryImports: Map<string, string>;
   files: Map<string, Uint8Array>;
+  /** The state of each file of `files` when the last compile verified its bytes. */
+  states?: Map<string, string>;
   pluginInputs: Map<string, string | null>;
+  /**
+   * The files that the setup of this request read or looked for so far, with the digest or the
+   * absence of each. A request that keeps an earlier setup has none.
+   */
+  setupReads?: () => Iterable<[string, string | null | undefined]>;
   diagnostic: (line: string) => void;
   cssModules: Set<string>;
   jsxSources: ViteJsxSources;
@@ -145,6 +150,28 @@ export function moklyViteFirstPlugin(
   };
 }
 
+/** Follow the JSX of each repository module from its authored code to its compiler. */
+export function moklyViteJsxPlugin(current: () => ViteInputs): Plugin {
+  return {
+    name: "mokly-jsx",
+    enforce: "pre",
+    configureServer: {
+      order: "pre",
+      handler({ environments }) {
+        for (const { plugins } of Object.values(environments))
+          reportJsxMoves(plugins);
+      },
+    },
+    transform: {
+      order: "pre",
+      handler(code, id) {
+        const form = viteModuleForm(viteId(id), current().paths);
+        if (form) followJsx(this, form, code);
+      },
+    },
+  };
+}
+
 /** Provide Mokly's virtual source modules and record consumed files. */
 export function moklyVitePlugin(
   current: () => ViteInputs,
@@ -155,14 +182,11 @@ export function moklyVitePlugin(
     enforce: "pre",
     transform(code, id) {
       const { compile, paths } = current();
-      const file = viteFile(id);
-      if (
-        file &&
-        compile.storyUses &&
-        paths.repositoryOwned(file) &&
-        storyBodySource(file)
-      )
-        return transformStoryBodies(code, file, "esm");
+      const form = viteModuleForm(viteId(id), paths);
+      if (!form) return;
+      const edited = transformSource(code, form, compile.storyUses);
+      if (edited) placeJsx(this, edited.sites);
+      return edited?.code;
     },
     async load(id) {
       const input = current();
@@ -175,7 +199,11 @@ export function moklyVitePlugin(
         return jsxModuleSource(
           paths.sourceRoot,
           params.configurationDirectory,
-          id !== viteDependencyJsx && input.compile.storyUses,
+          id === viteDependencyJsx
+            ? "package"
+            : input.compile.storyUses
+              ? "stories"
+              : "repository",
           id === viteProductionJsx ? "production" : "development",
         );
       if (id.startsWith("\0mokly-authoring:"))

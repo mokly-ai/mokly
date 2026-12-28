@@ -1,24 +1,24 @@
 /** Retained-frame evidence restoration for public viewer inspection. */
 
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import type { MutableRefObject } from "react";
 
-import { FrameError } from "@mokly/frame/internal";
-
-import type { InstanceRef, PickEnd } from "../host/types.js";
+import type { PickEnd } from "../host/types.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
-import {
-  matchesFrameInstance,
-  validFrameUsage,
-} from "../shell/frame_instances.js";
+import { frameEntryKeys, validFrameUsage } from "../shell/frame_instances.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
-import { ObsoleteInspection } from "../shell/inspection_work.js";
 
+import {
+  dropHighlight,
+  endReplacedPick,
+  useDepartedFrames,
+} from "./host_bridge_departed_frames.js";
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import { refreshElementHighlight } from "./host_bridge_element_rematch.js";
+import { restoreViewerEvidence } from "./host_bridge_evidence_restore.js";
 import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
@@ -29,26 +29,18 @@ interface EvidenceRestorationHookInput {
   cancellation: MutableRefObject<AbortController | undefined>;
   clearInspection(reason?: PickEnd): void;
   elementPick: ViewerElementPick;
+  /** End an active instance pick with `error`, and report the failure. */
+  failInspection(error: unknown): void;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController | undefined;
-  operation: MutableRefObject<number>;
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   pickClaim: ViewerPickClaim;
   picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
-  publish(presentation: ViewerInspectionPresentation): void;
+  publish(presentation: ViewerInspectionPresentation | undefined): void;
   registry: ShellFrameRegistry | undefined;
-}
-
-interface EvidenceRestorationInput {
-  current(): boolean;
-  geometry: ViewerInspectionGeometryOwnership;
-  inspection: ShellInspectionController;
-  pickClaim: ViewerPickClaim;
-  presentation: Exclude<ViewerInspectionPresentation, { kind: "elements" }>;
-  registry: ShellFrameRegistry;
 }
 
 /** Coordinate successive evidence revisions with public operation ownership. */
@@ -57,9 +49,9 @@ export function useViewerEvidenceRestoration({
   cancellation,
   clearInspection,
   elementPick,
+  failInspection,
   geometry,
   inspection,
-  operation,
   pendingOperation,
   pendingSessions,
   pickClaim,
@@ -71,8 +63,17 @@ export function useViewerEvidenceRestoration({
 }: EvidenceRestorationHookInput): (
   sessions: readonly ShellFrameSession[],
 ) => void {
+  useDepartedFrames({ geometry, picking, presentation, publish, registry });
+  const restores = useRef(0);
   return useCallback(
     (changedSessions: readonly ShellFrameSession[]) => {
+      endReplacedPick(changedSessions, { elementPick, geometry, picking });
+      // End only the pick or the highlight that shows. An element highlight
+      // call that waits, and a newer owner of the inspection, go on.
+      const end = (reason?: PickEnd) => {
+        if (reason) picking.end(reason);
+        else if (inspection) dropHighlight({ geometry, inspection, publish });
+      };
       const changedPick = changedSessions.filter((session) =>
         pickSessions.current?.has(session),
       );
@@ -85,7 +86,7 @@ export function useViewerEvidenceRestoration({
           changedPick.every((session) => validFrameUsage(session))
         )
           elementPick.restart(changedPick);
-        else clearInspection({ reason: "evidence" });
+        else end({ reason: "evidence" });
         return;
       }
       if (cancellation.current && pendingOperation.current !== 0) {
@@ -107,10 +108,22 @@ export function useViewerEvidenceRestoration({
       if (!changedSessions.some((session) => geometry.owns(session))) return;
       const currentPresentation = presentation.current;
       if (!currentPresentation || !inspection || !registry) return;
-      const request = ++operation.current;
+      // New usage without a pickable instance ends a pick now, so that a
+      // failure of another frame cannot end it first with another reason.
+      if (
+        currentPresentation.kind === "pick" &&
+        changedSessions.some(
+          (session) =>
+            geometry.owns(session) && !frameEntryKeys(session).length,
+        )
+      )
+        return end({ reason: "evidence" });
+      // A restore has its own number, so that it and a host call that has not
+      // taken the inspection over never end each other.
+      const request = ++restores.current;
       const current = () =>
         active.current &&
-        operation.current === request &&
+        restores.current === request &&
         presentation.current === currentPresentation;
       if (currentPresentation.kind === "elements") {
         // Only the frames whose element state the new usage reset match again.
@@ -121,10 +134,14 @@ export function useViewerEvidenceRestoration({
           current,
           publish,
         ).catch(() => {
-          if (current()) clearInspection();
+          if (current()) end();
         });
         return;
       }
+      // A newer owner keeps the inspection. A call that this update aborted
+      // no longer owns it.
+      if (!cancellation.current?.signal.aborted && geometry.replaced())
+        return end();
       void restoreViewerEvidence({
         current,
         geometry,
@@ -132,28 +149,27 @@ export function useViewerEvidenceRestoration({
         pickClaim,
         presentation: currentPresentation,
         registry,
-      })
-        .then(() => {
-          if (current() && currentPresentation.kind === "pick")
-            pickSessions.current = new Set(inspection.sessions());
-        })
-        .catch(() => {
-          if (current())
-            clearInspection(
-              currentPresentation.kind === "pick"
-                ? { reason: "evidence" }
-                : undefined,
-            );
-        });
+      }).then((restoration) => {
+        if (!current()) return;
+        const picks = currentPresentation.kind === "pick";
+        if (restoration.kind === "restored") {
+          if (picks) pickSessions.current = new Set(inspection.sessions());
+        } else if (restoration.kind === "lost")
+          end(picks ? { reason: "evidence" } : undefined);
+        else {
+          end(picks ? { reason: "error" } : undefined);
+          failInspection(restoration.error);
+        }
+      });
     },
     [
       active,
       cancellation,
       clearInspection,
       elementPick,
+      failInspection,
       geometry,
       inspection,
-      operation,
       pendingOperation,
       pendingSessions,
       pickClaim,
@@ -164,59 +180,4 @@ export function useViewerEvidenceRestoration({
       registry,
     ],
   );
-}
-
-/** Identify mounted sessions addressed by a pending exact highlight request. */
-export function viewerInstanceSessions(
-  inspection: ShellInspectionController,
-  instances: readonly InstanceRef[],
-): readonly ShellFrameSession[] {
-  return inspection
-    .visibleSessions()
-    .filter((session) =>
-      instances.some((instance) => matchesFrameInstance(session, instance)),
-    );
-}
-
-/** Reapply masks and geometry after retained sessions adopt newer evidence. */
-async function restoreViewerEvidence({
-  current,
-  geometry,
-  inspection,
-  pickClaim,
-  presentation,
-  registry,
-}: EvidenceRestorationInput): Promise<readonly ShellFrameSession[]> {
-  checkCurrent(current);
-  if (presentation.kind === "pick") {
-    const sessions = inspection.visibleSessions();
-    // The restore takes the pick's claim again; it is not another owner.
-    await pickClaim.replace(() => {
-      inspection.cancelPick();
-      return inspection.startPick(sessions);
-    });
-    checkCurrent(current);
-    const claim = inspection.getSnapshot().active;
-    if (!claim || claim.kind !== "pick") throw new FrameError("unavailable");
-    geometry.begin(sessions);
-    await inspection.run(claim, () => registry.geometry.refresh(sessions));
-    checkCurrent(current);
-    return sessions;
-  }
-
-  const activation = await inspection.highlightInstances(
-    presentation.instances,
-  );
-  checkCurrent(current);
-  if (!activation) throw new FrameError("missing-instance");
-  geometry.begin(activation.sessions);
-  await inspection.run(activation.claim, () =>
-    registry.geometry.refresh(activation.sessions),
-  );
-  checkCurrent(current);
-  return activation.sessions;
-}
-
-function checkCurrent(current: () => boolean): void {
-  if (!current()) throw new ObsoleteInspection();
 }

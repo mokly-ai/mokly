@@ -1,6 +1,8 @@
 /** External web links: the rules that both frame transports share. No React. */
 
+import { closestLink, propertyOf } from "../dom_methods.js";
 import type { FrameEvent, FrameNavigation } from "../frame_adapter.js";
+import type { PageNode } from "../page_types.js";
 
 import { frameLinkActivation } from "./activation.js";
 
@@ -37,25 +39,25 @@ export function externalUrl(
  */
 export function externalLinkActivation(
   event: MouseEvent,
-  doc: Document,
+  doc: PageNode<Document>,
 ): string | undefined {
   if (!event.isTrusted) return;
-  const link = (event.target as Element | null)?.closest?.(
-    "a[href], area[href]",
-  );
+  const link = closestLink(event);
   if (
     !link ||
-    link.ownerDocument !== doc ||
+    propertyOf(link, "ownerDocument") !== doc ||
     !frameLinkActivation(event, link.hasAttribute("download"))
   )
     return;
   let href: string;
   try {
-    href = new URL(link.getAttribute("href")!, doc.baseURI).href;
+    href = new URL(link.getAttribute("href")!, propertyOf(doc, "baseURI")).href;
   } catch {
     return;
   }
-  return externalUrl(href, new URL(doc.URL).origin) ? href : undefined;
+  return externalUrl(href, new URL(propertyOf(doc, "URL")).origin)
+    ? href
+    : undefined;
 }
 
 /** A frame event that a link activation causes. */
@@ -70,7 +72,7 @@ export type LinkEvent = Extract<
  */
 export function linkEvent(
   event: MouseEvent,
-  doc: Document,
+  doc: PageNode<Document>,
   navigate: (event: MouseEvent) => FrameNavigation | undefined,
 ): LinkEvent | undefined {
   const navigation = navigate(event);

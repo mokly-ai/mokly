@@ -12,9 +12,13 @@ import {
   viewerTransport,
 } from "./catalogue-source.web";
 import type { CatalogueTransport } from "./catalogue-source.web";
+import type { ViewerEntry } from "./entry";
 import { createScreenRenewal } from "./live-screen-renewal";
 
-type RefusedAccess = Extract<AccessState, { status: "refused" }>;
+type RefusedAccess = Extract<AccessState, { status: "refused" }> & {
+  /** The session host has no online link to the running sandbox. */
+  offline?: true;
+};
 
 export type LiveScreenAccess =
   | { status: "granting" }
@@ -27,10 +31,30 @@ export type LiveScreenAccess =
       transport: ViewerLiveTransport;
     };
 
-/** The sandbox whose live screens the grant opens: an agent branch's or a view sandbox's. */
-export type LiveScreenRequest =
-  | { projectId: string; branchId: string }
-  | { projectId: string; viewSandboxId: string };
+/** The sandbox of live screens: an agent branch's or a view sandbox's. */
+export type LiveScreenSandbox =
+  { branchId: string } | { viewSandboxId: string };
+
+/** The sandbox whose live screens the grant opens. */
+export type LiveScreenRequest = { projectId: string } & LiveScreenSandbox;
+
+/** The one name of a sandbox among those of both kinds. */
+export function liveScreensKey(sandbox: LiveScreenSandbox): string {
+  return "branchId" in sandbox
+    ? "branch:" + sandbox.branchId
+    : "view:" + sandbox.viewSandboxId;
+}
+
+/** The sandbox whose live screens an entry asks for, if it asks for any. */
+export function liveScreenSandbox(
+  entry: ViewerEntry,
+): LiveScreenSandbox | undefined {
+  if (entry.kind === "agent-branch" && entry.stage.kind === "live")
+    return { branchId: entry.branch.id };
+  if (entry.kind === "view-sandbox" && entry.sandbox.kind === "live")
+    return { viewSandboxId: entry.sandbox.sandbox.id };
+  return undefined;
+}
 
 export interface LiveScreenReads {
   issue: (
@@ -101,6 +125,8 @@ export async function confirmScreenAccess(
     });
     if (response.status === 401)
       return { status: "blocked", origin: root.origin };
+    if (response.status === 503)
+      return { status: "refused", error: unexpectedError(), offline: true };
     if (!response.ok) throw unexpectedError();
     const { renew, watchScreenRenewal } = createScreenRenewal(
       exchangedAt,

@@ -3,9 +3,10 @@
 
 use std::fs;
 use std::os::unix::fs::symlink;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
+use mokly_test_support::durable_fixture::Owner;
 use serde_json::{Value, json};
 use tempfile::NamedTempFile;
 
@@ -16,7 +17,7 @@ use super::support::{Serve, get, write};
 const SCREEN: &str = "import {defineScreen} from '@mokly/mokly'; import {label} from 'fixture-native/child'; export default defineScreen({title:'Home',description:'',props:{},render:()=><h1>{label}</h1>});";
 
 /// Write a file that is older than Serve, so that only the later edit starts a rebuild.
-fn installed(path: &Path, bytes: &str) {
+pub(super) fn installed(path: &Path, bytes: &str) {
     write(path, bytes);
     fs::OpenOptions::new()
         .write(true)
@@ -36,7 +37,7 @@ fn replace(path: &Path, bytes: &str) {
 /// The number of rebuilds when none waits or runs and each view has its first render. Serve
 /// takes the changes of its start before its first answer, and a finished rebuild whose
 /// changes queued one more is never settled. So an extra rebuild always counts here.
-async fn rebuilds(serve: &Serve) -> u64 {
+pub(super) async fn rebuilds(serve: &Serve) -> u64 {
     tokio::time::timeout(Duration::from_secs(30), async {
         loop {
             let state = get(&serve.host, "/mokly-viewer/build.json").await;
@@ -123,32 +124,119 @@ async fn vite_external_package_module_edit_publishes_the_new_view() {
     child_edit_publishes("vite", true).await;
 }
 
-/// The sidecar resolved `./child` in a directory that no watcher observed yet. Then a preferred
-/// file with an old modification time appears there, before Serve attaches its watcher.
-#[tokio::test]
-async fn a_module_installed_during_the_first_preparation_publishes_with_one_rebuild() {
+/// Move `next` to `target` after the sidecar read its inputs and before the core gets the first
+/// reply that has the field `reply`.
+pub(super) fn install_before_the_core_gets(
+    reply: &str,
+    sidecar: &Path,
+    next: &Path,
+    target: &Path,
+) {
+    let entry = sidecar.join("dist/sidecar.js");
+    let code = fs::read_to_string(&entry).unwrap();
+    let install = format!(
+        "const fs=await import('node:fs'); let installed=false; const deliver=process.stdout.write.bind(process.stdout); process.stdout.write=(chunk,...args)=>{{if(!installed&&String(chunk).includes({reply:?})){{installed=true; fs.renameSync({next:?},{target:?});}} return deliver(chunk,...args);}};",
+    );
+    write(&entry, &format!("{install}{code}"));
+}
+
+/// The sidecar read `./value` in a package directory that no watcher observed yet. `replacement`
+/// gets the root and the package, prepares a change with an old modification time, and gives the
+/// path to move and its target.
+pub(super) async fn an_install_during_the_first_preparation_publishes(
+    replacement: &dyn Fn(&Path, &Path) -> (PathBuf, PathBuf),
+) {
     let outside = tempfile::tempdir().unwrap();
     let mut serve = start("mokly", Some(outside.path()), &|root, sidecar, package| {
         installed(&package.join("index.js"), "export {label} from './value';");
         installed(&package.join("value.js"), "export const label = 'Before';");
-        installed(&root.join("next.ts"), "export const label = 'After';");
         installed(
             &package.join("package.json"),
             r#"{"name":"fixture-native","exports":{"./child":"./index.js"}}"#,
         );
-        let entry = sidecar.join("dist/sidecar.js");
-        let code = fs::read_to_string(&entry).unwrap();
-        let install = format!(
-            "const fs=await import('node:fs'); let installed=false; const deliver=process.stdout.write.bind(process.stdout); process.stdout.write=(chunk,...args)=>{{if(!installed&&String(chunk).includes('metadataDirectories')){{installed=true; fs.renameSync({:?},{:?});}} return deliver(chunk,...args);}};",
-            root.join("next.ts"),
-            package.join("value.ts"),
-        );
-        write(&entry, &format!("{install}{code}"));
+        let (next, target) = replacement(root, package);
+        install_before_the_core_gets("metadataDirectories", sidecar, &next, &target);
     })
     .await;
     serve.ready(0, ">After</h1>").await;
     assert_eq!(rebuilds(&serve).await, 1);
     serve.stop().await;
+}
+
+/// A preferred file appears in the directory.
+#[tokio::test]
+async fn a_module_installed_during_the_first_preparation_publishes_with_one_rebuild() {
+    an_install_during_the_first_preparation_publishes(&|root, package| {
+        installed(&root.join("next.ts"), "export const label = 'After';");
+        (root.join("next.ts"), package.join("value.ts"))
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_module_that_became_a_link_before_its_mapping_publishes_with_one_rebuild() {
+    an_install_during_the_first_preparation_publishes(&|root, package| {
+        let store = package.join("next");
+        fs::create_dir(&store).unwrap();
+        installed(&store.join("value.js"), "export const label = 'After';");
+        symlink("next/value.js", root.join("link")).unwrap();
+        (root.join("link"), package.join("value.js"))
+    })
+    .await;
+}
+
+/// A screen that imports `lib/values/label.ts`. No watcher observes `lib`, so it reports no
+/// change of `values`.
+const VALUES_SCREEN: &str = "import {defineScreen} from '@mokly/mokly'; import {label} from '../lib/values/label'; export default defineScreen({title:'Home',description:'',props:{},render:()=><h1>{label}</h1>});";
+
+/// Write the module of `VALUES_SCREEN`, and give its replacement and its path.
+fn staged_label(root: &Path) -> (PathBuf, PathBuf) {
+    let (next, target) = (
+        root.join("lib/staged/next"),
+        root.join("lib/values/label.ts"),
+    );
+    for file in [&next, &target] {
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+    }
+    installed(&next, "export const label = 'After';");
+    installed(&target, "export const label = 'Before';");
+    (next, target)
+}
+
+#[tokio::test]
+async fn a_vite_module_replaced_before_its_mapping_publishes_with_one_rebuild() {
+    let mut serve = Serve::configured(VALUES_SCREEN, &|root, sidecar| {
+        let (next, target) = staged_label(root);
+        write(&root.join("mokly.config.json"), r#"{"compiler":"vite"}"#);
+        install_before_the_core_gets("metadataDirectories", sidecar, &next, &target);
+    })
+    .await;
+    serve.listening().await;
+    serve.ready(0, ">After</h1>").await;
+    assert_eq!(rebuilds(&serve).await, 1);
+    serve.stop().await;
+}
+
+#[tokio::test]
+async fn a_module_replaced_before_the_mapping_of_a_warm_start_publishes_with_one_rebuild() {
+    let configure = |root: &Path, _: &Path| {
+        staged_label(root);
+    };
+    let mut cold = Serve::durable(Owner::ServeModuleRestart, VALUES_SCREEN, &configure).await;
+    cold.listening().await;
+    cold.ready(0, ">Before</h1>").await;
+    cold.stop().await;
+    install_before_the_core_gets(
+        "restoredGeneration",
+        &cold.path(".fixture-sidecar"),
+        &cold.path("lib/staged/next"),
+        &cold.path("lib/values/label.ts"),
+    );
+    let mut warm = cold.relaunch(&[]);
+    warm.listening().await;
+    warm.ready(0, ">After</h1>").await;
+    assert_eq!(rebuilds(&warm).await, 1);
+    warm.stop().await;
 }
 
 /// Vite looked for the folder `lib/palette` before the package `palette`, and no other input

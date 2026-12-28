@@ -21,7 +21,7 @@ import { CompactSavedProps } from "./props.js";
  * version, so the Layers tree names that the view cannot be inspected, and
  * the Props tab of the selected frame shows Compact's saved props read-only.
  */
-export function RemovedInspect({
+export function RemovedCurrent({
   frame,
   frames,
 }: {

@@ -5,12 +5,15 @@ import vm from "node:vm";
 
 import { Window as BrowserWindow } from "happy-dom";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import {
   encodeMessage,
   WIRE_VERSION,
   type WireVersion,
   type MessageBody,
 } from "../dist/probe/schema.js";
+
+import { followOwnMethods } from "./own_methods.js";
 
 const bundle = readFileSync(
   new URL("../dist/browser/frame-probe.js", import.meta.url),
@@ -26,10 +29,11 @@ export function probeDocument(t: TestContext) {
   t.after(() => dom.happyDOM.close());
   const win = dom as unknown as Window & typeof globalThis;
   const doc = win.document;
+  followOwnMethods(win);
   doc.head.innerHTML = `<template data-mokly-frame-probe>{"ranges":[],"links":[]}</template>
     <style>* { visibility: visible; opacity: 1; }</style>`;
   doc.body.style.display = "contents";
-  Object.defineProperty(doc, "fonts", { value: new win.EventTarget() });
+  withMembers(doc, { fonts: new win.EventTarget() });
   return { doc, win };
 }
 

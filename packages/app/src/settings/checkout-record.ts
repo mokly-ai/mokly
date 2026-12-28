@@ -27,10 +27,9 @@ import type { RecordedPage } from "./billing-return";
 /** The name of each account's one Checkout record in the tab. */
 const checkoutName = "billing-checkout";
 
-/** The workspace a Checkout is for: its id, and the slug its landing names. */
+/** The workspace a Checkout is for, by its id. */
 export interface CheckoutWorkspace {
   id: string;
-  slug: string;
 }
 
 /**
@@ -47,7 +46,6 @@ export interface CheckoutVisit {
 /** One Checkout's record: whose it is, where it returns, and until when. */
 export interface CheckoutRecord {
   workspaceId: string;
-  workspaceSlug: string;
   /** The page this visit of the pane was opened over, if it was. */
   openedOver?: RecordedPage;
   expiresAt: number;
@@ -59,11 +57,10 @@ export interface CheckoutRecord {
  */
 function parseCheckout(value: unknown): CheckoutRecord | undefined {
   if (!isFields(value)) return undefined;
-  const { workspaceId, workspaceSlug, openedOver, expiresAt } = value;
+  const { workspaceId, openedOver, expiresAt } = value;
   const page = isFields(openedOver) ? parseRecordedPage(openedOver) : undefined;
   if (
     typeof workspaceId !== "string" ||
-    typeof workspaceSlug !== "string" ||
     (openedOver !== null && page === undefined) ||
     typeof expiresAt !== "number" ||
     !Number.isFinite(expiresAt)
@@ -71,8 +68,8 @@ function parseCheckout(value: unknown): CheckoutRecord | undefined {
     return undefined;
   }
   return page === undefined
-    ? { workspaceId, workspaceSlug, expiresAt }
-    : { workspaceId, workspaceSlug, openedOver: page, expiresAt };
+    ? { workspaceId, expiresAt }
+    : { workspaceId, openedOver: page, expiresAt };
 }
 
 /**
@@ -89,7 +86,6 @@ export function recordCheckout(
   const { page } = visit;
   writeTabRecord(accountOwner(visit.userId), checkoutName, {
     workspaceId: workspace.id,
-    workspaceSlug: workspace.slug,
     openedOver:
       page === undefined
         ? null
@@ -110,42 +106,33 @@ export function checkoutRecord(
 }
 
 /**
- * The workspace a Checkout landing is for: its id once the landing has read
- * it, and before that the slug its address names.
- */
-export type LandingWorkspace = { id: string } | { slug: string };
-
-/**
- * The page a Checkout landing returns to, from the record it arrived with:
- * the record's page when the landing is for the record's workspace. A landing
- * for another workspace, or a Checkout whose visit was opened over no page,
- * returns nowhere.
+ * The page that a Checkout landing of one workspace returns to, from the
+ * record it arrived with: the record's page when the record is that
+ * workspace's. A landing for another workspace, or a Checkout whose visit was
+ * opened over no page, returns nowhere.
  */
 export function checkoutPage(
   record: CheckoutRecord | undefined,
-  landing: LandingWorkspace,
+  landing: CheckoutWorkspace,
 ): RecordedPage | undefined {
-  if (record === undefined) return undefined;
-  const ours =
-    "id" in landing
-      ? record.workspaceId === landing.id
-      : record.workspaceSlug === landing.slug;
-  return ours ? record.openedOver : undefined;
+  return record?.workspaceId === landing.id ? record.openedOver : undefined;
 }
 
 /**
  * End the Checkout return of one workspace for the signed-in account
  * `userId` at `now`, so no later landing returns through its record. The
  * record of another workspace's Checkout stays for that workspace's landing,
- * and a record the tab holds in another shape goes.
+ * and a record the tab holds in another shape goes. Without a `workspaceId`,
+ * the account's record goes whatever its workspace.
  */
 export function endCheckoutReturn(
   userId: string,
-  workspaceId: string,
+  workspaceId: string | undefined,
   now: number,
 ): void {
   const owner = accountOwner(userId);
   const record = parseCheckout(readTabRecord(owner, checkoutName, now));
-  if (record !== undefined && record.workspaceId !== workspaceId) return;
+  if (workspaceId !== undefined && record && record.workspaceId !== workspaceId)
+    return;
   removeTabRecord(owner, checkoutName);
 }

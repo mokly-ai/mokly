@@ -4,36 +4,20 @@ use mokly_content_types::{stylesheet_content_type, stylesheet_extensions};
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::routes;
-use mokly_source_interface::tree::{FileKind, Node};
+use mokly_source_interface::tree::Node;
 
 use crate::compiler::Preparation;
 use crate::error::{AssetFailure, CssError, Result};
+use crate::file_lookup::confined_file;
 use crate::paths;
 use crate::types::OpaqueAsset;
 
 impl Preparation<'_> {
     fn confined_node(&self, path: &str) -> Option<Node> {
-        let mut cursor = self.compiler.repo_root.clone();
-        for part in path.split('/') {
-            if matches!(part, "" | "." | "..") || part.contains(['\\', ':', '\0']) {
-                return None;
-            }
-            cursor.push(part);
-            let node = self.compiler.tree.project(&cursor).ok()??;
-            if (node.lexical_kind == FileKind::Symlink
-                && !cursor
-                    .components()
-                    .any(|part| part.as_os_str() == "node_modules"))
-                || !node.identity.starts_with(&self.compiler.repo_root)
-            {
-                return None;
-            }
+        if path.contains(':') {
+            return None;
         }
-        self.compiler
-            .tree
-            .project(&cursor)
-            .ok()?
-            .filter(|node| node.kind == FileKind::File)
+        confined_file(self.compiler.tree.as_ref(), &self.compiler.repo_root, path)
     }
 
     pub(crate) fn read(&self, path: &str) -> Option<Vec<u8>> {
@@ -88,7 +72,14 @@ impl Preparation<'_> {
         }
     }
 
-    pub(crate) fn asset(&mut self, stylesheet: &str, url: &str) -> Result<String> {
+    /// Deliver the file of a `url()`, and give its route. `find` gives the path of the file from
+    /// the stylesheet and the path in the URL.
+    pub(crate) fn asset(
+        &mut self,
+        stylesheet: &str,
+        url: &str,
+        find: impl Fn(&str, &str) -> Option<String>,
+    ) -> Result<String> {
         if url.starts_with('/') {
             return Err(CssError::Asset {
                 kind: AssetFailure::Absolute,
@@ -102,7 +93,7 @@ impl Preparation<'_> {
         let (path, suffix) = url
             .find(['?', '#'])
             .map_or((url, ""), |index| (&url[..index], &url[index..]));
-        let target = paths::resolve(stylesheet, path);
+        let target = find(stylesheet, path);
         let failure = || CssError::Asset {
             kind: AssetFailure::File,
             message: MessageText::from(fixed!(

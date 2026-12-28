@@ -55,6 +55,7 @@ test("a response drops its optional plan before its unchanged reuse evidence", (
   const result: BundleResult = {
     generation: "generation",
     modules: [],
+    reused: false,
     compiled,
     plan: {
       paths: ["importer", "x".repeat(4096)],

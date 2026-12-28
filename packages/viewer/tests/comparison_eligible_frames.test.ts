@@ -25,6 +25,7 @@ import { createCatalogue } from "../src/shell/catalogue.js";
 import {
   comparisonFrames,
   comparisonOffered,
+  rowUsingChanged,
 } from "../src/shell/comparison_eligible_frames.js";
 import type { ComparisonFrameDemand } from "../src/shell/comparison_presentation.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
@@ -121,15 +122,13 @@ function names(
     };
 }
 
-/** The frames that compare among the frames of one routed entry's canvas. */
-function shown(
-  path: string,
-  viewport: "both" | "desktop",
-  edit: (
-    raw: CatalogueReadModel,
-    fixtures: DecodedDetailFixtures,
-  ) => void = () => {},
-) {
+type EditFixture = (
+  raw: CatalogueReadModel,
+  fixtures: DecodedDetailFixtures,
+) => void;
+
+/** One routed entry's workspace and the catalogue's held details. */
+function routed(path: string, edit: EditFixture) {
   const raw = rawIndexFixture();
   const fixtures = decodedDetailFixtures();
   edit(raw, fixtures);
@@ -140,13 +139,25 @@ function shown(
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(path);
   assert.ok(entry?.kind === "screen" || entry?.kind === "component");
-  const data = publicWorkspace(catalogue, model, entry, true);
+  return {
+    data: publicWorkspace(catalogue, model, entry, true),
+    details: model.details,
+  };
+}
+
+/** The frames that compare among the frames of one routed entry's canvas. */
+function shown(
+  path: string,
+  viewport: "both" | "desktop",
+  edit: EditFixture = () => {},
+) {
+  const { data, details } = routed(path, edit);
   // The Frames filter shows every frame, or the Desktop column alone.
   const filter: CanvasShown =
     viewport === "both"
       ? EVERY_FRAME
       : { schemes: EVERY_FRAME.schemes, viewports: ["desktop"] };
-  return comparisonFrames(data, model.details, workspaceFrames(data, filter));
+  return comparisonFrames(data, details, workspaceFrames(data, filter));
 }
 
 test("a variant set compares its Changed rows and the rows that changed components affect, and keeps the others current", () => {
@@ -169,7 +180,6 @@ test("a variant set compares its Changed rows and the rows that changed componen
   });
   const desktop = (path: string, scheme: "dark" | "light") => ({
     entry: { path },
-    key: `${path}:${scheme}`,
     scheme,
     viewport: "desktop",
   });
@@ -181,11 +191,18 @@ test("a variant set compares its Changed rows and the rows that changed componen
   ]);
 });
 
+test("a set's row that the route does not name still reads the changed components of its own detail", () => {
+  const { data, details } = routed(PARENT, (_, fixtures) =>
+    names(fixtures, AFFECTED, CARD, CARD),
+  );
+  assert.ok(rowUsingChanged(data, details, AFFECTED).has("desktop/light"));
+  assert.equal(rowUsingChanged(data, details, PARENT).size, 0);
+});
+
 test("a screen compares its shown frames and leaves out the frames that the viewport hides", () => {
   assert.deepEqual(shown(HOME, "desktop"), [
     {
       entry: { path: HOME },
-      key: "desktop-light",
       scheme: "light",
       viewport: "desktop",
     },
@@ -196,7 +213,6 @@ test("a variant set offers its compare while any shown row compares, and a scree
   const compared = (path: string): ComparisonFrameDemand[] => [
     {
       entry: { path },
-      key: `${path}:light`,
       scheme: "light",
       viewport: "desktop",
     },

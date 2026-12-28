@@ -20,8 +20,10 @@ test("every earlier entry has its exact file-derived path and variant slug", () 
   // Members list began to show an address-only person on its canonical page.
   // The publishing cards of a reference with nothing ready, the reader's
   // Set up publishing card and a pull request's first build at its alias left
-  // when a member's stage began to start a view sandbox there.
-  assert.equal(new Set(mapping.map(({ oldId }) => oldId)).size, 265);
+  // when a member's stage began to start a view sandbox there. The History
+  // panel and its three states left when History became the command
+  // palette's tab.
+  assert.equal(new Set(mapping.map(({ oldId }) => oldId)).size, 261);
   for (const expected of mapping) {
     assert.ok(isEntryPath(expected.path), expected.path);
     const entry = entries.get(expected.path);

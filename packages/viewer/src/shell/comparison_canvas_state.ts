@@ -40,17 +40,6 @@ export function shownCompareMode(
     : presented;
 }
 
-/** The frames whose documents a mode shows: Side by side shows one frame's. */
-export function shownComparedFrames<Frame extends Pick<ComparedFrame, "key">>(
-  frames: readonly Frame[],
-  mode: CanvasCompareMode,
-  sideKey: string | undefined,
-): readonly Frame[] {
-  return mode === "side"
-    ? frames.filter((frame) => frame.key === sideKey)
-    : frames;
-}
-
 /**
  * The canvas's state from the demanded rows' generations, the shown mode, the
  * frames that it draws and the state of each of their rows' documents. A
@@ -63,7 +52,7 @@ export function canvasCompareState({
   mode,
   rows,
 }: {
-  /** The frames that the shown mode draws, from `shownComparedFrames`. */
+  /** The frames that compare. */
   frames: readonly Pick<ComparedFrame, "entry">[];
   /** The demanded rows' generations, with the rows that still load. */
   generations: ComparisonGenerations | undefined;

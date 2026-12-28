@@ -11,7 +11,7 @@ import type {
   ShellFrameSession,
 } from "../src/shell/frame_registry.js";
 
-interface Deferred<T> {
+export interface Deferred<T> {
   promise: Promise<T>;
   reject(error: unknown): void;
   resolve(value: T): void;

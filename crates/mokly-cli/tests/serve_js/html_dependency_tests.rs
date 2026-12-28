@@ -6,7 +6,7 @@ use std::process::Command;
 
 use super::support::{Serve, write};
 
-fn git(root: &Path, args: &[&str]) {
+pub(super) fn git(root: &Path, args: &[&str]) {
     let result = Command::new("git")
         .args(args)
         .current_dir(root)

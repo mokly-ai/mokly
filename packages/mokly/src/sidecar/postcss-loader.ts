@@ -22,11 +22,10 @@ export async function loadPostcss(
   const load = () => importPostcssModule(file, paths, { kind: "configured" });
   const loaded = await (phases?.run("config-load", load) ?? load()).catch(
     (error: unknown) => {
-      throw new PostcssError({
-        kind: "load",
-        module: paths.name(file),
-        detail: detail(error),
-      });
+      throw new PostcssError(
+        { kind: "load", module: paths.name(file), detail: detail(error) },
+        { cause: error },
+      );
     },
   );
   const build = () => buildPostcss(file, loaded, paths);
@@ -56,11 +55,10 @@ async function buildPostcss(
       try {
         accepted.push(...postcss([plugin]).plugins);
       } catch (error) {
-        throw new PostcssError({
-          kind: "arrayPlugin",
-          index,
-          detail: detail(error),
-        });
+        throw new PostcssError(
+          { kind: "arrayPlugin", index, detail: detail(error) },
+          { cause: error },
+        );
       }
     }
   } else if (plainObject(plugins)) {
@@ -77,12 +75,15 @@ async function buildPostcss(
           throw new Error("plugin export is not a factory");
         accepted.push(...postcss([factory(options)]).plugins);
       } catch (error) {
-        throw new PostcssError({
-          kind: "factory",
-          plugin: name,
-          module: paths.name(file),
-          detail: detail(error),
-        });
+        throw new PostcssError(
+          {
+            kind: "factory",
+            plugin: name,
+            module: paths.name(file),
+            detail: detail(error),
+          },
+          { cause: error },
+        );
       }
     }
   } else throw new PostcssError({ kind: "plugins" });

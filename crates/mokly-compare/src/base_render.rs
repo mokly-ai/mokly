@@ -68,6 +68,8 @@ pub struct BasePreparationError {
     /// Original typed preparation failure.
     #[source]
     pub source: Box<Error>,
+    /// The `base-dependencies` warnings that came before the failure.
+    pub warnings: Vec<Warning>,
 }
 
 impl BasePreparationError {
@@ -76,8 +78,18 @@ impl BasePreparationError {
         Self {
             scripts_off,
             source: Box::new(source),
+            warnings: Vec::new(),
         }
     }
+}
+
+/// The `base-dependencies` warnings of a prepared base, for a failure that comes after it.
+pub fn dependency_warnings(generation: &dyn RenderGeneration) -> Vec<Warning> {
+    let warnings = generation.catalogue().warnings.iter();
+    warnings
+        .filter(|warning| warning.code == "base-dependencies")
+        .cloned()
+        .collect()
 }
 
 /// Result returned by a base provider after it prepares or fails to prepare.

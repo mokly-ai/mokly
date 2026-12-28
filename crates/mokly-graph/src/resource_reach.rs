@@ -27,7 +27,8 @@ pub struct ResourceReach {
     pub instance_key: Option<String>,
     /// Ids of the ignore regions around the reference, as in `ReachedResource`.
     pub ignores: BTreeSet<String>,
-    /// Public route containing this reference.
+    /// Public route of the file that writes this reference, or of the document whose renderer
+    /// declares it.
     pub source: String,
     /// Authored reference spelling on that side.
     pub url: String,

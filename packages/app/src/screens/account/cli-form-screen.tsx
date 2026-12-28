@@ -24,7 +24,7 @@ import {
 import { ExistingProject } from "./existing-project";
 import { ProjectAddress } from "./project-address";
 import type { SuggestedSlug } from "./project-address";
-import { useSetupAnswers } from "./setup-answers";
+import { usePlanRefusal, useSetupAnswers } from "./setup-answers";
 import { planGates, VisibilityChoice } from "./visibility-choice";
 
 /**
@@ -140,6 +140,7 @@ export function CliFormScreen({
   useEffect(() => {
     if (write.error && attempted.current !== sent) write.clearError();
   }, [sent, write]);
+  usePlanRefusal(write, workspace.plan, visibility);
 
   const submit = useCallback(
     () =>

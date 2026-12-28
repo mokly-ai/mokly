@@ -5,6 +5,7 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { DetailsStage } from "../loading/parts/stage_state.js";
+import { lateFrames } from "../parts/late_frames.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { actionSetFrames } from "../parts/set_sketches.js";
@@ -38,11 +39,12 @@ const USAGE_PAGES = {
  * scheme, Variants checks it, and Used by, which Browse opens scrolled to,
  * lists the Action's consumers and the screens that its change affects. One
  * family file holds the Action, its variants, and the usage: while that file
- * loads, or after its load failed, the stage holds the shipped state in place
- * of the frames, with no zoom controls, because the canvas holds no section,
- * and Used by waits or says that it could not be loaded. On a phone, the
- * Browse sheet opens at its first height, below the selected frame, or,
- * while the file is pending, below the stage's state.
+ * loads on a first page load, each frame of the set is late with no earlier
+ * page, and Used by waits. After its load failed, the stage holds the shipped
+ * failure in place of the frames, with no zoom controls, because the canvas
+ * holds no section, and Used by says that it could not be loaded. On a
+ * phone, the panel sheet opens at its first height, below the selected
+ * frame, or, after a failure, below the stage's state.
  */
 function DefaultUsage({
   state,
@@ -51,12 +53,13 @@ function DefaultUsage({
   state: DefaultUsedByState;
   viewport: ArtboardViewport;
 }) {
-  const frames = actionSetFrames();
+  const set = actionSetFrames();
+  const frames = state === "loading" ? lateFrames(set) : set;
   const frame = useChosenFrame(frames, "default", viewport);
   const design = USAGE_PAGES[state];
   const catalogue = actionBranchChanges(EXPLORER_KEYS.default);
-  const panel = <DefaultBrowse state={state} />;
-  return state !== "loading" && state !== "failed" ? (
+  const panel = <DefaultBrowse initial="usage" state={state} />;
+  return state !== "failed" ? (
     <VariantSetArtboard
       catalogue={catalogue}
       design={design}
@@ -80,7 +83,7 @@ function DefaultUsage({
       viewport={viewport}
     >
       <DetailsStage
-        details={PENDING_DETAILS[state]}
+        details={PENDING_DETAILS.failed}
         entry={CHANGED_DEFAULT}
         frames={frames}
         picked={frame.id}
@@ -116,7 +119,7 @@ function DefaultOnInspect({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasExplorerUsageScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "A changed component's consumers at the end of Browse: the Action's Default variant chosen in Current, with Used by listing the screens and the component that use the Action, and below it the screens that its change affects, each opening its own comparison. The head names Default with its Changed status, and Variants checks it. On a phone, the Browse sheet at its first height opens below the selected frame. Only the component changed, so the screens that it affects stay out of Changes. A saved variant uses its parent's lists, which arrive in the same family file.",
+    "A changed component's consumers at the end of Browse: the Action's Default variant chosen in Current, with Used by listing the screens and the component that use the Action, and below it the screens that its change affects, each opening its own comparison. The head names Default with its Changed status, and Variants checks it. Its Changes section, above the variants, is in Current. On a phone, the panel sheet at its first height opens below the selected frame. Only the component changed, so the screens that it affects stay out of the Changes filter. A saved variant uses its parent's lists, which arrive in the same family file.",
   ...artboardStates(
     {
       state: "affected",
@@ -140,7 +143,7 @@ export const canvasExplorerUsageScreen = defineScreen({
       explorerState(
         "loading",
         "Loading usage",
-        "The family file of the Action and its variants, which holds the usage, still loads. Default's page waits for that one file, so the stage holds Loading preview… in place of the frames, and Used by reads Loading usage… with no count, list, or empty state.",
+        "The family file of the Action and its variants, which holds the usage, still loads on a first page load. The stage holds the variant set with Default's frame selected, and each late frame holds Loading… alone. Used by reads Loading usage… with no count, list, or empty state.",
         (viewport) => <DefaultUsage state="loading" viewport={viewport} />,
       ),
       explorerState(
@@ -152,7 +155,7 @@ export const canvasExplorerUsageScreen = defineScreen({
       explorerState(
         "inspect",
         "Changed variant on Inspect",
-        "Default on Inspect: its frame stays selected, the Layers tree lists its page, and Selection names the frame. On a phone, the Inspect sheet is open.",
+        "Default on Inspect: its frame stays selected, the Layers tree lists its page, and Selection names the frame. On a phone, the panel sheet is open.",
         (viewport) => <DefaultOnInspect viewport={viewport} />,
       ),
     ],

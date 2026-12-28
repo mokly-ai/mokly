@@ -5,12 +5,8 @@
     reason = "Contract stubs describe operations executed by the dispatcher."
 )]
 
-use utoipa::openapi::schema::AdditionalProperties;
-use utoipa::openapi::{self, RefOr, Schema};
-use utoipa::{Modify, OpenApi, ToSchema};
+use utoipa::OpenApi;
 
-use crate::agent_sessions::context::ContextSelection;
-use crate::comments::anchor::{AnchorPart, ElementOwner};
 use crate::comments::input::{CreateThread, DeleteComment, Reply, ResolveThread, UpdateComment};
 use crate::comments::query::ThreadQuery;
 use crate::comments::views::{Comment, Thread};
@@ -32,43 +28,15 @@ use super::responses::ErrorResponse;
 ))]
 pub(super) struct Doc;
 
-/// Utoipa does not propagate deny_unknown_fields to tagged variants. The whole document gets
-/// this modifier, because the first area that names a schema gives its merged copy.
-pub(super) struct ClosedTaggedVariants;
-
-impl Modify for ClosedTaggedVariants {
-    fn modify(&self, document: &mut openapi::OpenApi) {
-        let Some(components) = &mut document.components else {
-            return;
-        };
-        for name in [
-            AnchorPart::name(),
-            ElementOwner::name(),
-            ContextSelection::name(),
-        ] {
-            if let Some(RefOr::T(Schema::OneOf(union))) = components.schemas.get_mut(name.as_ref())
-            {
-                for variant in &mut union.items {
-                    if let RefOr::T(Schema::Object(object)) = variant {
-                        object.additional_properties =
-                            Some(Box::new(AdditionalProperties::FreeForm(false)));
-                    }
-                }
-            }
-        }
-    }
-}
-
 #[utoipa::path(
     get,
-    path = "/v1/projects/{projectId}/publications/{publicationId}/threads",
+    path = "/v1/projects/{projectId}/threads",
     operation_id = "listThreads",
     tag = "Review",
-    summary = "List the threads in the scope of a publication.",
-    description = "Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
+    summary = "List the threads in the scope of a branch or pull request.",
+    description = "Supply exactly one of `branch` and `pullRequest`. Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
     params(
         ("projectId" = String, Path, format = "uuid"),
-        ("publicationId" = String, Path, format = "uuid"),
         ThreadQuery,
     ),
     responses(

@@ -14,7 +14,7 @@ import {
 } from "./comparison_ui.js";
 import { mainHeading } from "./main_heading.js";
 import { historicalFrame, previousVersionLabel } from "./previous_version.js";
-import { openPanelTab, revealInPanel } from "./workspace_actions.js";
+import { openChanges, revealInPanel } from "./workspace_actions.js";
 
 const PREVIEW = "iframe[data-mokly-preview-frame]";
 const DOCUMENT_ICON = '.mbk-nav-ico path[d="M9 13h6M9 17h4"]';
@@ -129,20 +129,21 @@ for (const changed of [false, true])
       exact: true,
     });
     await expect(gone).toBeVisible();
-    await openPanelTab(page, "Changes");
+    await openChanges(page);
     await expect(
       page.getByRole("group", { name: "Comparison mode" }),
     ).toBeVisible();
     await chooseMode(page, "Side by side");
     await expect(gone).toBeHidden();
-    // Side by side compares the variant's first frame: its previous version
-    // beside the missing current side, worded with the design catalogue's
-    // copy.
+    // Side by side compares the variant's Light and Dark frames: each
+    // previous version beside the missing current side, worded with the design
+    // catalogue's copy.
     await expect(
       page.locator('[data-mokly-stage] [data-compare-mode="side"]'),
-    ).toHaveCount(2);
-    await expect(comparisonFrames(page)).toHaveCount(1);
+    ).toHaveCount(4);
+    await expect(comparisonFrames(page)).toHaveCount(2);
     await expect(page.locator(".mb-pane--after .mb-pane-missing")).toHaveText([
+      "This variant has been removed.",
       "This variant has been removed.",
     ]);
   });

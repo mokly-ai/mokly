@@ -15,6 +15,7 @@ import {
 } from "@testing-library/react";
 import { createElement } from "react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import type { Drafts } from "../../../viewer/comments/drafts";
 import { usePanelOwner } from "../../../viewer/panel-owner";
 
@@ -94,7 +95,7 @@ test("an unsent draft asks first, and Keep writing makes no change", async () =>
   act(() => guard.hold(() => did.push("change")));
   assert.ok(screen.getByText("Discard this draft?"));
   fireEvent.click(screen.getByRole("button", { name: "Keep writing" }));
-  assert.equal(screen.queryByText("Discard this draft?"), null);
+  assertSameElement(screen.queryByText("Discard this draft?"), null);
   assert.deepEqual(did, []);
 });
 
@@ -109,7 +110,7 @@ test("with no unsent draft, the change goes at once", async () => {
   const { guard, did } = await drawQuestion(false);
   act(() => guard.hold(() => did.push("change")));
   assert.deepEqual(did, ["change"]);
-  assert.equal(screen.queryByText("Discard this draft?"), null);
+  assertSameElement(screen.queryByText("Discard this draft?"), null);
 });
 
 test("only the keys that name the screen and the publication make another stage", async () => {

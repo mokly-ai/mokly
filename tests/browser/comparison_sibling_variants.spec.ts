@@ -23,11 +23,12 @@ import {
   modeButton,
   showMode,
 } from "./comparison_ui.js";
-import { changesPanel } from "./panel_parts.js";
+import { changesSection } from "./panel_parts.js";
 import {
   canvasFrame,
-  openPropsTab,
+  openChanges,
   openPanelTab,
+  openPropsTab,
   revealInPanel,
 } from "./workspace_actions.js";
 
@@ -67,25 +68,24 @@ test("component comparisons follow changed variants while added variants stay cu
   // Light and Dark frames, each with both versions: the own example's and the
   // changed Featured variant's. The added Fresh variant's row stays current.
   await showMode(page, "Overlay", 8);
-  // The comparison details stand in the Changes tab, never on the canvas.
+  // The comparison details stand in the Changes section, never on the canvas.
   await expect(
     page.locator("[data-mokly-stage] [data-workspace-evidence]"),
   ).toHaveCount(0);
   await expect(
-    changesPanel(page).locator("[data-workspace-evidence]"),
+    changesSection(page).locator("[data-workspace-evidence]"),
   ).toHaveCount(1);
   await expect(page.locator("[data-workspace-evidence]")).toHaveCount(1);
-  // Outside Changes the frames are current: the comparison leaves highlighting
-  // alone; Card renders no registered component.
+  // Compared frames highlight no component.
   await revealInPanel(page, highlightSwitch(page));
   await expect(highlightSwitch(page)).toBeDisabled();
   await expect(highlightSwitch(page)).toHaveAccessibleDescription(
-    "No registered components are used in this view.",
+    "Choose Current to highlight components.",
   );
   // A changed sibling keeps the mode and compares its own frames, beside
-  // Card's, which the canvas shows while Changes is the selected tab.
+  // Card's.
   await openSibling(page, comparisonPaths.changedVariant);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   const featured = paneFrame(
     comparisonSection(page, "component", "light", "Featured"),
     "after",
@@ -110,7 +110,7 @@ test("component comparisons follow changed variants while added variants stay cu
   await expect(page.locator("[data-workspace-status]")).toHaveText("Added");
   // Card and Featured still compare, so the set offers its modes on Fresh's
   // route too, while Fresh's own frame stays current (decision 16 = B).
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(modeButton(page, "Overlay")).toBeVisible();
   await expect(
     rowHeading(page, comparisonPaths.addedVariant, "Fresh card"),
@@ -121,15 +121,21 @@ test("Side by side stays authoritative while switching sibling variants", async 
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.component}/`);
-  await showMode(page, "Side by side", 2);
+  // Card and Featured both compare, each in both schemes.
+  await showMode(page, "Side by side", 8);
   await openSibling(page, comparisonPaths.changedVariant);
-  await openPanelTab(page, "Changes");
+  await openChanges(page);
   await expect(modeButton(page, "Side by side")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  // Side by side compares the sibling's first frame, its Light frame.
-  await expect(comparisonFrames(page).last()).toHaveAttribute(
+  await expect(comparisonFrames(page)).toHaveCount(8);
+  await expect(
+    paneFrame(
+      comparisonSection(page, "component", "light", "Featured"),
+      "after",
+    ),
+  ).toHaveAttribute(
     "data-mokly-preview-source",
     /card\/featured\/index\.desktop\.html$/,
   );

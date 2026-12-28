@@ -1,0 +1,4 @@
+/* The change stepper on the canvas: the @mokly/ui stylesheet of the pill,
+   with its place left of the zoom pill, its place above the zoom pill on a
+   narrow canvas, and its place above the dock in the compact layout. */
+@import "../../../../packages/ui/src/change-stepper/change-stepper.css";

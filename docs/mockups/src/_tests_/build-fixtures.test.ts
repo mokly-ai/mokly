@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { elisionText } from "../fixtures/build-copy";
-import { referenceHistory } from "../fixtures/build-history";
 import { builds, shortSha } from "../fixtures/builds";
+import { commits, newestCommit } from "../fixtures/commit-history";
 import { branches, publication, pullRequests } from "../fixtures/publications";
 
 /**
@@ -136,24 +136,21 @@ test("a build's head is the same build wherever a row or a publication shows it"
       row.name,
     );
   }
+  // History's newest commit is the running build's head, the commit on the
+  // stage the published build's, and the commit whose build failed the
+  // failed build's.
   assert.deepEqual(
-    referenceHistory
-      .filter((entry) => entry.kind === "build")
-      .map((entry) => [entry.sha, entry.state]),
     [
-      [shortSha(builds.running), "publishing"],
-      [shortSha(builds.failed), "failed"],
+      newestCommit.sha,
+      commits.filter((commit) => commit.current).map((commit) => commit.sha),
+      commits
+        .filter((commit) => commit.buildFailed)
+        .map((commit) => commit.sha),
     ],
-  );
-  assert.deepEqual(
-    referenceHistory.map((entry) => entry.kind),
     [
-      "build",
-      "publication",
-      "build",
-      "publication",
-      "publication",
-      "publication",
+      shortSha(builds.running),
+      [shortSha(builds.published)],
+      [shortSha(builds.failed)],
     ],
   );
 });

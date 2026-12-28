@@ -144,6 +144,25 @@ pub(super) fn start_with_search_paths(
     library_path: Option<&str>,
     python_path: Option<&str>,
 ) -> (Owned, ChildStdout, ChildStderr) {
+    let environment: Vec<_> = [
+        ("LD_LIBRARY_PATH", library_path),
+        ("PYTHONPATH", python_path),
+    ]
+    .into_iter()
+    .filter_map(|(key, value)| Some((key, OsStr::new(value?))))
+    .collect();
+    start_with_environment(root, home, endpoint, output, path, &environment)
+}
+
+/// Start the isolated Connect child with the given host variables.
+pub(super) fn start_with_environment(
+    root: &Path,
+    home: &Path,
+    endpoint: &str,
+    output: &str,
+    path: &OsStr,
+    environment: &[(&str, &OsStr)],
+) -> (Owned, ChildStdout, ChildStderr) {
     let temp = TempDir::new_in(home).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command
@@ -168,15 +187,10 @@ pub(super) fn start_with_search_paths(
             "MOKLY_PACKAGE_ROOT",
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/mokly"),
         )
+        .envs(environment.iter().copied())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    if let Some(library_path) = library_path {
-        command.env("LD_LIBRARY_PATH", library_path);
-    }
-    if let Some(python_path) = python_path {
-        command.env("PYTHONPATH", python_path);
-    }
     let groups: &dyn ProcessGroups = &SystemProcessGroups;
     groups.configure(&mut command).unwrap();
     let mut child = command.spawn().unwrap();

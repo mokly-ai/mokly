@@ -9,9 +9,12 @@ use mokly_css::modules;
 use mokly_graph::error::GraphError;
 use mokly_graph::route_inventory::RouteInventory;
 use mokly_html::error::HtmlError;
-use mokly_html::{parse, url_safety};
+use mokly_html::tree::Node;
+use mokly_html::{controls, parse, url_safety};
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::message_text::MessageText;
+use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::validation::PropValidator;
 use mokly_sidecar::error::ProtocolError;
 use mokly_sidecar::postcss_failure::PostcssFailure;
@@ -132,6 +135,70 @@ fn short_secret_leaves_the_words_of_a_produced_html_error_unchanged() {
     assert_eq!(
         lines(GraphError::Html { source }),
         "[mokly/build-invalid] sp[redacted]cs/hom[redacted].scr[redacted][redacted]n.html:4:1: unsafe rendered document: src on <img> is not an allowed URL: \"data:imag[redacted]/png;bas[redacted]64,AA\"; remove the dataurl loader from moduleResolution.loaders so that Mokly delivers the imported file\n"
+    );
+}
+
+/// The failure of one view of the entry whose link control, in a source that
+/// entries share, holds an element with the role.
+fn control_failure(entry: &str, view: &str, role: &str) -> GraphError {
+    let mut nodes = parse::html(DeliveredHtml::fragment(&format!(
+        "<div to=\"demo/target\"><span role=\"{role}\">Open</span></div>"
+    )));
+    let Some(Node::Element(control)) = nodes.first_mut() else {
+        panic!("the control must be the first node");
+    };
+    control.source = Some(SourceLocation {
+        path: "specs/form.screen.html".into(),
+        line: 6,
+        column: 1,
+        export: None,
+    });
+    let Err(source) = controls::adapt(&mut nodes, &format!("{entry}/index.{view}.html")) else {
+        panic!("a control with the role {role} inside it must fail");
+    };
+    GraphError::Document {
+        entry: entry.into(),
+        source: Box::new(GraphError::Html { source }),
+    }
+}
+
+#[test]
+fn control_errors_of_one_entry_with_the_same_printed_text_print_once() {
+    let source = GraphError::Attempt {
+        failures: vec![
+            control_failure("demo/form", "desktop", "button link"),
+            control_failure("demo/form", "mobile", " button\t link "),
+            control_failure("demo/form", "mobile.dark", "tab link"),
+            control_failure("demo/other", "desktop", "button link"),
+        ],
+        warnings: Vec::new(),
+    };
+    assert_eq!(
+        lines(source),
+        "[mokly/build-invalid] sp[redacted]cs/form.scr[redacted][redacted]n.html:6:1: [mokly/html-attribute] MockLink child control contains <span role=\"button link\">; remove the nested interactive element\n\
+         [mokly/build-invalid] sp[redacted]cs/form.scr[redacted][redacted]n.html:6:1: [mokly/html-attribute] MockLink child control contains <span role=\"tab link\">; remove the nested interactive element\n\
+         [mokly/build-invalid] sp[redacted]cs/form.scr[redacted][redacted]n.html:6:1: [mokly/html-attribute] MockLink child control contains <span role=\"button link\">; remove the nested interactive element\n"
+    );
+}
+
+#[test]
+fn failures_of_one_entry_with_the_same_words_in_two_categories_both_print() {
+    let failure = |code| GraphError::Runtime {
+        source: RuntimeDiagnostic {
+            code,
+            message: MessageText::new().input("no plugin"),
+        },
+    };
+    let source = GraphError::Attempt {
+        failures: vec![
+            failure(RuntimeCode::Configuration),
+            failure(RuntimeCode::Render),
+        ],
+        warnings: Vec::new(),
+    };
+    assert_eq!(
+        lines(source),
+        "[mokly/config-invalid] no plugin\n[mokly/build-invalid] no plugin\n"
     );
 }
 

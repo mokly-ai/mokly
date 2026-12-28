@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { PullRequest } from "../api/types";
+import type { ViewerLiveStart } from "@mokly/viewer";
+
+import type { Publication, PullRequest } from "../api/types";
 import { getAgentBranch } from "../data/agent-branches";
 import { grantedDiscovery } from "../data/agent-discovery";
 import type { DiscoveryAnswer } from "../data/agent-discovery";
@@ -9,8 +11,8 @@ import {
   everyBranch,
   getPublication,
   listBranches,
+  listPublications,
   listPullRequests,
-  newestReadyPublication,
   readyPublicationAt,
 } from "../data/publications";
 import type { PagedItems } from "../data/publications";
@@ -22,10 +24,22 @@ import { isRefreshing, useResource } from "../data/use-resource";
 import type { Resource } from "../data/use-resource";
 import { useSettled } from "../data/use-settled";
 
+import { addressKey, showsBranch } from "./address-key";
 import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
+import { referenceCanStartLive } from "./live-eligibility";
+import { LiveScreens } from "./live-screens";
+import { usePressedOffer } from "./pressed-offer";
+import type { PressedOffer } from "./pressed-offer";
+import {
+  propEditLiveStart,
+  storedCommit,
+  storedCommitKey,
+} from "./prop-edit-start";
+import { usePublishedWhileStarting } from "./start-card-publication";
 import { useAgentStage } from "./use-agent-stage";
 import { useViewSandbox } from "./use-view-sandbox";
+import type { ViewSandboxStage } from "./view-sandbox";
 
 const apiReads: EntryReads = {
   getAgentBranch,
@@ -33,42 +47,10 @@ const apiReads: EntryReads = {
   getPublication,
   everyBranch,
   listBranches,
+  listPublications,
   listPullRequests,
-  newestReadyPublication,
   readyPublicationAt,
 };
-
-/**
- * Whether the address resolves through a branch, which can be an agent branch:
- * a branch address, or a project address, which shows one of its branches. A
- * build or a publication that the address names wins.
- */
-function showsBranch(address: ViewerAddress): boolean {
-  return (
-    address.buildId === undefined &&
-    address.publicationId === undefined &&
-    address.commit === undefined &&
-    address.ref?.kind !== "pull-request"
-  );
-}
-
-function addressKey(
-  address: ViewerAddress,
-  discovery: DiscoveryAnswer,
-): string {
-  const plan = address.publishingAllowed ? "allowed" : "refused";
-  if (address.buildId) return "build:" + address.buildId;
-  if (address.publicationId) return "publication:" + address.publicationId;
-  const at = address.commit ? "@" + address.commit : "";
-  const agents = discovery.kind === "on" && !at ? "|agents" : "";
-  if (address.ref?.kind === "branch") {
-    return plan + "|branch:" + address.ref.name + at + agents;
-  }
-  if (address.ref?.kind === "pull-request") {
-    return plan + "|pull:" + address.ref.number + at;
-  }
-  return plan + "|standalone" + agents;
-}
 
 /**
  * What a resolved address shows: its entry, or the view sandbox that the entry
@@ -94,7 +76,11 @@ function decidedEntry(
  * it read one: the entry waits for that read rather than listing the same rows
  * again. A reference that shows its view sandbox starts and follows it here:
  * `repositoryConnected` says whether it can start, and `noticed` whether the
- * project's socket admits the reader.
+ * project's socket admits the reader. On the stored screens of a commit, a
+ * reader who `canStartProjectLive` gets a live start if the resolved
+ * reference allows it. A pull request uses its row from the route's list.
+ * The first prop edit starts a view sandbox pinned to that commit. Its live
+ * screens show over the stored screens at the same address.
  */
 export function useViewerEntry(
   address: ViewerAddress,
@@ -102,51 +88,115 @@ export function useViewerEntry(
   pullRequests: Resource<PagedItems<PullRequest>> | undefined,
   repositoryConnected: boolean,
   noticed: boolean,
+  canStartProjectLive: boolean,
 ): {
   entry: ViewerEntry;
-  reload: () => void;
+  resolved: ViewerEntry | undefined;
+  /** Read the address again, for a retry or a press on View latest. */
+  reload: (offer?: PressedOffer) => void;
+  restore: () => void;
   onLatest?: () => void;
+  latestCommit?: string;
+  /** What this entry's reads and the stage tell each other of live screens. */
+  liveScreens: LiveScreens;
+  liveStart?: ViewerLiveStart;
+  /** The prop edit's view sandbox while it starts behind the stored screens. */
+  behind?: ViewSandboxStage;
 } {
   const routePulls = useSettled(pullRequests);
   const { projectId } = address;
   const key = projectId + "|" + addressKey(address, discovery);
+  const { press, opened } = usePressedOffer();
   const resource = useResource(
     () =>
-      resolveEntry(address, apiReads, routePulls, grantedDiscovery(discovery)),
+      opened(key, () =>
+        resolveEntry(
+          address,
+          apiReads,
+          routePulls,
+          grantedDiscovery(discovery),
+        ),
+      ),
     key,
     !(showsBranch(address) && discovery.kind === "pending"),
   );
-  const { reload: reloadEntry } = resource;
+  const { reload: reloadEntry, set: setEntry } = resource;
+  const [liveScreens] = useState(() => new LiveScreens());
   const first: ViewerEntry =
     resource.state.status === "loading"
       ? { kind: "loading" }
       : resource.state.status === "error"
         ? { kind: "error", error: resource.state.error }
         : decidedEntry(resource.state.value, address.viewSandbox);
-  const { entry, refresh, onLatest } = useAgentStage(
+  const {
+    entry,
+    refresh,
+    onLatest,
+    latestCommit,
+    restore: restoreAgent,
+  } = useAgentStage(
     first.kind === "agent-branch" ? first : undefined,
     projectId,
     address.publishingAllowed,
     apiReads,
+    liveScreens,
   );
+  const candidate = canStartProjectLive
+    ? storedCommit(first, address.ref)
+    : undefined;
+  const ref = candidate?.reference;
+  const pull =
+    ref?.kind === "pull-request" && pullRequests?.status === "ready"
+      ? pullRequests.value.items.find((row) => row.number === ref.number)
+      : undefined;
+  const stored = referenceCanStartLive(ref, pull) ? candidate : undefined;
+  const storedKey = stored ? storedCommitKey(stored) : undefined;
+  const [requested, setRequested] = useState<string>();
+  const asked = stored !== undefined && requested === storedKey;
+  const sandboxEntry = first.kind === "view-sandbox" ? first : undefined;
+  const visit = sandboxEntry ?? (asked ? stored : undefined);
   const view = useViewSandbox(
-    first.kind === "view-sandbox"
-      ? {
-          projectId,
-          reference: first.reference,
-          commit: first.commit,
-          repositoryConnected,
-          noticed,
-        }
-      : undefined,
+    visit && {
+      projectId,
+      reference: visit.reference,
+      commit: visit.commit,
+      repositoryConnected,
+      noticed,
+      stored: asked,
+      liveScreens,
+    },
+  );
+  const startLive = useCallback(() => setRequested(storedKey), [storedKey]);
+  const showPublished = useCallback(
+    (publication: Publication) => {
+      if (!sandboxEntry) return;
+      setRequested(undefined);
+      setEntry({
+        kind: "publication",
+        publication,
+        reference: sandboxEntry.reference,
+      });
+    },
+    [sandboxEntry, setEntry],
+  );
+  usePublishedWhileStarting(
+    projectId,
+    sandboxEntry ? view.stage : undefined,
+    {
+      pinned: sandboxEntry?.commit ?? null,
+      checkedOut: view.headSha,
+    },
+    showPublished,
   );
   const invalidate = useInvalidateResources();
-  const latest = useRef({ address, key, pullRequests });
+  const read =
+    resource.state.status === "ready" ? resource.state.value : undefined;
+  const latest = useRef({ address, key, pullRequests, read });
   const pendingReload = useRef<
     { key: string; previous: typeof pullRequests } | undefined
   >(undefined);
   useEffect(() => {
-    latest.current = { address, key, pullRequests };
+    latest.current = { address, key, pullRequests, read };
     const pending = pendingReload.current;
     if (!pending) return;
     if (pending.key !== key) {
@@ -165,25 +215,72 @@ export function useViewerEntry(
     pendingReload.current = undefined;
     reloadEntry();
   });
-  const reload = useCallback(() => {
-    if (refresh) {
-      refresh();
-      return;
-    }
-    const current = latest.current;
-    if (current.address.ref?.kind === "pull-request" && current.pullRequests) {
-      pendingReload.current = {
-        key: current.key,
-        previous: current.pullRequests,
-      };
-      invalidate([projectResourceScope(current.address.projectId)]);
-    } else {
-      reloadEntry();
-    }
-  }, [invalidate, refresh, reloadEntry]);
+  const reload = useCallback(
+    (offer?: PressedOffer) => {
+      const current = latest.current;
+      if (offer?.project && current.read) {
+        const { sha, project } = offer;
+        press({
+          key: current.key,
+          offer: { sha, project },
+          entry: current.read,
+        });
+        reloadEntry();
+      } else if (refresh) {
+        refresh();
+      } else if (
+        current.address.ref?.kind === "pull-request" &&
+        current.pullRequests
+      ) {
+        pendingReload.current = {
+          key: current.key,
+          previous: current.pullRequests,
+        };
+        invalidate([projectResourceScope(current.address.projectId)]);
+      } else {
+        reloadEntry();
+      }
+    },
+    [invalidate, press, refresh, reloadEntry],
+  );
+  const previous = entry ?? read;
+  const restore = () => {
+    // The stored value ends a read that a press on View latest started.
+    const value = restoreAgent?.() ? read : previous;
+    if (!value) return;
+    pendingReload.current = undefined;
+    setEntry(value);
+  };
   const shown: ViewerEntry =
     first.kind === "view-sandbox"
       ? { ...first, sandbox: view.stage, onRetry: view.retry }
-      : (entry ?? first);
-  return { entry: shown, reload, onLatest };
+      : asked && stored && view.stage.kind === "live"
+        ? {
+            kind: "view-sandbox",
+            reference: stored.reference,
+            commit: stored.commit,
+            sandbox: view.stage,
+            onRetry: view.retry,
+            stored: stored.publication,
+          }
+        : (entry ?? first);
+  const liveStart =
+    stored &&
+    propEditLiveStart(asked ? view.stage : undefined, {
+      start: startLive,
+      retry: view.retry,
+    });
+  const behind =
+    asked && view.stage.kind === "starting" ? view.stage : undefined;
+  return {
+    entry: shown,
+    resolved: previous,
+    reload,
+    restore,
+    onLatest,
+    latestCommit,
+    liveScreens,
+    liveStart,
+    behind,
+  };
 }

@@ -39,17 +39,13 @@ fn metadata_validates_each_primitive_and_comparison_pair() {
     let cases: &[MetadataCase] = &[
         ("non-semver", |m| m.mokly_version = "not-semver".into()),
         ("prefixed-semver", |m| m.mokly_version = "v1.0.0".into()),
-        ("branch-control", |m| m.branch = "bad\u{85}".into()),
-        ("branch-length", |m| m.branch = "x".repeat(256)),
         ("head-uppercase", |m| m.head_sha = "A".repeat(40)),
         ("head-length", |m| m.head_sha = "a".repeat(39)),
-        ("empty-base-ref", |m| m.base_ref = Some(String::new())),
         ("base-sha", |m| m.base_sha = Some("tip".into())),
         ("pull-request-zero", |m| m.pull_request = Some(0)),
         ("pull-request-unsafe", |m| {
             m.pull_request = Some(9_007_199_254_740_992)
         }),
-        ("config-path", |m| m.config_path = "../config.json".into()),
         ("timestamp", |m| {
             m.exported_at = "2026-02-30T00:00:00.000Z".into()
         }),
@@ -70,7 +66,7 @@ fn metadata_validates_each_primitive_and_comparison_pair() {
         Err(FormatError::UnsupportedVersion)
     ));
     let mut oversized = valid;
-    oversized.branch = "x".repeat(16 * 1024);
+    oversized.exported_at = "x".repeat(16 * 1024);
     assert!(matches!(oversized.bytes(), Err(FormatError::TooLarge)));
     assert!(portable_path("format\u{200d}/é.png").is_ok());
     for value in [
@@ -130,15 +126,15 @@ fn actions_context_is_used_only_for_actions_and_never_changes_the_head() {
         git_ref: Some("refs/pull/23/merge".to_owned()),
         ..Default::default()
     };
-    assert_eq!(actions.branch("local"), "local");
+    assert_eq!(actions.branch(b"local").unwrap().as_str(), "local");
     assert_eq!(actions.pull_request(), None);
     actions.actions = Some("true".to_owned());
-    assert_eq!(actions.branch("local"), "pr");
+    assert_eq!(actions.branch(b"local").unwrap().as_str(), "pr");
     assert_eq!(actions.pull_request(), Some(23));
     actions.head_ref = None;
-    assert_eq!(actions.branch("local"), "branch");
+    assert_eq!(actions.branch(b"local").unwrap().as_str(), "branch");
     actions.ref_type = None;
-    assert_eq!(actions.branch(""), "HEAD");
+    assert_eq!(actions.branch(b"").unwrap().as_str(), "HEAD");
     for value in [
         "refs/pull/0/head",
         "refs/pull/01/head",

@@ -64,6 +64,16 @@ testPan(
   },
 );
 
+testPan(
+  "a switch to another entry drops a waiting pan",
+  async ({ layout, node, probe, scrolled, target, view }) => {
+    view.rerender(node(target, VARIANT));
+    await scrolled();
+    layout.runFrames();
+    assert.deepEqual(probe.pans, []);
+  },
+);
+
 testPan("the next request drops a waiting pan", async ({ probe, scrolled }) => {
   const other: CanvasSelected = {
     kind: "instance",

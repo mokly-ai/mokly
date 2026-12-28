@@ -3,20 +3,13 @@ import { test } from "node:test";
 
 import { PEOPLE_COLORS } from "@mokly/ui/palette";
 
-import type { PullRequest } from "../../api/types";
-import type { PublicationRef } from "../../data/publications";
 import { personColor, personColors } from "../../presence/colors";
-import {
-  placeLabel,
-  readerLocation,
-  shownReference,
-} from "../../presence/place";
-import { publication, pullRequest } from "../viewer/fixtures";
+import { placeLabel, readerLocation } from "../../presence/place";
 
-import { place } from "./fixture";
+import { commit, otherCommit, place } from "./fixture";
 
 const page = {
-  publication: "publication-a",
+  commit,
   branch: "feature/checkout",
   pullRequest: null,
   selection: { screen: "specs/home", viewport: "mobile", scheme: "dark" },
@@ -24,7 +17,7 @@ const page = {
 
 test("the reader's place names the bar's reference, and a long path goes as catalogue home", () => {
   assert.deepEqual(readerLocation({ ...page, pullRequest: 7 }), {
-    publication: "publication-a",
+    commit,
     branch: "feature/checkout",
     pullRequest: 7,
     screenPath: "specs/home",
@@ -47,29 +40,6 @@ test("the reader's place names the bar's reference, and a long path goes as cata
   assert.equal(readerLocation(null), null);
 });
 
-test("a place names the address's reference when another reference uploaded the publication", () => {
-  const uploaded = publication({
-    branch: "feature",
-    pullRequest: { ...pullRequest(), number: 42 },
-  });
-  const names = (ref?: PublicationRef, addressed?: PullRequest) =>
-    shownReference(uploaded, ref, addressed);
-  const own = { branch: "feature", pullRequest: 42 };
-  assert.deepEqual(names(), own);
-  assert.deepEqual(names({ kind: "branch", name: "feature" }), own);
-  assert.deepEqual(names({ kind: "branch", name: "main" }), {
-    branch: "main",
-    pullRequest: null,
-  });
-  assert.deepEqual(
-    names(
-      { kind: "pull-request", number: 4 },
-      pullRequest({ branch: "copy", number: 4 }),
-    ),
-    { branch: "copy", pullRequest: 4 },
-  );
-});
-
 test("a page whose branch the contract cannot carry sends no place", () => {
   for (const branch of [null, "", "a\u0007b", "é".repeat(128)])
     assert.equal(readerLocation({ ...page, branch }), null, String(branch));
@@ -84,12 +54,16 @@ test("a place reads as its screen's title, with the person's reference after it 
   const reader = place("specs/pricing");
   assert.equal(placeLabel(place("specs/home"), reader, titles), "Home");
   assert.equal(
-    placeLabel(place("specs/home", "b", { pullRequest: 1 }), reader, titles),
+    placeLabel(
+      place("specs/home", otherCommit, { pullRequest: 1 }),
+      reader,
+      titles,
+    ),
     "Home · #1",
   );
   assert.equal(
     placeLabel(
-      place("specs/new", "b", { branch: "calummoore/sydney-v2" }),
+      place("specs/new", otherCommit, { branch: "calummoore/sydney-v2" }),
       reader,
       titles,
     ),
@@ -102,8 +76,8 @@ test("a place reads as its screen's title, with the person's reference after it 
   );
   assert.equal(
     placeLabel(
-      place("specs/home", "b", { pullRequest: 1 }),
-      place("specs/home", "c", { pullRequest: 1 }),
+      place("specs/home", otherCommit, { pullRequest: 1 }),
+      place("specs/home", commit, { pullRequest: 1 }),
       titles,
     ),
     "Home",

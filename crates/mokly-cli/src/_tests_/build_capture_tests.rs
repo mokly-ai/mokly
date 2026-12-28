@@ -92,8 +92,9 @@ fn prepare_keeps_the_captured_head_for_later_render_reads() {
     };
     let prepared = service
         .prepare(Path::new("/repo"), &options(), None)
+        .outcome
         .unwrap();
-    assert_eq!(prepared.summary.documents, 4);
+    assert_eq!(prepared.documents, 4);
     assert_eq!(prepared.generation.comparison_capture().unwrap().views, 4);
     assert_eq!(
         prepared.generation.render("home/index.html").unwrap().bytes,
@@ -141,7 +142,9 @@ fn prepare_passes_the_uncaptured_head_to_base_preparation() {
     };
     let mut build_options = options();
     build_options.no_changes = false;
-    let result = service.prepare(Path::new("/repo"), &build_options, None);
+    let result = service
+        .prepare(Path::new("/repo"), &build_options, None)
+        .outcome;
     assert!(matches!(
         result,
         Err(crate::build::BuildError::Comparison { source, .. })
@@ -189,10 +192,9 @@ fn prepare_keeps_source_rendering_when_head_capture_falls_back() {
         catalogue: builder,
         graphs,
     };
-    let prepared = service
-        .prepare(Path::new("/repo"), &options(), None)
-        .unwrap();
+    let attempt = service.prepare(Path::new("/repo"), &options(), None);
+    let prepared = attempt.outcome.unwrap();
     assert!(prepared.generation.comparison_capture().is_none());
-    assert_eq!(prepared.summary.documents, 4);
-    assert_eq!(prepared.summary.warnings, [warning]);
+    assert_eq!(prepared.documents, 4);
+    assert_eq!(attempt.warnings, [warning]);
 }

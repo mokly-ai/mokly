@@ -1,38 +1,19 @@
-import { parse } from "@babel/parser";
 import traverseModule from "@babel/traverse";
-import type { Program } from "@babel/types";
+import type { Node, Program } from "@babel/types";
 
-import type { ModulePaths } from "./module-paths.js";
-import { StoryBodyEdits } from "./story-body-edits.js";
+import {
+  parseModule,
+  registeredEdits,
+  uniqueName,
+  type ModuleForm,
+} from "./module-edits.js";
+import { StoryBodyEdits, type EditedModule } from "./story-body-edits.js";
 import { instrumentClass, instrumentFunction } from "./story-body-functions.js";
 import { componentValue, runtimeExpression } from "./story-body-values.js";
+import { CreatedFunctions } from "./story-created-functions.js";
+import { passSpreadKeys } from "./story-spread-keys.js";
 
 const traverse = traverseModule.default;
-
-export function storyBodySource(file: string): boolean {
-  return /\.(?:[cm]?[jt]s|[jt]sx)$/u.test(file) && !/\.d\.[cm]?ts$/u.test(file);
-}
-
-export function transformEsbuildStoryBodies(
-  bytes: Uint8Array,
-  file: string,
-  loader: string,
-  paths: ModulePaths,
-): string | undefined {
-  if (
-    !paths.repositoryOwned(file) ||
-    !storyBodySource(file) ||
-    !["js", "jsx", "ts", "tsx"].includes(loader)
-  )
-    return;
-  return transformStoryBodies(
-    Buffer.from(bytes).toString("utf8"),
-    file,
-    "source",
-    loader.startsWith("ts"),
-    loader.endsWith("x"),
-  );
-}
 
 const componentName = (name: string) => /^[A-Z]/u.test(name);
 
@@ -77,49 +58,49 @@ function exportedComponents({ body }: Program): Set<string> {
 /** Compile definition-site hooks while leaving the original component bindings in place. */
 export function transformStoryBodies(
   source: string,
-  file: string,
-  moduleForm: "esm" | "source",
-  typescript = /\.[cm]?tsx?$/u.test(file),
-  jsx = !/\.[cm]?ts$/u.test(file),
-): string | undefined {
-  let ast: ReturnType<typeof parse>;
-  try {
-    ast = parse(source, {
-      sourceType: "unambiguous",
-      tokens: true,
-      plugins: [
-        "decorators-legacy",
-        "deprecatedImportAssert",
-        ...(typescript ? (["typescript"] as const) : []),
-        ...(jsx ? (["jsx"] as const) : []),
-      ],
-    });
-  } catch {
-    // The selected compiler remains responsible for the module's syntax.
-    return;
-  }
+  form: ModuleForm,
+): EditedModule | undefined {
+  const ast = parseModule(source, form);
+  if (!ast) return;
+  const { file } = form;
   const { program } = ast;
   const names = exportedComponents(program);
   const include = (name: string) => componentName(name) || names.has(name);
-  const unique = (base: string) => {
-    let name = base;
-    while (source.includes(name)) name += "_";
-    return name;
-  };
-  const helper = unique("__moklyStory");
-  const locations = unique("__moklySites");
-  const defaultName = unique("__moklyDefault");
+  const helper = uniqueName(source, "__moklyStory");
+  const defaultName = uniqueName(source, "__moklyDefault");
   const edits = new StoryBodyEdits(source, ast.tokens ?? []);
+  const created = new CreatedFunctions(program, source);
+  const taken = new Set<Node>();
+  const instrument = (
+    node: Parameters<typeof instrumentFunction>[1],
+    self: string,
+  ) => {
+    taken.add(node);
+    instrumentFunction(edits, node, self, helper);
+  };
   traverse(ast, {
     noScope: true,
+    Function: {
+      enter: (path) => created.enter(path),
+      exit: () => created.exit(),
+    },
+    CallExpression: ({ node }) => created.call(node.callee),
+    VariableDeclarator: ({ node }) => created.declares(node.id),
+    CatchClause: ({ node }) => created.declares(node.param),
+    JSXElement: created.renders,
+    JSXFragment: created.renders,
     TSModuleDeclaration(path) {
       if (path.node.declare) path.skip();
     },
     Class({ node }) {
+      if (node.type === "ClassDeclaration") created.declares(node.id);
       const base = node.superClass;
       if (!base || (node.type === "ClassDeclaration" && node.declare)) return;
       edits.insert(base.start!, `${helper}.classBase((`);
       edits.insert(base.end!, "))");
+    },
+    JSXOpeningElement({ node }) {
+      passSpreadKeys(edits, node);
     },
   });
   const declarations: string[] = [];
@@ -157,12 +138,12 @@ export function transformStoryBodies(
     if (value.kind === "class") {
       instrumentClass(edits, value.node, helper);
     } else if (offset !== undefined) {
-      const captured = unique(`${helper}Binding${captures.length}`);
+      const captured = uniqueName(source, `${helper}Binding${captures.length}`);
       captures.push(captured);
-      instrumentFunction(edits, value.node, `${captured}??${name}`, helper);
+      instrument(value.node, `${captured}??${name}`);
       save = `;${captured}=${name};`;
     } else {
-      instrumentFunction(edits, value.node, name, helper);
+      instrument(value.node, name);
     }
     edits.insert(
       end,
@@ -199,7 +180,7 @@ export function transformStoryBodies(
           edits.token("function", node.start!, node.body.start!).end,
           ` ${name}`,
         );
-      instrumentFunction(edits, node, name, helper);
+      instrument(node, name);
       declarations.push(mark(name, defaultExport ? "default" : name, !node.id));
     } else if (node.type === "ClassDeclaration") {
       const name = node.id?.name ?? defaultName;
@@ -256,21 +237,13 @@ export function transformStoryBodies(
       edits.insert(statement.end!, `;export default ${defaultName};`);
     }
   }
+  const createdMarks = created.instrument(edits, helper, taken);
   if (!edits.changed) return;
-  const start = program.body[0]!.start!;
-  const commonjs = moduleForm === "source" && program.sourceType === "script";
-  const runtime = "react/jsx-dev-runtime";
-  const requireHelper = commonjs
-    ? `const ${helper}=require("${runtime}").moklyStory;`
-    : "";
   const captureBindings = captures.length ? `let ${captures.join(",")};` : "";
-  edits.insert(
-    start,
-    `;${requireHelper}${captureBindings}${helper}.sites(${JSON.stringify(file)},${locations}());${declarations.join("")}`,
-  );
-  const { code, sites } = edits.finish();
-  const importHelper = commonjs
-    ? ""
-    : `import {moklyStory as ${helper}} from "${runtime}";\n`;
-  return `${code}\n${importHelper}function ${locations}(){return ${JSON.stringify(sites)};}\n`;
+  return registeredEdits(source, edits, program, form, {
+    helper,
+    before: captureBindings,
+    after: declarations.join("") + createdMarks,
+    importFirst: created.any,
+  });
 }

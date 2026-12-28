@@ -105,7 +105,9 @@ test("viewer document policy rejects a backdrop without inert", async ({
   page,
 }) => {
   await page.goto(
-    pathToFileURL(screenFile("app/viewer/menus/history", "desktop")).href,
+    pathToFileURL(
+      screenFile("app/viewer/menus/command-palette/history", "desktop"),
+    ).href,
   );
   expect(await page.evaluate(viewerDocumentViolations)).toEqual([]);
   await page

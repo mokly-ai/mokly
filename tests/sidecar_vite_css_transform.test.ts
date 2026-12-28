@@ -36,6 +36,22 @@ testViteVersions(
   },
 );
 
+test("Vite returns the complete text of a stylesheet of 8 MiB", async (context) => {
+  const { root, params } = await viteFixture(context);
+  const stylesheet = "src/large.css";
+  const css = `/* ${"x".repeat(8 * 1024 * 1024)} */\n.last { color: teal }`;
+  await write(root, stylesheet, css);
+  const sidecar = startSidecar(context, root);
+  await sidecar.call("hello");
+  const { text } = await sidecar.call<ViteCssResult>("transformViteCss", {
+    setup: { ...params, entryFiles: [], parts: [{}] },
+    stylesheet,
+    file: path.join(root, stylesheet),
+  });
+  assert.ok(text === css, `the text has ${text.length} characters`);
+  await sidecar.call("shutdown");
+});
+
 test("Vite keeps inline CSS when an ordered load reports a directory and an absent file", async (context) => {
   const fixture = await reviewFixture(context);
   const stylesheet = "styles/site.css";

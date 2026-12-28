@@ -1,3 +1,4 @@
+import { pageDocument, propertyOf } from "../dom_methods.js";
 import type { FrameAdapter } from "../frame_adapter.js";
 import { DEFAULT_CANVAS_KEYS, normalizeCanvasKeys } from "../keyboard.js";
 import type { CanvasPointerState } from "../probe/canvas_pointer.js";
@@ -49,11 +50,11 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
         frame,
         url,
         (doc, emit) => {
-          const elements = elementInspection(doc, nextId);
+          const elements = elementInspection(pageDocument(doc), nextId);
           const pointerState: CanvasPointerState = {};
           const start = (layersChanged = false) => {
             const runtime = probeRuntime(
-              doc.defaultView,
+              propertyOf(doc, "defaultView")!,
               usage,
               win,
               classifyLocalActivation,

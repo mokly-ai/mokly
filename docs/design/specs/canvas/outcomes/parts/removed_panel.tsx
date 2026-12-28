@@ -1,10 +1,6 @@
-import { optional, useDesignInstance } from "../../../library/composition.js";
-import { changeStepper } from "../../../library/panels/change-stepper.js";
 import { MetaRow } from "../../../parts/metadata_row.js";
 import { TagChips } from "../../../parts/tag_filter.js";
 import type { PendingDetails } from "../../loading/parts/details.js";
-import { ChangesCompared, ChangesEvidence } from "../../parts/changes.js";
-import type { CanvasDestination } from "../../parts/destinations.js";
 import { InspectFrames, InspectHead } from "../../parts/inspect.js";
 import {
   InspectVariants,
@@ -12,40 +8,6 @@ import {
 } from "../../parts/inspect_variants.js";
 
 import type { RemovedRecord } from "./removed_entries.js";
-
-/** A removed entry's place among the changes that the Changes filter lists. */
-export interface RemovedStep {
-  position: number;
-  total: number;
-  /** The neighbouring change on its Changes tab, where an artboard shows it. */
-  previous?: CanvasDestination | undefined;
-  next?: CanvasDestination | undefined;
-}
-
-/**
- * The Changes tab of a removed entry: the stepper, whose Previous change and
- * Next change reach the neighbouring changes, removed ones included; the
- * Compared rail, which holds the version before alone; and the comparison
- * details with the sentence of its reason. A removed entry offers no compare
- * mode, not even Current, and no Refresh, so the tab holds no Compare
- * section. The cloud's check stands after the stepper; the open-source panel
- * leaves that place empty.
- */
-export function RemovedChanges({ step }: { step: RemovedStep }) {
-  return (
-    <>
-      <changeStepper.Component
-        moklyInstance={useDesignInstance("stepper")}
-        position={step.position}
-        total={step.total}
-        {...optional("previousDestination", step.previous)}
-        {...optional("nextDestination", step.next)}
-      />
-      <ChangesCompared removed />
-      <ChangesEvidence reasons={["removed"]} />
-    </>
-  );
-}
 
 /**
  * The Details rows of a removed entry's base-commit record after its path
@@ -91,7 +53,10 @@ function RemovedHead({
   );
 }
 
-/** A removed page's or document's Browse, which holds its head alone. */
+/**
+ * A removed page's or document's Browse, which holds its head alone, because
+ * a removed document has no current version to compare.
+ */
 export function RemovedDocumentBrowse({
   details,
   record,
@@ -108,7 +73,8 @@ export function RemovedDocumentBrowse({
  * of its historical frames, whose Highlight components switch is
  * unavailable, because no current preview exists to inspect. A previous
  * version has no current bindings, props or usage, so its panel has no
- * Inspect tab. A screen whose views are light only disables the Dark toggle,
+ * Inspect tab, and no current version to compare, so its Browse has no
+ * Changes section. A screen whose views are light only disables the Dark toggle,
  * which reads Light only. Until the removed entry's detail arrives, the head
  * holds its state in place of the description.
  */

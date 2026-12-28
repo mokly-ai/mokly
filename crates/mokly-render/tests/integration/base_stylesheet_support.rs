@@ -102,6 +102,19 @@ impl Fixture {
         }
     }
 
+    /// The base of a catalogue that needs no sidecar. Changes reads it from Git without an
+    /// extraction.
+    pub(super) fn html_base_runtime(&self) -> Arc<Runtime> {
+        let git = GitSources::new(
+            self.repository.clone(),
+            self.commit.clone(),
+            Limits::default(),
+        );
+        let tree = GitTree::new(self.head.repository(), Arc::new(git), 1024 * 1024);
+        let head = &self.head.runtime;
+        Arc::new(head.for_base(Arc::new(tree), package_version::read(), None))
+    }
+
     pub(super) fn base_runtime(&self, shared: bool) -> Arc<Runtime> {
         let root = self.head.repository();
         let temporary = tempfile::tempdir().unwrap();
@@ -145,7 +158,7 @@ impl Fixture {
                     })
                     .collect(),
                     aliases: authored.aliases.unwrap_or_default(),
-                    conditions: authored.conditions.unwrap_or_default(),
+                    conditions: authored.conditions,
                     main_fields: authored.main_fields.unwrap_or_default(),
                     resolve_extensions: authored.resolve_extensions.unwrap_or_default(),
                     ..Default::default()

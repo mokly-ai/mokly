@@ -4,6 +4,7 @@ use std::env;
 use std::error::Error;
 use std::path::Path;
 
+use mokly_catalogue::error::CatalogueError;
 use mokly_cli::build::{self, BuildError};
 use mokly_cli::cause_lines::cause_lines;
 use mokly_cli::publication;
@@ -15,6 +16,7 @@ use mokly_model::message_text::{MessagePart, MessageText};
 use mokly_static::error;
 use mokly_static::error_text;
 
+use crate::cause_text;
 use crate::terminal::Terminal;
 
 pub(super) fn emit(error: &(dyn Error + 'static), terminal: &dyn Terminal, redactor: &Redactor) {
@@ -32,10 +34,18 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
 /// The text of a failure as the chain prints it: its lines, then the text of
 /// its nested error. When its text does not end with the text of the nested
 /// error, the nested error prints beside its text. `whole` is the outer text
-/// that holds the text of the failure.
+/// that holds the text of the failure. A catalogue diagnostic prints as the
+/// adapter failure that it describes, whose text holds the crate tag of its
+/// producer.
 fn chain(error: &(dyn Error + 'static), whole: &str) -> Chain {
     if let Some(chain) = combined(error, whole) {
         return chain;
+    }
+    if let Some(CatalogueError::Runtime {
+        cause: Some(cause), ..
+    }) = error.downcast_ref()
+    {
+        return chain(cause.as_ref(), &cause.to_string());
     }
     let source: Option<&(dyn Error + 'static)> =
         match error.downcast_ref::<publication::error::Error>() {
@@ -43,7 +53,7 @@ fn chain(error: &(dyn Error + 'static), whole: &str) -> Chain {
             _ => error.source(),
         };
     let nested = source.map(|source| source.to_string());
-    let text = cause_lines(&error.to_string(), nested.as_deref());
+    let text = cause_lines(&cause_text::text(error), nested.as_deref());
     let lines = text.lines.iter().map(|line| Message::new().text(line));
     let own = Chain::new().lines(lines).cut(text.cut);
     match source {
@@ -186,3 +196,7 @@ mod cause_chain_tests;
 #[cfg(test)]
 #[path = "_tests_/combined_failure_tests.rs"]
 mod combined_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/typed_causes_tests.rs"]
+mod typed_causes_tests;

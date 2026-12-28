@@ -5,7 +5,7 @@ This is the transport sub-contract of [REST API](./rest-api.md).
 JSON objects reject unknown fields. Invalid JSON, path IDs, cursors, body
 limits and validation failures return the typed envelope, never Axum's plain
 text rejection. JSON command bodies are limited to 16 KiB, except signed GitHub
-deliveries (2 MiB) and [feedback](./feedback.md#the-route) (10,000,000 bytes); streaming publication uploads use the separate limits in
+and Stripe deliveries (2 MiB) and [feedback](./feedback.md#the-route) (10,000,000 bytes); streaming publication uploads use the separate limits in
 [Publication upload exchange](./publication-upload-exchange.md). The
 [attachment upload](./agent-sessions-attachments.md#the-upload-route) takes
 the raw bytes of one file as `application/octet-stream`, up to 64,000,000
@@ -16,7 +16,11 @@ server's admission limits. `Content-Type` must be
 routes take `application/x-www-form-urlencoded` instead, and answer their
 request errors with the error shape of RFC 6749, as
 [OAuth server](./oauth-server.md#tokens) defines. UUID path inputs are parsed
-before store access. Entity generation uses UUID v7.
+before store access. Entity generation uses UUID v7. The
+[API surface](./rest-api-surface.md#implemented-surface) gives the order of the
+credential and body checks of agent logins, agent branch and session starts and
+agent session messages, and [Refusals](./screen-comments-routes.md#refusals)
+that of the comment routes.
 
 Lists return `items` and nullable `nextCursor`. List order defaults to
 ascending record ID, with the last returned UUID as an opaque cursor. The

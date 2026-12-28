@@ -77,7 +77,7 @@ export function Selection({
   plans: readonly CanvasFramePlan[];
   seen: Seen;
 }) {
-  const [state, dispatch] = useCanvasSelectionState(undefined);
+  const [state, dispatch] = useCanvasSelectionState("entry", undefined);
   seen.registry = useOptionalShellFrameRegistry();
   const selection = useCanvasSelection({
     dispatch,

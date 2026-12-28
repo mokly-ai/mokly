@@ -6,14 +6,13 @@ import { BROWSE_PAGES as B, type BrowseDestination } from "./destinations.js";
 
 /**
  * Welcome on Browse at 100%, panned onto Mobile · Light: Fit returns to the
- * overview, Inspect opens Welcome's Layers tree at its default depth, and
- * Changes opens Welcome's Changes in Current. No artboard shows another
+ * overview, and Inspect opens Welcome's Layers tree at its default depth. No
+ * artboard shows another
  * zoom of these states, so the zoom pill's `+` and `−` are pictures.
  */
 const welcomeCanvas = {
   fit: C.overview,
   inspectTab: C.layersDefault,
-  changesTab: C.changesCurrent,
 } as const;
 
 /**
@@ -37,6 +36,6 @@ export const BROWSE_NAVIGATION_STATES = {
   [B.browsePage]: { canvas: { fit: B.browsePage } },
   [B.browseSelection]: {
     changes: C.catalogue,
-    canvas: { inspectTab: C.selection, changesTab: C.changesCurrent },
+    canvas: { inspectTab: C.selection },
   },
 } satisfies Record<BrowseDestination, NavigationState>;

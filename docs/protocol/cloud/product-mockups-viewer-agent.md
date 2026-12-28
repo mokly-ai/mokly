@@ -7,7 +7,7 @@ Its paths match the current source and generated catalogue.
 ## Agents Panel
 
 Each drawing is the ready viewer of `app/viewer/branch` with the
-right panel open on the Agent tab, after Browse, Inspect and Changes. On
+right panel open on the Agent tab, after Browse and Inspect. On
 desktop the tab keeps the right panel's width, as
 [every tab](./viewer-chrome-agent.md#the-agent-tab) does. The
 right panel floats over the canvas's edge, as it does for Inspect, so the

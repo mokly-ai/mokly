@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
 import type { FrameNavigation } from "../src/frame_adapter.js";
 
 import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
@@ -41,7 +42,9 @@ function elementPick(
       Object.assign(boxes, { item: (index: number) => boxes[index] ?? null });
   };
   rangeBoxes.forEach((count, row) => setRangeBoxes(row, count));
-  doc.elementFromPoint = (x) => (x === 10 ? outside! : inside);
+  withMembers(doc, {
+    elementFromPoint: (x: number) => (x === 10 ? outside! : inside),
+  });
   runtime.__subscribe(["hover", "click", "navigation"]);
   // A list gives the ids in tree order: 1 outside, and 2 for the first inside.
   runtime.__listLayers();

@@ -38,7 +38,7 @@ test("a full page load selects the Browse tab, and Inspect for a route that name
 
 test("a navigation to a route that names an instance selects Inspect, and any other keeps the selected tab", () => {
   const first = createInitialShellState(catalogue, context, route(), undefined);
-  for (const kept of ["browse", "changes"] as const) {
+  for (const kept of ["browse", "agent"] as const) {
     const state = { ...first, panelTab: kept };
     assert.equal(
       withRoute(state, route(INSTANCE), catalogue, sections).panelTab,

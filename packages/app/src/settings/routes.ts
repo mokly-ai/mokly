@@ -15,8 +15,13 @@ export type SettingsSection = "pool";
 
 const settingsKeys = new Set(["settings"]);
 
+/** The Checkout landing's key, which is never the page's own. */
+export const checkoutKeys: ReadonlySet<string> = new Set(["checkout"]);
+
+const noKeys: ReadonlySet<string> = new Set();
+
 /** The keys that the page beneath the dialog does not keep. */
-const paneKeys = new Set(["settings", sectionKey]);
+const closedKeys = new Set(["settings", sectionKey, ...checkoutKeys]);
 
 /**
  * The keys that address the open dialog: its pane, the section of the pane,
@@ -35,6 +40,11 @@ export function addressedSection(search: string): SettingsSection | undefined {
 export interface SettingsScopeSlugs {
   workspaceSlug?: string;
   projectSlug?: string;
+}
+
+/** Whether a path is one of the durable settings routes. */
+export function onSettingsRoute(pathname: string): boolean {
+  return /^(?:\/[^/]+\/[^/]+)?\/settings(?:\/|$)/.test(pathname);
 }
 
 /**
@@ -114,18 +124,81 @@ export function paneQuery(
  * inherit the rest of this page's query.
  */
 export function carrySettings(address: string, search: string): string {
+  return carryKeys(address, search, dialogKeys);
+}
+
+function carryKeys(
+  address: string,
+  search: string,
+  keys: ReadonlySet<string>,
+): string {
   const split = address.indexOf("?");
   const own = split === -1 ? "" : address.slice(split + 1);
   const taken = new Set(new URLSearchParams(own).keys());
   const left = new Set(
     [...new URLSearchParams(search).keys()].filter(
-      (key) => !dialogKeys.has(key) || taken.has(key),
+      (key) => !keys.has(key) || taken.has(key),
     ),
   );
   const carried = removeQueryKeys(search, left);
   if (carried.length === 0) return address;
   const joiner = split === -1 ? "?" : own.length > 0 ? "&" : "";
   return address + joiner + carried;
+}
+
+/**
+ * The workspaces, by their ids, that the open dialog leaves and reaches with a
+ * move to another page. Either is missing while the reader cannot open it.
+ */
+export interface DialogMove {
+  from: string | undefined;
+  to: string | undefined;
+}
+
+/**
+ * Whether a Checkout landing goes along with a move of the dialog. A landing is
+ * for one workspace, so it goes only to a page of that same workspace: another
+ * workspace has no payment to confirm.
+ */
+function keepsLanding({ from, to }: DialogMove): boolean {
+  return from !== undefined && from === to;
+}
+
+/**
+ * `paneQuery` for a page that a settings address moves to, with the address's
+ * whole query, and its Checkout landing only inside one workspace.
+ */
+export function movedPane(
+  address: string,
+  pane: SurfaceId,
+  search: string,
+  move: DialogMove,
+): string {
+  return paneQuery(address, pane, movedQuery(search, move));
+}
+
+/** A settings address's query for a move, as `movedPane` carries it. */
+export function movedQuery(search: string, move: DialogMove): string {
+  return removeQueryKeys(search, keepsLanding(move) ? noKeys : checkoutKeys);
+}
+
+/**
+ * `carrySettings` for a page that the page beneath moves to, with the
+ * dialog's Checkout landing too, inside one workspace. A project of the
+ * dialog's own can put the landing in another workspace than the page's, so
+ * the landing then stays behind.
+ */
+export function movedDialog(
+  address: string,
+  search: string,
+  move: DialogMove,
+): string {
+  const ownProject = new URLSearchParams(search).has("settingsProject");
+  const keys =
+    keepsLanding(move) && !ownProject
+      ? new Set([...dialogKeys, ...checkoutKeys])
+      : dialogKeys;
+  return carryKeys(address, search, keys);
 }
 
 /**
@@ -143,9 +216,12 @@ export function splitDialogQuery(search: string): {
   };
 }
 
-/** The address the dialog is drawn over: this page without the dialog on it. */
+/**
+ * The address the dialog is drawn over: this page without the dialog on it, and
+ * without a Checkout landing, whose return ends when the dialog closes.
+ */
 export function pageBeneath(pathname: string, search = ""): string {
-  const rest = removeQueryKeys(search, paneKeys);
+  const rest = removeQueryKeys(search, closedKeys);
   return rest.length > 0 ? `${pathname}?${rest}` : pathname;
 }
 

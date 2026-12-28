@@ -61,26 +61,29 @@ const none: HeldDrafts = { texts: {}, edits: {}, sent: {} };
 export const useHeldDrafts = scopedStore(none);
 
 /** The drafts of the screen that `scope` names. */
-export function useDrafts(scope: string): Drafts {
+export function useDrafts(scope: string, onUnsent?: () => void): Drafts {
   const { value, change } = useHeldDrafts(scope);
   return useMemo(() => {
     const { texts, edits } = value;
     return {
       text: (target) => texts[target] ?? "",
       set: (target, text) =>
-        change((now) => ({ ...now, texts: { ...now.texts, [target]: text } })),
+        change((now) => {
+          if (text.trim()) onUnsent?.();
+          return { ...now, texts: { ...now.texts, [target]: text } };
+        }),
       edit: (commentId) => edits[commentId],
       setEdit: (commentId, draft) =>
-        change((now) => ({
-          ...now,
-          edits: { ...now.edits, [commentId]: draft },
-        })),
+        change((now) => {
+          if (changedEdit(draft)) onUnsent?.();
+          return { ...now, edits: { ...now.edits, [commentId]: draft } };
+        }),
       unsent:
         Object.values(texts).some((text) => text.trim().length > 0) ||
         Object.values(edits).some(changedEdit),
       clear: () => change(() => none),
     };
-  }, [value, change]);
+  }, [value, change, onUnsent]);
 }
 
 /** The time that the ages count from, a minute at a time. */

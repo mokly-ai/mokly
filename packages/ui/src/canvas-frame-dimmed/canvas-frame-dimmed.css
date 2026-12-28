@@ -32,3 +32,15 @@
 .mbk-canvas-frame[data-dimmed] .mbk-canvas-frame-veil {
   opacity: 1;
 }
+
+/* A late frame dims the earlier page that it still shows under the same
+   veil, also while it is active and in the compact layout. Before its first
+   page, it holds nothing to dim, so it draws no veil, also while another
+   frame is active. */
+.mbk-canvas-frame[data-late="kept"] .mbk-canvas-frame-veil {
+  opacity: 1;
+}
+
+.mbk-canvas-frame[data-late="empty"] .mbk-canvas-frame-veil {
+  opacity: 0;
+}

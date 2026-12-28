@@ -107,10 +107,10 @@ workspace keys, and parent breadcrumbs follow the rules of this page. A workspac
 key uses the resolved eligible parent's identity. It must not use the old
 `variantOf` of a removed child when that parent moved or changed letter case.
 
-The change stepper follows the row order of the navigation tree, with each
-variant after its parent in the order of the Browse tab's Variants list. Filter and
-activation presentation stay
-under [navigation](./mokly-viewer-catalogue-visibility.md) and
+The [change stepper](./mokly-changes-controls.md#change-stepper) follows the
+row order of the navigation tree, with each variant after its parent in the
+order of the Browse tab's Variants list. Filter and activation presentation
+stay under [navigation](./mokly-viewer-catalogue-visibility.md) and
 [variant navigation](./mokly-variant-navigation.md#changes-rows).
 
 ## Related Docs

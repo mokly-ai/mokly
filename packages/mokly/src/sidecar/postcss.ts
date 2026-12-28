@@ -63,12 +63,16 @@ export class PostcssWorkers {
     try {
       return await this.transform(params);
     } catch (error) {
-      throw new SidecarError(
-        "bundle-failed",
-        `${params.postcss}: ${detail(error)}`,
-        error instanceof SidecarError
-          ? error.postcss
-          : { kind: "load", module: params.postcss, detail: detail(error) },
+      const sent = error instanceof SidecarError ? error : undefined;
+      throw Object.assign(
+        new SidecarError(
+          "bundle-failed",
+          `${params.postcss}: ${detail(error)}`,
+          sent
+            ? sent.postcss
+            : { kind: "load", module: params.postcss, detail: detail(error) },
+        ),
+        { lookups: sent?.lookups },
       );
     }
   }

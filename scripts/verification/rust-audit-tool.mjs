@@ -87,6 +87,12 @@ function exitCode(result) {
     : (result.exitCode ?? 1);
 }
 
+async function downloadSource(url) {
+  const response = await fetch(url);
+  assert.equal(response.status, 200, "cargo-audit source download failed");
+  return Buffer.from(await response.arrayBuffer());
+}
+
 function dependencies(root) {
   return {
     target: `${process.platform}-${process.arch}`,
@@ -108,9 +114,15 @@ function dependencies(root) {
       return await fs.mkdtemp(prefix);
     },
     download: async (url) => {
-      const response = await fetch(url);
-      assert.equal(response.status, 200, "cargo-audit source download failed");
-      return Buffer.from(await response.arrayBuffer());
+      try {
+        return await downloadSource(url);
+      } catch (error) {
+        console.error(
+          "The cargo-audit source download failed; the second and last attempt follows.",
+          error,
+        );
+        return await downloadSource(url);
+      }
     },
     extract: async (file, cwd) => {
       await fs.mkdir(cwd, { recursive: true });

@@ -34,6 +34,7 @@ const project: Project = {
   visibility: "private",
   requireApproval: false,
   canAdmin: true,
+  canComment: true,
   publishingAllowed: true,
   automaticBuilds: true,
   repositoryConnected: true,

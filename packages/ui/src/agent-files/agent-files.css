@@ -12,9 +12,6 @@
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 /* A file's chip, in the look of a small secondary button: the file glyph in

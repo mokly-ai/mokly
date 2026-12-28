@@ -1,14 +1,23 @@
 /**
  * Fakes for the comparison scroll controller: scrollers that clamp to their
- * range and queue scroll events the way a browser dispatches them later,
- * frames whose documents commit, parse and load on demand, and a manual
- * size observer and animation-frame queue.
+ * range and queue scroll events the way a browser dispatches them later, and
+ * frames whose documents commit, parse and load on demand.
  */
 
-import type {
-  ComparisonScrollEnvironment,
-  SizeObserver,
-} from "../src/shell/comparison_scroll_types.js";
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
+/** An element that has its members on its prototype, as a DOM element has. */
+export const fakeTarget = <T extends object>(members: T): T =>
+  Object.create(members) as T;
+
+/**
+ * Hide members of an element or a document, as controls with their names do
+ * on a form, and images with their names on a document.
+ */
+export function nameControls(node: object, ...names: string[]): void {
+  for (const name of names)
+    Object.defineProperty(node, name, { value: { localName: "input" } });
+}
 
 /** Scroll events queued by writes, dispatched by `flushScrolls`. */
 const queued = new Set<FakeScroller>();
@@ -27,23 +36,37 @@ interface Target {
  * `scrollTo` without `behavior: "instant"` animate instead of landing at once.
  */
 export class FakeScroller extends EventTarget {
-  clientHeight: number;
-  clientWidth: number;
   contentHeight: number;
   contentWidth: number;
   /** A right-to-left scroller's horizontal offset runs from 0 down to minus its range. */
   rtl = false;
   smooth = false;
   #animation: Target | undefined;
+  readonly #size: { height: number; width: number };
   #left = 0;
   #top = 0;
 
   constructor(size: { height: number; width: number }, content = size) {
     super();
-    this.clientHeight = size.height;
-    this.clientWidth = size.width;
+    this.#size = { ...size };
     this.contentHeight = content.height;
     this.contentWidth = content.width;
+  }
+
+  get clientHeight(): number {
+    return this.#size.height;
+  }
+
+  set clientHeight(value: number) {
+    this.#size.height = value;
+  }
+
+  get clientWidth(): number {
+    return this.#size.width;
+  }
+
+  set clientWidth(value: number) {
+    this.#size.width = value;
   }
 
   get scrollHeight(): number {
@@ -193,45 +216,61 @@ class DocumentScroller extends FakeScroller {
     super(size);
   }
 
+  get ownerDocument(): FakeDocument {
+    return this.owner;
+  }
+
   override eventTarget(): EventTarget {
     return this.owner;
   }
 }
 
-/** A presented document: its root may await the parser. */
+/**
+ * A presented document, with its DOM members on its prototype: its root may
+ * await the parser.
+ */
 export class FakeDocument extends EventTarget {
-  URL = "about:srcdoc";
-  body: { localName: string } | null = null;
+  declare readonly URL: string;
+  declare readonly fonts: EventTarget;
   canvas = { body: "rgba(0, 0, 0, 0)", root: "rgba(0, 0, 0, 0)" };
-  documentElement: { clientWidth: number; localName: string } | null = null;
-  readonly fonts = new EventTarget();
   readonly scroller: DocumentScroller;
-  readonly defaultView = {
-    getComputedStyle: (element: unknown) =>
-      (element as { computed?: object }).computed ?? {
-        backgroundColor:
-          element === this.documentElement
-            ? this.canvas.root
-            : this.canvas.body,
-      },
-  };
+  #body: { localName: string } | null = null;
+  #root: { clientWidth: number; localName: string } | null = null;
 
   constructor(size: { height: number; width: number }) {
     super();
     this.scroller = new DocumentScroller(this, size);
+    const getComputedStyle = (element: unknown) =>
+      (element as { computed?: object }).computed ?? {
+        backgroundColor:
+          element === this.#root ? this.canvas.root : this.canvas.body,
+      };
+    withMembers(this, {
+      URL: "about:srcdoc",
+      defaultView: { getComputedStyle },
+      fonts: new EventTarget(),
+    });
+  }
+
+  get body() {
+    return this.#body;
+  }
+
+  get documentElement() {
+    return this.#root;
   }
 
   get scrollingElement(): DocumentScroller | null {
-    return this.documentElement ? this.scroller : null;
+    return this.#root ? this.scroller : null;
   }
 
   /** Create the root and body, as the parser does, with a content size. */
   parse(content: { height: number; width: number }): void {
-    this.documentElement = {
+    this.#root = {
       clientWidth: this.scroller.clientWidth,
       localName: "html",
     };
-    this.body = { localName: "body" };
+    this.#body = { localName: "body" };
     this.scroller.contentHeight = content.height;
     this.scroller.contentWidth = content.width;
   }
@@ -256,40 +295,4 @@ export class FakeFrame extends EventTarget {
     doc.parse(content);
     this.dispatchEvent(new Event("load"));
   }
-}
-
-/** Manual size observation and animation frames for one controller. */
-export function fakeEnvironment() {
-  const frames = new Map<number, () => void>();
-  const observed = new Set<unknown>();
-  let changed = (): void => undefined;
-  let next = 0;
-  const environment: ComparisonScrollEnvironment = {
-    cancelFrame: (handle) => void frames.delete(handle),
-    observeSizes(callback): SizeObserver {
-      changed = callback;
-      return {
-        observe: (target) => void observed.add(target),
-        unobserve: (target) => void observed.delete(target),
-      };
-    },
-    requestFrame(callback) {
-      next += 1;
-      frames.set(next, callback);
-      return next;
-    },
-  };
-  return {
-    environment,
-    observed,
-    /** Run every pending animation frame callback once. */
-    animate(): number {
-      const pending = [...frames.values()];
-      frames.clear();
-      for (const callback of pending) callback();
-      return pending.length;
-    },
-    /** Report a size change, as a resize observer does. */
-    resize: () => changed(),
-  };
 }

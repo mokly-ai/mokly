@@ -11,7 +11,7 @@ import { agentEntryFixture, liveSandbox, stageOf } from "./agent-entry-fixture";
 import { build } from "./build-fixtures";
 import { building, owner } from "./stage-view-fixtures";
 
-test("the agent stage finds a ready publication past the branch and history page caps", async (t) => {
+test("the agent stage finds its ready target past the branch page cap", async (t) => {
   const app = agentEntryFixture(t, { olderPages: 20 });
   const target = app.save("agent-ready");
   app.save("start-ready", app.state.branch.startBranch);
@@ -20,14 +20,9 @@ test("the agent stage finds a ready publication past the branch and history page
     kind: "publication",
     publication: target,
   });
-  assert.equal(app.state.referenceReads, 20);
-  assert.equal(app.state.exactPublicationReads, 0);
-  assert.deepEqual(
-    app.state.publicationReads.filter(
-      ([name]) => name === app.state.branch.name,
-    ),
-    Array.from({ length: 21 }, (_, i) => [app.state.branch.name, i * 50]),
-  );
+  assert.equal(app.state.referenceReads, 41);
+  assert.equal(app.state.exactPublicationReads, 1);
+  assert.deepEqual(app.state.publicationReads, []);
 });
 
 test("the visible poll offers the latest publication and pressing the offer resolves again", async (t) => {

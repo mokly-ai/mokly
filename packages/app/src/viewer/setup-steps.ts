@@ -1,16 +1,13 @@
-import type { AgentStepState } from "@mokly/ui/agent-start-steps";
+import type { Step } from "@mokly/ui/step-list";
 
 import type { AgentBranch } from "../api/types";
 
 import { viewSandboxCopy } from "./view-sandbox-copy";
 
-type ReportedStep = AgentBranch["sandbox"]["step"];
-
 /** One step of a cloud machine's start, as the stage and the bar draw it. */
-export interface SetupStep {
-  label: string;
-  state: AgentStepState;
-}
+export type SetupStep = Step;
+
+type ReportedStep = AgentBranch["sandbox"]["step"];
 
 /**
  * The step that runs, by its place in the reader's order. The clone runs until

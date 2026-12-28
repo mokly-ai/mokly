@@ -36,7 +36,7 @@ function prChildEnvironment(env, cwd) {
 }
 
 /** Inspect actual remote history and write only with a lease on that inspected tip. */
-export function createPrGit({ runCommand, cwd, env }) {
+export function createPrGit({ runCommand, cwd, env, logger }) {
   const childEnv = prChildEnvironment(env, cwd);
   const execute = async (file, args) => {
     const operation = `${file} ${args.join(" ")}`;
@@ -62,6 +62,17 @@ export function createPrGit({ runCommand, cwd, env }) {
     return result.stdout;
   };
   const git = (args) => execute("git", args);
+  // The retry of npm itself does not cover a response that stops halfway.
+  const npm = async (args) => {
+    try {
+      await execute("npm", args);
+    } catch (error) {
+      logger.error(
+        `${prFailureMessage(error, env)}\nThe second and last attempt follows.`,
+      );
+      await execute("npm", args);
+    }
+  };
   return {
     async inspectBranch() {
       await git([
@@ -98,9 +109,9 @@ export function createPrGit({ runCommand, cwd, env }) {
     },
     async updateBranch(packages, tip) {
       await git(["checkout", "-B", BRANCH, "origin/main"]);
-      await execute("npm", ["ci", "--ignore-scripts"]);
+      await npm(["ci", "--ignore-scripts"]);
       for (const name of packages)
-        await execute("npm", ["update", name, "--ignore-scripts"]);
+        await npm(["update", name, "--ignore-scripts"]);
       const paths = changedPaths(
         await git(["status", "--porcelain=v1", "-z", "--untracked-files=all"]),
       );

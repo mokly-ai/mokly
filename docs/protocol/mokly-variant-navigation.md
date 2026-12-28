@@ -41,11 +41,10 @@ and, for every [compared row](./mokly-selected-comparisons.md), its comparison,
 its pending work and its presented documents, because the canvas keeps the same
 rows. The workspace reads this single comparison-mode state: Props stay
 read-only and highlighting stays unavailable only while a
-[comparison shows](./mokly-changes-controls.md#changes-tab); the Browse tab
-and Inspect show the current frames, where Props edits and highlighting
-works. Navigation to another section cancels every row's pending
-work and discards its comparison, and a late result for a row of the earlier
-section cannot replace the new section.
+[comparison shows](./mokly-changes-controls.md#changes-section); Inspect shows
+the current frames, where Props edits. Navigation to another section cancels
+every row's pending work and discards its comparison, and a late result for a
+row of the earlier section cannot replace the new section.
 
 ## Changes Rows
 
@@ -57,10 +56,10 @@ Changes shows the parent's row when the parent or one of its variants is in
 Changes. If the parent is not itself changed, its row carries the shared
 trailing change dot for its variants; it does not add a Changes row or count.
 Activating the row opens the parent, never a variant. The Browse tab's
-Variants list then marks each changed and removed variant, and the change
-stepper steps through each changed variant in the order of that list. A variant
-that the Variants list opens under Changes keeps the sticky viewport and
-scheme, as a row does.
+Variants list then marks each changed and removed variant, and the [change
+stepper](./mokly-changes-controls.md#change-stepper) steps through each changed
+variant in the order of that list. A variant that the Variants list opens under
+Changes keeps the sticky viewport and scheme, as a row does.
 
 A variant the [move contract](./mokly-moves.md) pairs with a variant of the
 base commit, directly or through its moved parent, shows its previous path in

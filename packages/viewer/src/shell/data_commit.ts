@@ -16,8 +16,10 @@ import { keepEqualJson } from "../catalogue/json_values.js";
 import { shellCatalogueModel } from "../catalogue/shell_model.js";
 
 import { createCatalogue, type Catalogue } from "./catalogue.js";
+import type { ComparisonMode } from "./comparison_presentation.js";
 import { reuseDetailFile, reuseIndex } from "./data_reuse.js";
 import { reconcileDisclosures } from "./disclosure_storage.js";
+import { selectedEntry } from "./live_selection.js";
 import {
   catalogueNavSections,
   defaultDisclosures,
@@ -140,6 +142,54 @@ export function withIndex(
   );
   shareNavSections(catalogue, snapshot.catalogue);
   return { index, details, catalogue };
+}
+
+/**
+ * Install the index of another source with the details accepted from it.
+ * Nothing that the old source answered stays.
+ */
+export function sourceSnapshot(
+  snapshot: ShellDataSnapshot,
+  index: CatalogueReadModel,
+  accepted: readonly HeldDetailFile[] = [],
+): ShellDataSnapshot {
+  const details = new Map(
+    accepted.map((detail) => [detailKey(detail.request), detail] as const),
+  );
+  const catalogue = createCatalogue(
+    shellCatalogueModel(index, details),
+    snapshot.catalogue,
+  );
+  shareNavSections(catalogue, snapshot.catalogue);
+  return { index, details, catalogue };
+}
+
+/**
+ * The state of a shell whose source changed: the binding that a live source
+ * keeps for its host selection, the routed record of the new catalogue, and
+ * the shown compare mode, which opens again when the entry still has it.
+ */
+export function shellStateForSource(
+  state: ShellState,
+  catalogue: Catalogue,
+  live: boolean,
+  comparison: ComparisonMode,
+): ShellState {
+  const { liveSelectionRequest, ...kept } = state;
+  const resumed =
+    comparison === "current"
+      ? kept
+      : { ...kept, comparisonIntent: true, resumedComparison: comparison };
+  return shellStateWithCatalogue(
+    live
+      ? {
+          ...resumed,
+          liveSelectionRequest:
+            liveSelectionRequest ?? selectedEntry(state.selection),
+        }
+      : resumed,
+    catalogue,
+  );
 }
 
 /**

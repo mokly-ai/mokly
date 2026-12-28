@@ -1,5 +1,8 @@
 /** Decide navigation ownership before considering inspection readiness. */
 
+import { propertyOf } from "../dom_methods.js";
+import type { PageNode } from "../page_types.js";
+
 import { recordedFrameResource } from "./same_origin_access.js";
 import {
   assignedFrameResource,
@@ -10,7 +13,7 @@ import {
 /** Reuse only accepted documents and never await a superseded assignment. */
 export function initialFrameLoad(
   frame: HTMLIFrameElement,
-  current: Document | null,
+  current: PageNode<Document> | null,
   expected: URL,
   authentication: MountAuthentication,
 ): "adopt" | "replace" | "wait" {
@@ -26,15 +29,14 @@ export function initialFrameLoad(
     current,
     expected,
   );
-  if (accepted) return accepted.readyState === "complete" ? "adopt" : "wait";
+  if (accepted)
+    return propertyOf(accepted, "readyState") === "complete" ? "adopt" : "wait";
 
-  if (
-    previous === undefined &&
-    (!current ||
-      current.URL === "about:blank" ||
-      recordedFrameResource(frame, current.URL))
-  )
-    return "wait";
+  if (previous === undefined) {
+    const url = current && propertyOf(current, "URL");
+    if (!url || url === "about:blank" || recordedFrameResource(frame, url))
+      return "wait";
+  }
 
   return "replace";
 }

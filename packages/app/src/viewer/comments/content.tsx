@@ -6,6 +6,7 @@ import type {
   replyToThread,
   Thread,
   ThreadAnchor,
+  ThreadReference,
 } from "../../data/comments";
 import type { ThreadWatchRead } from "../../data/use-thread-watch";
 
@@ -51,6 +52,7 @@ export interface CommentsContentProps extends Omit<
   "foot" | "open" | "column"
 > {
   projectId: string;
+  reference: ThreadReference;
   watch: Pick<ThreadWatchRead, "put" | "startComment" | "refreshThread">;
   /** The open thread, with its way back and its note. */
   open: { thread: Thread; onBack: () => void; note?: ReactNode } | undefined;
@@ -166,7 +168,11 @@ function ListContent(props: ColumnProps) {
           newThreadDraft,
           (body) => {
             const { part, screenAnchor } = newThread;
-            const request = { anchor: part ?? screenAnchor(), body };
+            const request = {
+              reference: props.reference,
+              anchor: part ?? screenAnchor(),
+              body,
+            };
             return {
               intent: { part: part ?? null, body },
               work: async (key) => {

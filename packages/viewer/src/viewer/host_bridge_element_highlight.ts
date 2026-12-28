@@ -11,6 +11,7 @@ import {
 } from "../shell/frame_element_inspection.js";
 import { NEXT_LIST_LIMIT } from "../shell/frame_element_latest.js";
 import { matchesFrameElement } from "../shell/frame_element_targets.js";
+import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -77,6 +78,7 @@ export function useHostBridgeElementHighlight({
         ),
       );
       pendingSessions.current = pending;
+      let taken: ShellInspectionClaim | undefined;
       try {
         if (references.length !== elements.length)
           throw new FrameError("missing-instance");
@@ -95,6 +97,7 @@ export function useHostBridgeElementHighlight({
         work.check();
         const inspection = registry.inspection;
         const claim = inspection.claim("highlight");
+        taken = claim;
         await inspection.run(claim, async () => {
           await registry.elements.waitForPickStop();
           work.check();
@@ -107,7 +110,7 @@ export function useHostBridgeElementHighlight({
         const show = (latest: readonly FrameElementHighlight[]) => {
           const sessions = latest.map(({ session }) => session);
           registry.elementGeometry.supersede(sessions);
-          geometry.begin(sessions);
+          geometry.begin(sessions, claim);
           flushSync(() =>
             publish({ kind: "elements", elements: references, frames: latest }),
           );
@@ -129,6 +132,8 @@ export function useHostBridgeElementHighlight({
             if (!shown) throw error;
           });
       } catch (error) {
+        // A call that took over but never showed owns nothing afterwards.
+        if (taken) registry.inspection.release(taken);
         throw report(error);
       } finally {
         if (pendingOperation.current === request) pendingOperation.current = 0;

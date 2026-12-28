@@ -45,6 +45,20 @@ test("a source change navigates the same frame element", () => {
   });
 });
 
+test("a switch to another screen's page gives a new element, and another source of the same page does not", () => {
+  const home = { ...start("/home/light", KEY), page: "home" };
+  assert.equal(
+    nextFrameGeneration(home, "/details/light", NEXT, "details").generation,
+    1,
+  );
+  assert.equal(
+    nextFrameGeneration(home, "/home/dark", NEXT, "home").generation,
+    0,
+  );
+  // A frame with no screen, such as a component's, navigates its element.
+  assert.equal(nextFrameGeneration(start("/a", KEY), "/b", NEXT).generation, 0);
+});
+
 test("a frame without a document key never reloads for it", () => {
   assert.equal(
     nextFrameGeneration(start("/preview"), "/preview", KEY).generation,

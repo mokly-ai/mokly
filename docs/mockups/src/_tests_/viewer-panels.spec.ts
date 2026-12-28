@@ -4,7 +4,6 @@ import { expect, test } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
 import { attachedFiles, attachmentCopy } from "../fixtures/agent-attachments";
-import { referenceHistory } from "../fixtures/build-history";
 import { sample } from "../fixtures/product";
 import { publicationLink } from "../fixtures/publication-screens";
 
@@ -18,8 +17,9 @@ import {
 } from "./viewer-switcher-checks";
 
 /**
- * The four panels the viewer's slots open over the stage: the switcher, the
- * history, Share and the projects panel, and where each of their rows leads.
+ * The panels the viewer's slots open over the stage: the switcher, Share
+ * and the projects panel, and where each of their rows leads. History has
+ * its own spec, `viewer-history.spec.ts`.
  * Last, the touch targets of the Agent tab's attachment chips on a phone.
  */
 
@@ -89,38 +89,6 @@ for (const viewport of ["desktop", "mobile"] as const)
         const searchable = state === "empty" || state === "no-branches";
         await expectSwitcherWithoutRows(page, searchable);
       });
-
-    test(
-      "history keeps the current publication in place: " + label,
-      async ({ page }) => {
-        await page.setViewportSize(size);
-        await page.goto(url("menus/history"));
-        const rows = page.locator(".content-list-row");
-        await expect(rows).toHaveCount(referenceHistory.length);
-        await expect(
-          rows.filter({ hasText: "Current publication" }).getByRole("link"),
-        ).toHaveCount(1);
-        // Builds sit among the publications and open their own details. A
-        // failed publication opens the branch at its commit.
-        const details = async (text: string) =>
-          rows
-            .filter({ hasText: text })
-            .getByRole("link")
-            .evaluateAll((links) =>
-              links.map((link) => link.getAttribute("data-mokly-link")),
-            );
-        expect(await details("Publishing now")).toEqual([
-          "app/viewer/branch/build",
-        ]);
-        expect((await details("Unable to publish")).sort()).toEqual([
-          "app/viewer/branch/build/failed",
-          "app/viewer/branch/live/commit",
-        ]);
-        await expect(
-          rows.filter({ hasText: referenceHistory[3].time }).getByRole("link"),
-        ).toHaveCount(1);
-      },
-    );
 
     test(
       "share offers and links the screens of the document's view: " + label,

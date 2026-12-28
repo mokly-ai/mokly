@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
@@ -24,6 +24,24 @@ import {
   renderPublicationShell,
 } from "./refresh_shell_fixture.js";
 
+/**
+ * Record each offset that the shell gives the rail. The current row stands
+ * below the rail's view, so a scroll to the row moves the rail.
+ */
+function watchRailScroll(t: TestContext, container: Element): number[] {
+  const rail = container.querySelector(".mbk-nav-scroll")!;
+  const offsets: number[] = [];
+  t.mock.getter(rail, "clientHeight", () => 50);
+  t.mock.getter(rail, "scrollTop", () => offsets.at(-1) ?? 0);
+  t.mock.setter(rail, "scrollTop", (top: number) => offsets.push(top));
+  t.mock.method(
+    HTMLAnchorElement.prototype,
+    "getBoundingClientRect",
+    () => new DOMRect(0, 200, 100, 20),
+  );
+  return offsets;
+}
+
 test("a publication keeps the rail scroll when the routed record is rebound", async (t) => {
   registerShellDocument(t);
   const shell = await renderPublicationShell(publication(0), [homeDetail(0)]);
@@ -31,7 +49,7 @@ test("a publication keeps the rail scroll when the routed record is rebound", as
     `a[data-entry-id="${HOME}"][aria-current="page"]`,
   );
   assert.ok(current);
-  const scroll = t.mock.method(current, "scrollIntoView", () => {});
+  const scrolls = watchRailScroll(t, shell.view.container);
 
   await shell.publish(publication(1), homeDetail(1));
   await shell.publish(
@@ -42,7 +60,7 @@ test("a publication keeps the rail scroll when the routed record is rebound", as
   );
 
   assert.match(current.textContent, /^Updated home/);
-  assert.equal(scroll.mock.callCount(), 0);
+  assert.deepEqual(scrolls, []);
 });
 
 test("a publication that restores a missing route keeps the rail scroll", async (t) => {
@@ -52,11 +70,7 @@ test("a publication that restores a missing route keeps the rail scroll", async 
     index.tree = index.tree.filter(({ path }) => path !== "guide");
   });
   const shell = await renderPublicationShell(initial, []);
-  const scroll = t.mock.method(
-    HTMLAnchorElement.prototype,
-    "scrollIntoView",
-    () => {},
-  );
+  const scrolls = watchRailScroll(t, shell.view.container);
 
   await shell.publish(publication(1));
 
@@ -64,7 +78,7 @@ test("a publication that restores a missing route keeps the rail scroll", async 
     'a[data-entry-id="guide"][aria-current="page"]',
   );
   assert.match(current?.textContent ?? "", /^Guide/);
-  assert.equal(scroll.mock.callCount(), 0);
+  assert.deepEqual(scrolls, []);
 });
 
 const EVIDENCE_DETAIL_ID = "e".repeat(64);

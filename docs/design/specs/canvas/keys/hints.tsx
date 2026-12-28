@@ -27,7 +27,6 @@ const HINTS = [
   ["keys", "Keyboard shortcuts", KEY_PAGES.keyHintsButton],
   ["browse", "Browse tab", KEY_PAGES.keyHintsBrowse],
   ["inspect", "Inspect tab", KEY_PAGES.keyHintsInspect],
-  ["changes", "Changes tab", KEY_PAGES.keyHintsChanges],
 ] as const satisfies readonly (readonly [
   CanvasHint,
   string,

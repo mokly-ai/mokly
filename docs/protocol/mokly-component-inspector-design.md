@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which the follow-up item for a hidden scroller (`plans/follow-ups/hidden-scroller-loses-reveal.md`) fixes, and after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. The tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which the follow-up item for the strip's reveal (`plans/follow-ups/panel-strip-reveal-misses-cases.md`) fixes. While a host holds the selected tab through `panelTab`, a second arrow key does not move past the next tab, which the follow-up item for the strip's arrow keys (`plans/follow-ups/panel-strip-arrow-keys.md`) fixes. A saved view shows no line where an element's holding component is used, until the use line item (`plans/follow-ups/saved-views-lose-component-use-line.md`) restores it.
+Status: A new selection can miss its scroll of the details to Selection after a restored selection, which the follow-up item for a skipped reveal (`plans/follow-ups/inspect-reveal-skipped-after-restore.md`) fixes. A saved view shows no line where an element's holding component is used, until the use line item (`plans/follow-ups/saved-views-lose-component-use-line.md`) restores it.
 
 ## Right Panel
 
@@ -8,36 +8,38 @@ Every entry shares one inspector: the right panel, which floats over the
 canvas while an entry is selected. The
 [canvas stage](./mokly-shell-canvas-stage.md#canvas) owns its placement and
 its size, and the [compact layout](./mokly-shell-device-chrome.md#compact-layout)
-owns its bottom sheet. Its head is a strip of text tabs: Browse, Inspect, and
-Changes, in that order, each where the entry has it, and last the
-[host tabs](./mokly-viewer-api.md#host-tab) that a host adds, in the host's order. Every entry has the Browse
-tab. An entry whose Inspect would hold nothing has no Inspect tab: a page, a
-Markdown document, a use case, and a removed screen's previous version. Its
-panel shows the Browse tab, and Changes where the entry has it. Changes shows
-when the Changes filter lists the entry, or when the canvas offers the compare
-modes under the [Changes screen controls](./mokly-changes-controls.md#screen-controls),
-as a variant set does while any shown row compares. Decision: an entry whose
-canvas offers the compare modes but that the Changes filter does not list,
-such as a screen that only a changed component affects or an unmodified parent
-whose saved variant changed, also has Changes, because its comparison lives in
-that tab.
+owns its bottom sheet. Its head is a strip of text tabs: Browse, then Inspect
+where the entry has it, and last the [host
+tabs](./mokly-viewer-api.md#host-tab) that a host adds, in the host's order.
+Every entry has the Browse tab. An entry whose Inspect would hold nothing has
+no Inspect tab: a page, a Markdown document, a use case, and a removed screen's
+previous version. Its panel shows the Browse tab.
 
 The selected tab sets what a click on the canvas does, under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) contract:
-the Browse tab acts on the page, Inspect selects, and Changes compares. It
-also sets what the panel shows. Decision by Cal on 2026-12-03: the tabs are
-the switch between these modes, not a control on the canvas or in the dock,
-because one control for the mode and the panel leaves no state in which the
-canvas and the panel disagree. Changes is a third tab, not a part of the
-Browse tab. Decision by Cal on 2026-12-03: the first tab is labelled Browse,
+the Browse tab acts on the page, or compares in a compare mode other than
+Current, and Inspect selects. It also sets what the panel shows. Decision by
+Cal on 2026-12-03: the tabs are the switch between these modes, not a control
+on the canvas or in the dock, because one control for the mode and the panel
+leaves no state in which the canvas and the panel disagree. Decision by Cal on
+2026-12-24: the comparison is a compact [section of the Browse
+tab](./mokly-changes-controls.md#changes-section), which shows only where an
+entry has something to compare or to name. A tab of its own was rejected,
+because it repeats the entry that the Browse tab shows and exists also for
+entries without anything to compare. The full content of such a tab in the
+Browse tab, and a bar of the compare modes on the canvas, were rejected too.
+Decision by Cal on 2026-12-03: the first tab is labelled Browse,
 not View or Preview, because a view and a preview already name a rendered
 document and a frame's document. Browse also names the whole shell in these
 pages, so they say "the Browse tab" for the tab.
 
 The selected tab is ink at weight 600 over a 2px signal rule on the head's
 hairline. Every label keeps the width of its bold form, so a change of tab
-moves nothing. The strip is a tab list: ArrowLeft and ArrowRight move between
-the tabs and wrap, and Home and End move to the first and the last tab.
+moves nothing. The strip is a tab list: ArrowLeft and ArrowRight move to the
+next tab on their side and wrap, also in a right-to-left page, and Home and End
+move to the first and the last tab. Each key starts from the tab that has the
+focus, also while a host holds another tab through `panelTab`, and the strip
+scrolls the least distance that shows the tab that the key focuses.
 
 When the tabs pass the strip's width, as two host tabs can at each panel
 width and in the phone's panel sheet, the strip scrolls sideways with no
@@ -54,14 +56,14 @@ while its label shows clear, and else it centres the label; the fades stay
 second row, so that every tab keeps its whole label and one press, and the
 head keeps its height.
 
-A full page load selects the Browse tab. It selects Inspect when its route
-names an instance, such as the route of a Used by link, and Changes when it
-honours a comparison intent of the
-[Changes screen controls](./mokly-changes-controls.md#screen-controls).
-In-shell navigation selects Changes when the destination honours a comparison
-intent, and Inspect when the destination's route names an instance. Otherwise
-it keeps the selected tab when the destination has it. When the destination
-does not have the kept tab, navigation selects the Browse tab.
+A full page load selects the Browse tab, or Inspect when its route names an
+instance, such as the route of a Used by link. In-shell navigation selects
+Inspect when the destination's route names an instance. A load or a navigation
+that honours a comparison intent of the [Changes screen
+controls](./mokly-changes-controls.md#screen-controls) selects the Browse tab,
+in Side by side. Otherwise navigation keeps the selected tab when the
+destination has it. When the destination does not have the kept tab, navigation
+selects the Browse tab.
 
 - Decision by Cal on 2026-12-03: a full page load opens the Browse tab, not
   Inspect, a remembered tab, or a tab for each entry kind, because a reader
@@ -69,9 +71,9 @@ does not have the kept tab, navigation selects the Browse tab.
   Inspect. No address query sets the first tab. A host names the tab
   through `panelTab` under the [host tab](./mokly-viewer-api.md#host-tab)
   rules, by decision 2800 A.
-- Decision: an honoured comparison intent selects Changes, not Inspect or the
-  kept tab, because the link exists to show the comparison, and only Changes
-  shows it.
+- Decision: an honoured comparison intent selects the Browse tab, not Inspect
+  or the kept tab, because the link exists to show the comparison, and only
+  the Browse tab shows it.
 - Decision of the element inspection orchestrator on 2026-12-03: navigation to
   a destination without the kept tab selects the Browse tab, because every
   entry has it and a full page load opens it first.
@@ -92,16 +94,20 @@ when the entry has it:
    status, its description, and the Details rows that the
    [shell design](./mokly-shell-design.md#layout) lists, with its path and its
    source first. The folder segments of the path are the entry's breadcrumbs.
-2. Variants: a radio list that names the entry itself first and then its saved
+2. [Changes](./mokly-changes-controls.md#changes-section): the compare modes
+   and the comparison details of an entry that has something to compare, or
+   the changes that a page or a use case can name.
+3. Variants: a radio list that names the entry itself first and then its saved
    variants, with their count. Each changed row carries the
    [changed mark](./mokly-variant-navigation.md#navigation-rows), because the
    catalogue tree lists no variants.
-3. Frames: the count of the shown frames, the
-   [Frames filter](./mokly-shell-canvas-stage.md#frames-filter), and the
+4. Frames: the count of the shown frames, the [Frames
+   filter](./mokly-shell-canvas-stage.md#frames-filter), and the
    [Highlight components](./mokly-component-explorer.md#highlight-components)
    switch.
-4. [Used by](./mokly-component-inspector-sections.md#used-by): what uses the entry, and, for a changed component, the
-   screens and components that its change affects.
+5. [Used by](./mokly-component-inspector-sections.md#used-by): what uses the
+   entry, and, for a changed component, the screens and components that its
+   change affects.
 
 The Browse tab's head shows the title, the change status and the Details rows
 that the catalogue index gives at once. The description comes with the routed
@@ -228,15 +234,14 @@ The frame's label in the strip never breaks inside.
 
 ## Changes And Evidence
 
-The [Changes tab](./mokly-changes-controls.md#changes-tab) holds the change
-stepper, the host slot, the compared versions, the compare modes and the
-comparison details. An entry without Changes shows no comparison evidence.
-Decision: its Browse tab leaves the evidence out in every case, because for
-most such entries the evidence says only that nothing changed. The cost is
-that two facts show nowhere: that an excluded change does not affect the
-entry, and which changed styles apply to a page outside Changes.
-Evidence availability, comparison-mode eligibility, and the tab and the
-section that a state opens are independent authored states.
+The [Changes section](./mokly-changes-controls.md#changes-section) of the
+Browse tab holds the comparison evidence. An entry without the section shows
+none. Decision: the Browse tab leaves the evidence out there, because for such
+an entry it says only that nothing changed, or repeats the change status. The
+cost is that some facts show nowhere, such as that an excluded change does not
+affect the entry, which changed styles apply to a page outside Changes, and why
+a document changed. Evidence availability, comparison-mode eligibility, and the
+tab and the section that a state opens are independent authored states.
 
 ## Design Mockups
 

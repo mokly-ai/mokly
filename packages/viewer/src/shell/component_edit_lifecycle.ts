@@ -4,10 +4,18 @@
  * and the rerender after a context or capability change.
  */
 
+import { useEffect, useRef } from "react";
+
 import type { ComponentRenderSuccess } from "../components/render_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
 
 import { controlViewKey } from "./component_controls_state.js";
+import {
+  hasEdits,
+  revalidated,
+  type ComponentEdits,
+} from "./component_edits.js";
+import type { ControlTarget } from "./control_values.js";
 import type { TemporaryPreviews } from "./data_context.js";
 
 /** Text and number edits wait this long; boolean and select edits do not. */
@@ -79,7 +87,7 @@ export function editContextKey(
 ): string {
   return `${contexts.map(controlViewKey).join("|")}\u0000${
     previews?.generation ?? ""
-  }/${previews?.revision ?? ""}`;
+  }/${previews?.revision ?? ""}/${previews?.deploymentId ?? ""}`;
 }
 
 /**
@@ -93,4 +101,37 @@ export function shouldRerender(
   editable: boolean,
 ): boolean {
   return previousKey !== key && dirty && editable;
+}
+
+/**
+ * Render the edits of `targets` again, checked against their shown values,
+ * when the context key changes while the form holds an edit.
+ */
+export function useContextRerender({
+  apply,
+  contextKey,
+  editable,
+  edits,
+  targets,
+}: {
+  apply(next: ComponentEdits, immediate: boolean, again: boolean): void;
+  contextKey: string;
+  editable: boolean;
+  edits: ComponentEdits;
+  targets: ReadonlyMap<string, ControlTarget>;
+}): void {
+  const shown = useRef(targets);
+  shown.current = targets;
+  const previousContext = useRef(contextKey);
+  useEffect(() => {
+    const previous = previousContext.current;
+    previousContext.current = contextKey;
+    if (!shouldRerender(previous, contextKey, hasEdits(edits), editable))
+      return;
+    const checked = [...shown.current].reduce(
+      (kept, [key, target]) => revalidated(kept, key, target),
+      edits,
+    );
+    apply(checked, true, true);
+  }, [apply, contextKey, editable, edits]);
 }

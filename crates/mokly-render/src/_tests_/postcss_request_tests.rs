@@ -68,7 +68,10 @@ fn timeout_labels_use_the_logical_source_even_with_external_dependency_roots() {
             module_digests: Default::default(),
         };
         let error = postcss
-            .process_css(postcss.process_request("postcss.mjs", path, "a {}"))
+            .process_css(
+                postcss.process_request("postcss.mjs", path, "a {}"),
+                &mut None,
+            )
             .unwrap_err();
         assert_eq!(
             error.diagnostic().unwrap().message.joined(),

@@ -25,7 +25,6 @@ pub(super) fn comparison(base_ref: &str, source: Error) -> BuildError {
     BuildError::Comparison {
         base_ref: base_ref.into(),
         source: Box::new(source),
-        warnings: vec![],
     }
 }
 
@@ -118,6 +117,7 @@ fn no_digit_of_a_secret_prints_in_a_comparison_failure_block() {
                 Error::Catalogue {
                     source: CatalogueError::Runtime {
                         source: runtime("3"),
+                        cause: None,
                     },
                 },
             ),

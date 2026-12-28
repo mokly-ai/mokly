@@ -51,7 +51,10 @@ mode.
 `login_interaction` opens the platform browser and reports that sign-in is
 waiting, even when the opener waits for the browser to close. On Unix, the
 opener runs in its own process group. `login_interaction` reads silent
-terminal input for the pasted-code path.
+terminal input for the pasted-code path. That prompt registers the stop
+signals before it turns on raw mode. A task then restores the terminal and ends
+the command at a signal, also when sign-in is blocked in a write or in the
+login store. Before the prompt, a stop signal keeps its default action.
 `login_output` writes the sign-in, status, and sign-out lines through the
 same redactor that protects upload credentials.
 
@@ -346,9 +349,10 @@ scripts retain their path and parser position in a viewer-package failure.
 `mokly-static` writes the output through its exclusive output transaction. The
 [static build contract](../../docs/protocol/mokly-export.md) owns the output,
 the Changes outcomes, and recovery. For both `build` and `publish`, build
-preparation checks the validation, render, and Changes warnings for
-`--strict`, and the static build checks the assembly warnings, such as
-`detail-size`, before installation.
+preparation returns its warnings beside its outcome, so no failure drops
+them. The static build adds the assembly warnings, such as `detail-size`,
+prints the one sorted list, and makes the one `--strict` check before
+installation.
 
 `publish` validates credentials and the committed clean checkout before it
 calls the CLI-owned `StaticOutput` adapter. The adapter runs the same build
@@ -363,7 +367,8 @@ Build and publish install signal handling before command work. Cancellation
 reaches Git, cache waits, installation, source reads, graph planning,
 comparison, and document workers, even with no sidecar. A later signal kills
 owned sidecars and exits immediately after any active output installation,
-restoration, or cleanup settles. Serve uses its own idempotent stop state, and
+restoration, or cleanup settles, and after `publish` has saved a login refresh
+that it sent or has reported its failure. Serve uses its own idempotent stop state, and
 a normal interruption exits 0. The
 [terminal errors contract](../../docs/protocol/mokly-terminal-errors.md) owns
 the interrupt outcomes.
@@ -633,7 +638,7 @@ changed.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
-  the comparison pass before strict validation.
+  the comparison pass.
 - [`src/static_build.rs`](./src/static_build.rs) opens the protected stage,
   releases idle sidecars after a view pass, closes assembly, and checks the
   inputs before installation.
@@ -716,6 +721,17 @@ changed.
   also words a failed rebuild for the record.
   [`src/serve_rebuild_action.rs`](./src/serve_rebuild_action.rs) runs one
   rebuild and returns its `Outcome`.
+- [`src/serve_watch_state.rs`](./src/serve_watch_state.rs) holds the `State` of
+  the active watch. After a failed bundle or stylesheet, `Repairs` adds the paths
+  that [`src/compile_lookups.rs`](./src/compile_lookups.rs) finds in the
+  `BuildError`, until the next adopted candidate. A configuration error gives the
+  path that it misses. `State::repeats` finds an expected write of the failure,
+  which starts no attempt.
+  [`src/serve_watch_attempts.rs`](./src/serve_watch_attempts.rs) defines
+  `Attempts`, which stops a failed rebuild whose own writes start the next one.
+  [`src/serve_watch_moves.rs`](./src/serve_watch_moves.rs) defines `Moves`, which
+  does the same after a good rebuild for a folder that moved at a watch root or
+  above one.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the
@@ -784,13 +800,23 @@ changed.
   [`src/serve_signals.rs`](./src/serve_signals.rs) starts the lifeline thread
   with `UnixStdin` and then the signal handlers. A failed thread start fails
   Serve as a failed signal handler does.
+- [`src/stop_signals.rs`](./src/stop_signals.rs) defines `StopSignals`, the
+  registered console signals that stop Serve and the code prompt of `login`.
+- [`src/raw_mode.rs`](./src/raw_mode.rs) owns raw mode for the shortcuts of
+  Serve and for the code prompt. The `RawMode` guard turns raw mode off again
+  only when it turned raw mode on. Its `Restore` handle does the same while the
+  holder of the guard is blocked.
+  On Windows,
+  [`src/console_input_mode.rs`](./src/console_input_mode.rs) gives the console
+  its own input mode back, because crossterm turns on three flags of that mode
+  that can be off before.
 - [`src/serve_trace.rs`](./src/serve_trace.rs) installs the
   `--debug-timings` layer of every command and writes its records.
   [`src/serve_trace_fields.rs`](./src/serve_trace_fields.rs) holds the
   bounded allow-lists of the record fields, such as the `cache` values, the
   view comparison reuse fields, and the `render.store` state fields.
 - [`src/serve_controls.rs`](./src/serve_controls.rs) maps the keys of rich
-  watched Serve to its shortcuts and owns raw mode. Closed or failed terminal
+  watched Serve to its shortcuts and holds raw mode. Closed or failed terminal
   input ends the key reader but does not stop Serve. Serve shutdown waits for
   the key reader only for a bounded time. On Unix,
   [`src/serve_keyboard_unix.rs`](./src/serve_keyboard_unix.rs) reads the
@@ -802,10 +828,12 @@ changed.
 - [`src/build.rs`](./src/build.rs) defines `BuildService` and
   `CatalogueBuild`, which validate and render the catalogue before static
   output.
+- [`src/build_attempt.rs`](./src/build_attempt.rs) defines `BuildAttempt`, the
+  outcome of one preparation beside its warnings, and the `--strict` check.
 - [`src/static_build.rs`](./src/static_build.rs) defines `StaticBuild`, the
   shared pipeline between rendered catalogues, static assembly, and
-  transactions. It checks the assembly warnings, such as `detail-size`, for
-  `--strict` before installation.
+  transactions. It collects the preparation and assembly warnings of one
+  attempt, prints them once, and checks `--strict` before installation.
 - [`src/one_shot/mod.rs`](./src/one_shot/mod.rs) defines `Lines`, the one
   terminal owner of `build` and `publish`.
   [`src/one_shot/phases.rs`](./src/one_shot/phases.rs) reports the phases,
@@ -865,6 +893,16 @@ changed.
   print, which [`src/unprinted.rs`](./src/unprinted.rs) adds. A `Recovery path:`
   line holds the text of the failure around each place that names its path in
   the same way.
+  The cause chain and the recovery output print the adapter failure or the typed
+  message of a catalogue diagnostic, so the crate tag of its producer stays in
+  place there too.
+  `Message::printed_key` in
+  [`src/redaction/printed_key.rs`](./src/redaction/printed_key.rs) gives an
+  opaque key of the text that a message prints when no secret is hidden.
+  [`src/render_errors.rs`](./src/render_errors.rs) reports the failures of one
+  entry with the same category and the same key once. For a policy failure, the
+  key leaves out the route. A repeated failure stays as text that does not
+  print.
   `Redactor::redact` hides each secret occurrence that reads input in one of
   two texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text
@@ -899,6 +937,11 @@ changed.
   of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
   tags, and the text that the chain cuts before the nested cause. Each line
   keeps the tag text that it holds as text that does not print.
+  [`src/cause_text.rs`](./src/cause_text.rs) gives the text of each cause with
+  typed parts. A line ends at a line feed of a fixed part or of a
+  `MessagePart::InputLines`, which holds the text of the consumer's tools with
+  its JavaScript stack. Each other value keeps its line feeds in its line. The
+  text of an error without typed parts can end a line at each line feed.
   [`src/command_diagnostics.rs`](./src/command_diagnostics.rs) adds both to a
   `Chain`, so a secret that crosses a line break of a cause, or the cut text
   before a nested cause, matches. For a failure that joins its errors, such as
@@ -909,9 +952,13 @@ changed.
   which the text of the error reads too.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
-- [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
-  comparison failures and unavailable Changes, and adds the scripts hint to
-  every base failure after a scripts-off install.
+- [`src/base_diagnostics.rs`](./src/base_diagnostics.rs) lists the
+  diagnostics of a base commit that makes Changes unavailable. `build` and
+  `publish` print one base line for each of them, and Serve prints the same
+  lines as `review-invalid` errors.
+- [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents each
+  other comparison failure, and adds the scripts hint to every base failure
+  after a scripts-off install.
 - [`src/changes_base.rs`](./src/changes_base.rs) defines `NativeBase`, the
   base provider of every command. With a `Freshness`, it samples the checkout
   identity before its first base read and records the evidence of the
@@ -1207,7 +1254,8 @@ changed.
   listener and of the cleanup after the run.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
-  running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
+  running binary. `candidate_folders` gives the folders of the search, in order,
+  with the rule of [`mokly-install-roots`](../mokly-install-roots/README.md). [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
   defines `ServeLauncher` and `ServeProcess`. `SystemLauncher::new` takes the
   process groups. `SystemLauncher` starts serve with `--host-origin`,
   `MOKLY_OUTPUT=json`, and `MOKLY_LIFELINE=stdin`. It opens one lifeline pipe

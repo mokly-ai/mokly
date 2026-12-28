@@ -11,10 +11,14 @@ pub mod observer;
 mod pattern;
 pub mod plan;
 mod resolution_inputs;
+mod shared_watch;
 
 #[cfg(test)]
 #[path = "_tests_/observer_tests.rs"]
 mod observer_tests;
+#[cfg(test)]
+#[path = "_tests_/plan_moved_tests.rs"]
+mod plan_moved_tests;
 #[cfg(test)]
 #[path = "_tests_/plan_tests.rs"]
 mod plan_tests;

@@ -36,7 +36,7 @@ function partGlyph(thread: Thread, place: ThreadPlace): CommentGlyphName {
 
 /**
  * What follows the part's name: nothing for the screen, that the part is
- * not in this publication, that it may have moved in a row, and otherwise
+ * not on this screen, that it may have moved in a row, and otherwise
  * its view, with the hidden mark where the stage hides that view.
  */
 function PartWhere({

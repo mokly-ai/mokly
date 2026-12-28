@@ -31,14 +31,18 @@ export class StaleElementList extends FrameError {
   }
 }
 
-/** Send a request that names listed session ids, with a stale list marked. */
+/**
+ * Send a request that names listed session ids, with a stale list marked.
+ * `held` tells whether the caller still waits for the answer.
+ */
 export async function requestListedElements<T>(
   registry: ShellFrameRegistry,
   session: ShellFrameSession,
   request: () => Promise<T>,
+  held?: () => boolean,
 ): Promise<T> {
   try {
-    return await registry.elements.inspect(session, request);
+    return await registry.elements.inspect(session, request, held);
   } catch (error) {
     const code =
       typeof error === "object" && error !== null && "code" in error

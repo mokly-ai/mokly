@@ -19,6 +19,7 @@ test("source loads use synchronous reads and reuse the recorded bytes", async (c
   const inputs: BundleInputs = {
     files: new Map<string, Uint8Array>(),
     cssModules: new Set<string>(),
+    edits: new Map(),
     virtualOrigins: new Map(),
   };
   const paths = await ModulePaths.create(params);

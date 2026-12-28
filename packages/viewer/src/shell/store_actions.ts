@@ -115,6 +115,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     revealFolder(section, path) {
       const reveal = folderRevealPath(input.sections, section, path);
       if (!reveal) return;
+      const { routeInstallation } = input.stateRef.current;
       if (input.embedded) {
         const before = input.stateRef.current.selection;
         const proposal = folderRevealProposal(
@@ -125,6 +126,8 @@ export function shellStore(input: StoreActionsInput): ShellStore {
       }
       const sheet = inCompactLayout();
       input.setState((current) => {
+        // The host answered the proposal with another route, which wins.
+        if (current.routeInstallation !== routeInstallation) return current;
         const selection = input.embedded
           ? current.selection
           : folderRevealSelection(

@@ -9,8 +9,8 @@ use mokly_css::rule_matching::DocumentMatching;
 use mokly_css::rules::{ParsedCss, RuleDiff};
 use mokly_html::tree::{Node, RegionKind};
 
+use crate::css_documents::RootDocument;
 use crate::css_documents::matching::DocumentCss;
-use crate::css_documents::{ROOT, RootDocument};
 use crate::error::Result;
 use crate::instance_impact::PairedInstance;
 use crate::matching_tree;
@@ -84,8 +84,8 @@ pub(crate) fn compare(
         {
             continue;
         }
-        let matching = css.matching(ROOT, &diff);
-        let trees = css.trees(ROOT);
+        let matching = css.matching(css.root(), &diff);
+        let trees = css.trees(css.root());
         let rules = attribution::observe_owned(route, &matching, trees[0], trees[1], Some(owner));
         changes.rules.extend(rules);
         if instances.is_empty() || !matches!(matching, DocumentMatching::Resolved(_)) {

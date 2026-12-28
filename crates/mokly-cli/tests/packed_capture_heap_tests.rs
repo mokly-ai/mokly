@@ -219,6 +219,7 @@ fn closure() -> Closure {
             owner: owner.clone(),
             ignores: [].into(),
         }],
+        hints: [].into(),
         references: vec![ResourceReach {
             path: "assets/card.svg".into(),
             owner,

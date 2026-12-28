@@ -135,7 +135,7 @@ for (const journey of [
         for (const [scheme, name] of schemes) {
           const frame = page
             .getByRole("figure", { name: "Mobile · " + name })
-            .locator("iframe")
+            .locator('iframe:not([aria-hidden="true"])')
             .contentFrame();
           await expect(frame.locator(wrapper)).toHaveAttribute(
             "data-color-scheme",

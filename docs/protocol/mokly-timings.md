@@ -109,10 +109,10 @@ The sidecar compiled for every value except `memory` and `hit`. A reuse inside
 the core sends no `bundle` request, so it makes no `catalogue.bundle` span.
 
 `sidecar.operation` carries `event: "counts"`, `count: 1`, `operation`, and
-`worker`, the sidecar PID. Operations are `esbuild`, `postcss-start`, and
-`postcss-stop`. The worker emits each event at the actual operation boundary,
-including failed compilations. Replay and evaluation-only reuse add no
-`esbuild` count. These records contain no authored data.
+`worker`, the sidecar PID. Operations are `esbuild`, `vite`, `postcss-start`,
+and `postcss-stop`. The worker emits each event at the actual operation
+boundary, including failed compilations. Replay and evaluation-only reuse add no
+`esbuild` or `vite` count. These records contain no authored data.
 
 `render.cache` carries `event: "counts"` once for each `serve.background`,
 `changes.classify`, `review.capture-side`, `review.compare-views`, `output.views`,

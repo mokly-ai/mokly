@@ -7,10 +7,11 @@ import type { ViewerHostTab } from "@mokly/viewer";
 import type { Project, Publication, Session, Workspace } from "../../api/types";
 import { AgentIcon } from "../../components/agent-icons";
 import type { AgentBranchCreated } from "../../data/agent-branches";
-import { agentMessagesPaused } from "../../data/operator-switches";
+import { useAgentMessagesPaused } from "../../data/configuration-provider";
 import type { PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { currentSearch, useAddressSearch } from "../../navigation/address";
+import { useLateMove } from "../../navigation/late-move";
 import { branchPath } from "../../navigation/paths";
 import { readQuery } from "../../navigation/query";
 import type { ProjectRead } from "../../screens/app/project-route";
@@ -43,21 +44,25 @@ import { useAgentTab } from "./use-agent-tab";
 import { useMessageContext } from "./use-message-context";
 import type { MessageContextState } from "./use-message-context";
 import { useSkippedLogin } from "./use-skipped-login";
+import { useWorkingStarts } from "./use-working-status";
 
 /** What the viewer screen passes on of the agents panel. */
 export interface ViewerAgent {
   access: AgentAccess;
   /** What the bar draws of New branch's +. */
   newBranch: NewBranchShows;
-  /** Show a branch that a start made, with the Agent tab current. */
+  /** Show a branch that a start made, for a reader who is still on its page. */
   onStarted: (created: AgentBranchCreated) => void;
   /** Write a spent refusal's fact into the viewer's project read. */
   onSpent: (spent: Spent) => void;
   /** Read the project again while a spent notice shows. */
   recheckSpent: () => void;
-  /** Whether the configuration answer says that agent messages are paused. */
+  /** Whether agent messages are paused, for the cloud machine's status. */
   paused: boolean;
-  /** Whether the last message was refused, so that its notice stands. */
+  /**
+   * Whether the last message was refused, so that its notice stands. A pause
+   * is `paused` alone, which ends when messages are on again.
+   */
   refused: boolean;
   /** The Agent tab, for a reader who has it. */
   hostTab: ViewerHostTab | undefined;
@@ -106,6 +111,7 @@ export function useViewerAgent(input: {
   const readerId = session?.user.id;
   const branch = shownBranch(input.publicationRef, input.publication);
   const router = useRouter();
+  const follow = useLateMove();
   const [started, setStarted] = useState<AgentBranchCreated>();
   const [watched, setWatched] = useState<string>();
   const opening = useStartOpen({
@@ -166,21 +172,23 @@ export function useViewerAgent(input: {
         setStarted(created);
         return;
       }
-      handOffStart(created);
-      const name = created.branch.name;
+      const { name } = created.branch;
       const address = branchPath(project.workspaceSlug, project.slug, name);
-      // The new branch shows the screen that the reader was on.
-      router.push(
-        startedHref(address, window.location.pathname, currentSearch()),
-      );
+      follow(() => {
+        handOffStart(created);
+        // The new branch shows the screen that the reader was on.
+        const { pathname } = window.location;
+        router.push(startedHref(address, pathname, currentSearch()));
+      });
     },
-    [router, project.workspaceSlug, project.slug, branch],
+    [router, follow, project.workspaceSlug, project.slug, branch],
   );
+  const { starts, apply } = useWorkingStarts(watch.apply, started);
   const tab = useAgentTab({
     projectId: project.id,
     branchName: branch,
     branchId,
-    apply: watch.apply,
+    apply,
     onStarted,
     onSpent,
     context,
@@ -190,7 +198,7 @@ export function useViewerAgent(input: {
     if (started && started.branch.name === branch) choose(started.session.id);
   }, [started, branch, choose]);
 
-  const paused = agentMessagesPaused(configuration);
+  const paused = useAgentMessagesPaused();
   const view: AgentView | undefined =
     tabAccess === undefined || branch === undefined || readerId === undefined
       ? undefined
@@ -201,7 +209,6 @@ export function useViewerAgent(input: {
           readerId,
           choice: tab.choice,
           refusal: tab.refusal,
-          paused,
         });
   const current = view?.kind === "agent-branch" ? view.current : undefined;
   const currentSession =
@@ -253,6 +260,7 @@ export function useViewerAgent(input: {
                 follow={watch.state}
                 apply={watch.apply}
                 refresh={watch.refresh}
+                starts={starts}
                 skipped={skipped}
                 onRetryWorkspace={input.onRetryWorkspace}
                 onRetryStart={start.reload}
@@ -278,7 +286,7 @@ export function useViewerAgent(input: {
     onSpent,
     recheckSpent: projectRead.recheck,
     paused,
-    refused: tab.refusal !== undefined,
+    refused: tab.refusal !== undefined && tab.refusal.refusal.kind !== "paused",
     hostTab,
     showTab: hostTab === undefined ? undefined : opening.show,
     current: open && hostTab !== undefined,

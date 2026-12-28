@@ -25,7 +25,7 @@ import {
 } from "./comparison_sections.js";
 import { modeButton } from "./comparison_ui.js";
 import { endedRequests, passRenderingUpdates } from "./page_settling.js";
-import { openPanelTab } from "./workspace_actions.js";
+import { openChanges } from "./workspace_actions.js";
 
 /** The stable endpoint of Serve's selected comparisons. */
 export const SELECTED_ENDPOINT = "/mokly-viewer/diffs/selection";
@@ -95,7 +95,7 @@ export async function awaitSelectedComparison(
 
 /**
  * Click one comparison button and wait for its selected comparison. A mode
- * and Refresh stand in the band of the right panel's Changes tab, which this
+ * and Refresh stand in the Changes section of the Browse tab, which this
  * opens first; Try again stands in the failure on the canvas.
  */
 export async function loadComparison(
@@ -109,7 +109,7 @@ export async function loadComparison(
   await awaitSelectedComparison(
     page,
     async () => {
-      if (action !== "Try again") await openPanelTab(page, "Changes");
+      if (action !== "Try again") await openChanges(page);
       await button.click();
     },
     action === "Try again" || action === "Refresh comparison",

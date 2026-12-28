@@ -10,6 +10,7 @@ import { act } from "@testing-library/react";
 
 import type { Box, ElementLayer, ElementLayers } from "@mokly/frame";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import type { ElementRef } from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
@@ -148,7 +149,7 @@ test("an element marker measures only its match after each list", async (t) => {
     { id: "pears", status: "unavailable", cause: "absent" },
   ]);
   assert.deepEqual(reads.slice(guessReads), []);
-  assert.equal(host.rendered.queryByText("Pears"), null);
+  assertSameElement(host.rendered.queryByText("Pears"), null);
   assert.deepEqual(host.errors, []);
 });
 
@@ -217,7 +218,7 @@ test("an element marker follows each new target, whatever other fields its store
     { id: "note", status: "unavailable", cause: "absent" },
   ]);
   assert.deepEqual(reads.slice(textReads), []);
-  assert.equal(host.rendered.queryByText("Note"), null);
+  assertSameElement(host.rendered.queryByText("Note"), null);
   assert.deepEqual(host.errors, []);
 });
 

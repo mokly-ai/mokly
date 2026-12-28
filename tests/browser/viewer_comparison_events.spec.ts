@@ -81,7 +81,7 @@ test("comparison is lazy, confined, and reports safe failures", async ({
     page.getByRole("heading", { name: "Home", exact: true }),
   ).toBeVisible();
   expect(comparisons).toHaveLength(0);
-  // The modes stand in the band of the right panel's Changes tab.
+  // The modes stand in the Changes section of the Browse tab.
   await chooseMode(page, "Side by side");
   await expect(
     page.getByText("The comparison could not be loaded.", { exact: false }),

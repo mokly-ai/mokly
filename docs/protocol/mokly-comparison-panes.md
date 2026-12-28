@@ -6,15 +6,15 @@ Compare works on the frames of the
 [canvas stage](./mokly-shell-canvas-stage.md): each shown frame of a
 [compared row](./mokly-selected-comparisons.md) compares its own view, and a
 row that does not compare keeps its current frames. Overlay, Difference and
-Swipe show both versions inside each compared frame; Side by side shows the
-two versions of one chosen frame next to each other. With
-Scroll together on, page scrolling and paired inner panels move together under
-the [scrolling contract](./mokly-comparison-scrolling.md), so versions cannot
-drift where both have range. Each version renders at its frame's viewport
-size, so full-height sections, fixed bars, and sticky headers look as they do
-in Current. Links and forms do nothing, anchors and scroll keys reach inner
-regions before the page, and text stays selectable. Readers compare a linked
-screen through the catalogue, where every screen has its own comparison.
+Swipe show both versions inside each compared frame; Side by side shows each
+compared frame's two versions next to each other. With Scroll together on, page
+scrolling and paired inner panels move together under the [scrolling
+contract](./mokly-comparison-scrolling.md), so versions cannot drift where both
+have range. Each version renders at its frame's viewport size, so full-height
+sections, fixed bars, and sticky headers look as they do in Current. Links and
+forms do nothing, anchors and scroll keys reach inner regions before the page,
+and text stays selectable. Readers compare a linked screen through the
+catalogue, where every screen has its own comparison.
 Loading, failed, refreshed, and renewed comparisons keep the product copy,
 and Try again repeats the request. No count or percentage of changed pixels
 is ever shown.
@@ -149,19 +149,20 @@ every zoom. Decision: Swipe is a fifth mode and Overlay keeps its half-opacity
 view, rather than Overlay becoming a divider, so that both ways to compare in
 one frame stay available.
 
-Side by side compares one frame at a time: the version before beside the
+Side by side shows every compared frame as a pair: the version before beside the
 current version, each in its own frame, whose tag, Before or Current, comes
-before its label. The frame chips of the
-[Changes tab](./mokly-changes-controls.md#changes-tab) choose the compared
-frame. It starts on the first shown frame of a compared row, or on the picked
-frame in the compact layout, whose frame picker picks another frame's pair. The
-canvas shows the pair at the largest zoom that fits both versions. Decision:
-Side by side shows one frame's pair, not every pair at once, because eight
-frames do not fit a readable zoom. Both versions share the pair maximum range
-of the [scrolling contract](./mokly-comparison-scrolling.md#page-scroller), so
-their ranges always match. With Scroll together on, their page offsets and
-paired inner regions mirror in both directions. With it off, each pane scrolls
-independently.
+before its label. A pair takes two columns in its frame's row. A frame without a
+pair, such as one whose row does not compare, stands in the Current column, and
+a column without a pair stays one column. The [Frames
+filter](./mokly-shell-canvas-stage.md#frames-filter) chooses the frames. The
+compact layout shows the pairs of the frames that it shows, one pair for a
+screen, whose frame picker picks another. Decision by Cal on 2026-12-25: a pair
+for every shown frame, not one pair that chips choose, because Frames is then
+the only frame control and every mode works the same way, at the cost of a
+smaller zoom. Both versions share the pair maximum range of the [scrolling
+contract](./mokly-comparison-scrolling.md#page-scroller), so their ranges always
+match. With Scroll together on, their page offsets and paired inner regions
+mirror in both directions. With it off, each pane scrolls independently.
 
 A pane whose document is missing keeps an explicit message under its Before
 or Current label, and the comparison falls back to Side by side. A missing
@@ -170,7 +171,7 @@ side, such as the current side of a removed component variant, reads “This
 screen has been removed.”. A component comparison says “variant” in place of
 “screen”: “This variant did not exist before.” and “This variant has been
 removed.”. The removed Compact variant of the component explorer,
-`app/viewer/components/removed/changes`, depicts the missing Current side
+`app/viewer/components/removed/side-by-side`, depicts the missing Current side
 of a component comparison.
 
 An app shell may keep a zero-range page while its panels scroll. Those inner
@@ -209,9 +210,9 @@ again; the viewer presents the fetched documents anew.
 Each compared row's loaded comparison shares one fetch of a document between
 the panes that present it. It caches one presentation for each fetched address
 and presentation address.
-Mode, compared frame, viewport and scheme switches keep each row's comparison
-and its cache, after live delivery renews the row's generation as
-[selected comparisons](./mokly-selected-comparisons.md) require, and present
+Mode, viewport and scheme switches keep each row's comparison and its cache,
+after live delivery renews the row's generation as [selected
+comparisons](./mokly-selected-comparisons.md) require, and present
 only documents not yet accepted. A move between the entries of one variant set
 keeps the mode and every compared row's comparison, its pending work and its
 cache, because the canvas keeps the same rows. Current, navigation to another

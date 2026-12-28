@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
 import { useRenderedAppearance } from "../../../parts/appearance.js";
-import { EmptyState, LoadingState } from "../../../parts/stage_content.js";
+import { EmptyState } from "../../../parts/stage_content.js";
 import type { CanvasEntry, CanvasEntryKind } from "../../parts/entries.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
 import { openingFrame, pickerFrames } from "../../parts/picked_frames.js";
 import { EntryStatus, FramePicker, KindTag } from "../../parts/stage.js";
 
-import type { PendingDetails } from "./details.js";
+import type { FailedDetails } from "./details.js";
 
 /** What the canvas holds in place of a section, and why. */
 export type StageStateKind = "failed" | "loading" | "missing";
@@ -58,10 +58,10 @@ function EntryBar({ entry, frames, picked }: StageEntry) {
 
 /**
  * The canvas while it holds no section: the stage of an entry whose detail
- * loads or failed, or a route that matches no entry. The state stands on the
- * stage in the card of the home guidance. An entry's state keeps the compact
- * entry bar, which names the entry and picks its frame while the panel sheet
- * is closed.
+ * failed, of a removed entry whose previous version loads or failed, or of a
+ * route that matches no entry. The state stands on the stage in the card of
+ * the home guidance. An entry's state keeps the compact entry bar, which
+ * names the entry and picks its frame while the panel sheet is closed.
  */
 export function StageState({
   children,
@@ -92,38 +92,34 @@ const NOUNS = {
 } as const satisfies Record<CanvasEntryKind, string>;
 
 /**
- * The shipped state of the route's details in place of the section: while
- * they load, one busy status line; once one failed, the title that names the
- * entry's kind, with Try again, which loads them again.
+ * The shipped failure of the route's details in place of the section: the
+ * title that names the entry's kind, with Try again, which loads them again.
  */
 export function DetailsCard({
   details,
   kind,
 }: {
-  details: PendingDetails;
+  details: FailedDetails;
   kind: CanvasEntryKind;
 }) {
-  return details.status === "failed" ? (
+  return (
     <EmptyState
       body="The catalogue is still available while you try again."
       linkLabel="Try again"
       title={`This ${NOUNS[kind]} could not be shown`}
       to={details.retry}
     />
-  ) : (
-    <LoadingState status="Loading preview…" />
   );
 }
 
 /**
- * The stage of a selected entry until all its route details arrive: the
- * compact entry bar, and in place of the section the shipped state of the
- * details.
+ * The stage of a selected entry after its route details failed: the compact
+ * entry bar, and in place of the section the shipped failure.
  */
 export function DetailsStage({
   details,
   ...selected
-}: StageEntry & { details: PendingDetails }) {
+}: StageEntry & { details: FailedDetails }) {
   return (
     <StageState selected={selected} state={details.status}>
       <DetailsCard details={details} kind={selected.entry.kind} />

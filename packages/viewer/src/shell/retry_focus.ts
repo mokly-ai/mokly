@@ -14,10 +14,11 @@ import {
   useContext,
   useLayoutEffect,
   useMemo,
-  useState,
   type RefCallback,
   type RefObject,
 } from "react";
+
+import { useOwnedState } from "./entry_owner.js";
 
 /**
  * Where one recovery is: none, waiting for its status, or for its content.
@@ -116,9 +117,13 @@ function focusIsFree(element: HTMLElement): boolean {
   return active === null || active === element.ownerDocument.body;
 }
 
-/** One owner's recovery focus, kept for the owner's lifetime. */
-export function useRetryFocus(): RetryFocus {
-  const [focus] = useState(() => new RetryFocus());
+/**
+ * One owner's recovery focus, kept for the owner's lifetime. An `entry`
+ * owner, under `entry_owner.ts`, gives each entry its own recovery, so a
+ * Try again of one screen moves no focus after a switch to another.
+ */
+export function useRetryFocus(entry?: string): RetryFocus {
+  const [focus] = useOwnedState(entry, () => new RetryFocus());
   return focus;
 }
 

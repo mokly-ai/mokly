@@ -38,18 +38,24 @@ pub(super) fn resolver_with_files(
             .answers_arc(Arc::new(move |_, path| {
                 let identity = linked(path, &projected_links);
                 let link = projected_links.iter().any(|(written, _)| written == path);
-                let kind = if link {
+                let folder = |path: &Path| projection.keys().any(|file| file.starts_with(path));
+                let kind = if projection.contains_key(&identity) {
+                    FileKind::File
+                } else if link
+                    || folder(&identity)
+                    || projected_links
+                        .iter()
+                        .any(|(written, _)| written.starts_with(path))
+                {
                     FileKind::Directory
                 } else {
-                    FileKind::File
+                    return Ok(None);
                 };
-                Ok(
-                    (link || projection.contains_key(&identity)).then_some(Node {
-                        identity,
-                        lexical_kind: if link { FileKind::Symlink } else { kind },
-                        kind,
-                    }),
-                )
+                Ok(Some(Node {
+                    identity,
+                    lexical_kind: if link { FileKind::Symlink } else { kind },
+                    kind,
+                }))
             })),
         SourceTreeMock::read
             .each_call(matching!(_))

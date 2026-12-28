@@ -99,3 +99,50 @@ test("no viewer rule matches the host page or host slot content", async ({
   expect(report.checked).toBeGreaterThan(80);
   expect(report.matches).toEqual([]);
 });
+
+test.describe("on a phone", () => {
+  // A touch screen leaves the Keyboard shortcuts button out of the dock.
+  test.use({ hasTouch: true, viewport: { width: 320, height: 900 } });
+
+  test("a host tab's long label ends in an ellipsis in the dock, so Fit stays on a narrow phone", async ({
+    page,
+  }) => {
+    await page.goto(fixture.host.url);
+    await page.waitForFunction(() => Boolean(window.viewerHarness));
+    // A rule of the host page for its own elements wraps no label.
+    await page.addStyleTag({ content: "span { white-space: normal; }" });
+    const dock = page
+      .locator("#one")
+      .getByRole("group", { name: "Canvas controls" });
+    /** Name the host's tab `label`, and read its control in the dock. */
+    const control = async (label: string) => {
+      await page.evaluate((name) => {
+        const { get, hostTab, start } = window.viewerHarness;
+        const host = get("one") ?? start("one", { responsive: true });
+        host.props.panelTab = "review";
+        host.props.slots = {
+          hostTabs: [hostTab({ id: "review", label: name, content: "fill" })],
+        };
+        host.render();
+      }, label);
+      // The control's name is the whole label, also while the dock cuts it.
+      const button = dock.getByRole("button", { name: label, exact: true });
+      await expect(button).toBeVisible();
+      return button.getByText(label).evaluate((text) => ({
+        cut: text.scrollWidth > text.clientWidth,
+        inside: text.clientHeight <= text.parentElement!.clientHeight,
+        overflow: getComputedStyle(text).textOverflow,
+      }));
+    };
+    const long = "Accessibility review and approval";
+    expect(await control(long)).toEqual({
+      cut: true,
+      inside: true,
+      overflow: "ellipsis",
+    });
+    const fit = dock.getByRole("button", { name: "Fit", exact: true });
+    await expect(fit).toBeInViewport({ ratio: 1 });
+    // A label that fits keeps its whole width.
+    expect(await control("Agent")).toMatchObject({ cut: false });
+  });
+});

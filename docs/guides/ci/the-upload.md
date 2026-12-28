@@ -155,7 +155,8 @@ and connection, then retry.
 | The manifest or marker declares an unknown version                              | `upload-unsupported-version` |
 | Anything else, including a timeout or a second `409` or `410`                   | `upload-failed`              |
 
-A failed publish leaves the complete local build where it was written, so you
+A failed upload leaves the complete local build where it was written, so you
 can look at exactly what would have been sent, and running it again resumes
-from what the service already stored. The
+from what the service already stored. [Failures](/docs/cli/publish/#failures)
+says what a publish that stops earlier keeps. The
 [upload reference](/docs/reference/upload/) holds the full contract.

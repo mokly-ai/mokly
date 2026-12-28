@@ -1,8 +1,10 @@
 import {
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 
@@ -12,11 +14,16 @@ import {
   serveLiveSource,
 } from "@mokly/viewer";
 import type {
+  CatalogueReadModel,
+  DetailSource,
+  FrameAdapter,
   MoklyLiveViewerProps,
   MoklyViewerHandle,
   StageSelection,
   StageViewEvent,
   ViewerError,
+  ViewerSourceChange,
+  ViewerTransport,
 } from "@mokly/viewer";
 
 import { viewerHostProps } from "../layout/drag-covers";
@@ -40,12 +47,35 @@ const nobody: ReturnType<ViewerPresence["canvas"]> = {
 };
 const noOne = () => nobody;
 
+interface SourceFrame {
+  origin: string;
+  adapter: FrameAdapter;
+}
+
+/** The source of the mounted viewer, with the frame boundary of its origin. */
+interface MountedSource {
+  sourceProps:
+    | Pick<MoklyLiveViewerProps, "index" | "live" | "transport">
+    | {
+        index: CatalogueReadModel;
+        baseUrl: URL;
+        detail: DetailSource;
+        transport?: ViewerTransport;
+      };
+  frame: SourceFrame;
+  onError: (error: ViewerError) => void;
+  onSourceFailure?: (error: ViewerError) => void;
+  tag: object;
+}
+
 /**
  * Mount the viewer with the source the stage has opened.
  *
  * A publication uses the host's index, detail reader and transport. Live
  * screens use the session host's URLs and Serve source. The adapter follows
- * the origin. The stage receives version errors from both sources.
+ * the origin. The stage receives version errors from both sources. A change
+ * of source keeps the mounted viewer: while the stage loads the new source,
+ * the old one stays on the stage with no card.
  * Presence supplies remote cursors and selections and receives local stage updates.
  * The cloud's keys join the package's, and this device keeps the package's
  * Single-key shortcuts switch.
@@ -65,6 +95,9 @@ export function ViewerHost(props: ViewerHostProps) {
     hostKeys,
   } = props;
   const fallback = useRef({ status, stageMessage: props.stageMessage });
+  const held = useRef<MountedSource>(undefined);
+  const installedFrame = useRef<SourceFrame>(undefined);
+  const [sourceFrames] = useState(() => new WeakMap<object, SourceFrame>());
   // The switch lives above the package, so it survives a remount of it.
   const singleKeys = useSingleKeySwitch();
   const sources = useContext(CatalogueSourceContext);
@@ -94,13 +127,13 @@ export function ViewerHost(props: ViewerHostProps) {
     [root, liveTransport],
   );
   const frameOrigin = root?.origin;
-  const frameAdapter = useMemo(
-    () =>
-      frameOrigin === undefined
-        ? undefined
-        : postMessageAdapter({ frameOrigin }),
-    [frameOrigin],
-  );
+  const frame = useMemo(() => {
+    if (frameOrigin === undefined) return undefined;
+    const installed = installedFrame.current;
+    return installed?.origin === frameOrigin
+      ? installed
+      : { origin: frameOrigin, adapter: postMessageAdapter({ frameOrigin }) };
+  }, [frameOrigin]);
   const packaged = useMemo(() => toPackageSelection(selection), [selection]);
   const composed = useMemo(() => packageSlots(slots), [slots]);
   const stage = presence?.stage;
@@ -169,9 +202,34 @@ export function ViewerHost(props: ViewerHostProps) {
           transport: catalogue.transport,
         }
       : liveSources;
-  if (status !== "ready" || !sourceProps || !frameAdapter) {
-    return <PlaceholderViewer {...props} />;
-  }
+  const opened =
+    status === "ready" && sourceProps && frame
+      ? {
+          sourceProps,
+          frame,
+          onError: error,
+          onSourceFailure: live?.onSourceFailure,
+          tag: props.sourceTag ?? frame,
+        }
+      : undefined;
+  if (opened) sourceFrames.set(opened.tag, opened.frame);
+  if (opened || status !== "loading") held.current = opened;
+  const mounted = held.current;
+  const { onSourceChange, onSourceClear } = props;
+  const active = mounted !== undefined && !holdReady;
+  useLayoutEffect(() => {
+    if (!active) {
+      installedFrame.current = undefined;
+      onSourceClear?.();
+    }
+  }, [active, onSourceClear]);
+  const reportSource = (event: ViewerSourceChange) => {
+    if (event.kind === "installed" && event.snapshot.tag)
+      installedFrame.current = sourceFrames.get(event.snapshot.tag);
+    onSourceChange?.(event);
+    if (event.kind === "failed") mounted?.onSourceFailure?.(event.error);
+  };
+  if (!mounted) return <PlaceholderViewer {...props} />;
   if (holdReady) {
     return (
       <PlaceholderViewer
@@ -188,13 +246,15 @@ export function ViewerHost(props: ViewerHostProps) {
     <div className="fo-published-viewer" {...viewerHostProps}>
       <SingleKeysContext.Provider value={singleKeys.singleKeyShortcuts}>
         <MoklyViewer
-          key={live && `${live.origin}:${live.mountKey}`}
-          {...sourceProps}
-          frameAdapter={frameAdapter}
+          {...mounted.sourceProps}
+          liveStart={props.liveStart}
+          frameAdapter={mounted.frame.adapter}
           theme={theme}
           selection={packaged}
           onSelectionChange={change}
-          onError={error}
+          onError={mounted.onError}
+          sourceTag={mounted.tag}
+          onSourceChange={reportSource}
           slots={composed}
           ref={handleRef}
           remoteCursors={canvas.cursors}

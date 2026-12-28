@@ -39,13 +39,12 @@ command.
 | Frames    | Mobile frames, Desktop frames                    | `m`, `d`          | While the Frames filter offers the toggle     |
 | Frames    | Light and dark                                   | `l`               | While the entry has a dark view               |
 | Frames    | Highlight components                             | `h`               | The Browse tab                                |
-| Panel     | Browse, Inspect, Changes                         | `b`, `i`, `c`     | While the right panel offers the tab          |
-| Catalogue | Next entry, Previous entry                       | `n`, Shift+N      | Every tab except Changes                      |
-| Catalogue | All or Changes                                   | Shift+C           | While the catalogue offers the Changes filter |
-| Changes   | Current to Swipe                                 | `1` to `5`        | The Changes tab                               |
-| Changes   | Next change, Previous change                     | `n`, Shift+N      | The Changes tab                               |
-| Changes   | Scroll together                                  | `s`               | The Changes tab, in a mode other than Current |
-| Changes   | Refresh comparison                               | `r`               | The Changes tab, in a mode other than Current |
+| Panel     | Browse, Inspect                                  | `b`, `i`          | While the right panel offers the tab          |
+| Catalogue | Next entry, Previous entry                       | `n`, Shift+N      | Every tab                                     |
+| Catalogue | All or Changes                                   | `g`               | While the catalogue offers the Changes filter |
+| Changes   | Current to Swipe                                 | `1` to `5`        | While the Browse tab shows the compare modes  |
+| Changes   | Scroll together                                  | `s`               | While the Browse tab shows the switch         |
+| Changes   | Refresh comparison                               | `r`               | While the Browse tab shows Refresh            |
 | Project   | Each [host key](./mokly-viewer-api-host-keys.md) | Its key           | An embedded viewer under the host key's rules |
 
 Decision by Cal on 2026-12-18: this key list. It follows Figma and Paper
@@ -53,9 +52,12 @@ where their keys overlap: zoom, frame stepping, selection, and the key sheet.
 A key that hides the panels and a key that copies the entry path are not part
 of it.
 
-At most one command acts for one keydown. Two commands that share a key act
-in places that never overlap, such as `n` on the Changes tab and on the other
-tabs.
+Decision by Cal on 2026-12-24: `g` is the Changes key, so that `c` is free for
+the comments of a host, as in Figma. `o` and Shift+M for comments, which leave
+`c` on Changes, were rejected.
+
+At most one command acts for one keydown, and no two commands of the shell
+share a key name.
 
 ## Scope
 
@@ -69,11 +71,10 @@ tabs.
 - A key that runs a command cancels its default action. Escape keeps its
   default action. A key that runs no command keeps its default action and
   its propagation.
-- A repeated keydown of a held key runs Zoom in, Zoom out, Next entry,
-  Previous entry, Next change and Previous change again. It runs no other
-  command, so a held key does not turn a switch on and off. A repeated
-  keydown of a held Space keeps the pan and cancels its default action, so
-  the page does not scroll during the pan.
+- A repeated keydown of a held key runs Zoom in, Zoom out, Next entry and
+  Previous entry again. It runs no other command, so a held key does not turn a
+  switch on and off. A repeated keydown of a held Space keeps the pan and
+  cancels its default action, so the page does not scroll during the pan.
 - No key acts during the composition of an input method, or after another
   listener cancelled the keydown.
 - While the [key sheet](./mokly-shell-key-sheet.md#key-sheet) is open, only
@@ -109,7 +110,7 @@ A keydown matches a key name under these rules:
   as `Digit0`, because Shift types another character on most layouts. This rule comes
   first, so Shift+0 zooms to 100% on a layout that types `=` with it, and
   Shift+1 never selects a compare mode. Where Zoom to selection does not
-  act, such as on the Changes tab, Shift+2 goes on to match the digit that
+  act, such as while a comparison shows, Shift+2 goes on to match the digit that
   the `key` names, so a layout that types digits with Shift keeps compare
   mode 2.
 - A digit key name without Shift matches the digit that the `key` names,
@@ -167,9 +168,7 @@ keys with a modifier only, were rejected.
 - Escape, Enter, Space, F6, Shift+F6, ⌘K, Ctrl+K and Ctrl+Shift+? keep
   acting, because they type no character. So Ctrl+Shift+? still opens the
   sheet.
-- While the switch is off, the sheet dims each single-character key, and the
-  [compare mode](./mokly-changes-controls.md#changes-tab) tiles dim their
-  digits.
+- While the switch is off, the sheet dims each single-character key.
 - While the switch is off, each key hint names only the keys that act, and
   it dims a key that does not act.
 
@@ -183,10 +182,14 @@ names from the newest key list.
 - The list holds each key of the table, and each host key that the host
   [marks for frames](./mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame),
   that can act while the off switch has its current state, except Space and
-  Enter. Decision:
+  Enter. A host key with a `tab` is in the list only while the right panel
+  [offers that tab](./mokly-viewer-api-host-keys.md#rules). Decision:
   Space and Enter stay with the page, because a page presses its own buttons
   and links with them, and the shell cannot hear the release of a Space held
   in a frame.
+- A report with the repeat flag runs the commands that a repeated keydown runs
+  in the shell. The [canvas input rules](./mokly-frame-canvas-input.md#keys)
+  give its default action.
 - A report acts only while keyboard focus is in its frame. A frame does not
   count while another window has keyboard focus, although it stays the active
   element of its page. The shell ignores every other report, because a script

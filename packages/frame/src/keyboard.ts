@@ -1,4 +1,13 @@
+import {
+  closestToTarget,
+  elementMethods,
+  isElement,
+  propertyOf,
+  tagOf,
+  windowOf,
+} from "./dom_methods.js";
 import type { CanvasKeyEvent } from "./frame_adapter.js";
+import type { PageNode } from "./page_types.js";
 import type { WireVersion } from "./probe/schema.js";
 
 /** The keyboard fields used to match a key name. */
@@ -23,7 +32,12 @@ function keyParts(name: string) {
   return { mod, ctrl, shift, key: shift ? unmodified.slice(6) : unmodified };
 }
 
-function canonicalKeyName(name: unknown): string | undefined {
+declare const canonical: unique symbol;
+
+/** The one spelling that stands for all names of the same key binding. */
+export type CanonicalKeyName = string & { readonly [canonical]: true };
+
+function canonicalKeyName(name: unknown): CanonicalKeyName | undefined {
   if (typeof name !== "string") return undefined;
   const { mod, ctrl, shift, key } = keyParts(name);
   if (
@@ -32,7 +46,14 @@ function canonicalKeyName(name: unknown): string | undefined {
   )
     return undefined;
   const modifier = mod ? "Mod+" : ctrl ? "Ctrl+" : "";
-  return `${modifier}${shift && !SHIFT_INSENSITIVE.has(key) ? "Shift+" : ""}${key}`;
+  return `${modifier}${shift && !SHIFT_INSENSITIVE.has(key) ? "Shift+" : ""}${key}` as CanonicalKeyName;
+}
+
+/** The bindings of the valid names in a list, for comparison with each other. */
+export function canonicalKeyNames(
+  names: readonly string[],
+): readonly CanonicalKeyName[] {
+  return names.flatMap((name) => canonicalKeyName(name) ?? []);
 }
 
 /** Mod and Ctrl overlap on Control, so a host command cannot claim both. */
@@ -157,18 +178,14 @@ type KeyEventPath = Pick<KeyboardEvent, "composedPath" | "target">;
 
 /** Whether the control where the keydown started owns typed text. */
 export function inTextField(event: KeyEventPath): boolean {
-  const field:
-    | (EventTarget & {
-        localName?: string;
-        isContentEditable?: boolean;
-        type?: string;
-      })
-    | null = event.composedPath()[0] ?? event.target;
+  const field = (event.composedPath()[0] ??
+    event.target) as PageNode<HTMLElement> | null;
   if (!field) return false;
-  if (field.isContentEditable) return true;
-  if (field.localName === "input")
-    return !NON_TEXT_INPUTS.has(field.type ?? "text");
-  return field.localName === "textarea" || field.localName === "select";
+  if (propertyOf(field, "isContentEditable")) return true;
+  const tag = tagOf(field);
+  if (tag === "input")
+    return !NON_TEXT_INPUTS.has((field as HTMLInputElement).type ?? "text");
+  return tag === "textarea" || tag === "select";
 }
 
 const ACTIVATION_CONTROLS = [
@@ -195,10 +212,10 @@ export function isActivationKeyName(name: string): boolean {
 export function ownsActivationKey(event: KeyEventPath): boolean {
   const path = event.composedPath();
   if (path.length > 0)
-    return path.some((node: EventTarget & Partial<Pick<Element, "matches">>) =>
-      node.matches?.(ACTIVATION_CONTROLS),
+    return (path as Node[]).some(
+      (node: PageNode) =>
+        isElement(node) &&
+        elementMethods(windowOf(node)).matches.call(node, ACTIVATION_CONTROLS),
     );
-  const element: (EventTarget & Partial<Pick<Element, "closest">>) | null =
-    event.target;
-  return Boolean(element?.closest?.(ACTIVATION_CONTROLS));
+  return !!closestToTarget(event, ACTIVATION_CONTROLS);
 }

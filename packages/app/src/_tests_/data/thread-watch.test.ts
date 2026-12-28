@@ -127,6 +127,10 @@ test("a new thread of the screen shows after one list read, and a thread outside
     "other-branch",
     thread({ id: "other-branch", branch: "main" }),
   );
+  page.stored.threads.set(
+    "other-pull",
+    thread({ id: "other-pull", pullRequest: 7 }),
+  );
   await page.notice("thread-2");
   assert.deepEqual(page.ids(), ["thread-2", "thread-1"]);
 
@@ -134,10 +138,13 @@ test("a new thread of the screen shows after one list read, and a thread outside
   await page.notice("other-screen");
   await page.notice("other-branch");
   await page.notice("other-branch");
+  await page.notice("other-pull");
+  await page.notice("other-pull");
   assert.deepEqual(page.calls.threads, [
     "thread-2",
     "other-screen",
     "other-branch",
+    "other-pull",
   ]);
   assert.equal(page.calls.list, 3);
   assert.deepEqual(page.ids(), ["thread-2", "thread-1"]);

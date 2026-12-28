@@ -11,14 +11,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { agentBranches } from "../fixtures/agent-session";
+import { commits } from "../fixtures/commit-history";
 import { sample } from "../fixtures/product";
 import { publicationScreens } from "../fixtures/publication-screens";
-import {
-  branches,
-  publication,
-  pullRequests,
-  workspaces,
-} from "../fixtures/publications";
+import { branches, pullRequests, workspaces } from "../fixtures/publications";
 
 import type { Viewport } from "./catalogue-paths";
 import {
@@ -78,14 +74,17 @@ const panelWaits = [
     hidden: projects,
   },
   {
-    wait: "app/viewer/menus/history/loading",
+    wait: "app/viewer/menus/command-palette/history/loading",
     heard: [["Loading history…", "screen-reader-only"]],
     regions: 1,
     rows: 1,
-    groups: [],
+    groups: [""],
     controls: [["Close", false]],
     placeholders: 0,
-    hidden: [publication.time, publication.sha, "Current publication"],
+    hidden: [
+      ...commits.flatMap((commit) => [commit.title, commit.sha]),
+      "Current",
+    ],
   },
   {
     wait: "app/viewer/menus/share/loading",

@@ -119,6 +119,7 @@ export function fakeAdapter(measure?: () => Promise<Box | null>) {
         listInstanceBoundaries: async () => [],
         scrollTo: async () => undefined,
         subscribe: () => () => undefined,
+        updateUsage: async () => undefined,
         ...(measure
           ? {
               contentBox: () => {

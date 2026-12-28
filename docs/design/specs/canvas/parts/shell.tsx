@@ -17,6 +17,7 @@ import { DepictedTabScope } from "../../parts/sketch_links.js";
 import { TopBar, type TopBarPeople } from "../../parts/top_bar.js";
 
 import { CanvasCatalogue, type CatalogueView } from "./catalogue.js";
+import { ChangeSteps } from "./change_steps.js";
 import { CANVAS_PAGES, type CanvasDestination } from "./destinations.js";
 import type { CanvasEntry } from "./entries.js";
 import {
@@ -106,11 +107,12 @@ export function CanvasRoot({
 
 /**
  * The Canvas viewer shell of one artboard: the top bar over a full-bleed
- * dot-grid canvas, the floating catalogue and right panel, the zoom pill, and
- * the compact form's dock. A desktop render draws both floating panels and
+ * dot-grid canvas, the floating catalogue and right panel, the zoom pill, the
+ * change stepper of an entry that the Changes filter lists, and the compact
+ * form's dock. A desktop render draws both floating panels and
  * the zoom pill, and turns compact below the shell's breakpoint. A mobile
- * render draws only the sheet it shows open, and the dock, whose Fit takes
- * the zoom pill's place. The canvas knows the selected tab, so the page
+ * render draws only the sheet it shows open, the change stepper, and the
+ * dock, whose Fit takes the zoom pill's place. The canvas knows the selected tab, so the page
  * sketches on it follow their links on Browse alone.
  */
 export function CanvasShell(props: CanvasShellProps) {
@@ -180,6 +182,9 @@ function CanvasWork(props: CanvasShellProps) {
       {!compact && (fixed || zoom !== undefined) ? (
         <ZoomPlace hint={hint} zoom={zoom} />
       ) : null}
+      {props.tab === undefined ? null : (
+        <ChangeSteps tab={props.tab} view={catalogue} />
+      )}
       {!compact || sheet === "catalogue" ? (
         <CanvasCatalogue
           sheet={compact}

@@ -36,10 +36,9 @@ catalogue.
 | `app/viewer/branch/comments/thread/own/conflict`    | A version conflict: the text kept, with This thread changed. Check your text, then save again. |
 | `app/viewer/branch/comments/thread/refused`         | A refused reply: the cause, Try again and Details                                              |
 | `app/viewer/branch/comments/thread/refused/sending` | The reply posts: Replying…                                                                     |
-| `app/viewer/branch/comments/place`                  | A later publication: one exact pin, one guess and two threads not in this publication          |
+| `app/viewer/branch/comments/place`                  | A later publication: one exact pin, one guess and one thread whose part is not on the screen   |
 | `app/viewer/branch/comments/place/guess`            | The guessed thread open: This part may have moved.                                             |
-| `app/viewer/branch/comments/place/not-here`         | A thread not in this publication open: Not in this publication, with View original             |
-| `app/viewer/branch/comments/place/expired`          | Its origin publication expired: The original publication has expired.                          |
+| `app/viewer/branch/comments/place/not-here`         | A thread whose part is not on the screen, open: Not on this screen, with View original         |
 | `app/viewer/pull-request/comments`                  | Pull request #1 merged: the list and the pins, with the read-only line in the composer's place |
 | `app/viewer/pull-request/comments/thread`           | A thread of the merged pull request: no Resolve, Reply or Edit, and Delete stays               |
 | `app/viewer/pull-request/comments/closed`           | Pull request #1 closed without a merge: the same screen, with its own read-only line           |
@@ -77,7 +76,7 @@ the text of the comment that the reader edits or deletes.
   thread's pin shows as selected, with an outline around its part. A guessed
   place adds a warning mark to the pin.
 - Opening a thread on a part moves the stage to the frame of that part. A
-  thread on the screen, and a thread not in this publication, keep the view.
+  thread on the screen, and a thread whose part is not on the screen, keep the view.
 - The pick of a part leaves the stage undimmed. A press on any element picks
   it.
 - A write keeps its text in the disabled field while it runs. A refused write

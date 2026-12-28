@@ -13,7 +13,7 @@ import type { startSidecar } from "../helpers/sidecar.js";
 import { viteFixture } from "./vite/support.js";
 
 export const sides = ["head", "base"] as const;
-type Side = (typeof sides)[number];
+export type Side = (typeof sides)[number];
 
 export const pkg = "packages/local";
 export const entry = "src/workspace.mockup.ts";

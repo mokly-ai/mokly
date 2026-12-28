@@ -1,12 +1,13 @@
 /** Shell-scoped React state for standalone and application-owned roots. */
 
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { FrameAdapter } from "@mokly/frame";
 import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import type { DetailRequest } from "../catalogue/detail_fences.js";
+import type { HeldDetailFile } from "../catalogue/held_details.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
 import type { ViewerSelection } from "../host/types.js";
 
@@ -18,7 +19,7 @@ import {
 import { ComparisonModeProvider } from "./comparison_mode.js";
 import type { ComparisonMode } from "./comparison_presentation.js";
 import type { ShellContext } from "./context.js";
-import { initialSnapshot } from "./data_commit.js";
+import { initialSnapshot, shellStateForSource } from "./data_commit.js";
 import { ShellDataBoundary } from "./data_context.js";
 import type { ShellDataSource } from "./data_source.js";
 import { useShellDataStore } from "./data_store.js";
@@ -67,8 +68,15 @@ interface ShellStoreProviderProps {
   onVersionError?: (error: MoklyVersionError) => void;
   /** A host's part in the right panel's tab; absent, the shell keeps it. */
   panelTab?: PanelTabControl | undefined;
-  /** The detail and live transports; absent, the shell renders the index only. */
+  /**
+   * The detail and live transports; absent, the shell renders the index only.
+   * A new source replaces the data in place, with `index` and
+   * `sourceDetails`, and the shell keeps its state.
+   */
   source?: ShellDataSource;
+  /** Details of `index` that were accepted before `source` replaced another. */
+  sourceDetails?: readonly HeldDetailFile[];
+  onRouteChange?: (route: ShellRoute | undefined) => void;
   /** The route the shell starts on, resolved in the starting catalogue. */
   route: (catalogue: Catalogue) => ShellRoute;
 }
@@ -99,11 +107,13 @@ function ShellStoreContents({
   initialState,
   interactive,
   onLiveDeploymentChanged,
+  onRouteChange,
   onVersionError,
   panelTab,
   previewAdapter,
   route,
   source,
+  sourceDetails,
 }: ShellStoreProviderProps) {
   const [initial] = useState(() => initialSnapshot(index, initialDetails));
   const [kept, setState] = useState(() =>
@@ -126,8 +136,20 @@ function ShellStoreContents({
   const stateRef = useRef(state);
   const comparisonMode = useRef<ComparisonMode>("current");
   stateRef.current = state;
+  const live = embeddedHost?.live === true;
   const data = useShellDataStore({
     initial,
+    index,
+    details: sourceDetails,
+    sourceState: (current, catalogue) =>
+      shellStateForSource(
+        current,
+        catalogue,
+        live,
+        current.comparisonIntent
+          ? (current.resumedComparison ?? "side")
+          : comparisonMode.current,
+      ),
     interactive,
     comparisonMode,
     onLiveDeploymentChanged,
@@ -137,6 +159,10 @@ function ShellStoreContents({
     state,
     stateRef,
   });
+  useLayoutEffect(() => {
+    onRouteChange?.(state.route);
+    return () => onRouteChange?.(undefined);
+  }, [onRouteChange, state.route]);
   const activeCatalogue = data.snapshot.catalogue;
   const model = activeCatalogue.publicModel;
   const { screenPath, snapshotId } = state.selection;
@@ -212,7 +238,7 @@ function ShellStoreContents({
             <DisplaySelection.Provider value={state.selection}>
               <ShellFrameEventRouter />
               <ComparisonModeProvider
-                {...(embeddedHost?.live ? { modeRef: comparisonMode } : {})}
+                {...(embeddedHost ? { modeRef: comparisonMode } : {})}
               >
                 <SearchKeyHostContext.Provider value={searchKeyHost}>
                   <WorkspaceProvider>{children}</WorkspaceProvider>

@@ -1,14 +1,16 @@
 //! Participant and event shapes shared by sockets and replicas.
 
-use mkc_domain::ids::{PublicationId, UserId};
+use mkc_domain::ids::UserId;
 use serde::{Deserialize, Serialize};
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+#[cfg(feature = "openapi")]
+use crate::presence_fields::branch_schema;
 use crate::presence_fields::{
-    branch, coordinate, instance_key, present_option, pull_request, required_option, step_index,
-    zoom,
+    branch, commit, coordinate, instance_key, present_option, pull_request, required_option,
+    step_index, zoom,
 };
 use crate::presence_path::PresencePath;
 
@@ -66,18 +68,16 @@ impl Participant {
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "camelCase")]
 pub struct PresenceLocation {
-    /// The publication that the reader has open.
-    pub publication: PublicationId,
-    /// The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters.
-    #[serde(deserialize_with = "branch")]
+    /// The commit of the shown screens, or null when they have no commit.
+    #[serde(deserialize_with = "commit")]
     #[cfg_attr(
         feature = "openapi",
-        schema(
-            min_length = 1,
-            max_length = 255,
-            pattern = r"^[^\x00-\x1f\x7f-\x9f]+(?![\s\S])"
-        )
+        schema(required, pattern = r"^[a-f0-9]{40}(?:[a-f0-9]{24})?(?![\s\S])")
     )]
+    pub commit: Option<String>,
+    /// The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters.
+    #[serde(deserialize_with = "branch")]
+    #[cfg_attr(feature = "openapi", schema(schema_with = branch_schema))]
     pub branch: String,
     /// The pull request shown in the bar, or null for a branch.
     #[serde(deserialize_with = "pull_request")]
@@ -128,13 +128,22 @@ pub enum PresenceColorScheme {
     Dark,
 }
 
-/// The identity of one frame in one publication.
+/// The identity of one frame in the shown screens.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "camelCase")]
 pub struct PresenceFrame {
-    /// The publication that owns the frame.
-    pub publication: PublicationId,
+    /// The commit of the shown screens, or null when they have no commit.
+    #[serde(deserialize_with = "commit")]
+    #[cfg_attr(
+        feature = "openapi",
+        schema(required, pattern = r"^[a-f0-9]{40}(?:[a-f0-9]{24})?(?![\s\S])")
+    )]
+    pub commit: Option<String>,
+    /// The branch shown in the reader's bar, in 1 to 255 UTF-8 bytes without control characters.
+    #[serde(deserialize_with = "branch")]
+    #[cfg_attr(feature = "openapi", schema(schema_with = branch_schema))]
+    pub branch: String,
     /// The entry path of the screen.
     pub screen_path: PresencePath,
     /// The viewport, absent on a reading frame.
@@ -227,7 +236,7 @@ pub struct PresenceSelection {
 pub enum PresenceEvent {
     /// The reader moved to a different place.
     Location {
-        /// The current place, or null when no publication is open.
+        /// The current place, or null when the page shows no screens.
         #[serde(deserialize_with = "required_option")]
         #[cfg_attr(feature = "openapi", schema(required))]
         location: Option<PresenceLocation>,

@@ -17,7 +17,7 @@ import {
   awaitRoutedDetail,
   comparisonFrames,
   comparisonIndex,
-  expectCurrentAlone,
+  expectNoCompareModes,
   outcomeLines,
   showMode,
   snapshotOf,
@@ -73,7 +73,7 @@ test("added and removed screens stay current while a light-only comparison keeps
     .toEqual([`/view/${comparisonPaths.added}/`, false, false]);
   await expect(page.locator("[data-workspace-status]")).toHaveText("Added");
   await awaitRoutedDetail(page, comparisonPaths.added);
-  await expectCurrentAlone(page);
+  await expectNoCompareModes(page);
   await expect(
     page.frameLocator(canvasFrame("mobile")).locator("h1"),
   ).toHaveText("Added screen");

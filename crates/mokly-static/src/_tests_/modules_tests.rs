@@ -83,3 +83,26 @@ fn finds_mock_calls_inside_type_only_wrappers() {
         assert_eq!(preview_calls_mock(preview), expected, "{preview}");
     }
 }
+
+#[test]
+fn finds_mock_calls_whose_module_name_joins_string_literals() {
+    for (preview, expected) in [
+        (r#"sb.mock("./ses" + "sion.ts");"#, true),
+        (r#"sb.mock(import("./ses" + "sion.ts"));"#, true),
+        (r#"sb.mock("./ses" + "sion" + ".ts");"#, true),
+        (r#"sb.mock(import("./ses" + ("sion" + ".ts")));"#, true),
+        (
+            r#"sb.mock((("./ses" as string) + "sion.ts"!) as string);"#,
+            true,
+        ),
+        (r#"sb.mock(name + ".ts");"#, false),
+        (r#"sb.mock("./" + name);"#, false),
+        (r#"sb.mock(import("./" + name + ".ts"));"#, false),
+        (r#"sb.mock("./ses" + `sion.ts`);"#, false),
+        (r#"sb.mock(`./ses` + "sion.ts");"#, false),
+        (r#"sb.mock("./session" + 1.5);"#, false),
+        (r#"sb.mock("./ses" - "sion.ts");"#, false),
+    ] {
+        assert_eq!(preview_calls_mock(preview), expected, "{preview}");
+    }
+}

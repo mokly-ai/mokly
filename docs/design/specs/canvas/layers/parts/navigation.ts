@@ -4,13 +4,13 @@ import { HIGHLIGHT_PAIR, browseOf } from "../../parts/tab_pairs.js";
 
 import { LAYERS_PAGES as L, type LayersDestination } from "./destinations.js";
 
-/** Welcome's Browse and Changes tabs from a state of Inspect. */
-const tabs = { browseTab: C.overview, changesTab: C.changesCurrent } as const;
+/** Welcome's Browse tab from a state of Inspect. */
+const tabs = { browseTab: C.overview } as const;
 
 /**
  * The authored transitions of the Layers artboards.
  * `../../parts/navigation_states.ts` spreads them into the family's states.
- * Each keeps the catalogue's Changes filter link and Welcome's other tabs.
+ * Each keeps the catalogue's Changes filter link and Welcome's Browse tab.
  * The tree at its default depth fits Welcome's frames, so Fit keeps it. A
  * selection keeps the canvas zoomed onto its frame, and no artboard shows
  * another zoom with it, so the zoom controls are pictures there. A phone's
@@ -44,13 +44,12 @@ export const LAYERS_NAVIGATION_STATES = {
   },
   [L.layersHighlight]: {
     changes: C.catalogue,
-    canvas: { ...browseOf(HIGHLIGHT_PAIR), changesTab: C.changesCurrent },
+    canvas: browseOf(HIGHLIGHT_PAIR),
   },
   [L.layersNested]: {
     changes: C.catalogue,
     canvas: {
       ...browseOf(HIGHLIGHT_PAIR),
-      changesTab: C.changesCurrent,
       close: L.layersNestedClosed,
     },
   },
@@ -58,7 +57,6 @@ export const LAYERS_NAVIGATION_STATES = {
     changes: C.catalogue,
     canvas: {
       ...browseOf(HIGHLIGHT_PAIR),
-      changesTab: C.changesCurrent,
       panelSheet: L.layersNested,
     },
   },

@@ -80,6 +80,12 @@ try {
           ...(error instanceof SidecarError && error.postcss
             ? { postcss: error.postcss }
             : {}),
+          ...(error instanceof SidecarError && error.lookups
+            ? { lookups: error.lookups }
+            : {}),
+          ...(error instanceof SidecarError && error.changedLayouts
+            ? { changedLayouts: error.changedLayouts }
+            : {}),
         },
       });
       finish("error");

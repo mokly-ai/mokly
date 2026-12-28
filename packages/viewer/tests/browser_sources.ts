@@ -6,13 +6,15 @@ export interface BrowserSourceOptions {
   actionRender?: string;
   paneRender?: string;
   paneVariants?: string;
+  /** A stylesheet that every page of the fixture links. */
+  styles?: string;
 }
 
 export function browserSources(options: BrowserSourceOptions = {}): string {
   const body =
     options.body ??
     `<action.Component label="Visible" /><action.Component moklyInstance="hidden" label="Hidden" hidden /><action.Component moklyInstance="multiple" label="Multiple" disabled /><div style={{height:800}} /><div style={{height:100,overflow:"auto"}}><div style={{height:200}}/><action.Component moklyInstance="scroll" label="Scroll" /></div><MockLink to="action">Open Action</MockLink><a href="../../unowned.html" id="unowned-link">Open unowned document</a><a href="./index.mobile.html?handoff=exact" id="exact-resource-link">Open exact next document</a>`;
-  return `import React from "react";
+  return `${options.styles === undefined ? "" : 'import "./fixture.css";\n'}import React from "react";
 import {defineComponent, defineScreen, MockLink} from "@mokly/mokly";
 const metadata = {description: "A browser fixture"};
 export const action = defineComponent({...metadata, path: "action", title: "Action",

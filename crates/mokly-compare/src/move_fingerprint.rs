@@ -36,7 +36,7 @@ fn digests(
 ) -> Result<BTreeMap<String, String>> {
     let mut hashes = BTreeMap::new();
     let mut stylesheets = BTreeSet::new();
-    for resource in &closure.evidence {
+    for resource in closure.evidence.iter().chain(&closure.hints) {
         if let Some(hash) = memo.fact(side, &resource.path)?.digest {
             hashes.insert(resource.path.clone(), format!("resource:{hash}"));
             if resource.path.ends_with(".css") {

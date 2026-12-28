@@ -1,28 +1,29 @@
 # Viewer Chrome
 
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
-The slots are those of the workspace `@mokly/viewer` of
-[Viewer host](./viewer-host.md). The account trigger, the account menu and its
-Theme choice are in
-[Viewer chrome: account menu](./viewer-chrome-account.md), with the bar of a
-[signed-out reader](./viewer-chrome-account.md#signed-out-readers), the check in the
-Changes tab in [Viewer chrome: check slot](./viewer-chrome-check.md), the cloud
-before History in [Viewer chrome: cloud machine](./viewer-chrome-cloud.md), and
-the + beside the branch selector, the New branch dialog and the Agent tab of
-the right panel in [Viewer chrome: agents panel](./viewer-chrome-agent.md).
+The slots are those of the workspace `@mokly/viewer` of [Viewer
+host](./viewer-host.md). The account trigger, the account menu and its Theme
+choice are in [Viewer chrome: account menu](./viewer-chrome-account.md), with
+the bar of a [signed-out reader](./viewer-chrome-account.md#signed-out-readers),
+the check in the Changes section in [Viewer chrome: check
+slot](./viewer-chrome-check.md), the cloud before History in [Viewer chrome:
+cloud machine](./viewer-chrome-cloud.md), and the + beside the branch selector,
+the New branch dialog and the Agent tab of the right panel in [Viewer chrome:
+agents panel](./viewer-chrome-agent.md).
 
 ## Slot Inventory
 
 The package exposes `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`,
 `railEnd`, `changesStart`, `statusEnd`, `hostTabs`, `sidePanel`, `stageOverlay`
-and `emptyState`. `changesStart` is the one host slot of its Changes tab, which
-holds a check. Cloud composes its five actions into the three top-bar slots: the
-workspace and project switcher, the publication, History, Share and the account.
-The package bar draws its mark, then `topBarStart`; `topBarCenter` in the middle
-of the bar, or right after the mark while `topBarStart` is empty; then its end
-control and `topBarEnd`. Its search stands in the catalogue. When the bar's own
-width fits all five beside the package's own controls, the project fills
-`topBarStart`, the publication pill fills `topBarCenter` with the + of a [new
+and `emptyState`. `changesStart` is the one host slot of the Browse tab's
+Changes section, which holds a check. Cloud composes its five actions into the
+three top-bar slots: the workspace and project switcher, the publication,
+History, Share and the account. The package bar draws its mark, then
+`topBarStart`; `topBarCenter` in the middle of the bar, or right after the mark
+while `topBarStart` is empty; then its end control and `topBarEnd`. Its search
+stands in the catalogue. When the bar's own width fits all five beside the
+package's own controls, the project fills `topBarStart`, the publication pill
+fills `topBarCenter` with the + of a [new
 branch](./viewer-chrome-agent.md#new-branch) joined to its right for a reader
 who can start one, and with its pull request on GitHub and View latest beside it
 when each applies, and history, share and account fill `topBarEnd`. The bar has
@@ -59,8 +60,8 @@ logical action across the cloud fallback, the package loader, the ready package
 shell and a change between the two layouts. Restoration is bounded: it ends when
 the reader focuses another control, interacts again, opens another overlay or
 leaves the route. The package keeps its own top bar and catalogue. Cloud also
-fills the Changes tab's [check slot](./viewer-chrome-check.md), `hostTabs` with
-the [Comments tab](./screen-comments-viewer.md#the-comments-tab) and the [Agent
+fills the [check slot](./viewer-chrome-check.md), `hostTabs` with the [Comments
+tab](./screen-comments-viewer.md#the-comments-tab) and the [Agent
 tab](./viewer-chrome-agent.md#the-agent-tab), and `stageOverlay` with the [live
 stage](./viewer-chrome-live-stage.md): the note over the start branch's dimmed
 screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and `emptyState` stay
@@ -68,9 +69,9 @@ empty, because the stage's [tag row](./viewer-chrome-live-stage.md#tag-row) adds
 nothing. Failed private comparisons show the package's [failure
 state](./viewer.md#private-artifact-limit). Each panel trigger opens a cloud
 overlay. The + opens the New branch dialog. The account, **More**, cloud and
-people controls open menus. One overlay and one menu can open at a time. Opening a menu
-closes the previous menu and takes its focus. Opening an overlay closes the
-menu.
+people controls open menus. One overlay and one menu can open at a time. Opening
+a menu closes the previous menu and takes its focus. Opening an overlay closes
+the menu.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and
@@ -96,7 +97,7 @@ keyboard activation and never causes the host to render the fallback again.
 | `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
 | `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
 | `cloud`       | The cloud of the open reference's machine, only on the full bar    | The [status of the machine](./viewer-chrome-cloud.md#the-status)                                                                |
-| `history`     | History                                                            | The palette's History: this branch's publications and, for members, its builds, each an immutable link, in History's order      |
+| `history`     | History                                                            | The palette's History: the commits of the open reference, newest first, each a link to the reference at that commit             |
 | `share`       | Share                                                              | The link of the project, reference or one commit that the address names, its screen/view projection and Copy link               |
 | `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
@@ -174,7 +175,7 @@ The cloud read operations, ordering and share validation are defined in
 Standalone entry chooses the project's default branch; pull request entry
 resolves the exact publication in the check URL and preselects Changes. A pull
 request shows its number and title in the pill, and its author and a link to
-GitHub in the switcher and the Changes tab, read from the publication's own
+GitHub in the switcher and the check card, read from the publication's own
 `pullRequest` rather than from the address: a branch's address names no pull
 request, so only the publication can say which review produced it. An address
 that shows a publication which another reference uploaded for the same commit
@@ -185,15 +186,13 @@ that the stage shows stays secondary to the branch or pull request that
 produced it. Switching a branch or pull request resolves its
 [ready target](./viewer-read-model.md#ready-target), or the stage that the reference order chooses. The pill and the
 switcher rows name no publication state, and the rows have no status dot:
-History alone lists each publication's and build's state; there is no list
-page. Decision: the pill and the rows show the reference and its short SHA
-only (Cal, 2026-12-21). An agent branch's row has no line, and switching to it
+only History names a failed build, for a member; there is no list page.
+Decision: the pill and the rows show the reference and its short SHA only
+(Cal, 2026-12-21). An agent branch's row has no line, and switching to it
 opens its own address, as [Viewer chrome: agents
-panel](./viewer-chrome-agent.md#the-branch-selector) says. History's rows are
-immutable links, and a failed row offers its details rather than loading an
-absent catalogue; their order and words, and the
-[cloud builds](./viewer-build-navigation.md#history-and-switcher) that history
-carries for readers with member access, are in History And Switcher.
+panel](./viewer-chrome-agent.md#the-branch-selector) says. History's rows open
+the reference at one commit, as
+[Viewer history](./viewer-history.md#the-history-tab) says.
 
 The package's catalogue is not cloud navigation. Its stage takes the full
 remaining width below the bar. Back or Close dismisses an overlay without
@@ -214,7 +213,7 @@ the cloud controls sit in the embedded layout's host slots, and a sample screen
 fills each frame on the canvas. Non-ready cloud states stay cloud-owned. The six
 entries adopt `app/viewer/branch`, `app/viewer/pull-request`,
 `app/viewer/menus/projects`, `app/viewer/menus/switcher`,
-`app/viewer/menus/history` and `app/viewer/menus/share`. Each renders the cloud
+`app/viewer/menus/command-palette/history` and `app/viewer/menus/share`. Each renders the cloud
 chrome in the three top-bar slots around that depiction, in both viewports and
 schemes, with canonical, empty, loading and error entries. The open account
 menu, the check and the settings dialog over the viewer have their own drawings,

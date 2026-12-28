@@ -9,6 +9,9 @@ import { useMockupRenderContext } from "../../../render-context";
 import { WaitingDot } from "../placeholder-rows";
 import { TextBar } from "../placeholders";
 
+import { RowEnd } from "./panel-row-end";
+import type { RowFlag } from "./panel-row-end";
+
 /**
  * How a row's title reads: a branch is a reference and reads in mono, a pull
  * request keeps its number and title in sans, and anything else is plain.
@@ -41,7 +44,7 @@ interface PanelRowBase {
 }
 
 /** A loaded row. */
-interface LoadedPanelRow extends PanelRowBase {
+export interface LoadedPanelRow extends PanelRowBase {
   waiting?: false;
   /** Whether this is the row the reader is on. */
   current?: boolean;
@@ -54,6 +57,11 @@ interface LoadedPanelRow extends PanelRowBase {
   active?: boolean;
   /** What the row's end says for the row the reader is on, such as Current. */
   mark?: string;
+  /**
+   * The row's one status, at its end in the danger tone, such as Build
+   * failed. With `to` it is a link of its own beside the row's link.
+   */
+  flag?: RowFlag;
   /** Where the row leads: the whole row is the link, or the button of a choice. */
   to?: string;
   /** The destination is a choice inside the panel, so the row is a button. */
@@ -73,6 +81,7 @@ interface WaitingPanelRow extends PanelRowBase {
   pinned?: never;
   active?: never;
   mark?: never;
+  flag?: never;
   to?: never;
   choose?: never;
   href?: never;
@@ -103,18 +112,6 @@ function Title({ title, form = "plain" }: Pick<PanelRow, "title" | "form">) {
     >
       {title}
     </span>
-  );
-}
-
-/**
- * The row's end: the mark of the row the reader is on, or an empty column that
- * keeps the SHAs in line.
- */
-function End({ row }: { row: LoadedPanelRow }) {
-  return row.mark === undefined ? (
-    <span className="fo-canvas-row-end" />
-  ) : (
-    <span className="fo-canvas-row-end fo-canvas-row-mark">{row.mark}</span>
   );
 }
 
@@ -190,7 +187,7 @@ function Row({ row, size }: { row: LoadedPanelRow; size: Size }) {
   return (
     <div className={frameClass(row)}>
       <RowContent row={row}>{item}</RowContent>
-      <End row={row} />
+      <RowEnd row={row} />
     </div>
   );
 }

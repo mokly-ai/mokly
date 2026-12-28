@@ -27,6 +27,8 @@ const reads: Record<string, string[]> = {
   ],
   "@mokly/mokly": ["packages/viewer/dist/index.d.ts"],
 };
+/** Ends the wait for a build that never starts, so that its test can fail. */
+const OVERLAP_GUARD_MS = 30_000;
 
 async function write(root: string, file: string, text: string) {
   await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true });
@@ -57,10 +59,20 @@ async function checkout(t: TestContext) {
 /**
  * A package build writes its code and declarations from its sources and
  * from the outputs that it reads; the shim also copies the guides. Record
- * the start and the end of each command.
+ * the start and the end of each command. An `overlapping` build ends only
+ * after every one of them has started. When one never starts, the others end
+ * after the guard, and the events show that the builds did not overlap.
  */
-function builder(root: string, failing?: string) {
+function builder(
+  root: string,
+  {
+    failing,
+    overlapping = [],
+  }: { failing?: string; overlapping?: string[] } = {},
+) {
   const events: string[] = [];
+  let allStarted = () => {};
+  const overlap = new Promise<void>((resolve) => (allStarted = resolve));
   const run = async (command: readonly string[]) => {
     const name = command.at(-1) ?? "";
     const directory = directories[name];
@@ -69,7 +81,13 @@ function builder(root: string, failing?: string) {
       return 0;
     }
     events.push(`start ${name}`);
-    await new Promise((resolve) => setImmediate(resolve));
+    if (overlapping.includes(name)) {
+      if (overlapping.every((other) => events.includes(`start ${other}`)))
+        allStarted();
+      const guard = setTimeout(allStarted, OVERLAP_GUARD_MS);
+      await overlap;
+      clearTimeout(guard);
+    }
     if (name === failing) {
       events.push(`fail ${name}`);
       return 1;
@@ -111,7 +129,9 @@ function built(events: string[]) {
 
 test("a first build runs each package after the packages that it reads", async (t) => {
   const root = await checkout(t);
-  const { events, build } = builder(root);
+  const { events, build } = builder(root, {
+    overlapping: ["@mokly/ui", "@mokly/model"],
+  });
   assert.deepEqual(await runWorkspaceBuild(root, build), []);
   assert.ok(events.includes(`run ${NATIVE}`));
   assert.deepEqual(built(events).sort(), Object.keys(directories).sort());
@@ -127,7 +147,8 @@ test("a first build runs each package after the packages that it reads", async (
       `${later} starts after ${earlier} ends`,
     );
   assert.ok(
-    order(`start @mokly/model`) < order(`end @mokly/ui`),
+    order(`start @mokly/model`) < order(`end @mokly/ui`) &&
+      order(`start @mokly/ui`) < order(`end @mokly/model`),
     "the UI and model builds run at the same time",
   );
 });
@@ -224,7 +245,7 @@ for (const scenario of changes) {
 
 test("a failed step keeps no record and starts no step that reads it", async (t) => {
   const root = await checkout(t);
-  const failed = builder(root, "@mokly/model");
+  const failed = builder(root, { failing: "@mokly/model" });
   assert.deepEqual(await runWorkspaceBuild(root, failed.build), [
     "@mokly/model",
   ]);

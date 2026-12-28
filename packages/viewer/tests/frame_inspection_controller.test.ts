@@ -222,3 +222,22 @@ test("a failed pending pick does not create an unhandled rejection", async () =>
     process.off("unhandledRejection", receive);
   }
 });
+
+test("a pick of a loading frame whose usage waits fails at once, before its page loads", async () => {
+  const registry = new ShellFrameRegistry(adapter);
+  const ready = deferred<MountedFrame>();
+  const session = sessionFixture(registry, "waiting", [], ready.promise);
+  session.status = "loading";
+  delete session.mounted;
+  session.usage = { status: "pending" };
+  const outcome = registry.inspection.startPick([session]).then(
+    () => "resolved",
+    (error: { code?: string }) => error.code,
+  );
+  await setImmediate();
+  assert.equal(await settled(outcome), "unavailable");
+  assert.equal(
+    session.presentations.some(({ mode }) => mode === "pick"),
+    false,
+  );
+});

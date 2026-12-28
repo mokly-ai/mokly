@@ -15,6 +15,8 @@ export interface ListGroup {
   rows: PanelRow[];
   /** Whether the label is a name that a person wrote, which keeps its case. */
   name?: boolean;
+  /** Whether only assistive technology reads the label, as History's pinned row's. */
+  hidden?: boolean;
 }
 
 /** What the search field of a searched list says. */
@@ -117,6 +119,7 @@ export function SearchList({
           key={group.label}
           label={group.label}
           name={group.name}
+          hidden={group.hidden}
           rows={group.rows}
           listId={listId}
           before={shown.slice(0, index).flatMap((above) => above.rows).length}

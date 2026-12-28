@@ -8,6 +8,9 @@ use ts_rs::TS;
 use crate::vite_env::ViteEnvInput;
 use crate::vite_folder_graph::ViteFolderGraph;
 
+/// Each link that a Storybook folder passes, with its written target, or none for a missing path.
+pub type StorybookLinks = BTreeMap<String, Option<String>>;
+
 /// A Vite generation's entry and immutable fetch transport.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
 pub struct ViteRecipe {
@@ -33,6 +36,26 @@ pub struct ViteRecipe {
     )]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub storybook_setups: BTreeMap<String, Option<String>>,
+    /// The state at the end of the request of each file that changed while it ran and that Vite
+    /// or a plugin can keep in memory, such as a workspace layout file. The metadata inputs hold
+    /// the state that a lookup read.
+    #[serde(
+        rename = "changedLayouts",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
+    pub changed_layouts: BTreeMap<String, Option<String>>,
+    /// The links that each setup candidate passes, with their written targets. A broken one also
+    /// gives, with none, the first path that must become a directory. A candidate without links
+    /// has no entry.
+    #[serde(
+        rename = "storybookLinks",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    #[ts(optional, as = "Option<BTreeMap<String, StorybookLinks>>")]
+    pub storybook_links: BTreeMap<String, StorybookLinks>,
     /// Virtual entry URL used by the module runner.
     pub entry: String,
     /// Each fetch indexed by the requested URL and importer.

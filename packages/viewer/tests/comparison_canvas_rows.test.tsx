@@ -158,7 +158,6 @@ function compare(
         entryKind="component"
         frames={comparedFrames(PLANS, generations, rows)}
         plans={new Map(PLANS.map((each) => [each.key, each]))}
-        sideKey={undefined}
       >
         <Probe drawn={drawn} />
       </ComparisonCanvas>

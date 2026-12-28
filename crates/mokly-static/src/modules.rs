@@ -6,7 +6,7 @@ use mokly_graph::urls::decode_path;
 use mokly_model::output::artifact::File;
 use mokly_model::routes;
 use oxc_allocator::Allocator;
-use oxc_ast::ast::{Argument, CallExpression, Expression, ImportExpression};
+use oxc_ast::ast::{Argument, BinaryOperator, CallExpression, Expression, ImportExpression};
 use oxc_ast_visit::{Visit, walk};
 use oxc_parser::{ParseOptions, Parser};
 use oxc_span::SourceType;
@@ -16,7 +16,8 @@ use crate::error::{Error, Result};
 /// Find the literal mock calls that Storybook can read from a preview file.
 ///
 /// Storybook compiles the preview file before it looks for the calls, so
-/// type-only wrappers such as `as` and `!` do not hide a call.
+/// type-only wrappers such as `as` and `!`, and a `+` between string literals,
+/// do not hide a call.
 pub fn preview_calls_mock(text: &str) -> bool {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, text, SourceType::tsx())
@@ -56,15 +57,14 @@ impl<'a> Visit<'a> for MockCalls {
             .and_then(Argument::as_expression)
             .map(Expression::get_inner_expression);
         let target = match module {
-            Some(Expression::StringLiteral(_)) => true,
             Some(Expression::ImportExpression(import)) => {
                 match import.source.get_inner_expression() {
-                    Expression::StringLiteral(_) => true,
                     Expression::TemplateLiteral(template) => template.expressions.is_empty(),
-                    _ => false,
+                    source => is_joined_string(source),
                 }
             }
-            _ => false,
+            Some(name) => is_joined_string(name),
+            None => false,
         };
         self.0 = !call.optional && member && target;
         if !self.0 {
@@ -75,6 +75,23 @@ impl<'a> Visit<'a> for MockCalls {
 
 fn is_sb(expression: &Expression<'_>) -> bool {
     matches!(expression.get_inner_expression(), Expression::Identifier(name) if name.name == "sb")
+}
+
+/// Whether an expression is a string literal, or a `+` of only string literals.
+///
+/// esbuild, which compiles the preview file for Storybook, also joins some
+/// other constants. It keeps a joined template literal as a template literal,
+/// which Storybook does not read as a direct module name.
+fn is_joined_string(expression: &Expression<'_>) -> bool {
+    match expression.get_inner_expression() {
+        Expression::StringLiteral(_) => true,
+        Expression::BinaryExpression(sum) => {
+            sum.operator == BinaryOperator::Addition
+                && is_joined_string(&sum.left)
+                && is_joined_string(&sum.right)
+        }
+        _ => false,
+    }
 }
 
 /// Every decoded static, re-export, and literal dynamic request names an owned file.

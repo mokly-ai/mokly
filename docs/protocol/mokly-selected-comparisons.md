@@ -25,13 +25,12 @@ While a diff mode is selected in Serve, the shell requests one selection for
 each compared row that the canvas shows:
 `/mokly-viewer/diffs/selection?path=<path>`, where the path names the row's
 own screen or component entry, adding `refresh=1` for an explicit retry or
-refresh. It never requests a row that the canvas does not show: a row whose
-frames the [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) hides,
-and in Side by side every row but the one of the compared frame. Decision: a
-variant set requests one selection for each compared row, not one selection
-for the whole set and not one for the selected entry alone. Each row is its
-own entry and Serve captures one entry for each selection, so a set-wide
-request would change the endpoint and the server's capture.
+refresh. It never requests a row that the canvas does not show, such as a row
+whose frames the [Frames filter](./mokly-shell-canvas-stage.md#frames-filter)
+hides. Decision: a variant set requests one selection for each compared row, not
+one selection for the whole set and not one for the selected entry alone. Each
+row is its own entry and Serve captures one entry for each selection, so a
+set-wide request would change the endpoint and the server's capture.
 
 The path uses the [path grammar](./mokly-paths.md#segment-grammar); the server
 derives every address. There is no `variant` parameter, because a component

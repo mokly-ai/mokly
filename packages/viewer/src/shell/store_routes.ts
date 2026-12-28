@@ -40,6 +40,8 @@ export function installShellRoute(
     filterBaseline: state.filterBaseline
       ? openDisclosures(state.filterBaseline, path)
       : undefined,
+    // A folder reveal that still waits belongs to the earlier route.
+    revealedFolder: undefined,
     route,
     routeInstallation: state.routeInstallation + 1,
     sheet,

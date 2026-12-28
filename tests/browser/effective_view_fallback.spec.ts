@@ -9,7 +9,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { store } from "./appearance_assertions.js";
 import { comparisonPaths, test } from "./comparison_test.js";
-import { NARROW_WINDOW, openPanelTab } from "./workspace_actions.js";
+import { NARROW_WINDOW, openChanges } from "./workspace_actions.js";
 
 /** Open the variant under Dark, whose status and marks follow Light. */
 async function openUnderDark(page: Page): Promise<void> {
@@ -17,9 +17,8 @@ async function openUnderDark(page: Page): Promise<void> {
   await page.goto(`/view/${comparisonPaths.lightOnlyVariant}/`);
   await expect(page.locator("#mb-main h2").first()).toHaveText("Lamp");
   await expect(page.locator("[data-workspace-status]")).toHaveText("Changed");
-  // The band stands in the right panel's Changes tab, a sheet of the compact
-  // layout.
-  await openPanelTab(page, "Changes");
+  // The modes stand in the Browse tab, a sheet of the compact layout.
+  await openChanges(page);
   await expect(
     page.getByRole("group", { name: "Comparison mode" }),
   ).toBeVisible();

@@ -133,7 +133,7 @@ test("the compact layout's section has no head and leaves only the room of its f
   );
   const section = container.querySelector<HTMLElement>("section");
   assert.equal(section?.getAttribute("data-canvas-compact"), "");
-  assert.equal(section?.querySelector(".mbk-canvas-section-head"), null);
+  assertSameElement(section?.querySelector(".mbk-canvas-section-head"), null);
   assert.equal(section?.textContent, "frame");
   assert.equal(section?.style.padding, "22px 0px 0px");
   const frames = section?.querySelector<HTMLElement>(".mbk-canvas-frames");
@@ -243,5 +243,5 @@ test("the host's statusEnd content follows the status in the head, and the compa
   );
   assert.equal(slotRef.current?.textContent, "Live");
   rerender(section(true));
-  assert.equal(container.querySelector("[data-mokly-slot]"), null);
+  assertSameElement(container.querySelector("[data-mokly-slot]"), null);
 });

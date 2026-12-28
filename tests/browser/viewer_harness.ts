@@ -6,11 +6,13 @@ import type {
   FrameEvent,
   MoklyViewerHandle,
   MoklyViewerProps,
+  ViewerHostTab,
   ViewerSelection,
   ViewerTheme,
 } from "@mokly/viewer";
 
 import type { MarkerTarget } from "../../packages/viewer/src/shell/host_targets.js";
+import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
 
 export interface ViewerHost {
   ref: { current: MoklyViewerHandle };
@@ -26,6 +28,10 @@ interface Harness {
   start(id: string, options?: Record<string, unknown>): ViewerHost;
   get(id: string): ViewerHost;
   remove(id: string): void;
+  /** The host tab that the harness makes of `options`. */
+  hostTab(options: HarnessHostTab): ViewerHostTab;
+  /** Commit the renders of `change` before the next line of the caller. */
+  flush(change: () => void): void;
   /** Host content that throws `error` while it renders. */
   thrower(error: unknown): ReactNode;
 }

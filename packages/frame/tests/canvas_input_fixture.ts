@@ -1,5 +1,7 @@
 import type { TestContext } from "node:test";
 
+import { withMembers } from "../../../tests/helpers/document_members.js";
+
 import { runtimeFixture } from "./probe_runtime_fixture.js";
 
 export function canvasInputFixture(
@@ -20,11 +22,13 @@ export function canvasInputFixture(
   let focused = false;
   let focusVisible = false;
   let focusReads = 0;
-  doc.hasFocus = () => {
-    focusReads++;
-    return focused;
-  };
-  Object.defineProperty(doc, "activeElement", { get: () => button });
+  withMembers(doc, {
+    activeElement: button,
+    hasFocus() {
+      focusReads++;
+      return focused;
+    },
+  });
   Object.defineProperty(button, "matches", {
     value: (selector: string) => selector === ":focus-visible" && focusVisible,
   });

@@ -14,7 +14,6 @@ export const KEY_PAGES = {
   keyHintsFit: "app/viewer/keys/hints/fit",
   keyHintsBrowse: "app/viewer/keys/hints/browse",
   keyHintsInspect: "app/viewer/keys/hints/inspect",
-  keyHintsChanges: "app/viewer/keys/hints/changes",
   keyHintsButton: "app/viewer/keys/hints/button",
 } as const;
 

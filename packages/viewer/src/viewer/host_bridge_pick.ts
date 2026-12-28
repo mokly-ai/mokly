@@ -9,6 +9,7 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { ObsoleteInspection } from "../shell/inspection_work.js";
 
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
@@ -22,6 +23,8 @@ interface PublicPickActivationInput {
   publish(presentation: ViewerInspectionPresentation): void;
   registry: ShellFrameRegistry | undefined;
   root: RefObject<HTMLElement | null>;
+  /** Wait, under the pick's claim, until the shown frames can take the pick. */
+  wait(signal: AbortSignal): Promise<void>;
   /** Watch the pick's claim from the call that takes it. */
   watchClaim(
     inspection: ShellInspectionController,
@@ -39,15 +42,33 @@ export async function activateViewerPick({
   publish,
   registry,
   root,
+  wait,
   watchClaim,
 }: PublicPickActivationInput): Promise<void> {
   if (!inspection) throw new Error("The viewer is not ready.");
-  const sessions = inspection.visibleSessions();
-  const pending = new Set(sessions);
+  let sessions: readonly ShellFrameSession[] = [];
+  // The pick takes both frame lists at its call, as a highlight does, so a
+  // newer call that takes them later keeps them. The wait ends also when
+  // the pick ends, so after it the pick fills a list only while that list
+  // is still its own.
+  const pending = new Set<ShellFrameSession>();
+  const picked = new Set<ShellFrameSession>();
   pendingSessions.current = pending;
-  pickSessions.current = new Set(inspection.sessions());
+  pickSessions.current = picked;
   try {
-    const started = inspection.startPick(sessions);
+    // The claim holds from this call on, also through the wait, and the
+    // shown frames are read after the wait.
+    const started = inspection.startPick(async (claimed, signal) => {
+      await wait(signal);
+      if (!current() || !claimed() || signal.aborted)
+        throw new ObsoleteInspection();
+      sessions = inspection.visibleSessions();
+      if (pendingSessions.current === pending)
+        for (const session of sessions) pending.add(session);
+      if (pickSessions.current === picked)
+        for (const session of inspection.sessions()) picked.add(session);
+      return sessions;
+    });
     // The controller takes the pick's claim before `startPick` returns.
     const taken = inspection.getSnapshot().active;
     if (taken?.kind === "pick") watchClaim(inspection, taken);
@@ -63,6 +84,9 @@ export async function activateViewerPick({
       () => registry?.geometry.refresh(sessions) ?? Promise.resolve(),
     );
     if (current()) root.current?.focus({ preventScroll: true });
+  } catch (error) {
+    if (pickSessions.current === picked) pickSessions.current = undefined;
+    throw error;
   } finally {
     if (pendingSessions.current === pending)
       pendingSessions.current = undefined;

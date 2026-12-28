@@ -140,7 +140,7 @@ export function packageTarget(pkg: string, target: string): string {
 export function* packageMainTargets(
   pkg: string,
   manifest: PackageJson,
-  mainFields: string[],
+  mainFields: readonly string[],
 ): Generator<string> {
   const seen = new Set<string>();
   for (const field of new Set(["main", "module", ...mainFields]))

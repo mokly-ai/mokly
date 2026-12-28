@@ -98,7 +98,6 @@ fn short_secret_leaves_the_words_of_a_comparison_error_unchanged() {
         source: Box::new(Error::LocalOutside {
             path: "../shared".into(),
         }),
-        warnings: Vec::new(),
     };
     assert_eq!(
         failure_diagnostics(&PLAIN, &failure, &secret()),
@@ -120,7 +119,7 @@ fn short_secret_leaves_the_words_of_a_comparison_error_unchanged() {
     assert_eq!(
         changes_output::diagnostics(&PLAIN, &changes, &secret()),
         format!(
-            "base {}: [mokly/build-invalid] [mokly-compare/git] [mokly-git/ch[redacted]ckout] logo.png: [mokly-git/ch[redacted]ckout] ch[redacted]ckout filt[redacted]r fail[redacted]d\n",
+            "base {}: [mokly/build-invalid] logo.png: ch[redacted]ckout filt[redacted]r fail[redacted]d\n",
             "a".repeat(40)
         )
     );
@@ -157,7 +156,6 @@ fn a_secret_with_a_control_character_is_hidden_in_each_quoted_value() {
         let failure = BuildError::Comparison {
             base_ref: base_ref.into(),
             source: Box::new(source),
-            warnings: Vec::new(),
         };
         assert_eq!(
             failure_diagnostics(&PLAIN, &failure, &redactor),

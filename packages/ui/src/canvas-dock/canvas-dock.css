@@ -61,6 +61,20 @@
   color: var(--cv-text-secondary);
 }
 
+/* A host's label is free text, so its control gives up width where the dock
+   has no more room, and the label ends in an ellipsis. */
+.mbk-dock-control[data-dock-control="host"] {
+  flex: 0 1 auto;
+  min-width: 44px;
+}
+
+.mbk-dock-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .mbk-dock-fit {
   justify-content: center;
   width: 44px;

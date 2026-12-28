@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use mokly_model::output::repository::Repository;
+use mokly_model::output::upload_fields::ConfigPath;
 use serde::Deserialize;
 use thiserror::Error;
 
@@ -68,7 +69,7 @@ pub async fn lookup(
     http: &dyn Http,
     mut settings: Settings,
     repository: &Repository,
-    config_path: &str,
+    config_path: &ConfigPath,
     project: Option<&str>,
 ) -> Result<Settings, Error> {
     let identity = format!(
@@ -80,7 +81,7 @@ pub async fn lookup(
     url.set_query(None);
     url.query_pairs_mut().extend_pairs([
         ("repository", identity.as_str()),
-        ("configPath", config_path),
+        ("configPath", config_path.as_str()),
     ]);
     let request = Request {
         step: Step::PublishTargets,

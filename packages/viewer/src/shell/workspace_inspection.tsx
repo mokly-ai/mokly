@@ -3,12 +3,12 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
-  useState,
-  useSyncExternalStore,
 } from "react";
 
+import { useOwnedState } from "./entry_owner.js";
 import type { ShellInspectionClaim } from "./frame_inspection_types.js";
 import { workspaceFrameSessions } from "./frame_instances.js";
 import {
@@ -32,6 +32,7 @@ import {
   type WorkspaceInspectionInput,
   type WorkspaceInspectionResult,
 } from "./workspace_inspection_runtime.js";
+import { useInspectionStores } from "./workspace_inspection_stores.js";
 
 /**
  * Own the workspace's highlight: the masks and labels of the instances at
@@ -51,31 +52,19 @@ import {
  * returns focus to the switch. In another tab focus stays, unless a label
  * that goes with the highlight has it: focus then moves to the right panel's
  * selected tab.
+ *
+ * An entry without views, such as a page, has nothing to highlight. The hook
+ * then hears no frame, keeps no geometry and takes no Escape, but it still
+ * releases a highlight that was on when the last view went.
  */
 export function useWorkspaceInspection(
   input: WorkspaceInspectionInput,
 ): WorkspaceInspectionResult {
   const registry = useOptionalShellFrameRegistry();
-  const subscribe = useCallback(
-    (listener: () => void) => registry?.subscribe(listener) ?? (() => {}),
-    [registry],
-  );
-  const snapshot = useCallback(() => registry?.snapshot() ?? 0, [registry]);
-  const revision = useSyncExternalStore(subscribe, snapshot, () => 0);
+  const idle = input.views.length === 0;
+  const heard = idle ? undefined : registry;
   const inspection = registry?.inspection;
-  const subscribeInspection = useCallback(
-    (listener: () => void) => inspection?.subscribe(listener) ?? (() => {}),
-    [inspection],
-  );
-  const inspectionSnapshot = useCallback(
-    () => inspection?.getSnapshot().active?.id ?? 0,
-    [inspection],
-  );
-  const activeInspection = useSyncExternalStore(
-    subscribeInspection,
-    inspectionSnapshot,
-    () => 0,
-  );
+  const { activeInspection, revision } = useInspectionStores(heard);
   const sessions = useMemo(
     () =>
       registry
@@ -83,8 +72,11 @@ export function useWorkspaceInspection(
         : [],
     [input.data, input.views, registry, revision],
   );
-  const [highlighting, setHighlighting] = useState(false);
-  const [presentationFailed, setPresentationFailed] = useState(false);
+  const [highlighting, setHighlighting] = useOwnedState(input.owner, false);
+  const [presentationFailed, setPresentationFailed] = useOwnedState(
+    input.owner,
+    false,
+  );
   const demanded = useRef<readonly ShellFrameSession[]>([]);
   const claim = useRef<ShellInspectionClaim | undefined>(undefined);
   const mounted = useRef(true);
@@ -118,15 +110,18 @@ export function useWorkspaceInspection(
   demanded.current =
     workspaceHighlighting && availability.available ? sessions : [];
 
-  const clearPresentation = useCallback((focus: HTMLElement | null): void => {
-    const currentClaim = claim.current;
-    claim.current = undefined;
-    latest.current.highlighting = false;
-    setHighlighting(false);
-    const state = latest.current;
-    if (currentClaim) state.registry?.inspection.release(currentClaim);
-    if (focus) focusAfterHighlight(focus);
-  }, []);
+  const clearPresentation = useCallback(
+    (focus: HTMLElement | null): void => {
+      const currentClaim = claim.current;
+      claim.current = undefined;
+      latest.current.highlighting = false;
+      setHighlighting(false);
+      const state = latest.current;
+      if (currentClaim) state.registry?.inspection.release(currentClaim);
+      if (focus) focusAfterHighlight(focus);
+    },
+    [setHighlighting],
+  );
 
   // Where focus goes after an Escape that ends the highlight, asked before
   // its labels go: the switch in the Browse tab, the panel's selected tab
@@ -153,7 +148,7 @@ export function useWorkspaceInspection(
       state.highlighting = true;
       setHighlighting(true);
     }
-  }, [clearPresentation]);
+  }, [clearPresentation, setHighlighting]);
 
   const root = input.workspaceRef.current;
   const sessionSignature = workspaceSessionSignature(sessions);
@@ -161,6 +156,7 @@ export function useWorkspaceInspection(
     root,
     demanded,
     setPresentationFailed,
+    !idle,
   );
   useEffect(
     () => setPresentationFailed(false),
@@ -169,13 +165,8 @@ export function useWorkspaceInspection(
 
   useEffect(() => {
     if (!highlighting) return;
-    const currentClaim = claim.current;
-    if (
-      currentClaim &&
-      currentClaim.id === activeInspection &&
-      inspection?.current(currentClaim)
-    )
-      return;
+    // The registry answers, because an entry without views hears no claim.
+    if (claim.current && inspection?.current(claim.current)) return;
     claim.current = undefined;
     latest.current.highlighting = false;
     setHighlighting(false);
@@ -224,16 +215,16 @@ export function useWorkspaceInspection(
   ]);
 
   useEffect(() => {
-    if (!registry) return;
-    return registry.inspection.subscribeEvents((session, event) => {
+    if (!heard) return;
+    return heard.inspection.subscribeEvents((session, event) => {
       if (!latest.current.sessions.includes(session)) return;
       receiveWorkspaceFrameEvent(event, latest.current.highlighting, () =>
         clearPresentation(escapeFocus()),
       );
     });
-  }, [clearPresentation, escapeFocus, registry]);
+  }, [clearPresentation, escapeFocus, heard]);
 
-  useShellKeyAction("endHighlight", (target) => {
+  const endHighlight = (target: EventTarget | null): boolean => {
     if (
       !latest.current.highlighting ||
       !(target instanceof Node) ||
@@ -242,7 +233,18 @@ export function useWorkspaceInspection(
       return false;
     clearPresentation(escapeFocus());
     return true;
-  });
+  };
+  useShellKeyAction("endHighlight", idle ? undefined : endHighlight);
+
+  // Another entry releases the old highlight's claim before the paint.
+  const owner = useRef(input.owner);
+  useLayoutEffect(() => {
+    if (owner.current === input.owner) return;
+    owner.current = input.owner;
+    presentations.current += 1;
+    if (claim.current) registry?.inspection.release(claim.current);
+    claim.current = undefined;
+  }, [input.owner, registry]);
 
   useEffect(() => {
     mounted.current = true;

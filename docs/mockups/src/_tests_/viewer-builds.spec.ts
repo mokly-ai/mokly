@@ -99,6 +99,22 @@ for (const viewport of ["desktop", "mobile"] as const)
             ),
             id + " at 320px",
           ).toBe(true);
+          if (!buildCards.includes(id)) continue;
+          // A build that Mokly retried can run for more than an hour. Its commit
+          // and time are then wider than a whole line, so they wrap, and the
+          // dot goes to the new row with the time.
+          expect(
+            await page.locator(".fo-build-reference").evaluate((line) => {
+              const top = (part: string) =>
+                line.querySelector(part)?.getBoundingClientRect().top;
+              return {
+                pastLine: line.scrollWidth - line.clientWidth,
+                dotLeavesTime:
+                  top(".fo-build-commit [aria-hidden]") !== top("time"),
+              };
+            }),
+            id + " keeps its reference inside the line",
+          ).toEqual({ pastLine: 0, dotLeavesTime: false });
         }
       },
     );

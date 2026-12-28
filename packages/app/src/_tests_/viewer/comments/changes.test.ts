@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, screen } from "@testing-library/react";
 
+import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import type { Comment, Thread } from "../../../data/comments";
 import type {
   CommentCalls,
@@ -102,7 +103,10 @@ test("a version conflict reads the thread, keeps the reader's text, and a second
   assert.deepEqual(edit.sent[1], ["own", { body: "Wider", version: 2 }]);
   await act(async () => edit.answer().ok(own({ version: 3, body: "Wider" })));
   assert.deepEqual(did, ["read t", "put t Wider"]);
-  assert.equal(screen.queryByRole("textbox", { name: "Edit comment" }), null);
+  assertSameElement(
+    screen.queryByRole("textbox", { name: "Edit comment" }),
+    null,
+  );
 });
 
 test("a conflicted edit says so again after the reader left the thread", async () => {
@@ -140,7 +144,7 @@ test("Delete sends the version of the comment that the question showed", async (
   assert.deepEqual(remove.sent[0], ["own", { version: 1 }]);
   await act(async () => remove.answer().fail(refusal("version-conflict", 409)));
   assert.deepEqual(did, ["read t"]);
-  assert.equal(screen.queryByText("Delete this comment?"), null);
+  assertSameElement(screen.queryByText("Delete this comment?"), null);
   assert.ok(screen.getByText("Someone's newer text"));
 });
 
@@ -152,10 +156,16 @@ test("an unsent edit is a draft, which opens again with its text, and Cancel dro
   const again = enter();
   assert.equal(field("Edit comment").value, "Half");
   press("Cancel");
-  assert.equal(screen.queryByRole("textbox", { name: "Edit comment" }), null);
+  assertSameElement(
+    screen.queryByRole("textbox", { name: "Edit comment" }),
+    null,
+  );
   again.unmount();
   enter();
-  assert.equal(screen.queryByRole("textbox", { name: "Edit comment" }), null);
+  assertSameElement(
+    screen.queryByRole("textbox", { name: "Edit comment" }),
+    null,
+  );
 });
 
 test("an emptied edit stays open and saves nothing", async () => {
@@ -173,6 +183,9 @@ test("the delete of a comment by someone else ends its edit", async () => {
   const { change } = await drawChanges();
   await choose("Edit");
   change(opened(own({ deleted: true })));
-  assert.equal(screen.queryByRole("textbox", { name: "Edit comment" }), null);
+  assertSameElement(
+    screen.queryByRole("textbox", { name: "Edit comment" }),
+    null,
+  );
   assert.ok(screen.getByText("Comment deleted"));
 });

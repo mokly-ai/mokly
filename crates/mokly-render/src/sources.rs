@@ -15,6 +15,7 @@ use crate::dependency_usage::DependencyUsage;
 use crate::runtime::Runtime;
 use crate::side::{BaseSide, SideInputs, dependency_roots};
 use crate::source_paths::{self, INSTALLED_INPUT_PREFIX};
+use crate::sources_links::Place;
 
 /// Dependency paths retain logical names while source bytes use their own tree.
 #[derive(Clone)]
@@ -27,6 +28,9 @@ pub(crate) struct SideTree {
     pub(crate) root: PathBuf,
     pub(crate) dependency_roots: Vec<PathBuf>,
     pub(crate) repository_roots: Vec<PathBuf>,
+    /// Whether the sources are a commit. Each committed link then has its target from the
+    /// commit, because the disk holds the links of another version.
+    pub(crate) pinned: bool,
 }
 
 pub(crate) enum SourceOrigin {
@@ -89,46 +93,24 @@ impl SideTree {
         )
     }
 
-    pub(crate) fn source_alias(&self, identity: &Path) -> Option<PathBuf> {
-        if self
-            .dependency_roots
-            .iter()
-            .any(|root| identity.starts_with(root))
-        {
-            return None;
-        }
-        if identity
-            .components()
-            .any(|part| part.as_os_str() == "node_modules")
-        {
-            return None;
-        }
-        self.repository_roots
-            .iter()
-            .find_map(|root| identity.strip_prefix(root).ok())
-            .map(|relative| self.root.join(relative))
-    }
     pub(crate) fn selected(&self, path: &Path) -> Result<(&dyn SourceTree, PathBuf, SourceOrigin)> {
         if let Some(source) = source_paths::repository_input(&self.root, path) {
             return Ok((self.sources.as_ref(), source, SourceOrigin::Repository));
         }
-        if let Some((source, _)) = self.source(path)? {
+        if let Some(file) = self.linked(path) {
+            return Ok((self.dependencies.as_ref(), file, SourceOrigin::Dependency));
+        }
+        if let Some(source) = self.tracked(path)? {
             return Ok((self.sources.as_ref(), source, SourceOrigin::Repository));
         }
-        if let Some((_, physical, _)) = self.mapped(path) {
-            if let Some(node) = self.dependencies.project(&physical)?
-                && let Some(source) = self.source_alias(&node.identity)
-            {
-                return Ok((self.sources.as_ref(), source, SourceOrigin::Repository));
-            }
-            Ok((
-                self.dependencies.as_ref(),
-                physical,
-                SourceOrigin::Dependency,
-            ))
-        } else {
-            Ok((self.sources.as_ref(), path.into(), SourceOrigin::Repository))
-        }
+        let place = match self.mapped(path) {
+            Some((_, physical, _)) => self.installed(path, &physical)?,
+            None => Place::Source(path.into()),
+        };
+        Ok(match place {
+            Place::Source(source) => (self.sources.as_ref(), source, SourceOrigin::Repository),
+            Place::Installed(file) => (self.dependencies.as_ref(), file, SourceOrigin::Dependency),
+        })
     }
 
     fn record(&self, path: &Path) {
@@ -157,15 +139,12 @@ impl SourceTree for SideTree {
         let mut sources = Vec::new();
         let mut dependencies = Vec::new();
         for path in paths {
-            if let Some((source, _)) = self.source(path)? {
+            if let Some(source) = self.tracked(path)? {
                 sources.push(source);
             } else if let Some((_, physical, _)) = self.mapped(path) {
-                if let Some(node) = self.dependencies.project(&physical)?
-                    && let Some(source) = self.source_alias(&node.identity)
-                {
-                    sources.push(source);
-                } else {
-                    dependencies.push(physical);
+                match self.installed(path, &physical)? {
+                    Place::Source(source) => sources.push(source),
+                    Place::Installed(file) => dependencies.push(file),
                 }
             } else {
                 sources.push(path.clone());
@@ -215,7 +194,12 @@ impl SourceTree for SideTree {
         Ok(bytes)
     }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
-        if let Some((_, mut node)) = self.source(path)? {
+        if let Some(file) = self.linked(path) {
+            return self.linked_node(&file, path);
+        }
+        if let Some((_, mut node)) = self.source(path)?
+            && !self.led(&node)
+        {
             node.identity = path.into();
             return Ok(Some(node));
         }
@@ -229,30 +213,52 @@ impl SourceTree for SideTree {
             }));
         }
         let Some((root, physical, relative)) = self.mapped(path) else {
-            return self.sources.project(path);
+            return self.repository_node(path);
         };
-        let Some(mut node) = self.dependencies.project(&physical)? else {
+        let place = match self.installed(path, &physical) {
+            Err(error) if error.is_vanished() => return Ok(None),
+            place => place?,
+        };
+        let (node, file) = match &place {
+            Place::Source(source) => (self.sources.project(source)?, self.installed_path(source)),
+            Place::Installed(file) => {
+                let node = self.dependencies.project(file)?;
+                let file = node.as_ref().map(|node| node.identity.clone());
+                (node, file)
+            }
+        };
+        let Some(mut node) = node else {
             return Ok(None);
         };
-        if let Some(source) = self.source_alias(&node.identity) {
-            return self.sources.project(&source);
-        }
+        // A repository file keeps its own path.
+        let Some(file) = file else {
+            return Ok(Some(node));
+        };
         let Some(root) = self.dependencies.project(&root)? else {
             return Ok(None);
         };
-        if !node.identity.starts_with(&root.identity)
+        if !file.starts_with(&root.identity)
             && !self
                 .dependency_roots
                 .iter()
-                .any(|root| node.identity.starts_with(root))
+                .any(|root| file.starts_with(root))
         {
             return Ok(None);
         }
         node.identity = self.root.join(relative);
         Ok(Some(node))
     }
+    /// The target of a link of the sources. The other lookups here follow it themselves.
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.sources.link(path)
+    }
     fn physical(&self, path: &Path) -> Result<Option<PathBuf>> {
         self.physical_file(path)
+    }
+    /// The folder in the source tree itself, because the sidecar finds a Storybook folder
+    /// without the dependency roots.
+    fn directory(&self, path: &Path) -> Result<Option<PathBuf>> {
+        self.sources.directory(path)
     }
     fn children(&self, path: &Path) -> Result<Vec<Child>> {
         let (tree, physical, _) = self.selected(path)?;
@@ -284,6 +290,7 @@ pub(crate) fn reader(
         root: config.repo_root.clone(),
         dependency_roots: dependency_roots(side),
         repository_roots: side.repository_roots.clone(),
+        pinned: runtime.head_styles.is_some(),
     })
 }
 

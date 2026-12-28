@@ -22,9 +22,10 @@ export interface ActiveSession extends ShellFrameSession {
   appliedUsageRevision: number;
   initializing: boolean;
   rejectReady(error: unknown): void;
+  /** A frame event reported a failure, which only a new mount ends. */
+  failed?: boolean;
   unsubscribe?: () => void;
   updates: Promise<void>;
-  replacing?: boolean;
 }
 
 /** Adopt changed usage on a mounted session without replacing its document. */
@@ -43,11 +44,12 @@ export async function adoptUsage(
     return;
   }
   if (!mounted.updateUsage) {
-    registry.changed();
+    // The listeners of the change read that the frame leaves.
     if (!session.replacing) {
       session.replacing = true;
       replace();
     }
+    registry.changed();
     return;
   }
   const update = session.updates
@@ -78,7 +80,8 @@ export async function adoptUsage(
     () => {
       if (
         !session.controller.signal.aborted &&
-        session.usageRevision === revision
+        session.usageRevision === revision &&
+        !session.failed
       ) {
         setStatus("ready");
         session.status = "ready";

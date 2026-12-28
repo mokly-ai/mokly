@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { rawIndexFixture, withDarkViews } from "./catalogue_reader_fixture.js";
-import { embeddedMarkup, offeredModeTiles } from "./presentation_v7_helpers.js";
+import { CHANGES_SECTION, embeddedMarkup } from "./presentation_v7_helpers.js";
 
 test("the embedded viewer preserves pending entry and saved-variant comparison eligibility", () => {
   for (const screenPath of [
@@ -29,9 +29,8 @@ test("the embedded viewer preserves pending entry and saved-variant comparison e
 
     const html = embeddedMarkup({ index, defaultSelection: { screenPath } });
     assert.match(html, /data-workspace-status="">Changed<\/span>/);
-    // The entry's Changes tab offers no compare mode until it is eligible.
-    assert.match(html, /aria-label="Compared"/);
-    assert.deepEqual(offeredModeTiles(html), [], screenPath);
+    // The entry has no Changes section until it is eligible.
+    assert.doesNotMatch(html, CHANGES_SECTION, screenPath);
   }
 });
 
@@ -62,8 +61,7 @@ test("the embedded viewer uses effective Light evidence for light-only screens a
     },
   });
   assert.match(screenHtml, /data-workspace-status="">Unmodified<\/span>/);
-  assert.match(screenHtml, /aria-label="Compared"/);
-  assert.deepEqual(offeredModeTiles(screenHtml), []);
+  assert.doesNotMatch(screenHtml, CHANGES_SECTION);
 
   const componentIndex = rawIndexFixture();
   const screen = componentIndex.screens[0]!;
@@ -90,6 +88,7 @@ test("the embedded viewer uses effective Light evidence for light-only screens a
     },
   });
   assert.match(componentHtml, /data-workspace-status="">Changed<\/span>/);
+  assert.match(componentHtml, CHANGES_SECTION);
   // The set has no dark view, so no Dark frame hides a changed view.
   assert.match(
     componentHtml,

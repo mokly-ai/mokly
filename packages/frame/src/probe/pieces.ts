@@ -1,4 +1,4 @@
-import { combineEdges, type Edges } from "./clipping.js";
+import { combineEdges, type Edges } from "./edges.js";
 
 export const visible = (box: Edges) => box[2] > box[0] && box[3] > box[1];
 
@@ -18,7 +18,8 @@ export const cutPieces = (pieces: Edges[], cut: Edges): Edges[] =>
     return remainder.filter(visible);
   });
 
-const inside = (box: Edges, other: Edges) =>
+/** Whether the other box contains the whole box. */
+export const inside = (box: Edges, other: Edges) =>
   box.every((value, axis) =>
     axis < 2 ? value >= other[axis]! : value <= other[axis]!,
   );

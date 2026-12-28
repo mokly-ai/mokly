@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_sidecar::definitions::Definitions;
+use mokly_sidecar::results;
 
 use crate::bundle::BundleState;
 use crate::bundle_watch;
@@ -14,17 +15,20 @@ use crate::runtime::Runtime;
 use crate::side::SideInputs;
 use crate::stylesheet_compiler::StylesheetPreparation;
 
+/// `result` is the sidecar result of the bundle, and nothing for a bundle that the core
+/// retained.
 pub(crate) fn finish(
     runtime: &Runtime,
     side: SideInputs,
     compiler: Arc<dyn StylesheetPreparation>,
     context: Option<Arc<ContextLease>>,
     bundle: Arc<BundleState>,
+    result: Option<&results::Bundle>,
 ) -> Result<(JavaScriptGeneration, Definitions)> {
     if let Some(env) = &runtime.vite_base_env {
         env.record(&bundle.stamp.vite_env);
     }
-    let watch = bundle_watch::inputs(runtime, &side, &bundle)?;
+    let watch = bundle_watch::inputs(runtime, &side, &bundle, result)?;
     let lease = Arc::new(PreparedLease {
         bundle: bundle.clone(),
         side,

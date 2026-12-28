@@ -1,23 +1,10 @@
 /**
- * The states of a preview that has not arrived: the routed stage while the
- * entry's details load or after they failed, and a viewport of a removed
- * screen that has no captured previous version. A failed request offers one
- * retry.
+ * The states of a preview that has not arrived: the routed stage after the
+ * entry's details failed, and a viewport of a removed screen that has no
+ * captured previous version. A failed request offers one retry.
  */
 
-import type { Ref } from "react";
-
 import { EmptyState } from "../empty-state/empty-state.js";
-
-/** The routed stage while the entry's details load. */
-export function StageLoading({
-  focusRef,
-}: {
-  /** Receives the state, which the host focuses after Try again. */
-  focusRef?: Ref<HTMLDivElement> | undefined;
-} = {}) {
-  return <EmptyState body="Loading preview…" busy focusRef={focusRef} stage />;
-}
 
 /**
  * The routed stage after the entry's details failed to load. The catalogue

@@ -3,7 +3,7 @@ import "./dom.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { ChangeStepper } from "../src/change-stepper/change-stepper.js";
 
@@ -18,11 +18,14 @@ function step(name: string) {
   ];
 }
 
-test("the stepper reads the entry's place among the listed changes", () => {
-  const { container } = render(
+test("the stepper is a group named Changes that reads the entry's place among the listed changes", () => {
+  render(
     <ChangeStepper nextHref="#d" position={3} previousHref="#b" total={11} />,
   );
-  assert.equal(container.textContent, "Change 3 of 11");
+  assert.equal(
+    screen.getByRole("group", { name: "Changes" }).textContent,
+    "Change 3 of 11",
+  );
 });
 
 test("the first change disables Previous change and the last disables Next change, while the other step links to its address", () => {
@@ -68,5 +71,16 @@ test("a step without an address between the ends is a picture of itself", () => 
       ["SPAN", null, "img", false],
       ["SPAN", null, "img", false],
     ],
+  );
+});
+
+test("a hovered step shows its name alone, because no key steps the changes", () => {
+  render(<ChangeStepper nextHref="#next" position={1} total={2} />);
+  const next = screen.getByRole("link", { name: "Next change" });
+  assert.equal(next.getAttribute("aria-keyshortcuts"), null);
+  fireEvent.pointerEnter(next, { pointerType: "mouse" });
+  assert.equal(
+    document.querySelector(".mbk-key-tip")?.textContent,
+    "Next change",
   );
 });

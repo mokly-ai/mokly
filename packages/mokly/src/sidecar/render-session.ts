@@ -78,7 +78,7 @@ export function renderSession(
     dependencyRoots: generation.dependencyRoots,
     sourcePaths: new Map(),
     location,
-    inputOrders: new Map(),
+    inputIds: new Map(),
     instances: [],
     slots: [],
     registrations: {

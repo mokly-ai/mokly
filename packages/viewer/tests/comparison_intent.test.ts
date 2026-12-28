@@ -110,13 +110,13 @@ test("a publication that rebinds the route keeps the settled intent", () => {
   assert.equal(rebound.route.comparison, "side");
 });
 
-test("an honoured intent selects the Changes tab, and an intent for an ineligible view leaves the tab as it was", (t) => {
+test("an honoured intent selects the Browse tab, and an intent for an ineligible view leaves the tab as it was", (t) => {
   GlobalRegistrator.register();
   t.after(unregisterDom);
   for (const [eligible, before, after, selected] of [
-    [true, "inspect", "changes", 1],
+    [true, "inspect", "browse", 1],
     [false, "inspect", "inspect", 0],
-    [false, "changes", "changes", 0],
+    [false, "browse", "browse", 0],
   ] as const) {
     const { store, state } = storeOver({
       ...createInitialShellState(

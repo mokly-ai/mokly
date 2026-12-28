@@ -8,15 +8,19 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import { assetModule, assetType, consumerLoader } from "./asset-imports.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
 import { detail } from "./errors.js";
-import { importPath, resolveImport } from "./importer-resolution.js";
+import { fileState } from "./file-states.js";
+import { importPath } from "./importer-resolution.js";
 import { jsxModuleSource } from "./jsx-module-source.js";
 import { jsxSourcesPlugin } from "./jsx-sources-plugin.js";
+import { resolveRecorded } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
 import { plannedResult } from "./native-plan.js";
 import { importCallbackKey, nativeResolution } from "./native-resolution.js";
 import type { Resolution } from "./native-resolution.js";
 import type { ConsumerRequire } from "./paths.js";
-import { transformEsbuildStoryBodies } from "./story-body-transform.js";
+import { attributeLoaders, sourceLoaders } from "./source-loaders.js";
+import { transformEsbuildSource } from "./source-transform.js";
+import type { Edit } from "./story-body-edits.js";
 import { styleAdaptersPlugin } from "./style-adapters-plugin.js";
 import { generatedNamespace, stylesheetLoader } from "./stylesheet-loader.js";
 import {
@@ -28,7 +32,11 @@ import {
 export interface BundleInputs {
   files: Map<string, Uint8Array>;
   cssModules: Set<string>;
+  /** The edits of each repository module that Mokly changed before the compile. */
+  edits: Map<string, readonly Edit[]>;
   virtualOrigins: Map<string, VirtualOrigin>;
+  /** The state of each module file before its read. The core reads the stylesheets itself. */
+  states?: Map<string, string>;
 }
 
 export function consumerPlugins(
@@ -43,6 +51,7 @@ export function consumerPlugins(
   handledImports?: Set<string>,
 ): Plugin[] {
   const root = params.sourceRoot;
+  const storyUses = params.storiesFiles.length > 0;
   return [
     require.peerPlugin,
     jsxSourcesPlugin(params, paths, inputs.virtualOrigins),
@@ -80,6 +89,8 @@ export function consumerPlugins(
             };
           let contents = reads.get(args.path);
           if (contents === undefined) {
+            const state = inputs.states && fileState(args.path);
+            if (state) inputs.states?.set(args.path, state);
             try {
               contents = nodeFs.readFileSync(args.path);
             } catch {
@@ -104,10 +115,18 @@ export function consumerPlugins(
               contents: assetModule(paths.name(args.path), inputs.files),
               loader: "text",
             };
-          const code = params.storiesFiles.length
-            ? transformEsbuildStoryBodies(contents, args.path, loader, paths)
-            : undefined;
-          return { contents: code ?? contents, loader: loader as Loader };
+          const edited = transformEsbuildSource(
+            contents,
+            args.path,
+            loader,
+            paths,
+            storyUses,
+          );
+          if (edited) inputs.edits.set(args.path, edited.edits);
+          return {
+            contents: edited?.code ?? contents,
+            loader: loader as Loader,
+          };
         });
         // A repository-owned importer of `@mokly/mokly` (real path in the
         // repository, outside node_modules, dependency roots and this package)
@@ -145,7 +164,7 @@ export function consumerPlugins(
         });
         build.onResolve({ filter: /^react\/jsx-dev-runtime$/ }, (args) => ({
           path:
-            !params.storiesFiles.length || paths.repositoryOwned(args.importer)
+            !storyUses || paths.repositoryOwned(args.importer)
               ? "jsx"
               : "dependency",
           namespace: "mokly-jsx",
@@ -154,7 +173,11 @@ export function consumerPlugins(
           contents: jsxModuleSource(
             root,
             params.configurationDirectory,
-            args.path === "jsx" && params.storiesFiles.length > 0,
+            args.path === "dependency"
+              ? "package"
+              : storyUses
+                ? "stories"
+                : "repository",
             "development",
           ),
           resolveDir: root,
@@ -176,20 +199,20 @@ export function consumerPlugins(
         );
         build.onResolve({ filter: /\.css$/ }, async (args) => {
           if (args.pluginData === "css-resolved") return;
-          const resolved = await resolveImport(paths, build, args.path, {
+          const resolved = await resolveRecorded(paths, build, args.path, {
             resolveDir: args.resolveDir,
             kind: args.kind,
             pluginData: "css-resolved",
           });
           if (resolved.errors.length) return { errors: resolved.errors };
           try {
-            const file = await importPath(paths, args.path, resolved);
-            await paths.dependencyUsage.resolved(
+            const file = await importPath(
+              paths,
               args.path,
+              resolved,
               args.resolveDir,
-              file,
             );
-            return { path: file };
+            return { path: file, suffix: resolved.suffix };
           } catch (error) {
             return { errors: [{ text: detail(error) }] };
           }
@@ -221,7 +244,7 @@ export function consumerPlugins(
               resolution.plan.plan,
               planned,
             );
-          const resolved = await resolveImport(paths, build, args.path, {
+          const resolved = await resolveRecorded(paths, build, args.path, {
             resolveDir: args.resolveDir,
             importer: args.importer,
             kind: args.kind,
@@ -234,11 +257,11 @@ export function consumerPlugins(
           )
             return resolved;
           try {
-            const file = await importPath(paths, args.path, resolved);
-            await paths.dependencyUsage.resolved(
+            const file = await importPath(
+              paths,
               args.path,
+              resolved,
               args.resolveDir,
-              file,
             );
             const {
               workspaceSource: _workspaceSource,
@@ -256,24 +279,3 @@ export function consumerPlugins(
     },
   ];
 }
-
-const sourceLoaders: Record<string, Loader> = {
-  "": "js",
-  ".js": "js",
-  ".mjs": "js",
-  ".cjs": "js",
-  ".jsx": "jsx",
-  ".ts": "ts",
-  ".mts": "ts",
-  ".cts": "ts",
-  ".tsx": "tsx",
-  ".mtsx": "tsx",
-  ".ctsx": "tsx",
-  ".json": "json",
-};
-
-const attributeLoaders: Record<string, Loader> = {
-  json: "json",
-  text: "text",
-  bytes: "binary",
-};

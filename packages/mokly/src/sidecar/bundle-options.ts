@@ -6,6 +6,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { virtualEntry } from "./bundle-entry.js";
 import { configuredFiles } from "./configured-files.js";
+import { moduleFiles } from "./module-files.js";
 import type { ModulePaths } from "./module-paths.js";
 import { nativeLogOverride } from "./native-resolution.js";
 import type { Resolution } from "./native-resolution.js";
@@ -88,6 +89,7 @@ export function bundleOptions({
     plugins: [
       configuredFiles(paths, resolution),
       ...(evidence ? [evidence.plugin] : []),
+      moduleFiles(inputs.files, evidence, settings.aliases),
       ...(editImports ? [editImports.plugin] : []),
       ...consumerPlugins(
         params,

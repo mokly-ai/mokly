@@ -11,6 +11,15 @@ use crate::error::Result;
 use crate::read_evidence::ReadBaseline;
 use crate::stream::{OpenedSource, SourceStream};
 
+/// The most symbolic links that the host follows for one path.
+pub const LINK_LIMIT: usize = if cfg!(target_vendor = "apple") {
+    32
+} else if cfg!(windows) {
+    63
+} else {
+    40
+};
+
 /// An entry's kind before following any symbolic link.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FileKind {
@@ -86,11 +95,23 @@ pub trait SourceTree: Send + Sync {
     }
     /// Resolve a repository, root, or candidate identity once per pass.
     fn project(&self, path: &Path) -> Result<Option<Node>>;
+    /// Return the written target of the symbolic link at a path, or none for another entry and
+    /// for an absent one. The folder of the path is real. So a caller can follow a path whose
+    /// links lead from one tree to another.
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>>;
     /// Return the path of the physical file or directory below a path, the same for
     /// every link that reaches it. An adapter whose projections keep logical identities
     /// overrides it.
     fn physical(&self, path: &Path) -> Result<Option<PathBuf>> {
         Ok(self.project(path)?.map(|node| node.identity))
+    }
+    /// Return the real directory that a path selects, or none for another entry. An adapter
+    /// whose projections keep the written names of packages overrides it.
+    fn directory(&self, path: &Path) -> Result<Option<PathBuf>> {
+        let node = self.project(path)?;
+        Ok(node
+            .filter(|node| node.kind == FileKind::Directory)
+            .map(|node| node.identity))
     }
     /// List direct children of a projected directory identity without following links.
     /// Omit names the host cannot hold as one native path component and list

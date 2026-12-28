@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { act, fireEvent, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
 import {
   EVENTS_PATH,
   LIVE_PATH,
@@ -106,8 +107,8 @@ test("a live publication refreshes an embedded URL viewer in place", async (t) =
 
   assert.match(view.container.textContent, /Home after publication/);
   assert.ok(frame);
-  assert.equal(view.container.querySelector("[data-mokly-shell]"), shell);
-  assert.equal(view.container.querySelector("iframe"), frame);
+  assertSameElement(view.container.querySelector("[data-mokly-shell]"), shell);
+  assertSameElement(view.container.querySelector("iframe"), frame);
   assert.equal(
     serve.requests.filter(({ url }) => url.href === INDEX_URL).length,
     2,
@@ -158,7 +159,7 @@ for (const discoveredBy of ["stream", "refresh", "detail"] as const) {
       serve.requests.filter(({ url }) => url.href === INDEX_URL).length,
       discoveredBy === "stream" ? 2 : 3,
     );
-    assert.notEqual(view.container.querySelector("[data-mokly-shell]"), shell);
+    assert.equal(view.container.querySelector("[data-mokly-shell]"), shell);
     assert.equal(serve.streams[0]?.closed, true);
     assert.equal(serve.streams.length, 2);
     assert.match(

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { assertSameElement } from "../../../tests/helpers/dom_assertions.js";
+
 import { HOME, renderHostedViewer } from "./host_tab_fixture.js";
 
 /*
@@ -32,7 +34,7 @@ test("on a wide canvas the section's head holds the host's statusEnd content aft
     '<span data-live="">Live</span>',
   );
   const bar = container.querySelector("[data-entry-bar]");
-  assert.equal(bar?.querySelector("[data-mokly-slot]"), null);
+  assertSameElement(bar?.querySelector("[data-mokly-slot]"), null);
 });
 
 test("in the compact layout the entry bar holds the host's statusEnd content after the change status", async (t) => {
@@ -41,7 +43,7 @@ test("in the compact layout the entry bar holds the host's statusEnd content aft
     { defaultSelection: home, slots: { statusEnd: live } },
     "compact",
   );
-  assert.equal(container.querySelector(".mbk-canvas-section-head"), null);
+  assertSameElement(container.querySelector(".mbk-canvas-section-head"), null);
   const title = container.querySelector(".mbk-entry-bar-title");
   assert.deepEqual(parts(title).slice(-2), ["Changed", "statusEnd"]);
   assert.equal(
@@ -58,5 +60,8 @@ test("a host without statusEnd gets a head with nothing after the change status"
   );
   const head = container.querySelector(".mbk-canvas-section-head");
   assert.equal(parts(head).at(-1), "Changed");
-  assert.equal(container.querySelector('[data-mokly-slot="statusEnd"]'), null);
+  assertSameElement(
+    container.querySelector('[data-mokly-slot="statusEnd"]'),
+    null,
+  );
 });

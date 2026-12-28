@@ -13,9 +13,11 @@ import type { ConsumerRequire } from "./paths.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
-import type { OpenViteGraph } from "./vite-contexts.js";
+import type { StorybookLinks } from "./storybook-links.js";
+import type { OpenViteGraph, SettledLookups } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
+import { endStates } from "./vite-layout-inputs.js";
 
 export interface CompiledViteGraph {
   plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
@@ -27,11 +29,13 @@ export interface CompiledViteGraph {
 export function viteRecipe(
   params: BundleParams,
   graphs: CompiledViteGraph[],
+  { directories, changedLayouts, changedFiles }: SettledLookups,
   probe: PreviewProbe,
   require: ConsumerRequire,
   capture: BundleCapture,
   toolchain: string | undefined,
   storybookSetups: NonNullable<ViteRecipe["storybookSetups"]>,
+  links: StorybookLinks,
 ) {
   const first = graphs[0]!;
   const { input } = first.open;
@@ -41,10 +45,16 @@ export function viteRecipe(
     ...Object.assign({}, ...graphs.map(({ compile }) => compile.previews)),
   };
   const storybook = require.storybook();
-  const mergeMetadata = (field: keyof GraphCompile["metadata"]) =>
+  const mergeMetadata = (field: "inputs" | "metadataInputs") =>
     Object.assign({}, ...graphs.map(({ compile }) => compile.metadata[field]));
+  const lists = [...directories].map(
+    ([directory, { files }]) => [directory, [...files]] as [string, string[]],
+  );
   const inputs = mergeMetadata("inputs");
   const metadataInputs = mergeMetadata("metadataInputs");
+  // Another graph can have read the state at the end.
+  for (const { file, name, read } of changedLayouts)
+    metadataInputs[name] = inputs[file] = read;
   for (const [folder, target] of Object.entries(storybookSetups)) {
     if (target !== null) continue;
     for (const name of storybookCandidates(folder, "main"))
@@ -54,7 +64,8 @@ export function viteRecipe(
   const marked =
     !!toolchain &&
     capture === "serveEdit" &&
-    storybookInputsAgree(storybook?.inputs);
+    storybookInputsAgree(storybook?.inputs) &&
+    !graphs.some(({ compile }) => compile.metadata.paths.lookups.loops.size);
   const modules = graphInventory(graphs);
   const pluginSources = [
     ...new Set(graphs.flatMap(({ compile }) => compile.pluginSources)),
@@ -72,6 +83,9 @@ export function viteRecipe(
           moduleGraph: compile.modules,
           setupDigest: compile.setupDigest,
           metadataInputs: compile.metadata.metadataInputs,
+          changedLayouts: changedLayouts
+            .filter(({ requests }) => requests.has(compile.metadata))
+            .map(({ name }) => name),
         }))
       : undefined;
   const compiled: CompiledGeneration = {
@@ -88,6 +102,10 @@ export function viteRecipe(
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
       storybookSetups,
+      ...((changedLayouts.length || Object.keys(changedFiles).length) && {
+        changedLayouts: { ...endStates(changedLayouts), ...changedFiles },
+      }),
+      storybookLinks: links,
       ...(pluginSources.length && { pluginSources }),
       builtins: [
         ...new Set(
@@ -105,6 +123,7 @@ export function viteRecipe(
           modules,
           metadataInputs,
           storybookSetups,
+          links,
           ...Object.entries(previews),
           graphs.map(({ compile }) => compile.rootModules),
           storybook?.peers,
@@ -145,8 +164,10 @@ export function viteRecipe(
         ...(storybook?.dependencyDirectories ?? []),
       ]),
     ].sort(),
-    inputDirectories: mergeMetadata("inputDirectories"),
-    metadataDirectories: mergeMetadata("metadataDirectories"),
+    inputDirectories: Object.fromEntries(lists),
+    metadataDirectories: Object.fromEntries(
+      lists.map(([directory, names]) => [paths.metadataName(directory), names]),
+    ),
     inputs,
     metadataInputs,
   };

@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { ApiError } from "../../api/errors";
 import type { ViewSandbox } from "../../data/view-sandboxes";
+import type { ViewSandboxStage } from "../../viewer/view-sandbox";
 import {
   needsResume,
   readIntervalMs,
@@ -32,20 +33,19 @@ function viewSandbox(sandbox: Sandbox): ViewSandbox {
   };
 }
 
-test("the live screens show once serve is ready on an online link", () => {
-  for (const state of ["starting", "running"] as const) {
-    const answer = viewSandbox({ state, step: null, link: ready });
-    assert.deepEqual(viewSandboxStage(answer), {
-      kind: "live",
-      sandbox: answer,
-    });
-  }
+test("the live screens show once serve is ready on the online link of a running sandbox", () => {
+  const answer = viewSandbox({ state: "running", step: null, link: ready });
+  assert.deepEqual(viewSandboxStage(answer), { kind: "live", sandbox: answer });
 });
 
-test("the start's steps show until serve is ready", () => {
+test("the start's steps show until serve is ready after the install", () => {
   const cases: Sandbox[] = [
     { state: "starting", step: "cloning", link: null },
     { state: "starting", step: "installing", link: null },
+    // Serve of the template's CLI is ready before the install ends, and the
+    // CLI selection after the install can replace it.
+    { state: "starting", step: "installing", link: ready },
+    { state: "starting", step: null, link: ready },
     { state: "running", step: null, link: { ...ready, serve: "starting" } },
     { state: "running", step: null, link: { ...ready, online: false } },
     { state: "paused", step: null, link: null },
@@ -58,6 +58,59 @@ test("the start's steps show until serve is ready", () => {
       JSON.stringify(sandbox),
     );
   }
+});
+
+test("live screens over stored screens stay through a serve replacement and an offline link, and fail when serve stops or the sandbox stops running", () => {
+  const live = viewSandboxStage(
+    viewSandbox({ state: "running", step: null, link: ready }),
+  );
+  const stays: Sandbox[] = [
+    { state: "running", step: null, link: { ...ready, serve: "starting" } },
+    { state: "running", step: null, link: { ...ready, online: false } },
+  ];
+  for (const sandbox of stays) {
+    const answer = viewSandbox(sandbox);
+    assert.deepEqual(
+      viewSandboxStage(answer, live, "shown"),
+      { kind: "live", sandbox: answer },
+      JSON.stringify(sandbox),
+    );
+  }
+  const fails: Sandbox[] = [
+    { state: "running", step: null, link: { ...ready, serve: "stopped" } },
+    { state: "paused", step: null, link: null },
+    { state: "lost", step: null, link: null },
+  ];
+  for (const sandbox of fails)
+    assert.deepEqual(
+      viewSandboxStage(viewSandbox(sandbox), live, "shown"),
+      { kind: "failed" },
+      JSON.stringify(sandbox),
+    );
+});
+
+test("before the viewer shows live screens over stored screens, a pause waits for the resume, and a stopped serve and a lost sandbox fail", () => {
+  const live = viewSandboxStage(
+    viewSandbox({ state: "running", step: null, link: ready }),
+  );
+  const answers: [Sandbox, ViewSandboxStage["kind"]][] = [
+    [{ state: "paused", step: null, link: null }, "starting"],
+    [
+      { state: "running", step: null, link: { ...ready, online: false } },
+      "live",
+    ],
+    [
+      { state: "running", step: null, link: { ...ready, serve: "stopped" } },
+      "failed",
+    ],
+    [{ state: "lost", step: null, link: null }, "failed"],
+  ];
+  for (const [sandbox, kind] of answers)
+    assert.equal(
+      viewSandboxStage(viewSandbox(sandbox), live, "opening").kind,
+      kind,
+      JSON.stringify(sandbox),
+    );
 });
 
 test("the live screens stay while the link of a running sandbox is offline", () => {

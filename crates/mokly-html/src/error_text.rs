@@ -78,7 +78,7 @@ impl InternalError {
                 MessageText::from(fixed!("prepared prop validator is missing for ")).input(entry)
             }
             Self::Provider { source } => {
-                MessageText::from(fixed!("runtime adapter failed: ")).input(source)
+                MessageText::from(fixed!("runtime adapter failed: ")).input_lines(source)
             }
         }
     }

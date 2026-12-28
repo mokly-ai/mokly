@@ -31,12 +31,8 @@ export interface UseCaseStep {
   description: string;
   /** The Canvas artboard of the step's screen, which the step's link opens. */
   screen: CanvasDestination;
-  /**
-   * The Changes artboard of the step's screen, which the use case's
-   * comparison details link: none while the branch leaves the screen
-   * unmodified.
-   */
-  changes?: CanvasDestination | undefined;
+  /** Whether the branch changed the step's screen, or added it. */
+  changed: boolean;
   /** The step screen's frames, one for each viewport and scheme. */
   frames: () => CanvasFrameSpec[];
   /** The step screen's depicted view, whose instances the highlight marks. */
@@ -58,7 +54,7 @@ export const TOUR_STEPS: readonly UseCaseStep[] = [
     title: "Welcome",
     description: "The tour starts on the landing screen.",
     screen: CANVAS_PAGES.overview,
-    changes: CANVAS_PAGES.changesCurrent,
+    changed: true,
     frames: welcomeFrames,
     view: WELCOME_VIEW,
   },
@@ -68,7 +64,7 @@ export const TOUR_STEPS: readonly UseCaseStep[] = [
     title: "Details",
     description: "The tour ends on the details screen.",
     screen: CANVAS_PAGES.added,
-    changes: CANVAS_PAGES.addedChanges,
+    changed: true,
     frames: detailsFrames,
     view: DETAILS_VIEW,
   },

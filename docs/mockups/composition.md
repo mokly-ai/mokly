@@ -48,7 +48,7 @@ primitives. The Canvas sheets draw the cloud's own parts of the viewer:
 surface, `viewer-canvas-panels.css` the panels that the slots open,
 `viewer-canvas-keys.css`, which the panel sheet imports, the key strip at a
 panel's foot, `viewer-canvas-menu.css` the open account and More menus,
-`viewer-canvas-check.css` the Mokly check in the Changes tab, and
+`viewer-canvas-check.css` the Mokly check in the Changes section, and
 `viewer-canvas-settings.css` the settings dialog and its layer.
 `viewer-canvas-cloud.css` the cloud in the bar and the status of its machine,
 and `viewer-canvas-cloud-menu.css`, which only the status drawings import, where

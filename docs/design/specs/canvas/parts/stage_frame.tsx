@@ -6,6 +6,7 @@ import { optional, useDesignInstance } from "../../library/composition.js";
 import type { CanvasEntry } from "./entries.js";
 import { FrameLabels } from "./frame_labels.js";
 import type { CanvasFrameSpec } from "./frames.js";
+import { lateState } from "./late_frames.js";
 import { SelectionMarks, type DrawnSelection } from "./selection.js";
 
 /**
@@ -45,7 +46,9 @@ function frameOverlay(
  * a frame that the filter turns off stays hidden whatever rule shows the
  * frame, such as the compact frame picker's. While another frame of the
  * stage is active, the frame dims. The slot of the active frame is marked,
- * so the stage's sheet clears the dimming while the filter hides it.
+ * so the stage's sheet clears the dimming while the filter hides it. A late
+ * frame keeps the page that it still shows, or holds no page before its
+ * first one.
  */
 export function StageFrame({
   active,
@@ -94,20 +97,23 @@ export function StageFrame({
         {...(frame.lightOnly ? { lightOnly: true } : {})}
         {...(selection === undefined ? {} : { selected: true })}
         {...(active === "dimmed" ? { dimmed: true } : {})}
+        {...optional("late", lateState(frame))}
         {...optional("overlay", frameOverlay(selection, overlay) ?? undefined)}
       >
-        <FrameLabels
-          entry={entry}
-          frame={frame}
-          frames={frames}
-          selected={
-            selection !== undefined && "instance" in selection
-              ? selection.instance
-              : undefined
-          }
-        >
-          {frame.content}
-        </FrameLabels>
+        {frame.content === null ? null : (
+          <FrameLabels
+            entry={entry}
+            frame={frame}
+            frames={frames}
+            selected={
+              selection !== undefined && "instance" in selection
+                ? selection.instance
+                : undefined
+            }
+          >
+            {frame.content}
+          </FrameLabels>
+        )}
       </canvasFrame.Component>
     </div>
   );

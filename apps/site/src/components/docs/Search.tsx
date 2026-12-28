@@ -192,7 +192,7 @@ function Results({
     return <p className="site-search-empty">Nothing matched that search.</p>;
   }
   return (
-    <ul className="site-search-results">
+    <ul className="site-search-results" role="list">
       {results.map((result) => (
         <li key={result.url}>
           <a className="site-search-result" href={result.url}>

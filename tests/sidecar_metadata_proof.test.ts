@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import type {
   CaptureRuntime,
   CaptureStat,
 } from "../packages/mokly/src/sidecar/capture-runtime.js";
-import { MetadataProof } from "../packages/mokly/src/sidecar/metadata-proof.js";
+import {
+  MetadataProof,
+  metadataRuntime,
+} from "../packages/mokly/src/sidecar/metadata-proof.js";
+
+import { matureMetadata } from "./helpers/mature_metadata.js";
+import { link, nativeRoot, write } from "./helpers/native_resolution.js";
 
 function stat(kind: "directory" | "link" | "file"): CaptureStat {
   return {
@@ -74,5 +82,20 @@ test("a young metadata file rejects otherwise mature scope topology", () => {
   };
   const proof = new MetadataProof(started, runtime);
   proof.use([{ file: candidate, regular: true }]);
+  assert.equal(proof.current(), false);
+});
+
+test("a folder link that is replaced after the compile start rejects the age proof", async (context) => {
+  const root = await nativeRoot(context);
+  const [target, alias] = [path.join(root, "target"), path.join(root, "alias")];
+  await write(path.join(target, "package.json"), "{}");
+  await link(target, alias);
+  const changed = matureMetadata(context);
+  const proof = new MetadataProof(metadataRuntime.now());
+  proof.use([{ file: path.join(alias, "package.json"), regular: true }]);
+  assert.equal(proof.current(), true);
+  await fs.rm(alias, { recursive: true });
+  await link(target, alias);
+  changed(alias);
   assert.equal(proof.current(), false);
 });

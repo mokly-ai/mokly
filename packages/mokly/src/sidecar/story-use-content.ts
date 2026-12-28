@@ -1,4 +1,5 @@
 import { withAuthoringErrors } from "../authoring/errors.js";
+import { firstFreeId } from "../authoring/instance-names.js";
 import type {
   AuthoringRuntime,
   Owner,
@@ -14,6 +15,7 @@ import {
 
 import { storyComponentType } from "./story-components.js";
 import { projectStoryContent } from "./story-content-values.js";
+import type { IsElement } from "./story-element-props.js";
 import { mirrorStatics } from "./story-use-bindings.js";
 import {
   storyInvocation,
@@ -28,6 +30,48 @@ interface ContentReceiver {
   regionId: string;
 }
 
+type ReadInvocation = (props: object) => Invocation | undefined;
+
+/** Name each element of the content of one use. */
+function slotNames(): (element: Element, prop: string, at: string) => string {
+  const names = new Set<string>();
+  return (element, prop, at) => {
+    const label = element.key ?? at;
+    const base = `${prop}-${label}`.toWellFormed().replaceAll("\0", "�");
+    const name = firstFreeId(base, names);
+    names.add(name);
+    return name;
+  };
+}
+
+function forwardedSlot(
+  element: Element,
+  readInvocation: ReadInvocation,
+): SlotPlacement | undefined {
+  return (
+    readInvocation(element.props)?.slots.at(-1) ??
+    rememberedSlot(element) ??
+    rememberedSlot(element.type)
+  );
+}
+
+/** The slot that each content slot of a use forwards, by slot name. */
+export function forwardedSlots(
+  isElement: IsElement,
+  props: Props,
+  readInvocation: ReadInvocation,
+): Map<string, string | undefined> {
+  const name = slotNames();
+  const slots = new Map<string, string | undefined>();
+  for (const [prop, value] of Object.entries(props))
+    projectStoryContent(value, isElement, (element, at) => {
+      const source = forwardedSlot(element, readInvocation)?.draft.key;
+      slots.set(name(element, prop, at), source);
+      return element;
+    });
+  return slots;
+}
+
 export function storyUseContent(
   runtime: AuthoringRuntime,
   session: RenderSession,
@@ -36,28 +80,21 @@ export function storyUseContent(
   receiver: ContentReceiver,
   instrumented: (type: object) => boolean,
   create: CreateSuppliedElement,
-  readInvocation: (props: object) => Invocation | undefined,
+  readInvocation: ReadInvocation,
 ): Props {
   const React = runtime.react;
-  const names = new Set<string>();
+  const slotName = slotNames();
 
   function elementSlot(element: Element, prop: string, at: string): Element {
-    const label = element.key ?? at;
-    const base = `${prop}-${label}`.toWellFormed().replaceAll("\0", "�");
-    let name = base;
-    for (let suffix = 2; names.has(name); suffix++) name = `${base}-${suffix}`;
-    names.add(name);
     const type = element.type;
     const carried = readInvocation(element.props);
-    const forwarded =
-      carried?.slots.at(-1) ?? rememberedSlot(element) ?? rememberedSlot(type);
     const slot = suppliedSlot(
       session,
       parent,
       receiver.key,
       receiver.regionId,
-      name,
-      forwarded,
+      slotName(element, prop, at),
+      forwardedSlot(element, readInvocation),
     );
     if (storyComponentType(type) && instrumented(type)) {
       const original = carried ?? {

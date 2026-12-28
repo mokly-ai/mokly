@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { referenceHistory } from "../../../fixtures/build-history";
 import type { CloudState } from "../../../fixtures/cloud-machine";
+import { failedCommit, historyBranch } from "../../../fixtures/commit-history";
 import { members } from "../../../fixtures/product";
 import { viewBranch, viewPullRequest } from "../../../fixtures/view-sandbox";
 
@@ -45,6 +45,7 @@ function BranchPage({
   screen,
   checkedOut,
   stage,
+  subject = viewBranch.name,
   sha = viewBranch.sha,
   account,
   access,
@@ -54,6 +55,8 @@ function BranchPage({
   screen: string;
   checkedOut: boolean;
   stage?: ReactNode;
+  /** The branch, when it is not the new project's default branch. */
+  subject?: string;
   /** The short SHA that the sandbox checked out. */
   sha?: string;
   account?: AccountLabel;
@@ -66,7 +69,7 @@ function BranchPage({
       viewport={viewport}
       state="default"
       screen={screen}
-      subject={viewBranch.name}
+      subject={subject}
       publicationMeta={checkedOut ? { sha } : {}}
       {...(account === undefined ? {} : { account })}
       {...(access === undefined ? {} : { access })}
@@ -105,15 +108,10 @@ export function ViewSandboxReaderScreen({ viewport }: { viewport: Viewport }) {
   );
 }
 
-/** The commit of the failed publication that History lists. */
-const failedCommit = referenceHistory.find(
-  (entry) => entry.kind === "publication" && entry.state === "failed",
-);
-
 /**
- * The branch at one commit with no ready publication, as History's row of a
- * failed publication opens it: the view sandbox pins that commit, follows no
- * push, and the pill names its short SHA.
+ * History's branch at one commit with no stored render, as its History row
+ * opens it: the commit whose build failed. The view sandbox pins that
+ * commit, follows no push, and the pill names the branch and its short SHA.
  */
 export function ViewSandboxCommitScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -122,7 +120,8 @@ export function ViewSandboxCommitScreen({ viewport }: { viewport: Viewport }) {
       screen={branchPath + "/commit"}
       cloud="running"
       checkedOut
-      sha={failedCommit?.sha ?? viewBranch.sha}
+      subject={historyBranch.reference}
+      sha={failedCommit.sha}
     />
   );
 }

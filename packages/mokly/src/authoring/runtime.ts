@@ -49,7 +49,29 @@ export interface Owner {
   kind: "entry" | "instance";
   instanceKey?: string;
   slotKey?: string;
+  /** The supplied slot around the use. Slots inside one outer slot share its `slotKey`. */
+  site?: string;
   seen: Set<string>;
+}
+/** What two uses must share to be one instance. */
+export interface UseInputs {
+  record: string;
+  /** The slot that each slot of the use forwards, by slot name. */
+  sources: ReadonlyMap<string, string | undefined>;
+}
+/** The uses that share one id, with what they recorded. */
+export interface HeldId {
+  order: number;
+  /** The slots that hold a use with the id. */
+  sites: Set<string | undefined>;
+  record?: string;
+  sources: Map<string, string | undefined>;
+}
+/** The ids of one input scope. */
+export interface InputIds {
+  held: Map<string, HeldId>;
+  /** The id that each use of a slot got, by the id that the slot alone gives it. */
+  sites: Map<string | undefined, Map<string, string>>;
 }
 export interface MarkerToken {
   comment: string;
@@ -66,7 +88,7 @@ export interface RenderSession {
   location: string;
   /** Temporary prop edits by instance key, absent for a saved view. */
   instanceEdits?: Readonly<Record<string, InstanceEdit>> | undefined;
-  inputOrders: Map<string, Map<string, number>>;
+  inputIds: Map<string, InputIds>;
   instances: InstanceDraft[];
   slots: SlotDraft[];
   registrations: {

@@ -57,7 +57,7 @@ test("an instance's selection draws eight handles, its name and size, and its re
       size={{ width: 40, height: 20 }}
     />,
   );
-  assert.equal(container.querySelector(".mbk-canvas-selection-pad"), null);
+  assertSameElement(container.querySelector(".mbk-canvas-selection-pad"), null);
 });
 
 test("an element's selection draws an instance's marks, with the element glyph before the element's name", () => {

@@ -25,7 +25,7 @@ const ModeContext = createContext<SharedMode | undefined>(undefined);
 
 /**
  * Reset the chosen mode when the routed owner or index revision changes. The
- * canvas shows the chosen mode only while Changes is the selected tab, and
+ * canvas shows the chosen mode only while Browse is the selected tab, and
  * the current frames while another tab is.
  */
 export function ComparisonModeProvider({
@@ -46,7 +46,7 @@ export function ComparisonModeProvider({
   // Discard a departed workspace's mode before another route can reuse it.
   if (state.ownerKey !== ownerKey) setState({ mode: "current", ownerKey });
   const chosen = state.ownerKey === ownerKey ? state.mode : "current";
-  const mode = store.state.panelTab === "changes" ? chosen : "current";
+  const mode = store.state.panelTab === "browse" ? chosen : "current";
   useLayoutEffect(() => {
     if (modeRef) modeRef.current = mode;
   }, [mode, modeRef]);

@@ -11,6 +11,7 @@ import { useState, type ReactNode, type Ref } from "react";
 import { count } from "../count/count.js";
 import { CanvasIcon, FlowIcon } from "../icons/icons.js";
 import { InspectHint, InspectSection } from "../inspect-panel/inspect-panel.js";
+import { PlainList } from "../plain-list/plain-list.js";
 import { TextButton } from "../text-button/text-button.js";
 
 /** What a consumer is, which its row's glyph shows. */
@@ -124,13 +125,13 @@ function UsageRows({
       {rows.length === 0 ? (
         <InspectHint>No recorded consumers.</InspectHint>
       ) : (
-        <ul className="mbk-usage-list mbk-reset">
+        <PlainList className="mbk-usage-list">
           {shown.map((row) => (
             <li className="mbk-reset" data-usage-link={row.id} key={row.key}>
               <ConsumerRow row={row} />
             </li>
           ))}
-        </ul>
+        </PlainList>
       )}
       {rows.length > SHOWN_ROWS ? (
         <div className="mbk-usage-toggle mbk-reset">
