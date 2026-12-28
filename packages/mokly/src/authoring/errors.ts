@@ -10,6 +10,20 @@ interface Raised {
 
 const raised = new AsyncLocalStorage<Raised>();
 
+/**
+ * Whether React calls a component again, without props or hooks, only to name it
+ * in the trace of another error. React names the caller for its own trace.
+ */
+function inComponentTrace(): boolean {
+  const limit = Error.stackTraceLimit;
+  Error.stackTraceLimit = Infinity;
+  try {
+    return String(new Error().stack).includes("DetermineComponentFrameRoot");
+  } finally {
+    Error.stackTraceLimit = limit;
+  }
+}
+
 /** Keep errors from Mokly's own render-time work fatal in a story. */
 export function withAuthoringErrors<T>(body: () => T): T {
   try {
@@ -20,7 +34,7 @@ export function withAuthoringErrors<T>(body: () => T): T {
         ? error
         : new AuthoringError(detail(error), { cause: error });
     const record = raised.getStore();
-    if (record) record.first ??= failure;
+    if (record && !record.first && !inComponentTrace()) record.first = failure;
     throw failure;
   }
 }

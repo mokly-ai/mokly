@@ -640,8 +640,8 @@ warning:
 `mokly build --strict` and `mokly publish --strict` fail on this warning. A
 render timeout or crash stops the build. An error in Mokly's own components
 and helpers still stops the build. Invalid props for a `defineComponent`
-wrapper are one example. The error stops the build also when a `Suspense`
-boundary or your own code catches it.
+wrapper are one example. An error that they raise while React renders the story
+stops the build also when a `Suspense` boundary or your own code catches it.
 
 An error while Mokly reads the stories in a file stops the build with
 `bundle-failed` before any views render. The fix depends on the code that

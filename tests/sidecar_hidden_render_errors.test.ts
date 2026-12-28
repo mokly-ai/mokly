@@ -22,6 +22,13 @@ function Boom() { throw new Error("Product error"); }
 function Caught() {
   try { return <a href={mockLink(hidden)}>Hidden</a>; } catch { return <i>Caught</i>; }
 }
+/** React calls a component again without its props when it names the component in a trace. */
+function Linked({ to, children } = {}) {
+  return <a href={mockLink(to)}>{children}</a>;
+}
+export function catchLink() {
+  try { mockLink(hidden); } catch { /* The caller goes on. */ }
+}
 function Nested() {
   const html = renderToStaticMarkup(<Suspense fallback={fallback}>{invalid}</Suspense>);
   return <div dangerouslySetInnerHTML={{ __html: html }} />;
@@ -44,6 +51,10 @@ export const cases = {
   invalidAgain: () => again(invalid),
   healthyAgain: () => again(<Badge.Component label="Ready" />),
   author: () => <Suspense fallback={fallback}><Boom /></Suspense>,
+  authorInIgnore: () =>
+    <Suspense fallback={fallback}><ReviewIgnore id="valid"><Boom /></ReviewIgnore></Suspense>,
+  authorInLinked: () =>
+    <Suspense fallback={fallback}><Linked to="screen"><Boom /></Linked></Suspense>,
   authorAfterProps: () => <><Suspense fallback={fallback}>{invalid}</Suspense><Boom /></>,
   failing: () => <Boom />,
 };`;
@@ -66,10 +77,11 @@ export default { title: "Stories" };
 export const Case = { args: { scenario: "author" }, render: ({ scenario }) => cases[scenario]() };`;
 
 const renderer = `
-import { Suspense } from "react";
-import { cases } from "./cases.js";
-export default ({ entry, node }) =>
-  entry.path === "badge" ? <>{node}{cases.props()}</> : node;`;
+import { cases, catchLink } from "./cases.js";
+export default ({ entry, node, props }) => {
+  if (props.label === "Caught") catchLink();
+  return props.label === "Hidden" ? <>{node}{cases.props()}</> : node;
+};`;
 
 const invalidProps = { code: "component-props", message: /label/u };
 const unknownLink = {
@@ -97,6 +109,17 @@ test("an error of Mokly's own code that React or the author's code catches fails
   const story = (scenario: string) =>
     generation.story("Case.stories.tsx#Case", { scenario });
 
+  // React keeps the trace of a component, so only its first author error calls it again.
+  await context.test("an author's error keeps its fallback", async () => {
+    for (const scenario of ["authorInIgnore", "authorInLinked", "author"]) {
+      const { html } = await generation.screen({ scenario });
+      assert.equal(html, "<i>Fallback</i>", scenario);
+      assert.partialDeepStrictEqual(await story(scenario), {
+        html: "<i>Fallback</i>",
+      });
+    }
+  });
+
   for (const [scenario, expected] of failures)
     await context.test(scenario, async () => {
       await assert.rejects(generation.screen({ scenario }), expected);
@@ -104,18 +127,11 @@ test("an error of Mokly's own code that React or the author's code catches fails
     });
 
   await context.test("a component page", async () => {
-    await assert.rejects(
-      generation.component("screen.mockup.tsx#Badge", { label: "Saved" }),
-      invalidProps,
-    );
-  });
-
-  await context.test("an author's error keeps its fallback", async () => {
-    const { html } = await generation.screen({ scenario: "author" });
-    assert.equal(html, "<i>Fallback</i>");
-    assert.partialDeepStrictEqual(await story("author"), {
-      html: "<i>Fallback</i>",
-    });
+    const page = (label: string) =>
+      generation.component("screen.mockup.tsx#Badge", { label });
+    await assert.rejects(page("Hidden"), invalidProps);
+    await assert.rejects(page("Caught"), unknownLink);
+    assert.match((await page("Saved")).html, /<b>Saved<\/b>/u);
   });
 
   await context.test("content that React renders again stays", async () => {

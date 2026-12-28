@@ -134,7 +134,8 @@ story with the first such error. Mokly's own code includes the `Component`
 wrapper of a registered component, `MockLink`, `mockLink`, and `ReviewIgnore`.
 The render fails also when the error never leaves the author's code: when a
 `Suspense` boundary shows its fallback in place of the error, when the author's
-code catches it, or when it stays in a nested `renderToStaticMarkup` call. An
+code catches it, or when it stays in a nested `renderToStaticMarkup` call. For a
+story, this rule covers the React render, not its loaders and hooks. An
 error of the author's own code inside a `Suspense` boundary keeps the fallback,
 under the [instance rules](./mokly-instances.md).
 
