@@ -72,6 +72,7 @@ async fn a_query_keeps_the_entries_whose_path_or_title_holds_it_in_any_letter_ca
 async fn an_index_with_fields_that_this_mokly_does_not_know_still_lists_its_entries() {
     let mut body: Value = serde_json::from_str(&fixture()).unwrap();
     body["futureField"] = json!({"added": "by a later Mokly"});
+    body["live"] = Value::Null;
     body["screens"][1]["futureField"] = json!(true);
     body["screens"][1]["views"][0]["futureField"] = json!(1);
     let tools = tools(index(&body.to_string()), Unimock::new(()));
