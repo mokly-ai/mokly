@@ -188,22 +188,28 @@ fn a_failed_last_kill_keeps_the_confirmed_exit_and_comes_again_from_the_drop() {
 }
 
 #[test]
-fn no_other_kill_can_start_during_the_last_kill() {
+fn each_kill_keeps_every_other_kill_out() {
     let control: Arc<OnceLock<Weak<ProcessControl>>> = Arc::default();
     let current = control.clone();
+    let held = Arc::new(Mutex::new(Vec::new()));
+    let seen = held.clone();
     let mock = Unimock::new((
-        WaitMock::exited.next_call(matching!(_, _)).returns(true),
-        WaitMock::drained.next_call(matching!(_, _)).returns(true),
+        WaitMock::exited.each_call(matching!(_, _)).returns(true),
+        WaitMock::drained.each_call(matching!(_, _)).returns(true),
         ProcessGroupMock::kill
-            .next_call(matching!())
+            .each_call(matching!())
             .answers_arc(Arc::new(move |_| {
                 let control = current.get().unwrap().upgrade().unwrap();
-                assert!(control.ended.try_lock().is_err());
+                seen.lock().unwrap().push(control.ended.try_lock().is_err());
                 Ok(())
-            })),
+            }))
+            .n_times(2),
     ));
     let finished = Arc::new(exited(&mock));
     assert!(control.set(Arc::downgrade(&finished)).is_ok());
+    finished.kill().unwrap();
+    assert!(!finished.tree_ended());
     finished.finish(2_100).unwrap();
     assert!(finished.tree_ended());
+    assert_eq!(*held.lock().unwrap(), [true, true]);
 }

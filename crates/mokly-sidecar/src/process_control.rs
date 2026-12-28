@@ -25,8 +25,7 @@ pub(super) struct ProcessControl {
     pub(super) drained: Mutex<Receiver<()>>,
     pub(super) clock: Arc<dyn Wait>,
     pub(super) startup: Weak<StartupTiming>,
-    /// The process exited and its tree got its last kill, so no signal follows. Each kill holds
-    /// the lock, so a kill of another thread cannot follow the last one either.
+    /// The process exited and its tree got its last kill, so no signal follows.
     pub(super) ended: Mutex<bool>,
 }
 
@@ -45,14 +44,21 @@ impl ProcessControl {
     /// Kill what an exited process left of its tree. The exit is confirmed, so a failure is no
     /// failure of the end, and the drop sends the kill again.
     fn end_tree(&self) {
+        if let Err(error) = self.signal(true) {
+            tracing::debug!(%error, "last kill of an exited sidecar tree failed");
+        }
+    }
+
+    /// Kill the tree unless it got its last kill. The lock covers the check and the signal, so
+    /// no kill of another thread can follow the `last` one.
+    fn signal(&self, last: bool) -> error::Result<()> {
         let mut ended = self.lock_ended();
         if *ended {
-            return;
+            return Ok(());
         }
-        match self.kill_group() {
-            Ok(()) => *ended = true,
-            Err(error) => tracing::debug!(%error, "last kill of an exited sidecar tree failed"),
-        }
+        self.kill_group()?;
+        *ended = last;
+        Ok(())
     }
 
     fn lock_ended(&self) -> MutexGuard<'_, bool> {
@@ -79,14 +85,8 @@ impl WorkerControl for ProcessControl {
     }
 
     fn kill(&self) -> Result<()> {
-        let ended = self.lock_ended();
-        if *ended {
-            return Ok(());
-        }
-        match self.kill_group() {
-            Ok(()) => Ok(()),
-            Err(source) => Err(InternalError::Platform { source }.into()),
-        }
+        self.signal(false)
+            .map_err(|source| InternalError::Platform { source }.into())
     }
 
     fn finish(&self, deadline: u64) -> Result<()> {
@@ -112,10 +112,7 @@ impl WorkerControl for ProcessControl {
 /// A process that no caller finished still gets its kill.
 impl Drop for ProcessControl {
     fn drop(&mut self) {
-        if *self.lock_ended() {
-            return;
-        }
-        if let Err(error) = self.kill_group() {
+        if let Err(error) = self.signal(true) {
             tracing::warn!(%error, "could not stop sidecar tree");
         }
     }

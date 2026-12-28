@@ -77,7 +77,15 @@ fn interrupt(
         .spawn(move || pool.shutdown())
         .unwrap();
     let outcome = ending.join().unwrap();
-    scene.pool.abort().unwrap();
+    let pool = scene.pool.clone();
+    let (forces, forced) = sync_channel(1);
+    let force = thread::spawn(move || {
+        let outcome = pool.abort();
+        forces.send(()).unwrap();
+        outcome
+    });
+    expect(&forced, "the end of the forced stop");
+    force.join().unwrap().unwrap();
     let left = scene.survivors();
     if !left.is_empty() {
         scene.clean_up();
