@@ -172,7 +172,6 @@ export async function loadStorybookVite(
                   ...merged,
                   plugins: [...adapted, storybookServerConditions(vite)],
                 },
-                locate: (error) => project?.locate(error),
                 source: folder,
                 main,
                 mainResult: {

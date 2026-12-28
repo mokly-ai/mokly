@@ -50,7 +50,7 @@ export async function repairNextPostcss(
 
   const context = { cwd: process.cwd(), env: process.env.NODE_ENV };
   const read = async (rewriteEntry?: (source: string) => string) => {
-    const { exported } = await bundleViteConfig(
+    const exported = await bundleViteConfig(
       vite,
       path.dirname(file),
       file,

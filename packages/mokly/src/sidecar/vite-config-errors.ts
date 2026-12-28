@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import { SourceMap } from "node:module";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { isRecord } from "./load-storybook-main.js";
+import type { SetupRecord } from "./vite-setup-record.js";
 import { viteFile } from "./vite-urls.js";
 
 /**
@@ -38,65 +39,112 @@ function namesFile(id: string): boolean {
   }
 }
 
+/** The authored file of a line and a column of a loaded config bundle. */
+export type BundleSources = (
+  line: number,
+  column: number,
+) => string | undefined;
+
 /**
- * The file that an error of the config `file` names: a file in its `id`, the
- * first stack frame in the config bundle, or the file of its esbuild location.
+ * The sources of a config bundle from its source map, whose relative names start
+ * at `directory`. The loaded code has `offset` lines before the bundle.
  */
-export function viteConfigFile(
+export function bundleSources(
+  map: string,
+  directory: string,
+  offset: number,
+): BundleSources {
+  const sources = new SourceMap(JSON.parse(map));
+  return (line, column) => {
+    const entry = sources.findEntry(line - 1 - offset, column - 1);
+    if (!("originalSource" in entry) || !entry.originalSource) return;
+    return entry.originalSource.startsWith("file:")
+      ? fileURLToPath(entry.originalSource)
+      : path.resolve(directory, entry.originalSource);
+  };
+}
+
+/**
+ * The place of a stack frame: the URL of an ES module or the path of a CommonJS
+ * module, with its line and column.
+ */
+const framePlace =
+  /^[ \t]+at .*?(?<=[\s(])(file:\/\/|\/|[a-z]:[\\/]|\\\\)(.*?):(\d+):(\d+)(?=[),]|$)/gim;
+
+/** The modules that load a config. Their callers belong to another config. */
+const loaders = new Set(
+  ["./vite-config.js", "./vite-config-bundle.js"].map((name) =>
+    fileURLToPath(new URL(name, import.meta.url)),
+  ),
+);
+
+/**
+ * The authored module of the first stack frame that has one, whichever loader
+ * loaded it: Mokly, in a config bundle, or Node. A frame of a bundle without an
+ * authored source gives its config file when no other frame gives a module.
+ */
+function frameModule(stack: string, record: SetupRecord): string | undefined {
+  let config: string | undefined;
+  for (const [, start, rest, line, column] of stack.matchAll(framePlace)) {
+    const file = frameFile(start! + rest!);
+    if (file === undefined) continue;
+    if (loaders.has(file)) break;
+    const sources = record.bundles.get(file);
+    const module = sources ? sources(Number(line), Number(column)) : file;
+    // A URL keeps a `#` or a `?` of a file name apart from a query.
+    if (module !== undefined && record.authored(module))
+      return pathToFileURL(module).href;
+    if (sources) config ??= file;
+  }
+  return config;
+}
+
+function frameFile(place: string): string | undefined {
+  if (!/^file:/i.test(place)) return place;
+  try {
+    return fileURLToPath(place);
+  } catch {
+    // A frame can name a URL of another host.
+    return;
+  }
+}
+
+/**
+ * The file that a failure of a setup names: a file in the `id` or the `loc` of
+ * the error, the authored module of its stack, or the file of its esbuild
+ * location. `file` is the config that failed to load.
+ */
+export function viteSetupFile(
   error: unknown,
-  file: string,
-  map?: SourceMap,
-  offset = 0,
+  record: SetupRecord,
+  file?: string,
 ): string | undefined {
   const named = viteErrorFile(error);
   if (named !== undefined || !error || typeof error !== "object") return named;
-  const directory = path.dirname(file);
-  if (map && "stack" in error && typeof error.stack === "string") {
-    // Node prints the URL of an ES module and the path of a CommonJS module.
-    const names = [pathToFileURL(file).href, file].map((name) =>
-      name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-    );
-    const position = new RegExp(`(?:${names.join("|")}):(\\d+):(\\d+)`).exec(
-      error.stack,
-    );
-    if (position) {
-      const entry = map.findEntry(
-        Number(position[1]) - 1 - offset,
-        Number(position[2]) - 1,
-      );
-      if (!("originalSource" in entry) || !entry.originalSource) return file;
-      return entry.originalSource.startsWith("file:")
-        ? entry.originalSource
-        : path.resolve(directory, entry.originalSource);
-    }
+  if ("stack" in error && typeof error.stack === "string") {
+    const module = frameModule(error.stack, record);
+    if (module !== undefined) return module;
   }
-  if ("errors" in error && Array.isArray(error.errors)) {
-    const location: unknown = error.errors[0]?.location;
-    if (
-      location &&
-      typeof location === "object" &&
-      "file" in location &&
-      typeof location.file === "string"
-    ) {
-      const source = path.resolve(directory, location.file);
-      if (fs.existsSync(source)) return source;
-    }
+  if (!("errors" in error) || !Array.isArray(error.errors)) return;
+  const location: unknown = error.errors[0]?.location;
+  if (!isRecord(location) || typeof location.file !== "string") return;
+  // The optional file loads before the configs that it loads.
+  const configs =
+    file === undefined ? [...record.bundles.keys()].reverse() : [file];
+  for (const config of configs) {
+    const source = path.resolve(path.dirname(config), location.file);
+    if (fs.existsSync(source)) return source;
   }
 }
 
 /** Keep the file that an error names, or the config `file`, as its `id`. */
 export function viteConfigError(
   error: unknown,
+  record: SetupRecord,
   file: string,
-  map?: SourceMap,
-  offset = 0,
 ): unknown {
   // An error can be frozen, and then keeps no file.
   if (error && typeof error === "object")
-    Reflect.set(error, "id", viteConfigFile(error, file, map, offset) ?? file);
+    Reflect.set(error, "id", viteSetupFile(error, record, file) ?? file);
   return error;
-}
-
-export function viteConfigMap(text: string): SourceMap {
-  return new SourceMap(JSON.parse(text));
 }

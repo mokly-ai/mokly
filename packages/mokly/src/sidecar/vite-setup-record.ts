@@ -10,6 +10,7 @@ import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import type { EnvSelection } from "./vite-base-env.js";
+import type { BundleSources } from "./vite-config-errors.js";
 
 // Storybook's setup replaces these functions of `fs` to record its own reads.
 const { readFileSync, statSync } = fs;
@@ -43,6 +44,8 @@ export class SetupRecord {
   /** The real target of each link on the path of a lookup candidate. */
   readonly links = new Map<string, string>();
   readonly env = new Map<string, EnvRead>();
+  /** The authored sources of each loaded config bundle, by its config file. */
+  readonly bundles = new Map<string, BundleSources>();
   /** Each dotenv file that Storybook's setup can read. */
   readonly storybookEnv = new Set<string>();
   /** The first path whose reads gave different results. */
@@ -70,6 +73,11 @@ export class SetupRecord {
   wasRead(file: string): boolean {
     const real = this.probes.get(file)?.real ?? file;
     return typeof (this.files.get(file) ?? this.files.get(real)) === "string";
+  }
+
+  /** Whether a loader read a module of the repository, outside `node_modules`. */
+  authored(file: string): boolean {
+    return this.paths.repositoryOwned(file) && this.wasRead(file);
   }
 
   /**

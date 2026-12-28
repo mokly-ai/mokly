@@ -1115,11 +1115,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-config-context.ts`](./vite-config-context.ts) resolves dynamic `require`
   and `import()` from their own module and binds `import.meta.resolve` to that
   module's URL. [`vite-config-errors.ts`](./vite-config-errors.ts)
-  finds a failing config file or import from the id or the location of the error,
-  its stack and the source map, or its esbuild location. Each loaded setup is a
-  `LoadedSetup`, which keeps that search and the file or folder that gave the
-  setup. `loadViteProjectConfig` joins them in `failure`, and `vite-setup.ts`
-  gives it each error of Vite's config resolution and server start.
+  finds a failing module of the setup from the id or the location of the error,
+  its stack, or its esbuild location. It reads the stack once, in its order. A
+  frame of a config bundle gives the import that the source map of the bundle
+  names, and another frame gives its own file. `SetupRecord` holds the bundles and
+  the read files, and only a repository module that it read counts. A frame of
+  the config loader ends the search, because the frames after it belong to the
+  config that called the loader. Each loaded setup is a `LoadedSetup`, which keeps
+  the file or folder that gave the setup. `loadViteProjectConfig` joins both in
+  `failure`, and `vite-setup.ts` gives it each error of Vite's config resolution
+  and server start.
 - [`vite-resolution.ts`](./vite-resolution.ts) owns the shared `ViteLookup`.
   Setup loads, the Mokly plugin, runner fetches, stylesheet imports, React
   peers, and external imports use it on both sides. Its `withOwnerAlias`
