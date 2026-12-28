@@ -1,6 +1,6 @@
 # Mokly MCP Server
 
-Status: The server still refuses an index whose prop schema holds an unknown keyword. Unknown prop schema keyword fails MCP index reads (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it.
+Status: The server still refuses a detail file whose prop schema holds an unknown keyword. The prop schema item (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it.
 
 `mokly mcp` runs the Mokly MCP server on standard input and output. An agent
 uses it to check its work against a running serve. The server lists the
@@ -128,6 +128,7 @@ The server answers these protocol errors:
 | -32601 | Method not found.                  | The server does not know the method.                    |
 | -32602 | Invalid request parameters.        | The parameters of a method are not valid.               |
 | -32602 | Unknown tool: {name}.              | A tool call names a tool that the server does not have. |
+| -32603 | The tool failed inside the server. | A tool call ends through a fault of the server.         |
 
 ## Entries
 

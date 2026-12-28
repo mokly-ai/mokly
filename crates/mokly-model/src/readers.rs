@@ -17,6 +17,9 @@ use crate::read_contract::ContractViolation;
 use crate::read_decode::value;
 use crate::{bounded_json, public_validation, versions};
 
+/// The boundary name of the catalogue index in each read failure.
+const INDEX: &str = "catalogue index";
+
 /// Typed public read failure.
 #[derive(Debug, Error)]
 pub enum ReadError {
@@ -50,6 +53,15 @@ pub enum ReadError {
     },
 }
 
+/// Parse a catalogue index, and check only its version.
+///
+/// Each index reader takes this gate. A consumer that trusts the content, as
+/// the viewer does, decodes the value with its own rule. Read every other
+/// index with [`index`] or [`index_lenient`].
+pub fn index_value(bytes: &[u8]) -> Result<Value, ReadError> {
+    gated(bytes, INDEX, versions::CATALOGUE_INDEX)
+}
+
 /// Decode a catalogue index after its version gate.
 ///
 /// This strict reader checks the current writer's output and rejects unknown
@@ -66,10 +78,9 @@ pub fn index_lenient(text: &str) -> Result<CatalogueReadModel, ReadError> {
 }
 
 fn index_with_mode(text: &str, mode: Mode) -> Result<CatalogueReadModel, ReadError> {
-    let boundary = "catalogue index";
-    let value = payload(text, boundary, versions::CATALOGUE_INDEX, mode)?;
+    let value = payload(text, INDEX, versions::CATALOGUE_INDEX, mode)?;
     public_validation::check_id_placement(&value)?;
-    let index = shape(value, boundary, mode)?;
+    let index = shape(value, INDEX, mode)?;
     public_validation::validate(&index)?;
     Ok(index)
 }
@@ -146,7 +157,16 @@ fn payload(
     expected: u32,
     mode: Mode,
 ) -> Result<Value, ReadError> {
-    let value: Value = match bounded_json::from_slice(text.as_bytes()) {
+    let value = gated(text.as_bytes(), boundary, expected)?;
+    if mode == Mode::Lenient {
+        public_privacy::validate(&value, boundary)?;
+    }
+    Ok(value)
+}
+
+/// Parse a payload, and check its format number before any other field.
+fn gated(bytes: &[u8], boundary: &'static str, expected: u32) -> Result<Value, ReadError> {
+    let value: Value = match bounded_json::from_slice(bytes) {
         Ok(value) => value,
         Err(source) => return Err(ReadError::Invalid { boundary, source }),
     };
@@ -157,9 +177,6 @@ fn payload(
             expected,
             received,
         });
-    }
-    if mode == Mode::Lenient {
-        public_privacy::validate(&value, boundary)?;
     }
     Ok(value)
 }
