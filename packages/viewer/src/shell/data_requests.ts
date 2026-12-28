@@ -114,8 +114,8 @@ function routeReady(
 export interface RouteDeliveryInput {
   /** The details that the installed snapshot holds. */
   details: Pick<HeldDetails, "has">;
-  /** The keys of the requested details whose last load failed. */
-  failed: ReadonlySet<string>;
+  /** The keys of the requested details whose files failed to load. */
+  failed: Pick<ReadonlySet<string>, "has">;
   /** Whether the route's last publication refresh failed. */
   refreshFailed: boolean;
   /** Whether another deployment replaced the catalogue. */

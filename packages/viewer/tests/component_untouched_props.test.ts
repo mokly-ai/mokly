@@ -127,7 +127,8 @@ test("a component's unset prop that a republished schema requires does not rende
   const required = supplied(props, ["hint"]);
   const checked = revalidated(edits, "a", required);
   const form = editorState(checked, "a", required);
-  assert.equal(form.notice, "invalid-together");
+  assert.equal(form.notice, "invalid");
+  assert.deepEqual(form.errors, { hint: "Enter an allowed value." });
   assert.deepEqual([...form.edited], ["hint"]);
   assert.equal(wantedOverrides(checked.targets).size, 0);
 });
