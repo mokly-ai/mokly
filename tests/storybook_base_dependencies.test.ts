@@ -60,13 +60,14 @@ async function storybookConsumer(context: TestContext) {
   return { root, env, configure };
 }
 
+const baseSelections = (stderr: string) =>
+  timings(stderr).filter(
+    ({ stage, event }) =>
+      stage === "review.base-dependencies" && event === "end",
+  );
+
 const baseTiers = (stderr: string) =>
-  timings(stderr)
-    .filter(
-      ({ stage, event }) =>
-        stage === "review.base-dependencies" && event === "end",
-    )
-    .map(({ tier }) => tier);
+  baseSelections(stderr).map(({ tier }) => tier);
 
 test("Changes counts main dependencies only when Storybook selects sources", async (context) => {
   const { root, env, configure } = await storybookConsumer(context);
@@ -220,6 +221,8 @@ test("Serve reuses a base until the install that selects its own Storybook sourc
     const next = comparisons(running, await running.ready(), context.signal);
     const eager = await next();
     assert.deepEqual(eager.tiers, [1], eager.stderr);
+    // Only a base that Serve prepared before the comparison has no parent stage.
+    assert.equal(baseSelections(eager.stderr)[0]?.parentId, undefined);
     assert.deepEqual(eager.removed, ["history-one"]);
 
     await write(root, "specs/home.screen.html", home("First edit"));
