@@ -154,8 +154,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   cleanups of the hooks before it. Before a story of another generation or
   folder sets up, it runs the cleanups of the active setup. `drainCleanups`
   runs a cleanup list in reverse order, runs each cleanup once also when one
-  throws, and returns the first error. The active setup holds its generation
-  through a `WeakRef`, so a released generation does not stay in memory. It
+  throws, and returns the first error. A `beforeAll` cleanup runs in the async
+  context of its hook, so a Mokly helper in it finds the render session of the
+  story that ran the hook, also after a new compile. The active setup holds its
+  generation through a `WeakRef`, so a released generation does not stay in
+  memory because of a setup without a cleanup. It
   remembers each setup failure by its generation and folder, and it throws
   that failure again for each later story of that pair.
 - [`src/sidecar/render.ts`](./render.ts) holds `render`, which
