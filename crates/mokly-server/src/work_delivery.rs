@@ -6,7 +6,7 @@ use std::future::{Future, ready};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use crate::asset_streams::{AssetResult, SharedAsset};
+use crate::asset_streams::AssetResult;
 use crate::backend::Documents;
 use crate::error::{Result, ServerError};
 use crate::work::Workers;
@@ -19,23 +19,6 @@ impl Workers {
         read: impl FnOnce() -> Result<Option<T>> + Send + 'static,
     ) -> Result<Option<T>> {
         self.prepared_file_delivery(ready(Ok(Some(read)))).await
-    }
-
-    /// Check public membership off the event loop and wait for the route before a worker.
-    pub(crate) async fn authored_delivery(
-        &self,
-        documents: Arc<dyn Documents>,
-        path: String,
-    ) -> Result<Option<SharedAsset>> {
-        let print = self.printer();
-        self.prepared_file_delivery(async move {
-            let request = work_job::run((), print, move || Ok(documents.authored_request(path)));
-            match request.await? {
-                Some(request) => Ok(Some(request.admit().await)),
-                None => Ok(None),
-            }
-        })
-        .await
     }
 
     /// Deliver one asset. The request that runs a capture prints its failure, so the other
@@ -60,7 +43,7 @@ impl Workers {
     }
 
     /// Admit the read that `prepare` gives. A failure of `prepare` has printed already.
-    async fn prepared_file_delivery<T, Read>(
+    pub(crate) async fn prepared_file_delivery<T, Read>(
         &self,
         prepare: impl Future<Output = Result<Option<Read>>> + Send,
     ) -> Result<Option<T>>
@@ -85,7 +68,8 @@ impl Workers {
         work_job::run((permit, guard, activity), self.printer(), read).await
     }
 
-    fn printer(&self) -> impl Fn(&ServerError) + Clone + Send + 'static {
+    /// Print the failure of a job once, where its work ends.
+    pub(crate) fn printer(&self) -> impl Fn(&ServerError) + Clone + Send + 'static {
         let diagnostics = self.diagnostics.clone();
         move |error| diagnostics.failed(error)
     }

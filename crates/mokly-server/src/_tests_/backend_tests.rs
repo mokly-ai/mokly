@@ -11,6 +11,7 @@ use mokly_graph::types::{RenderGenerationMock, TemporaryDocument};
 use mokly_model::namespace::generated;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::authored_delivery::RequestHead;
 use crate::backend::{Documents, GraphDocuments};
 use crate::error::ServerError;
 use crate::preview::MAX_BYTES;
@@ -127,7 +128,11 @@ async fn authored_reads_check_one_membership_and_open_one_handle_per_request() {
             for _ in 0..count {
                 assert!(
                     workers
-                        .authored(documents.clone(), "assets/large.bin".into())
+                        .authored(
+                            documents.clone(),
+                            "assets/large.bin".into(),
+                            RequestHead::default()
+                        )
                         .await
                         .unwrap()
                         .is_none()
