@@ -120,7 +120,7 @@ path, the ordinary one and the eager one, binds the context of a call to its
 slot when it selects the slot, so a later request of that context waits for
 that slot, also while the slot still starts. The context is reserved until the
 process answers a request that takes it, and then it is live until that process
-ends. When a slot is lost, another slot can take its reserved contexts, and a
+ends or the caller releases the context. When a slot is lost, another slot can take its reserved contexts, and a
 request of a live one fails. A busy affine
 request does not block independent work on another available slot. Returning
 slots recheck pending releases before becoming idle. `cancel_requests` kills

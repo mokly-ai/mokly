@@ -60,6 +60,23 @@ fn a_context_whose_process_ended_leaves_a_lost_slot() {
 }
 
 #[test]
+fn the_end_of_one_process_keeps_a_live_context_of_another_slot() {
+    let modes = [Mode::Base, Mode::Retired, Mode::IdleShutdown];
+    let harness = Harness::fault(2, &modes, Event::Reap(1));
+    let pool = &harness.pool;
+    pool.request(css("/first", "first")).unwrap();
+    pool.request(css("/second", "live")).unwrap();
+    pool.request(css("/third", "third")).unwrap();
+    pool.request(css("/fourth", "fourth")).unwrap_err();
+    let live = pool.request(css("/second", "live"));
+    pool.shutdown().unwrap();
+    assert!(
+        matches!(&live, Err(Error::Unavailable { part }) if part == "PostCSS context worker"),
+        "{live:?}"
+    );
+}
+
+#[test]
 fn a_failed_request_ends_the_hold_of_each_context_of_its_process() {
     let harness = Harness::fault(1, &[Mode::Foreground], Event::Request(0, "failing".into()));
     let pool = &harness.pool;
