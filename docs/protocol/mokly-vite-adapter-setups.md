@@ -80,8 +80,10 @@ what the author can correct:
 - the file that the error itself names in its `id` or its `loc`, or else the
   module of the setup whose code threw. A module of the setup is a config file,
   the optional file, Storybook's `main.*`, or a repository module outside
-  `node_modules` that one of them loads. When the calls that led to the error go
-  through more than one, the message names the one closest to the error;
+  `node_modules` that one of them loads. The message names the source of a
+  generated module when its source map gives a repository file. When the calls that
+  led to the error go through more than one module of the setup, the message names
+  the one closest to the error;
 - without such a file, what gave the setup: the Vite config file, or the
   Storybook folder of a setup that `storybook()` or that folder gives. When the
   [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) changes

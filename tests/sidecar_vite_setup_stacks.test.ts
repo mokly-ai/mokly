@@ -16,6 +16,9 @@ import { failure } from "./helpers/failed_lookups.js";
 const OUTSIDE = "../outside/fail.mjs";
 const FAIL = 'export const fail = () => { throw new Error("hook failed"); };';
 
+/** The source of a generated file, which no loader reads. */
+const SOURCE = "./config/fail.ts";
+
 /** A plugin whose `configResolved` hook runs `call`. */
 const plugin = (call: string) =>
   `{ name: "broken", configResolved(config) { ${call}; } }`;
@@ -31,6 +34,16 @@ const optional = (setup: string, imports = "") =>
   `import { defineMoklyVite } from "@mokly/mokly/vite";
    ${imports}
    export default defineMoklyVite(${setup});`;
+
+/** Generated code whose inline source map names `config/fail.ts`. */
+const generated = `${FAIL}\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(
+  JSON.stringify({
+    version: 3,
+    sources: ["fail.ts"],
+    names: [],
+    mappings: "AAAA",
+  }),
+).toString("base64")}`;
 
 /** Each broken setup, with the start of its failure. */
 const cases: readonly [string, Record<string, string>, string][] = [
@@ -86,6 +99,16 @@ const cases: readonly [string, Record<string, string>, string][] = [
     "tools/fail.ts: vite: hook failed (Vite ",
   ],
   [
+    "the source of a generated config import",
+    {
+      "vite.config.ts": `import { fail } from "./config/fail.mjs";
+        export default { plugins: [${plugin("fail()")}] };`,
+      "config/fail.mjs": generated,
+      [SOURCE]: FAIL,
+    },
+    "config/fail.ts: vite: hook failed (Vite ",
+  ],
+  [
     "a config that does not load, not the optional file that loads it",
     {
       "vite.config.ts": "export default 7;",
@@ -106,7 +129,9 @@ for (const [name, files, expected] of cases)
     const { message, lookups } = await failure(fixture.compile());
     assert.equal(message.slice(0, expected.length), expected);
     // Serve watches these files for the correction.
-    for (const file of Object.keys(files).filter((name) => name !== OUTSIDE))
+    for (const file of Object.keys(files).filter(
+      (name) => name !== OUTSIDE && name !== SOURCE,
+    ))
       assert.equal(typeof lookups[file], "string", file);
     await fixture.sidecar.call("shutdown");
   });

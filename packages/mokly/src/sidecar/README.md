@@ -1118,8 +1118,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   finds a failing module of the setup from the id or the location of the error,
   its stack, or its esbuild location. It reads the stack once, in its order. A
   frame of a config bundle gives the import that the source map of the bundle
-  names, and another frame gives its own file. `SetupRecord` holds the bundles and
-  the read files, and only a repository module that it read counts. A frame of
+  names, and another frame gives its own file. `SetupRecord` holds the read files,
+  and the bundles until the setup starts. Only a repository module that it read
+  counts, or the source that a source map gives for one. A frame of
   the config loader ends the search, because the frames after it belong to the
   config that called the loader. Each loaded setup is a `LoadedSetup`, which keeps
   the file or folder that gave the setup. `loadViteProjectConfig` joins both in

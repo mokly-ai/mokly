@@ -73,33 +73,36 @@ export async function viteSetup(
     ...moklyViteFirstPlugin(current, pluginReports, css),
     configureServer: watchEvents.capture,
   };
-  const setup = await env.run(() =>
-    recordViteConfigResolution(lookup, record, () =>
-      recordLookups(lookup.setupLookups, () =>
-        loadSetup(
-          vite,
-          directory,
-          folders,
-          inputs?.config,
-          [
-            pluginReports.resolvePlugin(current),
-            first,
-            moklyViteJsxPlugin(current),
-            moklyViteAssetPlugin(current),
-            moklyVitePlugin(current, css),
-          ],
-          lookup,
-          css,
-          pluginReports,
-          current,
-          postcss,
-          env,
-          rebuild,
-          record,
+  const setup = await env
+    .run(() =>
+      recordViteConfigResolution(lookup, record, () =>
+        recordLookups(lookup.setupLookups, () =>
+          loadSetup(
+            vite,
+            directory,
+            folders,
+            inputs?.config,
+            [
+              pluginReports.resolvePlugin(current),
+              first,
+              moklyViteJsxPlugin(current),
+              moklyViteAssetPlugin(current),
+              moklyVitePlugin(current, css),
+            ],
+            lookup,
+            css,
+            pluginReports,
+            current,
+            postcss,
+            env,
+            rebuild,
+            record,
+          ),
         ),
       ),
-    ),
-  );
+    )
+    // Only a failure of the start reads the source maps, and Serve keeps the record.
+    .finally(() => record.bundles.clear());
   try {
     watchEvents.configured(setup.server.watcher);
     const state = await recordedSetup(setup.files, watched, paths);

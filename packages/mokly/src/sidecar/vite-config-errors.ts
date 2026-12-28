@@ -92,7 +92,7 @@ function frameModule(stack: string, record: SetupRecord): string | undefined {
     const sources = record.bundles.get(file);
     const module = sources ? sources(Number(line), Number(column)) : file;
     // A URL keeps a `#` or a `?` of a file name apart from a query.
-    if (module !== undefined && record.authored(module))
+    if (module !== undefined && record.authored(module, !!sources))
       return pathToFileURL(module).href;
     if (sources) config ??= file;
   }

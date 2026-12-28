@@ -44,7 +44,7 @@ export class SetupRecord {
   /** The real target of each link on the path of a lookup candidate. */
   readonly links = new Map<string, string>();
   readonly env = new Map<string, EnvRead>();
-  /** The authored sources of each loaded config bundle, by its config file. */
+  /** The authored sources of each config bundle, by its config file, until the setup starts. */
   readonly bundles = new Map<string, BundleSources>();
   /** Each dotenv file that Storybook's setup can read. */
   readonly storybookEnv = new Set<string>();
@@ -75,9 +75,16 @@ export class SetupRecord {
     return typeof (this.files.get(file) ?? this.files.get(real)) === "string";
   }
 
-  /** Whether a loader read a module of the repository, outside `node_modules`. */
-  authored(file: string): boolean {
-    return this.paths.repositoryOwned(file) && this.wasRead(file);
+  /**
+   * Whether a module of the repository, outside `node_modules`, is a part of the
+   * setup: a loader read it, or a source map names it as the source of generated
+   * code that a loader read.
+   */
+  authored(file: string, mapped: boolean): boolean {
+    return (
+      this.paths.repositoryOwned(file) &&
+      (this.wasRead(file) || (mapped && fs.existsSync(file)))
+    );
   }
 
   /**
