@@ -204,7 +204,8 @@ pub(super) fn run(
             return ExitCode::FAILURE;
         }
     };
-    let result = runtime.block_on(command.run(&options, &target, &cancellation));
+    let result =
+        publication_runtime::finish(runtime, command.run(&options, &target, &cancellation));
     lines.clear();
     match result {
         Ok(receipt) => {

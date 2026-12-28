@@ -10,6 +10,7 @@ use mokly_model::review_affected::ReviewSide;
 
 use crate::{projection_index, projection_removed, projection_workspace};
 
+use super::historical_support::historical;
 use super::support::{classified, details, document, entry, keys, result};
 
 const USED: &str = "badge";
@@ -174,12 +175,12 @@ fn removed_components_keep_the_record_and_desktop_view_eligible() {
     let model = &result.before.catalogue().model;
     let publication = projection_index::publication("mokly.config.json".into(), "base");
     let mut index = projection::index(model, &keys, &publication);
-    projection_index::apply(&mut index, &result);
+    projection_index::apply_side(&mut index, &result, ReviewSide::Before);
     let removed = projection_removed::records(&result, index);
     let RemovedCatalogueRecord::Component(component) = &removed[0].entry else {
         panic!("expected a removed component");
     };
-    let mut historical = details(model);
+    let mut historical = historical(&result);
     projection_removed::workspaces(&mut historical);
     projection_workspace::apply(&mut historical, &result).unwrap();
     assert_eq!(

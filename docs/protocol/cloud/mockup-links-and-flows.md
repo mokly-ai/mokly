@@ -16,7 +16,8 @@ Use `MockLink asChild` around one supported enabled control. Keep styling and
 accessibility props on that child; disabled controls stay inert. Follow
 [placement tiers](./shared-control-rendering.md#static-rendering-and-navigation).
 Every build, validation and publish that this repository runs uses
-`--strict`, so both errors and warnings must be fixed in source.
+`--strict`, so errors and
+[counted warnings](../mokly-build-warnings.md#strict-mode) must be fixed in source.
 
 Do not use product routes such as `/sign-up` as mockup `href`s. Link the
 catalogue path `app/account/sign-up` with `MockLink`. No rendered screen

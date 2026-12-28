@@ -8,6 +8,7 @@ use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 use crate::comparison_error::CompareResult;
 use crate::comparison_types::{ComparisonResult, EntryClassification};
 use crate::error::{InternalError, Result};
+use crate::projection_changes::EntryKey;
 use crate::projection_context::Context;
 use crate::projection_workspace::BeforeUsage;
 
@@ -17,7 +18,7 @@ use crate::projection_workspace::BeforeUsage;
 /// because the instance markers of those bytes carry each instance key and props
 /// key. It skips the base usage read, which can compose the base document again.
 pub(crate) fn append(
-    path: &str,
+    key: EntryKey<'_>,
     detail: &EntryDetail,
     workspace: &mut Workspace,
     classification: &EntryClassification,
@@ -25,6 +26,7 @@ pub(crate) fn append(
     result: &ComparisonResult,
     before_usage: Option<&dyn BeforeUsage>,
 ) -> Result<()> {
+    let mut variant_path = None;
     for document in &classification.documents {
         if document.same_document {
             continue;
@@ -81,20 +83,16 @@ pub(crate) fn append(
             }
             workspace.input_changes.push(InputChange {
                 instance_id: instance.id.clone(),
-                title: context
-                    .metadata
-                    .get(instance.component_id.as_str())
-                    .map_or(instance.component_id.as_str(), |metadata| {
-                        metadata.title.as_str()
-                    })
-                    .into(),
+                title: context.title(instance.component_id.as_str()).into(),
                 viewport,
                 color_scheme: view.color_scheme,
-                variant_path: context
-                    .metadata
-                    .get(path)
-                    .and_then(|metadata| metadata.variant_of.as_ref())
-                    .map(|_| path.to_owned()),
+                variant_path: variant_path
+                    .get_or_insert_with(|| {
+                        context
+                            .variant_of(key, detail.entry.kind)
+                            .map(|_| key.path.to_owned())
+                    })
+                    .clone(),
                 before: previous.props.clone(),
                 after: instance.props.clone(),
             });

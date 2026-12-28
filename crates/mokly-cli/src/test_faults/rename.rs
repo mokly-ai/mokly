@@ -19,6 +19,9 @@ impl Rename for Injected {
             .file_name()
             .and_then(|name| name.to_str())
             .unwrap_or("");
+        if name.starts_with(".mokly-export-reservations") {
+            return self.inner.exclusive(source, destination);
+        }
         let step = match name {
             "stage" => "install",
             "backup" => "restore",

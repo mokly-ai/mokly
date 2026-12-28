@@ -230,8 +230,8 @@ pause before the kill, because it only makes a missed kill less frequent.
 
 Two commands write into the repository:
 
-- `build` writes its output directory and the `.mokly-export-reservations/`
-  directory beside it.
+- `build` writes its output directory and, beside it, `.mokly-export-reservations/`,
+  which it [first makes under a private name](./mokly-export-safety.md).
 - `skills install` writes the `SKILL.md` of each agent skill under
   `.claude/skills/` and `.agents/skills/` of the project root, or of the home
   folder with `--global`. It follows symbolic links on the way.

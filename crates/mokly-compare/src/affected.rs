@@ -13,6 +13,14 @@ use crate::comparison_views::UsageView;
 use crate::material::mapped;
 use crate::move_types::Pairing;
 
+/// The affected consumers of one comparison.
+pub(crate) struct Collected {
+    pub(crate) consumers: Vec<AffectedConsumer>,
+    pub(crate) lookups: usize,
+    /// Whether every screen and component view supplied ready usage.
+    pub(crate) complete: bool,
+}
+
 /// Group each view's impacted ownership chains by changed component and consumer. Each
 /// evidence item shares the entry address and the instance strings of its usage view.
 pub(crate) fn collect(
@@ -21,9 +29,10 @@ pub(crate) fn collect(
     pairing: &Pairing,
     before: &CatalogueModel,
     after: &CatalogueModel,
-) -> (Vec<AffectedConsumer>, usize) {
+) -> Collected {
     let paths = pairing.paths(before, after);
     let mut lookups = 0;
+    let mut complete = true;
     let before_contexts: BTreeMap<_, _> = before
         .entries
         .iter()
@@ -58,10 +67,11 @@ pub(crate) fn collect(
     let mut records: BTreeMap<(String, ConsumerKind, String), Vec<AffectedUsageEvidence>> =
         BTreeMap::new();
     for view in usage {
-        let Some(instances) = &view.instances else {
+        let Some(viewport) = view.key.viewport else {
             continue;
         };
-        let Some(viewport) = view.key.viewport else {
+        let Some(instances) = &view.instances else {
+            complete = false;
             continue;
         };
         let index: BTreeMap<_, _> = instances
@@ -164,7 +174,7 @@ pub(crate) fn collect(
             }
         }
     }
-    let records = records
+    let consumers = records
         .into_iter()
         .map(
             |((changed_component_id, kind, path), evidence)| AffectedConsumer {
@@ -174,8 +184,16 @@ pub(crate) fn collect(
             },
         )
         .collect();
-    (records, lookups)
+    Collected {
+        consumers,
+        lookups,
+        complete,
+    }
 }
+
+#[cfg(test)]
+#[path = "_tests_/affected_complete_tests.rs"]
+mod affected_complete_tests;
 
 #[cfg(test)]
 #[path = "_tests_/affected_sharing_tests.rs"]

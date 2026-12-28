@@ -70,7 +70,7 @@ fn evidence_items_share_the_view_address_and_instance_strings() {
     };
     let impact = BTreeSet::from(["badge".to_owned()]);
 
-    let (records, _) = collect(slice::from_ref(&view), &impact, &pairing, &before, &after);
+    let records = collect(slice::from_ref(&view), &impact, &pairing, &before, &after).consumers;
 
     let chains: Vec<_> = records
         .iter()

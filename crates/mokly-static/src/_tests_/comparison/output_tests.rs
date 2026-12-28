@@ -9,6 +9,8 @@ use mokly_model::material::digest;
 use mokly_model::output::artifact::File;
 use mokly_model::projection;
 use mokly_model::public_index::CatalogueReadModel;
+use mokly_model::public_metadata::{CatalogueChanges, ChangeKind};
+use mokly_model::public_records::RemovedCatalogueRecord;
 use mokly_model::readers;
 use mokly_model::review::EntryChangeReason;
 use mokly_model::routes;
@@ -93,6 +95,16 @@ fn removed_detail_keeps_id_and_bytes_when_generation_context_changes() {
 fn a_small_generation_has_stable_files_and_no_public_private_snapshot() {
     let (index, files) = small_generation();
     assert_eq!(index.removed_entries.len(), 1);
+    let RemovedCatalogueRecord::Page(page) = &index.removed_entries[0].entry else {
+        panic!("expected a removed page");
+    };
+    assert!(matches!(
+        page.entry.changes,
+        CatalogueChanges::Ready {
+            kind: ChangeKind::Removed,
+            ..
+        }
+    ));
     let root = index.comparison_url.0.as_ref().unwrap();
     assert!(root.starts_with("mokly-viewer/diffs/generations/") && root.ends_with('/'));
     assert!(

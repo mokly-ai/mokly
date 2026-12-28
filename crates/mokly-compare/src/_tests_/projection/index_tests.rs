@@ -10,7 +10,7 @@ use mokly_model::public_records::RemovedCatalogueRecord;
 use mokly_model::review::{EntryChangeReason, ReviewState};
 use mokly_model::review_affected::ReviewSide;
 
-use crate::projection_context::Context;
+use crate::projection_changes::Changes;
 use crate::{projection_index, projection_workspace};
 
 use super::support::{classified, details, document, entry, keys, result};
@@ -136,9 +136,12 @@ fn reasons_promote_unchanged_and_ignored_but_new_and_removed_entries_keep_their_
         let mut classified = classified("entry", EntryKind::Screen, state);
         classified.reasons.push(EntryChangeReason::Implementation);
         let result = result(vec![input.clone()], vec![input], vec![classified]);
-        let context = Context::new(&result);
-        assert_eq!(context.kind(&result.entries[0]), ChangeKind::Changed);
-        assert!(!context.eligible(&result.entries[0]));
+        let changes = Changes::new(&result);
+        assert_eq!(
+            changes.kind(ReviewSide::After, &result.entries[0]),
+            ChangeKind::Changed
+        );
+        assert!(!changes.eligible(ReviewSide::After, &result.entries[0]));
     }
     for removed in [false, true] {
         let input = entry("entry", EntryKind::Screen, None);
@@ -155,16 +158,21 @@ fn reasons_promote_unchanged_and_ignored_but_new_and_removed_entries_keep_their_
                 },
             )],
         );
-        let context = Context::new(&result);
+        let changes = Changes::new(&result);
+        let side = if removed {
+            ReviewSide::Before
+        } else {
+            ReviewSide::After
+        };
         assert_eq!(
-            context.kind(&result.entries[0]),
+            changes.kind(side, &result.entries[0]),
             if removed {
                 ChangeKind::Removed
             } else {
                 ChangeKind::Added
             }
         );
-        assert!(!context.eligible(&result.entries[0]));
+        assert!(!changes.eligible(side, &result.entries[0]));
     }
 }
 

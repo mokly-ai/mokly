@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use mokly_platform::rename::SystemRename;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::error::Error;
@@ -64,7 +65,8 @@ fn partial_marker_setup_cleans_once_and_preserves_failure_precedence() {
                     Ok(())
                 }),
         ));
-        let error = reservation::acquire(&mock, Path::new("/repo/site")).unwrap_err();
+        let error =
+            reservation::acquire(&mock, &SystemRename, Path::new("/repo/site")).unwrap_err();
         if cleanup_fails {
             let Error::Recovery {
                 primary,
@@ -81,4 +83,38 @@ fn partial_marker_setup_cleans_once_and_preserves_failure_precedence() {
             assert!(matches!(error, Error::Invalid { path } if path=="primary"));
         }
     }
+}
+
+/// Another writer can put its own owner file into the private directory first.
+#[test]
+fn an_owner_file_that_this_writer_did_not_create_is_never_unlinked() {
+    let directory = Entry::Directory(Identity {
+        native: (1, 1),
+        created: None,
+    });
+    let found = |entry| FilesMock::entry.next_call(matching!(_)).returns(Ok(entry));
+    let unexpected = |path: &str| Err(Error::Unexpected { path: path.into() });
+    let mock = Unimock::new((
+        found(Some(directory.clone())),
+        found(None),
+        FilesMock::mkdir.next_call(matching!(_)).returns(Ok(())),
+        found(Some(directory.clone())),
+        FilesMock::create_file
+            .next_call(matching!(_))
+            .answers(&|_, _| {
+                Err(Error::Unexpected {
+                    path: "exists".into(),
+                })
+            }),
+        found(Some(directory)),
+        FilesMock::rmdir
+            .next_call(matching!(_))
+            .returns(unexpected("not empty")),
+        found(None),
+    ));
+    let error = reservation::acquire(&mock, &SystemRename, Path::new("/repo/site")).unwrap_err();
+    assert!(
+        matches!(&error, Error::Recovery { cleanup, .. } if matches!(&**cleanup, Error::Unexpected { path } if path == "not empty")),
+        "{error}"
+    );
 }

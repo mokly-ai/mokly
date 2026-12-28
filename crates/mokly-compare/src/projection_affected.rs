@@ -9,20 +9,22 @@ use mokly_model::review::ReviewState;
 use mokly_model::review_affected::{ConsumerKind, ReviewSide};
 
 use crate::comparison_types::{ComparisonResult, ViewKey};
-use crate::material::mapped;
+use crate::projection_changes::{Changes, EntryKey};
 use crate::projection_context::Context;
 use crate::projection_reference::References;
 
 #[derive(Default)]
-pub(crate) struct Affected {
-    pub(crate) consumers: BTreeSet<String>,
-    pub(crate) related: BTreeMap<String, Vec<RelatedComponent>>,
+pub(crate) struct Affected<'a> {
+    pub(crate) consumers: BTreeSet<EntryKey<'a>>,
+    pub(crate) related: BTreeMap<EntryKey<'a>, Vec<RelatedComponent>>,
     pub(crate) rows: BTreeMap<String, Vec<UsageRow>>,
 }
 
-pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affected {
+pub(crate) fn index<'a>(result: &'a ComparisonResult, context: &Context<'a>) -> Affected<'a> {
     let mut output = Affected::default();
-    let references = References::new(result);
+    let references = References {
+        lookup: &context.lookup,
+    };
     let own_uses = own_uses(result);
     let mut related_seen = BTreeSet::new();
     let mut rows_by_component = BTreeMap::<&str, UsageAccumulator<'_>>::new();
@@ -36,11 +38,13 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
             let Some(target) = references.affected(effect, evidence) else {
                 continue;
             };
-            let consumer = target.metadata.path.as_str();
-            let comparison_eligible = context.can_compare(consumer, kind)
+            let consumer = target.key();
+            let comparison_eligible = Changes::can_compare(consumer.side, kind)
                 && context
+                    .changes
                     .shown_view(
                         consumer,
+                        kind,
                         evidence.context.viewport,
                         evidence.context.color_scheme,
                     )
@@ -51,27 +55,22 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
                         ReviewState::Unchanged | ReviewState::IgnoredOnly => own_uses.contains(&(
                             effect.changed_component_id.as_str(),
                             effect.consumer.kind,
-                            consumer.to_ascii_lowercase(),
+                            consumer.side,
+                            consumer.path.to_ascii_lowercase(),
                             view.key,
                         )),
                     });
             if comparison_eligible {
-                output.consumers.insert(consumer.into());
+                output.consumers.insert(consumer);
             }
             if related_seen.insert((consumer, effect.changed_component_id.as_str())) {
                 output
                     .related
-                    .entry(consumer.into())
+                    .entry(consumer)
                     .or_default()
                     .push(RelatedComponent {
                         path: effect.changed_component_id.clone(),
-                        title: context
-                            .metadata
-                            .get(effect.changed_component_id.as_str())
-                            .map_or(effect.changed_component_id.as_str(), |metadata| {
-                                metadata.title.as_str()
-                            })
-                            .into(),
+                        title: context.title(&effect.changed_component_id).into(),
                     });
             }
             projected.push((evidence, target, comparison_eligible));
@@ -81,7 +80,7 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
             .filter(|(evidence, _, _)| evidence.side == ReviewSide::After)
             .map(|(evidence, target, _)| {
                 (
-                    target.metadata.path.as_str(),
+                    target.key(),
                     evidence.context.viewport,
                     evidence.context.color_scheme,
                     evidence.via.last().map(|instance| &*instance.instance_key),
@@ -91,7 +90,7 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
         for (evidence, target, comparison_eligible) in &projected {
             if evidence.side == ReviewSide::Before
                 && after.contains(&(
-                    target.metadata.path.as_str(),
+                    target.key(),
                     evidence.context.viewport,
                     evidence.context.color_scheme,
                     evidence.via.last().map(|instance| &*instance.instance_key),
@@ -128,7 +127,7 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
     output
 }
 
-type OwnUse<'a> = (&'a str, ConsumerKind, String, ViewKey);
+type OwnUse<'a> = (&'a str, ConsumerKind, ReviewSide, String, ViewKey);
 
 /// Index each changed component's uses by the entry that rendered the view.
 /// Accepted pairs carry base evidence to its current owner, including transfers.
@@ -141,14 +140,18 @@ fn own_uses(result: &ComparisonResult) -> BTreeSet<OwnUse<'_>> {
     for effect in &result.review.affected {
         for evidence in &effect.evidence {
             let view = &evidence.context;
-            let mut path = match evidence.side {
-                ReviewSide::Before => mapped(&view.entry.path, &paths),
-                ReviewSide::After => view.entry.path.clone(),
-            };
-            path.make_ascii_lowercase();
+            let mut path = view.entry.path.to_ascii_lowercase();
+            let mut side = evidence.side;
+            if side == ReviewSide::Before
+                && let Some(current) = paths.get(&path)
+            {
+                path = current.to_ascii_lowercase();
+                side = ReviewSide::After;
+            }
             uses.insert((
                 effect.changed_component_id.as_str(),
                 view.kind,
+                side,
                 path,
                 ViewKey {
                     viewport: Some(view.viewport),

@@ -19,6 +19,29 @@ pub enum Destination<'a> {
     Removed(&'a RemovedEntrySnapshot),
 }
 
+impl<'a> Destination<'a> {
+    /// The path of the entry on its own side.
+    pub fn path(self) -> &'a str {
+        match self {
+            Self::Current(entry) => &entry.metadata.path,
+            Self::Removed(record) => &record.entry.metadata().path,
+        }
+    }
+
+    /// The authored parent path of a variant, without following moves.
+    pub fn variant_of(self) -> Option<&'a str> {
+        match self {
+            Self::Current(entry) => entry.metadata.variant_of.as_deref(),
+            Self::Removed(record) => match &record.entry {
+                EntryRecord::Screen { visual, .. } | EntryRecord::Component { visual, .. } => {
+                    visual.variant_of.as_deref()
+                }
+                _ => None,
+            },
+        }
+    }
+}
+
 /// Eligible variant parent, or the historical title without a fabricated destination.
 #[derive(Clone, Copy, Debug)]
 pub enum Parent<'a> {
@@ -80,6 +103,11 @@ impl<'a> Lookup<'a> {
         entries.get(&key(kind, path)).copied()
     }
 
+    /// Read a selected removed record without following moves or current entries.
+    pub fn removed(&self, kind: EntryKind, path: &str) -> Option<&'a RemovedEntrySnapshot> {
+        self.removed.get(&key(kind, path)).copied()
+    }
+
     /// Resolve before references through accepted pairs, current identities, then removals.
     pub fn reference(
         &self,
@@ -128,26 +156,16 @@ impl<'a> Lookup<'a> {
 
     /// Resolve a variant's parent with explicit reference side and role checks.
     pub fn parent(&self, variant: Destination<'a>) -> Option<Parent<'a>> {
-        let (side, kind, parent, title) = match variant {
-            Destination::Current(entry) => (
-                ReviewSide::After,
-                entry.content.kind(),
-                entry.metadata.variant_of.as_deref(),
-                None,
-            ),
+        let (side, kind, title) = match variant {
+            Destination::Current(entry) => (ReviewSide::After, entry.content.kind(), None),
             Destination::Removed(record) => (
                 ReviewSide::Before,
                 record.entry.kind(),
-                record_parent(&record.entry),
                 record.parent_title.as_deref(),
             ),
         };
-        let parent = parent?;
-        let resolved = self.reference(side, kind, parent);
-        let eligible = resolved.filter(|destination| match destination {
-            Destination::Current(entry) => entry.metadata.variant_of.is_none(),
-            Destination::Removed(record) => record_parent(&record.entry).is_none(),
-        });
+        let resolved = self.reference(side, kind, variant.variant_of()?);
+        let eligible = resolved.filter(|destination| destination.variant_of().is_none());
         eligible
             .map(Parent::Entry)
             .or_else(|| title.map(Parent::Title))
@@ -155,15 +173,6 @@ impl<'a> Lookup<'a> {
 
     fn current(&self, kind: EntryKind, path: &str) -> Option<&'a ModelEntry> {
         self.current.get(&key(kind, path)).copied()
-    }
-}
-
-fn record_parent(record: &EntryRecord) -> Option<&str> {
-    match record {
-        EntryRecord::Screen { visual, .. } | EntryRecord::Component { visual, .. } => {
-            visual.variant_of.as_deref()
-        }
-        _ => None,
     }
 }
 

@@ -81,7 +81,8 @@ npm run mockups:typecheck
 
 `npm run mockups:check` builds the root configuration with `--strict` into an
 ignored directory under `.context/`. It renders every library sample and every
-design screen, and it fails on any error or warning. Then open the changed
+design screen, and it fails on any error or
+[counted warning](../protocol/mokly-build-warnings.md#strict-mode). Then open the changed
 pages through `npm run mockups:serve` in both viewports. Check the saved
 variants. Check the inspection in the static build. Never commit an output
 directory.

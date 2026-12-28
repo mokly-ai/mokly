@@ -12,7 +12,7 @@ import { isRecord } from "./load-storybook-main.js";
 import type { MainResults } from "./load-storybook-main.js";
 import { inside, logical } from "./path-scope.js";
 import { loadStorybookVite } from "./storybook-vite.js";
-import { viteErrorFile } from "./vite-config-errors.js";
+import { viteSetupFile } from "./vite-config-errors.js";
 import { loadOptionalViteConfig, loadViteConfig } from "./vite-config.js";
 import type { LoadedSetup } from "./vite-config.js";
 import { viteSetupFailure } from "./vite-errors.js";
@@ -145,10 +145,12 @@ export async function loadViteProjectConfig(
       setup.config === config &&
       isDeepStrictEqual(settings(config), setup.settings),
   )?.source;
-  const failure = (error: unknown) => {
-    let file = viteErrorFile(error, lookup.paths.sourceRoot);
-    for (const setup of loaded) file ??= setup.locate(error);
-    return viteSetupFailure(error, lookup.paths, file ?? source, vite.version);
-  };
+  const failure = (error: unknown) =>
+    viteSetupFailure(
+      error,
+      lookup.paths,
+      viteSetupFile(error, record, { root: lookup.paths.sourceRoot }) ?? source,
+      vite.version,
+    );
   return { config, root, main, failure };
 }
