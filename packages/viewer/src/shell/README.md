@@ -546,11 +546,7 @@ during a deployment check, when the next source is not known yet. The new
 element then loads the new page behind the old one, under the
 [loading rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames).
 It advances too when the frame registry of another source replaces the
-frame's registry, so the frame opens a new element on that source's origin,
-and when a frame gets another source while `loadsFirstPage` of
-`@mokly/frame/internal` says that its cross-origin element still loads its
-first page. An element that has shown a page keeps its place, so that page
-stays in view until the next one paints.
+frame's registry, so the frame opens a new element on that source's origin.
 `useFrameElements` of `frame_elements.ts` keeps one record for each element
 number with the state of its load: loading, ready, painted, or failed.
 `useLivePaint` marks the live element painted two animation frames after its
@@ -1237,12 +1233,14 @@ resolves, its session calls `watchSameOriginRemount` from `@mokly/frame/internal
 The helper works only when a built-in mount owns the frame at registration.
 It tells the shell of each end of that mount at once, with the code of the
 end. Only an end at the host page's `pagehide` waits for the next load, because
-the page can return from the browser's cache with its markers. The shell then rejects readiness, aborts the session signal, drops
+the page can return from the browser's cache with its markers. The shell
+then rejects readiness, aborts the session signal, drops
 the subscription and mount, removes the registry session, and sends
 `canvas-blur`, while its rendered status stays ready or becomes ready. A
 `timeout` end changes none of this: its error event has failed the frame, and
-the failed session stays, so markers and inspection report the failure. The
-effect's signal keeps the watch alive for recovery. A custom adapter gets no recovery watch.
+the failed session stays until the next load, so markers and inspection
+report the failure. The effect's signal keeps the watch alive for recovery.
+A custom adapter gets no recovery watch.
 The watch starts a fresh mount when no built-in mount owns the frame and its
 same-origin document matches the assignment again, such as after Back. Another
 resource stays visible without a status change. An adopted reload ends nothing,

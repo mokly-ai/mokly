@@ -22,8 +22,9 @@ const mounts = new WeakMap<HTMLIFrameElement, FrameOwner>();
 
 /**
  * Watch the built-in mount that owns the frame now. `end` hears the end of
- * that mount once, whatever its cause, before the work that the end rejects
- * settles, or at the next load when the browser hid the host page.
+ * that mount at once, before the work that the end rejects settles. After a
+ * `timeout`, which leaves a failed frame, and after an end that came with a
+ * hidden host page, `end` hears `disposed` at the next load.
  * `remount` hears each later load of the assigned document while no built-in
  * mount owns the frame. The abort of `signal` stops both.
  */
@@ -39,7 +40,7 @@ export function watchSameOriginRemount(
   let ended = false;
   const finish = (code: FrameErrorCode) => {
     if (ended || signal.aborted) return;
-    ended = true;
+    ended = code !== "timeout";
     end(code);
   };
   owner.ended = finish;

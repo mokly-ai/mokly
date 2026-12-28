@@ -92,7 +92,7 @@ test("a custom mount without a built-in owner gets no recovery watch", () => {
   controller.abort();
 });
 
-test("a watch hears each end of its mount once and at once, with the code of the end", () => {
+test("a watch hears each end of its mount at once, with the code of the end", () => {
   const url = new URL("https://app.test/static/screen.html");
   const frame = new EventTarget() as HTMLIFrameElement;
   const watch = (signal = new AbortController().signal) => {
@@ -111,7 +111,8 @@ test("a watch hears each end of its mount once and at once, with the code of the
   release("timeout");
   assert.deepEqual(timedOut, ["timeout"]);
   frame.dispatchEvent(new Event("load"));
-  assert.deepEqual(timedOut, ["timeout"], "a later load");
+  frame.dispatchEvent(new Event("load"));
+  assert.deepEqual(timedOut, ["timeout", "disposed"], "the next load");
 
   // A mount that takes the frame disposes the mount before it.
   const releaseFirst = ownFrame(frame, () => releaseFirst());

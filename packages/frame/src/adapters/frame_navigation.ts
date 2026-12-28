@@ -12,9 +12,6 @@ const SCRIPT_SANDBOX = "allow-same-origin allow-scripts";
 /** The address that each mounted frame still loads; undefined after a load. */
 const loading = new WeakMap<HTMLIFrameElement, string | undefined>();
 
-/** The mounted frames in which a page has loaded. */
-const loaded = new WeakSet<HTMLIFrameElement>();
-
 /**
  * The address of a view's document for a page of `host`: the address that
  * `resolveUrl` accepts, with the one parameter that names the host's origin.
@@ -71,18 +68,7 @@ function openedAddress(frame: HTMLIFrameElement): string | undefined {
 export function trackFrameLoads(frame: HTMLIFrameElement): void {
   if (loading.has(frame)) return;
   loading.set(frame, openedAddress(frame));
-  frame.addEventListener("load", () => {
-    loading.set(frame, undefined);
-    loaded.add(frame);
-  });
-}
-
-/**
- * Whether a cross-origin frame still loads its first page. A mount of another
- * address in such a frame can take the `load` of that page as its own.
- */
-export function loadsFirstPage(frame: HTMLIFrameElement): boolean {
-  return loading.get(frame) !== undefined && !loaded.has(frame);
+  frame.addEventListener("load", () => loading.set(frame, undefined));
 }
 
 /**

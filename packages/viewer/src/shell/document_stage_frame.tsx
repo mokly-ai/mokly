@@ -4,7 +4,7 @@
  * canvas's reading frame of `canvas_reading.tsx` shows it.
  */
 
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import type { RefObject } from "react";
 
 import { currentDocumentPath } from "@mokly/model";
@@ -27,7 +27,6 @@ import {
   useFrameSource,
   useLoadSource,
 } from "./frame_source_hook.js";
-import { newFrameElement } from "./frame_standby_record.js";
 import { useRetryContent } from "./retry_focus.js";
 import { schemeValue } from "./scheme_fallback.js";
 import { framePath, unavailableUsage } from "./stage_sources.js";
@@ -94,14 +93,7 @@ export function useDocumentFrame(
   );
   const source = load?.source;
   const waiting = source !== wanted;
-  const element = useRef(newFrameElement(0, undefined)).current;
-  const generation = useFrameGeneration(
-    source,
-    load?.documentKey,
-    registry,
-    undefined,
-    element,
-  );
+  const generation = useFrameGeneration(source, load?.documentKey, registry);
   const opening = useFrameOpening(
     store.interactive ? registry?.adapter : undefined,
     source,
@@ -109,7 +101,6 @@ export function useDocumentFrame(
     generation,
   );
   const mounted = useMountedShellFrame({
-    element,
     enabled: store.interactive,
     forwardScroll,
     generation,

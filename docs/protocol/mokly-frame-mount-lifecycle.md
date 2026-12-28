@@ -48,8 +48,6 @@ The React shell opens each new `<iframe>` with the `opening` of its adapter.
 For an adapter without `opening`, such as `sameOriginAdapter`, the shell sets
 the portable `src`, and the `<iframe>` keeps it after the adapter takes
 ownership. A host that wraps an adapter passes its `opening` on.
-The shell also opens a new `<iframe>` when a frame on a separate origin gets
-another document while its `<iframe>` still loads its first one.
 
 Decision by Cal on 2026-12-21: the host opens the frame at the address of its
 mount, because no earlier `load` then exists that the mount can take as its

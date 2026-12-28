@@ -103,7 +103,6 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       setStatus(input.source ? "ready" : "unavailable");
       return;
     }
-    if (latestElement.current) latestElement.current.element = element;
     // A standby that the element loaded before the switch gives its mount,
     // its signal and its receiver to the session.
     const standby = takeStandby(input.standby, element, input.source);
@@ -195,7 +194,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           url,
           watchController.signal,
           (code) => {
-            // A timeout fails the frame, and the failed session stays.
+            // The failed session of a timeout stays until the next load.
             if (code === "timeout") return;
             if (session.status === "loading") setStatus("ready");
             endSession();

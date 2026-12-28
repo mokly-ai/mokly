@@ -16,7 +16,6 @@ export {
   cancelFrameMount,
   watchSameOriginRemount,
 } from "./adapters/frame_mount.js";
-export { loadsFirstPage } from "./adapters/frame_navigation.js";
 export { temporaryPostMessageAdapter } from "./adapters/temporary_post_message_adapter.js";
 export {
   registerFrameSession,
