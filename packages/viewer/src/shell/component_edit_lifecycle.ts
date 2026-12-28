@@ -10,8 +10,16 @@ import type { ComponentRenderSuccess } from "../components/render_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
 
 import { controlViewKey } from "./component_controls_state.js";
-import { checkedEdits, dueChecks } from "./component_edit_checks.js";
-import { hasEdits, type ComponentEdits } from "./component_edits.js";
+import {
+  checkedEdits,
+  dueChecks,
+  withoutGone,
+} from "./component_edit_checks.js";
+import {
+  hasEdits,
+  withoutPreviews,
+  type ComponentEdits,
+} from "./component_edits.js";
 import type { ComponentSchemas } from "./component_instance_target.js";
 import type { ControlTarget } from "./control_values.js";
 import type { TemporaryPreviews } from "./data_context.js";
@@ -106,7 +114,8 @@ export function shouldRerender(
  * Check the edits again and render them, when the context key changes while
  * the form holds an edit, when the props of the entry can be edited again,
  * such as after its file arrived, and when the new schema of an edited component
- * arrives, fails to load, or is gone.
+ * arrives, fails to load, or is gone. The edit of a component that is gone goes
+ * also while nothing can render.
  */
 export function useContextRerender({
   apply,
@@ -115,6 +124,7 @@ export function useContextRerender({
   edits,
   entry,
   schemas,
+  update,
 }: {
   apply(next: ComponentEdits, immediate: boolean, again: boolean): void;
   contextKey: string;
@@ -122,6 +132,7 @@ export function useContextRerender({
   edits: ComponentEdits;
   entry: ControlTarget | undefined;
   schemas: ComponentSchemas;
+  update(change: (edits: ComponentEdits) => ComponentEdits): void;
 }): void {
   const shown = useRef({ entry, schemas });
   shown.current = { entry, schemas };
@@ -131,7 +142,11 @@ export function useContextRerender({
   useEffect(() => {
     const previous = previousContext.current;
     previousContext.current = editable ? contextKey : undefined;
-    if (!editable) return;
+    if (!editable) {
+      const listed = withoutGone(edits, shown.current.schemas);
+      if (listed !== edits) update(() => withoutPreviews(listed));
+      return;
+    }
     const changed = previousDue.current !== due && due !== "";
     previousDue.current = due;
     if (
@@ -144,5 +159,5 @@ export function useContextRerender({
       true,
       true,
     );
-  }, [apply, contextKey, due, editable, edits]);
+  }, [apply, contextKey, due, editable, edits, update]);
 }

@@ -79,7 +79,8 @@ the instance is not selected:
   another item takes effect at once. After a failed load, a later publication
   with another file loads that file, as the
   [fetch rules](./mokly-shell-fences.md#fetch-and-fences) say.
-- When the catalogue no longer lists the component, its edits go.
+- When the catalogue no longer lists the component, its edits go, also while the
+  file of the page loads.
 
 In the [Layers tree](./mokly-viewer-layers.md#rows), an amber dot marks the
 row of each instance with an edit. When the entry's own props hold an edit,

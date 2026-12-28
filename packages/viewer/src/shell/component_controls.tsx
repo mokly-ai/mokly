@@ -223,6 +223,7 @@ export function useComponentControls({
     edits,
     entry: target,
     schemas,
+    update,
   });
 
   // Each recovery action removes its own button, so focus moves to the

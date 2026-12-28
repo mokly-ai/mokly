@@ -62,6 +62,12 @@ function withoutNode(
   );
 }
 
+function unlistToolbar(index: CatalogueReadModel): void {
+  index.components = index.components.filter(
+    ({ path }) => !path.startsWith(TOOLBAR),
+  );
+}
+
 /** Edit the screen's own prop, and a prop of each component on it. */
 async function editedScreen(t: TestContext, url?: string) {
   const shell = await mountInstanceEdits(t, ownProp, url);
@@ -193,6 +199,51 @@ test("the edits of a page end when the catalogue no longer lists it", async (t) 
   await shell.answerScreen(revision);
   assert.equal(shell.sent(), undefined);
   assert.equal(await shell.heading(), "Home");
+});
+
+test("the edit of a component that the catalogue does not list while the page has no file goes", async (t) => {
+  const shell = await editedScreen(t);
+  let listed: CatalogueReadModel | undefined;
+  await shell.loadActionAhead((index) => {
+    listed = structuredClone(index);
+    unlistToolbar(index);
+  });
+  await shell.failScreen();
+  assert.ok(listed);
+  const revision = listed.revision + 1;
+  await shell.publish({ ...listed, revision });
+  await shell.answerScreen(revision);
+  assert.deepEqual(shell.sent(), { [ACTION]: EDITS[ACTION] });
+  assert.equal(await shell.heading(), "Start");
+});
+
+test("the render of an edit goes with its component while the page has no file", async (t) => {
+  const shell = await mountInstanceEdits(t);
+  const type = (label: string, value: string) =>
+    shell.settle(() =>
+      fireEvent.input(shell.form().getByLabelText(label), {
+        target: { value },
+      }),
+    );
+  await shell.choose(/Toolbar/u);
+  await shell.answerToolbar();
+  await type("Title", "Quick");
+  await shell.choose(/Action/u);
+  await shell.answerAction(FIRST_ACTION);
+  await shell.endDebounce();
+  await shell.accept();
+  await shell.loadActionAhead(unlistToolbar);
+  await shell.answerScreen();
+  await type("Label", "Go on");
+  await shell.endDebounce();
+  await shell.settle(() => {
+    for (const { reject } of shell.source.live!.renders.splice(0))
+      reject(new Error("offline"));
+  });
+  assert.match(
+    shell.form().getByRole("alert").textContent!,
+    /The preview shows the saved props\./u,
+  );
 });
 
 test("a row of Changes with a Before side keeps its edits until a comparison shows", async (t) => {

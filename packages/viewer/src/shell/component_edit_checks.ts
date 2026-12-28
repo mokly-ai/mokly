@@ -104,6 +104,17 @@ export function dueChecks(
   return due.length ? JSON.stringify(due) : "";
 }
 
+/** The edits without those of a component that the catalogue no longer lists. */
+export function withoutGone(
+  edits: ComponentEdits,
+  schemas: ComponentSchemas,
+): ComponentEdits {
+  let listed = edits;
+  for (const [key, standing] of editStandings(edits, schemas))
+    if (standing === "gone") listed = withoutTarget(listed, key);
+  return listed;
+}
+
 /**
  * Check every edit whose schema is installed. An edit of a component that the
  * catalogue no longer lists goes. An edit whose schema loads, or failed to
@@ -114,15 +125,14 @@ export function checkedEdits(
   entry: ControlTarget | undefined,
   schemas: ComponentSchemas,
 ): ComponentEdits {
-  let checked = edits;
-  for (const [key, { path }] of edits.targets) {
+  let checked = withoutGone(edits, schemas);
+  for (const [key, { path }] of checked.targets) {
     if (key === ENTRY_EDIT) {
       if (entry) checked = revalidated(checked, key, entry);
       continue;
     }
     const state = schemas(path);
-    if (state?.status === "gone") checked = withoutTarget(checked, key);
-    else if (state?.status === "ready")
+    if (state?.status === "ready")
       checked = revalidated(
         checked,
         key,
