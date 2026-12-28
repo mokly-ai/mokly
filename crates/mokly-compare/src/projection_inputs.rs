@@ -26,6 +26,7 @@ pub(crate) fn append(
     result: &ComparisonResult,
     before_usage: Option<&dyn BeforeUsage>,
 ) -> Result<()> {
+    let mut variant_path = None;
     for document in &classification.documents {
         if document.same_document {
             continue;
@@ -85,9 +86,13 @@ pub(crate) fn append(
                 title: context.title(instance.component_id.as_str()).into(),
                 viewport,
                 color_scheme: view.color_scheme,
-                variant_path: context
-                    .variant_of(key, detail.entry.kind)
-                    .map(|_| key.path.to_owned()),
+                variant_path: variant_path
+                    .get_or_insert_with(|| {
+                        context
+                            .variant_of(key, detail.entry.kind)
+                            .map(|_| key.path.to_owned())
+                    })
+                    .clone(),
                 before: previous.props.clone(),
                 after: instance.props.clone(),
             });
