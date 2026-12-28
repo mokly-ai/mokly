@@ -181,56 +181,53 @@ struct Parts {
 }
 
 impl BrowserRun {
-    /// End the browser: kill its process group, wait for the root, delete the
-    /// profile folder, and then free the slot. A drop of this future does not
-    /// stop that work. Give the error line of the browser's error output.
+    /// End the browser on a blocking thread, which a drop of this future does
+    /// not stop. Give the error line of the browser's error output.
     pub(super) async fn end(mut self) -> Option<String> {
-        let Parts {
-            tree,
-            profile,
-            stderr,
-            slot,
-        } = self.parts.take()?;
-        let _ = task::spawn_blocking(move || stop(tree, profile, slot)).await;
+        let stderr = self.parts.as_mut()?.stderr.take();
+        // The work owns the run, so its drop also ends the browser when the
+        // runtime shuts down before the work starts.
+        let _ = task::spawn_blocking(move || self.stop()).await;
         let output = match stderr {
             Some(reader) => reader.await.unwrap_or_default(),
             None => Vec::new(),
         };
         error_line(&output)
     }
+
+    /// Kill the group, wait for the root, delete the profile folder, and then
+    /// free the slot. The tree reaps the root when it drops at the end.
+    fn stop(&mut self) {
+        let Some(Parts {
+            tree,
+            profile,
+            stderr,
+            slot: _slot,
+        }) = self.parts.take()
+        else {
+            return;
+        };
+        if let Some(reader) = stderr {
+            reader.abort();
+        }
+        let killed = match tree.kill() {
+            Ok(()) => true,
+            Err(error) => {
+                tracing::warn!(%error, "could not kill the process group of the browser");
+                tree.kill_root().is_ok()
+            }
+        };
+        if killed && let Err(error) = tree.wait() {
+            tracing::warn!(%error, "could not wait for the end of the browser");
+        }
+        if let Err(error) = profile.close() {
+            tracing::warn!(%error, "could not delete the profile folder of the browser");
+        }
+    }
 }
 
 impl Drop for BrowserRun {
     fn drop(&mut self) {
-        if let Some(Parts {
-            tree,
-            profile,
-            stderr,
-            slot,
-        }) = self.parts.take()
-        {
-            if let Some(reader) = stderr {
-                reader.abort();
-            }
-            stop(tree, profile, slot);
-        }
-    }
-}
-
-/// Kill the group, wait for the root, then delete the profile folder. At the
-/// end, the slot is free and the drop of the tree reaps the root.
-fn stop(tree: ProcessTree, profile: TempDir, _slot: PictureSlot) {
-    let killed = match tree.kill() {
-        Ok(()) => true,
-        Err(error) => {
-            tracing::warn!(%error, "could not kill the process group of the browser");
-            tree.kill_root().is_ok()
-        }
-    };
-    if killed && let Err(error) = tree.wait() {
-        tracing::warn!(%error, "could not wait for the end of the browser");
-    }
-    if let Err(error) = profile.close() {
-        tracing::warn!(%error, "could not delete the profile folder of the browser");
+        self.stop();
     }
 }
