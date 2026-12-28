@@ -1,6 +1,7 @@
 import type * as Csf from "storybook/internal/csf";
 
 import type { Generation } from "./bundle.js";
+import { copyRecords, type RenderRecords } from "./render-session.js";
 
 interface SetupAnnotations {
   beforeAll?: Csf.BeforeAll | Csf.BeforeAll[];
@@ -28,33 +29,30 @@ interface ActiveSetup {
   generation: WeakRef<Generation>;
   folder: string | undefined;
   cleanups: Csf.CleanupCallback[];
-  /** The ids that the nested renders of its hooks took. */
-  nestedIds: ReadonlySet<string>;
+  records: RenderRecords;
 }
 
 let activeSetup: ActiveSetup | undefined;
 const failures = new WeakMap<Generation, Map<string | undefined, unknown>>();
 
 /**
- * Run the `beforeAll` hooks of a Storybook folder, or of stories without one.
- * `nestedIds` holds the ids of the nested renders of one story render. The hooks
- * take ids in it, and each later story of the setup starts with the same ids.
+ * Run the `beforeAll` hooks of a Storybook folder, or of stories without one, in
+ * `session`. Return what the nested renders of the hooks recorded, from which
+ * each story of the setup starts.
  */
 export async function setupStories(
   generation: Generation,
   folder: string | undefined,
   hooks: readonly Csf.BeforeAll[],
-  nestedIds: Set<string>,
-): Promise<void> {
+  session: RenderRecords,
+): Promise<RenderRecords> {
   const generationFailures = failures.get(generation);
   if (generationFailures?.has(folder)) throw generationFailures.get(folder);
   if (
     activeSetup?.generation.deref() === generation &&
     activeSetup.folder === folder
-  ) {
-    for (const id of activeSetup.nestedIds) nestedIds.add(id);
-    return;
-  }
+  )
+    return activeSetup.records;
 
   const previous = activeSetup;
   activeSetup = undefined;
@@ -69,12 +67,14 @@ export async function setupStories(
       const cleanup = await hook();
       if (cleanup) cleanups.push(cleanup);
     }
+    const records = copyRecords(session);
     activeSetup = {
       generation: new WeakRef(generation),
       folder,
       cleanups,
-      nestedIds: new Set(nestedIds),
+      records,
     };
+    return records;
   } catch (error) {
     if (generationFailures) generationFailures.set(folder, error);
     else failures.set(generation, new Map([[folder, error]]));

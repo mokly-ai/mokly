@@ -104,6 +104,8 @@ export interface RenderSession {
     start: string,
     end: string,
   ) => [React.ReactNode, React.ReactNode];
+  /** The number of the last region id. */
+  regions: number;
   nextRegion: () => string;
   link: (target: unknown, fragment?: string, source?: string) => string;
   logicalLink: (value: string) => string;

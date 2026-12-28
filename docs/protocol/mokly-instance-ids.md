@@ -58,13 +58,17 @@ id.
 
 A nested render is a React render that the author's code starts itself, such
 as with `renderToStaticMarkup`. React gives it no context of the render around
-it. So the owner of a `defineComponent` wrapper in it is the entry, also when a
-component starts the nested render. All nested renders of one view, those of the
-loaders and the `beforeEach` hooks of its story included, share their taken ids.
-Each render of a view starts without taken ids, so the ids do not depend on
-earlier renders. The one exception is a `beforeAll` hook: the ids that its
-nested renders take stay taken for each story of its
-[setup](./mokly-storybook-setup.md#setup-before-render).
+it. So a `defineComponent` wrapper at the root of a nested render has the entry
+as its owner, also when a component starts the nested render. Inside the render
+or a slot of another wrapper, the owner follows the usual rules. All nested
+renders of one view share their taken ids, those of the loaders and the
+`beforeEach` hooks of its story included. They take the ids in the order in
+which they run. Each render of a view starts without taken ids, so the ids do
+not depend on earlier renders. A story starts with the ids that the nested
+renders of the `beforeAll` hooks of its
+[setup](./mokly-storybook-setup.md#setup-before-render) took. These hooks
+belong to no view, so they run without the edits of a view, and a registered
+component in them gets the viewport `desktop` and the colour scheme `light`.
 
 ## Naming Props
 

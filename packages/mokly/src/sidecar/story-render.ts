@@ -15,7 +15,11 @@ import type { RenderStoryResult } from "../generated/sidecar/RenderStoryResult.j
 import type { Generation } from "./bundle.js";
 import { SidecarError } from "./errors.js";
 import { renderMarkup } from "./render-markup.js";
-import { withRenderSession } from "./render-session.js";
+import {
+  copyRecords,
+  renderSession,
+  withRenderSession,
+} from "./render-session.js";
 import type { RenderScope } from "./render-session.js";
 import { readStoryParameters } from "./story-parameters.js";
 import type { StoredStory } from "./story-reader.js";
@@ -82,13 +86,8 @@ async function renderStoredStory(
   const cleanups: CleanupCallback[] = [];
   let result: RenderResult;
   try {
-    const Story = await prepareStory(
-      generation,
-      stored,
-      params,
-      session,
-      cleanups,
-    );
+    await startFromSetup(generation, stored, session, scope);
+    const Story = await prepareStory(generation, stored, params, cleanups);
     result = renderMarkup(
       generation,
       session,
@@ -115,21 +114,41 @@ async function renderStoredStory(
   return result;
 }
 
+/**
+ * Set up the folder of a story, and start the story from the records of the
+ * setup. The hooks run in a session of their own, so no story depends on the
+ * view that ran them.
+ */
+async function startFromSetup(
+  generation: Generation,
+  stored: StoredStory,
+  session: RenderSession,
+  scope: RenderScope,
+): Promise<void> {
+  const setup = renderSession(
+    generation,
+    { viewport: "desktop", colorScheme: "light" },
+    session.location,
+    scope,
+  );
+  try {
+    const records = await scope.runtime.withSession(setup, () =>
+      setupStories(generation, stored.folder, stored.beforeAll, setup),
+    );
+    Object.assign(session, copyRecords(records));
+  } catch (error) {
+    throw new StoryWorkError(error);
+  }
+}
+
 async function prepareStory(
   generation: Generation,
   stored: StoredStory,
   params: RenderStoryParams,
-  session: RenderSession,
   cleanups: CleanupCallback[],
 ): Promise<() => ReactNode> {
   const props = structuredClone(params.props);
   try {
-    await setupStories(
-      generation,
-      stored.folder,
-      stored.beforeAll,
-      session.nestedOwner.seen,
-    );
     let prepared: PreparedContext | undefined;
     const story = stored.compose(cleanups, (context) => {
       prepared = context;

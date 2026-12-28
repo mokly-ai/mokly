@@ -27,6 +27,7 @@ const parts = {
   deep: () => <Nested><Badge.Component label="Outer" /><Nested><Badge.Component label="Inner" /></Nested></Nested>,
   named: () => <Nested><Badge.Component moklyInstance="named" label="Named" /></Nested>,
   card: () => <Nested><Card.Component><Badge.Component label="Slot" /></Card.Component></Nested>,
+  slots: () => <Card.Component><Badge.Component label="Slot" /></Card.Component>,
   text: () => { html("Text"); return <Badge.Component label="Outside" />; },
 };
 export const part = (name) => parts[name]();`;
@@ -84,6 +85,7 @@ for (const vite of [false, true]) {
       deep: ["badge", "badge-2"],
       named: ["named"],
       card: ["card", "badge", "badge"],
+      slots: ["card", "badge", "badge"],
       text: ["badge"],
     };
     const views = Object.entries(expected).flatMap(([name, value]) => [
@@ -147,25 +149,44 @@ for (const vite of [false, true]) {
     }
   });
 
-  test(`${compiler}: each story keeps the ids that a beforeAll hook took`, async (context) => {
+  test(`${compiler}: each story starts from the nested renders of its beforeAll hook`, async (context) => {
     const generation = await (
       await storyUseFixture(context, {
         ...files,
+        "Setup.stories.tsx": `
+          import { Html, part } from "./cases.js";
+          export default { title: "Setup" };
+          export const Nested = { render: () => part("two") };
+          export const Shown = { render: () => <><Html markup={globalThis.setupMarkup} />{part("one")}</> };
+          export const Slots = { render: () => part("slots") };`,
         ".storybook/main.ts": `
           export default { framework: '@storybook/react-vite', stories: ['../*.stories.tsx'] };`,
         ".storybook/preview.ts": `
           import { html } from "../cases.js";
-          export function beforeAll() { html("Setup"); }`,
+          export function beforeAll() { globalThis.setupMarkup = html("Setup"); }`,
       })
     ).compile(vite);
-    const story = async () =>
-      ids(
-        (await generation.story("Case.stories.tsx#Case", {
-          name: "two",
-        })) as RenderResult,
-      );
-    for (let render = 0; render < 3; render += 1)
-      assert.deepEqual(await story(), ["badge-2", "badge-3"]);
-    assert.deepEqual(ids(await generation.screen({ name: "one" })), ["badge"]);
+    const expected = {
+      Nested: ["badge-2", "badge-3"],
+      Shown: ["badge", "badge-2"],
+      Slots: ["card", "badge", "badge-2"],
+    };
+    const names = Object.keys(expected) as (keyof typeof expected)[];
+    const render = (from: typeof generation, name: string) =>
+      from.story(`Setup.stories.tsx#${name}`) as Promise<RenderResult>;
+    const first = new Map<string, RenderResult>();
+    for (const name of names) {
+      const result = await render(generation, name);
+      assert.deepEqual(ids(result), expected[name]);
+      first.set(name, result);
+    }
+    for (const name of names)
+      assert.deepEqual(await render(generation, name), first.get(name));
+
+    const next = await generation.edited({
+      "cases.tsx": `${cases}\n// Edited`,
+    });
+    for (const name of names.toReversed())
+      assert.deepEqual(await render(next, name), first.get(name));
   });
 }

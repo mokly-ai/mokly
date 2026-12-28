@@ -109,6 +109,7 @@ function linkSession(logicalLink: (value: string) => string): RenderSession {
     inputIds: new Map(),
     nestedOwner: { kind: "entry", seen: new Set() },
     instances: [],
+    regions: 0,
     slots: [],
     registrations: {
       get: () => undefined,
