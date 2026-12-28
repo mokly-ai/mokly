@@ -82,7 +82,13 @@ async function renderStoredStory(
   const cleanups: CleanupCallback[] = [];
   let result: RenderResult;
   try {
-    const Story = await prepareStory(generation, stored, params, cleanups);
+    const Story = await prepareStory(
+      generation,
+      stored,
+      params,
+      session,
+      cleanups,
+    );
     result = renderMarkup(
       generation,
       session,
@@ -113,11 +119,17 @@ async function prepareStory(
   generation: Generation,
   stored: StoredStory,
   params: RenderStoryParams,
+  session: RenderSession,
   cleanups: CleanupCallback[],
 ): Promise<() => ReactNode> {
   const props = structuredClone(params.props);
   try {
-    await setupStories(generation, stored.folder, stored.beforeAll);
+    await setupStories(
+      generation,
+      stored.folder,
+      stored.beforeAll,
+      session.nestedOwner.seen,
+    );
     let prepared: PreparedContext | undefined;
     const story = stored.compose(cleanups, (context) => {
       prepared = context;

@@ -90,6 +90,8 @@ export interface RenderSession {
   /** Temporary prop edits by instance key, absent for a saved view. */
   instanceEdits?: Readonly<Record<string, InstanceEdit>> | undefined;
   inputIds: Map<string, InputIds>;
+  /** The owner of the uses in nested React renders, which get no context of this one. */
+  nestedOwner: Owner;
   instances: InstanceDraft[];
   slots: SlotDraft[];
   registrations: {
@@ -124,7 +126,7 @@ export class AuthoringRuntime {
   private reactValue?: typeof React;
   private contextsValue?: {
     session: React.Context<RenderSession | null>;
-    owner: React.Context<Owner>;
+    owner: React.Context<Owner | null>;
     ignore: React.Context<boolean>;
     styles: React.Context<StyleCapture | null>;
   };
@@ -140,10 +142,7 @@ export class AuthoringRuntime {
   get contexts() {
     return (this.contextsValue ??= {
       session: this.react.createContext<RenderSession | null>(null),
-      owner: this.react.createContext<Owner>({
-        kind: "entry",
-        seen: new Set(),
-      }),
+      owner: this.react.createContext<Owner | null>(null),
       ignore: this.react.createContext(true),
       styles: this.react.createContext<StyleCapture | null>(null),
     });

@@ -157,7 +157,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   throws, and returns the first error. The active setup holds its generation
   through a `WeakRef`, so a released generation does not stay in memory. It
   remembers each setup failure by its generation and folder, and it throws
-  that failure again for each later story of that pair.
+  that failure again for each later story of that pair. It also holds the ids
+  that nested React renders of the hooks took. Each later story of the setup
+  starts with these ids taken, so its own ids do not depend on which story ran
+  the hooks.
 - [`src/sidecar/render.ts`](./render.ts) holds `render`, which
   renders screens and Mokly components inside the renderer that
   `handleRenderer` gives. It, `page-render.ts`, and `story-render.ts` run the
@@ -1675,7 +1678,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   own data properties and stop at a proxy, so no getter runs.
   [`src/sidecar/render-session.ts`](./render-session.ts) holds `renderScope`,
   which gives a render the runtime, the exports, and the bridge lookups of the
-  graph of its entry.
+  graph of its entry. It also holds `renderSession`, which makes the state of
+  one render. Its `nestedOwner` is the owner of each `defineComponent` wrapper
+  in a nested React render, such as a `renderToStaticMarkup` call of a
+  component. React gives such a render no context of the render around it.
 - [`src/sidecar/bundle-exports.ts`](./bundle-exports.ts) holds
   `BundleExports`, the exports of an evaluated graph on both compile paths:
   its entry modules, its stories files, the renderer of each part, the

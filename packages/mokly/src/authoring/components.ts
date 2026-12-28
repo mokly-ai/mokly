@@ -32,7 +32,8 @@ export function componentWrapper(definition: object, data: DefinitionData) {
   function Component(input: Record<string, unknown>): ReactNode {
     const { session, parent, path } = withAuthoringErrors(() => {
       const session = runtime.session();
-      const parent = React.useContext(runtime.contexts.owner);
+      const parent =
+        React.useContext(runtime.contexts.owner) ?? session.nestedOwner;
       const registered = session.registrations.get(definition);
       if (!registered)
         throw new Error(

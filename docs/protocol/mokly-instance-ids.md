@@ -56,6 +56,16 @@ their letters. Names from source lines and names from all props were
 rejected, because an edit above a use, or of any prop, would then change its
 id.
 
+A nested render is a React render that the author's code starts itself, such
+as with `renderToStaticMarkup`. React gives it no context of the render around
+it. So the owner of a `defineComponent` wrapper in it is the entry, also when a
+component starts the nested render. All nested renders of one view, those of the
+loaders and the `beforeEach` hooks of its story included, share their taken ids.
+Each render of a view starts without taken ids, so the ids do not depend on
+earlier renders. The one exception is a `beforeAll` hook: the ids that its
+nested renders take stay taken for each story of its
+[setup](./mokly-storybook-setup.md#setup-before-render).
+
 ## Naming Props
 
 The top-level configuration field `instanceNameProps` of the
@@ -120,6 +130,7 @@ change when an earlier instance changes, so the warning asks for a name, and
 
 - [Component instance identity](./mokly-instances.md)
 - [Story component uses](./mokly-story-component-uses.md)
+- [Storybook story setup](./mokly-storybook-setup.md)
 - [Component usage records](./mokly-component-usage-records.md)
 - [Configuration](./mokly-configuration.md#configuration-discovery)
 - [Build warnings](./mokly-build-warnings.md)

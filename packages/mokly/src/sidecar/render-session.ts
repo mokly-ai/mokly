@@ -79,6 +79,7 @@ export function renderSession(
     sourcePaths: new Map(),
     location,
     inputIds: new Map(),
+    nestedOwner: { kind: "entry", seen: new Set() },
     instances: [],
     slots: [],
     registrations: {

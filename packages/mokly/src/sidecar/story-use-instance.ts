@@ -102,7 +102,7 @@ function placeStoryUse(
   readInvocation: (props: object) => Invocation | undefined,
 ): PreparedStoryUse {
   const React = runtime.react;
-  const surrounding = React.use(runtime.contexts.owner);
+  const surrounding = React.use(runtime.contexts.owner) ?? session.nestedOwner;
   const capture = React.use(runtime.contexts.styles);
   const supplier = originalSlot(use.slots);
   const parent = supplier ?? surrounding;
