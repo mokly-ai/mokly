@@ -33,6 +33,8 @@ export interface FrameElement {
   /** The screen whose page the element loads. */
   page: string | undefined;
   state: FrameLoadState;
+  /** Whether the canvas showed the frame after the page of this load painted. */
+  seen: boolean;
   /** The attributes that the element opened with, which a picture keeps. */
   src: string | undefined;
   sandbox: FrameOpening["sandbox"] | undefined;
@@ -40,17 +42,21 @@ export interface FrameElement {
 
 /**
  * An element that the reader saw: its page painted with the `src` that the
- * element opened with. Only such an element becomes a picture, so a
- * standby that painted behind the cover never does.
+ * element opened with, in a frame that the canvas showed. Only such an
+ * element becomes a picture, so a standby that painted behind the cover and
+ * a page that painted only in a hidden frame never do.
  */
 export interface FramePicture extends FrameElement {
   state: "painted";
+  seen: true;
   src: string;
 }
 
 /** Whether `element` showed its page, so it can stay as a picture. */
 export function shownElement(element: FrameElement): element is FramePicture {
-  return element.state === "painted" && element.src !== undefined;
+  return (
+    element.state === "painted" && element.seen && element.src !== undefined
+  );
 }
 
 /** A new element with the number `generation` that loads `page`. */
@@ -62,6 +68,7 @@ export function newFrameElement(
     generation,
     page,
     state: "loading",
+    seen: false,
     src: undefined,
     sandbox: undefined,
   };
@@ -139,6 +146,7 @@ export function newFrameStandby(
     receiver: (event) => standby.forward?.(event),
     forward: undefined,
     state: "loading",
+    seen: false,
     src: undefined,
     sandbox: undefined,
     claimed: false,

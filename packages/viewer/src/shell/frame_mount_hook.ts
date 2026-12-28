@@ -107,8 +107,11 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     // its signal and its receiver to the session.
     const standby = takeStandby(input.standby, element, input.source);
     // Any other mount is a new load of the element's page.
-    if (!standby && latestElement.current)
-      latestElement.current.state = "loading";
+    const record = latestElement.current;
+    if (!standby && record) {
+      record.state = "loading";
+      record.seen = false;
+    }
     const controller = standby?.controller ?? new AbortController();
     const watchController = new AbortController();
     const readiness = mountedFrameReadiness();

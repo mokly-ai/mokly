@@ -6,7 +6,8 @@
  * keeps none. A new element for the destination of a switch keeps the
  * picture of the switch. The picture goes two animation frames after the new page is
  * ready, at once when the new page fails or the canvas leaves the frame out,
- * and a page that did not paint never becomes the picture.
+ * and a page that did not paint, or that painted only while the canvas left
+ * the frame out, never becomes the picture.
  */
 
 import assert from "node:assert/strict";
@@ -206,4 +207,37 @@ test("a frame that the canvas leaves out drops the picture at once", (t) => {
   assert.equal(frame.picture(), 0);
   frame.set({ away: true });
   assert.equal(frame.picture(), undefined);
+});
+
+const DETAILS: Partial<FramePictureInput> = {
+  generation: 1,
+  page: "details",
+  src: "/details.html",
+  status: "loading",
+};
+
+test("a page that painted only while the canvas left its frame out is no picture of a switch that shows the frame", (t) => {
+  const frame = renderPicture(t, { ...HOME, away: true });
+  frame.set({ status: "ready" });
+  frame.frame();
+  frame.frame();
+  frame.set({ ...DETAILS, away: false });
+  assert.equal(frame.picture(), undefined);
+});
+
+test("a page that the canvas showed and then hid is the picture of a switch that shows the frame", (t) => {
+  const frame = paintedHome(t);
+  frame.set({ away: true });
+  frame.set({ ...DETAILS, away: false });
+  assert.equal(frame.picture(), 0);
+});
+
+test("a page that painted while its frame was hidden is the picture of the next switch once the canvas showed it", (t) => {
+  const frame = renderPicture(t, { ...HOME, away: true });
+  frame.set({ status: "ready" });
+  frame.frame();
+  frame.frame();
+  frame.set({ away: false });
+  frame.set(DETAILS);
+  assert.equal(frame.picture(), 0);
 });
