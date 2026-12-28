@@ -6,7 +6,7 @@ import type {
   StoryContext,
 } from "storybook/internal/csf";
 
-import { AuthoringError, failOnAuthoringErrors } from "../authoring/errors.js";
+import { AuthoringError } from "../authoring/errors.js";
 import type { RenderSession } from "../authoring/runtime.js";
 import type { RenderResult } from "../generated/sidecar/RenderResult.js";
 import type { RenderStoryParams } from "../generated/sidecar/RenderStoryParams.js";
@@ -91,7 +91,9 @@ async function renderStoredStory(
       {
         render(renderToStaticMarkup, node) {
           try {
-            return failOnAuthoringErrors(() => renderToStaticMarkup(node));
+            return scope.runtime.render(session, () =>
+              renderToStaticMarkup(node),
+            );
           } catch (error) {
             throw new StoryWorkError(error);
           }

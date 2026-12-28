@@ -2,17 +2,33 @@ import { getCallSites } from "node:util";
 
 import { SidecarError, detail } from "../sidecar/errors.js";
 
+import type { AuthoringRuntime, RenderSession } from "./runtime.js";
+
 export class AuthoringError extends Error {}
 
-interface Raised {
+/** One synchronous render: its session and its first error of Mokly's own code. */
+interface RunningRender {
+  runtime?: AuthoringRuntime | undefined;
+  session?: RenderSession | undefined;
   first?: SidecarError | AuthoringError;
+  /** The render that runs this one inside it. */
+  outer: RunningRender | undefined;
 }
 
 /**
- * The record of the render that runs now. A render is synchronous, so this
- * covers all of its work, also a listener that has its own async context.
+ * The render that runs now. A render is synchronous, so this covers all of its
+ * work, also a listener that has its own async context.
  */
-let raised: Raised | undefined;
+let running: RunningRender | undefined;
+
+/** The session of the closest running render of a runtime. */
+export function runningSession(
+  runtime: AuthoringRuntime,
+): RenderSession | undefined {
+  let render = running;
+  while (render && render.runtime !== runtime) render = render.outer;
+  return render?.session;
+}
 
 /**
  * Whether React calls a component again, without props or hooks, only to name it
@@ -36,7 +52,8 @@ export function withAuthoringErrors<T>(body: () => T): T {
       error instanceof SidecarError || error instanceof AuthoringError
         ? error
         : new AuthoringError(detail(error), { cause: error });
-    if (raised && !raised.first && !inComponentTrace()) raised.first = failure;
+    if (running && !running.first && !inComponentTrace())
+      running.first = failure;
     throw failure;
   }
 }
@@ -45,17 +62,20 @@ export function withAuthoringErrors<T>(body: () => T): T {
  * Fail a synchronous render with the first error of Mokly's own code in it,
  * also when React or the author's code caught that error.
  */
-export function failOnAuthoringErrors<T>(render: () => T): T {
-  const outer = raised;
-  const record: Raised = {};
+export function failOnAuthoringErrors<T>(
+  render: () => T,
+  owner: Pick<RunningRender, "runtime" | "session"> = {},
+): T {
+  const outer = running;
+  const record: RunningRender = { ...owner, outer };
   let result: T;
-  raised = record;
+  running = record;
   try {
     result = render();
   } catch (error) {
     throw record.first ?? error;
   } finally {
-    raised = outer;
+    running = outer;
   }
   if (record.first) throw record.first;
   return result;
