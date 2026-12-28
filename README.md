@@ -162,7 +162,7 @@ follow the command, for example `mokly build --config tools/mokly.config.json`.
 | `mokly serve --base <ref>` | Serve with Changes against another Git base                        |
 | `mokly build`              | Validate, render every view, and write the static site             |
 | `mokly build --out <path>` | Write the static site to `path` instead of `mokly-static/`         |
-| `mokly build --strict`     | Fail on warnings as well as on errors                              |
+| `mokly build --strict`     | Also fail on build warnings, except those about base dependencies  |
 | `mokly build --base <ref>` | Compare against another Git base; `--no-changes` writes no Changes |
 | `mokly publish`            | Build into a private directory and upload to a catalogue service   |
 | `mokly skills install`     | Add the Mokly skills to Claude Code and Codex                      |
@@ -170,7 +170,8 @@ follow the command, for example `mokly build --config tools/mokly.config.json`.
 
 The CLI uses stable plain output in CI and a richer interactive display in a
 terminal. Warnings print on standard error without changing the exit status;
-`--strict` turns them into a failed command. [No Writes](./docs/protocol/mokly-runtime.md#no-writes)
+`--strict` turns [counted warnings](./docs/protocol/mokly-build-warnings.md#strict-mode)
+into a failed command. [No Writes](./docs/protocol/mokly-runtime.md#no-writes)
 lists the files that commands write into the repository. Git must ignore the
 output directory of `build` and its `.mokly-export-reservations/` directory.
 The caches live in the operating system's cache directory. `publish` requires

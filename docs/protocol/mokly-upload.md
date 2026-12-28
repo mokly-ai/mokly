@@ -90,8 +90,9 @@ memory that the build needs. Rejected: a probe for a memory file system, because
 `review.base` (default `origin/main`). `--no-changes` skips base lookup and
 comparison generation, including removed entries and comparison assets and
 controls. It rejects an explicit `--base`. Both modes build and validate the
-catalogue. Build warnings fail the command before output installation or upload
-only with `--strict`. Without it, warnings print and publication continues.
+catalogue. [Counted build warnings](./mokly-build-warnings.md#strict-mode) fail
+the command before output installation or upload only with `--strict`. Without
+it, warnings print and publication continues.
 Strict mode is opt-in so recoverable authoring warnings do not block publication.
 
 After a successful publication or an already-published response, delete exactly
