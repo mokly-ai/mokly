@@ -91,9 +91,10 @@ export function editContextKey(
 /**
  * Rerender the current edited props when the views or the capability
  * changed, so a 409 or a new render generation recovers without a new edit.
+ * No previous key means that nothing could render the edits before.
  */
 export function shouldRerender(
-  previousKey: string,
+  previousKey: string | undefined,
   key: string,
   dirty: boolean,
   editable: boolean,
@@ -103,7 +104,8 @@ export function shouldRerender(
 
 /**
  * Check the edits again and render them, when the context key changes while
- * the form holds an edit, and when the new schema of an edited component
+ * the form holds an edit, when the props of the entry can be edited again,
+ * such as after its file arrived, and when the new schema of an edited component
  * arrives, fails to load, or is gone.
  */
 export function useContextRerender({
@@ -124,11 +126,11 @@ export function useContextRerender({
   const shown = useRef({ entry, schemas });
   shown.current = { entry, schemas };
   const due = dueChecks(edits, schemas);
-  const previousContext = useRef(contextKey);
+  const previousContext = useRef<string | undefined>(contextKey);
   const previousDue = useRef(due);
   useEffect(() => {
     const previous = previousContext.current;
-    previousContext.current = contextKey;
+    previousContext.current = editable ? contextKey : undefined;
     if (!editable) return;
     const changed = previousDue.current !== due && due !== "";
     previousDue.current = due;
