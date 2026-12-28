@@ -16,6 +16,7 @@ import {
 } from "../shell/frame_registry.js";
 import { useShellStore } from "../shell/store_context.js";
 
+import { dropHighlight } from "./host_bridge_departed_frames.js";
 import { useHostBridgeElementHighlight } from "./host_bridge_element_highlight.js";
 import { ViewerElementPick } from "./host_bridge_element_pick.js";
 import { useElementHighlightRematch } from "./host_bridge_element_rematch.js";
@@ -126,10 +127,12 @@ export function ViewerHostBridge({
       new Picking(
         () => callbacks.current,
         () => active.current,
-        () => {
+        async (failed) => {
           pickSessions.current = undefined;
           pickClaim.stop();
-          if (!elementPick.stop()) inspection?.cancelPick();
+          const ended = elementPick.stop(failed) ?? inspection?.endPick(failed);
+          if (failed) await ended;
+          if (failed && geometry.giveBack(publishPresentation)) return;
           geometry.clear();
           publishPresentation(undefined);
         },
@@ -158,19 +161,16 @@ export function ViewerHostBridge({
       pendingSessions.current = undefined;
       geometry.clear();
       publishPresentation(undefined);
-      if (inspection && owned && !ownsPick)
-        void inspection.highlightInstances([]).catch(() => undefined);
+      if (inspection && owned && !ownsPick) void inspection.clear();
       picking.end(reason);
     },
     [geometry, inspection, picking, publishPresentation],
   );
-  // A pending call owns the operation, so its result still shows.
+  // A pending call and another owner go on, so their result still shows.
   const clearElementHighlight = useCallback(() => {
-    if (presentationRef.current?.kind !== "elements") return;
-    if (!pendingOperation.current) return clearInspection();
-    geometry.clear();
-    publishPresentation(undefined);
-  }, [clearInspection, geometry, publishPresentation]);
+    if (inspection && presentationRef.current?.kind === "elements")
+      dropHighlight({ geometry, inspection, publish: publishPresentation });
+  }, [geometry, inspection, publishPresentation]);
   const failInspection = useInspectionFailure(picking, clearInspection, report);
 
   const rematchElementHighlight = useElementHighlightRematch({
@@ -199,7 +199,6 @@ export function ViewerHostBridge({
   const evidenceChanged = useViewerEvidenceRestoration({
     active,
     cancellation,
-    clearInspection,
     elementPick,
     failInspection,
     geometry,
@@ -240,6 +239,7 @@ export function ViewerHostBridge({
     pendingOperation,
     pendingSessions,
     picking,
+    presentation: presentationRef,
     publishPresentation,
     registry,
     report,
@@ -272,6 +272,7 @@ export function ViewerHostBridge({
     pickClaim,
     picking,
     pickSessions,
+    presentation: presentationRef,
     publish: publishPresentation,
     registry,
     report,

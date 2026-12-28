@@ -82,7 +82,7 @@ export function useHostBridgeLifecycle({
           },
           unsubscribe,
           unsubscribeRegistry,
-          () => inspection?.highlightInstances([]).catch(() => undefined),
+          () => void inspection?.clear(),
         ]);
       } catch (error) {
         deferHostBridgeFailure(failureOwner, error);

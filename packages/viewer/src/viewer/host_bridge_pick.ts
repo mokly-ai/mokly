@@ -20,6 +20,7 @@ interface PublicPickActivationInput {
   inspection: ShellInspectionController | undefined;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
+  presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
   publish(presentation: ViewerInspectionPresentation): void;
   registry: ShellFrameRegistry | undefined;
   root: RefObject<HTMLElement | null>;
@@ -32,19 +33,23 @@ interface PublicPickActivationInput {
   ): void;
 }
 
-/** Present pick masks and labels before resolving the public activation. */
+/**
+ * Present pick masks and labels before resolving the public activation. The
+ * highlight before the pick stays kept until the result commits the pick.
+ */
 export async function activateViewerPick({
   current,
   geometry,
   inspection,
   pendingSessions,
   pickSessions,
+  presentation,
   publish,
   registry,
   root,
   wait,
   watchClaim,
-}: PublicPickActivationInput): Promise<void> {
+}: PublicPickActivationInput): Promise<(() => void) | undefined> {
   if (!inspection) throw new Error("The viewer is not ready.");
   let sessions: readonly ShellFrameSession[] = [];
   // The pick takes both frame lists at its call, as a highlight does, so a
@@ -68,12 +73,13 @@ export async function activateViewerPick({
       if (pickSessions.current === picked)
         for (const session of inspection.sessions()) picked.add(session);
       return sessions;
-    });
+    }, false);
     // The controller takes the pick's claim before `startPick` returns.
     const taken = inspection.getSnapshot().active;
     if (taken?.kind === "pick") watchClaim(inspection, taken);
     await started;
     if (!current()) return;
+    geometry.setAside(presentation.current);
     geometry.begin(sessions);
     flushSync(() => publish({ kind: "pick" }));
     const claim = inspection.getSnapshot().active;
@@ -84,6 +90,7 @@ export async function activateViewerPick({
       () => registry?.geometry.refresh(sessions) ?? Promise.resolve(),
     );
     if (current()) root.current?.focus({ preventScroll: true });
+    return () => inspection.settle(claim);
   } catch (error) {
     if (pickSessions.current === picked) pickSessions.current = undefined;
     throw error;

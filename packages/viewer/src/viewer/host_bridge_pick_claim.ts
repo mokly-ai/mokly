@@ -16,10 +16,11 @@ interface ClaimWatch {
  * `lost` runs at once, inside that owner's call. A snapshot without an
  * active claim ends nothing here: the controller also releases the claim of
  * a pick whose own `startPick` failed, and that pick ends with the reason of
- * its failure. A host clear ends the pick in its own call instead. The
- * viewer's own restore of a pick is not another owner: it takes the claim
- * again inside `replace`, and the watch follows the new claim. One watch
- * runs at a time, until `stop`.
+ * its failure. An older claim ends nothing for the same reason: it belongs to
+ * the highlight that shows again after that failure. A host clear ends the
+ * pick in its own call instead. The viewer's own restore of a pick is not
+ * another owner: it takes the claim again inside `replace`, and the watch
+ * follows the new claim. One watch runs at a time, until `stop`.
  */
 export class ViewerPickClaim {
   private watching: ClaimWatch | undefined;
@@ -36,7 +37,7 @@ export class ViewerPickClaim {
       replacing: false,
       unsubscribe: inspection.subscribe(() => {
         const active = inspection.getSnapshot().active;
-        if (!watch.replacing && active && active.id !== watch.claim.id) lost();
+        if (!watch.replacing && active && active.id > watch.claim.id) lost();
       }),
     };
     this.watching = watch;
