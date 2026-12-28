@@ -1,27 +1,26 @@
 //! Index shared identity and eligibility facts once per projection.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
-use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
-use mokly_model::catalogue::EntryMetadata;
-use mokly_model::public_metadata::ChangeKind;
-use mokly_model::review::ReviewState;
+use mokly_model::axes::EntryKind;
+use mokly_model::review_affected::ReviewSide;
 
-use crate::comparison_types::{ComparisonResult, DocumentComparison, EntryClassification};
+use crate::comparison_types::ComparisonResult;
+use crate::lookup::{Destination, Lookup, Parent};
+use crate::projection_changes::{Changes, EntryKey};
 
 pub(crate) struct Context<'a> {
-    pub(crate) metadata: BTreeMap<&'a str, &'a EntryMetadata>,
-    pub(crate) classifications: BTreeMap<&'a str, &'a EntryClassification>,
-    pub(crate) removed: BTreeSet<&'a str>,
+    pub(crate) lookup: Lookup<'a>,
+    /// Titles of both sides, with the current title of a shared path.
+    pub(crate) titles: BTreeMap<&'a str, &'a str>,
+    pub(crate) changes: Changes<'a>,
     pub(crate) counterparts: BTreeMap<&'a str, &'a str>,
-    paired: BTreeSet<&'a str>,
 }
 
 impl<'a> Context<'a> {
     pub(crate) fn new(result: &'a ComparisonResult) -> Self {
         let before = &result.before.catalogue().model;
         let current = &result.after.catalogue().model;
-        let mut paired = BTreeSet::new();
         let mut counterparts = BTreeMap::new();
         for pair in &result.pairing.entries {
             let Some(left) = pair.before.map(|index| &before.entries[index]) else {
@@ -30,7 +29,6 @@ impl<'a> Context<'a> {
             let Some(right) = pair.after.map(|index| &current.entries[index]) else {
                 continue;
             };
-            paired.insert(right.metadata.path.as_str());
             if left.content.kind() == EntryKind::Component
                 && right.content.kind() == EntryKind::Component
             {
@@ -38,90 +36,63 @@ impl<'a> Context<'a> {
             }
         }
         Self {
-            metadata: before
+            lookup: Lookup::new(
+                current,
+                Some(before),
+                &result.snapshot.removed_entries,
+                &result.pairing.moves,
+            ),
+            titles: before
                 .entries
                 .iter()
                 .chain(&current.entries)
-                .map(|entry| (entry.metadata.path.as_str(), &entry.metadata))
+                .map(|entry| (entry.metadata.path.as_str(), entry.metadata.title.as_str()))
                 .collect(),
-            classifications: result
-                .entries
-                .iter()
-                .map(|entry| (entry.path.as_str(), entry))
-                .collect(),
-            removed: result
-                .snapshot
-                .removed_entries
-                .iter()
-                .map(|entry| entry.entry.metadata().path.as_str())
-                .collect(),
+            changes: Changes::new(result),
             counterparts,
-            paired,
         }
     }
 
-    pub(crate) fn kind(&self, entry: &EntryClassification) -> ChangeKind {
-        if entry.included
-            && !entry.reasons.is_empty()
-            && matches!(
-                entry.state,
-                ReviewState::Unchanged | ReviewState::IgnoredOnly
-            )
-        {
-            ChangeKind::Changed
-        } else {
-            self.comparison_kind(entry)
+    /// The title of a changed component, or its path when no side has an entry there.
+    pub(crate) fn title<'b>(&self, path: &'b str) -> &'b str
+    where
+        'a: 'b,
+    {
+        self.titles.get(path).copied().unwrap_or(path)
+    }
+
+    /// The authored parent path of a variant, on the variant's own side.
+    pub(crate) fn variant_of(&self, key: EntryKey<'_>, kind: EntryKind) -> Option<&'a str> {
+        self.entry(key, kind)?.variant_of()
+    }
+
+    /// The component path that keys the affected rows of an entry: its resolved parent,
+    /// or its own path. Only a component has rows. A parent title names no entry, so a
+    /// variant with no eligible parent has none.
+    pub(crate) fn rows_path(&self, key: EntryKey<'_>, kind: EntryKind) -> Option<&'a str> {
+        if kind != EntryKind::Component {
+            return None;
+        }
+        let entry = self.entry(key, kind)?;
+        if entry.variant_of().is_none() {
+            return Some(entry.path());
+        }
+        match self.lookup.parent(entry)? {
+            Parent::Entry(parent) => Some(parent.path()),
+            Parent::Title(_) => None,
         }
     }
 
-    pub(crate) fn comparison_kind(&self, entry: &EntryClassification) -> ChangeKind {
-        if (!self.removed.contains(entry.path.as_str()) && entry.state == ReviewState::Removed)
-            || (self.paired.contains(entry.path.as_str()) && entry.state == ReviewState::Added)
-        {
-            ChangeKind::Changed
-        } else {
-            Self::view_kind(entry.state)
-        }
-    }
-
-    pub(crate) fn eligible(&self, entry: &EntryClassification) -> bool {
-        self.can_compare(&entry.path, entry.kind)
-            && entry.documents.iter().any(|document| {
-                let kind = Self::view_kind(document.state);
-                (kind != ChangeKind::Removed || self.removed.contains(entry.path.as_str()))
-                    && kind.view_comparison_eligible(entry.kind, document.key.viewport)
-            })
-    }
-
-    pub(crate) fn can_compare(&self, path: &str, kind: EntryKind) -> bool {
-        kind == EntryKind::Component || (kind == EntryKind::Screen && !self.removed.contains(path))
-    }
-
-    /// Find the view an Affected link opens, including the viewer's Light fallback.
-    pub(crate) fn shown_view(
-        &self,
-        path: &str,
-        viewport: Viewport,
-        color_scheme: ColorScheme,
-    ) -> Option<&DocumentComparison> {
-        let entry = self.classifications.get(path)?;
-        let include_removed = self.removed.contains(path);
-        let find = |scheme| {
-            entry.documents.iter().find(|document| {
-                document.key.viewport == Some(viewport)
-                    && document.key.color_scheme == scheme
-                    && (include_removed || document.state != ReviewState::Removed)
-            })
-        };
-        find(color_scheme).or_else(|| find(ColorScheme::Light))
-    }
-
-    pub(crate) fn view_kind(state: ReviewState) -> ChangeKind {
-        match state {
-            ReviewState::Added => ChangeKind::Added,
-            ReviewState::Removed => ChangeKind::Removed,
-            ReviewState::Changed => ChangeKind::Changed,
-            ReviewState::Unchanged | ReviewState::IgnoredOnly => ChangeKind::Unmodified,
+    fn entry(&self, key: EntryKey<'_>, kind: EntryKind) -> Option<Destination<'a>> {
+        match key.side {
+            ReviewSide::Before => self
+                .lookup
+                .removed(kind, key.path)
+                .map(Destination::Removed),
+            ReviewSide::After => self
+                .lookup
+                .entry(key.side, kind, key.path)
+                .map(Destination::Current),
         }
     }
 }

@@ -14,6 +14,7 @@ use mokly_model::projection;
 use mokly_model::public_index::RemovedPreview;
 use mokly_model::public_records::{CatalogueStory, RemovedCatalogueRecord};
 use mokly_model::review::{EntryChangeReason, ReviewState};
+use mokly_model::review_affected::ReviewSide;
 use mokly_model::usage::CatalogueUsage;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
@@ -55,7 +56,7 @@ fn removed_records_and_previews_share_the_pinned_identity_and_metadata() {
     }
     let state = projection_index::publication("mokly.config.json".into(), "base");
     let mut index = projection::index(&result.before.catalogue().model, &[], &state);
-    projection_index::apply(&mut index, &result);
+    projection_index::apply_side(&mut index, &result, ReviewSide::Before);
     let base = index
         .components
         .iter()

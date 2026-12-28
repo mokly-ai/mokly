@@ -1,7 +1,11 @@
 //! Publication checkout checks through the bounded mokly-git runner.
 
 use std::collections::BTreeSet;
+#[cfg(unix)]
+use std::ffi::OsStr;
 use std::ffi::OsString;
+#[cfg(unix)]
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -14,7 +18,7 @@ use mokly_model::output::upload::Publication;
 use mokly_model::output::validation::hexadecimal;
 
 use crate::error::{Error, OutputResult, Result};
-use crate::hints::OutputHints;
+use crate::hints::{self, OutputHints};
 use crate::identity::ActionsContext;
 use crate::runtime::Cancellation;
 
@@ -68,16 +72,16 @@ impl Checkout for GitCheckout {
         cancellation: &dyn Cancellation,
     ) -> Result<Inspection> {
         let root = self.revision(directory, &["rev-parse", "--show-toplevel"], cancellation)?;
-        let root = PathBuf::from(line(&root)?);
+        let root = native_path(line_bytes(&root)?)?;
         let head = self.revision(
             &root,
             &["rev-parse", "--verify", "HEAD^{commit}"],
             cancellation,
         )?;
-        let head_sha = line(&head)?.to_owned();
-        if !hexadecimal(&head_sha, &[40, 64]) {
-            return Err(Error::Checkout);
-        }
+        let head_sha = match str::from_utf8(line_bytes(&head)?) {
+            Ok(sha) if hexadecimal(sha, &[40, 64]) => sha.to_owned(),
+            _ => return Err(Error::Checkout),
+        };
         let status = self.run(
             &root,
             &[
@@ -91,10 +95,10 @@ impl Checkout for GitCheckout {
             cancellation,
         )?;
         let paths = status_paths(&status)?;
-        let reservations = if paths.iter().any(|path| {
-            path.split('/')
-                .any(|part| part == ".mokly-export-reservations")
-        }) {
+        let reservations = if paths
+            .iter()
+            .any(|path| path.split('/').any(hints::reservation_name))
+        {
             self.hints.reservations(&root, &paths)
         } else {
             Vec::new()
@@ -153,7 +157,11 @@ impl Checkout for GitCheckout {
                     &["remote", "get-url", "--", name],
                     cancellation,
                 )?;
-                Repository::remote(line(&remote)?).upload()?
+                let url = line_bytes(&remote).map(str::from_utf8);
+                let Ok(Ok(url)) = url else {
+                    return Err(Error::Repository);
+                };
+                Repository::remote(url).upload()?
             }
         };
         let symbolic = match self.run(
@@ -229,10 +237,19 @@ impl GitCheckout {
     }
 }
 
-fn line(bytes: &[u8]) -> Result<&str> {
-    std::str::from_utf8(line_bytes(bytes)?)
-        .ok()
-        .ok_or(Error::Checkout)
+/// The path that Git prints. A Unix path is bytes and can hold other text than UTF-8.
+#[cfg(unix)]
+fn native_path(bytes: &[u8]) -> Result<PathBuf> {
+    Ok(PathBuf::from(OsStr::from_bytes(bytes)))
+}
+
+/// The path that Git prints, which Git for Windows writes as UTF-8.
+#[cfg(not(unix))]
+fn native_path(bytes: &[u8]) -> Result<PathBuf> {
+    match str::from_utf8(bytes) {
+        Ok(path) => Ok(PathBuf::from(path)),
+        Err(_) => Err(Error::Checkout),
+    }
 }
 
 /// The bytes of a line of Git without its line feed.

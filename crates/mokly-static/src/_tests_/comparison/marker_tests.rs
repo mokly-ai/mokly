@@ -26,7 +26,7 @@ use super::marker_support::{
     route, visual,
 };
 use super::marker_views;
-use super::support::comparison;
+use super::support::{comparison, pair};
 
 const BASE_STYLE: &[u8] = b"p { color: blue; }";
 const HEAD_STYLE: &[u8] = b"p { color: red; }";
@@ -63,6 +63,7 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
         &head_views,
         &["old", "unrecorded"],
     ));
+    pair(&mut comparison);
     let publication = projection_index::publication("mokly.config.json".into(), "base");
     let model = &comparison.after.catalogue().model;
     let keys = projection_index::keys(comparison.after.as_ref());

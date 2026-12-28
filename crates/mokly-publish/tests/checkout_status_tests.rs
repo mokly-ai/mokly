@@ -3,8 +3,12 @@
 #[path = "support/checkout.rs"]
 mod checkout_support;
 
+#[cfg(target_os = "linux")]
+use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
+#[cfg(target_os = "linux")]
+use std::os::unix::ffi::OsStrExt;
 use std::process::Command;
 
 use checkout_support::{checkout, git, init};
@@ -41,6 +45,54 @@ fn only_exact_regular_reservation_owners_exclude_status_paths() {
             .changed_paths,
         [".mokly-export-reservations/.owner/authored.txt"]
     );
+}
+
+#[test]
+fn only_the_owner_file_of_a_private_reservation_directory_is_excluded() {
+    let directory = tempfile::tempdir().unwrap();
+    init(directory.path(), false);
+    let owner = b"mokly-export-reservations-v1\n".as_slice();
+    for (path, bytes) in [
+        ("7-0/.owner", owner),
+        ("7-0/authored.txt", b"authored"),
+        ("7-1/.owner", b"authored"),
+        ("backup/.owner", owner),
+    ] {
+        let path = directory
+            .path()
+            .join(format!(".mokly-export-reservations-{path}"));
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+    assert_eq!(
+        checkout()
+            .inspect(directory.path(), &[], &CommandCancellation::default())
+            .unwrap()
+            .changed_paths,
+        [
+            ".mokly-export-reservations-7-0/authored.txt",
+            ".mokly-export-reservations-7-1/.owner",
+            ".mokly-export-reservations-backup/.owner",
+        ]
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_checkout_in_a_folder_whose_name_is_not_utf8_is_inspected() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join(OsStr::from_bytes(b"bad-\xff"));
+    init(&root, false);
+    fs::create_dir(root.join("nested")).unwrap();
+    let cancellation = CommandCancellation::default();
+    let inspection = checkout()
+        .inspect(&root.join("nested"), &[], &cancellation)
+        .unwrap();
+    assert_eq!(
+        inspection.root.as_os_str().as_bytes(),
+        root.canonicalize().unwrap().as_os_str().as_bytes()
+    );
+    assert!(inspection.changed_paths.is_empty());
 }
 
 #[cfg(unix)]

@@ -8,7 +8,7 @@
  * the old element stays over it as a picture under the
  * [loading rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames),
  * if the reader saw its page: it painted with the `src` that it opened
- * with. Else the earlier picture stays. The picture goes
+ * with, in a frame that the canvas showed. Else the earlier picture stays. The picture goes
  * once the live page has painted, and at once when the live page fails or
  * the canvas leaves the frame out. A new element of the same page keeps the
  * picture, and a load of the shown page with no switch keeps none.
@@ -44,6 +44,8 @@ import {
 
 /** The elements of a frame, as the last render left them. */
 interface FrameElements {
+  /** Whether the canvas left the frame out. */
+  away: boolean;
   frame: FrameGeneration;
   /** The highest number that the frame gave to an element. */
   issued: number;
@@ -83,6 +85,7 @@ export interface FrameElementsInput {
 /** The first elements of a frame. */
 function firstFrameElements(input: FrameElementsInput): FrameElements {
   return {
+    away: input.away,
     frame: {
       source: input.source,
       documentKey: input.documentKey,
@@ -133,7 +136,8 @@ function nextPicture(
 }
 
 /**
- * The elements of the next render. A standby stays while the frame's page
+ * The elements of the next render. The reader saw a live page that has
+ * painted when the last render showed the frame with no picture over it. A standby stays while the frame's page
  * is the standby's page, such as while a deployment check holds the frame,
  * and while the target names it. A check that finds another deployment ends
  * a standby that no session took. A switch to the standby's page and source
@@ -147,6 +151,8 @@ function nextFrameElements(
   state: FrameElements,
   input: FrameElementsInput,
 ): FrameElements {
+  if (!state.away && !state.picture && state.live.state === "painted")
+    state.live.seen = true;
   let issued = state.issued;
   const fresh = () => (issued += 1);
   const next = nextFrameGeneration(
@@ -211,6 +217,7 @@ function nextFrameElements(
         ? newFrameStandby(input.target, fresh())
         : undefined));
   return {
+    away: input.away,
     frame: { ...next, generation },
     issued,
     owner: input.owner,

@@ -197,31 +197,44 @@ fn a_branch_of_git_that_is_not_utf8_is_named_unless_actions_gives_the_name() {
 
 #[test]
 fn ambiguous_remotes_git_failures_and_actual_cancellation_keep_separate_types() {
-    let runner = Unimock::new(
+    let ambiguous = Unimock::new(
         RunnerMock::run_cancellable
             .next_call(matching!(_, _))
             .returns(Ok(output(b"one\ntwo\n"))),
     );
-    let checkout: &dyn Checkout = &GitCheckout {
-        runner: Arc::new(runner),
-        hints: Arc::new(Unimock::new(())),
+    let remote = |url: &[u8]| {
+        Unimock::new((
+            RunnerMock::run_cancellable
+                .next_call(matching!(_, _))
+                .returns(Ok(output(b"origin\n"))),
+            RunnerMock::run_cancellable
+                .next_call(matching!(_, _))
+                .returns(Ok(output(url))),
+        ))
     };
+    let not_utf8 = remote(b"git@example.com:group/bad-\xff.git\n");
     let inspection = Inspection {
         root: "/repo".into(),
         head_sha: "a".repeat(40),
         changed_paths: Vec::new(),
         build_directories: Vec::new(),
     };
-    assert!(matches!(
-        checkout.publication(
-            &inspection,
-            "0.14.0",
-            None,
-            &ActionsContext::default(),
-            &Unimock::new(())
-        ),
-        Err(Error::Repository)
-    ));
+    for runner in [ambiguous, not_utf8, remote(b"\n")] {
+        let checkout: &dyn Checkout = &GitCheckout {
+            runner: Arc::new(runner),
+            hints: Arc::new(Unimock::new(())),
+        };
+        assert!(matches!(
+            checkout.publication(
+                &inspection,
+                "0.14.0",
+                None,
+                &ActionsContext::default(),
+                &Unimock::new(())
+            ),
+            Err(Error::Repository)
+        ));
+    }
     for source in [
         error::Error::Cancelled,
         error::Error::CommandFailed {

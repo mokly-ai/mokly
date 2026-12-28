@@ -553,7 +553,13 @@ number with the state of its load: loading, ready, painted, or failed.
 session is ready, and each new mount of the element sets it back to loading.
 The old element stays as a picture, which `canvas_live_frame.tsx` renders
 with the `picture` prop of `@mokly/ui/preview-frame`, until the live element
-has painted. It keeps a picture only of a page that painted, so at a
+has painted. It keeps a picture only of a page that the canvas showed after the
+page painted: each render marks the record of a painted live page `seen`
+when the last render showed the frame with no picture over it. A new mount
+clears the mark, unless the mount keeps the document, as a same-origin mount
+of another fragment does. So a page that loaded in a frame that the Frames
+filter or the compact layout hid never becomes a picture before the frame
+shows it. At a
 second switch before the new page paints, that page goes and the earlier
 picture stays. A failed, outdated or unavailable page, and a frame that the
 canvas leaves out, drop the picture at once. A new element for the
@@ -589,8 +595,8 @@ gave, and at each switch to its page and address the live number and record
 become the standby's, so React keeps the element, its page, and its paint.
 While a picture lies over a page that loads, the frame starts no standby, so
 a frame holds at most two documents. A check that finds another deployment
-ends a standby that no session took. Only an element that showed its page,
-painted with the `src` that it opened with, becomes a picture, so a standby
+ends a standby that no session took. Only an element whose page the reader
+saw becomes a picture, so a standby
 that painted behind the cover never does. The frame mounts its standby only
 while it renders the standby or its live element takes it, so a switch that
 does not take the standby ends its mount. A standby that fails ends in its
@@ -1230,12 +1236,17 @@ path-keyed identity, readiness, validated usage revisions and disposal cannot cr
 independent embedded viewer. `frame_mount_hook.ts` mounts each frame and mounts
 it again when the reader presses Try again after a failed load. After a mount
 resolves, its session calls `watchSameOriginRemount` from `@mokly/frame/internal`.
-The helper listens for frame loads only when a built-in mount owns the frame
-at registration. It ends the shell session at the first later load after that
-ownership ends. The shell rejects readiness, aborts the session signal, drops
+The helper works only when a built-in mount owns the frame at registration.
+It tells the shell of each end of that mount at once, with the code of the
+end. Only an end at the host page's `pagehide` waits for the next load, because
+the page can return from the browser's cache with its markers. The shell
+then rejects readiness, aborts the session signal, drops
 the subscription and mount, removes the registry session, and sends
-`canvas-blur`, while its rendered status stays ready. The effect's signal
-keeps the watch alive for recovery. A custom adapter gets no recovery watch.
+`canvas-blur`, while its rendered status stays ready or becomes ready. A
+`timeout` end changes none of this: its error event has failed the frame, and
+the failed session stays until the next load, so markers and inspection
+report the failure. The effect's signal keeps the watch alive for recovery.
+A custom adapter gets no recovery watch.
 The watch starts a fresh mount when no built-in mount owns the frame and its
 same-origin document matches the assignment again, such as after Back. Another
 resource stays visible without a status change. An adopted reload ends nothing,

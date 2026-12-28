@@ -199,12 +199,12 @@ mod git_failures;
 mod git_hint;
 mod git_links;
 mod git_prefetch;
-
 mod owned_style_chain_source;
 mod owned_style_instances;
 mod owned_styles;
 
 mod projection_affected;
+mod projection_changes;
 mod projection_context;
 pub mod projection_index;
 mod projection_inputs;
