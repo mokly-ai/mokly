@@ -65,10 +65,14 @@ const layout: StageLayout = {
  */
 function tip(
   { dx, dy, x = 0, y = 40 }: Record<"dx" | "dy", number> & Partial<Point>,
-  { idle, scrollX = 0 }: { idle?: FrameRef; scrollX?: number } = {},
+  {
+    idle,
+    scrollX = 0,
+    stage = layout,
+  }: { idle?: FrameRef; scrollX?: number; stage?: StageLayout } = {},
 ) {
   const { session } = addFrame(elementRegistry().registry);
-  const participating: ParticipatingArea[] = frameAreas(layout, 1)
+  const participating: ParticipatingArea[] = frameAreas(stage, 1)
     .filter((area) => area.frame !== idle)
     .map((area) => ({
       ...area,
@@ -86,7 +90,7 @@ function tip(
     person: { color: 1, id: "maya", kind: "person", name: "Maya Chen" },
     pointer: { frame: SMALL_DARK, x, y, dx, dy },
   };
-  return remoteCursorPlaces([cursor], layout, participating).map(({ x, y }) => [
+  return remoteCursorPlaces([cursor], stage, participating).map(({ x, y }) => [
     x,
     y,
   ]);
@@ -96,7 +100,11 @@ test("a pointer beside its frame stops where its path first enters a diagonal fr
   // Half of the way down to (180, 168), the path enters Wide · Light's top.
   assert.deepEqual(tip({ dx: -160, dy: 128 }), [[260, 104]]);
   // The path to (140, 296), inside Last · Light, enters Wide · Light first.
-  assert.deepEqual(tip({ dx: -200, dy: 256 }), [[290, 104]]);
+  const reversed = { ...layout, frames: layout.frames.toReversed() };
+  for (const stage of [layout, reversed])
+    assert.deepEqual(tip({ dx: -200, dy: 256 }, { stage }), [[290, 104]]);
+  // The path starts inside its own frame, at (350, 30), and leaves it.
+  assert.deepEqual(tip({ x: 10, y: 30, dx: -100, dy: 148 }), [[300, 104]]);
 });
 
 test("a pointer's path starts at its document point, held inside the frame after the reader's own scroll", () => {
