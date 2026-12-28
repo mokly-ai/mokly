@@ -1,7 +1,5 @@
 # Static Build Safety And Public Files
 
-Status: A build creates its output reservation and the missing parent directories before it checks the output against the roots from `main.*`. The reservation order item (`plans/follow-ups/output-reservation-before-storybook-roots.md`) checks the whole boundary before the first write.
-
 This document supplements the [static build contract](./mokly-export.md)
 with output confinement and ownership reservations.
 
@@ -27,6 +25,17 @@ config, a renderer module, or a consumer package's `package.json`. Reject
 repository root, Git metadata, dependency directories, and package runtime
 directories as targets. These checks also apply when the requested directory
 does not yet exist.
+
+Only `main.*` gives the directories of a root from `main.*`. A build that
+[reads `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery)
+first validates everything else and refuses a reserved output, without a write.
+Then it runs `main.*`, and it validates the complete boundary before the first
+write. An output that `main.*` changed or redirected fails. So a refused output,
+a failed `main.*`, and a cancellation during `main.*` leave no new directory. A
+second build that starts before the first one reserves the output can run
+`main.*` too, and it then fails at the reservation. Decision: `main.*` runs
+before the reservation, because a reservation writes beside the output, which
+can be inside a root that only `main.*` names.
 
 Every regular file path, whether rendered by the build, copied from consumer
 public files, or written as metadata, must satisfy the

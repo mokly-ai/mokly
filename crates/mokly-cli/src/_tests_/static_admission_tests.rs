@@ -1,19 +1,20 @@
 //! Configuration and reservation call order is independent of renderer availability.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_catalogue::config::ConfigLoaderMock;
-use mokly_catalogue::config_types::{Config, ResolvedConfig};
+use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig};
+use mokly_catalogue::storybook_roots::ResolvedStorybook;
 use mokly_model::output::upload_fields::{FieldError, PathFault};
 use mokly_static::error::Error;
-use mokly_static::transaction::TransactionsMock;
-use unimock::{MockFn, Unimock, matching};
+use mokly_static::transaction::{Destination, TransactionsMock};
+use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::build::BuildError;
 use crate::cancellation::CancellationMock;
 use crate::grammar::{Build, Common};
-use crate::static_admission::{Admission, OutputAdmission};
+use crate::static_admission::{Admission, Admitted, OutputAdmission, StorybookRootsMock};
 
 #[test]
 fn configuration_is_loaded_once_then_output_is_reserved_before_return() {
@@ -30,6 +31,7 @@ fn configuration_is_loaded_once_then_output_is_reserved_before_return() {
     )));
     let service: &dyn Admission = &OutputAdmission {
         config: mocks.clone(),
+        storybook: mocks.clone(),
         transactions: mocks.clone(),
         cancellation: mocks,
         runtime_roots: vec![],
@@ -61,6 +63,7 @@ fn a_reservation_failure_keeps_its_recovery_category() {
     )));
     let service: &dyn Admission = &OutputAdmission {
         config: mocks.clone(),
+        storybook: mocks.clone(),
         transactions: mocks.clone(),
         cancellation: mocks,
         runtime_roots: vec![],
@@ -104,6 +107,7 @@ fn a_publication_checks_its_configuration_path_before_the_reservation() {
         )));
         let service: &dyn Admission = &OutputAdmission {
             config: mocks.clone(),
+            storybook: mocks.clone(),
             transactions,
             cancellation: mocks,
             runtime_roots: vec![],
@@ -116,6 +120,119 @@ fn a_publication_checks_its_configuration_path_before_the_reservation() {
             }) => assert_eq!(source, expected.unwrap_err()),
             Err(error) => panic!("{error}"),
         }
+    }
+}
+#[test]
+fn a_main_file_runs_after_the_output_check_and_before_the_reservation() {
+    let mocks = Arc::new(Unimock::new((
+        load_pending_storybook(),
+        TransactionsMock::check
+            .next_call(matching!((path, _) if *path == Path::new("/repo/site")))
+            .returns(Ok(destination())),
+        StorybookRootsMock::expand
+            .next_call(matching!(_))
+            .returns(Ok(expanded())),
+        settled(false),
+        TransactionsMock::open_checked
+            .next_call(matching!((checked, boundary)
+                if *checked == destination()
+                    && boundary.inputs.contains(&PathBuf::from("/repo/.storybook/main.ts"))))
+            .returns(Ok(
+                Box::new(Unimock::new(())) as Box<dyn mokly_static::transaction::Transaction>
+            )),
+    )));
+    assert_eq!(open(mocks).unwrap().config, expanded());
+}
+#[test]
+fn a_refused_output_runs_no_main_file() {
+    let mocks = Arc::new(Unimock::new((
+        load_pending_storybook(),
+        TransactionsMock::check
+            .next_call(matching!(_, _))
+            .returns(Err(Error::Reserved {
+                path: "/kept/lock".into(),
+            })),
+    )));
+    assert!(matches!(
+        open(mocks),
+        Err(BuildError::Static {
+            source: Error::Reserved { .. }
+        })
+    ));
+}
+#[test]
+fn a_failed_or_interrupted_main_file_reserves_nothing() {
+    for cancelled in [false, true] {
+        let mocks = Arc::new(Unimock::new((
+            load_pending_storybook(),
+            TransactionsMock::check
+                .next_call(matching!(_, _))
+                .returns(Ok(destination())),
+            StorybookRootsMock::expand
+                .next_call(matching!(_))
+                .returns(Err(BuildError::Viewer)),
+            settled(cancelled),
+        )));
+        let error = open(mocks).err().unwrap();
+        match error {
+            BuildError::Interrupted { source } if cancelled => {
+                assert!(matches!(*source, BuildError::Viewer));
+            }
+            BuildError::Viewer if !cancelled => {}
+            error => panic!("{error}"),
+        }
+    }
+}
+fn load_pending_storybook() -> impl Clause {
+    (
+        ConfigLoaderMock::load
+            .next_call(matching!(_, _))
+            .returns(Ok(ResolvedConfig {
+                roots: vec![ResolvedRoot {
+                    input: RootConfig {
+                        dir: String::new(),
+                        files: None,
+                        path: None,
+                        transparent: None,
+                    },
+                    directory: "/repo".into(),
+                    identity: "/repo".into(),
+                    storybook: ResolvedStorybook::default(),
+                }],
+                ..config()
+            })),
+        settled(false),
+    )
+}
+fn settled(cancelled: bool) -> impl Clause {
+    (
+        CancellationMock::drain.next_call(matching!()).returns(()),
+        CancellationMock::requested
+            .next_call(matching!())
+            .returns(cancelled),
+    )
+}
+fn open(mocks: Arc<Unimock>) -> Result<Admitted, BuildError> {
+    let service: &dyn Admission = &OutputAdmission {
+        config: mocks.clone(),
+        storybook: mocks.clone(),
+        transactions: mocks.clone(),
+        cancellation: mocks,
+        runtime_roots: vec![],
+    };
+    service.open(Path::new("/repo"), &options(), None)
+}
+fn destination() -> Destination {
+    Destination {
+        requested: "/repo/site".into(),
+        output: "/repo/site".into(),
+        identity: None,
+    }
+}
+fn expanded() -> ResolvedConfig {
+    ResolvedConfig {
+        authored_inputs: vec!["/repo/.storybook/main.ts".into()],
+        ..config()
     }
 }
 fn config() -> ResolvedConfig {

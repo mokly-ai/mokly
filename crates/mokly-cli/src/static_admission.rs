@@ -1,4 +1,4 @@
-//! Configuration and output reservation precede Git and all renderer services.
+//! Configuration, Storybook roots, and output reservation precede Git and rendering.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,7 +17,7 @@ use crate::pre_installation;
 
 /// Validated configuration and its operation-owned reservation.
 pub struct Admitted {
-    /// Loaded once before reservation.
+    /// Loaded once, with every root from `main.*`, before reservation.
     pub config: ResolvedConfig,
     /// Configuration path from the Git root, checked for a publication only.
     pub config_path: Option<ConfigPath>,
@@ -28,7 +28,8 @@ pub struct Admitted {
 /// One output admission boundary consumed through dyn at command composition.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = AdmissionMock))]
 pub trait Admission: Send + Sync {
-    /// Load, check cancellation, and reserve before returning control to Git or rendering.
+    /// Load, resolve every root, and reserve before returning control to Git or rendering.
+    /// The output is checked without a write before a `main.*` runs, and again after it.
     /// A publication gives its Git root, and its configuration path is checked before the
     /// reservation.
     fn open(
@@ -39,10 +40,19 @@ pub trait Admission: Send + Sync {
     ) -> Result<Admitted, BuildError>;
 }
 
+/// Runs the consumer code that names source roots.
+#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = StorybookRootsMock))]
+pub trait StorybookRoots: Send + Sync {
+    /// Read each `main.*` that discovery needs, and add its roots to the configuration.
+    fn expand(&self, config: ResolvedConfig) -> Result<ResolvedConfig, BuildError>;
+}
+
 /// Host-independent admission coordinator with narrow injected boundaries.
 pub struct OutputAdmission {
     /// Configuration loader, using the command's captured source view.
     pub config: Arc<dyn ConfigLoader>,
+    /// Roots that only a Storybook main file names.
+    pub storybook: Arc<dyn StorybookRoots>,
     /// Destination ownership and writer serialization.
     pub transactions: Arc<dyn Transactions>,
     /// Delivered signal notifications.
@@ -61,7 +71,7 @@ impl Admission for OutputAdmission {
             Ok(config) => Ok(config),
             Err(source) => Err(BuildError::Catalogue { source }),
         };
-        let config = pre_installation::settle(loaded, self.cancellation.as_ref())?;
+        let mut config = pre_installation::settle(loaded, self.cancellation.as_ref())?;
         let config_path = match publication {
             Some(git_root) => match ConfigPath::new(&config.file, git_root) {
                 Ok(path) => Some(path),
@@ -81,11 +91,29 @@ impl Admission for OutputAdmission {
         };
         let mut boundary = Boundary::catalogue(&config, allowed.into());
         boundary.roots.extend(self.runtime_roots.clone());
+        let checked = if config.needs_storybook() {
+            let destination = match self.transactions.check(&directory, &boundary) {
+                Ok(destination) => destination,
+                Err(source) => return Err(BuildError::Static { source }),
+            };
+            config = pre_installation::settle(
+                self.storybook.expand(config),
+                self.cancellation.as_ref(),
+            )?;
+            boundary.protect_storybook(&config);
+            Some(destination)
+        } else {
+            None
+        };
         let _protection = self
             .cancellation
             .protect_output()
             .ok_or(BuildError::Cancelled)?;
-        let transaction = match self.transactions.open(&directory, boundary) {
+        let opened = match checked {
+            Some(destination) => self.transactions.open_checked(destination, boundary),
+            None => self.transactions.open(&directory, boundary),
+        };
+        let transaction = match opened {
             Ok(transaction) => transaction,
             Err(source) => return Err(BuildError::Static { source }),
         };

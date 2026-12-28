@@ -58,6 +58,7 @@ pub(super) enum CommandProfile {
     OneShot,
 }
 
+#[derive(Clone)]
 pub(super) struct Services {
     pub(super) runtime: Arc<Runtime>,
     pub(super) pool: Arc<Pool>,

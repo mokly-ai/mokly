@@ -49,6 +49,24 @@ impl Boundary {
             inputs,
         }
     }
+
+    /// Add the roots and the read files of the evaluated Storybook main files.
+    pub fn protect_storybook(&mut self, config: &ResolvedConfig) {
+        self.roots.extend(
+            config
+                .roots
+                .iter()
+                .filter(|root| root.from_storybook_main())
+                .flat_map(|root| [root.directory.clone(), root.identity.clone()]),
+        );
+        self.inputs.extend(
+            config.authored_inputs.iter().cloned().chain(
+                config
+                    .storybook_read_paths()
+                    .map(|path| config.repo_root.join(path)),
+            ),
+        );
+    }
 }
 
 /// Resolve --out against the configuration directory; the default uses the repository.

@@ -117,6 +117,7 @@ mod serve_watch_plan;
 mod serve_watch_state;
 mod skills_install;
 mod static_runtime;
+mod static_services;
 mod static_setup;
 mod stop_signals;
 mod terminal;

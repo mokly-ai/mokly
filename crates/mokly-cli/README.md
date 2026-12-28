@@ -336,11 +336,12 @@ prepares serially. A source that a reference refresh creates has no pending
 work.
 
 `build` pins the selected base after output admission and before catalogue
-validation and rendering. Between the pin and catalogue validation, a configuration that
-reads `main.*` before discovery loads it through
-`Runtime::expand_storybook_roots`. `Transaction::protect_roots` then checks
-the output boundary again against the roots from `main.*` and the authored
-inputs. With Changes, the
+validation and rendering. For a configuration that reads `main.*` before
+discovery, `OutputAdmission` first checks the output through
+`Transactions::check`, which writes nothing. It then reads `main.*` through
+`dyn StorybookRoots`, which calls `Runtime::expand_storybook_roots`, and
+reserves the checked output with the complete boundary through
+`Transactions::open_checked`. With Changes, the
 [view pass](../../docs/protocol/mokly-build-pass.md) validates and writes both
 sides in the protected private stage. A head-only build captures the head
 once during the build check under its 256 MiB bound.
@@ -653,10 +654,12 @@ changed.
   `Services::with_profile` takes the explicit `CommandProfile`, which selects
   the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
   `end_service` mark of the runtime. Serve passes `CommandProfile::Serve`.
-  [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
-  [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
-  `publish`. That function shares their diagnostics and cache reporting and
-  passes `CommandProfile::OneShot`. The
+  [`src/static_services.rs`](./src/static_services.rs) uses `one_shot_services`
+  in [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
+  `publish`. It creates the services once, before the output reservation when a
+  configuration reads `main.*`, and after it otherwise. `one_shot_services`
+  shares their diagnostics and cache reporting and passes
+  `CommandProfile::OneShot`. The
   [command profile tests](./tests/changes_support/command_profile_tests.rs)
   build both profiles through these functions. They check the render limit
   of each composed pool, the `end_service` mark of each runtime, the heap
