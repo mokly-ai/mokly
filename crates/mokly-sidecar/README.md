@@ -142,6 +142,12 @@ remains, as in a one-slot pool, the pool stops. The
 [source root scheduling contract](../../docs/protocol/mokly-sidecar-root-scheduling.md)
 owns these rules.
 
+Every planned end of a process, an idle release, a recycle, or a root switch,
+runs through one step. The slot stays leased and the control stays registered
+until the exit is confirmed, so a stop reaches the process at each moment. The
+[planned end rules](../../docs/protocol/mokly-sidecar-lifecycle.md#planned-ends)
+own the behaviour.
+
 The pool keeps the last 30 successful render requests of the newest head
 generation. Replays and failed stories stay out of the window.
 `SidecarPool::record_served_render` also adds a request for a stored successful
@@ -439,7 +445,10 @@ inputs, and preserve binding updates across workers. Head bundle affinity
 tests check that a head bundle takes the newest idle compiler, or the next
 newest while that one is busy. Base bundles keep FIFO order. Memory reuse
 neither creates nor raises a compile rank, and a disk hit creates none. After
-a recycle, a root switch, or a reap, the new process has no rank. A retired
+a recycle, a root switch, or a reap, the new process has no rank. Planned end
+tests hold the exit of an idle release, a recycle, and a root switch. They check
+that a forced stop reaches the process, that no process starts in the slot, and
+that an unconfirmed exit retires only that slot. A retired
 compiler leaves the surviving compiler preferred. Generation affinity tests
 check that a worker with every input that a call needs comes before other
 holders and non-holders, with FIFO ties. Stale epochs and missing records
@@ -464,7 +473,9 @@ while the request that names it is busy, and the reply still resolves. The shutd
 control exit and drain independently through `WaitMock`. Command stderr tests
 acknowledge all forwarded bytes before shutdown and check bounded pieces and
 process reaping. Direct sidecar tests check graceful exit code 0 and the final
-partial stderr tail without the core's grace timer. A real `NodeFactory` test
+partial stderr tail without the core's grace timer. Real planned end tests use a
+sidecar that ignores its shutdown, and check that a forced stop also ends its
+child process. A real `NodeFactory` test
 holds the final stderr piece until the drain wait starts, then checks EOF
 delivery and completion with an injected `Wait`. Other real integration tests
 spawn the built sidecar and render a component, screen, story, and page. The
@@ -481,8 +492,14 @@ spawn the built sidecar and render a component, screen, story, and page. The
   methods are the return pass boundary, and `ReturnWake` is the weak wake that
   Serve registers through `observe_head_return`.
 - [`src/pool_idle.rs`](./src/pool_idle.rs) defines `Pool::release_idle`, which
-  ends idle processes with the recycle grace period and keeps the slots available
-  for later requests.
+  sends every idle process its shutdown, waits for all exits within one recycle
+  grace period, and gives each slot back after its own exit.
+- [`src/pool_retirement.rs`](./src/pool_retirement.rs) defines `Pool::retire`,
+  which ends the process of a leased slot with a shutdown or a kill and waits
+  for its exit. `Pool::confirm_exit` drops the process before its control leaves
+  the registry. Without a confirmed exit, it adds the slot to the retired set and
+  stops the pool when no slot is left. After a shutdown, it also reports the
+  exit through `Worker::exit_unconfirmed`.
 - [`src/pool_leases.rs`](./src/pool_leases.rs) defines `Pool::acquire`, the
   root-aware FIFO queue of waiting requests. It protects the warm head worker
   from base requests, removes each taken slot from the return pass, and fails
@@ -512,10 +529,10 @@ spawn the built sidecar and render a component, screen, story, and page. The
   serializing them.
 - [`src/pool_return.rs`](./src/pool_return.rs) schedules a return pass and
   runs one step in `Pool::maintain_return`. The start of a pass enrolls the
-  existing head workers that need a warm-up. `Pool::retire_return` kills and
-  waits for the exit of a worker while its slot stays leased. When it cannot confirm the exit,
-  it adds the slot to the retired set, sets `return_disabled`, and returns
-  `Error::HeadReturnDisabled` with the original failure. Only the return pass
+  existing head workers that need a warm-up. `Pool::retire_return` ends a
+  worker through `Pool::retire`. When the exit is not confirmed, it sets
+  `return_disabled` and returns `Error::HeadReturnDisabled` with the original
+  failure. Only the return pass
   caller receives that error.
   [`src/pool_return_spawn.rs`](./src/pool_return_spawn.rs) starts the head
   worker of a step through hello.

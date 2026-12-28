@@ -10,7 +10,7 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
 use crate::client::{Events, SidecarClient};
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::methods::Call;
 use crate::postcss_phase::PhaseState;
 use crate::process_clock::Wait;
@@ -68,6 +68,9 @@ impl Worker for ProcessWorker {
         self.diagnostics.emit(&MessageText::from(fixed!(
             "Sidecar replacement remains above 1 GiB resident memory; backing off memory checks up to 500 completed requests."
         )));
+    }
+    fn exit_unconfirmed(&self, error: &Error) {
+        self.diagnostics.emit(&error.text());
     }
     fn resident_bytes(&self) -> Result<u64> {
         self.memory

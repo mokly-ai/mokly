@@ -44,7 +44,7 @@ impl Pool {
             .worker
             .handshake(self.options.timeout_ms.unwrap_or(30_000))
         {
-            self.retire_return(index, spawned.control.as_ref())?;
+            self.retire_return(index, spawned)?;
             return Err(error);
         }
         self.lock().replacement_reasons.remove(&index);

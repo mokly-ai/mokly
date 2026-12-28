@@ -5,9 +5,10 @@ use std::sync::Weak;
 
 use crate::error::{Error, Result};
 use crate::pool::{Pool, ReturnWake};
+use crate::pool_retirement::Signal;
 use crate::pool_state::{Slot, State};
 use crate::pool_timing::Reason;
-use crate::workers::WorkerControl;
+use crate::workers::Spawned;
 
 impl Pool {
     pub(super) fn schedule_return(&self) {
@@ -61,7 +62,7 @@ impl Pool {
         let Some((index, pass, slot)) = self.claim_return() else {
             return Ok(self.maintain_warmup());
         };
-        let outcome = self.return_slot(index, &slot);
+        let outcome = self.return_slot(index, slot);
         match outcome {
             Ok(slot) => self.complete_return(index, pass, slot)?,
             Err(error) => {
@@ -102,8 +103,8 @@ impl Pool {
         Some((index, pass, slot))
     }
 
-    fn return_slot(&self, index: usize, previous: &Slot) -> Result<Option<Slot>> {
-        self.retire_return(index, previous.control.as_ref())?;
+    fn return_slot(&self, index: usize, previous: Slot) -> Result<Option<Slot>> {
+        self.retire_return(index, previous.into_process())?;
         {
             let mut state = self.lock();
             state.replacement_reasons.insert(index, Reason::RootSwitch);
@@ -120,50 +121,27 @@ impl Pool {
             state.stopped || eligible(&state, index, true, &self.launch.repository)
         };
         if retire {
-            self.retire_return(index, slot.control.as_ref())?;
+            self.retire_return(index, slot.into_process())?;
             return Ok(None);
         }
         Ok(Some(slot))
     }
 
-    /// A slot stays leased and registered until finish confirms the exit.
-    pub(super) fn retire_return(&self, index: usize, control: &dyn WorkerControl) -> Result<()> {
-        let span = Reason::RootSwitch.stop();
-        let _scope = span.enter();
-        let killed = control.kill();
-        let now = self.clock.now_ms();
-        let deadline = if self.lock().stopped {
-            now
-        } else {
-            now.saturating_add(2_000)
-        };
-        let finished = control.finish(deadline);
-        let exit_unconfirmed = finished.is_err();
-        if finished.is_ok() {
-            let mut state = self.lock();
-            state.controls.remove(&index);
-            state.source_roots.remove(&index);
-        } else {
-            let mut state = self.lock();
-            state.retired.insert(index);
-            state.head.return_disabled = true;
-            state.head.candidates.clear();
-            state.head.warmups.reset();
-            if state.retired.len() == self.options.size.get() {
-                state.stopped = true;
-                state.recipes.clear();
-            }
-            self.ready.notify_all();
-        }
-        if killed.is_ok() && finished.is_ok() {
-            span.record("status", "ok");
-        }
-        match killed.and(finished) {
-            Err(source) if exit_unconfirmed => Err(Error::HeadReturnDisabled {
-                source: Box::new(source),
-            }),
-            outcome => outcome,
-        }
+    /// End a process of the pass. The first unconfirmed exit also ends background return.
+    pub(super) fn retire_return(&self, index: usize, process: Spawned) -> Result<()> {
+        self.retire(index, process, Signal::Kill, Reason::RootSwitch)
+            .map_err(|failure| {
+                if failure.confirmed {
+                    return failure.error;
+                }
+                let mut state = self.lock();
+                state.head.return_disabled = true;
+                state.head.candidates.clear();
+                state.head.warmups.reset();
+                Error::HeadReturnDisabled {
+                    source: Box::new(failure.error),
+                }
+            })
     }
 
     fn complete_return(&self, index: usize, pass: u64, slot: Option<Slot>) -> Result<()> {
@@ -211,7 +189,7 @@ impl Pool {
             }
         }
         let retired = match slot {
-            Some(current) => self.retire_return(index, current.control.as_ref()),
+            Some(current) => self.retire_return(index, current.into_process()),
             None => Ok(()),
         };
         self.complete_return(index, pass, None)?;

@@ -12,7 +12,7 @@ fn a_failed_reap_disables_current_and_later_returns_but_keeps_healthy_requests()
         3,
         &[
             Mode::Retired,
-            Mode::Foreground,
+            Mode::Base,
             Mode::IdleShutdown,
             Mode::IdleShutdown,
         ],
@@ -61,6 +61,11 @@ fn a_failed_reap_disables_current_and_later_returns_but_keeps_healthy_requests()
             .into_iter()
             .filter(|event| matches!(event, Event::Kill(_) | Event::Reap(_)))
             .collect::<Vec<_>>(),
-        [Event::Kill(0), Event::Reap(0), Event::Kill(1)]
+        [
+            Event::Kill(0),
+            Event::Reap(0),
+            Event::Kill(1),
+            Event::Reap(1)
+        ]
     );
 }

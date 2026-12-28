@@ -18,11 +18,14 @@ pub(super) enum Event {
     Kill(usize),
     Reap(usize),
     Shutdown(usize),
+    Unconfirmed(usize),
 }
 
 #[derive(Default)]
 pub(super) struct Journal {
     events: Mutex<Vec<Event>>,
+    /// The deadline of each wait for an exit.
+    pub(super) deadlines: Mutex<Vec<u64>>,
     changed: Condvar,
 }
 
