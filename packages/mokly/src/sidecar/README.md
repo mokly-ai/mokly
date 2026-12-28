@@ -1016,8 +1016,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   once. The recipe of all graphs keeps them, and `withPlaces` adds them to the
   reuse evidence, or drops the marker when another input of the same path
   contradicts one. Its `pluginSources` name the present files that plugins
-  loaded or reported for a module.
-  The recipe keeps them, and the
+  loaded or reported for a module. The recipe keeps them, and the
   core adds them to the source inventory. It adds the file that supplies the code
   of a mocked module to the consumed files. Its setup digest adds the
   automock or spy mode of each module of the graph that a mock replaces
