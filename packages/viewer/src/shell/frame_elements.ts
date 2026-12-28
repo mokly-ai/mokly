@@ -137,7 +137,7 @@ function nextPicture(
 
 /**
  * The elements of the next render. The reader saw a live page that has
- * painted when the last render showed the frame. A standby stays while the frame's page
+ * painted when the last render showed the frame with no picture over it. A standby stays while the frame's page
  * is the standby's page, such as while a deployment check holds the frame,
  * and while the target names it. A check that finds another deployment ends
  * a standby that no session took. A switch to the standby's page and source
@@ -151,7 +151,8 @@ function nextFrameElements(
   state: FrameElements,
   input: FrameElementsInput,
 ): FrameElements {
-  if (!state.away && state.live.state === "painted") state.live.seen = true;
+  if (!state.away && !state.picture && state.live.state === "painted")
+    state.live.seen = true;
   let issued = state.issued;
   const fresh = () => (issued += 1);
   const next = nextFrameGeneration(

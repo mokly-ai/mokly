@@ -553,11 +553,13 @@ number with the state of its load: loading, ready, painted, or failed.
 session is ready, and each new mount of the element sets it back to loading.
 The old element stays as a picture, which `canvas_live_frame.tsx` renders
 with the `picture` prop of `@mokly/ui/preview-frame`, until the live element
-has painted. It keeps a picture only of a page that painted while the canvas
-showed its frame: each render marks the record of a painted live page `seen`
-when the last render showed the frame, and a new mount clears the mark. So a
-page that loaded in a frame that the Frames filter or the compact layout hid
-never becomes a picture before the frame shows it. At a
+has painted. It keeps a picture only of a page that the canvas showed after the
+page painted: each render marks the record of a painted live page `seen`
+when the last render showed the frame with no picture over it. A new mount
+clears the mark, unless the mount keeps the document, as a same-origin mount
+of another fragment does. So a page that loaded in a frame that the Frames
+filter or the compact layout hid never becomes a picture before the frame
+shows it. At a
 second switch before the new page paints, that page goes and the earlier
 picture stays. A failed, outdated or unavailable page, and a frame that the
 canvas leaves out, drop the picture at once. A new element for the

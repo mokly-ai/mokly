@@ -241,3 +241,20 @@ test("a page that painted while its frame was hidden is the picture of the next 
   frame.set(DETAILS);
   assert.equal(frame.picture(), 0);
 });
+
+test("a page whose paint joins the render of the next switch stays under the earlier picture", (t) => {
+  const frame = paintedHome(t);
+  frame.set(DETAILS);
+  frame.set({ status: "ready" });
+  frame.frame();
+  act(() => {
+    frame.frame();
+    frame.set({
+      generation: 2,
+      page: "third",
+      src: "/third.html",
+      status: "loading",
+    });
+  });
+  assert.equal(frame.picture(), 0);
+});

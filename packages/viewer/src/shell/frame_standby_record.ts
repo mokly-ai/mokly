@@ -59,6 +59,23 @@ export function shownElement(element: FrameElement): element is FramePicture {
   );
 }
 
+/**
+ * Start a load of the element's page with a new mount. The returned function
+ * ends the load once the mount is ready. The page stays seen when the mount
+ * kept its document, as a same-origin mount of another fragment does.
+ */
+export function startPageLoad(
+  record: FrameElement,
+  element: HTMLIFrameElement,
+): () => void {
+  const seen = record.seen ? element.contentDocument : null;
+  record.state = "loading";
+  record.seen = false;
+  return () => {
+    if (seen && element.contentDocument === seen) record.seen = true;
+  };
+}
+
 /** A new element with the number `generation` that loads `page`. */
 export function newFrameElement(
   generation: number,
