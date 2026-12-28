@@ -144,14 +144,15 @@ frame without element details rejects with `unavailable`.
 A call whose frame answers `missing-instance` for a matched element, because
 the page replaced the element during the call, waits for the frame's next
 list and matches again under the stale rule. It waits at most 5 seconds for
-that list, and then rejects with `missing-instance`. When the frame's latest
+that list, and then rejects with `missing-instance`. Decision: a limit,
+because the host waits for the call and a frame can send no `layers` event,
+and 5 seconds, the time that a mount gives a load. When the frame's latest
 list failed, the call rejects with `unavailable` and starts no other list. A
 list that a newer `layers` event has started since is the latest one, so the
-call waits for it. Decision: a limit,
-because the host waits for the call and a frame can send no `layers` event,
-and 5 seconds, the time that a mount gives a load. A highlight that already
-shows waits for the next list with no limit, because the next list or a new
-call ends the wait.
+call waits for it. Decision: no other list in the middle of a call, because it
+can turn an unavailable element into a success with no new event of the frame.
+A highlight that already shows waits for the next list with no limit, because
+the next list or a new call ends the wait.
 Element highlights, element markers, and an element pick follow the lifecycle
 of their instance forms. The `onError` message of a failed element operation,
 of an element pick, or of a shown element highlight names an element, not an

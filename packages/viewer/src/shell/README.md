@@ -1345,6 +1345,7 @@ lists once more after it. Element interactions await `prepare`, which lists
 the layers unless the frame holds them, and waits for a list that runs. An
 interaction that waited for the frame's next list awaits `latest` instead,
 which leaves a failed list failed, so the call rejects with `unavailable`. The
+geometry refresh of markers and highlights reads `latest` too. The
 registry hands the frame's `layers` event to the controller, which lists
 again while the session holds layers or after a failed list, and a `hover`
 or `click` that names an element that the held layers lack, which lists

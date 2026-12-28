@@ -68,7 +68,6 @@ async function measureFrame(
   descriptions: readonly ElementRef[],
   current: () => boolean,
   limit: number | undefined,
-  read?: FrameElementRead,
 ): Promise<FrameElementHighlight> {
   const matched = await matchLatestFrameElements(
     registry,
@@ -77,7 +76,6 @@ async function measureFrame(
     true,
     current,
     limit,
-    read,
   );
   return {
     session,
@@ -124,7 +122,6 @@ async function latestFrames<T>(
           ),
           current,
           limit,
-          "latest",
         ),
       ),
     );
