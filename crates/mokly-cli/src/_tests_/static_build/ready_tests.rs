@@ -18,6 +18,7 @@ pub(super) fn changes() -> BuildChanges {
     BuildChanges::Ready(Arc::new(ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
+        affected_complete: true,
         warnings: vec![],
         review: ReviewResultV8 {
             schema_version: 8,

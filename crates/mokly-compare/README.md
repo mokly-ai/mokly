@@ -329,7 +329,8 @@ defines the recovery order and the diagnostics.
 
 Until affected-consumer collection, each view side keeps only its ready usage
 instance links, in usage order. Each link holds the instance key, component
-id, and parent instance key. Other usage keeps no links. The affected-consumer
+id, and parent instance key. Other usage keeps no links, and then
+`ComparisonResult::affected_complete` is false. The affected-consumer
 records and lookup count stay the same.
 
 `MemoryComparisons` implements `dyn ComparisonReuse` for one Serve process.
@@ -511,7 +512,9 @@ uncaptured base document again. The instance markers of those bytes carry each
 instance key and props key, so the view has no input change.
 `projection_removed` assembles historical records, details with base usage,
 and typed preview metadata. Its `workspaces` initializer prepares removed
-visual details after the caller proves base usage. The static caller owns file
+visual details only when every view of the removed details has ready usage.
+A screen or component gets no workspace, and its file no usage list, while
+`ComparisonResult::affected_complete` is false. The static caller owns file
 inventory and identity. The engine owns classification, removal selection, and
 historical snapshot IDs.
 
@@ -520,7 +523,10 @@ uses in evidence order. It keeps current variants through accepted moves
 and retains selected historical variants. A variant groups under its own
 resolved destination when its original parent has none. A replacement of a
 different kind at the parent's path cannot receive the row. Each row opens
-the first use of its group. See the
+the first use of its group. The projection reads each fact of an entry from the
+side of that entry: a removed entry from the base, and every other entry from the
+current catalogue. A removed component variant shows the affected rows of its
+resolved parent, also after that parent moved or changed letter case. See the
 [usage row contract](../../docs/protocol/mokly-live-evidence.md#usage-rows) and
 the [Changes controls contract](../../docs/protocol/mokly-changes-controls.md).
 

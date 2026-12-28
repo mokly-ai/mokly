@@ -83,13 +83,16 @@ pub struct ComparisonResult {
     pub resource_work: ResourceWork,
     /// Actual indexed consumer identity lookups.
     pub affected_lookups: usize,
+    /// Whether every screen and component view of both sides supplied ready usage. The
+    /// affected consumers of the review are proven complete only then.
+    pub affected_complete: bool,
     /// Base-side preparation and composition warnings remain outside public JSON.
     pub warnings: Vec<Warning>,
     /// Review v8.
     pub review: ReviewResultV8,
     /// Membership and selected historical metadata v4.
     pub snapshot: CatalogueChangeSnapshotV4,
-    /// Classification of every surviving entry identity.
+    /// Classification of every surviving entry identity, one for each pair in pair order.
     pub entries: Vec<EntryClassification>,
     /// Accepted kind-aware pairing.
     pub pairing: Pairing,

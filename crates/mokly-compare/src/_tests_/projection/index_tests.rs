@@ -137,8 +137,11 @@ fn reasons_promote_unchanged_and_ignored_but_new_and_removed_entries_keep_their_
         classified.reasons.push(EntryChangeReason::Implementation);
         let result = result(vec![input.clone()], vec![input], vec![classified]);
         let context = Context::new(&result);
-        assert_eq!(context.kind(&result.entries[0]), ChangeKind::Changed);
-        assert!(!context.eligible(&result.entries[0]));
+        assert_eq!(
+            context.kind(ReviewSide::After, &result.entries[0]),
+            ChangeKind::Changed
+        );
+        assert!(!context.eligible(ReviewSide::After, &result.entries[0]));
     }
     for removed in [false, true] {
         let input = entry("entry", EntryKind::Screen, None);
@@ -156,15 +159,20 @@ fn reasons_promote_unchanged_and_ignored_but_new_and_removed_entries_keep_their_
             )],
         );
         let context = Context::new(&result);
+        let side = if removed {
+            ReviewSide::Before
+        } else {
+            ReviewSide::After
+        };
         assert_eq!(
-            context.kind(&result.entries[0]),
+            context.kind(side, &result.entries[0]),
             if removed {
                 ChangeKind::Removed
             } else {
                 ChangeKind::Added
             }
         );
-        assert!(!context.eligible(&result.entries[0]));
+        assert!(!context.eligible(side, &result.entries[0]));
     }
 }
 

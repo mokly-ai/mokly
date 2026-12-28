@@ -116,13 +116,12 @@ impl Engine {
             after_model,
             paths,
         );
-        let (affected, affected_lookups) =
-            affected::collect(&usages, &impact, &pairing, before_model, after_model);
+        let affected = affected::collect(&usages, &impact, &pairing, before_model, after_model);
         let mut review = ReviewResultV8 {
             schema_version: 8,
             base_commit: request.base_commit.clone(),
             entries: review_projection::entries(&entries, &pairing, before_model, after_model),
-            affected,
+            affected: affected.consumers,
             diagnostics: pairing
                 .diagnostics
                 .iter()
@@ -174,7 +173,8 @@ impl Engine {
         span.record("status", "ok");
         ComparisonResult {
             resource_work: memo.work(),
-            affected_lookups,
+            affected_lookups: affected.lookups,
+            affected_complete: affected.complete,
             warnings,
             review,
             snapshot,

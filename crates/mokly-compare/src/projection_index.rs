@@ -13,9 +13,10 @@ use mokly_model::public_records::{
     CatalogueComponent, CatalogueScreen, CatalogueVisual, RemovedCatalogueComponent,
     RemovedCatalogueRecord, RemovedCatalogueScreen,
 };
+use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_types::{ComparisonResult, EntryClassification};
-use crate::projection_context::Context;
+use crate::projection_context::{Context, classified};
 
 /// Apply retained entry and view classifications to a current or historical index.
 /// Keep deployment, revision, and live fences; the caller sets the URL after capture.
@@ -28,31 +29,29 @@ pub fn apply(index: &mut CatalogueReadModel, result: &ComparisonResult) {
     index.base = Some(result.snapshot.base_ref.clone());
     index.base_commit = Some(result.review.base_commit.clone());
     let context = Context::new(result);
-    let entries: BTreeMap<_, _> = result
-        .entries
-        .iter()
-        .map(|entry| ((entry.kind, entry.path.as_str()), entry))
+    let entries: BTreeMap<_, _> = classified(result)
+        .map(|(side, entry)| ((entry.kind, entry.path.as_str()), (side, entry)))
         .collect();
     for entry in &mut index.screens {
         let entry = entry.fields_mut();
-        if let Some(change) = entries
+        if let Some((side, change)) = entries
             .get(&(EntryKind::Screen, entry.entry.path.as_str()))
             .copied()
         {
-            metadata(&mut entry.entry, change, &context);
+            metadata(&mut entry.entry, (side, change), &context);
             visual(&mut entry.visual, change);
         }
     }
     for entry in &mut index.components {
         let entry = entry.fields_mut();
-        if let Some(change) = entries
+        if let Some((side, change)) = entries
             .get(&(EntryKind::Component, entry.entry.path.as_str()))
             .copied()
         {
-            metadata(&mut entry.entry, change, &context);
+            metadata(&mut entry.entry, (side, change), &context);
             visual(&mut entry.visual, change);
             entry.comparison = ComparisonSelection::Ready {
-                kind: context.comparison_kind(change),
+                kind: context.comparison_kind(side, change),
                 eligible: entry.has_eligible_comparison_view(),
             };
         }
@@ -74,16 +73,20 @@ pub fn apply(index: &mut CatalogueReadModel, result: &ComparisonResult) {
                 .map(|entry| (EntryKind::UseCase, &mut entry.entry)),
         )
     {
-        if let Some(change) = entries.get(&(kind, metadata.path.as_str())) {
-            self::metadata(metadata, change, &context);
+        if let Some((side, change)) = entries.get(&(kind, metadata.path.as_str())).copied() {
+            self::metadata(metadata, (side, change), &context);
         }
     }
 }
 
-fn metadata(entry: &mut CatalogueEntry, change: &EntryClassification, context: &Context<'_>) {
+fn metadata(
+    entry: &mut CatalogueEntry,
+    (side, change): (ReviewSide, &EntryClassification),
+    context: &Context<'_>,
+) {
     entry.previous_path = change.previous_path.clone();
     entry.changes = CatalogueChanges::Ready {
-        kind: context.kind(change),
+        kind: context.kind(side, change),
         included: change.included,
     };
 }

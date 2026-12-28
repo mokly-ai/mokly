@@ -6,8 +6,8 @@ use mokly_model::review_affected::{
     AffectedConsumer, AffectedUsageEvidence, ConsumerKind, ReviewSide,
 };
 
-use crate::comparison_types::ComparisonResult;
 use crate::lookup::{Destination, Lookup};
+use crate::projection_context::EntryKey;
 
 /// One current or retained historical destination.
 #[derive(Clone, Copy)]
@@ -18,29 +18,24 @@ pub(crate) struct LinkTarget<'a> {
     pub(crate) removed: bool,
 }
 
+impl<'a> LinkTarget<'a> {
+    pub(crate) fn key(self) -> EntryKey<'a> {
+        EntryKey::new(self.removed, &self.metadata.path)
+    }
+}
+
 /// Original ownership metadata paired with its navigable destination.
 struct ResolvedReference<'a> {
     original: &'a EntryMetadata,
     destination: LinkTarget<'a>,
 }
 
-/// Side-specific reference indexes for one borrowed comparison generation.
-pub(crate) struct References<'a> {
-    lookup: Lookup<'a>,
+/// Side-specific references through the lookup of one projection batch.
+pub(crate) struct References<'a, 'b> {
+    pub(crate) lookup: &'b Lookup<'a>,
 }
 
-impl<'a> References<'a> {
-    /// Borrow the one branch-point lookup for this projection batch.
-    pub(crate) fn new(result: &'a ComparisonResult) -> Self {
-        let lookup = Lookup::new(
-            &result.after.catalogue().model,
-            Some(&result.before.catalogue().model),
-            &result.snapshot.removed_entries,
-            &result.pairing.moves,
-        );
-        Self { lookup }
-    }
-
+impl<'a> References<'a, '_> {
     /// Keep canonical impact grouping, but link an owning variant to its own entry.
     pub(crate) fn affected(
         &self,

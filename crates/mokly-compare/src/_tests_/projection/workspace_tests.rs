@@ -12,6 +12,7 @@ use mokly_model::review_affected::{
 
 use crate::projection_workspace;
 
+use super::historical_support::historical;
 use super::support::{classified, details, entry, result};
 
 pub(super) fn effect(path: &str, kind: ConsumerKind) -> AffectedConsumer {
@@ -73,7 +74,7 @@ fn removed_components_can_compare_but_removed_screens_cannot() {
                 ConsumerKind::Component
             },
         ));
-        let mut historical = details(&result.before.catalogue().model);
+        let mut historical = historical(&result);
         historical
             .get_mut("button")
             .unwrap()

@@ -9,7 +9,7 @@ use mokly_model::usage::CatalogueUsage;
 use crate::comparison_types::ComparisonResult;
 use crate::error::Result;
 use crate::projection_affected::Affected;
-use crate::projection_context::Context;
+use crate::projection_context::{Context, EntryKey};
 use crate::{projection_affected, projection_inputs};
 
 /// Base usage retained by a caller that already validated the views it read.
@@ -33,7 +33,7 @@ pub fn apply(details: &mut BTreeMap<String, EntryDetail>, result: &ComparisonRes
 /// that each detail's workspace can be projected on its own.
 pub struct WorkspaceProjection<'a> {
     context: Context<'a>,
-    affected: Affected,
+    affected: Affected<'a>,
     result: &'a ComparisonResult,
     before_usage: Option<&'a dyn BeforeUsage>,
 }
@@ -73,7 +73,9 @@ impl<'a> WorkspaceProjection<'a> {
 
     /// Project the settled `workspace` of the detail at `path`, as `apply` does.
     /// The detail supplies only its kind and its view usage, not its own workspace.
-    /// Other kinds, unclassified entries, and an absent workspace keep `workspace`.
+    /// A screen or component gets no workspace when a view of the comparison had no ready
+    /// usage. Otherwise other kinds, unclassified entries, and an absent workspace keep
+    /// `workspace`.
     pub fn workspace(
         &self,
         path: &str,
@@ -85,37 +87,42 @@ impl<'a> WorkspaceProjection<'a> {
         if !matches!(detail.entry.kind, EntryKind::Screen | EntryKind::Component) {
             return Ok(workspace);
         }
-        let Some(classification) = context.classifications.get(path) else {
+        if !self.result.affected_complete {
+            return Ok(None);
+        }
+        let key = EntryKey::of(path, detail);
+        let Some(classification) = context.classifications.get(&key) else {
             return Ok(workspace);
         };
         let Some(mut workspace) = workspace else {
             return Ok(None);
         };
-        workspace.comparison_eligible = context.can_compare(path, detail.entry.kind)
-            && (context.eligible(classification) || affected.consumers.contains(path));
+        workspace.comparison_eligible = Context::can_compare(key.side, detail.entry.kind)
+            && (context.eligible(key.side, classification) || affected.consumers.contains(&key));
         if let Some(used_by) = workspace.used_by.as_mut() {
             for usage in used_by {
-                usage.comparison_eligible = context
-                    .classifications
-                    .get(usage.entry_path.as_str())
-                    .is_some_and(|entry| {
-                        context.can_compare(&entry.path, entry.kind)
-                            && (context.eligible(entry) || affected.consumers.contains(&entry.path))
+                let key = EntryKey::new(usage.removed, &usage.entry_path);
+                usage.comparison_eligible =
+                    context.classifications.get(&key).is_some_and(|entry| {
+                        Context::can_compare(key.side, entry.kind)
+                            && (context.eligible(key.side, entry)
+                                || affected.consumers.contains(&key))
                     });
             }
         }
-        let parent = context
-            .metadata
-            .get(path)
-            .and_then(|metadata| metadata.variant_of.as_deref())
-            .unwrap_or(path);
-        workspace.related_components = affected.related.get(path).cloned().unwrap_or_default();
+        workspace.related_components = affected.related.get(&key).cloned().unwrap_or_default();
         if workspace.affected.is_some() {
-            workspace.affected = Some(affected.rows.get(parent).cloned().unwrap_or_default());
+            workspace.affected = Some(
+                affected
+                    .rows
+                    .get(context.rows_path(key, detail.entry.kind))
+                    .cloned()
+                    .unwrap_or_default(),
+            );
         }
         workspace.input_changes.clear();
         projection_inputs::append(
-            path,
+            key,
             detail,
             &mut workspace,
             classification,

@@ -110,6 +110,7 @@ pub(super) fn comparison(
     ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
+        affected_complete: true,
         warnings: vec![],
         counts: Default::default(),
         pairing: Default::default(),
