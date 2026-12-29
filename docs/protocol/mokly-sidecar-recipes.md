@@ -15,7 +15,7 @@ compilation identity. A compilation with complete reuse evidence also carries th
 to the source root and by its content or its absence. The [render store](./mokly-render-store.md#identity)
 uses `metadataIdentity` with the toolchain identity, and only when the reuse evidence is also stable and the
 toolchain identity is known. Without them, the render store neither reads nor writes the documents that
-depend on that compilation. An esbuild recipe also carries the optional `contentInputs`: the toolchain
+depend on that compilation. An esbuild recipe with complete evidence also carries `contentInputs`: the toolchain
 identity without the package root, and the same files by their physical paths. The [whole-bundle
 key](./mokly-watch.md#invalidation-through-the-render-graph) uses them without the checkout folder.
 `restoreGeneration` installs that recipe with its original parameters, module

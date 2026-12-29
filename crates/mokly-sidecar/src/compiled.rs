@@ -155,7 +155,7 @@ pub struct CompiledGeneration {
     pub vite: Option<ViteRecipe>,
     /// The Mokly, esbuild, Node, package-root, and installed program identity.
     pub toolchain: String,
-    /// Identity inputs for a key without physical folders. A Vite compile has none.
+    /// Identity inputs for a key without physical folders, only with complete evidence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub content_inputs: Option<ContentInputs>,

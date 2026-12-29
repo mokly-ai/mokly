@@ -17,7 +17,7 @@ vite?: ViteRecipe,
  */
 toolchain: string,
 /**
- * Identity inputs for a key without physical folders. A Vite compile has none.
+ * Identity inputs for a key without physical folders, only with complete evidence.
  */
 contentInputs?: ContentInputs,
 /**
