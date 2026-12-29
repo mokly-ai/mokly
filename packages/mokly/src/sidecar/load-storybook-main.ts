@@ -35,6 +35,8 @@ export interface MainResult {
   main?: string;
   error?: string;
   unreadableMain?: string;
+  /** A process of the load still ran at its end, so it can change each file later. */
+  running?: true;
   inputs: StorybookInputs;
 }
 
@@ -124,6 +126,7 @@ async function runMain<Field extends MainField>(
   const reads = new MainReads();
   const ended = (error: unknown): MainResults[Field] => ({
     error: detail(error),
+    ...(reads.running && { running: true }),
     inputs: reads.unwrittenInputs(),
   });
   try {
@@ -134,6 +137,7 @@ async function runMain<Field extends MainField>(
         else
           resolve({
             ...message.result,
+            ...(reads.running && { running: true }),
             inputs: reads.inputs(),
           } as MainResults[Field]);
       });

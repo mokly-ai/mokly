@@ -48,7 +48,7 @@ looked for:
   reported, and the missing file that a failed read names. When the bytes of such a file changed
   after the failed plugin read them, the change counts as one during the failed attempt. Serve also
   watches each existing folder that the plugins reported, with the pattern of the report.
-- A [required read of `main.*`](./mokly-storybook-main.md#failures) fails. The files are the [inputs](./mokly-storybook-main.md#inputs) of that read.
+- A [required read of `main.*`](./mokly-storybook-main.md#failures) or a framework lookup fails. The files are the [inputs](./mokly-storybook-main.md#inputs) of that read.
 - A setting names a file, a package root, or its `package.json`, and nothing exists
   at that path. The file is that path, and its real path behind a linked folder.
 
