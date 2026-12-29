@@ -209,6 +209,11 @@ pub struct CompiledGeneration {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<TemplateImport>>")]
     pub template_imports: Vec<TemplateImport>,
+    /// Physical folder where each template import starts, as the import writes it, with its real
+    /// path. A folder outside the source and dependency roots counts too.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
+    pub template_starts: BTreeMap<String, String>,
 }
 
 /// One lookup of a template import, such as ``import(`./l/${name}.js`)``. esbuild bundles each
@@ -255,6 +260,7 @@ impl CompiledGeneration {
             && self.inputs == other.inputs
             && self.input_directories == other.input_directories
             && self.template_imports == other.template_imports
+            && self.template_starts == other.template_starts
             && self.unmapped_dependency_directories == other.unmapped_dependency_directories
     }
 }

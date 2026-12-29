@@ -11,7 +11,7 @@ use crate::key::{NodeKind, key};
 use crate::render_closure::{Parts, Records, closure};
 use crate::render_exporters::Exporter;
 use crate::render_inputs::{RenderInputs, preview_candidates};
-use crate::render_module_records::{module_records, runtime_manifest};
+use crate::render_module_records::{module_records, record_linked_names, runtime_manifest};
 
 const OPAQUE: &str = "opaque";
 
@@ -84,6 +84,7 @@ impl<'a> Prepared<'a> {
             &generation.preview_stylesheet_digests,
             &generation.resolution_digests,
         )?;
+        record_linked_names(&mut records, generation)?;
         let chained: BTreeSet<&String> = records.chains.values().flatten().collect();
         let shared: Vec<_> = generation
             .resolution_digests

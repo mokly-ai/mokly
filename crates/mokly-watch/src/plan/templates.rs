@@ -47,10 +47,26 @@ impl Plan {
         }
     }
 
+    /// Keep the folders and the links of `previous` beside those of this plan.
+    pub(super) fn keep_templates(&mut self, previous: &Self) {
+        for (path, folders) in &previous.template_folders {
+            self.template_folders
+                .entry(path.clone())
+                .or_insert_with(|| folders.clone());
+        }
+        self.keep_ways(previous);
+    }
+
+    /// Whether a template import needs a watch.
+    pub fn has_templates(&self) -> bool {
+        !self.template_folders.is_empty() || self.template_places().next().is_some()
+    }
+
     /// This plan without the watches that only template imports need.
     pub fn without_templates(&self) -> Self {
         Self {
             template_folders: BTreeMap::new(),
+            template_ways: BTreeMap::new(),
             ..self.clone()
         }
     }
@@ -62,9 +78,10 @@ impl Plan {
     }
 
     /// Whether Serve goes on without a watch of `directory`, which it asks for the target `path`.
-    /// Only a template import reads the entries of the target, and a file there needs its parent.
+    /// Only a template import reads the entries of the target or follows a link there, and a file
+    /// there needs its parent.
     pub(crate) fn spares(&self, path: &Path, directory: &Path) -> bool {
-        self.template_folders.contains_key(path)
+        (self.template_folders.contains_key(path) || self.template_places().any(|at| at == path))
             && !self.resolution_directories.contains_key(path)
             && (directory == path || !self.exact.contains_key(path))
     }
@@ -74,8 +91,11 @@ impl Plan {
         &self.template_folders
     }
 
-    /// Whether `path` is a folder of a template import or lies above one.
+    /// Whether `path` is a folder of a template import, a link to one, or lies above these.
     pub fn leads_to_template(&self, path: &Path) -> bool {
+        if self.template_places().any(|place| place.starts_with(path)) {
+            return true;
+        }
         let mut below = self.template_folders.range(path.to_owned()..);
         below
             .next()

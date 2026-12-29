@@ -53,6 +53,7 @@ pub(super) fn fresh(evidence: ReuseEvidence) -> results::Bundle {
             input_directories: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
             template_imports: Vec::new(),
+            template_starts: Default::default(),
             unmapped_dependency_directories: None,
         }),
     }

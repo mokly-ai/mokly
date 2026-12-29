@@ -104,6 +104,11 @@ impl InputStamp {
             .iter()
             .map(TemplateLookup::retained_bytes)
             .sum();
+        let starts: usize = self
+            .template_starts
+            .iter()
+            .map(|(path, real)| 2 * size_of_val(path) + path.capacity() + real.capacity())
+            .sum();
         let absent: usize = self
             .absent
             .iter()
@@ -112,6 +117,7 @@ impl InputStamp {
         (files + directories + memberships + assets + projections + physical + vite_env + previews)
             .saturating_add(absent)
             .saturating_add(templates)
+            .saturating_add(starts)
             .saturating_mul(2)
     }
 }

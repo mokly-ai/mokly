@@ -93,4 +93,9 @@ metadataDirectories: { [key in string]: Array<string> },
 /**
  * The lookups of the template imports, with the files that they matched.
  */
-templateImports?: Array<TemplateImport>, };
+templateImports?: Array<TemplateImport>,
+/**
+ * Physical folder where each template import starts, as the import writes it, with its real
+ * path. A folder outside the source and dependency roots counts too.
+ */
+templateStarts?: { [key in string]: string }, };

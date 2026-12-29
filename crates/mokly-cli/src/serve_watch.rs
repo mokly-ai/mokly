@@ -85,7 +85,7 @@ impl WatchedInputs {
     /// The inputs of the plan of `prepared`.
     fn inputs<'p>(&self, prepared: &'p PreparedServe) -> PlanInputs<'p> {
         let links = serve_watch_rules::links(&prepared.config, self.factory.as_ref());
-        PlanInputs::of(prepared, links)
+        PlanInputs::of(prepared, links, self.factory.as_ref())
     }
 
     /// Replay a change for each unobserved input that changed since the preparation began.
@@ -104,9 +104,7 @@ impl WatchedInputs {
 #[async_trait]
 impl WatchInputs for WatchedInputs {
     fn begin(&self) {
-        let started = self.factory.now();
-        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        state.begin(started, self.factory.as_ref());
+        serve_watch_state::begin(&self.state, self.factory.as_ref());
     }
     fn candidate(&self, prepared: &PreparedServe) -> Result<CandidateWatch> {
         let (recorded, active) = {
@@ -177,6 +175,7 @@ impl WatchInputs for WatchedInputs {
             state.attempts = Attempts::default();
             state.moves.end(self.factory.now());
             state.repairs = None;
+            state.ways = None;
             state.attach_reported = false;
             state.refresh = true;
             state.ended = true;

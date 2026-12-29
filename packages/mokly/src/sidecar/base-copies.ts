@@ -11,6 +11,8 @@ import { sourceDependencySync } from "./source-dependencies.js";
 /** The file of this side for each module that esbuild found at another path. */
 export class BaseCopies extends Map<string, string> {
   readonly #resolved = new Set<string>();
+  /** Each path at which esbuild found a file, whose copy lies behind a link of this side. */
+  readonly linked = new Set<string>();
 
   /** Keep the result of a resolve callback, which already is the file of this side. */
   resolved(file: string): string {
@@ -22,7 +24,10 @@ export class BaseCopies extends Map<string, string> {
   load(paths: ModulePaths, file: string): string {
     if (this.#resolved.has(file)) return file;
     const copy = baseCopy(paths, file);
-    if (copy !== file) this.set(file, copy);
+    if (copy !== file) {
+      this.set(file, copy);
+      if (paths.location(file).name !== paths.name(copy)) this.linked.add(file);
+    }
     return copy;
   }
 }

@@ -105,6 +105,37 @@ export const load = () => Promise.all(["en", "fr"].map(async (name) =>
 const load = `const name = "en";
 export const load = () => import(\`./locale/\${name}.mjs\`).then((all) => all.default);`;
 
+test("a base template import names a file whose tracked copy is a link", async (context) => {
+  const kit = "node_modules/pkg/kit";
+  const { head, base, params } = await sides(
+    context,
+    `export const load = () => Promise.all(["a", "z"].map(async (name) =>
+  (await import(\`./kit/\${name}.mjs\`)).default));`,
+    {
+      head: { [`${kit}/a.mjs`]: text("head") },
+      base: { [`${kit}/a.mjs`]: text("base") },
+    },
+  );
+  await link(
+    path.join(base, kit, "a.mjs"),
+    path.join(base, kit, "z.mjs"),
+    "file",
+  );
+  const names = async () => {
+    const { result } = await bundle(params, build);
+    return result.modules.find(({ path }) => path.endsWith("i.mjs"))!
+      .linkedNames;
+  };
+  assert.equal(await names(), undefined);
+  await write(path.join(head, kit, "z.mjs"), text("installed"));
+  assert.deepEqual(await names(), [["./kit/z.mjs", `${kit}/a.mjs`]]);
+  const other = "node_modules/pkg/other/z.mjs";
+  await write(path.join(base, other), text("other"));
+  await fs.rm(path.join(base, kit, "z.mjs"));
+  await link(path.join(base, other), path.join(base, kit, "z.mjs"), "file");
+  assert.deepEqual(await names(), [["./kit/z.mjs", other]]);
+});
+
 test("a base template import through a workspace link reads the base source", async (context) => {
   const { head, params } = await sides(context, load, {
     head: { "packages/locale/en.mjs": text("head") },

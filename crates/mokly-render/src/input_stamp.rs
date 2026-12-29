@@ -19,6 +19,8 @@ pub(crate) struct InputStamp {
     pub(crate) storybook_setups: BTreeMap<PathBuf, Option<PathBuf>>,
     pub(crate) memberships: BTreeMap<PathBuf, Option<BTreeSet<PathBuf>>>,
     pub(crate) templates: Vec<TemplateLookup>,
+    /// The physical folder where each template import starts, as it is written, with its real path.
+    pub(crate) template_starts: BTreeMap<PathBuf, PathBuf>,
     pub(crate) files: BTreeMap<PathBuf, Option<String>>,
     /// Module candidates that reach no file, also through a link.
     pub(crate) absent: BTreeSet<PathBuf>,
@@ -82,6 +84,7 @@ impl InputStamp {
             previews,
             storybook_setups,
             vite_env: _,
+            template_starts: _,
         } = self;
         let file = |(path, digest): (&PathBuf, &Option<String>)| {
             let selected = previews.get(path).and_then(Option::as_ref).unwrap_or(path);

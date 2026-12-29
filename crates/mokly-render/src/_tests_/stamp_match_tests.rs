@@ -195,6 +195,7 @@ fn stamp_of(tree: &MemoryTree) -> InputStamp {
         absent: BTreeSet::new(),
         memberships: BTreeMap::from([("/repo/src".into(), None)]),
         templates: Vec::new(),
+        template_starts: BTreeMap::new(),
         unretained: BTreeMap::new(),
         projections: BTreeMap::new(),
         physical: BTreeMap::from([(LINK.into(), None)]),
