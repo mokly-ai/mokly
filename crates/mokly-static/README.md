@@ -13,7 +13,8 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 - Write every shell route, current family detail file, document, and reached
   resource.
 - Write the before generation, removed records, and preview metadata.
-- Insert bounded frame probe metadata into current document heads.
+- Insert the frame probe script at the start and its bounded metadata at the end
+  of current document heads.
 - Validate package module requests against the exact browser inventory.
 - Compute deterministic deployment identities and finalize the ownership marker.
 - Reserve output and use exclusive moves for capture, installation, and recovery.
