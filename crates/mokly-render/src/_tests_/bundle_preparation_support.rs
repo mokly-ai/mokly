@@ -146,6 +146,7 @@ pub(super) fn head(calls: Arc<Mutex<Vec<Call>>>) -> Runtime {
                             imports: vec![],
                             digest: None,
                             imported_asset: None,
+                            linked_names: None,
                         }]
                         .into();
                         MethodResult::Bundle(Box::new(reply))

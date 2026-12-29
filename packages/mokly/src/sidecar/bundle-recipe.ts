@@ -77,9 +77,8 @@ export async function bundleRecipe(
         return paths.workspaceLookups.marked(evidence);
       })
     : undefined;
-  const resolution = params.moduleResolution;
   const files = await measurements.run("sidecar.bundle.graph", () =>
-    compiledGraph(compiled.metafile!, paths, inputs.copies),
+    compiledGraph(compiled, paths, inputs.copies),
   );
   const { modules: graph, physical, entryModules } = files;
   const previews = namePreviews(params.sourceRoot, previewProbe, entryModules);
@@ -110,11 +109,15 @@ export async function bundleRecipe(
       const state = inputs.states?.get(absolute);
       if (state) readStates[module.path] = state;
       if (importedAssets.has(module.path)) module.importedAsset = true;
-      if (sourced) {
+      if (sourced)
         hash.update(
-          JSON.stringify([module.path, module.imports, module.importedAsset]),
+          JSON.stringify([
+            module.path,
+            module.imports,
+            module.importedAsset,
+            ...(module.linkedNames ?? []),
+          ]),
         );
-      }
       if (!module.path.endsWith(".css")) {
         if (sourced) hash.update(text);
         physicalInputs[absolute] = module.digest;
@@ -218,7 +221,7 @@ export async function bundleRecipe(
       params.fileParts,
       params.configurationDirectory,
       params.repositoryRoots,
-      resolution,
+      params.moduleResolution,
       reactVersion,
     ]),
   );

@@ -31,7 +31,7 @@ use crate::{
     bundle_attempt, bundle_finish, bundle_inputs, bundle_styles, persistent_identity,
     render_environment,
 };
-use crate::{physical_inputs, sources, stylesheets, vite_folder_graphs};
+use crate::{physical_inputs, sources, stylesheets, template_lookups, vite_folder_graphs};
 
 #[derive(Clone)]
 pub(crate) struct BundleState {
@@ -43,6 +43,7 @@ pub(crate) struct BundleState {
     pub(crate) definitions: Definitions,
     pub(crate) modules: BTreeMap<String, Vec<String>>,
     pub(crate) value_imports: BTreeMap<String, BTreeSet<String>>,
+    pub(crate) linked_names: BTreeMap<String, Vec<(String, String)>>,
     pub(crate) root_modules: BTreeMap<String, String>,
     pub(crate) folder_graphs: Arc<[JavaScriptFolderGraph]>,
     pub(crate) plugin_sources: Vec<String>,
@@ -252,6 +253,7 @@ pub(crate) fn describe(
         definitions,
         modules,
         value_imports: bundle_attempt::value_imports(&result.modules),
+        linked_names: template_lookups::linked_names(&result.modules),
         root_modules: result.compiled.root_modules.clone(),
         folder_graphs,
         plugin_sources: bundle_attempt::plugin_sources(result),

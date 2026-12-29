@@ -134,6 +134,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                     imports: Vec::new(),
                     digest: Some("source".into()),
                     imported_asset: None,
+                    linked_names: None,
                 }].into(),
             })))),
         PoolMock::request

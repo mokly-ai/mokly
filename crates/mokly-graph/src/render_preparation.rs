@@ -81,6 +81,10 @@ impl<'a> Prepared<'a> {
             &generation.preview_stylesheet_digests,
             &generation.resolution_digests,
         )?;
+        for (path, names) in &generation.linked_names {
+            let names = names.iter().map(to_vec).collect::<Result<_, _>>()?;
+            records.bindings.insert(path, names);
+        }
         let chained: BTreeSet<&String> = records.chains.values().flatten().collect();
         let shared: Vec<_> = generation
             .resolution_digests

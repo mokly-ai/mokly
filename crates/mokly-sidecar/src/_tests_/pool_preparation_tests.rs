@@ -40,6 +40,7 @@ fn fixture() -> (State, Slot) {
             value_imports: None,
             digest: Some("digest".into()),
             imported_asset: None,
+            linked_names: None,
             path: "entry.ts".into(),
             imports: vec!["shared.ts".into()],
         }]

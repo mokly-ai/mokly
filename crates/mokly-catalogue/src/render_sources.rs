@@ -49,6 +49,9 @@ pub struct JavaScriptGeneration {
     /// The stylesheets that each module imports for a value, such as with `?raw`. Their
     /// bytes are render inputs, and such an import links no stylesheet.
     pub value_imports: BTreeMap<String, BTreeSet<String>>,
+    /// Each name by which a template import of a module reaches a file through a link, with the
+    /// logical path of the file. The names are render inputs, and no other field shows them.
+    pub linked_names: BTreeMap<String, Vec<(String, String)>>,
     /// Files that plugins of a Vite setup loaded or reported while Vite transformed a module.
     /// The list can name a module of the graph too.
     pub plugin_sources: Vec<String>,

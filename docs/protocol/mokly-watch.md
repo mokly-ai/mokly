@@ -67,9 +67,9 @@ Each entry module has one render input key. Its fragment and document keys
 use that key instead of the whole bundle. The key moves when one of these
 inputs changes, and only then:
 
-- the consumed bytes or the ordered imports of a module in its closure: the
-  entry module and every module that it imports, directly or through other
-  modules;
+- the consumed bytes, the ordered imports, or the
+  [linked names](./mokly-sidecar-template-imports.md#linked-names) of a module in
+  its closure: the entry module and each module that it imports, also indirectly;
 - the closure of the renderer module of the entry module's
   [part](./mokly-configuration-parts.md#membership-and-order), for an entry
   module, or the closure of the preview file of the stories file's
