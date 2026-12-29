@@ -6,17 +6,15 @@ Continuation of [Watched Catalogue Development](./mokly-watch.md).
 
 ## Actions And Coalescing
 
-Watch actions execute serially through one queue. Notifications are debounced
-by `watch.debounceMs` of the
-[configuration contract](./mokly-configuration.md), and the changes that
-arrive during an active action are coalesced by impact before the next
-action starts, so two rebuilds cannot race to replace the catalogue model.
-The actions are, from least to most impact, `reload`, `rebuild`, and
-`config`; a burst takes the strongest action and keeps every observed
-candidate path for the terminal line. Access-only notifications schedule no action. Values above one day for
-`watch.debounceMs` use a one-day delay without panicking. Negative values use zero. The `r` shortcut of the
-[terminal output contract](./mokly-terminal-output.md#interactive-controls)
-enqueues a `rebuild` through the same queue. Shutdown stops the queue first.
+Watch actions execute serially through one queue. Notifications are debounced by `watch.debounceMs`
+of the [configuration contract](./mokly-configuration.md), and the changes that arrive during an
+active action are coalesced by impact before the next action starts, so two rebuilds cannot race to
+replace the catalogue model. The actions are, from least to most impact, `reload`, `rebuild`, and
+`config`; a burst takes the strongest action and keeps every observed candidate path for the
+terminal line. Access-only notifications schedule no action. Values above one day for
+`watch.debounceMs` use a one-day delay without panicking. Negative values use zero. The `r` shortcut
+of the [terminal output contract](./mokly-terminal-output.md#interactive-controls) enqueues a
+`rebuild` through the same queue. Shutdown stops the queue first.
 
 ## Rebuilds
 
@@ -50,6 +48,8 @@ looked for:
   reported, and the missing file that a failed read names. When the bytes of such a file changed
   after the failed plugin read them, the change counts as one during the failed attempt. Serve also
   watches each existing folder that the plugins reported, with the pattern of the report.
+- A [required read of `main.*`](./mokly-storybook-main.md#failures) fails. The files are the
+  [inputs](./mokly-storybook-main.md#inputs) of that read.
 - A setting names a file, a package root, or its `package.json`, and nothing exists
   at that path. The file is that path, and its real path behind a linked folder.
 

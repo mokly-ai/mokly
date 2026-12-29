@@ -27,6 +27,7 @@ const ranges = new Map<string, PostcssRead>();
 const modules = new Set<string>();
 const loadedModules = new Set<string>();
 let activeGeneration: string | undefined;
+let onWholeRead: ((read: PostcssRead) => void) | undefined;
 const originalRead = fs.readFileSync;
 const originalPromiseRead = promises.readFile;
 let physicalReader = originalPromiseRead;
@@ -124,21 +125,25 @@ export function trustEarlyReaders(): void {
   earlyReaders = true;
 }
 
+/** Give each later whole-file read to `observer` when it happens. */
+export function followWholeReads(observer: typeof onWholeRead): void {
+  onWholeRead = observer;
+}
+
 /** Only equal witnessed versions coalesce; a conflicting version remains evidence. */
 export function observeBytes(
   file: string,
   bytes: Uint8Array,
   identity?: PostcssFileIdentity,
 ): void {
-  const name = path.resolve(file);
-  const digest = createHash("sha256").update(bytes).digest("hex");
   const record: PostcssRead = {
     kind: "whole-file",
-    path: name,
-    digest,
+    path: path.resolve(file),
+    digest: createHash("sha256").update(bytes).digest("hex"),
     ...(identity ? { identity } : {}),
   };
   reads.set(JSON.stringify(record), record);
+  onWholeRead?.(record);
 }
 
 /** Ranges retain their request, infinite for the rest of the file, and never become whole-file digests. */

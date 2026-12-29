@@ -34,11 +34,31 @@ pub enum ReadStorybookReply {
     /// A configuration read with its normalized entries and input evidence.
     Loaded(ReadStorybookResult),
     /// The selected main file could not supply valid stories.
-    Failed {
-        /// The main file path and the reason it failed.
-        #[serde(rename = "mainError")]
-        main_error: String,
-    },
+    Failed(ReadStorybookFailure),
+}
+
+/// A main file without valid stories, and the files whose change can repair it.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadStorybookFailure {
+    /// The main file path and the reason it failed.
+    pub main_error: String,
+    /// The files of the failed read.
+    pub reads: FailedMainReads,
+}
+
+/// The input evidence of a main file without valid stories.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FailedMainReads {
+    /// Distinct whole-file digests under repository-relative paths.
+    pub inputs: Vec<Read>,
+    /// Repository-relative candidate names observed without a file.
+    pub absent_inputs: Vec<String>,
+    /// Repository-relative main candidates that could not be read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub unreadable_inputs: Vec<String>,
 }
 
 /// The selected main file, its stories entries, and the inputs that it used.

@@ -791,6 +791,7 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `ReadStorybookResult` holds the normalized entries, the dependency
   directories, and the repository-relative read evidence. The evidence
   includes each whole-file digest and the absent and unreadable candidates.
+  `ReadStorybookFailure` gives the same evidence with the reason of a failed read.
   `PreviewSelection` keeps the selected candidate and absent candidates.
   `PreviewModule` gives the selected candidate's real file and graph name.
   `CompiledGeneration::storybook_previews` keeps one selection

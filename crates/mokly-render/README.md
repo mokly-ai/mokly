@@ -827,7 +827,8 @@ view after the edit and counts real process starts and hello calls.
   bundle request, or those of the bundle that a later step rejected, into the
   `CompileLookups` of a `RenderError::Repairable`. `BundleRepairs` keeps the files
   of a good bundle, for a failure after the bundle that names none of them. Its `take`
-  adds the places that a failed renderer missed. A good build calls `clear`, so it
+  adds the places that a failed renderer missed. `keep_main` keeps the files of a
+  failed required read of `main.*` there. A good build calls `clear`, so it
   watches none of them.
 - [`src/input_stamp.rs`](./src/input_stamp.rs) defines `InputStamp`, the
   recorded input results that `InputStamp::matches` checks again before a

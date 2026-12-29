@@ -12,6 +12,8 @@ import { logical } from "./path-scope.js";
 import { observeStorybookInput } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { withStorybookIo } from "./storybook-load.js";
+import { MainReads } from "./storybook-main-reads.js";
+import type { MainMessage } from "./storybook-main-reads.js";
 
 // The workspace devDependency pins the Storybook versions used by the tests.
 export const testedStorybookRange = "^10.6.2";
@@ -82,10 +84,7 @@ export async function loadMain<Field extends MainField>(
       moduleResolution,
     },
     field,
-  }).catch((error: unknown): MainResults[Field] => ({
-    error: detail(error),
-    inputs: new Map(),
-  }));
+  });
   observeStorybookInput(
     result.inputs,
     manifest,
@@ -114,13 +113,30 @@ async function runMain<Field extends MainField>(
   );
   worker.stdout.resume();
   worker.stderr.resume();
+  const reads = new MainReads();
+  const ended = (error: unknown): MainResults[Field] => ({
+    error: detail(error),
+    inputs: reads.unwrittenInputs(),
+  });
   try {
-    return await new Promise<MainResults[Field]>((resolve, reject) => {
-      worker.once("message", resolve);
-      worker.once("error", reject);
-      worker.once("exit", (code) =>
-        reject(new Error(`Storybook loader exited with code ${code}`)),
-      );
+    return await new Promise<MainResults[Field]>((resolve) => {
+      let failure: unknown;
+      worker.on("message", (message: MainMessage<Field>) => {
+        if (message.kind !== "result") reads.add(message);
+        else
+          resolve({
+            ...message.result,
+            inputs: reads.inputs(),
+          } as MainResults[Field]);
+      });
+      worker.once("error", (error) => {
+        failure = error;
+      });
+      // Node delivers each sent message before `exit`, but not before `error`.
+      worker.once("exit", (code) => {
+        failure ??= new Error(`Storybook loader exited with code ${code}`);
+        resolve(ended(failure));
+      });
     });
   } finally {
     await worker.terminate();

@@ -92,7 +92,9 @@ do not read it for this lookup.
 When the read of a root without `dir` finds no `main.*`, fails to load it, or
 gets no `stories` list, the configuration fails with `config-invalid`. The
 message names the `main.*` file, repository-relative, and the reason. This
-rule applies also when a part with `url` reads the same folder.
+rule applies also when a part with `url` reads the same folder. When the
+failure stops a rebuild in Serve, Serve
+[watches the inputs](./mokly-watch-runtime.md#rebuilds) of the read.
 
 A link-only read falls back when one of these failures occurs:
 
@@ -131,6 +133,18 @@ and its target inside the repository are both inputs. A file that such a load
 opens for reading with `fs.open`, `fs.openSync`, or `fs.promises.open` is an
 input. Its digest covers the whole file as it is when the load opens it, also
 when the load reads only part of it. An open for writing makes no input.
+
+A load that fails keeps the inputs that it read before the failure. So does a
+load that ends its own thread, with `process.exit()` or with an error that
+nothing catches. A file that such an ended load changed itself through Node's
+`fs` module is no input. Mokly does not see which files a process or a thread
+of the load writes. So after such a helper ended, each file that changed since
+the start of the load is no input. While a helper process still runs, only
+`main.*` and the `package.json` of `storybook` are inputs.
+Decision: Serve cannot tell the write of a load from an edit of a person, so
+such an input would load `main.*` again without end. Rejected: no input at all
+for a load that ends its thread, because a repair of its data then changes
+nothing.
 
 For the reads before discovery, each version that a load observes stays a
 version of that input, across reads and across Storybook folders. So a static

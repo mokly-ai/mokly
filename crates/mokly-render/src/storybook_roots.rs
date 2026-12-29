@@ -12,7 +12,7 @@ use mokly_sidecar::wire::MethodResult;
 use mokly_source_interface::read_evidence::{ReadBaseline, ReadEvidence};
 
 use crate::runtime::Runtime;
-use crate::side;
+use crate::{bundle_repairs, side};
 
 impl Runtime {
     /// Resolve Storybook roots with this runtime's source tree and dependencies.
@@ -43,10 +43,11 @@ impl StorybookReader for Runtime {
         };
         let result = match self.pool.request(Call::ReadStorybook(params)) {
             Ok(MethodResult::Storybook(ReadStorybookReply::Loaded(result))) => result,
-            Ok(MethodResult::Storybook(ReadStorybookReply::Failed { main_error })) => {
+            Ok(MethodResult::Storybook(ReadStorybookReply::Failed(failure))) => {
+                bundle_repairs::keep_main(self, config, &failure.reads);
                 return Err(CatalogueError::Config(Issue::new(
                     Code::ConfigInvalid,
-                    MessageText::new().input_lines(main_error),
+                    MessageText::new().input_lines(failure.main_error),
                 )));
             }
             Ok(_) => {

@@ -41,16 +41,19 @@ function preserveSymbols(original: object, wrapped: object): void {
  * Track descriptors opened by path, `promises.open` handles included, and
  * record each scalar or vector read, sync or callback, as a byte range. A
  * write, or a read whose arguments cannot be followed, makes the cursor
- * unknown; a close forgets the descriptor.
+ * unknown; a close forgets the descriptor. `onReadOpen` gets each open for
+ * reading, and `onWriteOpen` each other open.
  */
 export function observeDescriptors(
   onReadOpen?: (fd: number, file: string) => void,
+  onWriteOpen?: (file: string) => void,
 ): void {
   if (installed) return;
   installed = true;
   function track(fd: number, file: string, flags: unknown): void {
     opened(fd, file);
-    if (onReadOpen && readOnly(flags)) onReadOpen(fd, file);
+    if (readOnly(flags)) onReadOpen?.(fd, file);
+    else onWriteOpen?.(file);
   }
   const openSync = fs.openSync;
   fs.openSync = (...args) => {
