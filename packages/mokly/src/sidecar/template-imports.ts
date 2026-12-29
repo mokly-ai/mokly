@@ -125,17 +125,15 @@ async function match(
       add(prefix + name, at);
   }
   const visit = async (folder: string): Promise<void> => {
-    const entries = await read.entries(path.join(start, folder));
-    await Promise.all(
-      entries.map(async (entry) => {
-        const name = prefix + folder + entry.name;
-        if (entry.isSymbolicLink()) {
-          if (expression.test(name))
-            add(name, await real(path.join(start, folder, entry.name)));
-        } else if (folders && entry.isDirectory())
-          await visit(`${folder}${entry.name}/`);
-      }),
-    );
+    // One read at a time leaves the file threads to the other requests.
+    for (const entry of await read.entries(path.resolve(start, folder))) {
+      const name = prefix + folder + entry.name;
+      if (entry.isSymbolicLink()) {
+        if (expression.test(name))
+          add(name, await real(path.join(start, folder, entry.name)));
+      } else if (folders && entry.isDirectory())
+        await visit(`${folder}${entry.name}/`);
+    }
   };
   await visit("");
 }
