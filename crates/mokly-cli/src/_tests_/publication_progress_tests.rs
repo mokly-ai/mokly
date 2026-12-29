@@ -104,13 +104,14 @@ fn plan(missing: BTreeSet<String>) -> Response {
 }
 
 fn reporter(lines: Arc<Mutex<Vec<String>>>) -> Arc<Lines> {
-    let terminal = Arc::new(Unimock::new(
+    let terminal = Arc::new(Unimock::new((
+        TerminalMock::columns.each_call(matching!()).returns(None),
         TerminalMock::stdout
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
                 lines.lock().unwrap().push(text.to_string())
             })),
-    ));
+    )));
     let (stop, _) = mpsc::channel();
     Arc::new(Lines {
         clock: Arc::new(Unimock::new(())),
