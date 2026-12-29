@@ -7,7 +7,6 @@ import {
   FrameElementReads,
   type ElementMeasurement,
 } from "./frame_element_reads.js";
-import { listFailed } from "./frame_element_session.js";
 import { ShellFrameGeometry } from "./frame_geometry.js";
 import { FrameGeometryController } from "./frame_geometry_controller.js";
 import type {
@@ -58,7 +57,7 @@ export class ShellFrameElementGeometry extends FrameGeometryController<ElementMe
     if (state.kind !== "ready") {
       // The first list refreshes the frame once it settles. A failed list
       // waits for the frame's next `layers` event.
-      if (!listFailed(state)) void elements.prepare(session);
+      void elements.latest(session);
       return;
     }
     const wanted = () => {
