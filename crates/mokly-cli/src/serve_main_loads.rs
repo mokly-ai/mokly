@@ -10,12 +10,14 @@ use mokly_model::message_text::MessageText;
 use mokly_sidecar::operations::Operation;
 use mokly_sidecar::storybook::MainLoad;
 use mokly_sidecar::workers::Diagnostics;
+use mokly_watch::error::Result;
 use mokly_watch::event::{Action, Event, Kind};
 use mokly_watch::plan::Plan;
 
 use crate::diagnostic_lines::DiagnosticLines;
 use crate::serve_main_records::Records;
 use crate::serve_watch_files::Observers;
+use crate::serve_watch_plan::Coverage;
 
 /// The loads of `main.*` since Serve started.
 #[derive(Default)]
@@ -30,6 +32,8 @@ struct Memory {
     records: Records,
     /// A write of a load starts the next rebuild.
     follows: bool,
+    /// A failure after the last edit started the next rebuild.
+    retried: bool,
 }
 
 /// How Serve takes a change that starts a rebuild.
@@ -74,7 +78,31 @@ impl MainLoads {
         memory.records.begin(first, files);
         if first && !std::mem::take(&mut memory.follows) {
             memory.records.restart();
+            memory.retried = false;
         }
+    }
+
+    /// The files that the preparation read in a folder that its loads made, and that differ now.
+    /// The watch of such a folder starts only after the rebuild.
+    pub(super) fn unwatched(&self, coverage: &Coverage<'_>) -> Vec<Result<Event>> {
+        let memory = self.memory();
+        let made = |path: &Path| path.ancestors().any(|path| memory.records.remade(path));
+        let changed = |path: &Path| coverage.reads.is_some_and(|reads| reads.changed(path));
+        let observed = coverage.observed.iter();
+        let unwatched = observed.filter(|path| made(path) && changed(path));
+        unwatched
+            .map(|path| Ok(Event::new(path.to_path_buf(), Kind::File)))
+            .collect()
+    }
+
+    /// The origin of the event of a folder that the last rebuild made and then left as it was. When
+    /// that rebuild `failed`, a file that came and went there can be the reason. So the event starts
+    /// one more rebuild.
+    pub(super) fn retry(&self, event: &Event, failed: bool) -> Option<Origin> {
+        let mut memory = self.memory();
+        let starts = failed && !memory.retried && memory.records.remade(&event.path);
+        memory.retried |= starts;
+        starts.then_some(Origin::Load)
     }
 
     /// The origin of `event`, or none for a write of a load that starts no rebuild: the load found
@@ -164,3 +192,6 @@ mod serve_main_folders_tests;
 #[cfg(test)]
 #[path = "_tests_/serve_main_loads_tests.rs"]
 mod serve_main_loads_tests;
+#[cfg(test)]
+#[path = "_tests_/serve_main_unwatched_tests.rs"]
+mod serve_main_unwatched_tests;

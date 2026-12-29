@@ -209,6 +209,11 @@ impl Records {
         }
     }
 
+    /// Whether a load of the present rebuild made the folder `path`.
+    pub(super) fn remade(&self, path: &Path) -> bool {
+        self.paths.get(path).is_some_and(|record| record.touched) && made(&self.paths, path)
+    }
+
     /// Whether `path` and each path below it that Serve can watch is still as a load left it.
     fn whole(&self, path: &Path, plan: &Plan, files: &dyn Observers) -> bool {
         let Some(record) = self.paths.get(path) else {
