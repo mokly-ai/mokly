@@ -98,11 +98,19 @@ export class StoryComponents {
 
   registrationInputs(storiesFiles: readonly string[]): StoryRegistration[] {
     if (!this.records.size) return [];
+    const components = new Set(
+      [...this.records.values()].flatMap(({ chain }) => chain.members),
+    );
     const input = storyRegistrationInputs(
       this.bridge.storyIndexes(),
       this.authored,
       new Set(storiesFiles),
-      this.bridge.installed,
+      new Map(
+        [...this.bridge.installed].map(([graph, installed]) => [
+          graph,
+          installed.keys(components),
+        ]),
+      ),
     );
     const records: StoryRegistration[] = [];
     for (const [folder, { byType }] of this.graphs) {

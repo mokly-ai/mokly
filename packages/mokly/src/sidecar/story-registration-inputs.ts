@@ -8,7 +8,6 @@ import {
   type DeclaringPathIndex,
   type ValueKey,
 } from "./registry-paths.js";
-import type { InstalledExports } from "./story-installed-exports.js";
 
 export interface StoryBinding {
   module: string;
@@ -29,7 +28,7 @@ export function storyRegistrationInputs(
   indexes: ReadonlyMap<string, DeclaringPathIndex>,
   bindings: Bindings,
   storiesFiles: ReadonlySet<string>,
-  installedExports: ReadonlyMap<string, InstalledExports>,
+  installedKeys: ReadonlyMap<string, ReadonlyMap<object, readonly ValueKey[]>>,
 ) {
   const physical = (key: ValueKey) => key.module.split(/[?#]/u, 1)[0]!;
   const declaredExports = (keys: ValueKey[]) =>
@@ -60,7 +59,7 @@ export function storyRegistrationInputs(
       members: declaringKeys(index, type).sort(comparePaths),
     };
     const exported = declaredExports(keys.members);
-    const own = installedExports.get(folder);
+    const own = installedKeys.get(folder);
     const members = [...componentValues(type)].filter((value) =>
       own?.has(value),
     );
@@ -68,17 +67,21 @@ export function storyRegistrationInputs(
       head: members.filter((value) => value === type),
       members,
     };
-    const installedKeys = members.flatMap((value) => own?.keys(value) ?? []);
     const identity =
       local.length || exported.length
-        ? digest([local, exported, ...(members.length ? [installedKeys] : [])])
+        ? digest([
+            local,
+            exported,
+            ...(members.length
+              ? [members.map((value) => own?.get(value))]
+              : []),
+          ])
         : "opaque";
     const modules = new Map<string, string[]>();
     const declaring = new Set(local.map((binding) => binding.module));
     if (declaring.size) modules.set(folder, [...declaring].sort());
     for (const [graph, index] of indexes) {
-      const external =
-        graph === folder ? undefined : installedExports.get(graph);
+      const external = graph === folder ? undefined : installedKeys.get(graph);
       const values =
         graph === folder
           ? new Set([type])
@@ -90,7 +93,8 @@ export function storyRegistrationInputs(
             );
       const paths = new Set(modules.get(graph));
       for (const component of values) {
-        for (const file of external?.files(component) ?? []) paths.add(file);
+        for (const key of external?.get(component) ?? [])
+          paths.add(physical(key));
         for (const binding of authored(graph, component))
           paths.add(binding.module);
         for (const key of declaredExports(declaringKeys(index, component)))

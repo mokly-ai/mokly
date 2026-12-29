@@ -1047,8 +1047,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each setup once, `fileSetup` the setup of the part of a file,
   `stylesheetSetup` the setup of the owner of a `transformViteCss` request,
   and `reactSetup` the setup of the first part with an entry module or a
-  stories file, which selects React. `namedSetup` reads a
-  name, and `graphName` writes it for a split clause.
+  stories file, which selects React. `namedSetup` reads a name, and
+  `graphName` writes it for a split clause.
   [`vite-graph-compile.ts`](./vite-graph-compile.ts) holds `compileViteGraph`,
   which walks one graph and returns its fetches, its module graph, its
   metadata, its declaring exports, and its `ViteImportResolution` records:
@@ -1738,9 +1738,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   holds `InstalledExports`, the installed modules that one folder graph loads
   through Node. Node gives every graph the same copy of a module, so a story
   component of an installed module matches by object in each graph whose
-  installed modules export it. `keys` gives its export paths, and `files` the
-  modules that export it. Only a generation with two or more folder graphs
-  uses it.
+  installed modules export it. `keys` gives the export paths of the story
+  components from one walk, and `has` reads a path in the live exports. Only a
+  generation with two or more folder graphs uses it.
   [`src/sidecar/render-session.ts`](./render-session.ts) holds `renderScope`,
   which gives a render the runtime, the exports, and the bridge lookups of the
   graph of its entry. It also holds `renderSession`, which makes the state of
@@ -2097,9 +2097,10 @@ and its location in development JSX.
   the defining module, the binding name, and the position of a `let` or `var`
   value of each marked member of its wrapper chain, and of its export paths
   outside stories files. The digest also holds the export paths of the
-  installed modules that lead to such a component. A component without a binding and without such an
-  export path gets the identity `opaque`. The core then derives the identity
-  from the handle and the closure of the stories file, in
+  installed modules that lead to such a component. A component without a
+  binding and without such an export path gets the identity `opaque`. The core
+  then derives the identity from the handle and the closure of the stories
+  file, in
   [`crates/mokly-graph/src/render_preparation.rs`](../../../../crates/mokly-graph/src/render_preparation.rs).
   The module lists give, for each graph that can reach the component, the
   modules that define or export it, and for another graph the installed

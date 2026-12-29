@@ -43,6 +43,12 @@ const libraries = {
     export * from 'fixture-library/icon.js';
     import * as Library from 'fixture-library';
     export const Item = Library.Menu.Item;`,
+  // An `import()` of this module gives the object, and no code can read its getter.
+  [`${packages}/fixture-thenable/package.json`]: manifest("fixture-thenable"),
+  [`${packages}/fixture-thenable/index.js`]: `${jsx}const library = {
+      Button: ${element}, get broken() { throw new Error('read'); },
+    };
+    export const then = (resolve) => resolve(library);`,
   [`${packages}/fixture-common/package.json`]:
     '{"name":"fixture-common","version":"1.0.0","main":"index.js"}',
   [`${packages}/fixture-common/index.js`]:
@@ -111,6 +117,12 @@ const unmatched = {
     "getCached()",
     "{ getCached } from 'fixture-library'",
     "getCached()",
+  ],
+  thenable: [
+    "* as Thenable from 'fixture-thenable'",
+    "Thenable.Button",
+    "* as Thenable from 'fixture-thenable'",
+    "Thenable.Button",
   ],
   replaced: [
     "{ Slots } from 'fixture-library'",
