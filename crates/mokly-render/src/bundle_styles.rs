@@ -183,7 +183,7 @@ pub(crate) fn prepare(
         .cloned()
         .collect();
     let loaders = &params.module_resolution.loaders;
-    let mut roots = prepare_roots(
+    let roots = prepare_roots(
         compiler,
         ModuleRoots {
             modules: graph.modules,
@@ -196,14 +196,6 @@ pub(crate) fn prepare(
             vite: params.vite,
         },
     )?;
-    // The class map of the last root wins. A root that its graph names by another path
-    // comes first, so that it never replaces the class map that another document uses.
-    roots.sort_by_key(|root| {
-        names
-            .names(&root.path)
-            .iter()
-            .all(|name| *name == root.path)
-    });
     let mut styles = BundleStyles::default();
     if params.vite {
         let preview_paths: BTreeSet<_> = previews.values().map(String::as_str).collect();
@@ -227,10 +219,23 @@ pub(crate) fn prepare(
         }
     } else {
         let parallelism = thread::available_parallelism().map_or(1, usize::from);
-        styles.maps = match compiler.class_maps(&roots, parallelism) {
-            Ok(maps) => maps,
-            Err(source) => return Err(RenderError::Css { source }),
+        let class_maps = |roots: &[StylesheetRoot]| match compiler.class_maps(roots, parallelism) {
+            Ok(maps) => Ok(maps),
+            Err(source) => Err(RenderError::Css { source }),
         };
+        // A root that its graph names by another path compiles last, and its class maps never
+        // replace those that another document uses.
+        let (renamed, roots): (Vec<_>, Vec<_>) = roots.into_iter().partition(|root| {
+            names
+                .names(&root.path)
+                .iter()
+                .any(|name| *name != root.path)
+        });
+        let maps = class_maps(&roots)?;
+        if !renamed.is_empty() {
+            styles.maps = class_maps(&renamed)?;
+        }
+        styles.maps.extend(maps);
     }
     if names.graphs.is_empty() {
         fill_uncovered(compiler, &mut styles, graph, params, None, postcss)?;

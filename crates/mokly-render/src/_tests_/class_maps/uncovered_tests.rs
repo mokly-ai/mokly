@@ -165,9 +165,8 @@ fn an_uncovered_module_takes_the_postcss_module_of_its_owner_part() {
 fn a_linked_entry_never_replaces_the_class_map_of_an_ordinary_entry() {
     let compiler = Unimock::new(
         ClassMapsMock::class_maps
-            .some_call(matching!(_, _))
+            .each_call(matching!(_, _))
             .answers(&|_, roots, _| {
-                assert_eq!(roots.len(), 2);
                 let map = |path: &str| BTreeMap::from([("badge".into(), format!("of-{path}"))]);
                 Ok(roots
                     .iter()
