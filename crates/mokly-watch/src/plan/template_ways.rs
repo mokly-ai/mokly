@@ -28,13 +28,17 @@ impl Plan {
         &self.template_ways
     }
 
-    /// Each way that leads through `path`, with the written folder.
+    /// Each way that leads through `path`, with the written folder. The platform names an entry with
+    /// the letters of the disk, and an import can write a link in another letter case where the disk
+    /// allows it. The caller looks at the disk, so a way through another entry does no harm.
     pub fn ways_through<'p>(
         &'p self,
         path: &'p Path,
     ) -> impl Iterator<Item = (&'p PathBuf, &'p TemplateWay)> {
+        let path = lowercase(path);
+        let through = move |place: &PathBuf| lowercase(place).starts_with(&path);
         let ways = self.template_ways.iter();
-        ways.filter(move |(_, way)| self.places(way).any(|place| place.starts_with(path)))
+        ways.filter(move |(_, way)| self.places(way).any(&through))
     }
 
     /// The places of `way` that get a watch.
@@ -60,4 +64,8 @@ impl Plan {
             }
         }
     }
+}
+
+fn lowercase(path: &Path) -> PathBuf {
+    path.to_string_lossy().to_lowercase().into()
 }

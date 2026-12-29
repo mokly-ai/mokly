@@ -8,6 +8,7 @@ import type { BaseCopies } from "./base-copies.js";
 import { inside, logical } from "./path-scope.js";
 
 /** The native call gives the letter case of the disk. */
+const nativeRealpath = promisify(fs.realpath.native);
 const realpath = promisify(fs.realpath);
 
 type Edge = Metafile["inputs"][string]["imports"][number];
@@ -173,7 +174,14 @@ async function match(
   return files;
 }
 
-/** esbuild also follows the links and keeps the letter case of the import. */
-function real(file: string): Promise<string> {
-  return realpath(file).catch(() => file);
+/**
+ * esbuild also follows the links and keeps the letter case of the import. Only the native call
+ * applies a `..` in a link to the folder that the names before it lead to.
+ */
+async function real(file: string): Promise<string> {
+  const native = await nativeRealpath(file).catch(() => file);
+  const written = await realpath(file).catch(() => native);
+  if (written === native) return written;
+  const same = (await nativeRealpath(written).catch(() => written)) === native;
+  return same ? written : native;
 }

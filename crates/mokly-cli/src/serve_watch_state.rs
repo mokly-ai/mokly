@@ -47,6 +47,8 @@ pub(super) struct State {
     pub(super) repairs: Option<Repairs>,
     /// The links to the folders of the template imports after the last failed rebuild.
     pub(super) ways: Option<TemplateWays>,
+    /// The same links when the latest preparation began.
+    pub(super) begun: TemplateWays,
     /// The inputs that each load of `main.*` changed itself.
     pub(super) main_loads: Arc<MainLoads>,
 }
@@ -75,6 +77,7 @@ impl State {
             record: None,
             repairs: None,
             ways: None,
+            begun: TemplateWays::new(),
             main_loads,
         }
     }
@@ -84,6 +87,7 @@ impl State {
         self.started = now;
         self.main_loads.begin(self.attempts.begin(now), files);
         self.moves.begin(now);
+        self.begun = serve_watch_ways::begun(&self.active_plan(), files);
     }
 
     /// The plan that the observer follows now.

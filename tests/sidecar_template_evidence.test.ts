@@ -153,6 +153,24 @@ for (const [name, links] of Object.entries(ways))
     assert.ok(await reused(), "the same link again");
   });
 
+test(
+  "a `..` in a link leaves the folder that the names before it lead to",
+  { skip: process.platform === "win32" },
+  async (context) => {
+    const { root, compile } = await project(context, "../way/${n}.mjs");
+    await write(path.join(root, "high/kit/b.mjs"), text);
+    await fs.mkdir(path.join(root, "high/inner"));
+    await link(path.join(root, "high/inner"), path.join(root, "entry"));
+    await fs.symlink("entry/../kit", path.join(root, "way"));
+    const { imports, reused } = await compile();
+    assert.deepEqual(
+      imports!.map(({ name, files }) => [name, files]),
+      [["high/kit", ["b.mjs"]]],
+    );
+    assert.ok(await reused());
+  },
+);
+
 test("a folder of a template import outside the roots counts for the reuse of a bundle", async (context) => {
   const outside = await nativeRoot(context);
   const { root, compile } = await project(context, "../way/${n}.mjs", []);

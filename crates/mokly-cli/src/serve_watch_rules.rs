@@ -26,7 +26,7 @@ pub(super) fn links(config: &ResolvedConfig, files: &dyn Observers) -> RuleLinks
 fn real(folder: &Path, files: &dyn Observers) -> Option<PathBuf> {
     match files.identity(folder).ok()? {
         Some(real) => Some(real),
-        None => Some(route(folder, files)?.end),
+        None => route(folder, files).end,
     }
 }
 

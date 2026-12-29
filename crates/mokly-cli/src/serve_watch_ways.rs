@@ -1,6 +1,6 @@
 //! The links on the way to a folder, and what the platform finds behind them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -11,24 +11,35 @@ use mokly_watch::observer::Observer;
 use mokly_watch::plan::{Plan, TemplateWay, TemplateWays};
 
 use crate::serve_watch_files::Observers;
+use crate::serve_watch_moves::Way;
 use crate::serve_watch_state::State;
 
 /// How many links one lookup follows. A circle of links has no end.
 const LINKS: usize = 40;
 
 /// The way that a written path leads.
+#[derive(Default)]
 pub(super) struct Route {
-    /// The place that the path leads to. Below the last entry that exists, each name stays as it is
-    /// written.
-    pub(super) end: PathBuf,
+    /// The place that the path leads to, or none for a circle of links and for an entry that cannot
+    /// be read. Below the last entry that exists, each name stays as it is written.
+    pub(super) end: Option<PathBuf>,
     /// Each link on the way with its written target, and the first missing entry without one.
     places: BTreeMap<PathBuf, Option<PathBuf>>,
 }
 
 /// Follow each link on the way to `folder`. A `..` leaves the folder that a link before it reached.
-pub(super) fn route(folder: &Path, files: &dyn Observers) -> Option<Route> {
+pub(super) fn route(folder: &Path, files: &dyn Observers) -> Route {
+    let mut route = Route::default();
+    route.end = follow(folder, files, &mut route.places);
+    route
+}
+
+fn follow(
+    folder: &Path,
+    files: &dyn Observers,
+    places: &mut BTreeMap<PathBuf, Option<PathBuf>>,
+) -> Option<PathBuf> {
     let mut end = PathBuf::new();
-    let mut places = BTreeMap::new();
     let mut missing = None;
     let mut pending = names(folder);
     let mut links = 0;
@@ -59,7 +70,7 @@ pub(super) fn route(folder: &Path, files: &dyn Observers) -> Option<Route> {
         }
     }
     places.extend(missing.map(|path| (path, None)));
-    Some(Route { end, places })
+    Some(end)
 }
 
 /// The names of `path`, the last one first.
@@ -68,10 +79,15 @@ fn names(path: &Path) -> Vec<OsString> {
     names.map(|name| name.as_os_str().to_owned()).collect()
 }
 
-/// The way of each written folder of `starts`, whose value is its real path in the bundle.
+/// The way of each written folder of `starts`, whose value is its real path in the bundle. A folder
+/// that took the place of a link since then is no link. So its own place joins the way.
 pub(super) fn ways(starts: &BTreeMap<PathBuf, PathBuf>, files: &dyn Observers) -> TemplateWays {
     let way = |(written, directory): (&PathBuf, &PathBuf)| {
-        let places = places(written, files);
+        let Route { end, mut places } = route(written, files);
+        let present = present(written, files).directory;
+        if let Some(end) = end.filter(|_| present != *directory) {
+            places.entry(end).or_insert(None);
+        }
         let directory = directory.clone();
         (written.clone(), TemplateWay { directory, places })
     };
@@ -116,28 +132,49 @@ pub(super) fn changed<'p>(
     moved.map(|way| Event::new(way.place.into(), Kind::Membership))
 }
 
+/// The ways of the active plan as they are when a rebuild begins.
+pub(super) fn begun(plan: &Plan, files: &dyn Observers) -> TemplateWays {
+    let ways = plan.template_ways().keys();
+    ways.map(|written| (written.clone(), present(written, files)))
+        .collect()
+}
+
 /// After a failed rebuild, follow the ways as they are now until the next good build. A link that
-/// leads nowhere can lead to a folder later.
+/// leads nowhere can lead to a folder later. The rebuild can miss a repair that came while it ran.
+/// So the first way that changed since its begin gives an event.
 pub(super) fn failed(state: &Mutex<State>, files: &dyn Observers) {
     let lock = || state.lock().unwrap_or_else(|error| error.into_inner());
-    let plan = lock().active_plan();
-    let ways = plan.template_ways().keys();
-    let ways: TemplateWays = ways
-        .map(|written| (written.clone(), present(written, files)))
-        .collect();
+    let mut ways = begun(&lock().active_plan(), files);
+    let mut repaired = BTreeSet::new();
     let (plan, observer) = {
         let mut state = lock();
+        for (written, before) in std::mem::take(&mut state.begun) {
+            let Some(way) = ways.get_mut(&written).filter(|way| **way != before) else {
+                continue;
+            };
+            if !state.moves.counted(Way::Template, &written) {
+                let now = std::mem::replace(way, before);
+                for (place, target) in now.places {
+                    way.places.entry(place).or_insert(target);
+                }
+                repaired.insert(written);
+            }
+        }
         state.ways = Some(ways);
         (state.active_plan(), state.observer.clone())
     };
     let unobserved = unobserved(&plan, observer.as_ref());
-    if unobserved.is_empty() {
-        return;
-    }
-    if observer.replace(&plan).is_err() {
+    if !unobserved.is_empty() && observer.replace(&plan).is_err() {
         lock().refresh = true;
     }
-    let events: Vec<_> = changed(&unobserved, files).map(Ok).collect();
+    let repaired = repaired.iter().filter_map(|written| {
+        let place = plan.places(plan.template_ways().get(written)?).next()?;
+        Some(Event::new(place.clone(), Kind::Membership))
+    });
+    let events: Vec<_> = changed(&unobserved, files)
+        .chain(repaired)
+        .map(Ok)
+        .collect();
     if !events.is_empty() {
         observer.replay(events);
     }
@@ -148,12 +185,8 @@ fn present(written: &Path, files: &dyn Observers) -> TemplateWay {
     let real = files.identity(written).ok().flatten();
     TemplateWay {
         directory: real.unwrap_or_else(|| written.into()),
-        places: places(written, files),
+        places: route(written, files).places,
     }
-}
-
-fn places(written: &Path, files: &dyn Observers) -> BTreeMap<PathBuf, Option<PathBuf>> {
-    route(written, files).map_or_else(BTreeMap::new, |route| route.places)
 }
 
 #[cfg(all(test, unix))]

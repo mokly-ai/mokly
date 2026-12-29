@@ -18,7 +18,7 @@ use super::{changed, failed, route, unobserved, ways};
 use crate::serve_watch::serve_watch_tests::config;
 use crate::serve_watch_events::drain;
 use crate::serve_watch_files::{NativeObservers, Observers};
-use crate::serve_watch_state::State;
+use crate::serve_watch_state::{self, State};
 
 /// A repository whose template import writes `links/cur`, which leads to `v1`.
 struct Project {
@@ -108,8 +108,12 @@ impl Project {
         accepted.into_iter().map(|(_, action)| action).max()
     }
 
-    fn places(&self, written: &Path) -> Option<BTreeMap<PathBuf, Option<PathBuf>>> {
-        Some(route(written, &self.files)?.places)
+    fn places(&self, written: &Path) -> BTreeMap<PathBuf, Option<PathBuf>> {
+        route(written, &self.files).places
+    }
+
+    fn fail(&self) {
+        serve_watch_state::failed(&self.state, None, &[], &self.files);
     }
 }
 
@@ -177,6 +181,66 @@ fn after_a_failure_the_folder_that_a_link_leads_to_starts_a_rebuild_when_it_come
 }
 
 #[test]
+fn a_repair_of_a_circle_of_links_starts_a_rebuild() {
+    let project = project("nowhere");
+    symlink("hop", project.at("hop")).unwrap();
+    project.relink("../hop");
+    project.fail();
+    fs::remove_file(project.at("hop")).unwrap();
+    symlink("v2", project.at("hop")).unwrap();
+    let action = project.action("hop", Kind::Membership);
+    assert_eq!(action, Some(Action::Rebuild));
+}
+
+#[test]
+fn a_repair_during_a_failed_rebuild_starts_the_next_one() {
+    for gap in ["nowhere", "links"] {
+        let project = project(gap);
+        let begin = || {
+            let mut state = project.state.lock().unwrap();
+            state.begin(project.files.now(), &project.files);
+        };
+        project.relink("../late");
+        begin();
+        project.fail();
+        assert_eq!(project.drained(), None, "nothing changed");
+        begin();
+        project.relink("../v2");
+        project.fail();
+        assert_eq!(project.drained(), Some(Action::Rebuild), "{gap}");
+        begin();
+        project.relink("../v1");
+        project.fail();
+        assert_eq!(project.drained(), None, "a module makes each link");
+    }
+}
+
+#[test]
+fn a_folder_in_place_of_a_link_before_the_first_watch_gives_an_event() {
+    let project = project("links");
+    fs::remove_file(project.at("links/cur")).unwrap();
+    fs::create_dir(project.at("links/cur")).unwrap();
+    let starts = BTreeMap::from([(project.at("links/cur"), project.at("v1"))]);
+    let observer = {
+        let mut state = project.state.lock().unwrap();
+        state.plan.follow_templates(&ways(&starts, &project.files));
+        state.observer.clone()
+    };
+    let plan = project.state.lock().unwrap().plan.clone();
+    let unobserved = unobserved(&plan, observer.as_ref());
+    observer.replay(changed(&unobserved, &project.files).map(Ok).collect());
+    assert_eq!(project.drained(), Some(Action::Rebuild));
+}
+
+#[test]
+fn a_link_in_another_letter_case_starts_a_rebuild() {
+    let project = project("nowhere");
+    project.relink("../v2");
+    let action = project.action("LINKS/Cur", Kind::Membership);
+    assert_eq!(action, Some(Action::Rebuild));
+}
+
+#[test]
 fn a_route_holds_each_link_and_the_first_missing_entry() {
     let project = project("nowhere");
     let link = |target: &str, file: &str| symlink(target, project.at(file)).unwrap();
@@ -186,28 +250,25 @@ fn a_route_holds_each_link_and_the_first_missing_entry() {
     symlink(project.at("v1"), project.folder.path().join("outside")).unwrap();
     link("../outside", "through");
     let places = |written: &str| {
-        let places = project.places(&project.at(written))?;
+        let places = project.places(&project.at(written));
         let places = places.into_iter().map(|(place, target)| {
             let place = place.strip_prefix(&project.root).map(Path::to_owned);
             (place.unwrap_or_default(), target.unwrap_or_default())
         });
-        Some(places.collect::<Vec<_>>())
+        places.collect::<Vec<_>>()
     };
     let pair = |place: &str, target: &str| (place.into(), target.into());
-    assert_eq!(places("v1"), Some(vec![]));
+    assert_eq!(places("v1"), []);
     assert_eq!(
         places("above"),
-        Some(vec![
-            pair("above", "links/cur/../v2"),
-            pair("links/cur", "../v1")
-        ])
+        [pair("above", "links/cur/../v2"), pair("links/cur", "../v1")]
     );
     assert_eq!(
         places("dangling/below"),
-        Some(vec![pair("dangling", "gone/deep"), pair("gone", "")])
+        [pair("dangling", "gone/deep"), pair("gone", "")]
     );
-    assert_eq!(places("circle"), None);
-    let through = places("through").unwrap();
+    assert_eq!(places("circle"), [pair("circle", "circle")]);
+    let through = places("through");
     assert_eq!(
         through.len(),
         2,
