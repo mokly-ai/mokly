@@ -93,7 +93,7 @@ fn prepare_modules(
     prepare_roots(
         compiler,
         ModuleRoots {
-            graphs: names.graphs,
+            names,
             modules,
             renderers: &renderers,
             postcss: &PostcssOwners::new(&config(), &[], names),

@@ -71,7 +71,7 @@ pub(crate) fn prepare(
         compiler,
         ModuleRoots {
             modules: &generation.modules,
-            graphs: &generation.folder_graphs,
+            names,
             renderers: &renderers,
             postcss: &PostcssOwners::new(config, files, names),
             entries: &modules,
