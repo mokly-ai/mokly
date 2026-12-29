@@ -134,6 +134,17 @@ impl ReuseEvidence {
     }
 }
 
+/// Inputs that the compilation identity hashes together with physical folders.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentInputs {
+    /// The Mokly, esbuild, Node, and installed program identity without the package root.
+    pub toolchain: String,
+    /// Digest or absence of each manifest and configuration file that Node or the resolver
+    /// looked up, by its physical lookup path. Two paths can reach one file.
+    pub manifests: BTreeMap<String, Option<String>>,
+}
+
 /// Private compiled code retained for live generations and bounded release reuse.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -144,6 +155,10 @@ pub struct CompiledGeneration {
     pub vite: Option<ViteRecipe>,
     /// The Mokly, esbuild, Node, package-root, and installed program identity.
     pub toolchain: String,
+    /// Identity inputs for a key without physical folders, only with complete evidence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub content_inputs: Option<ContentInputs>,
     /// Stable compilation metadata absent from per-document render keys.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

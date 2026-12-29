@@ -66,6 +66,7 @@ pub mod render_inputs;
 mod render_module_records;
 mod render_preparation;
 mod render_reuse;
+mod render_whole;
 pub mod route_inventory;
 mod source_aliases;
 pub mod source_snapshot;

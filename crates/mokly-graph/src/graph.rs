@@ -269,7 +269,7 @@ impl Graph {
             generation_inputs.push(resource.document_key.0.as_bytes());
         }
         if let Some(keys) = &self.inputs.render_keys {
-            generation_inputs.push(keys.fallback().0.as_bytes());
+            generation_inputs.push(keys.bundle().0.as_bytes());
         }
         let generation_key = key(NodeKind::Document, &generation_inputs).0;
         Ok(Session::new(
