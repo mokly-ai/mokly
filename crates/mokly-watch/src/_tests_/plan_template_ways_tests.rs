@@ -56,10 +56,17 @@ fn a_link_to_a_template_folder_is_an_optional_target() {
 fn a_change_at_a_link_or_above_it_leads_through_it() {
     let plan = plan(&ways("/repo/src/l", &["/repo/src/l", "/repo/links/mid"]));
     let through = |path: &str| plan.ways_through(Path::new(path)).count();
-    for path in ["/repo/src/l", "/repo/links/mid", "/repo/links", "/repo"] {
+    let beside = "/repo/links/MID";
+    for path in [
+        "/repo/src/l",
+        "/repo/links/mid",
+        beside,
+        "/repo/links",
+        "/repo",
+    ] {
         assert_eq!(through(path), 1, "{path}");
     }
-    for path in ["/repo/links/other", "/repo/links/mid/below", "/repo/v1"] {
+    for path in ["/repo/links/mid/below", "/repo/v1"] {
         assert_eq!(through(path), 0, "{path}");
     }
 }

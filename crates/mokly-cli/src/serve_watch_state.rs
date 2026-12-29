@@ -87,7 +87,6 @@ impl State {
         self.started = now;
         self.main_loads.begin(self.attempts.begin(now), files);
         self.moves.begin(now);
-        self.begun = serve_watch_ways::begun(&self.active_plan(), files);
     }
 
     /// The plan that the observer follows now.
@@ -117,6 +116,17 @@ impl State {
             active: self.active_plan(),
         })
     }
+}
+
+/// A preparation begins. No read of the ways holds the state, so a folder that does not answer
+/// keeps no other task.
+pub(super) fn begin(state: &Mutex<State>, files: &dyn Observers) {
+    let now = files.now();
+    let plan = lock(state).active_plan();
+    let begun = serve_watch_ways::present_ways(&plan, files);
+    let mut state = lock(state);
+    state.begin(now, files);
+    state.begun = begun;
 }
 
 /// Attach a new observer for `plan` while the active one still watches. The platform can limit the

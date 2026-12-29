@@ -196,10 +196,7 @@ fn a_repair_of_a_circle_of_links_starts_a_rebuild() {
 fn a_repair_during_a_failed_rebuild_starts_the_next_one() {
     for gap in ["nowhere", "links"] {
         let project = project(gap);
-        let begin = || {
-            let mut state = project.state.lock().unwrap();
-            state.begin(project.files.now(), &project.files);
-        };
+        let begin = || serve_watch_state::begin(&project.state, &project.files);
         project.relink("../late");
         begin();
         project.fail();
@@ -233,10 +230,10 @@ fn a_folder_in_place_of_a_link_before_the_first_watch_gives_an_event() {
 }
 
 #[test]
-fn a_link_in_another_letter_case_starts_a_rebuild() {
+fn a_link_with_other_letters_on_the_disk_starts_a_rebuild() {
     let project = project("nowhere");
     project.relink("../v2");
-    let action = project.action("LINKS/Cur", Kind::Membership);
+    let action = project.action("links/CUR", Kind::Membership);
     assert_eq!(action, Some(Action::Rebuild));
 }
 
@@ -268,6 +265,16 @@ fn a_route_holds_each_link_and_the_first_missing_entry() {
         [pair("dangling", "gone/deep"), pair("gone", "")]
     );
     assert_eq!(places("circle"), [pair("circle", "circle")]);
+    link("late/../circle", "stopped");
+    assert_eq!(
+        places("stopped"),
+        [
+            pair("circle", "circle"),
+            pair("late", ""),
+            pair("stopped", "late/../circle")
+        ],
+        "the platform stops at the missing entry"
+    );
     let through = places("through");
     assert_eq!(
         through.len(),

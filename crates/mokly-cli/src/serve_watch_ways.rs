@@ -40,7 +40,6 @@ fn follow(
     places: &mut BTreeMap<PathBuf, Option<PathBuf>>,
 ) -> Option<PathBuf> {
     let mut end = PathBuf::new();
-    let mut missing = None;
     let mut pending = names(folder);
     let mut links = 0;
     while let Some(name) = pending.pop() {
@@ -65,11 +64,13 @@ fn follow(
         } else if let Some(identity) = files.identity(&next).ok()? {
             end = identity;
         } else {
-            missing.get_or_insert_with(|| next.clone());
+            // A later name can still leave this entry, and then stop in a circle.
+            if !places.values().any(Option::is_none) {
+                places.insert(next.clone(), None);
+            }
             end = next;
         }
     }
-    places.extend(missing.map(|path| (path, None)));
     Some(end)
 }
 
@@ -132,8 +133,8 @@ pub(super) fn changed<'p>(
     moved.map(|way| Event::new(way.place.into(), Kind::Membership))
 }
 
-/// The ways of the active plan as they are when a rebuild begins.
-pub(super) fn begun(plan: &Plan, files: &dyn Observers) -> TemplateWays {
+/// The ways of `plan` as they are now.
+pub(super) fn present_ways(plan: &Plan, files: &dyn Observers) -> TemplateWays {
     let ways = plan.template_ways().keys();
     ways.map(|written| (written.clone(), present(written, files)))
         .collect()
@@ -144,7 +145,8 @@ pub(super) fn begun(plan: &Plan, files: &dyn Observers) -> TemplateWays {
 /// So the first way that changed since its begin gives an event.
 pub(super) fn failed(state: &Mutex<State>, files: &dyn Observers) {
     let lock = || state.lock().unwrap_or_else(|error| error.into_inner());
-    let mut ways = begun(&lock().active_plan(), files);
+    let active = lock().active_plan();
+    let mut ways = present_ways(&active, files);
     let mut repaired = BTreeSet::new();
     let (plan, observer) = {
         let mut state = lock();
