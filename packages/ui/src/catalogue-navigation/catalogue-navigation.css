@@ -108,6 +108,42 @@
   flex-shrink: 0;
 }
 
+/* The tag picker hangs from the field in the column's area below it, so the
+   column bounds its height and its chip row scrolls. The row and the field are
+   no containing blocks here, so that the picker's is the column. The chip row
+   keeps one row of chips. A browser without anchor positioning keeps the
+   picker's own rules, whose height ignores the room. */
+@supports (position-area: bottom) {
+  .mbk-search-row,
+  .mbk-search {
+    position: static;
+  }
+
+  .mbk-search {
+    anchor-name: --mbk-search-field;
+  }
+
+  .mbk-search > .mbk-tag-picker:not([hidden]) {
+    position-anchor: --mbk-search-field;
+    position-area: bottom center;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    justify-self: stretch;
+    max-height: calc(100% - 16px);
+    margin: 6px 0 10px;
+  }
+
+  .mbk-search > .mbk-tag-picker > .mbk-tag-picker-head {
+    flex: none;
+  }
+
+  .mbk-search > .mbk-tag-picker > .mbk-chips {
+    min-height: 33px;
+  }
+}
+
 .mbk-search-hint {
   display: inline-flex;
   align-items: center;
