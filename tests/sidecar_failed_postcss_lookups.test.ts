@@ -187,6 +187,42 @@ test("a failed PostCSS request keeps a change after the read of a part or throug
   }
 });
 
+/** Unix follows a link before a `..` behind it, and Windows removes the `..` first. */
+test(
+  "a failed PostCSS request names the file that a path behind a link opens",
+  {
+    skip: process.platform === "win32",
+  },
+  async (context) => {
+    const { root, css } = await project(context, {
+      "app/view.css": "a{}",
+      "data/nested/keep.txt": "",
+      "data/rules/value.txt": "bad",
+      "data/rules/buffer.txt": "bad",
+      "rules/plain.txt": "bad",
+      "config/postcss.mjs": `import fs from "node:fs";
+      const root = import.meta.dirname + "/../";
+      fs.symlinkSync("data/nested", root + "via");
+      fs.symlinkSync("rules", root + "linked");
+      export default {plugins: [{postcssPlugin: "rules", Once() {
+        fs.readFileSync(root + "via/../rules/value.txt");
+        fs.readFileSync(Buffer.from(root + "via/../rules/buffer.txt"));
+        fs.readFileSync(root + "linked/plain.txt");
+        throw new Error("rejected");
+      }}]};`,
+    });
+    const { lookups } = await failure(css());
+    for (const file of [
+      "data/rules/value.txt",
+      "data/rules/buffer.txt",
+      "linked/plain.txt",
+    ])
+      assert.equal(lookups[file], fileState(path.join(root, file)), file);
+    for (const file of ["rules/value.txt", "rules/buffer.txt"])
+      assert.ok(!(file in lookups), file);
+  },
+);
+
 test("a failed PostCSS request gives each reported folder with its pattern once", async (context) => {
   const { root, css } = await project(context, {
     "app/view.css": "a{}",

@@ -1,6 +1,9 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { types } from "node:util";
+
+const realPath = fs.realpathSync.native;
 
 type ReadOptions = { raw: unknown; encoding?: BufferEncoding };
 
@@ -51,4 +54,28 @@ export function filename(value: unknown): string | undefined {
     if (Buffer.from(text).equals(value)) return path.resolve(text);
   }
   return undefined;
+}
+
+/**
+ * The file that the system opens for `value`. Unix follows a link before a `..` behind it, so the
+ * same name without the `..` can lead to another folder, or to none.
+ */
+export function openedFile(value: unknown): string | undefined {
+  const file = filename(value);
+  if (file === undefined || value instanceof URL || path.sep !== "/")
+    return file;
+  const name = String(value);
+  if (!name.split("/").includes("..")) return file;
+  const folder = realFolder(name);
+  return folder === undefined || folder === realFolder(file)
+    ? file
+    : path.join(folder, path.basename(name));
+}
+
+function realFolder(file: string): string | undefined {
+  try {
+    return realPath(path.dirname(file));
+  } catch {
+    return undefined;
+  }
 }

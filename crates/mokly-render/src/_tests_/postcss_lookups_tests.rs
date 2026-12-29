@@ -87,22 +87,29 @@ fn a_name_with_a_backslash_stays_one_name() {
 /// The evidence of one context repeats in each of its results, so it must not add up.
 #[test]
 fn a_root_releases_the_evidence_that_is_larger_than_its_limit() {
-    let result = Css {
-        text: String::new(),
-        dependencies: Vec::new(),
-        read_evidence: Evidence {
-            absent: vec!["/repo/rules/gone.txt".into()],
-            ..Evidence::default()
-        },
-        unmapped_dependency_directories: None,
-    };
-    let evidence = CssRecord::from(result).evidence;
+    let evidence = ["one", "two"].map(|name| {
+        let result = Css {
+            text: String::new(),
+            dependencies: Vec::new(),
+            read_evidence: Evidence {
+                absent: vec![format!("/repo/rules/{name}.txt")],
+                ..Evidence::default()
+            },
+            unmapped_dependency_directories: None,
+        };
+        CssRecord::from(result).evidence
+    });
+    let size = evidence[0].retained_bytes;
     let root = Path::new("/repo");
-    for (limit, holders) in [(usize::MAX, 2), (0, 1)] {
+    for (limit, holders) in [(2 * size, 2), (2 * size - 1, 1)] {
         let lookups = RootLookups::new(limit);
-        lookups.good("key", "app/view.css", &evidence, root);
-        assert_eq!(Arc::strong_count(&evidence), holders);
-        let files = lookups.files(root);
-        assert_eq!(files, BTreeSet::from(["rules/gone.txt".into()]));
+        for (key, evidence) in ["one", "two"].into_iter().zip(&evidence) {
+            assert_eq!(evidence.retained_bytes, size);
+            lookups.good(key, "app/view.css", evidence, root);
+        }
+        let held = evidence.each_ref().map(Arc::strong_count);
+        assert_eq!(held, [holders; 2]);
+        let files = ["one", "two"].map(|name| format!("rules/{name}.txt"));
+        assert_eq!(lookups.files(root), BTreeSet::from(files));
     }
 }
