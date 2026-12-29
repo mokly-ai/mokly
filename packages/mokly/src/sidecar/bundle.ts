@@ -13,6 +13,7 @@ import type { Definitions } from "../generated/sidecar/Definitions.js";
 import type { EntryBinding } from "../generated/sidecar/EntryBinding.js";
 import type { Module } from "../generated/sidecar/Module.js";
 
+import { BaseCopies } from "./base-copies.js";
 import { startCapture } from "./bundle-capture.js";
 import type { BundleCaptureState } from "./bundle-capture.js";
 import { entryModule } from "./bundle-entry.js";
@@ -198,7 +199,7 @@ async function bundleAttempt(
     const inputs = {
       edits: known.edits,
       files: new Map<string, Uint8Array>(),
-      copies: new Map<string, string>(),
+      copies: new BaseCopies(),
       cssModules: new Set<string>(),
       states: capture.states,
       virtualOrigins: known.origins,

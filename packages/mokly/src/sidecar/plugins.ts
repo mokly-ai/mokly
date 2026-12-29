@@ -6,7 +6,7 @@ import type { Loader, OnResolveArgs, Plugin } from "esbuild";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { assetModule, assetType, consumerLoader } from "./asset-imports.js";
-import { baseCopy, resolveBesideCopy } from "./base-copies.js";
+import { resolveBesideCopy } from "./base-copies.js";
 import type { BaseCopies } from "./base-copies.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
 import { detail } from "./errors.js";
@@ -66,11 +66,11 @@ export function consumerPlugins(
           // A native compile keeps each path. Its plan then finds the copies.
           let file = args.path;
           try {
-            if (resolution.mode !== "native") file = baseCopy(paths, file);
+            if (resolution.mode !== "native")
+              file = inputs.copies.load(paths, file);
           } catch (error) {
             return { errors: [{ text: detail(error) }] };
           }
-          if (file !== args.path) inputs.copies.set(args.path, file);
           // An alias, a package export, or an extensionless name can reach a
           // stylesheet in every resolution mode, so the file decides here.
           if (file.endsWith(".css")) return stylesheet(file);
@@ -224,7 +224,10 @@ export function consumerPlugins(
               resolved,
               directory,
             );
-            return { path: file, suffix: resolved.suffix };
+            return {
+              path: inputs.copies.resolved(file),
+              suffix: resolved.suffix,
+            };
           } catch (error) {
             return { errors: [{ text: detail(error) }] };
           }
@@ -249,13 +252,12 @@ export function consumerPlugins(
             resolution.mode === "planned" && args.pluginData === undefined
               ? resolution.plan.get(args.importer, args.path, args.kind)
               : undefined;
-          if (planned && resolution.mode === "planned")
-            return await plannedResult(
-              paths,
-              args,
-              resolution.plan.plan,
-              planned,
-            );
+          if (planned && resolution.mode === "planned") {
+            const { plan } = resolution.plan;
+            const result = await plannedResult(paths, args, plan, planned);
+            if (result.path) inputs.copies.resolved(result.path);
+            return result;
+          }
           const { resolved, directory } = await resolveBesideCopy(
             paths,
             build,
@@ -281,7 +283,7 @@ export function consumerPlugins(
               workspaceTarget: _workspaceTarget,
               ...result
             } = resolved;
-            return { ...result, path: file };
+            return { ...result, path: inputs.copies.resolved(file) };
           } catch (error) {
             return { errors: [{ text: detail(error) }] };
           }

@@ -9,7 +9,23 @@ import { inside } from "./path-scope.js";
 import { sourceDependencySync } from "./source-dependencies.js";
 
 /** The file of this side for each module that esbuild found at another path. */
-export type BaseCopies = Map<string, string>;
+export class BaseCopies extends Map<string, string> {
+  readonly #resolved = new Set<string>();
+
+  /** Keep the result of a resolve callback, which already is the file of this side. */
+  resolved(file: string): string {
+    this.#resolved.add(file);
+    return file;
+  }
+
+  /** The file to read for a path that esbuild loads. */
+  load(paths: ModulePaths, file: string): string {
+    if (this.#resolved.has(file)) return file;
+    const copy = baseCopy(paths, file);
+    if (copy !== file) this.set(file, copy);
+    return copy;
+  }
+}
 
 type Resolved = Awaited<ReturnType<typeof resolveRecorded>>;
 
@@ -18,7 +34,7 @@ type Resolved = Awaited<ReturnType<typeof resolveRecorded>>;
  * finds the files of a template import, such as ``import(`./${name}.js`)``,
  * without a resolve callback, so only their load can map them.
  */
-export function baseCopy(paths: ModulePaths, file: string): string {
+function baseCopy(paths: ModulePaths, file: string): string {
   if (inside(paths.sourceRoot, file)) return file;
   const tracked = sourceDependencySync(paths, file);
   try {
@@ -31,10 +47,21 @@ export function baseCopy(paths: ModulePaths, file: string): string {
   return paths.resolveSync(file);
 }
 
-/** Whether this side reads another file for a module of a native compile. */
-export function hasBaseCopy(paths: ModulePaths, metafile: Metafile): boolean {
-  return Object.keys(metafile.inputs).some(
-    (file) => path.isAbsolute(file) && baseCopy(paths, file) !== file,
+/**
+ * Whether this side reads another file for a module that no import of a native
+ * compile reaches. The native plan classifies each import by its specifier.
+ */
+export function hasBaseCopy(paths: ModulePaths, { inputs }: Metafile): boolean {
+  const imported = new Set(
+    Object.values(inputs).flatMap(({ imports }) =>
+      imports.map((edge) => edge.path),
+    ),
+  );
+  return Object.keys(inputs).some(
+    (file) =>
+      path.isAbsolute(file) &&
+      !imported.has(file) &&
+      baseCopy(paths, file) !== file,
   );
 }
 

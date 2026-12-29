@@ -7,10 +7,12 @@ import type { TestContext } from "node:test";
 import { build } from "esbuild";
 
 import { definitionData } from "../packages/mokly/src/authoring/runtime.js";
-import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
+import { bundle, bundleWith } from "../packages/mokly/src/sidecar/bundle.js";
 import { describe } from "../packages/mokly/src/sidecar/describe.js";
+import { unmeasured } from "../packages/mokly/src/sidecar/measurements.js";
 
 import {
+  countedCompile,
   link,
   nativeParams,
   nativeRoot,
@@ -113,6 +115,42 @@ test("a base template import through a workspace link reads the base source", as
   assert.ok(
     result.modules.some(({ path }) => path === "packages/locale/en.mjs"),
   );
+});
+
+test("a base template import of untracked files takes one compile", async (context) => {
+  const { params } = await sides(context, load, {
+    head: { "node_modules/pkg/locale/en.mjs": text("installed") },
+    base: {},
+  });
+  const { compile, counts } = countedCompile();
+  await bundle(params, compile);
+  assert.equal(counts.compilations, 1);
+});
+
+test("a workspace build that only the head has keeps the plan of a base", async (context) => {
+  const { head, params } = await sides(
+    context,
+    'export { default as load } from "ui";',
+    {
+      head: {
+        "packages/ui/package.json": '{"name":"ui","main":"dist/index.js"}',
+        "packages/ui/dist/index.js": "export default () => 'head';",
+      },
+      base: {
+        "packages/ui/package.json": '{"name":"ui","main":"dist/index.js"}',
+        "packages/ui/src/index.ts": "export default () => 'base';",
+      },
+    },
+  );
+  await link(
+    path.join(head, "packages/ui"),
+    path.join(head, "node_modules/ui"),
+  );
+  const native = await bundleWith(params, build, unmeasured, {
+    mode: "native",
+  });
+  assert.ok(!("generation" in native) && native.plan);
+  assert.equal((await compile(params)).value, "base");
 });
 
 test("a base template import rejects a tracked copy outside the base", async (context) => {
