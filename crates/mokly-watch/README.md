@@ -28,6 +28,8 @@ A move of a module resolution directory, or of its ancestor, schedules a
 rebuild. `Plan::moved` gives the action of a folder that was made, removed, or
 renamed at a root or above one. The platform names only that folder, so Serve
 takes this action when it is stronger than the one of `classify`.
+`Plan::only_leads_to` says whether a folder event matters only for exact inputs
+that the caller knows.
 `Plan::link_rules` takes the real folder of each rule folder behind a link and
 makes it a root with the action of the rule. `Plan::behind_link` gives the match
 of the rules for the written path of an event in such a folder, or for a move of
@@ -176,6 +178,9 @@ a later release.
   [`src/plan/moves.rs`](./src/plan/moves.rs) holds the rules for moved folders
   and blocking files, and [`src/plan/links.rs`](./src/plan/links.rs) holds
   those for rule folders behind a link.
+  [`src/plan/templates.rs`](./src/plan/templates.rs) holds the folders that
+  template imports read. `Plan::matched_anew` finds an event after which a
+  lookup matches other files. A failed watch of such a folder only warns.
 - [`src/observer.rs`](./src/observer.rs) defines `Observer`, the boundary that
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`
@@ -183,6 +188,8 @@ a later release.
   [`src/native/events.rs`](./src/native/events.rs) looks at the path of each raw
   event. [`src/native/moves.rs`](./src/native/moves.rs) renews the watches of
   moved folders, and notes which of them need the recovery of a hidden move.
+  [`src/native/registration.rs`](./src/native/registration.rs) gives the watcher
+  the directories of a plan, and those that only template imports need last.
 - [`src/backend.rs`](./src/backend.rs) defines `WatchFactory` and
   `DirectoryWatch`, which own native handle creation and batched updates,
   and their platform `notify` adapter `NotifyFactory`.

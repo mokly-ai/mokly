@@ -5,16 +5,22 @@ import type { Module } from "../generated/sidecar/Module.js";
 import type { BaseCopies } from "./base-copies.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
+import { templateEvidence } from "./template-evidence.js";
 import { matchedFiles } from "./template-imports.js";
-import type { MatchedFiles } from "./template-imports.js";
+import type { MatchedFiles, TemplateLookup } from "./template-imports.js";
 
-/** The graph of a compile, with the files of its template imports. */
+/** The graph of a compile with the files of its template imports, and their evidence. */
 export async function compiledGraph(
   metafile: Metafile,
-  paths: Pick<ModulePaths, "sourceRoot" | "name">,
+  paths: Pick<ModulePaths, "sourceRoot" | "name" | "metadataName">,
   copies: BaseCopies,
 ) {
-  return moduleGraph(metafile, paths, await matchedFiles(metafile, copies));
+  const lookups: TemplateLookup[] = [];
+  const matched = await matchedFiles(metafile, copies, lookups);
+  return {
+    ...moduleGraph(metafile, paths, matched),
+    templates: templateEvidence(lookups, paths),
+  };
 }
 
 /** Logical identities never expose another checkout or dependency cache path. */

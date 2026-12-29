@@ -190,6 +190,26 @@ pub struct CompiledGeneration {
     pub input_directories: BTreeMap<String, Vec<String>>,
     /// Logical directory membership for the core reuse stamp.
     pub metadata_directories: BTreeMap<String, Vec<String>>,
+    /// The lookups of the template imports, with the files that they matched.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<TemplateImport>>")]
+    pub template_imports: Vec<TemplateImport>,
+}
+
+/// One lookup of a template import, such as ``import(`./l/${name}.js`)``. esbuild bundles each
+/// file that it matches, so a new match changes the bundle.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+pub struct TemplateImport {
+    /// Physical folder where the lookup starts.
+    pub directory: String,
+    /// Logical name of that folder for the core reuse stamp.
+    pub name: String,
+    /// Regular expression of each matched path below the folder.
+    pub expression: String,
+    /// Whether the lookup also reads the folders below.
+    pub nested: bool,
+    /// The matched paths below the folder, without those in a `.git` or `node_modules` folder.
+    pub files: Vec<String>,
 }
 
 /// Install captured code in a fresh worker without invoking esbuild.
@@ -219,6 +239,7 @@ impl CompiledGeneration {
             && self.reuse_evidence.inputs == other.reuse_evidence.inputs
             && self.inputs == other.inputs
             && self.input_directories == other.input_directories
+            && self.template_imports == other.template_imports
             && self.unmapped_dependency_directories == other.unmapped_dependency_directories
     }
 }

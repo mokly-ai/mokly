@@ -2,20 +2,23 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::io::ErrorKind;
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use mokly_catalogue::working_tree::WorkingTree;
 use mokly_server::error::Result;
 use mokly_source_interface::error::Result as SourceResult;
 use mokly_source_interface::names;
-use mokly_source_interface::tree::SourceTree;
+use mokly_source_interface::read_states::{FileState, FileStates};
+use mokly_source_interface::tree::{FileKind, SourceTree};
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::native::NativeObserver;
 use mokly_watch::observer::Observer;
-use mokly_watch::plan::Plan;
+use mokly_watch::plan::{Entry, Plan};
 
 use crate::serve_watch::watch_result;
 use crate::serve_watch_plan::Coverage;
@@ -52,6 +55,12 @@ pub(super) trait Observers: Send + Sync {
     /// The names directly in the real directory `path`, without its folders, as the sidecar
     /// records them. An absent directory has none.
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
+    /// What is at `path` for the lookup of a template import. A failed read gives nothing.
+    fn entry(&self, path: &Path) -> Entry;
+    /// The names directly in the directory `path`, with its folders. An absent directory has none.
+    fn entries(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
+    /// Whether `path` has `state` and the content of `digest`, or is absent when `state` is none.
+    fn holds(&self, path: &Path, state: Option<&FileState>, digest: Option<&str>) -> bool;
     /// Whether `path` is a directory or a link, or lies behind a link now, so that a way to a
     /// folder that ended at `path` can lead on.
     fn leads_on(&self, path: &Path) -> bool;
@@ -97,6 +106,35 @@ impl Observers for NativeObservers {
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>> {
         names::files(self.0.as_ref(), path)
     }
+    fn entry(&self, path: &Path) -> Entry {
+        let Ok(Some(node)) = self.0.project(path) else {
+            return Entry::default();
+        };
+        Entry {
+            file: node.kind != FileKind::Directory,
+            folder: node.lexical_kind == FileKind::Directory,
+        }
+    }
+    fn entries(&self, path: &Path) -> SourceResult<BTreeSet<String>> {
+        match self.0.children(path) {
+            Err(error) if error.is_vanished() => Ok(BTreeSet::new()),
+            children => Ok(children?.into_iter().map(|child| child.name).collect()),
+        }
+    }
+    fn holds(&self, path: &Path, state: Option<&FileState>, digest: Option<&str>) -> bool {
+        if state.is_none() {
+            let absent = [ErrorKind::NotFound, ErrorKind::NotADirectory];
+            return fs::symlink_metadata(path).is_err_and(|error| absent.contains(&error.kind()));
+        }
+        let content = || {
+            let file = self.0.project(path).ok().flatten();
+            file.and_then(|file| self.0.digest_unretained(&file.identity).ok())
+        };
+        WorkingTree
+            .state(path)
+            .is_ok_and(|now| now.as_ref() == state)
+            && content().as_deref() == digest
+    }
     fn leads_on(&self, path: &Path) -> bool {
         let link = |path: &Path| fs::symlink_metadata(path).is_ok_and(|entry| entry.is_symlink());
         let mut folders = path.ancestors().skip(1);
@@ -131,6 +169,7 @@ pub(super) fn changed(
 ) -> Vec<mokly_watch::error::Result<Event>> {
     changed_files(coverage, started, files)
         .chain(changed_names(coverage, files))
+        .chain(changed_matches(coverage, files))
         .map(Ok)
         .collect()
 }
@@ -200,6 +239,38 @@ fn changed_names<'c>(
         })
 }
 
+/// The folder of a template import changed when a name matches other than in the last bundle, or
+/// when a link leads to another folder now. The record holds real folders only.
+fn changed_matches<'c>(
+    coverage: &'c Coverage<'_>,
+    files: &'c dyn Observers,
+) -> impl Iterator<Item = Event> + 'c {
+    coverage
+        .unobserved_templates
+        .iter()
+        .flat_map(|(path, lookups)| {
+            let identity = files.identity(path);
+            if identity.is_ok_and(|real| real.is_some_and(|real| real != **path)) {
+                return vec![Event::new(path.to_path_buf(), Kind::Directory)];
+            }
+            let Ok(mut names) = files.entries(path) else {
+                return Vec::new();
+            };
+            for lookup in *lookups {
+                names.extend(lookup.files.iter().chain(&lookup.folders).cloned());
+            }
+            let differs = |name: &String| {
+                let now = files.entry(&path.join(name));
+                let mut lookups = lookups.iter();
+                lookups.any(|lookup| lookup.differs(name, now.file, now.folder))
+            };
+            let names = names.into_iter().filter(differs);
+            names
+                .map(|name| Event::new(path.join(name), Kind::Membership))
+                .collect()
+        })
+}
+
 /// The earliest time of a change during a preparation that began at `started`. A time
 /// with no sub-second part may come from a file system that keeps whole seconds.
 pub(super) fn earliest(started: SystemTime, time: SystemTime) -> SystemTime {
@@ -215,3 +286,7 @@ pub(super) fn earliest(started: SystemTime, time: SystemTime) -> SystemTime {
 #[cfg(test)]
 #[path = "_tests_/serve_watch_files_tests.rs"]
 mod serve_watch_files_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_template_replay_tests.rs"]
+mod serve_watch_template_replay_tests;

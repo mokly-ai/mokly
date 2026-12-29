@@ -125,10 +125,11 @@ impl<'de> Deserialize<'de> for Frame {
                 let DiagnosticParams { message } = decode(params)?;
                 Event::Diagnostic { message }
             }
+            "mainLoad" => Event::MainLoad(decode(params)?),
             _ => {
                 return Err(de::Error::unknown_variant(
                     &event,
-                    &["operation", "diagnostic"],
+                    &["operation", "diagnostic", "mainLoad"],
                 ));
             }
         };

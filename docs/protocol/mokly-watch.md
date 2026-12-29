@@ -111,18 +111,16 @@ inputs changes, and only then:
 Decision: the key of an entry module holds the closure of the renderer of its
 own part only, so that an edit of one part's renderer moves only the keys of
 that part's views. A key with the closure of every renderer was rejected,
-because an edit of one renderer would then render the views of every part
-again.
+because an edit of one renderer would then render the views of every part again.
 
 With several Vite
 [folder graphs](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
 the closure and the class maps of an entry module or a stories file are those
-of its own graph, and the
-[setup inputs](./mokly-vite-adapter-inputs.md#inputs-and-serve) of that graph
-move its key. A story registration counts in the graph of its stories file
-and in each other graph where a
-[key](./mokly-vite-adapter-graph-values.md#one-entry-for-each-value) of its
-component leads to a value. In each such graph, the modules that define or
+of its own graph, and the [setup
+inputs](./mokly-vite-adapter-inputs.md#inputs-and-serve) of that graph move its
+key. A story registration counts in the graph of its stories file and in each
+other graph where a [key](./mokly-vite-adapter-graph-values.md#one-entry-for-each-value)
+of its component leads to a value. In each such graph, the modules that define or
 export that value decide which keys the registration moves.
 
 When the module graph does not name the renderer of an entry module's part, that
@@ -180,6 +178,8 @@ rebuild. Notifications coalesce by path. A classifier exception is reported
 once, that event is dropped, and later notifications keep flowing. A rescan flag
 or a pathless native event queues a repository-root change and reports one loss
 warning per observer. The action rescans registrations and rebuilds inputs.
+Serve also watches the [folders that a template import
+reads](./mokly-sidecar-template-imports.md#watched-folders).
 
 A preparation can report a watch root that the active watcher lacks, such
 as a PostCSS directory dependency. The candidate then attaches a new watcher

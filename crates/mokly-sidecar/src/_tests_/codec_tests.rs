@@ -114,6 +114,23 @@ fn duplicate_fields_only_invalidate_candidates_that_use_them() {
 }
 
 #[test]
+fn a_main_load_keeps_absent_files() {
+    let frame = json!({"event":"mainLoad","params":{
+        "sourceRoot":"/repo",
+        "inputs":{"a.txt":["2b", null], "b.txt":[]},
+        "written":[
+            {"path":"a.txt","digest":"1a","state":"1:2:3:4"},
+            {"path":"b.txt","digest":null,"state":null},
+        ],
+    }});
+    let frames = Decoder::default()
+        .push(format!("{frame}\n").as_bytes())
+        .unwrap();
+    assert_eq!(frames.len(), 1);
+    assert_eq!(serde_json::to_value(&frames[0]).unwrap(), frame);
+}
+
+#[test]
 fn exact_frame_limit_is_accepted_and_excess_is_rejected_before_buffering() {
     let envelope = b"{\"id\":1,\"result\":\"\"}";
     let mut bytes = b"{\"id\":1,\"result\":\"".to_vec();
