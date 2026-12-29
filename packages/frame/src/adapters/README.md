@@ -24,7 +24,8 @@ gives their requirements.
   mount. Before acceptance, an unaccepted load waits while `src` names the
   assignment. After acceptance, an unaccepted load disposes the mount without
   an event. Later calls reject with `disposed`, even after the assigned
-  resource returns. An accepted reload keeps the mount, its key list and its
+  resource returns. A mount that is not accepted navigates again when a kept
+  host page returns. An accepted reload keeps the mount, its key list and its
   Inspect state.
 - [`same_origin_identity.ts`](./same_origin_identity.ts)
   — `createMountAuthentication`, the single document-authentication boundary
@@ -47,7 +48,7 @@ gives their requirements.
   `frameOpening`, the opening with that address, `trackFrameLoads`, which
   records when a frame has loaded, and `loadFrame`, which navigates a frame
   unless it still loads that address, from its opening or from an earlier
-  mount
+  mount. After the browser stopped a load, `loadFrame` always navigates.
 - [`temporary_post_message_adapter.ts`](./temporary_post_message_adapter.ts)
   — `temporaryPostMessageAdapter` mounts a control preview on a separate
   origin.
@@ -56,6 +57,13 @@ gives their requirements.
   boundary list, the highlight, the scroll, the box model, and the content
   box, and `messageInspect`, the `inspect` method in wire version 6 and later.
   The highlight and the Inspect state change through the state channel.
+- [`message_handshake.ts`](./message_handshake.ts) — `sessionNonce`, the
+  random name of a session, and `messageHandshake`, which greets a loaded
+  document and gives its probe five seconds to answer
+- [`message_return.ts`](./message_return.ts) — `messageReturn`, which greets
+  the frame of a ready mount again after a kept host page returns. When the
+  frame does not answer, or lost a request, the mount ends and asks for a new
+  one.
 - [`message_state_channel.ts`](./message_state_channel.ts)
   — `messageStateChannel`, which sends at most one request of each state
   kind, resolves a replaced call with no request, keeps the place of a
@@ -94,10 +102,13 @@ gives their requirements.
   `cancelFrameMount`. Each mount releases its ownership from its `dispose` with
   the code of the end. `watchSameOriginRemount` watches a session's frame
   only when a built-in mount owns the frame at registration. It reports the
-  end of that mount at the release. It reports the next load too after a
-  timeout, and only that load when the browser hid the host page. It then
+  end of that mount at the release. When the mount asks for a new one, it
+  empties the frame and reports its load as a remount. It reports the next load too after a
+  timeout, and only that load when the browser dropped the host page. It then
   reports a later load
-  whose readable document matches the assigned resource. It reads through
+  whose readable document matches the assigned resource. When the browser keeps
+  the host page, `ownFrame` keeps the mount and tells it of the leave and the
+  return. It reads through
   `localFrameAccess` and compares the URL with `sameFrameResource`. Custom
   mounts get no watch. Inaccessible documents trigger no return callback. The
   effect's abort signal removes the listener after recovery.

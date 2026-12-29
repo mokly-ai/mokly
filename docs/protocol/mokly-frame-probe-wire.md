@@ -32,8 +32,9 @@ The static host must ignore queries for file lookup. Never derive trust from
 After load, the adapter sends `hello` to the exact `frameOrigin`. The frame
 probe accepts it only from `event.source === window.parent` and
 `event.origin === expectedHostOrigin`; it pins the first accepted nonce for that
-document and replies `ready` to that exact origin. Duplicate hello with the same
-nonce may resend ready; another nonce cannot replace the session. The adapter
+document and replies `ready` to that exact origin, again at each later hello of
+that nonce, such as after a [cached return](./mokly-frame-mount-lifecycle.md#kept-host-pages).
+Another nonce cannot replace the session. The adapter
 accepts replies only when `event.source === frame.contentWindow`,
 `event.origin === frameOrigin`, and channel, version and nonce match its active
 mount. Both sides use exact `targetOrigin` for every `postMessage`, never `"*"`.
@@ -45,8 +46,8 @@ activation.
 The load of the document has no time limit. Ready must arrive within five
 seconds after hello, and each reply within five seconds after its request.
 A timeout disposes the session without retries.
-Disposal/unload clears all work; a fresh mount uses a new nonce and a document
-that no earlier nonce reached, under the
+Disposal, or a page that the browser drops, clears all work; a fresh mount uses
+a new nonce and a document that no earlier nonce reached, under the
 [opening rules](./mokly-frame-mount-lifecycle.md#opening).
 At most 16 requests are pending. While 16 wait, a state request of the
 [state channel](./mokly-frame-adapter-cross-origin.md#state-channel) waits for

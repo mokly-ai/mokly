@@ -114,6 +114,8 @@ commands and the path of the built script.
   observers and input handling of one document. Its direct methods list,
   highlight, scroll, measure instance box models and the document's content
   box, set the Inspect state, subscribe, and dispose without wire messages.
+  The runtime ends when the browser drops the page, and stays with a page that
+  the browser keeps in its cache.
   The probe and the same-origin adapter pass element inspection to this
   runtime. Mutation records raise the `layers` event when the element layers
   of the document change, and the runtime of a mount's later document starts
