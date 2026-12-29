@@ -183,7 +183,7 @@ pub(crate) fn prepare(
         .cloned()
         .collect();
     let loaders = &params.module_resolution.loaders;
-    let roots = prepare_roots(
+    let mut roots = prepare_roots(
         compiler,
         ModuleRoots {
             modules: graph.modules,
@@ -196,6 +196,14 @@ pub(crate) fn prepare(
             vite: params.vite,
         },
     )?;
+    // The class map of the last root wins. A root that its graph names by another path
+    // comes first, so that it never replaces the class map that another document uses.
+    roots.sort_by_key(|root| {
+        names
+            .names(&root.path)
+            .iter()
+            .all(|name| *name == root.path)
+    });
     let mut styles = BundleStyles::default();
     if params.vite {
         let preview_paths: BTreeSet<_> = previews.values().map(String::as_str).collect();

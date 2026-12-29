@@ -114,6 +114,11 @@ Decision: the route of an entry keeps that path, so that a root that changes
 between a folder and a link keeps its routes. Rejected: the graph name in that
 route.
 
+The same rules hold for an entry module under a selected dependency root, whose
+graph name is its logical name. Such an entry and an ordinary entry of another
+part can import one CSS Module and compile it with different PostCSS modules.
+JavaScript then uses the class map of the ordinary entry.
+
 ## Related Docs
 
 - [Rendering and document assembly](./mokly-rendering.md)

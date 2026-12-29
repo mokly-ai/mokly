@@ -94,7 +94,7 @@ fn build_graph(
     for exporter in prepared.exporters() {
         if let Some((previous, before)) = reuse
             && !affected.contains(exporter.name)
-            && facts.same_exporter(before, &exporter)
+            && facts.same_common(before, exporter.path, exporter.common)
             && let Some(key) = previous.keyed(exporter.path)
         {
             modules.insert(exporter.path.to_owned(), key.clone());

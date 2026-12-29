@@ -1,5 +1,5 @@
-//! Uncovered CSS Modules still compile individually after the first root pass,
-//! each with the PostCSS module of its owner part.
+//! The order of the first root pass. Uncovered CSS Modules still compile individually
+//! after it, each with the PostCSS module of its owner part.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -157,6 +157,62 @@ fn an_uncovered_module_takes_the_postcss_module_of_its_owner_part() {
             "{path}"
         );
     }
+}
+
+/// The entries of two parts share one CSS Module, and only the linked entry has a
+/// PostCSS module that renames its class.
+#[test]
+fn a_linked_entry_never_replaces_the_class_map_of_an_ordinary_entry() {
+    let compiler = Unimock::new(
+        ClassMapsMock::class_maps
+            .some_call(matching!(_, _))
+            .answers(&|_, roots, _| {
+                assert_eq!(roots.len(), 2);
+                let map = |path: &str| BTreeMap::from([("badge".into(), format!("of-{path}"))]);
+                Ok(roots
+                    .iter()
+                    .flat_map(|root| {
+                        let map = map(&root.path);
+                        let files = root.stylesheets.iter();
+                        files.map(move |file| (file.clone(), map.clone()))
+                    })
+                    .collect())
+            }),
+    );
+    let named = |path: &str, name: &str| (path.to_owned(), name.to_owned());
+    let names = GraphNames {
+        roots: &BTreeMap::from([
+            named("a/plain.tsx", "a/plain.tsx"),
+            named("z/linked.tsx", "real/linked.tsx"),
+        ]),
+        ..NAMES
+    };
+    let modules = BTreeMap::from([
+        ("a/plain.tsx".into(), vec!["shared.module.css".into()]),
+        ("real/linked.tsx".into(), vec!["shared.module.css".into()]),
+        ("shared.module.css".into(), vec![]),
+    ]);
+    let config = ResolvedConfig {
+        input: Config::default(),
+        file: "/repo/mokly.config.json".into(),
+        repo_root: "/repo".into(),
+        modules: ResolvedModules::default(),
+        authored_inputs: Vec::new(),
+        roots: Vec::new(),
+    };
+    let styles = super::prepare(
+        &compiler,
+        super::ModuleGraph::new(&modules, &BTreeMap::new()),
+        names,
+        &params(vec!["a/plain.tsx".into(), "z/linked.tsx".into()]),
+        &RendererRoots::default(),
+        &BTreeMap::new(),
+        &PostcssOwners::new(&config, &[], names),
+    );
+    assert_eq!(
+        styles.unwrap().maps["shared.module.css"]["badge"],
+        "of-a/plain.tsx"
+    );
 }
 
 /// An esbuild `bundle` request with these entry files.
