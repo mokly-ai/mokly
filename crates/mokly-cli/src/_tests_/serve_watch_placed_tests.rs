@@ -54,7 +54,7 @@ fn only_a_move_changes_the_folder_and_the_names_beside_it() {
     for (name, change, expected) in [
         #[cfg(unix)]
         ("a new mode", mode as fn(&Path), [true, false]),
-        ("another entry", beside, [cfg!(windows), true]),
+        ("another entry", beside as fn(&Path), [cfg!(windows), true]),
         ("a move", replace, [true, true]),
     ] {
         fs::create_dir_all(&prepared).unwrap();
