@@ -161,20 +161,18 @@ async fn a_recovered_write_that_no_rule_matches_ends_after_a_failure() {
 /// The limit of the recovered writes must not hide a move that Serve concludes from its times.
 #[tokio::test]
 async fn an_inferred_move_leaves_the_limit_of_the_recovered_writes_alone() {
-    let moving = &Moving::new();
-    moving.rebuild_with(false, &|| {});
-    let written = || moving.recovered("group/out.txt", Kind::File);
-    let inferred = || moving.inferred("group");
-    let changes: [(&dyn Fn(), bool); 4] = [
-        (&inferred, true),
-        (&written, true),
-        (&inferred, true),
-        (&written, false),
-    ];
-    for (change, starts) in changes {
-        let failed = moving.watch.state.lock().unwrap().failed;
-        moving.rebuild_with(true, change);
-        assert_eq!(moving.action().await.is_some(), starts, "{failed}");
+    let inferred: fn(&Moving) = |moving| moving.inferred("linked/folder");
+    let written: fn(&Moving) = |moving| moving.recovered("linked/folder/out.txt", Kind::File);
+    for changes in [[inferred, written, written], [written, inferred, written]] {
+        let moving = &Moving::new();
+        moving.rebuild_with(false, &|| {});
+        moving.uses("linked/folder/out.txt");
+        let mut started = Vec::new();
+        for change in changes {
+            moving.rebuild_with(true, &|| change(moving));
+            started.push(moving.action().await.is_some());
+        }
+        assert_eq!(started, [true, true, false]);
     }
 }
 
