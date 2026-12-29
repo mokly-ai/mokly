@@ -181,6 +181,7 @@ fn unreadable_file_markers_survive_inventory_capture_until_the_digest_changes() 
         Path::new("/repo"),
         &["specs/excluded.screen.html".into()],
         &Default::default(),
+        &Default::default(),
     )
     .unwrap();
     tree.verify().unwrap();

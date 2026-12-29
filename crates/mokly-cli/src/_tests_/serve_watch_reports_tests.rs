@@ -125,7 +125,8 @@ async fn replayed(disk: Disk) -> (Vec<Event>, bool) {
     ))
     .no_verify_in_drop();
     let watch = watch(Arc::new(observer), files);
-    watch.state.lock().unwrap().begin(at(100));
+    let unused = Unimock::new(());
+    watch.state.lock().unwrap().begin(at(100), &unused);
     watch.failed(Some(&failure()), &[]);
     let mut batch = Batch::default();
     watch.drain(&mut batch, Arc::new(Unimock::new(()))).await;

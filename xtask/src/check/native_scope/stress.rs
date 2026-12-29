@@ -104,6 +104,14 @@ pub(super) const STRESS: &[Neutral] = &[
         "output::artifact::artifact_tests::marker_writer_rejects_a_marker_above_the_regular_file_limit",
     ),
     Test(
+        "mokly-git",
+        "index_paths::index_paths_tests::unrelated_records_above_the_capture_bound_hide_no_status",
+    ),
+    Test(
+        "mokly-git::runner_tests",
+        "a_stream_passes_more_than_the_capture_bound",
+    ),
+    Test(
         "mokly-render",
         "stylesheet_record::stylesheet_chain_drop_tests::finding_8_releasing_a_long_context_chain_uses_bounded_stack_space",
     ),

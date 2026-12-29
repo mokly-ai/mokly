@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { MainLoad } from "../generated/sidecar/MainLoad.js";
+import type { WrittenFile } from "../generated/sidecar/WrittenFile.js";
+
+import { fileDigest } from "./file-digests.js";
+import { pathState } from "./file-states.js";
 import type { MainField, MainResults } from "./load-storybook-main.js";
+import { inside, logical } from "./path-scope.js";
 import {
   mergeStorybookInputs,
   observeStorybookInput,
@@ -16,6 +22,8 @@ export type MainMessage<Field extends MainField = MainField> =
   | { kind: "read"; files: string[]; digest: string }
   /** A path that the load changes, and its path behind the links at that time. */
   | { kind: "write"; files: string[] }
+  /** The state of each path directly after a call that changed it or a folder above it. */
+  | { kind: "left"; states: ReadonlyMap<string, string | null> }
   /** The load started or ended a process or a thread, which can write files too. */
   | { kind: "helper"; running: boolean }
   | { kind: "result"; result: Omit<MainResults[Field], "inputs"> };
@@ -24,23 +32,37 @@ export type MainMessage<Field extends MainField = MainField> =
 export class MainReads {
   readonly #inputs: StorybookInputs = new Map();
   readonly #whole: StorybookInputs = new Map();
+  readonly #before: StorybookInputs = new Map();
   readonly #written = new Set<string>();
+  readonly #left = new Map<string, string | null>();
   readonly #started = Date.now();
   #helped = false;
   #running = 0;
 
   add(message: Exclude<MainMessage, { kind: "result" }>): void {
     if (message.kind === "input")
-      observeStorybookInput(this.#inputs, message.file, message.digest);
+      this.#read(this.#inputs, message.file, message.digest);
     else if (message.kind === "read")
       for (const file of message.files)
-        observeStorybookInput(this.#whole, file, message.digest);
+        this.#read(this.#whole, file, message.digest);
     else if (message.kind === "write")
-      for (const file of message.files) this.#written.add(file);
+      for (const file of message.files) {
+        this.#written.add(file);
+        for (const left of this.#left.keys())
+          if (inside(file, left)) this.#left.delete(left);
+      }
+    else if (message.kind === "left")
+      for (const [file, state] of message.states) this.#left.set(file, state);
     else {
       this.#helped = true;
       this.#running += message.running ? 1 : -1;
     }
+  }
+
+  #read(inputs: StorybookInputs, file: string, digest: string | null): void {
+    observeStorybookInput(inputs, file, digest);
+    if (!this.#changed(file, new Set([digest])))
+      observeStorybookInput(this.#before, file, digest);
   }
 
   /** Whether a process of the load runs now. */
@@ -59,27 +81,72 @@ export class MainReads {
   }
 
   /**
-   * The files that the load did not change itself. Serve cannot tell such a
-   * change from an edit, so it would load `main.*` again without end. A
-   * process of the load that still runs can change each file later. After one
-   * that ended, each file that changed since the start of the load counts.
+   * The files that the load did not change itself. A process of the load that
+   * still runs can change each file later.
    */
   unwrittenInputs(): StorybookInputs {
     if (this.running) return new Map();
     const inputs = this.inputs();
-    if (this.#helped)
-      for (const [file, versions] of inputs)
-        if (changedSince(file, this.#started, versions)) inputs.delete(file);
-    if (this.#written.size === 0) return inputs;
-    const changed = (file: string) => {
-      for (let name = file; ; name = path.dirname(name)) {
-        if (this.#written.has(name)) return true;
-        if (name === path.dirname(name)) return false;
-      }
-    };
-    for (const file of inputs.keys())
-      if (changed(file) || changed(physical(file))) inputs.delete(file);
+    for (const [file, versions] of inputs)
+      if (this.#changed(file, versions)) inputs.delete(file);
     return inputs;
+  }
+
+  /**
+   * What the load read in `root`, and the files there that it changed itself,
+   * as it left them. Take it after the worker ended. Without it, Serve cannot
+   * tell such a change from an edit.
+   */
+  async load(root: string): Promise<MainLoad> {
+    const inputs = this.inputs();
+    const changed = [...inputs].filter(([file, versions]) =>
+      this.#changed(file, versions),
+    );
+    const files = new Set([...changed.map(([file]) => file), ...this.#written]);
+    const written: WrittenFile[] = [];
+    for (const file of files) {
+      if (!inside(root, file)) continue;
+      const now = pathState(file);
+      if (now === null && fs.existsSync(file)) continue;
+      // A process or a thread can write the file after the call that is known.
+      const left = this.#helped ? undefined : this.#left.get(file);
+      const digest = await fileDigest(file).catch(() => undefined);
+      if (digest === undefined) continue;
+      const state = left === undefined ? now : left;
+      // Another program can change the file after the load left it.
+      const same = pathState(file) === state;
+      written.push({
+        path: logical(root, file),
+        digest: same ? digest : null,
+        state,
+      });
+    }
+    const reads = [...inputs.keys()].filter((file) => inside(root, file));
+    return {
+      sourceRoot: root,
+      inputs: Object.fromEntries(
+        reads.map((file) => [
+          logical(root, file),
+          [...(this.#before.get(file) ?? [])],
+        ]),
+      ),
+      written,
+    };
+  }
+
+  /**
+   * Whether the load changed a file that it read, or a link or a folder on the
+   * way to it. When the load ran a process or a thread, each file that changed
+   * since the start of the load counts.
+   */
+  #changed(file: string, versions: ReadonlySet<string | null>): boolean {
+    if (this.#helped && changedSince(file, this.#started, versions))
+      return true;
+    if (this.#written.size === 0) return false;
+    const written = (name: string): boolean =>
+      this.#written.has(name) ||
+      (name !== path.dirname(name) && written(path.dirname(name)));
+    return written(file) || written(physical(file));
   }
 }
 

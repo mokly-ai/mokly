@@ -143,7 +143,9 @@ Inventoried sidecar modules retain the digests of the exact bundled bytes.
 Capture rejects a different digest before document callbacks. A stylesheet
 module is the exception: its bytes belong to stylesheet processing, and a
 reused bundle can hold an older digest. Capture keeps the digest of the build's
-own read of the stylesheet, and the final check compares it with the live file. PostCSS witnesses
+own read of the stylesheet, and the final check compares it with the live file. A stylesheet or an
+asset from a linked workspace package has a logical name in a dependency root. Capture checks it at
+its repository path below the authored `node_modules` folder of that root. PostCSS witnesses
 retain every observed whole-file version and byte range through cache reuse and worker replacement.
 The [evidence verifier](./src/fingerprint_evidence.rs) checks them before callbacks
 and at final verification. Pinned historical sources use their Git digests
