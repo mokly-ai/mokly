@@ -2,11 +2,12 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::sync::Arc;
 
 use mokly_sidecar::postcss_evidence::{Evidence, Read};
 use mokly_sidecar::results::{Css, Dependency, DependencyKind};
 
-use super::names;
+use super::{RootLookups, names};
 use crate::postcss_cache::CssRecord;
 
 #[test]
@@ -81,4 +82,27 @@ fn a_name_with_a_backslash_stays_one_name() {
         ),
         BTreeSet::from(["fixtures/rules\\flag.txt".into()])
     );
+}
+
+/// The evidence of one context repeats in each of its results, so it must not add up.
+#[test]
+fn a_root_releases_the_evidence_that_is_larger_than_its_limit() {
+    let result = Css {
+        text: String::new(),
+        dependencies: Vec::new(),
+        read_evidence: Evidence {
+            absent: vec!["/repo/rules/gone.txt".into()],
+            ..Evidence::default()
+        },
+        unmapped_dependency_directories: None,
+    };
+    let evidence = CssRecord::from(result).evidence;
+    let root = Path::new("/repo");
+    for (limit, holders) in [(usize::MAX, 2), (0, 1)] {
+        let lookups = RootLookups::new(limit);
+        lookups.good("key", "app/view.css", &evidence, root);
+        assert_eq!(Arc::strong_count(&evidence), holders);
+        let files = lookups.files(root);
+        assert_eq!(files, BTreeSet::from(["rules/gone.txt".into()]));
+    }
 }
