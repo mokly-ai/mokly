@@ -6,19 +6,18 @@ These rules belong to the `bundle` and `restoreGeneration` requests of the
 
 ## Compiled Recipe
 
-Every full `bundle` result carries `compiled`: code, runtime import key,
-captured entry text, resolved peers, physical input digests, logical metadata
-digests, reuse evidence, the toolchain identity, and the compilation identity.
-A compilation with complete reuse evidence also carries the optional
-`metadataIdentity`. It digests the compilation identity files that no render
-input key covers, including `jsconfig.json` candidates, `extends` targets,
-workspace layout inputs, resolved peer manifests, and `tsconfig.json` and
-`package.json` candidates above the source root. Each file counts by its
-path relative to the source root and by its content or its absence. The
-[render store](./mokly-render-store.md#identity) uses `metadataIdentity` with
-the toolchain identity, and only when the reuse evidence is also stable and the
-toolchain identity is known. Without them, the render store neither reads nor
-writes the documents that depend on that compilation.
+Every full `bundle` result carries `compiled`: code, runtime import key, captured entry text, resolved
+peers, physical input digests, logical metadata digests, reuse evidence, the toolchain identity, and the
+compilation identity. A compilation with complete reuse evidence also carries the optional
+`metadataIdentity`. It digests the compilation identity files that no render input key covers, including
+`jsconfig.json` candidates, `extends` targets, workspace layout inputs, resolved peer manifests, and
+`tsconfig.json` and `package.json` candidates above the source root. Each file counts by its path relative
+to the source root and by its content or its absence. The [render store](./mokly-render-store.md#identity)
+uses `metadataIdentity` with the toolchain identity, and only when the reuse evidence is also stable and the
+toolchain identity is known. Without them, the render store neither reads nor writes the documents that
+depend on that compilation. An esbuild recipe also carries the optional `contentInputs`: the toolchain
+identity without the package root, and the same files by their physical paths. The [whole-bundle
+key](./mokly-watch.md#invalidation-through-the-render-graph) uses them without the checkout folder.
 `restoreGeneration` installs that recipe with its original parameters, module
 graph, and evaluated generation id. It reads no current source file and invokes
 no compiler. A full bundle result carries the graph once. Peer packages retain
