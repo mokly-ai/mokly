@@ -44,6 +44,7 @@ mod one_shot;
 mod one_shot_runtime;
 mod one_shot_summary;
 mod pool_drain;
+mod progress_row;
 mod publication_runtime;
 mod publication_target;
 mod raw_mode;

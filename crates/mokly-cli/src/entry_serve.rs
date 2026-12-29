@@ -29,7 +29,7 @@ use crate::serve_services::{ServeOutput, ServeServices};
 use crate::serve_terminal::ServeTerminal;
 use crate::serve_timing::ServeTiming;
 use crate::serve_warnings::{ServeWarnings, WarningScopes};
-use crate::terminal::Terminal;
+use crate::terminal::{Screen, Terminal};
 use crate::{render_runtime, serve_controls, serve_preparation, serve_shutdown, serve_signals};
 
 /// Run Serve through startup, HTTP delivery, and ordered shutdown.
@@ -68,7 +68,7 @@ pub(super) fn run(
         terminal,
         cancellation.clone(),
         redactor.clone(),
-        std::io::stdout().is_terminal(),
+        Screen::stdout() == Screen::Rows,
     ));
     let diagnostics = progress.clone().diagnostics();
     let terminal: Arc<dyn Terminal> = progress.clone();
