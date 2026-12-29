@@ -63,7 +63,8 @@ export class ViteCssUrls {
     try {
       return await run();
     } finally {
-      Object.assign(this.config.server, { origin });
+      if (origin === undefined) delete this.config.server.origin;
+      else this.config.server.origin = origin;
     }
   }
 

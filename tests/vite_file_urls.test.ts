@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { testViteVersions } from "./fixtures/vite/support.js";
+import { logoSvg } from "./fixtures/vite_assets.js";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import type { ReviewFixture } from "./fixtures/vite_review.js";
 import { consumer } from "./helpers/mokly_serve.js";
@@ -16,6 +17,8 @@ const imports = {
   stylesheet: "../shared/sheet.css?url",
   worker: "../shared/a b.js?worker&url",
   inside: "./inside.js?url",
+  prefixed: "./@fs/inside.js?url",
+  icon: "../shared/icon.svg?url&v=1",
 };
 
 async function fileUrls(
@@ -24,9 +27,11 @@ async function fileUrls(
 ): Promise<Record<keyof typeof imports, string>> {
   await fixture.write("vite.config.ts", `export default { ${config} };`);
   await fixture.write("shared/a b.js", "export default 1;");
+  await fixture.write("shared/icon.svg", logoSvg);
   await fixture.write("shared/notes.txt", "notes");
   await fixture.write("shared/sheet.css", "p { color: teal }");
   await fixture.write("src/inside.js", "export default 1;");
+  await fixture.write("src/@fs/inside.js", "export default 1;");
   const names = Object.keys(imports);
   await fixture.write(
     "src/review.mockup.ts",
@@ -46,13 +51,16 @@ testViteVersions(
   "Vite gives a file URL without the path of the checkout",
   async (context, vite) => {
     const fixture = await reviewFixture(context, "head", vite);
-    assert.deepEqual(await fileUrls(fixture, 'root: "src"'), {
+    const config = 'root: "src", build: { assetsInlineLimit: 0 }';
+    assert.deepEqual(await fileUrls(fixture, config), {
       outside: "/@fs/shared/a%20b.js",
       query: "/@fs/shared/a%20b.js?v=1",
       text: "/@fs/shared/notes.txt",
       stylesheet: "/@fs/shared/sheet.css",
       worker: "/@fs/shared/a b.js?worker_file&type=module",
       inside: "/inside.js",
+      prefixed: "/@fs/inside.js",
+      icon: "/@fs/shared/icon.svg?v=1",
     });
   },
 );
@@ -77,6 +85,24 @@ test("Vite keeps its own file URL for a setup with a server origin", async (cont
   assert.equal(urls.outside, origin + file);
   assert.equal(urls.inside, `${origin}/inside.js`);
 });
+
+testViteVersions(
+  "The callbacks of a Vite setup see its own server settings",
+  async (context, vite) => {
+    const fixture = await reviewFixture(context, "head", vite);
+    const urls = await fileUrls(
+      fixture,
+      `root: "src",
+      build: { assetsInlineLimit: () => globalThis.fixtureServer.origin === undefined },
+      plugins: [{ name: "fixture-server", configResolved(config) {
+        config.server = { ...config.server };
+        globalThis.fixtureServer = config.server;
+      } }]`,
+    );
+    assert.match(urls.icon, /^data:image\/svg\+xml/u);
+    assert.equal(urls.outside, "/@fs/shared/a%20b.js");
+  },
+);
 
 test("Changes lists no page for a file URL when only the folder of its base differs", async (context) => {
   const root = await consumer(context, {
