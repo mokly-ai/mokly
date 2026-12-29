@@ -70,7 +70,7 @@ test("the probe takes its own script element out of the page as it runs", () => 
     assert.equal(harness(query).removedScripts(), 1);
 });
 
-test("a hello before the parser reaches the map starts no session", () => {
+test("a hello before the parser completes the map starts no session", () => {
   const fixture = harness("?mokly-host=https%3A%2F%2Fapp.test");
   fixture.parse(true);
   fixture.send(envelopeText("b".repeat(32), { type: "hello" }));

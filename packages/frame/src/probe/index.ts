@@ -76,9 +76,9 @@ const receive = (event: MessageEvent<unknown>): void => {
       const maps = doc.querySelectorAll(
         "template[data-mokly-frame-probe]",
       ) as PageNodes<PageTemplate>;
-      // The probe runs before the parser reaches the map, so an earlier hello
-      // must not start a session without it.
-      if (!maps.length && doc.readyState === "loading") return;
+      // The probe runs before the parser reaches the map, which ends the head.
+      // A hello before the body must not start a session with a part of it.
+      if (!doc.body && doc.readyState === "loading") return;
       nonce = message.nonce;
       version = spoken;
       const metadata =

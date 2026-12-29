@@ -41,7 +41,9 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     },
     querySelectorAll() {
       inspected++;
-      if (!hasMap || parsing) return [];
+      if (!hasMap) return [];
+      // The browser shows an open template before its text is complete.
+      if (parsing) return [{ content: { textContent: '{"ranges":[' } }];
       return [
         {
           content: {
@@ -156,7 +158,7 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     documentListeners,
     facts: () => ({ inspected, observed, trapped }),
     removedScripts: () => removed,
-    /** Hold the parser before the map, or let it end the document. */
+    /** Hold the parser inside the map, or let it end the document. */
     parse(waits: boolean) {
       parsing = waits;
     },

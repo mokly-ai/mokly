@@ -38,17 +38,19 @@ instance ranges remain inspectable.
 Each accepted native link receives `data-mokly-frame-probe-link="n"`, indexing
 the deduplicated `links` array. Consumer-authored frame probe markers and link
 indices are rejected. Both publication nodes are inserted into the head so body
-child positions and authored selectors remain unchanged, including implicit
-heads.
+child positions remain unchanged, including implicit heads.
 
 The script is the first node of the head and the map is the last. So the
 browser resolves and runs the script before an authored `<base href>`, an
 authored `Content-Security-Policy` meta element, or an authored script acts on
 the document. The probe reads the map at the
 [handshake](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake),
-after the load. A `hello` that comes before the parser reaches the map starts
-no session. The script removes its own element as it runs, so the scripts
-of the page find the authored nodes in their authored places. Decision: the map
+after the load. A `hello` that comes before the parser reaches the body, and so
+before the map is complete, starts no session. The script removes its own
+element as it runs, so the scripts and the selectors of the page find the
+authored nodes in their authored places. In a frame without scripts, the element
+stays first in the head. A selector that depends on the first node of the head,
+such as `head > style:first-child`, then does not match. Decision: the map
 stays last, because a map of up to 262,144 bytes before an authored charset
 would push it out of the bytes that a browser scans for it.
 
