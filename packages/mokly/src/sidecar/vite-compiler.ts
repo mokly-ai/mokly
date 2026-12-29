@@ -96,6 +96,7 @@ export class ViteCompiler {
     if (this.selectedSetups !== undefined && selected !== this.selectedSetups)
       throw new FreshViteWorker();
     this.selectedSetups = selected;
+    this.contexts.folderGraphs = graphSetups(setups).length > 1;
     return { setups, probes };
   }
 

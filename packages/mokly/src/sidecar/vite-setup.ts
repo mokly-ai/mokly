@@ -6,7 +6,7 @@ import type { ViteSetupInputs } from "../generated/sidecar/ViteSetupInputs.js";
 
 import { recordLookups } from "./resolution-lookups.js";
 import { moklyViteAssetPlugin } from "./vite-assets.js";
-import { ViteCompiledExports } from "./vite-compiled-exports.js";
+import type { ViteCompiledExports } from "./vite-compiled-exports.js";
 import { recordViteConfigResolution } from "./vite-config-resolution.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
@@ -52,6 +52,7 @@ export async function viteSetup(
   css: ViteCssTransform,
   inputs: ViteSetupInputs | undefined,
   diagnostic: (line: string) => void,
+  compiledExports: ViteCompiledExports | undefined,
   previous?: SetupRecord,
 ) {
   const paths = lookup.paths;
@@ -71,7 +72,6 @@ export async function viteSetup(
     recordLookupFolder(record, folder);
   const env = new ViteEnv(inputs?.baseEnv, paths, mode, record);
   const pluginReports = new VitePluginReports();
-  const compiledExports = new ViteCompiledExports();
   const watchEvents = new ViteWatchEvents(vite.normalizePath);
   const first = {
     ...moklyViteFirstPlugin(current, pluginReports, css),
@@ -96,7 +96,7 @@ export async function viteSetup(
             lookup,
             css,
             pluginReports,
-            compiledExports.plugin(current),
+            compiledExports?.plugin(current),
             current,
             postcss,
             env,
@@ -141,7 +141,7 @@ async function loadSetup(
   lookup: ViteLookup,
   css: ViteCssTransform,
   pluginReports: VitePluginReports,
-  compiledExports: Plugin,
+  compiledExports: Plugin | undefined,
   current: () => ViteInputs,
   postcss: VitePostcssLookup,
   env: ViteEnv,

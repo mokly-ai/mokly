@@ -1,22 +1,18 @@
 import type { Plugin } from "vite";
 
-import { declaringExports, forwarding } from "./vite-declaring-exports.js";
+import { moduleExports } from "./vite-declaring-exports.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { inlineText } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
 
-/** The exports that the compiled code of a module binds itself. */
-export interface CompiledExports {
-  names: readonly string[];
-  /** The code re-exports a value, or the parser does not read it. */
-  partial: boolean;
-}
-
-/** The exports of each module of a setup, while Vite can reuse its transform. */
+/**
+ * The names that the compiled code of each module binds itself. A setup keeps
+ * them, because Vite reuses the transform of a module.
+ */
 export class ViteCompiledExports {
-  private readonly modules = new Map<string, CompiledExports>();
+  private readonly modules = new Map<string, readonly string[]>();
 
-  get(id: string): CompiledExports | undefined {
+  get(id: string): readonly string[] | undefined {
     return this.modules.get(id);
   }
 
@@ -43,18 +39,14 @@ export class ViteCompiledExports {
   }
 }
 
-function compiledExports(id: string, code: string): CompiledExports {
+function compiledExports(id: string, code: string): readonly string[] {
   // Vite gives the data of a JSON file as an export for each of its fields.
-  if (id.endsWith(".json") || exportsText(code))
-    return { names: [], partial: false };
+  if (id.endsWith(".json") || exportsText(code)) return [];
   try {
-    const names = declaringExports(code, "javascript");
-    return {
-      names: names.filter((name) => name !== forwarding),
-      partial: names.includes(forwarding),
-    };
+    return moduleExports(code, "javascript").declared;
   } catch {
-    return { names: [], partial: true };
+    // A plugin can leave syntax that only the evaluation reads.
+    return [];
   }
 }
 

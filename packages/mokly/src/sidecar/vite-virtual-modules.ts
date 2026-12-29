@@ -7,18 +7,22 @@ import { viteFile, viteId, viteImporter } from "./vite-urls.js";
 
 /**
  * A name for a module without a file. `roots` maps each folder that both sides
- * of a comparison name alike to that name, because an ID can hold a path. No
- * file has a name with this start.
+ * of a comparison name alike to that name, because an ID can hold a path. The
+ * mark before that name keeps the ID apart from an ID with the name as text.
+ * No file has a name with this start.
  */
 export function virtualModuleName(
   id: string,
   roots: ReadonlyMap<string, string>,
 ): string {
-  let name = viteId(id).replace(/^\0/, "");
+  let name = viteId(id);
   for (const [root, logical] of [...roots].sort(
     ([a], [b]) => b.length - a.length,
   ))
-    name = name.replaceAll(`${root.split(path.sep).join("/")}/`, logical);
+    name = name.replaceAll(
+      `${root.split(path.sep).join("/")}/`,
+      `\0${logical}`,
+    );
   return `/@id/${name}`;
 }
 
@@ -33,9 +37,11 @@ export function splitVirtualModules(
   const split = new Set<string>();
   for (const { result } of graphs.flat()) {
     if (!("code" in result) || viteFile(result.id)) continue;
-    const code = codes.get(result.id);
-    if (code === undefined) codes.set(result.id, result.code);
-    else if (code !== result.code) split.add(result.id);
+    // Vite adds its source map after the code.
+    const [code] = result.code.split("\n//# sourceMappingSource=");
+    const known = codes.get(result.id);
+    if (known === undefined) codes.set(result.id, code!);
+    else if (known !== code) split.add(result.id);
   }
   return split;
 }

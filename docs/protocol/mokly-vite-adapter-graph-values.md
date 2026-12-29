@@ -15,9 +15,10 @@ key: a declaring module, an export name, and a member path.
 - The declaring module is the module whose own code binds the export. A file
   that only re-exports the value is not its declaring module. The defining
   module of a definition is the module whose code creates the definition.
-- The code of a module is the code that Vite evaluates, after each plugin of
-  the setup. So a module that a plugin generates and a class with a decorator
-  have declaring exports too.
+- An export that the authored file names has the role that it has there. The
+  code that Vite evaluates, after each plugin of the setup, gives every other
+  export. So a module that a plugin generates and a file with decorators have
+  declaring exports too.
 - The ID of a module without a file, such as a virtual module, names the
   module in each graph. An ID whose code differs between two graphs names
   another module in each graph, so its values have no key.

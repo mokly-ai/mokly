@@ -1431,14 +1431,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   candidate names of each absent Storybook folder join its inputs as absent
   files.
   [`vite-compiled-exports.ts`](./vite-compiled-exports.ts) holds
-  `ViteCompiledExports`, the last plugin of a setup. It reads the exports of
-  each module after every other transform. It keeps them with the setup,
-  because Vite reuses a transform.
+  `ViteCompiledExports`, the last plugin of a setup when the side has several
+  graphs. It reads the exports of each module after every other transform. It
+  keeps them with the setup, because Vite reuses a transform.
   [`vite-declaring-exports.ts`](./vite-declaring-exports.ts) gives the exports
   that each module's own code binds, so a re-export has no declaring export.
-  When the compiled code re-exports a value or does not parse, it adds the
-  exports of the authored source, because a plugin can move code to another
-  module.
+  The authored source decides about each name that it exports, because a
+  plugin can move code to another module. The compiled code gives the other
+  names.
   [`vite-virtual-modules.ts`](./vite-virtual-modules.ts) names a module
   without a file and finds the IDs whose code differs between graphs. It also
   gives the files that import such a module. A story registration lists these

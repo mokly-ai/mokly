@@ -4,6 +4,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { ModulePaths } from "./module-paths.js";
 import type { ConsumerRequire } from "./paths.js";
+import { ViteCompiledExports } from "./vite-compiled-exports.js";
 import { ViteCompilerOptions } from "./vite-compiler-options.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteCssTransform } from "./vite-css-transform.js";
@@ -74,6 +75,7 @@ export class ViteContext {
   constructor(
     readonly graph: ViteGraphSetup,
     private readonly diagnostic: (line: string) => void,
+    private readonly folderGraphs: boolean,
   ) {}
 
   /** Whether a lookup of this request found that the kept setup is out of date. */
@@ -182,6 +184,7 @@ export class ViteContext {
         this.css,
         { ...params.viteInputs, rebuildFiles: rebuild },
         this.diagnostic,
+        this.folderGraphs ? new ViteCompiledExports() : undefined,
         previous?.files.record,
       );
       for (const [key, fact] of paths.lookups.layouts)
