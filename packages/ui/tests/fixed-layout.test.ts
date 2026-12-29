@@ -44,9 +44,9 @@ test("the margins and the padding of a fixed document give way before its frame"
   });
   // The head and the label keep their room above a short frame.
   assert.deepEqual(fixedLayout(stage(860, 168)), {
-    margin: { x: 16, y: 0 },
+    margin: { x: 16, y: 8 },
     padding: { top: 64, right: 22, bottom: 0, left: 22 },
-    reading: { width: 760, height: 104 },
+    reading: { width: 760, height: 88 },
   });
 });
 
@@ -62,10 +62,14 @@ test("a fixed document takes the whole of a narrow stage, at 100%", () => {
   });
 });
 
-test("the section of a fixed document stays inside its stage at each size that holds its head", () => {
-  for (const compact of [false, true])
+test("the section of a fixed document stays inside the canvas at each stage that holds its head", () => {
+  // The wide stage reaches 8px past the canvas at its top and its bottom.
+  for (const [compact, reach] of [
+    [false, 8],
+    [true, 0],
+  ] as const)
     for (let width = 1; width < 400; width += 7)
-      for (let height = 65; height < 400; height += 7) {
+      for (let height = 65 + 2 * reach; height < 400; height += 7) {
         const room = stage(width, height);
         const layout = fixedLayout(room, compact);
         const { padding, reading } = layout;
@@ -73,7 +77,10 @@ test("the section of a fixed document stays inside its stage at each size that h
         const right = x + padding.left + reading.width + padding.right;
         const bottom = y + padding.top + reading.height + padding.bottom;
         assert.ok(x >= 260 && right <= 260 + width, `${width}px wide`);
-        assert.ok(y >= 40 && bottom <= 40 + height, `${height}px high`);
+        assert.ok(
+          y >= 40 + reach && bottom <= 40 + height - reach,
+          `${height}px high`,
+        );
         assert.ok(reading.width >= Math.min(width, 240), `${width}px frame`);
       }
 });

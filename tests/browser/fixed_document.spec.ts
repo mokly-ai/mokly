@@ -100,6 +100,9 @@ test("a document keeps 100% in the canvas that two wide panels and a short windo
   await page.setViewportSize({ width: 1024, height: 200 });
   await expect.poll(async () => (await drawn()).height).toBeGreaterThan(80);
   expect((await drawn()).zoom).toBe(1);
+  // The frame ends in the window, so its last lines scroll into view.
+  const short = await box(reading);
+  expect(short.y + short.height).toBeLessThanOrEqual(200);
 
   await page.setViewportSize({ width: 1024, height: 768 });
   const separators = page.getByRole("separator", { name: /^Resize/ });

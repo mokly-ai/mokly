@@ -20,6 +20,13 @@ import {
   type CanvasSize,
 } from "./section-layout.js";
 
+/**
+ * How far the stage of the wide layout reaches past the canvas at its top and
+ * its bottom, as `canvas-stage.css` places it. The margin keeps this length,
+ * so the section stays inside the canvas.
+ */
+const STAGE_REACH = 8;
+
 /** The lengths of a fixed document's section on one stage. */
 export interface FixedLayout {
   /** The room between the section and each edge of the stage. */
@@ -43,19 +50,20 @@ function kept(room: number, spacing: number, least: number): number {
  */
 export function fixedLayout(stage: CanvasSize, compact = false): FixedLayout {
   const { padding } = sectionSpacing("document", compact);
+  const reach = compact ? 0 : STAGE_REACH;
   const across = kept(
     stage.width,
     2 * FIT_MARGIN + padding.left + padding.right,
     READING_MIN.width,
   );
   const down = kept(
-    stage.height - padding.top,
-    2 * FIT_MARGIN + padding.bottom,
+    stage.height - padding.top - 2 * reach,
+    2 * (FIT_MARGIN - reach) + padding.bottom,
     READING_MIN.height,
   );
   const margin = {
     x: Math.floor(FIT_MARGIN * across),
-    y: Math.floor(FIT_MARGIN * down),
+    y: reach + Math.floor((FIT_MARGIN - reach) * down),
   };
   const drawn = {
     bottom: Math.floor(padding.bottom * down),

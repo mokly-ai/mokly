@@ -124,7 +124,7 @@ test("a fixed reading frame wraps its text at 100% on a stage too narrow for a f
   const free = sectionExtent("document", cells, readingSize(stage));
   assert.ok(fitView(free, stage).zoom < 0.6);
   const layout = fixedLayout(stage);
-  assert.deepEqual(layout.reading, { width: 194, height: 116 });
+  assert.deepEqual(layout.reading, { width: 194, height: 100 });
   assert.equal(fixedView(layout, stage, "centre").zoom, 1);
 });
 
