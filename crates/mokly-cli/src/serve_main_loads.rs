@@ -8,10 +8,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use mokly_cli::redaction::Message;
 use mokly_model::message_text::MessageText;
 use mokly_sidecar::operations::Operation;
-use mokly_sidecar::storybook::{MainWrites, WrittenInput};
+use mokly_sidecar::storybook::{MainLoad, WrittenFile};
 use mokly_sidecar::workers::Diagnostics;
 use mokly_source_interface::read_states::FileState;
-use mokly_watch::event::{Event, Kind};
+use mokly_watch::event::{Action, Event, Kind};
 use mokly_watch::plan::Plan;
 
 use crate::diagnostic_lines::DiagnosticLines;
@@ -29,21 +29,21 @@ pub(super) struct MainLoads {
 
 #[derive(Default)]
 struct Memory {
-    /// The inputs of each load that changed one of them.
+    /// The inputs of each load.
     inputs: BTreeSet<PathBuf>,
     files: BTreeMap<PathBuf, File>,
     /// A write of a load starts the next rebuild.
     follows: bool,
 }
 
-/// An input that a load changed, as the last load left it.
+/// A file that a load changed, as the last load left it.
 struct File {
     digest: Option<String>,
     state: Option<FileState>,
-    /// An edit changed the file after that load, so any load can have read other content.
-    edited: bool,
-    /// A load of the last rebuild read or found another content than it left.
+    /// A load of the last preparation read or found another content than it left.
     changed: bool,
+    /// `rebuilds` counts the present rebuild, which can prepare twice.
+    counted: bool,
     /// The rebuilds in a row that changed it.
     rebuilds: u32,
 }
@@ -70,16 +70,20 @@ impl MainLoads {
         (loads, Arc::new(observed))
     }
 
-    /// Keep what a load left in the inputs that it changed.
-    pub(super) fn record(&self, writes: &MainWrites) {
-        let Ok(root) = dunce::canonicalize(&writes.source_root) else {
+    /// Keep what a load read, and what it left in the files that it changed.
+    pub(super) fn record(&self, load: &MainLoad) {
+        let Ok(root) = dunce::canonicalize(&load.source_root) else {
             return;
         };
         let mut memory = self.memory();
-        let inputs = writes.inputs.iter().map(|path| root.join(path));
-        memory.inputs.extend(inputs);
-        for input in &writes.written {
-            memory.record(root.join(&input.path), input);
+        for (input, read) in &load.inputs {
+            let path = root.join(input);
+            memory.found(&root, &path, read);
+            memory.inputs.insert(path);
+        }
+        for file in &load.written {
+            let read = load.inputs.get(&file.path).map_or(&[][..], Vec::as_slice);
+            memory.left(root.join(&file.path), file, read);
         }
     }
 
@@ -91,6 +95,7 @@ impl MainLoads {
         }
         for file in memory.files.values_mut() {
             file.changed = false;
+            file.counted &= !first;
         }
     }
 
@@ -103,7 +108,7 @@ impl MainLoads {
         files: &dyn Observers,
     ) -> Option<Origin> {
         let memory = self.memory();
-        let left = |path: &Path| memory.left(path, files);
+        let left = |path: &Path| memory.holds(path, files);
         let mut written = if left(&event.path) {
             memory.files.get(&event.path).into_iter().collect()
         } else {
@@ -121,22 +126,19 @@ impl MainLoads {
         written.iter().any(follows).then_some(Origin::Load)
     }
 
-    /// The change at `path` starts a rebuild. An edit of an input of `main.*` can end the changes
-    /// of each load, so it starts each count again.
-    pub(super) fn starts(&self, path: &Path, origin: Origin) {
+    /// The change at `path` starts `action`. An edit of an input of `main.*`, or one that can
+    /// select another `main.*`, can end the changes of each load, so it starts each count again.
+    pub(super) fn starts(&self, path: &Path, action: Action, origin: Origin) {
         let mut memory = self.memory();
-        if origin == Origin::Edit {
-            let files = memory.files.iter_mut();
-            for (_, file) in files.filter(|(file, _)| file.starts_with(path)) {
-                file.edited = true;
-            }
+        if origin == Origin::Load {
+            memory.follows = true;
+            return;
         }
-        match origin {
-            Origin::Load => memory.follows = true,
-            Origin::Edit if memory.inputs.iter().any(|input| input.starts_with(path)) => {
-                memory.restart_all();
-            }
-            Origin::Edit => memory.restart(),
+        memory.files.retain(|file, _| !file.starts_with(path));
+        if action == Action::Config || memory.inputs.iter().any(|input| input.starts_with(path)) {
+            memory.restart_below(Path::new(""));
+        } else {
+            memory.restart();
         }
     }
 
@@ -146,34 +148,37 @@ impl MainLoads {
 }
 
 impl Memory {
-    fn record(&mut self, path: PathBuf, input: &WrittenInput) {
-        let last = self.files.remove(&path);
-        let other = |digest: &Option<String>| input.read.iter().any(|read| read != digest);
-        // A person changed the file after the last load, and this load wrote over the change
-        // before Serve took it.
-        let edited = last.as_ref().is_some_and(|last| other(&last.digest));
-        if edited {
-            self.restart_all();
+    /// A load of `root` found `read` at `path`. Another content than the last load left is an edit
+    /// that Serve did not take yet, and a load can write over it before Serve does.
+    fn found(&mut self, root: &Path, path: &Path, read: &[Option<String>]) {
+        let edited = |file: &File| read.iter().any(|digest| *digest != file.digest);
+        if self.files.get(path).is_some_and(edited) {
+            self.files.remove(path);
+            self.restart_below(root);
         }
-        let same = |last: &File| !last.edited && last.digest == input.digest;
-        let changed = other(&input.digest) || !last.as_ref().is_some_and(same);
-        let (before, rebuilds) = match last {
-            Some(last) if !edited => (last.changed, last.rebuilds),
-            _ => (false, 0),
-        };
+    }
+
+    /// A load that found `read` at `path` left `file` there.
+    fn left(&mut self, path: PathBuf, file: &WrittenFile, read: &[Option<String>]) {
+        let last = self.files.remove(&path);
+        let same = last.as_ref().is_some_and(|last| last.digest == file.digest);
+        let changed = !same || read.iter().any(|digest| *digest != file.digest);
+        let last = last.map(|last| (last.changed, last.counted, last.rebuilds));
+        let (before, counted, rebuilds) = last.unwrap_or_default();
         let file = File {
-            digest: input.digest.clone(),
-            state: input.state.clone().map(FileState::from),
-            edited: false,
+            digest: file.digest.clone(),
+            state: file.state.clone().map(FileState::from),
             changed: before || changed,
-            rebuilds: rebuilds.saturating_add(u32::from(changed && !before)),
+            counted: counted || changed,
+            rebuilds: rebuilds.saturating_add(u32::from(changed && !counted)),
         };
         self.files.insert(path, file);
     }
 
-    /// Start each count again.
-    fn restart_all(&mut self) {
-        for file in self.files.values_mut() {
+    /// Start the count of each file below `folder` again.
+    fn restart_below(&mut self, folder: &Path) {
+        let files = self.files.iter_mut();
+        for (_, file) in files.filter(|(path, _)| path.starts_with(folder)) {
             file.rebuilds = 0;
         }
     }
@@ -188,7 +193,7 @@ impl Memory {
     }
 
     /// Whether `path` is still as a load left it.
-    fn left(&self, path: &Path, files: &dyn Observers) -> bool {
+    fn holds(&self, path: &Path, files: &dyn Observers) -> bool {
         self.files
             .get(path)
             .is_some_and(|file| files.holds(path, file.state.as_ref(), file.digest.as_deref()))
@@ -211,8 +216,8 @@ impl Diagnostics for ObservedLoads {
     fn operation(&self, operation: Operation, pid: u32) {
         self.inner.operation(operation, pid);
     }
-    fn main_writes(&self, writes: &MainWrites) {
-        self.loads.record(writes);
+    fn main_load(&self, load: &MainLoad) {
+        self.loads.record(load);
     }
 }
 

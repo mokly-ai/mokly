@@ -55,7 +55,7 @@ pub(super) fn drain(
                         .as_ref()
                         .is_none_or(|retry| look.starts(retry, &event))
                 {
-                    loads.starts(&event.path, origin);
+                    loads.starts(&event.path, action, origin);
                     // One save has one name, also when another path of the file reports it.
                     event.path = written.unwrap_or(event.path);
                     accepted.push((event, action));

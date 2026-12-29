@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::io::ErrorKind;
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
@@ -103,7 +104,8 @@ impl Observers for NativeObservers {
     }
     fn holds(&self, path: &Path, state: Option<&FileState>, digest: Option<&str>) -> bool {
         if state.is_none() {
-            return fs::symlink_metadata(path).is_err();
+            let absent = [ErrorKind::NotFound, ErrorKind::NotADirectory];
+            return fs::symlink_metadata(path).is_err_and(|error| absent.contains(&error.kind()));
         }
         let content = || {
             let file = self.0.project(path).ok().flatten();

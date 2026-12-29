@@ -1,5 +1,7 @@
 //! Source-side Storybook configuration discovery over the sidecar protocol.
 
+use std::collections::BTreeMap;
+
 use mokly_model::storybook::StorybookEntry;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -81,27 +83,26 @@ pub struct ReadStorybookResult {
     pub dependency_directories: Vec<String>,
 }
 
-/// The files that one load of `main.*` read and also changed itself, so that Serve can tell
-/// these writes from an edit.
+/// What one load of `main.*` read and changed, so that Serve can tell its writes from an edit.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct MainWrites {
+pub struct MainLoad {
     /// Working source root or the base extraction, with its links resolved.
     pub source_root: String,
-    /// Each file that the load read, relative to the source root.
-    pub inputs: Vec<String>,
-    /// The inputs that the load changed.
-    pub written: Vec<WrittenInput>,
+    /// Each file that the load read, relative to the source root, with the digest of each content
+    /// that the load found before it changed the file itself, or null for no file.
+    pub inputs: BTreeMap<String, Vec<Option<String>>>,
+    /// The files that the load changed.
+    pub written: Vec<WrittenFile>,
 }
 
-/// An input of a `main.*` load as the load left it.
+/// A file as a load of `main.*` left it.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq, TS)]
-pub struct WrittenInput {
+pub struct WrittenFile {
     /// Path relative to the source root.
     pub path: String,
-    /// Digest of each content that the load read before it changed the file, or null for no file.
-    pub read: Vec<Option<String>>,
-    /// Digest of the whole file, or null for no file.
+    /// Digest of the whole file, or null for no file and for a file that changed again before the
+    /// load ended.
     pub digest: Option<String>,
     /// The state of the file as `device:file:length:modified`, or null for no file.
     pub state: Option<String>,

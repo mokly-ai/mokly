@@ -4,9 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use mokly_sidecar::storybook::{MainWrites, WrittenInput};
+use mokly_sidecar::storybook::{MainLoad, WrittenFile};
 use mokly_source_interface::read_states::FileState;
-use mokly_watch::event::{Event, Kind};
+use mokly_watch::event::{Action, Event, Kind};
 use mokly_watch::plan::Plan;
 use unimock::{MockFn, Unimock, matching};
 
@@ -60,19 +60,33 @@ impl Lab {
             .cloned()
     }
 
-    /// A load that read `before` leaves `path` with its present text.
+    /// A load that found `before` in `path` leaves it with its present text.
     fn left(&self, path: &str, before: Option<&str>) {
-        let now = self.read(path);
-        let state = now.as_deref().map(|text| format!("1:1:{}:100", text.len()));
-        self.loads.record(&MainWrites {
-            source_root: self.root.to_str().unwrap().into(),
-            inputs: INPUTS.map(String::from).into(),
-            written: vec![WrittenInput {
-                path: path.into(),
-                read: before.map(|text| Some(text.into())).into_iter().collect(),
-                digest: now,
+        let digest = self.read(path);
+        let state = digest
+            .as_deref()
+            .map(|text| format!("1:1:{}:100", text.len()));
+        let path = path.into();
+        self.load(
+            before,
+            vec![WrittenFile {
+                path,
+                digest,
                 state,
             }],
+        );
+    }
+
+    /// A load that found `before` in the count.
+    fn load(&self, before: Option<&str>, written: Vec<WrittenFile>) {
+        let read = |input: &str| match input {
+            COUNT => before.map(|text| Some(text.into())).into_iter().collect(),
+            _ => Vec::new(),
+        };
+        self.loads.record(&MainLoad {
+            source_root: self.root.to_str().unwrap().into(),
+            inputs: INPUTS.map(|input| (input.into(), read(input))).into(),
+            written,
         });
     }
 
@@ -96,9 +110,13 @@ impl Lab {
 
     /// Take the change of `path`, and say whether it starts a rebuild.
     fn takes(&self, path: &str) -> bool {
+        self.takes_as(path, Action::Rebuild)
+    }
+
+    fn takes_as(&self, path: &str, action: Action) -> bool {
         let origin = self.origin(path, Kind::File);
         if let Some(origin) = origin {
-            self.loads.starts(&self.root.join(path), origin);
+            self.loads.starts(&self.root.join(path), action, origin);
         }
         origin.is_some()
     }
@@ -176,15 +194,15 @@ fn an_edit_before_the_limit_starts_the_count_again() {
 }
 
 #[test]
-fn two_loads_of_one_rebuild_count_once() {
+fn two_loads_and_two_preparations_of_one_rebuild_count_once() {
     let lab = Lab::new();
     for rebuild in 1..=REBUILD_LIMIT {
-        lab.loads.begin(true);
-        // A rebuild that prepares twice loads again.
-        lab.loads.begin(false);
-        for text in ["a", "b"] {
-            lab.write(COUNT, text);
-            lab.left(COUNT, Some(if text == "a" { "b" } else { "a" }));
+        for first in [true, false] {
+            lab.loads.begin(first);
+            for (read, text) in [("b", "a"), ("a", "b")] {
+                lab.write(COUNT, text);
+                lab.left(COUNT, Some(read));
+            }
         }
         assert_eq!(lab.takes(COUNT), rebuild < REBUILD_LIMIT, "{rebuild}");
     }
@@ -232,6 +250,59 @@ fn a_change_after_the_load_is_an_edit() {
     lab.left(COUNT, None);
     lab.left(COUNT, None);
     assert_eq!(lab.origin(COUNT, Kind::File), None, "deleted by the load");
+}
+
+#[test]
+fn a_deletion_after_an_edit_is_an_edit() {
+    let lab = Lab::new();
+    for _ in 0..2 {
+        lab.loads.begin(true);
+        lab.left(COUNT, None);
+    }
+    assert_eq!(lab.origin(COUNT, Kind::File), None, "deleted by the load");
+    lab.edit(COUNT, "a person");
+    lab.files.lock().unwrap().clear();
+    assert_eq!(lab.origin(COUNT, Kind::File), Some(Origin::Edit));
+}
+
+#[test]
+fn a_write_over_an_edit_that_an_earlier_load_only_read_starts_a_rebuild() {
+    let lab = Lab::new();
+    let same = |_: &str| "same".to_owned();
+    assert_eq!(lab.rebuilds(same), 2);
+    lab.loads.begin(true);
+    // The save came after the drain, so only the loads saw it.
+    lab.load(Some("a person"), Vec::new());
+    lab.left(COUNT, Some("same"));
+    assert!(lab.takes(COUNT));
+}
+
+#[test]
+fn an_edit_that_can_select_another_main_starts_the_count_again() {
+    let lab = Lab::new();
+    assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT);
+    lab.write(".storybook/main.js", "");
+    assert!(lab.takes_as(".storybook/main.js", Action::Config));
+    assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT);
+}
+
+#[test]
+fn a_load_of_the_base_keeps_the_counts_of_the_head() {
+    let lab = Lab::new();
+    assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT);
+    lab.loads.begin(true);
+    for (read, digest) in [("a", "b"), ("c", "d")] {
+        lab.loads.record(&MainLoad {
+            source_root: lab.root.join("src").to_str().unwrap().into(),
+            inputs: [(COUNT.into(), vec![Some(read.into())])].into(),
+            written: vec![WrittenFile {
+                path: COUNT.into(),
+                digest: Some(digest.into()),
+                state: None,
+            }],
+        });
+    }
+    assert_eq!(lab.rebuilds(count(u32::MAX)), 1);
 }
 
 #[test]

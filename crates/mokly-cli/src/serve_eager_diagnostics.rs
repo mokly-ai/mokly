@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, Weak};
 use mokly_cli::redaction::Message;
 use mokly_model::message_text::MessageText;
 use mokly_sidecar::operations::Operation;
-use mokly_sidecar::storybook::MainWrites;
+use mokly_sidecar::storybook::MainLoad;
 use mokly_sidecar::workers::Diagnostics;
 
 use crate::diagnostic_lines::DiagnosticLines;
@@ -79,8 +79,8 @@ impl Diagnostics for RootDiagnostics {
     fn operation(&self, operation: Operation, pid: u32) {
         self.inner.operation(operation, pid);
     }
-    fn main_writes(&self, writes: &MainWrites) {
-        self.inner.main_writes(writes);
+    fn main_load(&self, load: &MainLoad) {
+        self.inner.main_load(load);
     }
 }
 
@@ -201,8 +201,8 @@ impl Diagnostics for RootSink {
     fn operation(&self, operation: Operation, pid: u32) {
         self.inner.operation(operation, pid);
     }
-    fn main_writes(&self, writes: &MainWrites) {
-        self.inner.main_writes(writes);
+    fn main_load(&self, load: &MainLoad) {
+        self.inner.main_load(load);
     }
 }
 

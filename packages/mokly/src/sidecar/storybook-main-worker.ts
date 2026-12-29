@@ -90,8 +90,11 @@ async function read(
   { common, base, field }: MainRequest,
   paths: ModulePaths,
 ): Promise<Outcome> {
-  const input = (file: string, digest: string | null) =>
+  const seen = new Set<string>();
+  const input = (file: string, digest: string | null) => {
+    seen.add(file);
     post({ kind: "input", file, digest });
+  };
   const record = (file: string) => input(file, moduleDigest(file));
   let selecting = false;
   const hooks = registerHooks({
@@ -113,10 +116,14 @@ async function read(
     before: wrote,
     after: (files) => {
       const states = new Map<string, string | null>();
-      for (const file of files) {
+      const add = (file: string) => {
         const state = leftState(file);
         if (state !== undefined) states.set(file, state);
-      }
+        return typeof state === "string";
+      };
+      // A folder, and a path that is gone, can hold files that the load read.
+      for (const file of files.filter((name) => !add(name)))
+        for (const name of seen) if (inside(file, name)) add(name);
       post({ kind: "left", states });
     },
   });
@@ -136,9 +143,11 @@ async function read(
     (file) => wrote(writtenThrough(file)),
   );
   observeFileReads();
-  followWholeReads(({ path: file, digest, identity }) =>
-    post({ kind: "read", files: names(file, identity?.canonical), digest }),
-  );
+  followWholeReads(({ path: file, digest, identity }) => {
+    const files = names(file, identity?.canonical);
+    for (const name of files) seen.add(name);
+    post({ kind: "read", files, digest });
+  });
   let result: Outcome;
   let main: string | undefined;
   let unreadableMain: string | undefined;

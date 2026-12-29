@@ -184,12 +184,14 @@ inputs and say which edits load them again.
 ## Files That A Load Changes
 
 A load of `main.*` can change its own inputs, such as a count, a time, or a
-generated file. In Serve, each load names the files that it changed, with the
-state and the content that it left in each one. This holds for a read before
-discovery and for a framework lookup that loads `main.*` itself, and also for a
-load that fails. A file whose state or content differs from that is an edit,
-and each edit starts a rebuild. A file that is still as the load left it is a
-write of the load. Such a write follows these rules:
+generated file. In Serve, each load names the content that it read, and the
+files that it changed, with the state and the content that it left in each one.
+This holds for a read before discovery and for a framework lookup that loads
+`main.*` itself, and also for a load that fails. A file whose state or content
+differs from that is an edit, and each edit starts a rebuild. When a load reads
+another content than the last load left, that is an edit too, also when the
+load then writes over it. A file that is still as the load left it is a write
+of the load. Such a write follows these rules:
 
 - It starts no rebuild when the load first read the same content that it left,
   and the load before left that content too. The next load can then give no
@@ -200,19 +202,21 @@ write of the load. Such a write follows these rules:
   content of the file, and no edit came between them. Serve then shows the
   result of the last load. Each later load reads the file again.
 
-An edit of an input of `main.*`, or of a folder above one, starts all these
-counts again. Another edit, such as one of a page, starts only the counts below
-ten again.
+An edit of an input of `main.*`, of a folder above one, or of a file that can
+select another `main.*`, starts all these counts again. Another edit, such as
+one of a page, starts only the counts below ten again. After a failed rebuild,
+the [limits of failed attempts](./mokly-watch-runtime.md#rebuilds) apply too.
 
 Mokly sees the files that the thread of the load changes through Node's `fs`
 module. When the load runs a process or another thread, each input that changed
 since the start of the load counts as changed by the load. For a call that
-takes a path, Mokly takes the state of the file directly after the call. So a
-save of a person after that call is an edit. For a stream, a file descriptor, a
-process, or another thread, Mokly takes the state at the end of the load. So a
-save after such a write and before the end of the load counts as a write of the
-load. Below the limit of ten, it still starts the next rebuild. A process that
-writes after the end of its load makes an edit.
+takes a path, Mokly takes the state of the file directly after the call. For a
+change of a folder, it takes the state of each file below it that the load read
+before. So a save of a person after that call is an edit. For a stream, a file
+descriptor, a process, or another thread, Mokly takes the state at the end of
+the load. So a save after such a write and before the end of the load counts as
+a write of the load. Below the limit of ten, it still starts the next rebuild.
+A process that writes after the end of its load makes an edit.
 
 Decision: the state and the content that a load left tell its write from an
 edit. Rejected: each change is an edit, because a `main.*` that writes a time

@@ -43,7 +43,7 @@ function writtenAt(file: string): string[] {
   return [file, path.join(physical(path.dirname(file)), path.basename(file))];
 }
 
-/** What a watched call changes: the names before it runs, and again when it is done. */
+/** What a watched call changes: the names before it runs, and again when it ends or throws. */
 interface WriteListener {
   before(files: string[]): void;
   after(files: string[]): void;
@@ -88,13 +88,17 @@ function observe(
               return Reflect.apply(done, this, values);
             },
           ]);
-        const result: unknown = Reflect.apply(original, target, args);
-        if (!(result instanceof Promise)) after(files);
-        else
-          return result.finally(() => {
-            after(files);
-          });
-        return result;
+        let result: unknown;
+        try {
+          result = Reflect.apply(original, target, args);
+        } finally {
+          if (!(result instanceof Promise)) after(files);
+        }
+        return result instanceof Promise
+          ? result.finally(() => {
+              after(files);
+            })
+          : result;
       });
     }
 }

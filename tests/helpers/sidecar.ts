@@ -6,7 +6,7 @@ import type { TestContext } from "node:test";
 import type { BundleParams } from "../../packages/mokly/src/generated/sidecar/BundleParams.js";
 import type { Definitions } from "../../packages/mokly/src/generated/sidecar/Definitions.js";
 import type { EntryBinding } from "../../packages/mokly/src/generated/sidecar/EntryBinding.js";
-import type { MainWrites } from "../../packages/mokly/src/generated/sidecar/MainWrites.js";
+import type { MainLoad } from "../../packages/mokly/src/generated/sidecar/MainLoad.js";
 import type { Operation } from "../../packages/mokly/src/generated/sidecar/Operation.js";
 import type { PostcssPreparation } from "../../packages/mokly/src/generated/sidecar/PostcssPreparation.js";
 import type { PrepareContextParams } from "../../packages/mokly/src/generated/sidecar/PrepareContextParams.js";
@@ -39,7 +39,7 @@ export function startSidecar(
   });
   const operations: Array<{ operation: Operation; pid: number }> = [];
   const diagnostics: string[] = [];
-  const mainWrites: MainWrites[] = [];
+  const mainLoads: MainLoad[] = [];
   let next = 0;
   const pending = new Map<
     number,
@@ -51,8 +51,8 @@ export function startSidecar(
       operations.push(value.params);
       return;
     }
-    if (value.event === "mainWrites") {
-      mainWrites.push(value.params);
+    if (value.event === "mainLoad") {
+      mainLoads.push(value.params);
       return;
     }
     if (value.event === "diagnostic") {
@@ -102,7 +102,7 @@ export function startSidecar(
     call,
     child,
     diagnostics,
-    mainWrites,
+    mainLoads,
     operations,
     stderr: () => stderr,
   };

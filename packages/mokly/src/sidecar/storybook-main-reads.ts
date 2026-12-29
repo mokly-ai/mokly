@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import type { MainWrites } from "../generated/sidecar/MainWrites.js";
-import type { WrittenInput } from "../generated/sidecar/WrittenInput.js";
+import type { MainLoad } from "../generated/sidecar/MainLoad.js";
+import type { WrittenFile } from "../generated/sidecar/WrittenFile.js";
 
 import { fileDigest } from "./file-digests.js";
 import { pathState } from "./file-states.js";
@@ -22,7 +22,7 @@ export type MainMessage<Field extends MainField = MainField> =
   | { kind: "read"; files: string[]; digest: string }
   /** A path that the load changes, and its path behind the links at that time. */
   | { kind: "write"; files: string[] }
-  /** The state of each path directly after a call that changed it. */
+  /** The state of each path directly after a call that changed it or a folder above it. */
   | { kind: "left"; states: ReadonlyMap<string, string | null> }
   /** The load started or ended a process or a thread, which can write files too. */
   | { kind: "helper"; running: boolean }
@@ -48,7 +48,8 @@ export class MainReads {
     else if (message.kind === "write")
       for (const file of message.files) {
         this.#written.add(file);
-        this.#left.delete(file);
+        for (const left of this.#left.keys())
+          if (inside(file, left)) this.#left.delete(left);
       }
     else if (message.kind === "left")
       for (const [file, state] of message.states) this.#left.set(file, state);
@@ -87,17 +88,17 @@ export class MainReads {
   }
 
   /**
-   * The files of `root` that the load changed itself, as it left them. Take
-   * them after the worker ended. Without them, Serve cannot tell such a change
-   * from an edit.
+   * What the load read in `root`, and the files there that it changed itself,
+   * as it left them. Take it after the worker ended. Without it, Serve cannot
+   * tell such a change from an edit.
    */
-  async writes(root: string): Promise<MainWrites> {
+  async load(root: string): Promise<MainLoad> {
     const inputs = this.inputs();
     const changed = [...inputs].filter(([file, versions]) =>
       this.#changed(file, versions),
     );
     const files = new Set([...changed.map(([file]) => file), ...this.#written]);
-    const written: WrittenInput[] = [];
+    const written: WrittenFile[] = [];
     for (const file of files) {
       if (!inside(root, file)) continue;
       const now = pathState(file);
@@ -106,17 +107,24 @@ export class MainReads {
       const left = this.#helped ? undefined : this.#left.get(file);
       const digest = await fileDigest(file).catch(() => undefined);
       if (digest === undefined) continue;
+      const state = left === undefined ? now : left;
+      // Another program can change the file after the load left it.
+      const same = pathState(file) === state;
       written.push({
         path: logical(root, file),
-        read: [...(this.#before.get(file) ?? [])],
-        digest,
-        state: left === undefined ? now : left,
+        digest: same ? digest : null,
+        state,
       });
     }
     const reads = [...inputs.keys()].filter((file) => inside(root, file));
     return {
       sourceRoot: root,
-      inputs: reads.map((file) => logical(root, file)),
+      inputs: Object.fromEntries(
+        reads.map((file) => [
+          logical(root, file),
+          [...(this.#before.get(file) ?? [])],
+        ]),
+      ),
       written,
     };
   }

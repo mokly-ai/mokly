@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 
-import type { MainWrites } from "../generated/sidecar/MainWrites.js";
+import type { MainLoad } from "../generated/sidecar/MainLoad.js";
 import type { ReadStorybookParams } from "../generated/sidecar/ReadStorybookParams.js";
 import type { StorybookEntry } from "../generated/sidecar/StorybookEntry.js";
 
@@ -30,7 +30,7 @@ export interface MainRequest {
   field: MainField;
 }
 
-export interface MainLoad {
+export interface MainResult {
   /** The file that Storybook selected, also when its load failed. */
   main?: string;
   error?: string;
@@ -40,19 +40,17 @@ export interface MainLoad {
 
 /** The result of a load for each field of main.* that a request can name. */
 export interface MainResults {
-  stories: MainLoad & { entries?: StorybookEntry[]; storiesError?: string };
-  framework: MainLoad & { framework?: string };
+  stories: MainResult & { entries?: StorybookEntry[]; storiesError?: string };
+  framework: MainResult & { framework?: string };
 }
 
 export type MainField = keyof MainResults;
 
-let onWrites: ((writes: MainWrites) => void) | undefined;
+let onLoad: ((load: MainLoad) => void) | undefined;
 
-/** Give the files that each later load changes itself to `listener`. */
-export function observeMainWrites(
-  listener: (writes: MainWrites) => void,
-): void {
-  onWrites = listener;
+/** Give what each later load reads and changes to `listener`. */
+export function observeMainLoads(listener: (load: MainLoad) => void): void {
+  onLoad = listener;
 }
 
 /** Load main.* for one field. `file` names it until Storybook selects it. */
@@ -150,10 +148,7 @@ async function runMain<Field extends MainField>(
     });
   } finally {
     await worker.terminate();
-    if (onWrites) {
-      const writes = await reads.writes(request.side.sourceRoot);
-      if (writes.written.length > 0) onWrites(writes);
-    }
+    if (onLoad) onLoad(await reads.load(request.side.sourceRoot));
   }
 }
 

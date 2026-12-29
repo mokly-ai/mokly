@@ -114,13 +114,13 @@ fn duplicate_fields_only_invalidate_candidates_that_use_them() {
 }
 
 #[test]
-fn the_writes_of_a_main_load_keep_absent_files() {
-    let frame = json!({"event":"mainWrites","params":{
+fn a_main_load_keeps_absent_files() {
+    let frame = json!({"event":"mainLoad","params":{
         "sourceRoot":"/repo",
-        "inputs":["a.txt", "b.txt"],
+        "inputs":{"a.txt":["2b", null], "b.txt":[]},
         "written":[
-            {"path":"a.txt","read":["2b", null],"digest":"1a","state":"1:2:3:4"},
-            {"path":"b.txt","read":[],"digest":null,"state":null},
+            {"path":"a.txt","digest":"1a","state":"1:2:3:4"},
+            {"path":"b.txt","digest":null,"state":null},
         ],
     }});
     let frames = Decoder::default()

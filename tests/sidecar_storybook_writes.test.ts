@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { WrittenInput } from "../packages/mokly/src/generated/sidecar/WrittenInput.js";
+import type { WrittenFile } from "../packages/mokly/src/generated/sidecar/WrittenFile.js";
 
 import { consumer } from "./helpers/mokly_serve.js";
 import { bundleParams, startSidecar } from "./helpers/sidecar.js";
@@ -14,8 +14,12 @@ const digest = (text: string) =>
 
 /** The state of a file as the core sees it, or `null` for no file. */
 async function state(file: string): Promise<string | null> {
-  const stat = await fs.stat(file, { bigint: true }).catch(() => undefined);
-  return stat ? `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeNs}` : null;
+  const opened = await fs.open(file).catch(() => undefined);
+  if (!opened) return null;
+  // On Windows, the state of a path can name another volume than that of an open file.
+  const stat = await opened.stat({ bigint: true });
+  await opened.close();
+  return `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeNs}`;
 }
 
 const child = `const { execFileSync } = await import("node:child_process");
@@ -24,54 +28,56 @@ const child = `const { execFileSync } = await import("node:child_process");
     "require('node:fs').writeFileSync(process.argv[1], 'new')", fileURLToPath(a)]);`;
 const read = `fs.readFileSync(a, "utf8");`;
 
-test("Each load of main names the files that it changed as it left them", async (context) => {
-  const root = await consumer(context, { ".storybook/main.mjs": "" });
-  const data = (name: string) => path.join(root, "data", name);
+const params = (sourceRoot: string) => ({
+  sourceRoot,
+  configurationDirectory: ".",
+  folder: ".storybook",
+  repositoryRoots: [],
+  moduleResolution: bundleParams().moduleResolution,
+  optional: true,
+});
+
+test("Each load of main names its inputs and the files that it changed", async (context) => {
+  const root = await fs.realpath(
+    await consumer(context, { ".storybook/main.mjs": "" }),
+  );
+  const data = path.join(root, "data/a.txt");
   const sidecar = startSidecar(context, root);
   await sidecar.call("hello");
-  const left = async (
-    name: string,
-    text: string | null,
-    read: boolean,
-  ): Promise<WrittenInput> => ({
-    path: `data/${name}`,
-    read: read ? [digest("old")] : [],
-    digest: text === null ? null : digest(text),
-    state: await state(data(name)),
-  });
   const cases: ReadonlyArray<
-    [main: string, a?: [text: string | null, read: boolean]]
+    [main: string, read: boolean, left?: string | null]
   > = [
-    [read],
-    [`${read} fs.writeFileSync(a, "new");`, ["new", true]],
-    [`${read} fs.writeFileSync(a, "old");`, ["old", true]],
-    [`fs.writeFileSync(a, "new"); ${read}`, ["new", false]],
-    [`fs.writeFileSync(a, "new");`, ["new", false]],
-    [`${read} await fs.promises.writeFile(a, "new");`, ["new", true]],
+    [read, true],
+    ["", false],
+    [`${read} fs.writeFileSync(a, "new");`, true, "new"],
+    [`${read} fs.writeFileSync(a, "old");`, true, "old"],
+    [`fs.writeFileSync(a, "new"); ${read}`, false, "new"],
+    [`fs.writeFileSync(a, "new");`, false, "new"],
+    [`${read} await fs.promises.writeFile(a, "new");`, true, "new"],
     [
       `${read} await new Promise((done) => fs.writeFile(a, "new", done));`,
-      ["new", true],
+      true,
+      "new",
     ],
     [
       `${read} await new Promise((done) => fs.createWriteStream(a).end("new", done));`,
-      ["new", true],
+      true,
+      "new",
     ],
-    [`${read} ${child}`, ["new", true]],
-    [`${read} fs.rmSync(a);`, [null, true]],
+    [`${read} ${child}`, true, "new"],
+    [`${read} fs.rmSync(a);`, true, null],
     [
       `${read} fs.rmSync(new URL(".", a), { recursive: true }); fs.mkdirSync(new URL(".", a));
       fs.writeFileSync(a, "old");`,
-      ["old", true],
+      true,
+      "old",
     ],
-    [
-      `${read} fs.writeFileSync(a, "new"); throw new Error("x");`,
-      ["new", true],
-    ],
-    [`${read} fs.writeFileSync(a, "new"); process.exit(1);`, ["new", true]],
+    [`${read} fs.writeFileSync(a, "new"); throw new Error("x");`, true, "new"],
+    [`${read} fs.writeFileSync(a, "new"); process.exit(1);`, true, "new"],
   ];
-  for (const [change, expected] of cases) {
-    await fs.mkdir(data(""), { recursive: true });
-    await fs.writeFile(data("a.txt"), "old");
+  for (const [change, read, left] of cases) {
+    await fs.mkdir(path.dirname(data), { recursive: true });
+    await fs.writeFile(data, "old");
     await fs.writeFile(
       path.join(root, ".storybook/main.mjs"),
       `import fs from "node:fs";
@@ -79,65 +85,79 @@ test("Each load of main names the files that it changed as it left them", async 
       ${change}
       export default { stories: ["../specs"] };`,
     );
-    sidecar.mainWrites.length = 0;
-    await sidecar.call("readStorybook", {
-      sourceRoot: root,
-      configurationDirectory: ".",
-      folder: ".storybook",
-      repositoryRoots: [],
-      moduleResolution: bundleParams().moduleResolution,
-      optional: true,
-    });
-    const [writes, ...others] = sidecar.mainWrites;
+    sidecar.mainLoads.length = 0;
+    await sidecar.call("readStorybook", params(root));
+    const [load, ...others] = sidecar.mainLoads;
     assert.deepEqual(others, [], change);
-    if (!expected) {
-      assert.equal(writes, undefined, change);
-      continue;
-    }
-    assert.ok(writes, change);
-    assert.equal(writes.sourceRoot, root);
-    assert.ok(writes.inputs.includes(".storybook/main.mjs"), change);
+    assert.ok(load, change);
+    assert.equal(load.sourceRoot, root);
+    assert.equal(load.inputs[".storybook/main.mjs"]?.length, 1, change);
     assert.deepEqual(
-      writes.written,
-      [await left("a.txt", ...expected)],
+      load.inputs["data/a.txt"] ?? [],
+      read ? [digest("old")] : [],
       change,
     );
+    const written: WrittenFile[] =
+      left === undefined
+        ? []
+        : [
+            {
+              path: "data/a.txt",
+              digest: left === null ? null : digest(left),
+              state: await state(data),
+            },
+          ];
+    assert.deepEqual(load.written, written, change);
   }
   await sidecar.call("shutdown");
 });
 
 test("A change after the last write of a main load keeps the state of that write", async (context) => {
-  const root = await consumer(context, {
-    "data/a.txt": "old",
-    ".storybook/main.mjs": `import fs from "node:fs";
+  const root = await fs.realpath(
+    await consumer(context, { ".storybook/main.mjs": "" }),
+  );
+  const data = (name: string) => path.join(root, "data", name);
+  const sidecar = startSidecar(context, root);
+  await sidecar.call("hello");
+  for (const change of [
+    `fs.writeFileSync(at("a.txt"), "new");`,
+    `fs.cpSync(at("../other/"), at("./"), { recursive: true });`,
+    `fs.rmSync(at("./"), { recursive: true }); fs.renameSync(at("../other"), at("../data"));`,
+    `fs.mkdirSync(at("z/")); fs.writeFileSync(at("../other/z"), "");
+      try { fs.cpSync(at("../other/"), at("./"), { recursive: true }); } catch {}`,
+  ]) {
+    await fs.rm(data("."), { recursive: true, force: true });
+    await fs.mkdir(path.join(root, "other"), { recursive: true });
+    await fs.writeFile(path.join(root, "other/a.txt"), "new");
+    await fs.mkdir(data("."));
+    await fs.writeFile(data("a.txt"), "old");
+    await fs.writeFile(
+      path.join(root, ".storybook/main.mjs"),
+      `import fs from "node:fs";
       const at = (name) => new URL("../data/" + name, import.meta.url);
       fs.readFileSync(at("a.txt"));
-      fs.writeFileSync(at("a.txt"), "new");
+      ${change}
       fs.writeFileSync(at("written"), "");
       while (!fs.existsSync(at("changed")))
         await new Promise((resolve) => setTimeout(resolve, 10));
       export default { stories: ["../specs"] };`,
-  });
-  const sidecar = startSidecar(context, root);
-  await sidecar.call("hello");
-  const reply = sidecar.call("readStorybook", {
-    sourceRoot: root,
-    configurationDirectory: ".",
-    folder: ".storybook",
-    repositoryRoots: [],
-    moduleResolution: bundleParams().moduleResolution,
-    optional: true,
-  });
-  while (!(await fs.readdir(path.join(root, "data"))).includes("written"))
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  const written = await state(path.join(root, "data/a.txt"));
-  await fs.writeFile(path.join(root, "data/a.txt"), "a person");
-  await fs.writeFile(path.join(root, "data/changed"), "");
-  await reply;
-  const input = sidecar.mainWrites[0]?.written.find(
-    ({ path }) => path === "data/a.txt",
-  );
-  assert.equal(input?.state, written);
-  assert.notEqual(input?.state, await state(path.join(root, "data/a.txt")));
+    );
+    sidecar.mainLoads.length = 0;
+    const reply = sidecar.call("readStorybook", params(root));
+    while (!(await state(data("written"))))
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    const written = await state(data("a.txt"));
+    await fs.writeFile(data("a.txt"), "a person");
+    await fs.writeFile(data("changed"), "");
+    await reply;
+    const file = sidecar.mainLoads[0]?.written.find(
+      ({ path }) => path === "data/a.txt",
+    );
+    assert.deepEqual(
+      file,
+      { path: "data/a.txt", digest: null, state: written },
+      change,
+    );
+  }
   await sidecar.call("shutdown");
 });
