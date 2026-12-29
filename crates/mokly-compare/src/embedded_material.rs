@@ -112,8 +112,9 @@ impl Embedded {
 /// files that these values name, and the move hash does not tell them apart.
 #[derive(Default)]
 pub(crate) struct EntryValues {
-    /// The ignore regions of the entry, which decide the values that count.
-    pub(crate) ignores: Vec<(String, bool)>,
+    /// Whether the entry holds an ignore region. The regions of a pair then decide which values
+    /// count, so these values tell nothing.
+    pub(crate) ignores: bool,
     values: Vec<(String, String)>,
 }
 
@@ -135,7 +136,8 @@ impl EntryValues {
 
     /// Whether the exact comparison of two entries with one move hash can still find them equal.
     pub(crate) fn can_equal(&self, other: &Self) -> bool {
-        self.ignores != other.ignores
+        self.ignores
+            || other.ignores
             || self.values.len() != other.values.len()
             || self
                 .values

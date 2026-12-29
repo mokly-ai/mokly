@@ -78,7 +78,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                 material_traits::fingerprint(&material::canonical(&document.tree, &projection)),
             ));
         }
-        srcdocs.ignores.clone_from(&ignored);
+        srcdocs.ignores = !ignored.is_empty();
         self.keep_srcdocs(side, index, srcdocs);
         let steps = match &entry.content {
             EntryContent::UseCase { steps } => steps

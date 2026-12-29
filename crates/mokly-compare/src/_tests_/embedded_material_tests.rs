@@ -170,6 +170,9 @@ fn a_pair_stays_possible_only_with_equal_text_or_equal_files_in_each_srcdoc_valu
         assert_eq!(one.0, other.0, "{value} {digest}");
         assert_eq!(one.1.can_equal(&other.1), possible, "{value} {digest}");
     }
+    let mut ignoring = hashed(respelled, &[("a.svg", "two")]).1;
+    ignoring.ignores = true;
+    assert!(one.1.can_equal(&ignoring) && ignoring.can_equal(&one.1));
 }
 
 #[test]
