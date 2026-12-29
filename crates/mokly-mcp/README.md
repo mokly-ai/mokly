@@ -133,10 +133,11 @@ name by name, then the app bundles on macOS. It starts the browser with a
 private profile folder, in its own process group, with the DevTools pipe on
 descriptors 3 and 4 through `mokly_platform::descriptors::pass_descriptors`.
 `mokly_platform::private_directory::create_outside` makes the profile folder
-outside `ServerProcess::checkout`. When it cannot use the default temporary
-folder, the browser gets the other one as its `TMPDIR`, because Chromium also
-writes temporary files of its own. On macOS, it gets its `TMPDIR` as
-`MAC_CHROMIUM_TMPDIR` too, which Chromium reads there.
+outside `ServerProcess::checkout`. Chromium also writes temporary files of its
+own, so the browser gets the `tmp` folder inside its profile folder as its
+`TMPDIR`. When the path of Chromium's socket would be too long there, it gets
+the folder that holds the profile folder instead. On macOS, it gets its `TMPDIR`
+as `MAC_CHROMIUM_TMPDIR` too, which Chromium reads there.
 The browser gets only these variables of `ServerProcess::environment`, each
 when it is set: `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`,
 `XDG_` and `FONTCONFIG_` variables, `DISPLAY`, `WAYLAND_DISPLAY`, and the
@@ -187,7 +188,9 @@ the corner of the document. Without a content box, the picture is the desktop
 frame. The browser ends on every path: the server kills its process group,
 waits for its root, and then deletes the profile folder. A drop of the picture
 future does the same, so a cancelled or timed-out picture also ends its
-browser.
+browser. `PictureSlots` holds the limit of two pictures. Each browser keeps the
+`PictureSlot` of its call until that work is done, also after a drop of the
+future.
 
 ## Quick Start
 

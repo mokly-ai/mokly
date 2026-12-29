@@ -12,7 +12,9 @@ use serde_json::json;
 use unimock::{Clause, MockFn, Unimock, matching};
 use url::Url;
 
-use crate::browser::{BrowserCaptureMock, CaptureError, Frame, Layout, Picture, PictureRequest};
+use crate::browser::{
+    BrowserCaptureMock, CaptureError, Frame, Layout, Picture, PictureRequest, PictureSlot,
+};
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
 use crate::tools::support::{fixture, index_read, no_build_state, refused, text, tools};
 use crate::tools::{Content, ToolName, ToolOutput, Tools};
@@ -50,12 +52,14 @@ fn browser(
     let picture = Mutex::new(Some(picture));
     Unimock::new(
         BrowserCaptureMock::capture
-            .some_call(matching!(_))
-            .answers_arc(Arc::new(move |_, request: PictureRequest| {
-                requests.lock().unwrap().push(request);
-                let picture = picture.lock().unwrap().take().unwrap();
-                Box::pin(async move { picture })
-            })),
+            .some_call(matching!(_, _))
+            .answers_arc(Arc::new(
+                move |_, request: PictureRequest, _: PictureSlot| {
+                    requests.lock().unwrap().push(request);
+                    let picture = picture.lock().unwrap().take().unwrap();
+                    Box::pin(async move { picture })
+                },
+            )),
     )
 }
 

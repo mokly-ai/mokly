@@ -18,8 +18,24 @@ export function renderedUsage(
       regionIds: slot.regionIds.filter((id) => kept.has(id)),
     }));
 
+  warnDisplaced(session, instances);
   compactOrders(instances);
   return { instances, slots };
+}
+
+/**
+ * A displaced use warns only when a use that holds its id is in the output, so
+ * a nested render whose markup the author drops gives no warning.
+ */
+function warnDisplaced(
+  { displaced }: RenderSession,
+  instances: InstanceDraft[],
+): void {
+  if (!displaced.size) return;
+  const shown = new Set(instances);
+  for (const instance of instances)
+    if (displaced.get(instance)?.drafts.some((draft) => shown.has(draft)))
+      instance.numbered = true;
 }
 
 function compactOrders(instances: InstanceDraft[]): void {

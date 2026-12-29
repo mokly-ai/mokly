@@ -20,21 +20,28 @@ use super::launch::Started;
 use super::lookup::BrowserLookup;
 use super::picture;
 use super::sandbox::Launcher;
+use super::slots::PictureSlot;
 use super::switches::Sandbox;
 
 /// Makes the picture of one document of serve.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = BrowserCaptureMock))]
 pub trait BrowserCapture: Send + Sync {
     /// Make one picture. The future owns what it needs, and a drop of the
-    /// future ends its browser.
-    fn capture(&self, request: PictureRequest)
-    -> BoxFuture<'static, Result<Picture, CaptureError>>;
+    /// future ends its browser. The browser holds `slot` until it has ended,
+    /// also after a drop of the future.
+    fn capture(
+        &self,
+        request: PictureRequest,
+        slot: PictureSlot,
+    ) -> BoxFuture<'static, Result<Picture, CaptureError>>;
 
     /// Find a described element in one document, and describe it. `None`
-    /// tells that no element matches. A drop of the future ends its browser.
+    /// tells that no element matches. A drop of the future ends its browser,
+    /// which holds `slot` as the browser of a picture does.
     fn describe(
         &self,
         request: DescribeRequest,
+        slot: PictureSlot,
     ) -> BoxFuture<'static, Result<Option<Described>, CaptureError>>;
 }
 
@@ -226,12 +233,13 @@ impl BrowserCapture for ChromiumCapture {
     fn capture(
         &self,
         request: PictureRequest,
+        slot: PictureSlot,
     ) -> BoxFuture<'static, Result<Picture, CaptureError>> {
         let lookup = self.lookup.clone();
         let launcher = self.launcher.clone();
         Box::pin(async move {
             let url = request.url.clone();
-            let (picture, sandbox) = run(&lookup, &launcher, url, |cdp| {
+            let (picture, sandbox) = run(&lookup, &launcher, url, slot, |cdp| {
                 Box::pin(async move { picture::take(cdp, &request).await })
             })
             .await?;
@@ -245,12 +253,13 @@ impl BrowserCapture for ChromiumCapture {
     fn describe(
         &self,
         request: DescribeRequest,
+        slot: PictureSlot,
     ) -> BoxFuture<'static, Result<Option<Described>, CaptureError>> {
         let lookup = self.lookup.clone();
         let launcher = self.launcher.clone();
         Box::pin(async move {
             let url = request.page.url.clone();
-            let (described, _) = run(&lookup, &launcher, url, |cdp| {
+            let (described, _) = run(&lookup, &launcher, url, slot, |cdp| {
                 Box::pin(async move { describe::describe(cdp, &request).await })
             })
             .await?;
@@ -266,6 +275,7 @@ async fn run<T>(
     lookup: &BrowserLookup,
     launcher: &Launcher,
     url: Url,
+    slot: PictureSlot,
     step: impl for<'c> FnOnce(&'c mut Cdp) -> BoxFuture<'c, Result<T, CdpError>>,
 ) -> Result<(T, Sandbox), CaptureError> {
     let program = lookup.find()?;
@@ -273,7 +283,7 @@ async fn run<T>(
         mut cdp,
         run,
         sandbox,
-    } = launcher.start(&program, &url).await?;
+    } = launcher.start(&program, &url, &slot).await?;
     let done = step(&mut cdp).await;
     let line = run.end().await;
     match done {

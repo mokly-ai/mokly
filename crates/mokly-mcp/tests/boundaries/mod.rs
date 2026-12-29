@@ -8,4 +8,5 @@ mod listener;
 mod sandbox_tests;
 mod serve_only_tests;
 mod serve_tests;
+mod slot_tests;
 mod started;
