@@ -63,6 +63,7 @@ pub(crate) fn finish(
             story_registrations: Default::default(),
             resolution_files: watch.files,
             resolution_directories: watch.directories,
+            template_folders: watch.templates,
             resolution_roots: watch.roots,
             resolution_targets: watch.targets,
             lease: Some(lease),

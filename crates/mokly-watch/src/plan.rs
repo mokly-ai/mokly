@@ -7,6 +7,7 @@ use std::time::Duration;
 use globset::GlobSet;
 use mokly_catalogue::config_types::WatchAction;
 use mokly_catalogue::discovery::SourceKind;
+use mokly_catalogue::template_imports::TemplateFolder;
 
 use crate::event::{Action, Event, Kind};
 use crate::pattern;
@@ -16,6 +17,9 @@ mod links;
 mod moves;
 mod own_writes;
 mod setup;
+mod templates;
+
+pub use templates::Entry;
 
 /// Resolved watch inputs and precomputed ancestor lookup for one catalogue state.
 #[derive(Clone)]
@@ -33,6 +37,8 @@ pub struct Plan {
     pub(crate) dependency_roots: BTreeMap<PathBuf, PathBuf>,
     /// Directories whose file names can change a resolution, with their recorded names.
     pub resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
+    /// The folders that the template imports read, for each lookup.
+    template_folders: BTreeMap<PathBuf, Vec<TemplateFolder>>,
     /// Files that end the way to a folder.
     blocked: BTreeSet<PathBuf>,
     root_index: HashSet<PathBuf>,
@@ -115,6 +121,11 @@ impl Plan {
             self.resolution_directories
                 .entry(path.clone())
                 .or_insert_with(|| names.clone());
+        }
+        for (path, folders) in &previous.template_folders {
+            self.template_folders
+                .entry(path.clone())
+                .or_insert_with(|| folders.clone());
         }
     }
 
@@ -221,16 +232,6 @@ impl Plan {
         self.rule(&event.path)
     }
 
-    /// Whether an event of `folder` matters only for the exact inputs below it, and `known` holds
-    /// for each of them.
-    pub fn only_leads_to(&self, folder: &Path, known: &dyn Fn(&Path) -> bool) -> bool {
-        let mut inputs = self.exact.keys().filter(|path| path.starts_with(folder));
-        let mut listed = self.resolution_directories.keys();
-        !self.attends_root(folder)
-            && !listed.any(|directory| directory.starts_with(folder))
-            && inputs.all(|path| known(path))
-    }
-
     /// Whether `root` can have its real directory at `identity`. A PostCSS directory can lie in a
     /// linked package outside the repository.
     pub(crate) fn admits(&self, root: &Path, identity: &Path) -> bool {
@@ -241,6 +242,7 @@ impl Plan {
     pub fn targets(&self) -> BTreeSet<PathBuf> {
         let mut targets = self.roots.clone();
         targets.extend(self.resolution_directories.keys().cloned());
+        targets.extend(self.template_folders.keys().cloned());
         let mut scanned = HashMap::new();
         for path in self.exact.keys() {
             if !path

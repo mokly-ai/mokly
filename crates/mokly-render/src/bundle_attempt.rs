@@ -20,6 +20,7 @@ use crate::leases::BundleEpoch;
 use crate::plan_inputs;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
+use crate::template_lookups::TemplateLookup;
 
 /// Request a bundle and immediately own its returned lifetime epoch.
 pub(crate) fn request(
@@ -214,6 +215,11 @@ pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
                 Some(names.iter().map(PathBuf::from).collect()),
             )
         }));
+    stamp.templates = compiled
+        .template_imports
+        .iter()
+        .map(|import| TemplateLookup::new(import, repository))
+        .collect();
     stamp.files.extend(
         compiled
             .metadata_inputs

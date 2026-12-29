@@ -70,6 +70,7 @@ pub mod render_sources;
 mod schema_warnings;
 mod storybook_links;
 pub mod storybook_roots;
+pub mod template_imports;
 mod template_role;
 pub mod template_types;
 mod templates;

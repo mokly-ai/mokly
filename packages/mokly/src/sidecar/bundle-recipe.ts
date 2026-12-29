@@ -78,13 +78,10 @@ export async function bundleRecipe(
       })
     : undefined;
   const resolution = params.moduleResolution;
-  const {
-    modules: graph,
-    physical,
-    entryModules,
-  } = await measurements.run("sidecar.bundle.graph", () =>
+  const files = await measurements.run("sidecar.bundle.graph", () =>
     compiledGraph(compiled.metafile!, paths, inputs.copies),
   );
+  const { modules: graph, physical, entryModules } = files;
   const previews = namePreviews(params.sourceRoot, previewProbe, entryModules);
   const roots = rootModules(params.sourceRoot, inputPaths, entryModules);
   // The compilation identity: module paths, imports and non-CSS source and
@@ -269,6 +266,7 @@ export async function bundleRecipe(
       ]),
     ].sort(),
     ...directories,
+    ...files.templates,
     inputs: physicalInputs,
     metadataInputs,
   };

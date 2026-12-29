@@ -90,7 +90,7 @@ impl WatchedInputs {
 
     /// Replay a change for each unobserved input that changed since the preparation began.
     fn replay(&self, observer: &Arc<dyn Observer>, coverage: &Coverage<'_>) {
-        if coverage.unobserved.is_empty() && coverage.unobserved_directories.is_empty() {
+        if coverage.is_complete() {
             return;
         }
         let started = self.state.lock().unwrap_or_else(|e| e.into_inner()).started;
@@ -131,9 +131,13 @@ impl WatchInputs for WatchedInputs {
                 current.active_plan(),
             )
         };
-        let coverage = record.coverage(old.as_ref(), prepared);
+        let mut coverage = record.coverage(old.as_ref(), prepared);
         if changed {
-            let observer = self.factory.attach(&record.plan)?;
+            let files = self.factory.as_ref();
+            let (observer, spared) = serve_watch_state::attach(&self.state, files, &record.plan)?;
+            if spared {
+                coverage = record.coverage(old.as_ref(), prepared);
+            }
             let recheck = !old.covers(&record.plan);
             if !recheck {
                 self.replay(&observer, &coverage);
@@ -239,11 +243,7 @@ impl WatchInputs for WatchedInputs {
         serve_watch_state::failed(&self.state, lookups, failure, self.factory.as_ref());
     }
     fn plan(&self) -> Plan {
-        self.state
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .plan
-            .clone()
+        serve_watch_state::lock(&self.state).plan.clone()
     }
 }
 
@@ -284,7 +284,7 @@ pub(crate) mod serve_watch_coverage_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_stale_tests.rs"]
-mod serve_watch_stale_tests;
+pub(crate) mod serve_watch_stale_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_states_tests.rs"]
