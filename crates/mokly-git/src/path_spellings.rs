@@ -1,12 +1,11 @@
 //! The spellings of a loaded path that can name it in a Git record.
 
-use std::collections::BTreeMap;
-
 use crate::composed_names::compose;
 use crate::disk::WorkingPath;
 use crate::error::Result;
 use crate::identity::RepoPath;
 use crate::repository::GitRepository;
+use crate::stored_names::Folders;
 
 /// One loaded path, in the spelling of the load and in the spelling of Git.
 pub(crate) struct PathSpellings {
@@ -34,7 +33,7 @@ impl GitRepository {
     /// query keeps each decomposed name.
     pub(crate) fn path_spellings(&self, paths: &[RepoPath]) -> Result<Vec<PathSpellings>> {
         let mut spellings = Vec::with_capacity(paths.len());
-        let mut links = BTreeMap::new();
+        let mut folders = Folders::new(self.disk.as_ref(), &self.directory);
         for path in paths {
             self.runner.checkpoint()?;
             let WorkingPath {
@@ -42,19 +41,15 @@ impl GitRepository {
                 link,
                 checkout_candidate,
             } = self.disk.working_path(&self.directory, path)?;
-            let query = match links.get(&entry) {
-                Some(stored) => RepoPath::clone(stored),
-                None if link => {
-                    let stored = self.disk.stored_path(&self.directory, &entry)?;
-                    links.insert(entry.clone(), stored.clone());
-                    stored
-                }
-                None => entry.clone(),
+            let (name, query) = if link {
+                let name = folders.stored(path)?;
+                let query = same_depth(&name, &entry).unwrap_or_else(|| entry.clone());
+                (name, query)
+            } else {
+                (path.clone(), entry.clone())
             };
             let checkout_candidate =
                 checkout_candidate.map(|folder| same_depth(&query, &folder).unwrap_or(folder));
-            let below = &path.as_str()[entry.as_str().len()..];
-            let name = RepoPath::parse(&format!("{}{below}", query.as_str()))?;
             let mut names = vec![entry];
             if names[0] != query {
                 names.push(query.clone());
@@ -72,11 +67,13 @@ impl GitRepository {
             .collect::<Vec<_>>();
         if composed.iter().any(Option::is_some) && self.composes_names()? {
             for (path, name) in spellings.iter_mut().zip(composed) {
-                if let Some(name) = name {
+                if let Some(name) = name
+                    && !folders.separate(&path.name, &name)
+                {
                     path.name = RepoPath::parse(&name)?;
-                }
-                if let Some(query) = compose(path.query.as_str()) {
-                    path.names.push(RepoPath::parse(&query)?);
+                    if let Some(query) = compose(path.query.as_str()) {
+                        path.names.push(RepoPath::parse(&query)?);
+                    }
                 }
             }
         }

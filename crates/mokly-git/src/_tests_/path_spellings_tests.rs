@@ -27,10 +27,19 @@ fn a_link_loaded_in_another_case_has_the_status_of_its_stored_name() {
                         .map(|root| RepoPath::parse(root).unwrap()),
                 })
             }),
-        DiskMock::stored_path
-            .each_call(matching!(_, _))
-            .answers(&|_, _, path| RepoPath::parse(&path.as_str().to_lowercase()))
-            .n_times(2),
+        DiskMock::names
+            .each_call(matching!(_))
+            .answers(&|_, folder| {
+                let names: &[&str] = match folder.to_str().unwrap() {
+                    "/repo/" => &["theme", "vendor"],
+                    "/repo/theme" => &["a.css", "b.css"],
+                    "/repo/vendor" => &["nested"],
+                    "/repo/vendor/nested" => &["link"],
+                    _ => &["skin.css"],
+                };
+                names.iter().map(ToString::to_string).collect()
+            })
+            .n_times(5),
     ));
     let runner = Unimock::new((
         RunnerMock::checkpoint
@@ -74,7 +83,7 @@ fn a_link_loaded_in_another_case_has_the_status_of_its_stored_name() {
         repository
             .working_path_statuses(&[
                 path("Theme/a.css"),
-                path("Theme/b.css"),
+                path("Theme/B.css"),
                 path("Vendor/Nested/Link/skin.css"),
             ])
             .unwrap(),

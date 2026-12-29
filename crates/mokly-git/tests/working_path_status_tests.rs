@@ -229,9 +229,14 @@ fn working_path_status_finds_an_ignored_link_that_loads_in_another_case() {
     #[cfg(windows)]
     std::os::windows::fs::symlink_dir(target, link).unwrap();
 
+    let linked = if fixture.root().join("Linked").exists() {
+        WorkingPathStatus::Ignored
+    } else {
+        WorkingPathStatus::Untracked
+    };
     assert_eq!(
         statuses(&fixture, &["Linked/skin.css", "source/skin.css"]),
-        [WorkingPathStatus::Ignored, WorkingPathStatus::Tracked]
+        [linked, WorkingPathStatus::Tracked]
     );
 }
 

@@ -1,5 +1,6 @@
 //! Confined working reads and incremental immutable-source extraction.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::{self, ErrorKind, Read};
 #[cfg(unix)]
@@ -9,7 +10,6 @@ use std::path::{Path, PathBuf};
 use crate::error::{Error, InternalError, IoResult, Result};
 use crate::fingerprint::{self, Fingerprint};
 use crate::identity::RepoPath;
-use crate::stored_names;
 
 /// An owned fresh extraction, removed on failure until `finish` succeeds.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ArchiveMock))]
@@ -29,8 +29,8 @@ pub trait Disk: Send + Sync {
     fn canonicalize(&self, path: &Path) -> Result<PathBuf>;
     /// Locate the entry and possible checkout boundary that Git can inspect.
     fn working_path(&self, root: &Path, path: &RepoPath) -> Result<WorkingPath>;
-    /// Spell an existing path with the names that its folders store.
-    fn stored_path(&self, root: &Path, path: &RepoPath) -> Result<RepoPath>;
+    /// List the names that a folder stores; a folder that cannot be listed gives none.
+    fn names(&self, folder: &Path) -> BTreeSet<String>;
     /// Read a confined regular working file; a vanished candidate returns none.
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>>;
     /// Fingerprint a confined regular file; a vanished file returns none.
@@ -110,8 +110,12 @@ impl Disk for SystemDisk {
         Ok(working)
     }
 
-    fn stored_path(&self, root: &Path, path: &RepoPath) -> Result<RepoPath> {
-        RepoPath::parse(&stored_names::read(root, path))
+    fn names(&self, folder: &Path) -> BTreeSet<String> {
+        fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+            .collect()
     }
 
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>> {
