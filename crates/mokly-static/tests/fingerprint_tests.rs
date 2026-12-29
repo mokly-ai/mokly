@@ -207,7 +207,15 @@ fn replacing_a_root_with_a_symlink_aborts_even_with_the_same_members_and_bytes()
 #[cfg(unix)]
 #[test]
 fn a_dependency_file_is_checked_at_its_repository_path_and_not_at_its_logical_name() {
-    for changed in ["edited target", "moved link", "file with the logical name"] {
+    let linked = "app/node_modules/ui/skin.css";
+    let logical = "node_modules/ui/skin.css";
+    for (changed, files) in [
+        ("edited target", &[linked][..]),
+        ("moved link", &[linked]),
+        ("file with the logical name", &[linked]),
+        ("edited target", &[linked, logical]),
+        ("file with the logical name", &[linked, logical]),
+    ] {
         let (_temporary, config) = fixture();
         let root = &config.repo_root;
         for folder in ["packages/ui", "packages/copy", "node_modules/ui"] {
@@ -220,10 +228,13 @@ fn a_dependency_file_is_checked_at_its_repository_path_and_not_at_its_logical_na
         let tree = CapturedTree::new(Arc::new(WorkingTree));
         tree.capture(
             root,
-            &["node_modules/ui/skin.css".into()],
+            &[logical.into()],
             &BTreeMap::from([(
-                "node_modules/ui/skin.css".into(),
-                BTreeSet::from(["app/node_modules/ui/skin.css".into()]),
+                logical.into(),
+                files
+                    .iter()
+                    .map(|file| (*file).into())
+                    .collect::<BTreeSet<_>>(),
             )]),
             &Default::default(),
         )
@@ -240,14 +251,14 @@ fn a_dependency_file_is_checked_at_its_repository_path_and_not_at_its_logical_na
                 Some(link.join("skin.css"))
             }
             _ => {
-                fs::write(root.join("node_modules/ui/skin.css"), "after").unwrap();
-                None
+                fs::write(root.join(logical), "after").unwrap();
+                files.contains(&logical).then(|| root.join(logical))
             }
         };
         let path = match tree.verify() {
             Err(Error::InputsChanged { path }) => Some(path),
             result => result.map(|()| None).unwrap(),
         };
-        assert_eq!(path, expected, "{changed}");
+        assert_eq!(path, expected, "{changed}: {files:?}");
     }
 }

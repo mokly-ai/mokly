@@ -69,3 +69,14 @@ fn a_linked_input_has_the_repository_path_of_its_logical_name() {
     ]);
     assert_eq!(files, expected);
 }
+
+#[test]
+fn a_linked_input_keeps_a_name_that_is_a_path_of_its_dependency_root() {
+    let aliases = BTreeMap::from([
+        ("node_modules".into(), "node_modules".into()),
+        ("tools/node_modules".into(), "node_modules".into()),
+    ]);
+    let mut files = BTreeMap::new();
+    link(&mut files, "node_modules/ui/skin.css", &aliases);
+    assert_eq!(files, BTreeMap::new());
+}

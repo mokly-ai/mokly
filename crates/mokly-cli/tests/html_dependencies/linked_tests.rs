@@ -2,6 +2,10 @@
 
 use std::fs;
 
+use mokly_model::public_index::CatalogueReadModel;
+use mokly_model::public_metadata::ChangesStatus;
+use mokly_model::review_affected::ReviewSide;
+use mokly_model::{namespace, routes};
 use tempfile::TempDir;
 
 use crate::links::link_directory;
@@ -65,5 +69,37 @@ fn a_build_reads_the_ignored_stylesheet_of_the_nearest_workspace_link() {
         let style = site.join("static/mokly-generated/styles/app/style.css");
         let css = fs::read_to_string(style).unwrap();
         assert!(css.contains(expected), "{links:?}: {css}");
+    }
+}
+
+#[test]
+fn changes_reads_the_committed_stylesheet_of_a_nested_workspace_link() {
+    let fixture = workspace(&[("packages/ui", "app/node_modules/@acme/ui")]);
+    let root = fixture.path();
+    git(root, &["add", "-f", "packages/ui/esm"]);
+    git(root, &["commit", "-qm", "built files"]);
+    git(root, &["branch", "-f", "fixture-base"]);
+    write(
+        root,
+        "packages/ui/esm/skin.css",
+        ".card { --from: working }",
+    );
+
+    let result = build(&root.join("app"), false);
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    assert!(result.status.success(), "{stderr}");
+    let site = root.join("app/.context/site");
+    let index = fs::read(site.join(namespace::viewer("index.json"))).unwrap();
+    let index: CatalogueReadModel = serde_json::from_slice(&index).unwrap();
+    assert_eq!(index.changes_status, ChangesStatus::Ready, "{stderr}");
+    let style = format!("{}/styles/app/style.css", namespace::GENERATED_DIRECTORY);
+    let before = routes::comparison_snapshot(ReviewSide::Before, &style);
+    let before = site.join(index.comparison_url.0.unwrap()).join(before);
+    for (path, expected) in [
+        (before, "packages/ui"),
+        (site.join("static").join(&style), "working"),
+    ] {
+        let css = fs::read_to_string(path).unwrap();
+        assert!(css.contains(expected), "{expected}: {css}");
     }
 }

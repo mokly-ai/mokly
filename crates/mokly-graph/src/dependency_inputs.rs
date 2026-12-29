@@ -34,9 +34,15 @@ pub(crate) fn stylesheet(
     );
 }
 
-/// Record the repository path of an input from a linked workspace package.
+/// Record the repository path of an input from a linked workspace package. A name that already
+/// is a repository path of its dependency root needs no record.
 pub(crate) fn link(files: &mut Files, path: &str, aliases: &BTreeMap<String, String>) {
-    if let Some(file) = file(path, aliases).filter(|file| file != path) {
+    let Some((directory, below)) = place(path, aliases) else {
+        return;
+    };
+    let logical = &path[..path.len() - below.len()];
+    if directory != logical && aliases.get(logical).is_none_or(|name| name != logical) {
+        let file = format!("{directory}{below}");
         files.entry(path.into()).or_default().insert(file);
     }
 }
@@ -53,12 +59,6 @@ pub(crate) fn keep<'n>(files: &mut Files, names: impl IntoIterator<Item = &'n St
 /// The authored dependency directory of a bundle input.
 pub(crate) fn directory(path: &str, aliases: &BTreeMap<String, String>) -> Option<String> {
     place(path, aliases).map(|(directory, _)| directory)
-}
-
-/// The repository path of a bundle input. A logical name selects a dependency root, so the file
-/// is below the authored directory of that root.
-fn file(path: &str, aliases: &BTreeMap<String, String>) -> Option<String> {
-    place(path, aliases).map(|(directory, below)| format!("{directory}{below}"))
 }
 
 /// The authored dependency directory of a bundle input, and the rest of the path.
