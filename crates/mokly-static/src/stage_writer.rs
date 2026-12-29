@@ -216,15 +216,15 @@ impl PendingComparison {
     }
 
     pub(crate) fn deferred_documents(&self) -> DeferredDocuments {
-        DeferredDocuments::new(
-            self.scratch(".before-documents", self.stage.before_document_memory_limit),
-        )
+        DeferredDocuments::new(self.scratch(self.stage.before_document_memory_limit))
     }
 
-    pub(crate) fn scratch(&self, name: &str, memory_limit: usize) -> Scratch {
+    /// The storage of one store. What passes `memory_limit` goes into one unnamed file on
+    /// the file system of the stage.
+    pub(crate) fn scratch(&self, memory_limit: usize) -> Scratch {
         Scratch::new(
             Arc::clone(&self.stage.files),
-            self.stage.output().files.root.join(name),
+            self.stage.output().files.root.clone(),
             memory_limit,
         )
     }

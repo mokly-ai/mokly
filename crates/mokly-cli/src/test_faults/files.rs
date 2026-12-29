@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_static::error::Result;
-use mokly_static::filesystem::{Entry, Files};
+use mokly_static::filesystem::{Entry, Files, SpillFile};
 
 use super::{Faults, failure};
 
@@ -54,6 +54,10 @@ impl Files for Injected {
     fn create_file(&self, path: &Path) -> Result<Box<dyn Write>> {
         self.check_stage_write(path)?;
         self.inner.create_file(path)
+    }
+    fn spill_file(&self, directory: &Path) -> Result<Arc<dyn SpillFile>> {
+        self.check_stage_write(directory)?;
+        self.inner.spill_file(directory)
     }
     fn unlink(&self, path: &Path) -> Result<()> {
         if path.components().any(|part| part.as_os_str() == "backup")

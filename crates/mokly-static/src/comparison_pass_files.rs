@@ -31,7 +31,7 @@ pub(crate) struct BeforeFiles {
 impl BeforeFiles {
     pub(crate) fn new(writer: &StageWriter, generation: Arc<dyn RenderGeneration>) -> Result<Self> {
         let pending = writer.comparison()?;
-        let usage = UsageStore::new(pending.scratch(".before-usage", BEFORE_USAGE_MEMORY_LIMIT));
+        let usage = UsageStore::new(pending.scratch(BEFORE_USAGE_MEMORY_LIMIT));
         Ok(Self {
             deferred: pending.deferred_documents(),
             pending,
@@ -85,7 +85,7 @@ impl BeforeFiles {
             equal,
             usage,
         } = self;
-        usage.discard()?;
+        drop(usage);
         for route in mark_equal_views(generation.as_ref(), equal, result, details, removed)? {
             embedded.require(route);
         }
@@ -95,7 +95,7 @@ impl BeforeFiles {
     }
 
     /// Close a generation that no reader opens. Set the `sameDocument` markers of the
-    /// equal views, then discard the staged before documents and the scratch, so that
+    /// equal views, then discard the staged before documents, so that
     /// the generation stays empty. It writes no file and reads none.
     pub(crate) fn close_empty(
         mut self,
@@ -114,8 +114,6 @@ impl BeforeFiles {
     }
 
     pub(crate) fn discard(self) -> Result<()> {
-        self.deferred.discard()?;
-        self.usage.discard()?;
         self.pending.discard()
     }
 }
