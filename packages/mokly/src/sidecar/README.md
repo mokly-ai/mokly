@@ -634,6 +634,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/toolchain.ts`](./toolchain.ts) holds
   `toolchainIdentity`, which each sidecar process computes once from the
   package root, the Mokly, esbuild, and Node versions, and every `dist/` file.
+  Its `contentInputs` gives the recipe the same identity without the package
+  root, beside the manifest lookups of the compile.
   [`vite-toolchain.ts`](./vite-toolchain.ts) adds the Vite version and real
   package path to Vite compile and reuse checks.
 - [`src/sidecar/resolution-evidence.ts`](./resolution-evidence.ts)
