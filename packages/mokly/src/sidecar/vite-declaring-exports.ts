@@ -41,7 +41,7 @@ export function viteDeclaringExports(
 }
 
 /** Distinguish local exports from both forms of a re-export. */
-export function declaredNames({ body }: ExportProgram): string[] {
+function declaredNames({ body }: ExportProgram): string[] {
   const forwarded = new Set(
     body.flatMap((node) =>
       node.type === "ImportDeclaration"

@@ -99,11 +99,11 @@ list is absent when no stories entry names one. Each record has these fields:
   comes from the module and the name of each binding that defines the
   component or a component inside it through `memo` and `forwardRef`, with the
   position of the value for a `let` or `var` binding. It also comes from the
-  export paths of these components outside stories files, and then also from
-  the export paths of installed modules that declare them. A component
-  without such a binding and without such a path, such as one from an
-  installed package, has the identity `opaque`. The core then takes the
-  identity from the handle and from the
+  export paths of these components outside stories files. An export path in an
+  installed module that Node loads counts only together with another binding
+  or path. A component without another one, such as one from an installed
+  package, has the identity `opaque`. The core then takes the identity from
+  the handle and from the
   closure of the stories file in the graph of that file: the stories file and
   each module that it imports, directly or through other modules. The closure
   counts with the module and resolution inputs of a

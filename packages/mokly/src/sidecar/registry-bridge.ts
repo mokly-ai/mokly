@@ -8,6 +8,7 @@ import {
   absent,
   comparePaths,
   componentValues,
+  DeclaringPathIndex,
   matchesComponentChain,
   objectValue,
   valueAtPath,
@@ -18,8 +19,6 @@ import type {
   DeclaringExports,
   ValueKey,
 } from "./registry-paths.js";
-import { storyIndexes } from "./story-indexes.js";
-import type { StoryIndexes } from "./story-indexes.js";
 import type { InstalledExports } from "./story-installed-exports.js";
 import { graphName } from "./vite-setups.js";
 
@@ -78,7 +77,8 @@ export class RegistryBridge {
     string,
     ReadonlyMap<string, DeclaringExports>
   >();
-  private readonly installed = new Map<string, InstalledExports>();
+  /** The installed modules of each graph, when several graphs share them. */
+  readonly installed = new Map<string, InstalledExports>();
   private readonly local = new Map<string, WeakMap<object, Registration>>();
   private readonly shared = new Map<string | undefined, RegisteredPaths[]>();
   private readonly registrations = new Set<Registration>();
@@ -118,11 +118,11 @@ export class RegistryBridge {
   }
 
   /** Share one declaring-path walk per graph across all story registrations. */
-  storyIndexes(): ReadonlyMap<string, StoryIndexes> {
+  storyIndexes(): ReadonlyMap<string, DeclaringPathIndex> {
     return new Map(
       [...this.modules].map(([graph, modules]) => [
         graph,
-        storyIndexes(modules, this.installed.get(graph)),
+        new DeclaringPathIndex(modules),
       ]),
     );
   }
@@ -142,19 +142,26 @@ export class RegistryBridge {
     return paths;
   }
 
-  /** Test registered keys against the component's live bindings in this graph. */
+  /**
+   * Test registered keys against the component's live bindings in this graph,
+   * and the installed components of a registration against its installed exports.
+   */
   componentMatcher(graph: string, type: object, chain: ReadonlySet<object>) {
     const modules = this.modules.get(graph);
     if (!modules) return;
-    const installed = this.installed.get(graph)?.declaring;
-    return (keys: ComponentChain<ValueKey>) =>
-      [modules, installed].some(
-        (modules) =>
-          modules &&
-          matchesComponentChain(type, chain, keys, (key) =>
-            valueAtPath(modules, key),
-          ),
-      );
+    const installed = this.installed.get(graph);
+    return (
+      keys: ComponentChain<ValueKey>,
+      components: ComponentChain<object> | undefined,
+    ) =>
+      matchesComponentChain(type, chain, keys, (key) =>
+        valueAtPath(modules, key),
+      ) ||
+      (installed !== undefined &&
+        components !== undefined &&
+        matchesComponentChain(type, chain, components, (value) =>
+          chain.has(value) && installed.has(value) ? value : absent,
+        ));
   }
 
   private registrationKeys(graph: string, value: object): ValueKey[] {

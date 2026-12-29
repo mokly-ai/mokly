@@ -1257,7 +1257,6 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   transform run no framework fallback.
   [`vite-node-peers.ts`](./vite-node-peers.ts) scopes Node's resolve hook to each
   request so dependencies of a Vite generation load one React runtime.
-  `resolveNodeImport` resolves an import of an installed module as Node did.
   It keeps the peer paths of evaluated generations. It also keeps the digests
   and directory membership of recorded inputs that the repository ownership rule
   treats as unowned. A conflict returns `fresh-worker-required` before evaluation.
@@ -1704,11 +1703,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   name with its query variant. `componentKeys` gives every declaring path of a
   value and of its `memo` and `forwardRef` inner types. `storyIndexes` gives
   one `DeclaringPathIndex` for each graph, which every story registration
-  shares, and one for the installed modules of the graph.
-  [`src/sidecar/story-indexes.ts`](./story-indexes.ts) builds both.
-  `componentMatcher` tests the keys of a story registration against a
-  rendered type in the live exports of a graph and of its installed modules,
-  with `matchesComponentChain`.
+  shares. `componentMatcher` tests the keys of a story registration against a
+  rendered type in the live exports of a graph, and its installed components
+  against the installed modules of the graph, with `matchesComponentChain`.
   `register` stores a
   registration by object in its graph, and with its declaring paths under its
   defining module. Inside `registerEntries`, the registrations share one path
@@ -1737,19 +1734,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   which both story lookups use: one wrapper chain holds the first member of
   the other. Below each export, and in a wrapper chain, the helpers read only
   own data properties and stop at a proxy, so no getter runs.
-  [`src/sidecar/story-installed-exports.ts`](./story-installed-exports.ts) holds
-  `InstalledExports`, the installed modules that one folder graph loads
-  through Node. It gives the declaring keys of the story components only, now
-  and in each module that loads later. `modules` gives the installed modules
-  that the graph imports and that export a component. Only a generation with
-  two or more folder graphs uses it.
-  [`src/sidecar/installed-modules.ts`](./installed-modules.ts) keeps one
-  `InstalledModule` for each loaded file of the process. `declaringModule`
-  follows its re-exports to the module that binds the value.
-  [`src/sidecar/installed-syntax.ts`](./installed-syntax.ts) reads the
-  declared names, the re-exports, and the `export *` sources of an ES module.
-  [`src/sidecar/story-meta-components.ts`](./story-meta-components.ts) gives
-  the `component` of each stories meta with its wrapper chain.
+  [`src/sidecar/story-installed-exports.ts`](./story-installed-exports.ts)
+  holds `InstalledExports`, the installed modules that one folder graph loads
+  through Node. Node gives every graph the same copy of a module, so a story
+  component of an installed module matches by object in each graph whose
+  installed modules export it. `keys` gives its export paths, and `files` the
+  modules that export it. Only a generation with two or more folder graphs
+  uses it.
   [`src/sidecar/render-session.ts`](./render-session.ts) holds `renderScope`,
   which gives a render the runtime, the exports, and the bridge lookups of the
   graph of its entry. It also holds `renderSession`, which makes the state of
@@ -2105,8 +2096,8 @@ and its location in development JSX.
   of each story registration. The identity of the component is a digest of
   the defining module, the binding name, and the position of a `let` or `var`
   value of each marked member of its wrapper chain, and of its export paths
-  outside stories files. The digest also holds the installed declaring keys
-  of such a component. A component without a binding and without such an
+  outside stories files. The digest also holds the export paths of the
+  installed modules that lead to such a component. A component without a binding and without such an
   export path gets the identity `opaque`. The core then derives the identity
   from the handle and the closure of the stories file, in
   [`crates/mokly-graph/src/render_preparation.rs`](../../../../crates/mokly-graph/src/render_preparation.rs).

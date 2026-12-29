@@ -17,7 +17,6 @@ import { inside, logical } from "./path-scope.js";
 import type { DeclaringExports } from "./registry-paths.js";
 import { registerNextFont } from "./registry-styles.js";
 import { InstalledExports } from "./story-installed-exports.js";
-import { storyMetaComponents } from "./story-meta-components.js";
 import { StoryUses } from "./story-use.js";
 import { viteEvaluationFailure } from "./vite-errors.js";
 import { retainViteNodeInputs } from "./vite-node-peers.js";
@@ -92,11 +91,8 @@ async function replay(
   const entries: BundleExports["entries"] = {};
   const stories: BundleExports["stories"] = {};
   const previews: NonNullable<BundleExports["previews"]> = {};
-  const installed: InstalledExports[] = [];
   for (const graph of graphs) {
     const runtime = new AuthoringRuntime(react);
-    const external = new InstalledExports((file) => names.name(file));
-    installed.push(external);
     const exports = await replayGraph(
       generation,
       {
@@ -108,7 +104,10 @@ async function replay(
       names,
       runtime,
       graph.folder,
-      { renderers: graph.renderers, installed: external },
+      {
+        renderers: graph.renderers,
+        installed: new InstalledExports((file) => names.name(file)),
+      },
     );
     generation.registrations.imports(
       graph.folder,
@@ -119,8 +118,6 @@ async function replay(
     Object.assign(stories, exports.stories);
     Object.assign(previews, exports.previews);
   }
-  const components = storyMetaComponents(stories);
-  for (const external of installed) await external.use(components);
   generation.exports = { entries, stories, previews };
 }
 
@@ -218,7 +215,7 @@ async function replayGraph(
         if (classes.has(file)) return classes.get(file);
         try {
           const namespace = await base.runExternalModule(file);
-          await folderGraph?.installed.load(file, namespace);
+          folderGraph?.installed.load(file, namespace);
           return namespace;
         } catch (error) {
           throw atModule(error, file);

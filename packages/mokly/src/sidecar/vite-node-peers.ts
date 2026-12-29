@@ -7,8 +7,6 @@ import { dependencyDirectory } from "./importer-resolution.js";
 import { inside, repositoryOwned } from "./path-scope.js";
 import { FreshViteWorker } from "./vite-errors.js";
 
-/** The scheme of an import that Mokly resolves for an installed module. */
-const importScheme = "mokly-installed-import:";
 const active = new AsyncLocalStorage<Generation | undefined>();
 const loadedFiles = new Map<string, string | null>();
 const loadedDirectories = new Map<string, string>();
@@ -63,13 +61,6 @@ export function withViteNodePeers<T>(
   if (!installed) {
     registerHooks({
       resolve(specifier, context, nextResolve) {
-        if (specifier.startsWith(importScheme)) {
-          const [source, parentURL]: [string, string] = JSON.parse(
-            specifier.slice(importScheme.length),
-          );
-          specifier = source;
-          context = { ...context, parentURL };
-        }
         const generation = active.getStore();
         if (
           !generation ||
@@ -91,13 +82,6 @@ export function withViteNodePeers<T>(
     installed = true;
   }
   return active.run(generation, run);
-}
-
-/** Resolve an import of an installed module as Node did when it loaded the module. */
-export function resolveNodeImport(specifier: string, parent: string): string {
-  return import.meta.resolve(
-    importScheme + JSON.stringify([specifier, parent]),
-  );
 }
 
 function dependencyParent(

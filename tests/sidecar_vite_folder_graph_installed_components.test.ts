@@ -32,6 +32,7 @@ const libraries = {
     export { Link, Link as Action };
     export const Other = ${element};
     export const Menu = { Item: ${element} };
+    export const Slots = { Current: ${element}, Next: ${element} };
     export const Row = ${element};
     export const MemoRow = memo(Row);
     const cached = ${element};
@@ -44,11 +45,16 @@ const libraries = {
     export const Item = Library.Menu.Item;`,
   [`${packages}/fixture-common/package.json`]:
     '{"name":"fixture-common","version":"1.0.0","main":"index.js"}',
-  [`${packages}/fixture-common/index.js`]: `const { jsx } = require('react/jsx-runtime');
-    exports.Card = ${element};`,
+  [`${packages}/fixture-common/index.js`]:
+    "exports.Card = require('./card.js');",
+  [`${packages}/fixture-common/card.js`]: `const { jsx } = require('react/jsx-runtime');
+    module.exports = ${element};`,
 };
 
-/** The import and the component of a story, then of a screen in each folder. */
+/**
+ * The import and the component of a story and of a screen in its folder, then
+ * those of a screen in the other folder.
+ */
 const matched = {
   direct: [
     "{ Button } from 'fixture-library'",
@@ -83,7 +89,7 @@ const matched = {
   common: [
     "{ Card } from 'fixture-common'",
     "Card",
-    "{ Card } from 'fixture-common'",
+    "Card from 'fixture-common/card.js'",
     "Card",
   ],
   renamed: [
@@ -103,8 +109,14 @@ const unmatched = {
   cached: [
     "{ getCached } from 'fixture-library'",
     "getCached()",
-    "{ getCached } from 'fixture-library'; const Cached = getCached()",
-    "Cached",
+    "{ getCached } from 'fixture-library'",
+    "getCached()",
+  ],
+  replaced: [
+    "{ Slots } from 'fixture-library'",
+    "Slots.Current",
+    "{ Slots } from 'fixture-library'; Slots.Current = Slots.Next",
+    "Slots.Current",
   ],
 } as const;
 
@@ -131,19 +143,23 @@ test("the page of an installed component lists the screens of each Storybook fol
     files[`${versions}/package.json`] = manifest("fixture-versions", version);
     files[`${versions}/index.js`] = `${jsx}export const Panel = ${element};`;
   }
-  for (const [name, [storyImport, component, screenImport, used]] of [
+  for (const [name, [storyImport, component, otherImport, other]] of [
     ...Object.entries(matched),
     ...Object.entries(unmatched),
   ]) {
     files[`packages/ui/specs/${name}.stories.tsx`] = `import ${storyImport};
         export default { title: '${name}', component: ${component} };
         export const Primary = {};`;
-    for (const folder of ["ui", "app"])
+    for (const [folder, source, used] of [
+      ["ui", storyImport, component],
+      ["app", otherImport, other],
+    ] as const)
       files[`packages/${folder}/specs/${name}-${folder}.mockup.tsx`] =
         `import { defineScreen } from '@mokly/mokly';
-          import ${screenImport};
+          import ${source};
+          const Used = ${used};
           export default defineScreen({ title: '${name} ${folder}', description: '',
-            render: () => <${used}>content</${used}> });`;
+            render: () => <Used>content</Used> });`;
   }
   const root = await consumer(context, files);
   const result = await build(

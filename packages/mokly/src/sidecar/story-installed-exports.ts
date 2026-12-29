@@ -1,82 +1,97 @@
 import { fileURLToPath } from "node:url";
 
-import { declaringModule, installedModule } from "./installed-modules.js";
-import type { InstalledModule } from "./installed-modules.js";
-import type { DeclaringExports } from "./registry-paths.js";
+import { comparePaths, walkDeclaringPaths } from "./registry-paths.js";
+import type { ValueKey } from "./registry-paths.js";
 
-/** The installed modules that one folder graph loads through Node. */
+type Namespace = Readonly<Record<string, unknown>>;
+
+/** The name that Node adds to the namespace of a CommonJS module. */
+const commonJsExports = "module.exports";
+
+/** One module that Node loaded, with the values that its exports reach. */
+class InstalledModule {
+  private reached: ReadonlySet<object> | undefined;
+
+  constructor(private readonly namespace: Namespace) {}
+
+  has(value: object): boolean {
+    if (!this.reached) {
+      const reached = new Set<object>();
+      this.walk((candidate) => reached.add(candidate));
+      this.reached = reached;
+    }
+    return this.reached.has(value);
+  }
+
+  keys(value: object, module: string): ValueKey[] {
+    const keys: ValueKey[] = [];
+    if (this.has(value))
+      this.walk((candidate, key) => {
+        if (candidate === value) keys.push({ ...key, module });
+      });
+    return keys;
+  }
+
+  private walk(visit: (value: object, key: ValueKey) => void): void {
+    const { namespace } = this;
+    const names = Object.keys(namespace).filter(
+      (name) => name !== commonJsExports,
+    );
+    walkDeclaringPaths(new Map([["", { namespace, names }]]), (value, key) => {
+      visit(value, key);
+      // The elements of binary data are no objects, and there can be millions.
+      return !ArrayBuffer.isView(value);
+    });
+  }
+}
+
+/** Node keeps each loaded module for the life of the process. */
+const loaded = new Map<string, InstalledModule>();
+
+/**
+ * The installed modules that one folder graph loads through Node. Node gives
+ * each graph the same copy of a module, so one object is one value in all
+ * graphs whose installed modules export it.
+ */
 export class InstalledExports {
-  /** The declaring modules of the story components, by portable name. */
-  readonly declaring = new Map<string, DeclaringExports>();
-  private readonly entries = new Set<InstalledModule>();
-  private readonly loaders = new WeakMap<object, Set<string>>();
-  private components: ReadonlySet<object> = new Set();
+  private readonly modules = new Map<
+    InstalledModule,
+    { file: string; name: string }
+  >();
 
   constructor(private readonly name: (file: string) => string) {}
 
-  async load(url: string, namespace: Record<string, unknown>): Promise<void> {
+  load(url: string, namespace: Namespace): void {
     if (!url.startsWith("file:")) return;
-    const module = installedModule(url, namespace);
-    if (this.entries.has(module)) return;
-    this.entries.add(module);
-    await this.declare(module);
-  }
-
-  /** Find the keys of these components, now and in each module that loads later. */
-  async use(components: ReadonlySet<object>): Promise<void> {
-    this.components = components;
-    for (const module of this.entries) await this.declare(module);
-  }
-
-  /** The modules that the graph imports and whose exports reach the component. */
-  modules(component: object): Iterable<string> {
-    return this.loaders.get(component) ?? [];
-  }
-
-  private async declare(module: InstalledModule): Promise<void> {
-    for (const component of this.components) {
-      const paths = module.paths(component);
-      if (!paths.length) continue;
-      const loader = this.portable(module);
-      if (loader === undefined) continue;
-      const loaders = this.loaders.get(component);
-      if (loaders) loaders.add(loader);
-      else this.loaders.set(component, new Set([loader]));
-      for (const path of paths) await this.bind(module, path, component);
-    }
-  }
-
-  /** Give every name that the declaring module binds to the component, not only `path`. */
-  private async bind(
-    module: InstalledModule,
-    path: readonly string[],
-    component: object,
-  ): Promise<void> {
-    let declaring: InstalledModule | undefined;
+    let file: string;
     try {
-      declaring = await declaringModule(module, path);
-    } catch {
-      // Node can load a file that the parser does not read, or a file that is gone.
-      return;
-    }
-    const name = declaring && this.portable(declaring);
-    if (!declaring || name === undefined) return;
-    const { declared } = (await declaring.syntax()) ?? {};
-    const names = new Set(this.declaring.get(name)?.names);
-    for (const [exportName] of declaring.paths(component))
-      if (exportName !== undefined && (!declared || declared.has(exportName)))
-        names.add(exportName);
-    this.declaring.set(name, {
-      namespace: declaring.namespace,
-      names: [...names],
-    });
-  }
-
-  private portable({ url }: InstalledModule): string | undefined {
-    try {
-      return this.name(fileURLToPath(url));
+      file = this.name(fileURLToPath(url));
     } catch {
       // A module outside each dependency root has no name that both sides share.
+      return;
     }
+    let module = loaded.get(url);
+    if (!module) loaded.set(url, (module = new InstalledModule(namespace)));
+    const { search, hash } = new URL(url);
+    this.modules.set(module, { file, name: file + search + hash });
+  }
+
+  /** Whether an export of a module that the graph loads reaches the value. */
+  has(value: object): boolean {
+    return [...this.modules.keys()].some((module) => module.has(value));
+  }
+
+  /** The paths from the exports of these modules to the value, in sorted order. */
+  keys(value: object): ValueKey[] {
+    return [...this.modules]
+      .flatMap(([module, { name }]) => module.keys(value, name))
+      .sort(comparePaths);
+  }
+
+  /** The files of the modules whose exports reach the value. */
+  files(value: object): string[] {
+    return [...this.modules].flatMap(([module, { file }]) =>
+      module.has(value) ? [file] : [],
+    );
   }
 }
