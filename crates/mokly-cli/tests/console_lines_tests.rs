@@ -66,11 +66,12 @@ fn console_probe() {
     let root = TempDir::new().unwrap();
     fixture(root.path());
     let cache = Cache::new();
-    let run = |mode: u32, arguments: &[&str], succeeds: bool| {
+    let write_only = OpenOptions::new().write(true).open("CONOUT$").unwrap();
+    let run = |mode: u32, stdout: &File, arguments: &[&str], succeeds: bool| {
         let start = cursor(&console);
         // SAFETY: the handle is open.
         assert_ne!(unsafe { SetConsoleMode(console.as_raw_handle(), mode) }, 0);
-        let stdout = Stdio::from(console.try_clone().unwrap());
+        let stdout = Stdio::from(stdout.try_clone().unwrap());
         let build = build(root.path(), &cache, stdout, &console, arguments);
         assert_eq!(build.status.success(), succeeds);
         let mut after = 0;
@@ -84,12 +85,14 @@ fn console_probe() {
     };
     let label = |text: &str| text.matches("Loading configuration").count();
 
-    let lines = run(TEXT_ONLY, &["--no-changes"], true);
+    let lines = run(TEXT_ONLY, &console, &["--no-changes"], true);
     assert_eq!(label(&lines), 2, "{lines}");
     assert!(lines.contains("Built Mokly"), "{lines}");
-    let failure = run(TEXT_ONLY, &["--config", "missing.json"], false);
+    let redirected = run(TEXT_ONLY, &write_only, &["--no-changes"], true);
+    assert_eq!(label(&redirected), 2, "{redirected}");
+    let failure = run(TEXT_ONLY, &console, &["--config", "missing.json"], false);
     assert!(failure.contains("[mokly/"), "{failure}");
-    for text in [&lines, &failure] {
+    for text in [&lines, &redirected, &failure] {
         for sequence in ["\u{1b}", "\u{2190}", "[2K", "[0m"] {
             assert!(!text.contains(sequence), "{sequence:?} in {text}");
         }
@@ -107,7 +110,7 @@ fn console_probe() {
     assert!(piped.contains("\x1b[32m+\x1b[0m Built Mokly"), "{piped:?}");
 
     let ansi = TEXT_ONLY | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-    let rows = run(ansi, &["--no-changes"], true);
+    let rows = run(ansi, &console, &["--no-changes"], true);
     assert_eq!(label(&rows), 1, "{rows}");
     process::exit(CHECKED);
 }

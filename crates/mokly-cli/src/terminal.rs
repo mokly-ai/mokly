@@ -4,14 +4,18 @@
 //! or holds only Mokly's fixed and computed text.
 
 use std::env;
+#[cfg(windows)]
+use std::fs::OpenOptions;
 use std::io::{self, IsTerminal, Write};
 #[cfg(windows)]
-use std::os::windows::io::AsRawHandle;
+use std::os::windows::io::{AsRawHandle, RawHandle};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_cli::redaction::SafeText;
 use terminal_size::{Width, terminal_size_of};
+#[cfg(windows)]
+use windows_sys::Win32::Storage::FileSystem::{FILE_TYPE_CHAR, GetFileType};
 #[cfg(windows)]
 use windows_sys::Win32::System::Console::{
     ENABLE_PROCESSED_OUTPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode,
@@ -124,18 +128,37 @@ impl Screen {
     /// console mode, such as the one of Git Bash, acts on ANSI sequences.
     #[cfg(windows)]
     fn of(stream: &(impl IsTerminal + AsRawHandle)) -> Self {
-        if !stream.is_terminal() {
-            return Self::None;
-        }
-        let mut mode = 0;
-        // SAFETY: the stream keeps its handle open, and `mode` is a valid place for the result.
-        let console = unsafe { GetConsoleMode(stream.as_raw_handle(), &mut mode) } != 0;
-        if console && mode & ANSI != ANSI {
-            Self::FullLines
+        let handle = stream.as_raw_handle();
+        let (mode, terminal) = if stream.is_terminal() {
+            (output_mode(handle), Self::Rows)
         } else {
-            Self::Rows
+            (write_only_mode(handle), Self::None)
+        };
+        match mode {
+            Some(mode) if mode & ANSI != ANSI => Self::FullLines,
+            _ => terminal,
         }
     }
+}
+
+#[cfg(windows)]
+fn output_mode(console: RawHandle) -> Option<u32> {
+    let mut mode = 0;
+    // SAFETY: the caller keeps the handle open, and `mode` is a valid place for the result.
+    (unsafe { GetConsoleMode(console, &mut mode) } != 0).then_some(mode)
+}
+
+/// The output mode behind a handle that can only write. A redirect to `CON` gives such
+/// a handle, and it cannot read the mode, so the console of this process gives it. The
+/// `NUL` device looks the same, and it shows nothing.
+#[cfg(windows)]
+fn write_only_mode(handle: RawHandle) -> Option<u32> {
+    // SAFETY: the call only checks the handle, which the caller keeps open.
+    if unsafe { GetFileType(handle) } != FILE_TYPE_CHAR {
+        return None;
+    }
+    let console = OpenOptions::new().read(true).write(true).open("CONOUT$");
+    output_mode(console.ok()?.as_raw_handle())
 }
 
 fn lines(text: &str, raw: bool) -> String {
