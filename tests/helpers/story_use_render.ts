@@ -1,6 +1,7 @@
 import type { TestContext } from "node:test";
 
 import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/BundleResult.js";
+import type { InstanceEdit } from "../../packages/mokly/src/generated/sidecar/InstanceEdit.js";
 import type { PageResult } from "../../packages/mokly/src/generated/sidecar/PageResult.js";
 import type { RenderResult } from "../../packages/mokly/src/generated/sidecar/RenderResult.js";
 import { viteFixture } from "../fixtures/vite/support.js";
@@ -41,12 +42,16 @@ export async function storyUseFixture(
     const axes = { generation, viewport: "mobile", colorScheme: "light" };
     return {
       title: (handle: string) => bindings[handle]?.title,
-      screen: (props: Record<string, unknown> = {}) =>
+      screen: (
+        props: Record<string, unknown> = {},
+        instanceEdits?: Record<string, InstanceEdit>,
+      ) =>
         sidecar.call<RenderResult>("renderScreen", {
           ...axes,
           handle,
           entry: bindings[handle],
           props,
+          ...(instanceEdits ? { instanceEdits } : {}),
         }),
       component: (handle: string, props: Record<string, unknown> = {}) =>
         sidecar.call<RenderResult>("renderComponent", {
