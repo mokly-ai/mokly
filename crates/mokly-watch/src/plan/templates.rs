@@ -1,6 +1,6 @@
 //! The folders of template imports, where a new match changes the bundle.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use mokly_catalogue::template_imports::TemplateFolder;
@@ -53,12 +53,12 @@ impl Plan {
             || self.template_folders.contains_key(directory)
     }
 
-    /// Whether only a template import needs the target `path`. Serve goes on without its watch.
-    pub(crate) fn only_lookup(&self, path: &Path) -> bool {
+    /// Whether Serve goes on without a watch of `directory`, which it asks for the target `path`.
+    /// Only a template import reads the entries of the target, and a file there needs its parent.
+    pub(crate) fn spares(&self, path: &Path, directory: &Path) -> bool {
         self.template_folders.contains_key(path)
             && !self.resolution_directories.contains_key(path)
-            && !self.exact.contains_key(path)
-            && !self.roots.contains(path)
+            && (directory == path || !self.exact.contains_key(path))
     }
 
     /// The folders of the template imports with their lookups.
@@ -80,28 +80,37 @@ impl Plan {
         self.leads_to_template(directory) && !self.attends(directory)
     }
 
-    /// The first folder of a lookup that can match other files after `event`. `entry` gives what is
-    /// at a path now, so an entry of the last bundle that a plugin writes again changes nothing. A
-    /// folder of a lookup that appears can hold any files.
-    pub fn matched_anew(&self, event: &Event, entry: impl Fn(&Path) -> Entry) -> Option<&Path> {
+    /// The first folder of each lookup that can match other files after `event`. `entry` gives
+    /// what is at a path now, so an entry of the last bundle that a plugin writes again changes
+    /// nothing. A folder of a lookup that comes, goes, or becomes a link can change any match.
+    pub fn matched_anew(&self, event: &Event, entry: impl Fn(&Path) -> Entry) -> BTreeSet<&Path> {
         let path = event.path.as_path();
+        let mut starts = BTreeSet::new();
+        if self.generated(path) {
+            return starts;
+        }
         let beside = path
             .parent()
             .and_then(|folder| self.template_folders.get(folder));
-        let mut below = self.template_folders.range(path.to_owned()..);
-        let below = below.next().filter(|(folder, _)| folder.starts_with(path));
-        if beside.is_none() && below.is_none() || self.generated(path) {
-            return None;
+        if let Some((lookups, name)) = beside.zip(path.file_name().and_then(|name| name.to_str())) {
+            let now = entry(path);
+            let differs = |lookup: &&TemplateFolder| lookup.differs(name, now.file, now.folder);
+            starts.extend(
+                lookups
+                    .iter()
+                    .filter(differs)
+                    .map(|lookup| lookup.start.as_path()),
+            );
         }
-        let now = entry(path);
-        let name = path.file_name().and_then(|name| name.to_str());
-        let beside = beside.zip(name).and_then(|(lookups, name)| {
-            let mut lookups = lookups.iter();
-            lookups.find(|lookup| lookup.differs(name, now.file, now.folder))
-        });
-        let appeared = matches!(event.kind, Kind::Directory | Kind::Membership) && now.folder;
-        let below = below.filter(|_| appeared);
-        let lookup = beside.or_else(|| below.and_then(|(_, lookups)| lookups.first()));
-        lookup.map(|lookup| lookup.start.as_path())
+        if matches!(event.kind, Kind::Directory | Kind::Membership) {
+            let below = self.template_folders.range(path.to_owned()..);
+            let below = below.take_while(|(folder, _)| folder.starts_with(path));
+            starts.extend(
+                below
+                    .flat_map(|(_, lookups)| lookups)
+                    .map(|lookup| lookup.start.as_path()),
+            );
+        }
+        starts
     }
 }

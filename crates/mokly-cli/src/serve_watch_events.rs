@@ -149,8 +149,10 @@ impl Look<'_> {
             return found;
         }
         let entry = |path: &Path| self.files.entry(path);
-        let start = self.plan.matched_anew(event, entry);
-        let starts = start.is_some_and(|start| self.once(Way::Template, start, event));
+        let mut starts = false;
+        for start in self.plan.matched_anew(event, entry) {
+            starts |= self.once(Way::Template, start, event);
+        }
         starts.then_some((Action::Rebuild, None)).or(found)
     }
 
@@ -272,4 +274,4 @@ fn classify(plan: &Plan, event: &Event, files: &dyn Observers) -> Option<Action>
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_templates_tests.rs"]
-mod serve_watch_templates_tests;
+pub(crate) mod serve_watch_templates_tests;

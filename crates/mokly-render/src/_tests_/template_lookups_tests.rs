@@ -110,11 +110,8 @@ fn a_repeated_lookup_differs_only_for_another_match() {
     let flat = lookup(false, &["a.js", "linked.js"]);
     assert!(flat.repeated(&current) == Some(flat.clone()));
     assert!(same.repeated(&tree(&[])) == Some(lookup(true, &[])));
-    assert!(
-        same.repeated(&tree(&[("", &[("locked", FOLDER)])]))
-            .is_none(),
-        "a failed read proves nothing"
-    );
+    let unreadable = tree(&[("", &[("a.js", FILE), ("locked", FOLDER)])]);
+    assert!(same.repeated(&unreadable) == Some(lookup(true, &["a.js"])));
 }
 
 #[test]
@@ -124,8 +121,15 @@ fn the_watch_gets_each_folder_with_the_files_of_the_bundle() {
         ("late.js", FILE),
         ("c", FOLDER),
         ("dist", FOLDER),
+        ("locked", FOLDER),
     ];
     let current = tree(&[("", kit), ("c", &[("d", FOLDER)]), ("c/d", &[])]);
+    let gone = lookup(true, &["a.js"]);
+    let gone = gone.folders(&tree(&[]), Path::new(KIT)).unwrap();
+    let [folder] = &gone[..] else {
+        panic!("a first folder that is gone keeps its record");
+    };
+    assert!(folder.below.is_empty() && folder.files.len() == 1);
     let start = |lookup: TemplateLookup| {
         let folders = lookup.folders(&current, Path::new(KIT)).unwrap();
         let starts = folders.iter().all(|folder| folder.start == Path::new(KIT));
@@ -139,7 +143,7 @@ fn the_watch_gets_each_folder_with_the_files_of_the_bundle() {
     assert_eq!(
         start(lookup(true, &["a.js", "c/d/b.js"])),
         BTreeMap::from([
-            (String::new(), (names(&["a.js"]), names(&["c"]))),
+            (String::new(), (names(&["a.js"]), names(&["c", "locked"]))),
             ("c/".into(), (names(&[]), names(&["d"]))),
             ("c/d/".into(), (names(&["b.js"]), names(&[]))),
         ])

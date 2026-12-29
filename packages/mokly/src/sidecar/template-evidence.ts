@@ -4,7 +4,7 @@ import path from "node:path";
 import type { CompiledGeneration } from "../generated/sidecar/CompiledGeneration.js";
 import type { TemplateImport } from "../generated/sidecar/TemplateImport.js";
 
-import { everyInput, missingFile } from "./file-digests.js";
+import { everyInput } from "./file-digests.js";
 import { OutsideRootsError } from "./module-path-errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { matchedEntries } from "./template-imports.js";
@@ -65,8 +65,8 @@ async function currentTemplate({
 function reachesFile(link: string): boolean {
   try {
     return !fs.statSync(link).isDirectory();
-  } catch (error) {
-    if (missingFile(error)) return false;
-    throw error;
+  } catch {
+    // A link can also lead to itself.
+    return false;
   }
 }

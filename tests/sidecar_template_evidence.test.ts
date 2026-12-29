@@ -80,6 +80,7 @@ test("the first match of a template import ends the reuse of a bundle", async (c
     path.join(kit, "dangling.mjs"),
     "file",
   );
+  await link(path.join(kit, "loop.mjs"), path.join(kit, "loop.mjs"), "file");
   assert.ok(await reused(), "no file is a match");
   await write(path.join(kit, "c/b.mjs"), text);
   assert.ok(!(await reused()));

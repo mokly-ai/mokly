@@ -11,11 +11,11 @@ use mokly_source_interface::tree::SourceTree;
 use crate::backend::{DirectoryWatch, NotifyFactory, WatchFactory};
 use crate::error::Result;
 use crate::event::Event;
+use crate::native_attachment::Attachment;
 use crate::native_events::Receiver;
-use crate::native_scan::Request;
+use crate::native_scan::{self, Request};
 use crate::observer::{Inbox, Observer};
 use crate::plan::Plan;
-use crate::{native_attachment, native_scan};
 
 mod events;
 mod moves;
@@ -42,6 +42,7 @@ struct State {
     named: BTreeSet<PathBuf>,
     recovered: Recovered,
     own_roots: BTreeSet<PathBuf>,
+    attachment: Attachment,
 }
 
 impl NativeObserver {
@@ -75,6 +76,8 @@ impl NativeObserver {
         match state.as_mut().filter(|state| state.roots == plan.roots) {
             Some(state) => state.attach(self.tree.as_ref(), plan, scan, &self.inbox),
             None => {
+                let refused = state.as_ref().map(|last| last.attachment.clone());
+                let refused = refused.unwrap_or_default();
                 let watcher = self.factory.create(Arc::new(Receiver {
                     repository: plan.repository.clone(),
                     inbox: self.inbox.clone(),
@@ -90,6 +93,7 @@ impl NativeObserver {
                     named: BTreeSet::new(),
                     recovered: Recovered::default(),
                     own_roots: plan.own_roots().cloned().collect(),
+                    attachment: refused,
                 };
                 replacement.attach(self.tree.as_ref(), plan, Scan::Named, &self.inbox)?;
                 let last = state.as_ref();
@@ -178,9 +182,8 @@ impl State {
         let mut needed = directories.clone();
         for (target, (_, registered)) in &self.registrations {
             directories.extend(registered.iter().cloned());
-            if !plan.only_lookup(target) {
-                needed.extend(registered.iter().cloned());
-            }
+            let spares = |path: &&PathBuf| plan.spares(target, path);
+            needed.extend(registered.iter().filter(|path| !spares(path)).cloned());
         }
         let advisory = self
             .directories
@@ -199,8 +202,12 @@ impl State {
         self.renew(&renewed);
         add.extend(renewed);
         remove.extend(self.replaced.iter().cloned());
-        let attached =
-            native_attachment::update(self.watcher.as_mut(), &add, &remove, &advisory, inbox)?;
+        let attached = self.attachment.update(
+            self.watcher.as_mut(),
+            [&add, &remove, &advisory],
+            &mut self.directories,
+            inbox,
+        )?;
         directories.retain(|path| self.directories.contains(path) && !add.contains(path));
         directories.extend(attached);
         self.directories = directories;

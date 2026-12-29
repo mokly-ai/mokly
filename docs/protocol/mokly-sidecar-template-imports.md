@@ -24,7 +24,8 @@ also reads each folder below it. A compiled recipe records each lookup:
 Reuse repeats each lookup, for a captured and for a marked compilation. The
 compilation is reused only while the lookup matches the recorded files. A file
 that appears after esbuild read its folder is not among the bundled files, so
-the next check finds it. A matched link counts while it reaches a file. A lookup
+the next check finds it. A matched link counts while it reaches a file. As for
+esbuild, a folder that cannot be read has no files. A lookup
 that starts outside the source and dependency roots has no record. The sidecar
 drops the records with the other reuse evidence when they do not fit the frame
 limit.
@@ -42,8 +43,8 @@ the bundle.
 
 Serve watches each folder that a lookup reads. A rebuild starts when a file
 appears or disappears that the pattern matches, and when a folder appears or
-disappears that the lookup reads. A new folder can already hold files, and it
-needs a watch of its own. A write of a file that the bundle already holds follows
+disappears that the lookup reads, the start folder included. A new folder can
+already hold files, and it needs a watch of its own. A write of a file that the bundle already holds follows
 the rules of a consumed file. Another file in these folders starts no rebuild,
 also after a failed one.
 
@@ -53,7 +54,8 @@ also after a failed one.
 - A start folder in an installed package follows the rules of an
   [exact input](./mokly-watch-denial.md#denied-directories) in a dependency root.
 - When the platform refuses a watch of such a folder, Serve reports it one time
-  and goes on.
+  and goes on. When it refuses a watch that Serve needs, Serve gives up the
+  watches of these folders first, because the platform can limit their number.
 
 A module or a plugin can write a matching file under a new name in each compile.
 So of the changes during a rebuild that only these rules see, the first one for

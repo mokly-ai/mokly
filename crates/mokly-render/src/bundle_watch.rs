@@ -146,15 +146,14 @@ fn mapped(
     })
 }
 
-/// The folders of a lookup below its real first folder. A folder that Serve cannot read gets no
-/// watch.
+/// The folders of a lookup below its real first folder, which can be gone.
 fn template_folders(
     lookup: &TemplateLookup,
     sources: &dyn SourceTree,
     start: &Path,
 ) -> Vec<TemplateFolder> {
     match sources.project(start) {
-        Ok(Some(node)) if node.identity == start => {
+        Ok(node) if node.as_ref().is_none_or(|node| node.identity == start) => {
             lookup.folders(sources, start).unwrap_or_default()
         }
         _ => Vec::new(),

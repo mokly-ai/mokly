@@ -262,3 +262,7 @@ pub(super) fn earliest(started: SystemTime, time: SystemTime) -> SystemTime {
 #[cfg(test)]
 #[path = "_tests_/serve_watch_files_tests.rs"]
 mod serve_watch_files_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_template_replay_tests.rs"]
+mod serve_watch_template_replay_tests;

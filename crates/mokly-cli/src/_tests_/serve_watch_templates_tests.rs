@@ -2,13 +2,12 @@
 //! rebuild does not start a loop.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use mokly_catalogue::template_imports::{TemplateFolder, TemplatePattern};
 use mokly_model::build_state::BuildDiagnostic;
-use mokly_source_interface::tree::{Child, FileKind, Node, SourceTreeMock};
 use mokly_watch::event::{Action, Batch, Event, Kind};
 use mokly_watch::observer::ObserverMock;
 use mokly_watch::plan::{Entry, Plan};
@@ -16,11 +15,10 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::serve_watch::serve_watch_tests::{config, watch};
 use crate::serve_watch::{WatchInputs, WatchedInputs};
-use crate::serve_watch_files::{self, NativeObservers, Observers, ObserversMock};
-use crate::serve_watch_plan::Coverage;
+use crate::serve_watch_files::ObserversMock;
 
 /// The folder `kit` of a template import, whose bundle holds `a.js` and reads the folder `c`.
-fn kit() -> TemplateFolder {
+pub(crate) fn kit() -> TemplateFolder {
     TemplateFolder {
         start: "/repo/kit".into(),
         below: String::new(),
@@ -31,7 +29,7 @@ fn kit() -> TemplateFolder {
 }
 
 /// `new` and `c` are folders, and `gone.js` is absent. Each other path is a file.
-fn entry(path: &Path) -> Entry {
+pub(crate) fn entry(path: &Path) -> Entry {
     let name = path.file_name().unwrap();
     let folder = name == "new" || name == "c";
     Entry {
@@ -143,6 +141,33 @@ async fn a_new_match_in_each_rebuild_starts_one_rebuild_only() {
 }
 
 #[tokio::test]
+async fn a_write_in_one_lookup_leaves_the_first_change_of_another() {
+    let watched = watched();
+    let inner = TemplateFolder {
+        start: "/repo/kit/c".into(),
+        files: BTreeSet::new(),
+        folders: BTreeSet::new(),
+        ..kit()
+    };
+    let outer = TemplateFolder {
+        start: "/repo/kit".into(),
+        below: "c/".into(),
+        ..inner.clone()
+    };
+    watched.watch.state.lock().unwrap().plan.templates(
+        &BTreeMap::from([("kit/c".into(), vec![outer, inner])]),
+        &BTreeMap::new(),
+        None,
+        None,
+    );
+    let mut started = Vec::new();
+    for name in ["kit/1.js", "kit/c/2.js", "kit/c/3.js"] {
+        started.push(watched.during(name, Kind::Membership).await.is_some());
+    }
+    assert_eq!(started, [true, true, false]);
+}
+
+#[tokio::test]
 async fn after_a_failure_only_a_match_of_a_template_folder_is_a_retry() {
     let watched = watched();
     let failure = BuildDiagnostic {
@@ -155,97 +180,4 @@ async fn after_a_failure_only_a_match_of_a_template_folder_is_a_retry() {
         started.push(watched.action(path, Kind::Membership).await.is_some());
     }
     assert_eq!(started, [false, true]);
-}
-
-/// The names that changed in `kit` when it had no watch and holds `names` now.
-fn replayed(names: &'static [&str]) -> Vec<PathBuf> {
-    let files = Unimock::new((
-        ObserversMock::now
-            .each_call(matching!())
-            .returns(SystemTime::UNIX_EPOCH),
-        ObserversMock::entries
-            .some_call(matching!(_))
-            .answers_arc(Arc::new(|_, _| {
-                Ok(names.iter().map(|name| (*name).into()).collect())
-            })),
-        ObserversMock::entry
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(|_, path| {
-                if names.iter().any(|name| path.ends_with(name)) {
-                    entry(path)
-                } else {
-                    Entry::default()
-                }
-            })),
-    ));
-    let lookups = [kit()];
-    let coverage = Coverage {
-        observed: BTreeSet::new(),
-        unobserved: BTreeMap::new(),
-        unobserved_directories: BTreeMap::new(),
-        unobserved_templates: BTreeMap::from([(Path::new("/repo/kit"), &lookups[..])]),
-        reads: None,
-    };
-    let events = serve_watch_files::changed(&coverage, SystemTime::UNIX_EPOCH, &files);
-    events
-        .into_iter()
-        .map(|event| event.unwrap().path)
-        .collect()
-}
-
-#[test]
-fn a_match_that_changed_before_the_watch_replays() {
-    let paths = |names: &[&str]| -> Vec<PathBuf> {
-        names
-            .iter()
-            .map(|name| Path::new("/repo/kit").join(name))
-            .collect()
-    };
-    assert_eq!(replayed(&["a.js", "c", "notes.txt"]), paths(&[]));
-    assert_eq!(
-        replayed(&["a.js", "b.js", "c", "new"]),
-        paths(&["b.js", "new"])
-    );
-    assert_eq!(replayed(&["c"]), paths(&["a.js"]));
-    assert_eq!(replayed(&[]), paths(&["a.js", "c"]));
-}
-
-#[test]
-fn an_entry_is_a_folder_only_without_a_link() {
-    let tree = Unimock::new((
-        SourceTreeMock::project
-            .each_call(matching!(_))
-            .answers(&|_, path| {
-                let (lexical_kind, kind) = match path.file_name().unwrap().to_str().unwrap() {
-                    "file" => (FileKind::File, FileKind::File),
-                    "folder" => (FileKind::Directory, FileKind::Directory),
-                    "linked" => (FileKind::Symlink, FileKind::File),
-                    "alias" => (FileKind::Symlink, FileKind::Directory),
-                    _ => return Ok(None),
-                };
-                Ok(Some(Node {
-                    identity: path.into(),
-                    lexical_kind,
-                    kind,
-                }))
-            }),
-        SourceTreeMock::children
-            .some_call(matching!(_))
-            .answers(&|_, _| {
-                Ok(vec![Child {
-                    name: "folder".into(),
-                    kind: FileKind::Directory,
-                }])
-            }),
-    ));
-    let files = NativeObservers(Arc::new(tree));
-    let entry = |name: &str| {
-        let entry = files.entry(&Path::new("/repo").join(name));
-        (entry.file, entry.folder)
-    };
-    let entries = ["file", "folder", "linked", "alias", "gone"].map(entry);
-    let (file, folder, none) = ((true, false), (false, true), (false, false));
-    assert_eq!(entries, [file, folder, file, none, none]);
-    let names = files.entries(Path::new("/repo")).unwrap();
-    assert_eq!(names, BTreeSet::from(["folder".into()]));
 }

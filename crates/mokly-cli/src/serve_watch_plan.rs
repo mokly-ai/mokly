@@ -136,6 +136,23 @@ pub(super) struct Coverage<'a> {
     pub(super) reads: Option<&'a ReadStates>,
 }
 
+impl Coverage<'_> {
+    /// Whether each path gives an event, so that no change can be missed. It names every field, so
+    /// a new kind of input does not compile until this decides on it.
+    pub(super) fn is_complete(&self) -> bool {
+        let Self {
+            observed: _,
+            unobserved,
+            unobserved_directories,
+            unobserved_templates,
+            reads: _,
+        } = self;
+        unobserved.is_empty()
+            && unobserved_directories.is_empty()
+            && unobserved_templates.is_empty()
+    }
+}
+
 /// What the runtime recorded of a resolution directory.
 pub(super) struct Directory<'a> {
     pub(super) names: &'a BTreeSet<String>,

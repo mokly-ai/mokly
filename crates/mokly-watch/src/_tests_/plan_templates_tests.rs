@@ -54,7 +54,7 @@ fn each_admitted_folder_of_a_template_import_is_a_target() {
 }
 
 #[test]
-fn only_an_event_with_another_match_or_folder_changes_a_template_import() {
+fn only_an_event_that_can_give_another_match_changes_a_template_import() {
     const NONE: Entry = Entry {
         file: false,
         folder: false,
@@ -79,15 +79,16 @@ fn only_an_event_with_another_match_or_folder_changes_a_template_import() {
         ("library/kit/c", Kind::Directory, FOLDER, true),
         ("library/kit/c", Kind::Membership, NONE, true),
         ("library/kit", Kind::Directory, FOLDER, true),
+        ("library/kit", Kind::Membership, NONE, true),
         ("library", Kind::Directory, FOLDER, true),
         ("library", Kind::File, FOLDER, false),
-        ("library", Kind::Membership, NONE, false),
+        ("library", Kind::Membership, NONE, true),
         ("library/other", Kind::Directory, FOLDER, false),
     ] {
         let event = Event::new(Path::new("/repo").join(path), kind);
-        let start = plan.matched_anew(&event, |_| now);
-        let expected = changes.then_some(Path::new(START));
-        assert_eq!(start, expected, "{path} {kind:?} {now:?}");
+        let starts = plan.matched_anew(&event, |_| now);
+        let expected = BTreeSet::from_iter(changes.then_some(Path::new(START)));
+        assert_eq!(starts, expected, "{path} {kind:?} {now:?}");
     }
 }
 
@@ -109,4 +110,44 @@ fn a_folder_that_only_a_template_import_reads_is_no_other_input() {
     );
     assert!(!plan.only_template(kit));
     assert!(plan.only_template(&kit.join("c")));
+}
+
+#[test]
+fn one_event_counts_for_each_lookup_that_it_changes() {
+    let mut plan = plan();
+    let inner = TemplateFolder {
+        start: "/repo/library/kit/c".into(),
+        below: String::new(),
+        pattern: Arc::new(TemplatePattern::new(r"^[^/]*\.js$", false)),
+        files: BTreeSet::new(),
+        folders: BTreeSet::new(),
+    };
+    let mut lookups = plan.template_folders()[Path::new("/repo/library/kit/c")].clone();
+    lookups.push(inner);
+    let folders = BTreeMap::from([("library/kit/c".into(), lookups)]);
+    plan.templates(&folders, &BTreeMap::new(), None, None);
+    let event = Event::new("/repo/library/kit/c/b.js".into(), Kind::File);
+    let file = Entry {
+        file: true,
+        folder: false,
+    };
+    assert_eq!(
+        plan.matched_anew(&event, |_| file),
+        BTreeSet::from([Path::new(START), Path::new("/repo/library/kit/c")])
+    );
+}
+
+#[test]
+fn a_file_in_place_of_a_template_folder_keeps_the_required_watch_of_its_parent() {
+    let mut plan = plan();
+    let folder = Path::new(START);
+    let parent = Path::new("/repo/library");
+    assert!(plan.spares(folder, folder) && plan.spares(folder, parent));
+    let mut exact = plan.clone();
+    let files = BTreeSet::from(["library/kit".into()]);
+    exact.resolution(&files, &BTreeMap::new(), &BTreeMap::new(), None, None);
+    assert!(exact.spares(folder, folder) && !exact.spares(folder, parent));
+    let names = BTreeMap::from([("library/kit".into(), BTreeSet::new())]);
+    plan.resolution(&BTreeSet::new(), &names, &BTreeMap::new(), None, None);
+    assert!(!plan.spares(folder, folder));
 }

@@ -1,6 +1,6 @@
 //! Repeat the lookup of a template import in a source tree.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -10,6 +10,8 @@ use mokly_catalogue::template_imports::{
 use mokly_sidecar::compiled::TemplateImport;
 use mokly_source_interface::error::Result;
 use mokly_source_interface::tree::{Child, FileKind, SourceTree};
+
+use crate::watch_candidate::optional;
 
 /// One recorded lookup, with the files that the bundle holds.
 #[derive(Clone, PartialEq, Eq)]
@@ -31,7 +33,7 @@ impl TemplateLookup {
         }
     }
 
-    /// The same lookup with the files that it matches in `tree`, or none for a failed read.
+    /// The same lookup with the files that it matches in `tree`, or none for a stopped read.
     pub(crate) fn repeated(&self, tree: &dyn SourceTree) -> Option<Self> {
         let mut files = BTreeSet::new();
         let read = |below: &str, children: &[Child]| {
@@ -55,28 +57,27 @@ impl TemplateLookup {
     }
 
     /// Each folder that the lookup reads from `start`, for the watch of Serve. The files are those
-    /// of the bundle, so a file that appeared after it counts as new.
+    /// of the bundle, so a file that appeared after it counts as new. A first folder that is gone
+    /// has no entries, so its return counts too.
     pub(crate) fn folders(
         &self,
         tree: &dyn SourceTree,
         start: &Path,
     ) -> Result<Vec<TemplateFolder>> {
         let mut found = Vec::new();
+        let mut files: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+        for file in &self.files {
+            let (below, name) = file.split_at(file.rfind('/').map_or(0, |slash| slash + 1));
+            files.entry(below).or_default().insert(name.into());
+        }
         self.visit(tree, start, unwatched_folder, |below, children| {
             let children = children.iter().filter(|child| folder(child));
             let children = children.filter(|child| self.pattern.nested() && !unwatched(child));
-            let files = self
-                .files
-                .iter()
-                .filter_map(|file| file.strip_prefix(below));
             found.push(TemplateFolder {
                 start: start.into(),
                 below: below.into(),
                 pattern: self.pattern.clone(),
-                files: files
-                    .filter(|file| !file.contains('/'))
-                    .map(str::to_owned)
-                    .collect(),
+                files: files.remove(below).unwrap_or_default(),
                 folders: children.map(|child| child.name.clone()).collect(),
             });
             Ok(())
@@ -97,8 +98,8 @@ impl TemplateLookup {
                 .sum::<usize>()
     }
 
-    /// Give each folder that the lookup reads and its children to `read`. A folder that is gone
-    /// has none.
+    /// Give each folder that the lookup reads and its children to `read`. As for esbuild, a folder
+    /// that cannot be read has no children.
     fn visit(
         &self,
         tree: &dyn SourceTree,
@@ -108,9 +109,10 @@ impl TemplateLookup {
     ) -> Result<()> {
         let mut pending = vec![String::new()];
         while let Some(below) = pending.pop() {
-            let children = match tree.children(&start.join(&below)) {
-                Err(error) if error.is_vanished() => continue,
-                children => children?,
+            let children = match optional(tree.children(&start.join(&below)))? {
+                Some(children) => children,
+                None if below.is_empty() => Vec::new(),
+                None => continue,
             };
             read(&below, &children)?;
             if self.pattern.nested() {
@@ -134,9 +136,8 @@ fn unwatched(child: &Child) -> bool {
 
 /// esbuild takes each entry that is no folder as a file.
 fn reaches_file(tree: &dyn SourceTree, link: &Path) -> Result<bool> {
-    Ok(tree
-        .project(link)?
-        .is_some_and(|node| node.kind != FileKind::Directory))
+    let node = optional(tree.project(link))?.flatten();
+    Ok(node.is_some_and(|node| node.kind != FileKind::Directory))
 }
 
 #[cfg(test)]
