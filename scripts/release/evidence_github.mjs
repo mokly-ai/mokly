@@ -3,10 +3,14 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
-import { errorMessage } from "./evidence_contract.mjs";
+import { CI_WORKFLOW_PATH, errorMessage } from "./evidence_contract.mjs";
 
 const defaultExecute = promisify(execFile);
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+/** `ci.yml` runs on a push of this branch only. */
+const PUSH_BRANCH = "main";
+/** One page of the unfiltered run list, the most that GitHub returns at once. */
+const RECENT_RUNS = 100;
 
 export function createEvidenceGithub({
   token,
@@ -22,7 +26,8 @@ export function createEvidenceGithub({
     .map((part) => encodeURIComponent(part))
     .join("/");
 
-  async function requestJson(route) {
+  /** A next page makes the result absent, unless the caller asks for one page. */
+  async function requestJson(route, { onePage = false } = {}) {
     const url = `${apiRoot}/repos/${repositoryPath}/${route}`;
     try {
       const response = await fetchImpl(url, {
@@ -31,7 +36,7 @@ export function createEvidenceGithub({
       if (!response.ok)
         return absent(`GitHub GET ${route} returned ${response.status}`);
       const value = await response.json();
-      if (response.headers.get("link")?.includes('rel="next"'))
+      if (!onePage && response.headers.get("link")?.includes('rel="next"'))
         return absent(`GitHub GET ${route} exceeded the bounded listing`);
       return { outcome: "applicable", value };
     } catch (error) {
@@ -54,18 +59,55 @@ export function createEvidenceGithub({
     return { outcome: "applicable", value: values };
   }
 
+  /**
+   * The CI runs of the event and commit among the newest runs of the
+   * repository. GitHub's filtered run lists can lag behind this list. No filter
+   * of GitHub chose these runs, so each one must name the workflow file, the
+   * event, the commit and, for a push, the branch. An older run is not in it.
+   */
+  async function listRecentRuns(event, headSha) {
+    const route = `actions/runs?per_page=${RECENT_RUNS}`;
+    const result = await requestJson(route, { onePage: true });
+    if (result.outcome !== "applicable") return result;
+    const runs = result.value?.workflow_runs;
+    if (!Array.isArray(runs))
+      return absent(`GitHub GET ${route} returned an invalid listing`);
+    return {
+      outcome: "applicable",
+      value: runs.filter(
+        (run) =>
+          run?.path === CI_WORKFLOW_PATH &&
+          run.event === event &&
+          run.head_sha === headSha &&
+          (event !== "push" || run.head_branch === PUSH_BRANCH),
+      ),
+    };
+  }
+
+  /** The runs of the filtered list, or of the recent runs while it has none. */
+  async function listCommitRuns(event, headSha, status = "") {
+    const filtered = await requestListing(
+      `actions/workflows/ci.yml/runs?event=${encodeURIComponent(event)}&head_sha=${encodeURIComponent(headSha)}${status}`,
+      "workflow_runs",
+    );
+    if (filtered.outcome !== "applicable" || filtered.value.length > 0)
+      return filtered;
+    return await listRecentRuns(event, headSha);
+  }
+
   return {
     listPulls: (commit) => requestListing(`commits/${commit}/pulls`),
-    listRuns: (event, headSha) =>
-      requestListing(
-        `actions/workflows/ci.yml/runs?event=${encodeURIComponent(event)}&head_sha=${encodeURIComponent(headSha)}&status=success`,
-        "workflow_runs",
-      ),
-    listRunsInAnyStatus: (event, headSha) =>
-      requestListing(
-        `actions/workflows/ci.yml/runs?event=${encodeURIComponent(event)}&head_sha=${encodeURIComponent(headSha)}`,
-        "workflow_runs",
-      ),
+    async listRuns(event, headSha) {
+      const result = await listCommitRuns(event, headSha, "&status=success");
+      if (result.outcome !== "applicable") return result;
+      return {
+        outcome: "applicable",
+        value: result.value.filter(
+          (run) => run.status === "completed" && run.conclusion === "success",
+        ),
+      };
+    },
+    listRunsInAnyStatus: (event, headSha) => listCommitRuns(event, headSha),
     listJobs: (runId) => requestListing(`actions/runs/${runId}/jobs`, "jobs"),
     listArtifacts: (runId) =>
       requestListing(`actions/runs/${runId}/artifacts`, "artifacts"),

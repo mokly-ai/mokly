@@ -18,11 +18,20 @@ Evidence selection uses the GitHub REST API with a token that has `actions: read
 treated as proof. The client uses these endpoints:
 
 - `actions/workflows/ci.yml/runs` for successful push and pull-request runs;
+- `actions/runs`, one page of the newest runs of all workflows, while the
+  listing above shows no run of the commit, because GitHub's filtered listings
+  can lag behind the runs that exist;
 - `commits/{sha}/pulls` for merged pull requests associated with the tag commit;
 - `actions/runs/{id}/jobs` for the exact `Required CI` job result;
 - `actions/runs/{id}/artifacts` and `actions/artifacts/{id}/zip` for the
   dual-runtime Release Please `verification-*` reports; and
 - `git/commits/{sha}` for the tree named by an evidence commit.
+
+A run of the `actions/runs` page counts only when it names `ci.yml`, the asked
+event and the asked commit, and `main` for a push. Every rule below applies to
+it. The page is a second place to find a run, not a complete listing: it does not
+hold an older run, and preparation then stops as for a missing run. A failed read
+of the page is a failed read of the listing.
 
 Candidates must be completed, successful runs of `.github/workflows/ci.yml`
 whose head repository is the release repository. Runs from forks, other
