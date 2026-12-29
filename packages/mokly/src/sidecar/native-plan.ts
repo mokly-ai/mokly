@@ -6,6 +6,7 @@ import type { PlannedImport } from "../generated/sidecar/PlannedImport.js";
 import type { PlannedImportKind } from "../generated/sidecar/PlannedImportKind.js";
 import type { ResolutionPlan } from "../generated/sidecar/ResolutionPlan.js";
 
+import { hasBaseCopy } from "./base-copies.js";
 import { detail, protocol } from "./errors.js";
 import { ModuleFallback } from "./module-fallback.js";
 import type { FileMetafile } from "./module-files.js";
@@ -48,7 +49,8 @@ export interface NativePlan {
  * result stand, so only then are the native imports' dependency lookups
  * recorded. An import that may have taken a fallback path stays unplanned, as
  * does an import with a dropped suffix, because the plan holds no suffix.
- * A relative external edge skipped by the hook makes the result inexact.
+ * A relative external edge skipped by the hook makes the result inexact, as does
+ * a module of a template import whose bytes this side reads from another file.
  */
 export async function planNative(
   metafile: FileMetafile,
@@ -80,7 +82,7 @@ export async function planNative(
     file: string;
     target: Promise<Target | undefined>;
   }> = [];
-  let exact = true;
+  let exact = !hasBaseCopy(paths, metafile);
   for (const [file, input] of Object.entries(metafile.inputs)) {
     if (!path.isAbsolute(file)) continue;
     const directory = path.dirname(file);
