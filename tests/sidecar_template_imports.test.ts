@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -119,9 +119,9 @@ test("a template import matches the files that esbuild bundles", async (context)
 
 test("a template import can write a folder in another letter case", async (context) => {
   const root = await nativeRoot(context);
-  await write(path.join(root, "locale/a.js"), "export default 1;");
-  if (!existsSync(path.join(root, "LOCALE")))
-    return context.skip("the disk tells letter cases apart");
+  // A disk that ignores letter case keeps the first name of the folder.
+  for (const folder of ["locale", "Locale"])
+    await write(path.join(root, folder, "a.js"), "export default 1;");
   const { matched } = await bundled(root, "./Locale/${n}.js", []);
   assert.deepEqual(matched, [path.join(root, "Locale/a.js")]);
 });
