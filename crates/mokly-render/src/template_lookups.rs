@@ -8,7 +8,7 @@ use mokly_catalogue::template_imports::{
     TemplateFolder, TemplatePattern, skipped_folder, unwatched_folder,
 };
 use mokly_sidecar::compiled::TemplateImport;
-use mokly_source_interface::error::Result;
+use mokly_source_interface::error::{Result, SourceError};
 use mokly_source_interface::tree::{Child, FileKind, SourceTree};
 
 use crate::watch_candidate::optional;
@@ -57,8 +57,8 @@ impl TemplateLookup {
     }
 
     /// Each folder that the lookup reads from `start`, for the watch of Serve. The files are those
-    /// of the bundle, so a file that appeared after it counts as new. A first folder that is gone
-    /// has no entries, so its return counts too.
+    /// of the bundle, so a file that appeared after it counts as new. A folder that is
+    /// gone has no entries, so its return counts too.
     pub(crate) fn folders(
         &self,
         tree: &dyn SourceTree,
@@ -98,8 +98,8 @@ impl TemplateLookup {
                 .sum::<usize>()
     }
 
-    /// Give each folder that the lookup reads and its children to `read`. As for esbuild, a folder
-    /// that cannot be read has no children.
+    /// Give each folder that the lookup reads and its children to `read`. A folder that is gone has
+    /// no children, so its return counts. As for esbuild, a folder that cannot be read has none.
     fn visit(
         &self,
         tree: &dyn SourceTree,
@@ -109,10 +109,11 @@ impl TemplateLookup {
     ) -> Result<()> {
         let mut pending = vec![String::new()];
         while let Some(below) = pending.pop() {
-            let children = match optional(tree.children(&start.join(&below)))? {
-                Some(children) => children,
-                None if below.is_empty() => Vec::new(),
-                None => continue,
+            let children = match tree.children(&start.join(&below)) {
+                Ok(children) => children,
+                Err(error @ SourceError::Cancelled { .. }) => return Err(error),
+                Err(error) if below.is_empty() || error.is_vanished() => Vec::new(),
+                Err(_) => continue,
             };
             read(&below, &children)?;
             if self.pattern.nested() {

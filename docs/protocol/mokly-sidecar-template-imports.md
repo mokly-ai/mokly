@@ -53,9 +53,10 @@ also after a failed one.
   a denied folder.
 - A start folder in an installed package follows the rules of an
   [exact input](./mokly-watch-denial.md#denied-directories) in a dependency root.
-- When the platform refuses a watch of such a folder, Serve reports it one time
-  and goes on. When it refuses a watch that Serve needs, Serve gives up the
-  watches of these folders first, because the platform can limit their number.
+- When the platform refuses a watch of such a folder, Serve reports it and goes
+  on. It does not report the same refusal again while the source roots stay the
+  same. The platform can limit the number of watches. At the limit, Serve gives
+  up the watches of these folders for each other watch.
 
 A module or a plugin can write a matching file under a new name in each compile.
 So of the changes during a rebuild that only these rules see, the first one for

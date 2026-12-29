@@ -186,6 +186,8 @@ a later release.
   [`src/native/events.rs`](./src/native/events.rs) looks at the path of each raw
   event. [`src/native/moves.rs`](./src/native/moves.rs) renews the watches of
   moved folders, and notes which of them need the recovery of a hidden move.
+  [`src/native/registration.rs`](./src/native/registration.rs) gives the watcher
+  the directories of a plan, and those that only template imports need last.
 - [`src/backend.rs`](./src/backend.rs) defines `WatchFactory` and
   `DirectoryWatch`, which own native handle creation and batched updates,
   and their platform `notify` adapter `NotifyFactory`.

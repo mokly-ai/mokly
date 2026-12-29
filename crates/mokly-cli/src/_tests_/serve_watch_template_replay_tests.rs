@@ -7,25 +7,36 @@ use std::time::SystemTime;
 
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_source_interface::tree::{Child, FileKind, Node, SourceTreeMock};
-use mokly_watch::observer::ObserverMock;
-use mokly_watch::plan::Entry;
+use mokly_watch::error::Error;
+use mokly_watch::event::{Event, Kind};
+use mokly_watch::observer::{Observer, ObserverMock};
+use mokly_watch::plan::{Entry, Plan};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::serve_watch::WatchInputs;
 use crate::serve_watch::serve_watch_stale_tests::{generation_of, replayed as replayed_to};
 use crate::serve_watch::serve_watch_tests::{catalogue, prepared, watch};
+use crate::serve_watch::{WatchInputs, watch_result};
 use crate::serve_watch_events::serve_watch_templates_tests::{entry, kit};
 use crate::serve_watch_files::{self, NativeObservers, Observers, ObserversMock};
 use crate::serve_watch_plan::Coverage;
 
 /// The names that changed in `kit` when it had no watch and holds `names` now.
 fn replayed(names: &'static [&str]) -> Vec<PathBuf> {
+    let events = replayed_at("/repo/kit", names);
+    events.into_iter().map(|event| event.path).collect()
+}
+
+/// The events of `kit` when its real path is `real` now.
+fn replayed_at(real: &'static str, names: &'static [&str]) -> Vec<Event> {
     let files = Unimock::new((
         ObserversMock::now
             .each_call(matching!())
             .returns(SystemTime::UNIX_EPOCH),
-        ObserversMock::entries
+        ObserversMock::identity
             .some_call(matching!(_))
+            .returns(Ok(Some(real.into()))),
+        ObserversMock::entries
+            .each_call(matching!(_))
             .answers_arc(Arc::new(|_, _| {
                 Ok(names.iter().map(|name| (*name).into()).collect())
             })),
@@ -38,7 +49,8 @@ fn replayed(names: &'static [&str]) -> Vec<PathBuf> {
                     Entry::default()
                 }
             })),
-    ));
+    ))
+    .no_verify_in_drop();
     let lookups = [kit()];
     let coverage = Coverage {
         observed: BTreeSet::new(),
@@ -48,10 +60,7 @@ fn replayed(names: &'static [&str]) -> Vec<PathBuf> {
         reads: None,
     };
     let events = serve_watch_files::changed(&coverage, SystemTime::UNIX_EPOCH, &files);
-    events
-        .into_iter()
-        .map(|event| event.unwrap().path)
-        .collect()
+    events.into_iter().map(Result::unwrap).collect()
 }
 
 #[test]
@@ -69,6 +78,16 @@ fn a_match_that_changed_before_the_watch_replays() {
     );
     assert_eq!(replayed(&["c"]), paths(&["a.js"]));
     assert_eq!(replayed(&[]), paths(&["a.js", "c"]));
+}
+
+#[test]
+fn a_folder_that_became_a_link_before_the_watch_replays() {
+    let events = replayed_at("/repo/library", &["a.js", "c"]);
+    let [event] = &events[..] else {
+        panic!("one event for the folder: {events:?}");
+    };
+    assert_eq!(event.path, Path::new("/repo/kit"));
+    assert_eq!(event.kind, Kind::Directory);
 }
 
 /// A template import can be the only new input of a candidate.
@@ -95,6 +114,9 @@ fn a_candidate_replays_a_match_that_only_a_template_import_sees() {
         ObserversMock::now
             .each_call(matching!())
             .returns(SystemTime::UNIX_EPOCH),
+        ObserversMock::identity
+            .some_call(matching!(_))
+            .returns(Ok(Some("/repo/kit".into()))),
         ObserversMock::entries
             .some_call(matching!(_))
             .returns(Ok(BTreeSet::from([
@@ -116,6 +138,49 @@ fn a_candidate_replays_a_match_that_only_a_template_import_sees() {
         .map(|event| event.path.clone())
         .collect::<Vec<_>>();
     assert_eq!(paths, [Path::new("/repo/kit/b.js")]);
+}
+
+/// The platform can limit the watches of the old and the new observer together.
+#[test]
+fn the_template_folders_of_the_old_observer_make_room_for_a_new_one() {
+    let spared = Arc::new(Mutex::new(false));
+    let (released, room) = (spared.clone(), spared.clone());
+    let active = Unimock::new((
+        ObserverMock::observes.each_call(matching!(_)).returns(true),
+        ObserverMock::covers.some_call(matching!(_)).returns(true),
+        ObserverMock::replace
+            .some_call(matching!(_))
+            .answers_arc(Arc::new(move |_, plan: &Plan| {
+                assert!(plan.template_folders().is_empty());
+                assert!(plan.roots.contains(Path::new("/repo/specs")));
+                *released.lock().unwrap() = true;
+                Ok(())
+            })),
+    ));
+    let next: Arc<dyn Observer> = Arc::new(Unimock::new(()));
+    let attached = next.clone();
+    let files = Unimock::new(
+        ObserversMock::attach
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, _| {
+                if *room.lock().unwrap() {
+                    Ok(attached.clone())
+                } else {
+                    watch_result(Err(Error::Rescan))
+                }
+            })),
+    );
+    let watch = watch(Arc::new(active), files);
+    watch.state.lock().unwrap().plan.templates(
+        &BTreeMap::from([("kit".into(), vec![kit()])]),
+        &BTreeMap::new(),
+        None,
+        None,
+    );
+    let prepared = prepared("next", generation_of(catalogue()));
+    let candidate = watch.candidate(&prepared).unwrap();
+    assert!(Arc::ptr_eq(&candidate.observer, &next));
+    assert!(watch.state.lock().unwrap().refresh, "a drain restores them");
 }
 
 #[test]

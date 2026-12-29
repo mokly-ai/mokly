@@ -11,7 +11,6 @@ use mokly_source_interface::tree::SourceTree;
 use crate::backend::{DirectoryWatch, NotifyFactory, WatchFactory};
 use crate::error::Result;
 use crate::event::Event;
-use crate::native_attachment::Attachment;
 use crate::native_events::Receiver;
 use crate::native_scan::{self, Request};
 use crate::observer::{Inbox, Observer};
@@ -19,6 +18,7 @@ use crate::plan::Plan;
 
 mod events;
 mod moves;
+mod registration;
 
 use moves::{Recovered, Scan};
 
@@ -42,7 +42,9 @@ struct State {
     named: BTreeSet<PathBuf>,
     recovered: Recovered,
     own_roots: BTreeSet<PathBuf>,
-    attachment: Attachment,
+    /// The watches that only template imports need, and those that the platform refused.
+    optional: BTreeSet<PathBuf>,
+    refused: BTreeSet<PathBuf>,
 }
 
 impl NativeObserver {
@@ -76,8 +78,6 @@ impl NativeObserver {
         match state.as_mut().filter(|state| state.roots == plan.roots) {
             Some(state) => state.attach(self.tree.as_ref(), plan, scan, &self.inbox),
             None => {
-                let refused = state.as_ref().map(|last| last.attachment.clone());
-                let refused = refused.unwrap_or_default();
                 let watcher = self.factory.create(Arc::new(Receiver {
                     repository: plan.repository.clone(),
                     inbox: self.inbox.clone(),
@@ -93,9 +93,15 @@ impl NativeObserver {
                     named: BTreeSet::new(),
                     recovered: Recovered::default(),
                     own_roots: plan.own_roots().cloned().collect(),
-                    attachment: refused,
+                    optional: BTreeSet::new(),
+                    refused: BTreeSet::new(),
                 };
-                replacement.attach(self.tree.as_ref(), plan, Scan::Named, &self.inbox)?;
+                if let Some(last) = state.as_mut() {
+                    replacement.refused.clone_from(&last.refused);
+                    replacement.attach_beside(last, self.tree.as_ref(), plan, &self.inbox)?;
+                } else {
+                    replacement.attach(self.tree.as_ref(), plan, Scan::Named, &self.inbox)?;
+                }
                 let last = state.as_ref();
                 if let Some(last) = last.filter(|last| last.own_roots == replacement.own_roots) {
                     replacement.follow(last, scan);
@@ -169,51 +175,6 @@ impl State {
                 return Ok(());
             }
         }
-    }
-
-    /// Update the watcher one time. Return the additions, without the directories in `tried`.
-    fn register(
-        &mut self,
-        plan: &Plan,
-        tried: &BTreeSet<PathBuf>,
-        inbox: &Inbox,
-    ) -> Result<BTreeSet<PathBuf>> {
-        let mut directories = self.root_directories.clone();
-        let mut needed = directories.clone();
-        for (target, (_, registered)) in &self.registrations {
-            directories.extend(registered.iter().cloned());
-            let spares = |path: &&PathBuf| plan.spares(target, path);
-            needed.extend(registered.iter().filter(|path| !spares(path)).cloned());
-        }
-        let advisory = self
-            .directories
-            .union(&directories)
-            .filter(|path| !self.root_directories.contains(*path))
-            .filter(|path| !path.starts_with(&plan.repository) || !needed.contains(*path))
-            .cloned()
-            .collect();
-        let mut add: BTreeSet<_> = directories
-            .difference(&self.directories)
-            .filter(|path| !tried.contains(*path))
-            .cloned()
-            .collect();
-        let mut remove: BTreeSet<_> = self.directories.difference(&directories).cloned().collect();
-        let renewed: BTreeSet<_> = self.replaced.intersection(&directories).cloned().collect();
-        self.renew(&renewed);
-        add.extend(renewed);
-        remove.extend(self.replaced.iter().cloned());
-        let attached = self.attachment.update(
-            self.watcher.as_mut(),
-            [&add, &remove, &advisory],
-            &mut self.directories,
-            inbox,
-        )?;
-        directories.retain(|path| self.directories.contains(path) && !add.contains(path));
-        directories.extend(attached);
-        self.directories = directories;
-        self.replaced.clear();
-        self.named.clear();
-        Ok(add)
     }
 }
 

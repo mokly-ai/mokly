@@ -126,9 +126,13 @@ impl WatchInputs for WatchedInputs {
                 current.active_plan(),
             )
         };
-        let coverage = record.coverage(old.as_ref(), prepared);
+        let mut coverage = record.coverage(old.as_ref(), prepared);
         if changed {
-            let observer = self.factory.attach(&record.plan)?;
+            let files = self.factory.as_ref();
+            let (observer, spared) = serve_watch_state::attach(&self.state, files, &record.plan)?;
+            if spared {
+                coverage = record.coverage(old.as_ref(), prepared);
+            }
             let recheck = !old.covers(&record.plan);
             if !recheck {
                 self.replay(&observer, &coverage);

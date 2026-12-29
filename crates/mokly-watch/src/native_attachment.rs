@@ -1,79 +1,130 @@
-//! Failures of watches that Serve can miss use the existing observer warning channel.
+//! Admitted dependency-parent failures use the existing observer warning channel. So do those of
+//! the folders of template imports, which also give their watches up for each other directory.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use crate::backend::DirectoryWatch;
+use notify::ErrorKind;
+
+use crate::backend::{Attachment, DirectoryWatch};
 use crate::error::{Error, Result};
 use crate::observer::Inbox;
 
-/// The advisory directories that the platform refused. Each one gives one warning until it gets
-/// its watch.
-#[derive(Clone, Default)]
-pub(crate) struct Attachment {
-    refused: BTreeSet<PathBuf>,
+/// The changes of one registration.
+pub(crate) struct Batch<'a> {
+    pub(crate) add: &'a BTreeSet<PathBuf>,
+    pub(crate) remove: &'a BTreeSet<PathBuf>,
+    /// The directories whose failure only warns.
+    pub(crate) advisory: &'a BTreeSet<PathBuf>,
+    /// The directories that only template imports need. Their failure warns one time.
+    pub(crate) optional: &'a BTreeSet<PathBuf>,
 }
 
-impl Attachment {
-    /// Add and remove the watches of the first two sets. A failure of a directory in the third
-    /// set only warns. When the platform refuses a required watch, those of the third set in
-    /// `held` go first, because the platform can limit their number.
-    pub(crate) fn update(
-        &mut self,
-        watcher: &mut dyn DirectoryWatch,
-        [add, remove, advisory]: [&BTreeSet<PathBuf>; 3],
-        held: &mut BTreeSet<PathBuf>,
-        inbox: &Inbox,
-    ) -> Result<BTreeSet<PathBuf>> {
-        let required_add: BTreeSet<_> = add.difference(advisory).cloned().collect();
-        let required_remove: BTreeSet<_> = remove.difference(advisory).cloned().collect();
-        let mut attached = if required_add.is_empty() && required_remove.is_empty() {
-            BTreeSet::new()
-        } else {
-            match watcher.update(&required_add, &required_remove) {
-                Ok(paths) => paths,
-                Err(partial) => {
-                    let spare: BTreeSet<_> = held.intersection(advisory).cloned().collect();
-                    if spare.is_empty() {
-                        return Err(partial.error);
-                    }
-                    let removed = watcher.update(&BTreeSet::new(), &spare);
-                    held.retain(|path| !spare.contains(path));
-                    let again =
-                        removed.and_then(|_| watcher.update(&required_add, &required_remove));
-                    self.refuse(spare, partial.error, inbox);
-                    match again {
-                        Ok(paths) => paths,
-                        Err(partial) => return Err(partial.error),
-                    }
-                }
-            }
-        };
-        let advisory_add: BTreeSet<_> = add.intersection(advisory).cloned().collect();
-        let advisory_remove: BTreeSet<_> = remove.intersection(advisory).cloned().collect();
-        self.refused
-            .retain(|path| advisory.contains(path) && !required_add.contains(path));
-        if advisory_add.is_empty() && advisory_remove.is_empty() {
-            return Ok(attached);
+/// Update the required directories, then the advisory ones, then the optional ones. `held` loses
+/// each optional watch that made room, and `refused` keeps each optional directory without one.
+pub(crate) fn update(
+    watcher: &mut dyn DirectoryWatch,
+    batch: &Batch<'_>,
+    held: &mut BTreeSet<PathBuf>,
+    refused: &mut BTreeSet<PathBuf>,
+    inbox: &Inbox,
+) -> Result<BTreeSet<PathBuf>> {
+    let before = held.clone();
+    let required = |path: &PathBuf| !batch.advisory.contains(path) && !optional(batch, path);
+    let mut attached = match update_first(watcher, batch, held, required) {
+        Ok(paths) => paths,
+        Err(partial) => return Err(partial.error),
+    };
+    match update_first(watcher, batch, held, |path| batch.advisory.contains(path)) {
+        Ok(paths) => attached.extend(paths),
+        Err(partial) => {
+            attached.extend(partial.attached);
+            inbox.send(Err(partial.error));
         }
-        match watcher.update(&advisory_add, &advisory_remove) {
-            Ok(paths) => attached.extend(paths),
-            Err(partial) => {
-                attached.extend(partial.attached);
-                let missing = advisory_add.difference(&attached).cloned().collect();
-                self.refuse(missing, partial.error, inbox);
-            }
-        }
-        self.refused.retain(|path| !attached.contains(path));
-        Ok(attached)
     }
+    let (mut add, remove) = select(batch, |path| optional(batch, path));
+    add.extend(&(&before - held) - batch.remove);
+    match change(watcher, &add, &remove) {
+        Ok(paths) => attached.extend(paths),
+        Err(partial) => {
+            attached.extend(partial.attached);
+            let missing = &add - &attached;
+            if !missing.is_subset(refused) {
+                inbox.send(Err(partial.error));
+            }
+            refused.extend(missing);
+        }
+    }
+    refused.retain(|path| batch.optional.contains(path) && !attached.contains(path));
+    Ok(attached)
+}
 
-    fn refuse(&mut self, missing: BTreeSet<PathBuf>, error: Error, inbox: &Inbox) {
-        if !missing.is_subset(&self.refused) {
-            inbox.send(Err(error));
+/// Remove the watches of `optional` that `held` names. A failed removal keeps the others.
+pub(crate) fn release(
+    watcher: &mut dyn DirectoryWatch,
+    optional: &BTreeSet<PathBuf>,
+    held: &mut BTreeSet<PathBuf>,
+) {
+    let spare: BTreeSet<_> = held.intersection(optional).cloned().collect();
+    let kept = match watcher.update(&BTreeSet::new(), &spare) {
+        Ok(_) => BTreeSet::new(),
+        Err(partial) => partial.attached,
+    };
+    held.retain(|path| !spare.contains(path) || kept.contains(path));
+}
+
+fn optional(batch: &Batch<'_>, path: &PathBuf) -> bool {
+    batch.optional.contains(path)
+}
+
+/// The additions and the removals that `takes` accepts.
+fn select(
+    batch: &Batch<'_>,
+    takes: impl Fn(&PathBuf) -> bool,
+) -> (BTreeSet<PathBuf>, BTreeSet<PathBuf>) {
+    let part =
+        |paths: &BTreeSet<PathBuf>| paths.iter().filter(|path| takes(path)).cloned().collect();
+    (part(batch.add), part(batch.remove))
+}
+
+/// Update the directories that `takes` accepts. When the platform has no watch left, the optional
+/// ones make room for another try.
+fn update_first(
+    watcher: &mut dyn DirectoryWatch,
+    batch: &Batch<'_>,
+    held: &mut BTreeSet<PathBuf>,
+    takes: impl Fn(&PathBuf) -> bool,
+) -> Attachment {
+    let (add, remove) = select(batch, takes);
+    match change(watcher, &add, &remove) {
+        Err(partial) if full(&partial.error) && !held.is_disjoint(batch.optional) => {
+            release(watcher, batch.optional, held);
+            change(watcher, &add, &remove)
         }
-        self.refused.extend(missing);
+        attached => attached,
     }
+}
+
+fn change(
+    watcher: &mut dyn DirectoryWatch,
+    add: &BTreeSet<PathBuf>,
+    remove: &BTreeSet<PathBuf>,
+) -> Attachment {
+    if add.is_empty() && remove.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    watcher.update(add, remove)
+}
+
+/// Whether fewer watches can help.
+fn full(error: &Error) -> bool {
+    let Error::Observer { source } = error else {
+        return false;
+    };
+    matches!(
+        source.kind,
+        ErrorKind::MaxFilesWatch | ErrorKind::WatchStartFailed
+    )
 }
 
 #[cfg(test)]

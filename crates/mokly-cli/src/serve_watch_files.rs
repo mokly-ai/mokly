@@ -220,7 +220,8 @@ fn changed_names<'c>(
         })
 }
 
-/// The folder of a template import changed when a name matches other than in the last bundle.
+/// The folder of a template import changed when a name matches other than in the last bundle, or
+/// when a link leads to another folder now. The record holds real folders only.
 fn changed_matches<'c>(
     coverage: &'c Coverage<'_>,
     files: &'c dyn Observers,
@@ -229,6 +230,10 @@ fn changed_matches<'c>(
         .unobserved_templates
         .iter()
         .flat_map(|(path, lookups)| {
+            let identity = files.identity(path);
+            if identity.is_ok_and(|real| real.is_some_and(|real| real != **path)) {
+                return vec![Event::new(path.to_path_buf(), Kind::Directory)];
+            }
             let Ok(mut names) = files.entries(path) else {
                 return Vec::new();
             };

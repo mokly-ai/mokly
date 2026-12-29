@@ -11,6 +11,7 @@ use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::build_state::BuildDiagnostic;
+use mokly_server::error::Result;
 use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::observer::Observer;
@@ -96,6 +97,30 @@ impl State {
             active: self.active_plan(),
         })
     }
+}
+
+/// Attach a new observer for `plan` while the active one still watches. The platform can limit the
+/// watches of both together, so those that only template imports need make room, which the second
+/// value tells. The next drain restores them when the active observer stays.
+pub(super) fn attach(
+    state: &Mutex<State>,
+    files: &dyn Observers,
+    plan: &Plan,
+) -> Result<(Arc<dyn Observer>, bool)> {
+    let attached = files.attach(plan);
+    let (active, observer) = {
+        let state = lock(state);
+        (state.active_plan(), state.observer.clone())
+    };
+    if attached.is_ok() || active.template_folders().is_empty() {
+        return Ok((attached?, false));
+    }
+    let attached = match observer.replace(&active.without_templates()) {
+        Ok(()) => files.attach(plan),
+        Err(_) => attached,
+    };
+    lock(state).refresh = true;
+    Ok((attached?, true))
 }
 
 /// The events that start a rebuild only because the last one failed.

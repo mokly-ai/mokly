@@ -122,6 +122,7 @@ fn the_watch_gets_each_folder_with_the_files_of_the_bundle() {
         ("c", FOLDER),
         ("dist", FOLDER),
         ("locked", FOLDER),
+        ("moved", FOLDER),
     ];
     let current = tree(&[("", kit), ("c", &[("d", FOLDER)]), ("c/d", &[])]);
     let gone = lookup(true, &["a.js"]);
@@ -143,9 +144,13 @@ fn the_watch_gets_each_folder_with_the_files_of_the_bundle() {
     assert_eq!(
         start(lookup(true, &["a.js", "c/d/b.js"])),
         BTreeMap::from([
-            (String::new(), (names(&["a.js"]), names(&["c", "locked"]))),
+            (
+                String::new(),
+                (names(&["a.js"]), names(&["c", "locked", "moved"]))
+            ),
             ("c/".into(), (names(&[]), names(&["d"]))),
             ("c/d/".into(), (names(&["b.js"]), names(&[]))),
+            ("moved/".into(), (names(&[]), names(&[]))),
         ])
     );
     assert_eq!(

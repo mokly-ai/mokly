@@ -47,6 +47,14 @@ impl Plan {
         }
     }
 
+    /// This plan without the watches that only template imports need.
+    pub fn without_templates(&self) -> Self {
+        Self {
+            template_folders: BTreeMap::new(),
+            ..self.clone()
+        }
+    }
+
     /// Whether the entries of `directory` itself are an input.
     pub(crate) fn lists(&self, directory: &Path) -> bool {
         self.resolution_directories.contains_key(directory)
