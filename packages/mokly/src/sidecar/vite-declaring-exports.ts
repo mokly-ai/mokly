@@ -2,22 +2,22 @@ import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import { bindingNames } from "./binding-names.js";
 import { ExportNameCache } from "./export-name-cache.js";
-import type { ExportParserMode, ExportProgram } from "./export-name-cache.js";
+import type { ExportProgram } from "./export-name-cache.js";
 import type { ViteCompiledExports } from "./vite-compiled-exports.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { viteFile } from "./vite-urls.js";
 
-interface ModuleExports {
-  /** The exports that the module binds itself. */
+interface AuthoredExports {
+  /** The exports that the file binds itself. */
   declared: readonly string[];
-  /** The named exports that give a value of another module. */
+  /** The other named exports, which give a value of another module. */
   forwarded: readonly string[];
 }
 
 /** The mark before each cached name, because an export can have any name. */
 const marks = { declared: "=", forwarded: ">" };
 
-const cache = new ExportNameCache(undefined, undefined, (program) => {
+const authored = new ExportNameCache(undefined, undefined, (program) => {
   const declared = new Set(declaredNames(program));
   return [
     ...[...declared].map((name) => marks.declared + name),
@@ -27,17 +27,17 @@ const cache = new ExportNameCache(undefined, undefined, (program) => {
   ];
 });
 
-export function moduleExports(
-  code: string,
-  mode: ExportParserMode,
-): ModuleExports {
-  const names = cache.names(code, mode);
-  const marked = (mark: string) =>
-    names.flatMap((name) => (name.startsWith(mark) ? [name.slice(1)] : []));
-  return {
-    declared: marked(marks.declared),
-    forwarded: marked(marks.forwarded),
-  };
+const compiledCode = new ExportNameCache(undefined, undefined, (program) =>
+  declaredNames(program, true),
+);
+
+/**
+ * The exports that compiled code binds itself. A plugin can turn a `const` into
+ * another declaration, so each variable that starts as an imported value counts
+ * as a re-export.
+ */
+export function compiledExports(code: string): readonly string[] {
+  return compiledCode.names(code, "javascript");
 }
 
 /**
@@ -58,7 +58,9 @@ export function viteDeclaringExports(
     const known = new Set([...declared, ...forwarded]);
     modules.set(result.id, [
       ...declared,
-      ...(compiled?.get(result.id) ?? []).filter((name) => !known.has(name)),
+      ...(compiled?.get(result.id)?.names ?? []).filter(
+        (name) => !known.has(name),
+      ),
     ]);
   }
   return Object.fromEntries(
@@ -71,16 +73,22 @@ export function viteDeclaringExports(
 function authoredExports(
   id: string,
   { files }: Pick<ViteInputs, "files">,
-): ModuleExports {
+): AuthoredExports {
   const file = viteFile(id);
   const bytes =
     file && /\.[cm]?[jt]sx?$/.test(file) ? files.get(file) : undefined;
   if (file && bytes)
     try {
-      return moduleExports(
+      const names = authored.names(
         Buffer.from(bytes).toString("utf8"),
         /\.[cm]?ts$/.test(file) ? "typescript" : "tsx",
       );
+      const marked = (mark: string) =>
+        names.flatMap((name) => (name.startsWith(mark) ? [name.slice(1)] : []));
+      return {
+        declared: marked(marks.declared),
+        forwarded: marked(marks.forwarded),
+      };
     } catch {
       // Vite plugins can compile syntax the export parser does not read.
     }
@@ -88,7 +96,7 @@ function authoredExports(
 }
 
 /** Distinguish local exports from both forms of a re-export. */
-function declaredNames({ body }: ExportProgram): string[] {
+function declaredNames({ body }: ExportProgram, anyVariable = false): string[] {
   const forwarded = new Set(
     body.flatMap((node) =>
       node.type === "ImportDeclaration"
@@ -103,7 +111,7 @@ function declaredNames({ body }: ExportProgram): string[] {
       node.type === "ExportNamedDeclaration" ? node.declaration : node;
     if (
       declaration?.type !== "VariableDeclaration" ||
-      declaration.kind !== "const"
+      (declaration.kind !== "const" && !anyVariable)
     )
       continue;
     for (const { id, init } of declaration.declarations) {
@@ -154,16 +162,20 @@ function declaredNames({ body }: ExportProgram): string[] {
   return names;
 }
 
-/** The name of each export of a program, except the names of an `export *`. */
+/** The name of each value export of a program, except those of an `export *`. */
 function exportedNames({ body }: ExportProgram): string[] {
   const names: string[] = [];
   for (const node of body) {
     if (node.type === "ExportDefaultDeclaration") names.push("default");
-    if (node.type !== "ExportNamedDeclaration") continue;
-    for (const { exported } of node.specifiers)
-      names.push(
-        exported.type === "Identifier" ? exported.name : exported.value,
-      );
+    if (node.type !== "ExportNamedDeclaration" || node.exportKind === "type")
+      continue;
+    for (const item of node.specifiers)
+      if (item.type !== "ExportSpecifier" || item.exportKind !== "type")
+        names.push(
+          item.exported.type === "Identifier"
+            ? item.exported.name
+            : item.exported.value,
+        );
     if (node.declaration?.type === "VariableDeclaration")
       for (const { id } of node.declaration.declarations)
         bindingNames(id, names);

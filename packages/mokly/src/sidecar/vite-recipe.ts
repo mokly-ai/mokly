@@ -91,6 +91,7 @@ export function viteRecipe(
   ].sort();
   const split = splitVirtualModules(
     graphs.map(({ compile }) => compile.recipe.modules),
+    graphs.map(({ open }) => open.setup.compiledExports),
   );
   const folderGraphs: ViteFolderGraph[] | undefined =
     graphs.length > 1

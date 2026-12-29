@@ -24,7 +24,7 @@ const plugin = `export const generated = (folder) => ({
     name: 'fixture-generated',
     enforce: 'pre',
     resolveId(id) {
-      if (id === '#target') return process.cwd() + '/shared/target-' + folder + '.tsx';
+      if (id.startsWith('#')) return process.cwd() + '/shared/' + id.slice(1) + '-' + folder + '.tsx';
       if (id.startsWith('virtual:')) return '\\0' + id;
     },
     load(id) {
@@ -34,7 +34,8 @@ const plugin = `export const generated = (folder) => ({
         return ${JSON.stringify(element("function Folder()", "folder"))} + '// ' + folder;
     },
     transform(code, id) {
-      if (id.endsWith('/alias.tsx')) return code.replace('const', 'var');
+      if (/\\/(alias|decorated-alias)\\.tsx$/.test(id)) return code.replace('const', 'var');
+      if (id.endsWith('/type.tsx')) return ${JSON.stringify(element("function Type()", "type"))};
       if (id.endsWith('/moved.tsx')) return "export { Moved } from './moved.tsx?inner';";
     },
   });`;
@@ -60,8 +61,10 @@ const component = {
   before: ["{ Before } from '../../../shared/decorated'", "Before"],
   after: ["{ After } from '../../../shared/decorated'", "After"],
   moved: ["{ Moved } from '../../../shared/moved'", "Moved"],
+  type: ["{ Type } from '../../../shared/type'", "Type"],
   folder: ["{ Folder } from 'virtual:folder'", "Folder"],
   alias: ["{ Alias } from '../../../shared/alias'", "Alias"],
+  decoratedAlias: ["{ Alias } from '../../../shared/decorated-alias'", "Alias"],
 } as const;
 
 test("the page of a generated component lists the screens of each Storybook folder", async (context) => {
@@ -81,15 +84,22 @@ test("the page of a generated component lists the screens of each Storybook fold
     "shared/mark.svg": "<svg/>",
     "shared/alias.tsx": `import { Target } from '#target';
       export const Alias = Target;`,
-    "shared/target-ui.tsx": "export const Target = () => <b>ui</b>;",
-    "shared/target-app.tsx": "export const Target = () => <b>app</b>;",
+    "shared/decorated-alias.tsx": `${decorated}
+      import { Target } from '#decorated-target';
+      @observer class Unused extends Component {}
+      export const Alias = Target;`,
+    "shared/type.tsx": "type Text = string; export type { Text as Type };",
     "shared/moved.tsx": "export function Moved() { return <b>moved</b>; }",
     "shared/decorated.tsx": `${decorated}
       @observer export class Before extends Component { render() { return <b>before</b>; } }
       export @observer class After extends Component { render() { return <b>after</b>; } }`,
   };
-  for (const folder of ["ui", "app"])
+  for (const folder of ["ui", "app"]) {
     files[`packages/${folder}/.storybook/main.ts`] = main(folder);
+    for (const name of ["target", "decorated-target"])
+      files[`shared/${name}-${folder}.tsx`] =
+        `export const Target = () => <b>${folder}</b>;`;
+  }
   for (const [name, [source, used]] of Object.entries(component)) {
     files[`packages/ui/specs/${name}.stories.tsx`] = `import ${source};
       export default { title: '${name}', component: ${used} };
@@ -123,10 +133,12 @@ test("the page of a generated component lists the screens of each Storybook fold
     before: ["before-app", "before-ui"],
     after: ["after-app", "after-ui"],
     moved: ["moved-app", "moved-ui"],
+    type: ["type-app", "type-ui"],
     // The virtual module has other code in each folder.
     folder: ["folder-ui"],
     // The authored file only forwards the component of its folder.
     alias: ["alias-ui"],
+    decoratedAlias: ["decoratedAlias-ui"],
   });
 });
 

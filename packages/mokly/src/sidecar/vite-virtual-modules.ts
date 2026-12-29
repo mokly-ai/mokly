@@ -2,47 +2,46 @@ import path from "node:path";
 
 import type { ViteModuleFetch } from "../generated/sidecar/ViteModuleFetch.js";
 
+import type { ViteCompiledExports } from "./vite-compiled-exports.js";
 import type { ViteModuleNames } from "./vite-module-names.js";
 import { viteFile, viteId, viteImporter } from "./vite-urls.js";
 
 /**
- * A name for a module without a file. `roots` maps each folder that both sides
- * of a comparison name alike to that name, because an ID can hold a path. The
- * mark before that name keeps the ID apart from an ID with the name as text.
- * No file has a name with this start.
+ * A name for a module without a file. The ID can hold a path, and both sides of
+ * a comparison keep `roots` in the same order. So the place in that list stands
+ * for each root, after a mark that no path has. No file has such a name.
  */
 export function virtualModuleName(
   id: string,
-  roots: ReadonlyMap<string, string>,
+  roots: readonly string[],
 ): string {
+  const folders = roots.map((root, index): [string, string] => [
+    `${root.split(path.sep).join("/")}/`,
+    `\0${index}/`,
+  ]);
   let name = viteId(id);
-  for (const [root, logical] of [...roots].sort(
-    ([a], [b]) => b.length - a.length,
-  ))
-    name = name.replaceAll(
-      `${root.split(path.sep).join("/")}/`,
-      `\0${logical}`,
-    );
+  for (const [folder, mark] of folders.sort(([a], [b]) => b.length - a.length))
+    name = name.replaceAll(folder, mark);
   return `/@id/${name}`;
 }
 
 /**
- * The IDs without a file whose code differs between graphs. Each setup has its
+ * The IDs without a file whose code differs between setups. Each setup has its
  * own plugins, so one such ID can name another module in another setup.
  */
 export function splitVirtualModules(
   graphs: readonly (readonly ViteModuleFetch[])[],
+  setups: readonly (Pick<ViteCompiledExports, "get"> | undefined)[],
 ): ReadonlySet<string> {
-  const codes = new Map<string, string>();
+  const codes = new Map<string, string | undefined>();
   const split = new Set<string>();
-  for (const { result } of graphs.flat()) {
-    if (!("code" in result) || viteFile(result.id)) continue;
-    // Vite adds its source map after the code.
-    const [code] = result.code.split("\n//# sourceMappingSource=");
-    const known = codes.get(result.id);
-    if (known === undefined) codes.set(result.id, code!);
-    else if (known !== code) split.add(result.id);
-  }
+  for (const [index, modules] of graphs.entries())
+    for (const { result } of modules) {
+      if (!("code" in result) || viteFile(result.id)) continue;
+      const code = setups[index]?.get(result.id)?.virtualCode;
+      if (!codes.has(result.id)) codes.set(result.id, code);
+      else if (codes.get(result.id) !== code) split.add(result.id);
+    }
   return split;
 }
 

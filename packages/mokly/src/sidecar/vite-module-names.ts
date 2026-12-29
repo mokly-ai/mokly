@@ -18,7 +18,7 @@ export function viteModuleNames(
     root,
     `node_modules/${index ? `.mokly-roots/${index}/` : ""}`,
   ]);
-  const roots = new Map([[sourceRoot, ""], ...folders]);
+  const roots = [sourceRoot, ...dependencyRoots];
   const names: ViteModuleNames = {
     name(file) {
       const folder = folders.find(([root]) => inside(root, file));
