@@ -23,6 +23,7 @@ use crate::graph_names::GraphNames;
 use crate::input_stamp::InputStamp;
 use crate::leases::{BundleLease, ContextLease};
 use crate::postcss_owners::PostcssOwners;
+use crate::program_digest::program_digest;
 use crate::render_environment::RenderEnvironment;
 use crate::renderer_copies::RendererRoots;
 use crate::runtime::Runtime;
@@ -206,6 +207,7 @@ pub(crate) fn describe(
     );
     render.resolution_digests.extend(maps.inputs);
     render.preview_stylesheet_digests = maps.preview_inputs;
+    render.program_digest = program_digest(&params, &result.compiled);
     let stamp = bundle_attempt::stamp(result, &config.repo_root);
     let module_digests = result
         .modules

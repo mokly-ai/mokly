@@ -1,6 +1,6 @@
 # Shell Delivery And Read Model Routes
 
-Status: Follow-up work remains in the fallback keys item (`plans/follow-ups/fallback-keys-checkout-folder.md`).
+Status: The JavaScript documents of a root whose `dir` is a symbolic link can still get keys that depend on the checkout folder: in each Vite compile, and in an esbuild compile that lacks complete evidence of its inputs, can read its folder, or holds the folder in an escaped or hashed form. The fallback keys item (`plans/follow-ups/fallback-keys-checkout-folder.md`) removes the folder from these keys.
 
 ## Purpose And Boundary
 
