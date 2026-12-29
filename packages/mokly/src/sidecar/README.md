@@ -736,6 +736,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   does not record from which folder esbuild loaded an importer that it also
   tracks. In these two cases the graph can also name a loaded file that this
   import does not reach.
+  `matchedFiles` also gives each lookup to
+  [`src/sidecar/template-evidence.ts`](./template-evidence.ts), which records its
+  folder, its pattern, and its bundled files as `templateImports`. A reuse check
+  calls `currentTemplates`, which repeats each lookup on the disk. The
+  [template import rules](../../../../docs/protocol/mokly-sidecar-template-imports.md)
+  say which files count.
 - [`src/sidecar/base-copies.ts`](./base-copies.ts) finds the file that a base
   reads for a file of a template import, such as
   ``import(`./locale/${name}.js`)``. esbuild finds these files without a resolve

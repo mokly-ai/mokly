@@ -48,7 +48,7 @@ pub(crate) fn config(dir: &str) -> ResolvedConfig {
 pub(crate) fn plan(dir: &str) -> Plan {
     Plan::new(&config(dir), &[], &[], &BTreeSet::new()).unwrap()
 }
-pub(super) fn catalogue() -> PreparedCatalogue {
+pub(crate) fn catalogue() -> PreparedCatalogue {
     PreparedCatalogue {
         model: CatalogueModel {
             entries: vec![],

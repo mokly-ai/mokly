@@ -3,8 +3,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use mokly_catalogue::config::relative;
+use mokly_catalogue::template_imports::TemplateFolder;
 use mokly_sidecar::results;
 use mokly_source_interface::error;
+use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle::BundleState;
 use crate::error::{InternalError, Result};
@@ -13,6 +16,7 @@ use crate::listed_projections::ListedProjections;
 use crate::physical_inputs;
 use crate::runtime::Runtime;
 use crate::side::{SideInputs, dependency_roots};
+use crate::template_lookups::TemplateLookup;
 use crate::watch_mapping::{self, Name, Reads};
 
 /// The logical names of the resolution files of a bundle, and of its candidate Storybook folders
@@ -34,6 +38,8 @@ impl Lookups {
 pub(crate) struct BundleWatch {
     pub(crate) files: BTreeSet<String>,
     pub(crate) directories: BTreeMap<String, BTreeSet<String>>,
+    /// The folders of each lookup of a template import.
+    pub(crate) templates: BTreeMap<String, Vec<TemplateFolder>>,
     pub(crate) roots: BTreeMap<String, PathBuf>,
     /// The real path of each file and directory at the mapping, or none for an absent one.
     pub(crate) targets: BTreeMap<String, Option<PathBuf>>,
@@ -56,6 +62,7 @@ pub(crate) fn inputs(
         return Ok(BundleWatch {
             files,
             directories,
+            templates: BTreeMap::new(),
             roots: BTreeMap::new(),
             targets: BTreeMap::new(),
         });
@@ -80,6 +87,7 @@ pub(crate) fn inputs(
         &bundle.repository,
         &files,
         &directories,
+        &bundle.stamp.templates,
         reads.as_ref(),
     ) {
         Ok(watch) => Ok(watch),
@@ -93,6 +101,7 @@ fn mapped(
     repository: &Path,
     files: &Lookups,
     directories: &BTreeMap<String, BTreeSet<String>>,
+    lookups: &[TemplateLookup],
     reads: Option<&Reads<'_>>,
 ) -> error::Result<BundleWatch> {
     let bounds = [repository.into()]
@@ -115,12 +124,40 @@ fn mapped(
                 .extend(names.iter().cloned());
         }
     }
+    let mut templates: BTreeMap<String, Vec<TemplateFolder>> = BTreeMap::new();
+    for lookup in lookups {
+        let mapped = watch_mapping::inputs([&lookup.name], repository, side, &sources, None)?;
+        for start in &mapped.files {
+            for folder in template_folders(lookup, &sources, &repository.join(start)) {
+                let name = relative(&folder.start.join(&folder.below), repository);
+                if let Some(root) = mapped.dependency_roots.get(start) {
+                    roots.insert(name.clone(), root.clone());
+                }
+                templates.entry(name).or_default().push(folder);
+            }
+        }
+    }
     Ok(BundleWatch {
         files: mapped.files,
         directories: physical,
+        templates,
         roots,
         targets,
     })
+}
+
+/// The folders of a lookup below its real first folder, which can be gone.
+fn template_folders(
+    lookup: &TemplateLookup,
+    sources: &dyn SourceTree,
+    start: &Path,
+) -> Vec<TemplateFolder> {
+    match sources.project(start) {
+        Ok(node) if node.as_ref().is_none_or(|node| node.identity == start) => {
+            lookup.folders(sources, start).unwrap_or_default()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// The logical name of each resolution file of a bundle.

@@ -377,6 +377,10 @@ The property test of the source maps over the vendored HTML corpus lives in
   effective folder of each part, without `url`, for render and comparison keys.
 - [`src/globs.rs`](./src/globs.rs) compiles shared discovery and watch patterns,
   including Storybook alternatives.
+- [`src/template_imports.rs`](./src/template_imports.rs) defines
+  `TemplatePattern`, the rule of a template import for the paths below its start
+  folder, and `TemplateFolder`, one folder that the import reads with the entries
+  of the last bundle.
 - [`src/discovery.rs`](./src/discovery.rs) defines `Discovery` and
   `Discoverer`, which walk the roots once and return the source `Inventory`.
   [`src/discovery_walk.rs`](./src/discovery_walk.rs) walks one root.

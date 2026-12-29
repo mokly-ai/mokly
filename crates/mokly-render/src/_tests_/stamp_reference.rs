@@ -13,6 +13,7 @@ impl InputStamp {
     pub(crate) fn current(&self, tree: &dyn SourceTree) -> Self {
         let Self {
             memberships,
+            templates,
             files,
             absent,
             unretained,
@@ -27,6 +28,10 @@ impl InputStamp {
         } = self;
         let mut result = Self {
             vite_env: vite_env.clone(),
+            templates: templates
+                .iter()
+                .filter_map(|lookup| lookup.repeated(tree))
+                .collect(),
             ..Self::default()
         };
         for path in previews.keys() {
