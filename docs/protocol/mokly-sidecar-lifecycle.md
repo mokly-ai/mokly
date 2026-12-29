@@ -30,6 +30,10 @@ starts no process and gives no process back to the pool, and the warm-up sends
 no further call. The stop ends a process that the pass or the warm-up holds, as
 it ends every other sidecar.
 
+A forced termination can follow another stop, such as the second interrupt of
+a build. It also reaches the sidecars whose request or planned end finished
+during the first stop, and their child processes.
+
 ## Planned Ends
 
 The core ends a sidecar on purpose in three cases besides a stop: after a
@@ -41,7 +45,9 @@ release. A change of root kills the sidecar at once.
 The slot of that sidecar stays in use until the core confirms the exit. So a
 new sidecar never runs beside the old one, and a request that waits for the
 slot waits for that exit too. Until the exit, a cancellation and a forced
-termination also kill the sidecar and its child processes.
+termination also kill the sidecar and its child processes. After the exit, the
+core kills each child process that the sidecar left, and then the slot goes
+on. A failure of that last kill does not change the result of the end.
 
 When the core cannot confirm the exit, it takes the slot out of use for the
 life of the pool and keeps the sidecar under the stop rules above. The other
