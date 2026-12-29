@@ -115,7 +115,7 @@ export async function compileViteGraph(
     missingPlaces: places,
     modules,
     metadata: { ...metadata, kept },
-    declaredExports: viteDeclaringExports(recipe, input),
+    declaredExports: viteDeclaringExports(recipe, input, setup.compiledExports),
     importResolutions: resolutions(input, graphFiles),
     setup: setup.state,
     setupDigest,

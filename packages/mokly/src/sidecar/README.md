@@ -1430,9 +1430,20 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `storybookLinks` of the probed folders. The `main.*`
   candidate names of each absent Storybook folder join its inputs as absent
   files.
-  [`vite-declaring-exports.ts`](./vite-declaring-exports.ts) reads the
-  exports that each module's own code binds, from its source, so a re-export
-  has no declaring export. [`vite-fetch.ts`](./vite-fetch.ts)
+  [`vite-compiled-exports.ts`](./vite-compiled-exports.ts) holds
+  `ViteCompiledExports`, the last plugin of a setup. It reads the exports of
+  each module after every other transform. It keeps them with the setup,
+  because Vite reuses a transform.
+  [`vite-declaring-exports.ts`](./vite-declaring-exports.ts) gives the exports
+  that each module's own code binds, so a re-export has no declaring export.
+  When the compiled code re-exports a value or does not parse, it adds the
+  exports of the authored source, because a plugin can move code to another
+  module.
+  [`vite-virtual-modules.ts`](./vite-virtual-modules.ts) names a module
+  without a file and finds the IDs whose code differs between graphs. It also
+  gives the files that import such a module. A story registration lists these
+  files, because the module graph has no node for the module.
+  [`vite-fetch.ts`](./vite-fetch.ts)
   confines files and records their bytes and imports at the fetch boundary.
   [`vite-plugin.ts`](./vite-plugin.ts) resolves every import in its first
   ordered hook, before aliases and setup hooks, with the functions of
@@ -1571,6 +1582,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   converts URLs, IDs, query variants, and virtual names to files and logical
   names. `viteModuleName`
   keeps the query variant of a module on its logical name.
+  [`vite-module-names.ts`](./vite-module-names.ts) holds `viteModuleNames`,
+  which gives each file and each module of a generation its logical name.
   [`vite-errors.ts`](./vite-errors.ts) reports load, transform, and resolve
   failures with the logical module, plugin, and, once loaded, the installed and
   tested Vite versions. For evaluation, it reports `bundle-failed` with the logical

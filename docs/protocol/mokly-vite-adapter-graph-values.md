@@ -1,7 +1,5 @@
 # Vite Adapter Values Across Graphs
 
-Status: A module that a Vite plugin generates, a virtual module, and a file that the export parser rejects have no declaring keys yet, so their values match their entry only in their own graph. The plugin-generated declaring exports item (`plans/follow-ups/vite-plugin-generated-declaring-exports.md`) gives them keys.
-
 This page continues the
 [Vite adapter folder graph rules](./mokly-vite-adapter-folder-graphs.md). It
 defines how the copies of a registered value in two or more graphs match one
@@ -17,6 +15,12 @@ key: a declaring module, an export name, and a member path.
 - The declaring module is the module whose own code binds the export. A file
   that only re-exports the value is not its declaring module. The defining
   module of a definition is the module whose code creates the definition.
+- The code of a module is the code that Vite evaluates, after each plugin of
+  the setup. So a module that a plugin generates and a class with a decorator
+  have declaring exports too.
+- The ID of a module without a file, such as a virtual module, names the
+  module in each graph. An ID whose code differs between two graphs names
+  another module in each graph, so its values have no key.
 - A file that Vite evaluates with a query, such as `?compact`, is another
   module than the same file without the query. Each such variant is its own
   declaring and defining module, so its values have their own keys. Its
