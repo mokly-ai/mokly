@@ -20,8 +20,9 @@ const EARLY_PAUSE: Duration = Duration::from_millis(100);
 ///
 /// Each count walks the complete tree, so it runs once each second. Between two
 /// counts, each check reads only the free space of the volume. A fall by more
-/// than the bytes that the last count left starts the next count at once. That
-/// early count can only find the bound passed. Every other failure waits for the
+/// than the bytes that the last count left starts an early count at once. An early
+/// count never moves the count of the second. It ends the install only when the
+/// tree passed its bound or on a cancellation. Every other failure waits for the
 /// count of the second, so an early count adds no new way to fail an install.
 pub(super) struct SizeWatch<'a> {
     storage: &'a dyn Storage,
@@ -68,7 +69,7 @@ impl<'a> SizeWatch<'a> {
         if !due && (now < self.early || self.room.is_none()) {
             return Ok(());
         }
-        let free = self.storage.free().ok();
+        let free = self.storage.free(self.root).ok();
         if !due && !self.filled(free) {
             return Ok(());
         }
@@ -78,14 +79,17 @@ impl<'a> SizeWatch<'a> {
                 left: self.limit.saturating_sub(bytes),
             }),
             Err(Error::Internal(InternalError::Io { source })) if due && vanished(&source) => None,
-            Err(error) if due || matches!(error, Error::CacheLimit { .. }) => return Err(error),
+            Err(error) if due || matches!(error, Error::CacheLimit { .. } | Error::Cancelled) => {
+                return Err(error);
+            }
             Err(_) => {
                 self.room = None;
                 return Ok(());
             }
         };
-        self.due = now.saturating_add(COUNT_INTERVAL);
-        if !due {
+        if due {
+            self.due = now.saturating_add(COUNT_INTERVAL);
+        } else {
             let ended = self.clock.now();
             let pause = ended.saturating_sub(now).max(EARLY_PAUSE);
             self.early = ended.saturating_add(pause);

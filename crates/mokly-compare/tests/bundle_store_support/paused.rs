@@ -65,7 +65,7 @@ impl Storage for PausedStorage {
     delegate!(touch(entry:&Path,receipt:&Receipt) -> Result<()>);
     delegate!(retire(path:&Path,trash:&Path) -> Result<()>);
     delegate!(size(path:&Path,limit:u64) -> Result<u64>);
-    delegate!(free() -> Result<u64>);
+    delegate!(free(path:&Path) -> Result<u64>);
     delegate!(remove(path:&Path) -> Result<()>);
     delegate!(publish(stage:&Path,target:&Path) -> Result<()>);
     delegate!(copy(source:&Path,destination:&Path,limit:u64) -> Result<()>);

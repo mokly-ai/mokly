@@ -1,6 +1,7 @@
 //! Fake-time install size scans tolerate vanished files and run once per second,
 //! and at once when the free space of the volume shows a fast writer.
 
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -50,8 +51,8 @@ fn vanished_nodes_do_not_kill_an_install_or_trigger_a_scan_on_every_poll() {
             .next_call(matching!(_, 100))
             .returns(Ok(10)),
         StorageMock::free
-            .each_call(matching!())
-            .answers(&|_| Ok(1000)),
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(1000)),
     ));
     let commands: &dyn Commands = &TimedCommands {
         spawner: Arc::new(Unimock::new(
@@ -135,8 +136,11 @@ fn supervise(
         ))),
         storage: Arc::new(Unimock::new((
             StorageMock::free
-                .each_call(matching!())
-                .answers_arc(Arc::new(move |_| free(sampled()))),
+                .each_call(matching!(_))
+                .answers_arc(Arc::new(move |_, path| {
+                    assert_eq!(path, Path::new("/private/copy"));
+                    free(sampled())
+                })),
             StorageMock::size
                 .each_call(matching!(_, 100))
                 .answers_arc(Arc::new(move |_, _, _| {
@@ -155,10 +159,10 @@ fn supervise(
         program: "npm".into(),
         args: vec![],
         scripts: false,
-        directory: "/private".into(),
+        directory: "/private/copy/app".into(),
         timeout: Duration::from_secs(120),
         byte_limit: Some(100),
-        size_root: None,
+        size_root: Some("/private/copy".into()),
         cache: None,
         node: None,
     });
@@ -200,7 +204,7 @@ fn another_writer_on_the_volume_causes_only_paused_counts_and_never_a_failure() 
     assert_eq!(counts, [0, 5, 105, 205, 305]);
     let (result, counts) = supervise(1500, 300, falling, |_| Ok(90));
     assert!(result.is_ok());
-    assert_eq!(counts, [0, 305, 905]);
+    assert_eq!(counts, [0, 305, 905, 1210]);
 }
 
 #[test]
@@ -234,4 +238,27 @@ fn a_failed_early_count_leaves_the_install_to_the_count_of_the_second() {
     );
     assert!(result.is_ok());
     assert_eq!(counts, [0, 300, 1000]);
+}
+
+#[test]
+fn an_early_count_neither_hides_a_cancellation_nor_moves_the_count_of_the_second() {
+    let (result, counts) = supervise(
+        300,
+        0,
+        |now| Ok(if now < 300 { 1000 } else { 0 }),
+        |now| match now {
+            0 => Ok(0),
+            _ => Err(Error::Cancelled),
+        },
+    );
+    assert!(matches!(result, Err(Error::Cancelled)));
+    assert_eq!(counts, [0, 300]);
+    let (result, counts) = supervise(
+        2500,
+        0,
+        |now| Ok(if now < 995 { 1000 } else { 0 }),
+        |_| Ok(90),
+    );
+    assert!(result.is_ok());
+    assert_eq!(counts, [0, 995, 1000, 2000]);
 }

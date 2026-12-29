@@ -207,8 +207,8 @@ impl Storage for SystemStorage {
         size(&self.root, path, limit, self.cancellation.as_ref())
     }
 
-    fn free(&self) -> Result<u64> {
-        free_bytes(&self.root).base()
+    fn free(&self, path: &Path) -> Result<u64> {
+        free_bytes(path).base()
     }
 
     fn touch(&self, entry: &Path, receipt: &Receipt) -> Result<()> {

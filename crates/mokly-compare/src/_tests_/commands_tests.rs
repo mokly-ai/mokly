@@ -141,7 +141,7 @@ fn size_failure_kills_and_collects_ready_workers_before_returning_the_bound_erro
                 .returns(false),
         )),
         storage: Arc::new(Unimock::new((
-            StorageMock::free.some_call(matching!()).returns(Ok(1000)),
+            StorageMock::free.some_call(matching!(_)).returns(Ok(1000)),
             StorageMock::size
                 .next_call(matching!(_, 100))
                 .returns(Err(Error::CacheLimit { limit: 100 })),

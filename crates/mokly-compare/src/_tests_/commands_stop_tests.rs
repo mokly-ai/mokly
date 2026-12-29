@@ -78,7 +78,7 @@ fn each_stop_keeps_its_error_and_abandons_pending_workers_at_the_grace_boundary(
         )));
         let storage = if matches!(cause, Cause::Size) {
             Unimock::new((
-                StorageMock::free.some_call(matching!()).returns(Ok(1000)),
+                StorageMock::free.some_call(matching!(_)).returns(Ok(1000)),
                 StorageMock::size
                     .some_call(matching!(_, 100))
                     .returns(Err(Error::CacheLimit { limit: 100 })),
