@@ -63,7 +63,7 @@ fn selection(failure: impl Fn() -> Error + Send + Sync + 'static) -> impl Clause
 
 fn inputs(capture: error::Result<()>, verify: Option<error::Result<()>>) -> Arc<dyn InputTree> {
     let capture = InputTreeMock::capture
-        .next_call(matching!(_, _, _))
+        .next_call(matching!(_, _, _, _))
         .returns(capture);
     Arc::new(match verify {
         None => Unimock::new(capture),

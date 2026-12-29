@@ -45,7 +45,7 @@ fn observed_bytes_are_checked_before_callbacks_even_when_the_snapshot_has_old_by
             .unwrap();
         *version.lock().unwrap() = "new".into();
         assert!(
-            matches!(tree.capture(Path::new("/repo"), &[], &Default::default()), Err(Error::InputsChanged { path: changed }) if changed == path)
+            matches!(tree.capture(Path::new("/repo"), &[], &Default::default(), &Default::default()), Err(Error::InputsChanged { path: changed }) if changed == path)
         );
     }
 }
@@ -62,7 +62,7 @@ fn a_late_baseline_never_overwrites_an_observed_version_or_completes_coverage() 
     tree.observe_input(path, &ReadBaseline::ObservedWholeFile("new".into()))
         .unwrap();
     assert!(
-        matches!(tree.capture(Path::new("/repo"), &[], &Default::default()), Err(Error::InputsChanged { path: changed }) if changed == path)
+        matches!(tree.capture(Path::new("/repo"), &[], &Default::default(), &Default::default()), Err(Error::InputsChanged { path: changed }) if changed == path)
     );
 }
 
@@ -73,8 +73,13 @@ fn opaque_reads_keep_late_capture_but_later_edits_still_fail() {
     *version.lock().unwrap() = "after-opaque-read".into();
     tree.observe_input(path, &ReadBaseline::Late("after-opaque-read".into()))
         .unwrap();
-    tree.capture(Path::new("/repo"), &[], &Default::default())
-        .unwrap();
+    tree.capture(
+        Path::new("/repo"),
+        &[],
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap();
     tree.verify().unwrap();
     *version.lock().unwrap() = "after-capture".into();
     assert!(
@@ -88,8 +93,13 @@ fn worker_replacement_and_cache_replay_do_not_erase_earlier_observations() {
     let path = Path::new("/repo/tokens.txt");
     let cached = ReadBaseline::ObservedWholeFile("old".into());
     tree.observe_input(path, &cached).unwrap();
-    tree.capture(Path::new("/repo"), &[], &Default::default())
-        .unwrap();
+    tree.capture(
+        Path::new("/repo"),
+        &[],
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap();
     *version.lock().unwrap() = "replacement".into();
     tree.observe_input(path, &ReadBaseline::ObservedWholeFile("replacement".into()))
         .unwrap();
