@@ -221,6 +221,16 @@ impl Plan {
         self.rule(&event.path)
     }
 
+    /// Whether an event of `folder` matters only for the exact inputs below it, and `known` holds
+    /// for each of them.
+    pub fn only_leads_to(&self, folder: &Path, known: &dyn Fn(&Path) -> bool) -> bool {
+        let mut inputs = self.exact.keys().filter(|path| path.starts_with(folder));
+        let mut listed = self.resolution_directories.keys();
+        !self.attends_root(folder)
+            && !listed.any(|directory| directory.starts_with(folder))
+            && inputs.all(|path| known(path))
+    }
+
     /// Whether `root` can have its real directory at `identity`. A PostCSS directory can lie in a
     /// linked package outside the repository.
     pub(crate) fn admits(&self, root: &Path, identity: &Path) -> bool {
@@ -251,6 +261,12 @@ impl Plan {
     /// Whether `directory` also counts as watched when only a root below it needs a watch there.
     pub fn attends(&self, directory: &Path) -> bool {
         self.movable.contains_key(directory) || self.covers(directory)
+    }
+
+    /// Whether `directory` lies in a root, is one, or lies above one.
+    fn attends_root(&self, directory: &Path) -> bool {
+        self.movable.contains_key(directory)
+            || directory.ancestors().any(|path| self.roots.contains(path))
     }
 
     /// Whether the scan of a root enters `directory`. `known` keeps each answer.

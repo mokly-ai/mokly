@@ -25,6 +25,7 @@ pub(super) fn watching(
     Ok(Some(Arc::new(WatchedInputs::new(
         services.tree.clone(),
         &services.config,
+        services.main_loads.clone(),
     )?)))
 }
 

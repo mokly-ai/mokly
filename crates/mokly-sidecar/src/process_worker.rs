@@ -92,6 +92,7 @@ impl Events for ForwardEvents {
                 }
             }
             Event::Operation { operation, pid } => self.diagnostics.operation(operation, pid),
+            Event::MainWrites(writes) => self.diagnostics.main_writes(&writes),
         }
     }
 }

@@ -739,6 +739,9 @@ changed.
   which starts no attempt.
   [`src/serve_watch_attempts.rs`](./src/serve_watch_attempts.rs) defines
   `Attempts`, which stops a failed rebuild whose own writes start the next one.
+  [`src/serve_main_loads.rs`](./src/serve_main_loads.rs) defines `MainLoads`,
+  which records the `mainWrites` events of the sidecars and applies the rules
+  for [files that a load of `main.*` changes](../../docs/protocol/mokly-storybook-main.md#files-that-a-load-changes).
   [`src/serve_watch_moves.rs`](./src/serve_watch_moves.rs) defines `Moves`, which
   does the same after a good rebuild for a folder that moved at a watch root or
   above one, for a change behind the link of a rule folder, and for a write that

@@ -9,6 +9,7 @@ import type * as StorybookCommon from "storybook/internal/common";
 
 import { detail } from "./errors.js";
 import { missingFile } from "./file-digests.js";
+import { openedState } from "./file-states.js";
 import { isRecord } from "./load-storybook-main.js";
 import type {
   MainField,
@@ -71,6 +72,20 @@ function moduleDigest(file: string): string | null {
   }
 }
 
+/** The state of a path without the hooks of this worker, or `null` for no file. */
+function leftState(file: string): string | null | undefined {
+  try {
+    const fd = openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+    try {
+      return openedState(fd);
+    } finally {
+      closeSync(fd);
+    }
+  } catch (error) {
+    return missingFile(error) ? null : undefined;
+  }
+}
+
 async function read(
   { common, base, field }: MainRequest,
   paths: ModulePaths,
@@ -94,7 +109,17 @@ async function read(
     },
   });
   const wrote = (files: string[]) => post({ kind: "write", files });
-  observeWrites(wrote);
+  observeWrites({
+    before: wrote,
+    after: (files) => {
+      const states = new Map<string, string | null>();
+      for (const file of files) {
+        const state = leftState(file);
+        if (state !== undefined) states.set(file, state);
+      }
+      post({ kind: "left", states });
+    },
+  });
   observeHelpers((running) => post({ kind: "helper", running }));
   observeDescriptors(
     (fd, file) => {

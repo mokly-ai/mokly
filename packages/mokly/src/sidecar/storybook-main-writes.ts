@@ -43,20 +43,26 @@ function writtenAt(file: string): string[] {
   return [file, path.join(physical(path.dirname(file)), path.basename(file))];
 }
 
+/** What a watched call changes: the names before it runs, and again when it is done. */
+interface WriteListener {
+  before(files: string[]): void;
+  after(files: string[]): void;
+}
+
 /**
- * Give the names of each path that a later `fs` call changes to `onWrite`,
- * before the call runs. `observeDescriptors` sees the files that a call opens
- * for writing.
+ * Tell `listener` about each path that a later `fs` call changes.
+ * `observeDescriptors` sees the files that a call opens for writing.
  */
-export function observeWrites(onWrite: (files: string[]) => void): void {
-  observe(writers.through, (file) => onWrite(writtenThrough(file)));
-  observe(writers.at, (file) => onWrite(writtenAt(file)));
+export function observeWrites(listener: WriteListener): void {
+  observe(writers.through, writtenThrough, listener);
+  observe(writers.at, writtenAt, listener);
   syncBuiltinESMExports();
 }
 
 function observe(
   calls: Readonly<Record<string, readonly number[]>>,
-  onWrite: (file: string) => void,
+  names: (file: string) => string[],
+  { before, after }: WriteListener,
 ): void {
   for (const [name, places] of Object.entries(calls))
     for (const [target, method] of [
@@ -67,11 +73,28 @@ function observe(
       const original: unknown = Reflect.get(target, method);
       if (typeof original !== "function") continue;
       Reflect.set(target, method, function (...args: unknown[]): unknown {
-        for (const place of places) {
+        const files = places.flatMap((place) => {
           const file = filename(args[place]);
-          if (file !== undefined) onWrite(file);
-        }
-        return Reflect.apply(original, target, args);
+          return file === undefined ? [] : names(file);
+        });
+        if (files.length === 0) return Reflect.apply(original, target, args);
+        before(files);
+        const done = args.at(-1);
+        if (typeof done === "function")
+          return Reflect.apply(original, target, [
+            ...args.slice(0, -1),
+            function (this: unknown, ...values: unknown[]): unknown {
+              after(files);
+              return Reflect.apply(done, this, values);
+            },
+          ]);
+        const result: unknown = Reflect.apply(original, target, args);
+        if (!(result instanceof Promise)) after(files);
+        else
+          return result.finally(() => {
+            after(files);
+          });
+        return result;
       });
     }
 }

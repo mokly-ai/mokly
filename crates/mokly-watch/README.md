@@ -28,6 +28,8 @@ A move of a module resolution directory, or of its ancestor, schedules a
 rebuild. `Plan::moved` gives the action of a folder that was made, removed, or
 renamed at a root or above one. The platform names only that folder, so Serve
 takes this action when it is stronger than the one of `classify`.
+`Plan::only_leads_to` says whether a folder event matters only for exact inputs
+that the caller knows.
 `Plan::link_rules` takes the real folder of each rule folder behind a link and
 makes it a root with the action of the rule. `Plan::behind_link` gives the match
 of the rules for the written path of an event in such a folder, or for a move of

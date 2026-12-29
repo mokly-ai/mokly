@@ -65,9 +65,12 @@ pub(super) struct Seen {
 }
 
 impl Attempts {
-    /// A rebuild begins at `now`. A rebuild that prepares twice keeps its first time.
-    pub(super) fn begin(&mut self, now: SystemTime) {
+    /// A rebuild begins at `now`. A rebuild that prepares twice keeps its first time. Give whether
+    /// this preparation is its first one.
+    pub(super) fn begin(&mut self, now: SystemTime) -> bool {
+        let first = self.began.is_none();
         self.began.get_or_insert(now);
+        first
     }
 
     /// The rebuild that began last fails at `now`.

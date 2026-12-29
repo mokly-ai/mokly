@@ -8,9 +8,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use mokly_catalogue::working_tree::WorkingTree;
 use mokly_server::error::Result;
 use mokly_source_interface::error::Result as SourceResult;
 use mokly_source_interface::names;
+use mokly_source_interface::read_states::{FileState, FileStates};
 use mokly_source_interface::tree::SourceTree;
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::native::NativeObserver;
@@ -52,6 +54,8 @@ pub(super) trait Observers: Send + Sync {
     /// The names directly in the real directory `path`, without its folders, as the sidecar
     /// records them. An absent directory has none.
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
+    /// Whether `path` has `state` and the content of `digest`, or is absent when `state` is none.
+    fn holds(&self, path: &Path, state: Option<&FileState>, digest: Option<&str>) -> bool;
     /// Whether `path` is a directory or a link, or lies behind a link now, so that a way to a
     /// folder that ended at `path` can lead on.
     fn leads_on(&self, path: &Path) -> bool;
@@ -96,6 +100,19 @@ impl Observers for NativeObservers {
     }
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>> {
         names::files(self.0.as_ref(), path)
+    }
+    fn holds(&self, path: &Path, state: Option<&FileState>, digest: Option<&str>) -> bool {
+        if state.is_none() {
+            return fs::symlink_metadata(path).is_err();
+        }
+        let content = || {
+            let file = self.0.project(path).ok().flatten();
+            file.and_then(|file| self.0.digest_unretained(&file.identity).ok())
+        };
+        WorkingTree
+            .state(path)
+            .is_ok_and(|now| now.as_ref() == state)
+            && content().as_deref() == digest
     }
     fn leads_on(&self, path: &Path) -> bool {
         let link = |path: &Path| fs::symlink_metadata(path).is_ok_and(|entry| entry.is_symlink());

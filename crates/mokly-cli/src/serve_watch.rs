@@ -5,6 +5,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
+use crate::serve_main_loads::MainLoads;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
@@ -64,7 +65,11 @@ pub struct CandidateWatch {
 }
 
 impl WatchedInputs {
-    pub(super) fn new(tree: Arc<dyn SourceTree>, config: &ResolvedConfig) -> Result<Self> {
+    pub(super) fn new(
+        tree: Arc<dyn SourceTree>,
+        config: &ResolvedConfig,
+        loads: Arc<MainLoads>,
+    ) -> Result<Self> {
         let factory: Arc<dyn Observers> = Arc::new(NativeObservers(tree));
         let mut plan = watch_result(Plan::new(config, &[], &[], &BTreeSet::new()))?;
         plan.link_rules(&serve_watch_rules::links(config, factory.as_ref()));
@@ -72,7 +77,7 @@ impl WatchedInputs {
         let started = factory.now();
         Ok(Self {
             factory,
-            state: Arc::new(Mutex::new(State::new(plan, observer, started))),
+            state: Arc::new(Mutex::new(State::new(plan, observer, started, loads))),
             ready: Arc::new(Notify::new()),
         })
     }

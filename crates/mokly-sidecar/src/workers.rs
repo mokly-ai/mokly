@@ -8,6 +8,7 @@ use mokly_model::message_text::MessageText;
 use crate::error::{Error, Result};
 use crate::operations::Operation;
 use crate::pool_options::Launch;
+use crate::storybook::MainWrites;
 use crate::wire::{MethodResult, Request};
 
 /// Diagnostics from protocol events and the process standard error stream.
@@ -35,6 +36,8 @@ pub trait Diagnostics: Send + Sync {
             "sidecar operation"
         );
     }
+    /// Take the inputs that a load of `main.*` changed itself. Only a watch uses them.
+    fn main_writes(&self, _writes: &MainWrites) {}
 }
 
 /// Exclusive ordered request exchange with one sidecar process.

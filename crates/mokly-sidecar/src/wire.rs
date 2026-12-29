@@ -18,7 +18,7 @@ use crate::methods::Call;
 use crate::operations::Operation;
 use crate::postcss_failure::PostcssFailure;
 use crate::results;
-use crate::storybook::ReadStorybookReply;
+use crate::storybook::{MainWrites, ReadStorybookReply};
 
 /// A client request; params are present even for no-argument methods.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -105,6 +105,8 @@ pub enum Event {
         /// Diagnostic text forwarded through the terminal reporter.
         message: String,
     },
+    /// A load of `main.*` changed files that it read.
+    MainWrites(MainWrites),
 }
 
 /// One inbound client frame; requests from the peer are invalid.

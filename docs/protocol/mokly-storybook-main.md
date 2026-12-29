@@ -141,10 +141,10 @@ nothing catches. A file that such an ended load changed itself through Node's
 of the load writes. So after such a helper ended, each file that changed since
 the start of the load is no input. While a helper process still runs, only
 `main.*` and the `package.json` of `storybook` are inputs.
-Decision: Serve cannot tell the write of a load from an edit of a person, so
-such an input would load `main.*` again without end. Rejected: no input at all
-for a load that ends its thread, because a repair of its data then changes
-nothing.
+Decision: a build whose `main.*` changes such a file and then ends its thread
+still gets its fallback, because the input check compares no such file.
+Rejected: no input at all for a load that ends its thread, because a repair of
+its data then changes nothing.
 
 For the reads before discovery, each version that a load observes stays a
 version of that input, across reads and across Storybook folders. So a static
@@ -180,6 +180,45 @@ the folder's
 when Mokly loads that setup. That load and such a lookup are Vite reads. The
 [Vite input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) give their
 inputs and say which edits load them again.
+
+## Files That A Load Changes
+
+A load of `main.*` can change its own inputs, such as a count, a time, or a
+generated file. In Serve, each load names the files that it changed, with the
+state and the content that it left in each one. This holds for a read before
+discovery and for a framework lookup that loads `main.*` itself, and also for a
+load that fails. A file whose state or content differs from that is an edit,
+and each edit starts a rebuild. A file that is still as the load left it is a
+write of the load. Such a write follows these rules:
+
+- It starts no rebuild when the load first read the same content that it left,
+  and the load before left that content too. The next load can then give no
+  other result.
+- Otherwise it starts the next rebuild. So a file that settles after some loads
+  gives its settled result.
+- It starts no rebuild when the loads of ten rebuilds in a row changed the
+  content of the file, and no edit came between them. Serve then shows the
+  result of the last load. Each later load reads the file again.
+
+An edit of an input of `main.*`, or of a folder above one, starts all these
+counts again. Another edit, such as one of a page, starts only the counts below
+ten again.
+
+Mokly sees the files that the thread of the load changes through Node's `fs`
+module. When the load runs a process or another thread, each input that changed
+since the start of the load counts as changed by the load. For a call that
+takes a path, Mokly takes the state of the file directly after the call. So a
+save of a person after that call is an edit. For a stream, a file descriptor, a
+process, or another thread, Mokly takes the state at the end of the load. So a
+save after such a write and before the end of the load counts as a write of the
+load. Below the limit of ten, it still starts the next rebuild. A process that
+writes after the end of its load makes an edit.
+
+Decision: the state and the content that a load left tell its write from an
+edit. Rejected: each change is an edit, because a `main.*` that writes a time
+then starts rebuilds without end. Rejected: a changed file is no input, because
+Serve then misses each edit of it. Rejected: a limit of two rebuilds, because a
+file that settles after three loads then keeps an earlier result.
 
 ## Related Docs
 

@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 
+import type { MainWrites } from "../generated/sidecar/MainWrites.js";
 import type { ReadStorybookParams } from "../generated/sidecar/ReadStorybookParams.js";
 import type { StorybookEntry } from "../generated/sidecar/StorybookEntry.js";
 
@@ -44,6 +45,15 @@ export interface MainResults {
 }
 
 export type MainField = keyof MainResults;
+
+let onWrites: ((writes: MainWrites) => void) | undefined;
+
+/** Give the files that each later load changes itself to `listener`. */
+export function observeMainWrites(
+  listener: (writes: MainWrites) => void,
+): void {
+  onWrites = listener;
+}
 
 /** Load main.* for one field. `file` names it until Storybook selects it. */
 export async function loadMain<Field extends MainField>(
@@ -140,6 +150,10 @@ async function runMain<Field extends MainField>(
     });
   } finally {
     await worker.terminate();
+    if (onWrites) {
+      const writes = await reads.writes(request.side.sourceRoot);
+      if (writes.written.length > 0) onWrites(writes);
+    }
   }
 }
 
