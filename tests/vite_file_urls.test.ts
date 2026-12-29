@@ -67,7 +67,11 @@ testViteVersions(
 
 test("Vite keeps the configured base path in a file URL", async (context) => {
   const fixture = await reviewFixture(context);
-  const urls = await fileUrls(fixture, 'root: "src", base: "/docs/"');
+  const urls = await fileUrls(
+    fixture,
+    `root: "src", base: "/docs/", plugins: [{ name: "fixture-base",
+      configResolved(config) { config.base = "/late/"; } }]`,
+  );
   assert.equal(urls.outside, "/docs/@fs/shared/a%20b.js");
   assert.equal(urls.worker, "/docs/@fs/shared/a b.js?worker_file&type=module");
   assert.equal(urls.inside, "/docs/inside.js");
@@ -86,6 +90,14 @@ test("Vite keeps its own file URL for a setup with a server origin", async (cont
   assert.equal(urls.inside, `${origin}/inside.js`);
 });
 
+test("The base side gives the file URLs of a Vite root in the checkout of its installation", async (context) => {
+  const fixture = await reviewFixture(context, "base");
+  const root = path.join(await fs.realpath(fixture.parent), "app/src");
+  const urls = await fileUrls(fixture, `root: ${JSON.stringify(root)}`);
+  assert.equal(urls.inside, "/inside.js");
+  assert.equal(urls.outside, "/@fs/shared/a%20b.js");
+});
+
 testViteVersions(
   "The callbacks of a Vite setup see its own server settings",
   async (context, vite) => {
@@ -94,7 +106,8 @@ testViteVersions(
       fixture,
       `root: "src",
       build: { assetsInlineLimit: () => globalThis.fixtureServer.origin === undefined },
-      plugins: [{ name: "fixture-server", configResolved(config) {
+      plugins: [Object.freeze({ name: "vite:asset", load() {} }),
+      { name: "fixture-server", configResolved(config) {
         config.server = { ...config.server };
         globalThis.fixtureServer = config.server;
       } }]`,
