@@ -6,6 +6,7 @@ import { fileDigest } from "./file-digests.js";
 import { pathState } from "./file-states.js";
 import { missingImports } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
+import type { StorybookInputs } from "./storybook-inputs.js";
 
 export type FailedLookups = NonNullable<RemoteError["lookups"]>;
 
@@ -36,6 +37,19 @@ export async function digestStates(
   return states;
 }
 
+const failedReads = new WeakMap<ModulePaths, ReadStates>();
+
+/** Keep the repository files that a failed read of `main.*` used, for `failedLookups`. */
+export async function recordFailedReads(
+  paths: ModulePaths,
+  inputs: StorybookInputs,
+): Promise<void> {
+  const digests = new Map<string, string | null | undefined>();
+  for (const [file, [digest]] of inputs)
+    if (paths.repositoryOwned(file)) digests.set(file, digest);
+  failedReads.set(paths, await digestStates(digests));
+}
+
 /**
  * The files whose change can repair a failed request, each with its state at the read, or `null`
  * for no file. `read` gives the files that the request read and `absent` those that it did not
@@ -62,6 +76,7 @@ export function failedLookups(
   };
   for (const [file, state] of read) add(file, state);
   for (const file of absent) add(file, null);
+  for (const [file, state] of failedReads.get(paths) ?? []) add(file, state);
   for (const [file, state] of missingImports(paths).files) add(file, state);
   const { files, absences, vacancies } = paths.lookups;
   for (const file of files) add(file, pathState(file));

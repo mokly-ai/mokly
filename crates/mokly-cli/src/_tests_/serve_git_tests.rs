@@ -40,6 +40,10 @@ fn closed_admission_rejects_every_runner_operation() {
         Err(Error::Cancelled)
     ));
     assert!(matches!(
+        runner.stream(&request(), &mut Vec::new()),
+        Err(Error::Cancelled)
+    ));
+    assert!(matches!(
         runner.run_cancellable(&request(), &Unimock::new(())),
         Err(Error::Cancelled)
     ));

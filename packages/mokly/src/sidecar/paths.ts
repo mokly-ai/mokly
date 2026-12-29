@@ -6,6 +6,7 @@ import type { Plugin, PluginBuild } from "esbuild";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { detail } from "./errors.js";
+import { recordFailedReads } from "./failed-lookups.js";
 import {
   importPath,
   resolveImport,
@@ -24,7 +25,12 @@ export interface ConsumerRequire extends NodeJS.Require {
   peerPlugin: Plugin;
   snapshot(): Record<string, string | null>;
   resolvePeer(name: string): Promise<string>;
-  loadStorybook(cache: StorybookMainCache, side: MainSide): Promise<void>;
+  /** Load the framework lookup. `request` keeps the files that a failed one read. */
+  loadStorybook(
+    cache: StorybookMainCache,
+    side: MainSide,
+    request?: ModulePaths,
+  ): Promise<void>;
   storybook(): Awaited<ReturnType<typeof storybookFrameworks>> | undefined;
 }
 
@@ -101,9 +107,14 @@ export async function consumerRequire(
     if (found instanceof Error) throw found;
     return found ?? native.resolve(name);
   };
-  const loadStorybook = async (cache: StorybookMainCache, side: MainSide) => {
+  const loadStorybook: ConsumerRequire["loadStorybook"] = async (
+    cache,
+    side,
+    request = paths,
+  ) => {
     const react = peers.get("@storybook/react");
-    if (params.storiesFiles.length && react instanceof Error)
+    if (!params.storiesFiles.length || !(react instanceof Error)) return;
+    try {
       storybook = await storybookFrameworks(
         params,
         paths,
@@ -114,6 +125,14 @@ export async function consumerRequire(
         side,
         directInputs,
       );
+    } catch (error) {
+      // A process that still runs can write each file later, which would start the lookup again
+      // without end.
+      const loads = await Promise.all(cache.values());
+      if (!loads.some(({ running }) => running))
+        await recordFailedReads(request, directInputs);
+      throw error;
+    }
   };
   const require = ((name: string) => native(resolve(name))) as ConsumerRequire;
   const peerPlugin: Plugin = {

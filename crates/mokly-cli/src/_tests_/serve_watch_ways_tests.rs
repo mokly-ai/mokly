@@ -75,7 +75,7 @@ fn project(gap: &'static str) -> Project {
     let mut plan = Plan::new(&config, &[], &[], &BTreeSet::new()).unwrap();
     let starts = BTreeMap::from([(root.join("links/cur"), root.join("v1"))]);
     plan.follow_templates(&ways(&starts, &files));
-    let state = State::new(plan, Arc::new(observer), files.now());
+    let state = State::new(plan, Arc::new(observer), files.now(), Default::default());
     Project {
         folder,
         root,

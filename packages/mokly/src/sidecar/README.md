@@ -261,7 +261,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   keeps each distinct one, so `loadMain` gives the inputs also when `main.*` ends
   the worker without a reply. For such an end it leaves out the files that the load
   changed itself, which `observeWrites` in
-  [`src/sidecar/storybook-main-writes.ts`](./storybook-main-writes.ts) reports. The worker takes
+  [`src/sidecar/storybook-main-writes.ts`](./storybook-main-writes.ts) reports. After each load,
+  `MainReads.load` gives what the load read and these files as the load left them, and
+  `src/sidecar.ts` sends both as a `mainLoad` event through `observeMainLoads`. The worker takes
   the digest of each repository file that the load opens for reading, from the descriptor
   before the caller reads, and it returns the resolved name of a read through
   a link beside the authored name. The request names the one field that the
@@ -1812,7 +1814,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `failedLookups`, the files that a failed request puts into the `lookups` of its
   error, so that Serve can watch them. `digestStates` gives the state of a file
   whose read left only a digest. The names stay below a byte limit, so that the
-  message of the error always fits its frame.
+  message of the error always fits its frame. `recordFailedReads` adds the files
+  of a failed framework lookup of `main.*`.
   [`src/sidecar/missing-imports.ts`](./missing-imports.ts) holds
   `MissingImports`, which lists each path that can give a failed import a target.
   `resolveRecorded` fills it for the imports of an esbuild bundle, and

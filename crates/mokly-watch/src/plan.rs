@@ -125,12 +125,7 @@ impl Plan {
                 .entry(path.clone())
                 .or_insert_with(|| names.clone());
         }
-        for (path, folders) in &previous.template_folders {
-            self.template_folders
-                .entry(path.clone())
-                .or_insert_with(|| folders.clone());
-        }
-        self.keep_ways(previous);
+        self.keep_templates(previous);
     }
 
     fn required(&mut self, path: PathBuf, action: Action) {
@@ -268,6 +263,12 @@ impl Plan {
     /// Whether `directory` also counts as watched when only a root below it needs a watch there.
     pub fn attends(&self, directory: &Path) -> bool {
         self.movable.contains_key(directory) || self.covers(directory)
+    }
+
+    /// Whether `directory` lies in a root, is one, or lies above one.
+    fn attends_root(&self, directory: &Path) -> bool {
+        self.movable.contains_key(directory)
+            || directory.ancestors().any(|path| self.roots.contains(path))
     }
 
     /// Whether the scan of a root enters `directory`. `known` keeps each answer.

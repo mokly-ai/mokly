@@ -11,7 +11,7 @@ use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
 use mokly_catalogue::render_sources::JavaScriptGeneration;
 use mokly_css::dependencies::ImportKind;
 use mokly_git::identity::RepoPath;
-use mokly_git::repository::{RepositoryMock, WorkingPathStatus};
+use mokly_git::repository::{ClassifiedPath, RepositoryMock, WorkingPathStatus};
 use mokly_graph::comparison_input::ModuleImports;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::message_text::MessagePart;
@@ -60,7 +60,7 @@ fn module_warnings_keep_each_value_raw_and_print_its_controls_escaped() {
     let repository = Unimock::new(
         RepositoryMock::working_path_statuses
             .each_call(matching!(_))
-            .answers(&|_, paths| Ok(paths.iter().map(status).collect())),
+            .answers(&|_, paths| Ok(paths.iter().map(classified).collect())),
     );
     let config = ResolvedConfig {
         input: Config::default(),
@@ -124,7 +124,7 @@ fn an_ignored_renderer_that_no_module_graph_holds_gets_a_warning() {
     let repository = Unimock::new(
         RepositoryMock::working_path_statuses
             .each_call(matching!(_))
-            .answers(&|_, paths| Ok(paths.iter().map(status).collect())),
+            .answers(&|_, paths| Ok(paths.iter().map(classified).collect())),
     );
     let config = ResolvedConfig {
         input: Config {
@@ -151,6 +151,87 @@ fn an_ignored_renderer_that_no_module_graph_holds_gets_a_warning() {
         texts,
         ["module generated/renderer.mjs is ignored by Git, so a later base cannot load it"]
     );
+}
+
+#[test]
+fn two_spellings_of_one_file_give_one_warning() {
+    let inputs: &'static BTreeMap<String, ImportKind> = Box::leak(Box::new(
+        [
+            ("generated/Cafe\u{301}.css", ImportKind::Package),
+            ("generated/Caf\u{e9}.css", ImportKind::File),
+            ("generated/Te\u{301}/a.css", ImportKind::File),
+        ]
+        .map(|(path, kind)| (path.to_owned(), kind))
+        .into(),
+    ));
+    let tree: &'static dyn SourceTree = Box::leak(Box::new(Unimock::new((
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers(&|_, path| {
+                Ok((path == Path::new("/repo/package.json")).then(|| Node {
+                    identity: path.to_path_buf(),
+                    lexical_kind: FileKind::File,
+                    kind: FileKind::File,
+                }))
+            }),
+        SourceTreeMock::read
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(br#"{"name":"@token/ui"}"#.to_vec())),
+    ))));
+    let head = Unimock::new(
+        RenderGenerationMock::module_imports
+            .each_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                Some(ModuleImports {
+                    javascript: None,
+                    stylesheet_inputs: inputs,
+                    tree,
+                })
+            })),
+    );
+    let repository = Unimock::new(
+        RepositoryMock::working_path_statuses
+            .each_call(matching!(_))
+            .answers(&|_, paths| {
+                Ok(paths
+                    .iter()
+                    .map(|path| ClassifiedPath {
+                        name: RepoPath::parse(&path.as_str().replace("e\u{301}", "\u{e9}"))
+                            .unwrap(),
+                        status: WorkingPathStatus::Ignored,
+                    })
+                    .collect())
+            }),
+    );
+    let config = ResolvedConfig {
+        input: Config::default(),
+        repo_root: "/repo".into(),
+        file: "/repo/mokly.config.json".into(),
+        roots: Vec::new(),
+        modules: Default::default(),
+        authored_inputs: Vec::new(),
+    };
+
+    let texts: Vec<String> = warnings(&repository, &config, &head)
+        .unwrap()
+        .iter()
+        .map(|warning| warning.message.joined())
+        .collect();
+
+    assert_eq!(
+        texts,
+        [
+            "module generated/Caf\u{e9}.css is ignored by Git, so a later base cannot load it; set moduleResolution.sourcePackages for @token/ui",
+            "module generated/Te\u{301}/a.css is ignored by Git, so a later base cannot load it",
+        ]
+    );
+}
+
+fn classified(path: &RepoPath) -> ClassifiedPath {
+    ClassifiedPath {
+        name: path.clone(),
+        status: status(path),
+    }
 }
 
 fn status(path: &RepoPath) -> WorkingPathStatus {

@@ -133,7 +133,10 @@ async function readProjectMain(
   );
 }
 
-/** Resolve the portable renderer through each folder's framework when needed. */
+/**
+ * Resolve the portable renderer through each folder's framework when needed.
+ * `inputs` also gets the files of a lookup that fails.
+ */
 export async function storybookFrameworks(
   params: BundleParams,
   paths: ModulePaths,
@@ -158,8 +161,8 @@ export async function storybookFrameworks(
       side,
       inputs,
     );
-    if (result.error !== undefined) throw new Error(result.error);
     mergeStorybookInputs(inputs, result.inputs);
+    if (result.error !== undefined) throw new Error(result.error);
     for (const dependency of dependencyDirectories(paths, result.inputs))
       directories.add(dependency);
     if (!result.framework) throw missing;
@@ -199,12 +202,12 @@ async function frameworkMain(
 ): Promise<MainResults["framework"]> {
   const absolute = path.resolve(paths.sourceRoot, folder);
   const { selected, alternatives } = await findMain(paths.sourceRoot, folder);
+  mergeStorybookInputs(inputs, alternatives.inputs);
   const candidateError =
     selected?.error ?? alternatives.unreadable.values().next().value;
   if (candidateError !== undefined) throw new Error(candidateError);
   if (!selected) throw missing;
   const main = selected.file;
-  mergeStorybookInputs(inputs, alternatives.inputs);
   let loaded = cache.get(main);
   if (!loaded) {
     const specifier = "storybook/package.json";

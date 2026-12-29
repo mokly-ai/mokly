@@ -47,6 +47,16 @@ impl Plan {
         }
     }
 
+    /// Keep the folders and the links of `previous` beside those of this plan.
+    pub(super) fn keep_templates(&mut self, previous: &Self) {
+        for (path, folders) in &previous.template_folders {
+            self.template_folders
+                .entry(path.clone())
+                .or_insert_with(|| folders.clone());
+        }
+        self.keep_ways(previous);
+    }
+
     /// Whether a template import needs a watch.
     pub fn has_templates(&self) -> bool {
         !self.template_folders.is_empty() || self.template_places().next().is_some()

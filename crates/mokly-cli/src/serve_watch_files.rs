@@ -2,15 +2,18 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::io::ErrorKind;
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use mokly_catalogue::working_tree::WorkingTree;
 use mokly_server::error::Result;
 use mokly_source_interface::error::Result as SourceResult;
 use mokly_source_interface::names;
+use mokly_source_interface::read_states::{FileState, FileStates};
 use mokly_source_interface::tree::{FileKind, SourceTree};
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::native::NativeObserver;
@@ -57,6 +60,8 @@ pub(super) trait Observers: Send + Sync {
     fn entry(&self, path: &Path) -> Entry;
     /// The names directly in the directory `path`, with its folders. An absent directory has none.
     fn entries(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
+    /// Whether `path` has `state` and the content of `digest`, or is absent when `state` is none.
+    fn holds(&self, path: &Path, state: Option<&FileState>, digest: Option<&str>) -> bool;
     /// Whether `path` is a directory or a link, or lies behind a link now, so that a way to a
     /// folder that ended at `path` can lead on.
     fn leads_on(&self, path: &Path) -> bool;
@@ -116,6 +121,20 @@ impl Observers for NativeObservers {
             Err(error) if error.is_vanished() => Ok(BTreeSet::new()),
             children => Ok(children?.into_iter().map(|child| child.name).collect()),
         }
+    }
+    fn holds(&self, path: &Path, state: Option<&FileState>, digest: Option<&str>) -> bool {
+        if state.is_none() {
+            let absent = [ErrorKind::NotFound, ErrorKind::NotADirectory];
+            return fs::symlink_metadata(path).is_err_and(|error| absent.contains(&error.kind()));
+        }
+        let content = || {
+            let file = self.0.project(path).ok().flatten();
+            file.and_then(|file| self.0.digest_unretained(&file.identity).ok())
+        };
+        WorkingTree
+            .state(path)
+            .is_ok_and(|now| now.as_ref() == state)
+            && content().as_deref() == digest
     }
     fn leads_on(&self, path: &Path) -> bool {
         let link = |path: &Path| fs::symlink_metadata(path).is_ok_and(|entry| entry.is_symlink());

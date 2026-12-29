@@ -7,10 +7,13 @@ import test from "node:test";
 import {
   digestStates,
   failedLookups,
+  recordFailedReads,
 } from "../packages/mokly/src/sidecar/failed-lookups.js";
 import { fileState } from "../packages/mokly/src/sidecar/file-states.js";
 import { missingImports } from "../packages/mokly/src/sidecar/missing-imports.js";
 import { ModulePaths } from "../packages/mokly/src/sidecar/module-paths.js";
+import { viteLookups } from "../packages/mokly/src/sidecar/vite-failed-lookups.js";
+import type { ViteInputs } from "../packages/mokly/src/sidecar/vite-plugin.js";
 
 import { failure, project } from "./helpers/failed_lookups.js";
 import { link, nativeRoot, write } from "./helpers/native_resolution.js";
@@ -203,4 +206,32 @@ test("the files of a failure leave room for its message", async (context) => {
     read.set(path.join(root, `${index}${"x".repeat(200)}`), null);
   const text = JSON.stringify(failedLookups(paths, read));
   assert.ok(text.length > 1024 * 1024 && text.length < 16 * 1024 * 1024);
+});
+
+test("A Vite failure keeps a change that only one of its reads saw", async (context) => {
+  const root = await nativeRoot(context);
+  const old = createHash("sha256").update("old").digest("hex");
+  for (const name of ["graph.txt", "request.txt", "same.txt"])
+    await write(path.join(root, name), "new");
+  const params = bundleParams({ sourceRoot: root });
+  const [graph, request] = await Promise.all([
+    ModulePaths.create(params),
+    ModulePaths.create(params),
+  ]);
+  const at = (name: string) => path.join(root, name);
+  await recordFailedReads(
+    request,
+    new Map([[at("request.txt"), new Set([old])]]),
+  );
+  request.lookups.files.add(at("graph.txt")).add(at("same.txt"));
+  graph.lookups.files.add(at("request.txt")).add(at("same.txt"));
+  const input = {
+    paths: graph,
+    files: new Map(),
+    pluginInputs: new Map([[at("graph.txt"), old]]),
+  } as unknown as ViteInputs;
+  const lookups = await viteLookups([input], params, request);
+  assert.equal(lookups["graph.txt"], null);
+  assert.equal(lookups["request.txt"], null);
+  assert.equal(lookups["same.txt"], fileState(at("same.txt")));
 });

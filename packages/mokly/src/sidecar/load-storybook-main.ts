@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 
+import type { MainLoad } from "../generated/sidecar/MainLoad.js";
 import type { ReadStorybookParams } from "../generated/sidecar/ReadStorybookParams.js";
 import type { StorybookEntry } from "../generated/sidecar/StorybookEntry.js";
 
@@ -29,21 +30,30 @@ export interface MainRequest {
   field: MainField;
 }
 
-export interface MainLoad {
+export interface MainResult {
   /** The file that Storybook selected, also when its load failed. */
   main?: string;
   error?: string;
   unreadableMain?: string;
+  /** A process of the load still ran at its end, so it can change each file later. */
+  running?: true;
   inputs: StorybookInputs;
 }
 
 /** The result of a load for each field of main.* that a request can name. */
 export interface MainResults {
-  stories: MainLoad & { entries?: StorybookEntry[]; storiesError?: string };
-  framework: MainLoad & { framework?: string };
+  stories: MainResult & { entries?: StorybookEntry[]; storiesError?: string };
+  framework: MainResult & { framework?: string };
 }
 
 export type MainField = keyof MainResults;
+
+let onLoad: ((load: MainLoad) => void) | undefined;
+
+/** Give what each later load reads and changes to `listener`. */
+export function observeMainLoads(listener: (load: MainLoad) => void): void {
+  onLoad = listener;
+}
 
 /** Load main.* for one field. `file` names it until Storybook selects it. */
 export async function loadMain<Field extends MainField>(
@@ -116,6 +126,7 @@ async function runMain<Field extends MainField>(
   const reads = new MainReads();
   const ended = (error: unknown): MainResults[Field] => ({
     error: detail(error),
+    ...(reads.running && { running: true }),
     inputs: reads.unwrittenInputs(),
   });
   try {
@@ -126,6 +137,7 @@ async function runMain<Field extends MainField>(
         else
           resolve({
             ...message.result,
+            ...(reads.running && { running: true }),
             inputs: reads.inputs(),
           } as MainResults[Field]);
       });
@@ -140,6 +152,7 @@ async function runMain<Field extends MainField>(
     });
   } finally {
     await worker.terminate();
+    if (onLoad) onLoad(await reads.load(request.side.sourceRoot));
   }
 }
 

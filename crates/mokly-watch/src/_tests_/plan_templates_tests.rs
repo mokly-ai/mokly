@@ -99,6 +99,7 @@ fn a_folder_that_only_a_template_import_reads_is_no_other_input() {
     assert!(plan.leads_to_template(Path::new("/repo/library")));
     assert!(!plan.leads_to_template(&kit.join("c/d")));
     assert!(plan.only_template(kit));
+    assert!(!plan.only_leads_to(Path::new("/repo/library"), &|_| true));
     let file = Event::new(kit.join("b.js"), Kind::Membership);
     assert_eq!(plan.classify(&file), None);
     plan.resolution(
