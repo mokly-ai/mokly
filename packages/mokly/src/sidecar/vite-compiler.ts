@@ -23,6 +23,7 @@ import {
 } from "./vite-errors.js";
 import { viteLookups } from "./vite-failed-lookups.js";
 import { compileViteGraph } from "./vite-graph-compile.js";
+import { viteImportLinks } from "./vite-import-links.js";
 import { verifyOwnerAliasManifests } from "./vite-owner-aliases.js";
 import { loadVite, withVitePeers } from "./vite-peers.js";
 import type { ViteInputs } from "./vite-plugin.js";
@@ -135,6 +136,7 @@ export class ViteCompiler {
           );
           compiledGraphs.push({ plan, open, compile });
         }
+        const importLinks = await viteImportLinks(compiledGraphs);
         const toolchain = await viteToolchain(version, vite.root);
         const links = await settledLinks(params.sourceRoot, probes);
         if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
@@ -151,6 +153,7 @@ export class ViteCompiler {
           probes,
           links,
         );
+        if (importLinks.length) compiled.importLinks = importLinks;
         const generation = restore(params, compiled, modules);
         const readStates: Record<string, string> = {};
         for (const { open } of compiledGraphs)
