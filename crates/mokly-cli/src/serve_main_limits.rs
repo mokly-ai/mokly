@@ -81,9 +81,12 @@ impl FolderCounts {
         self.names.get(folder).is_some_and(|count| count.limited())
     }
 
-    /// An edit at `path` ends the count of each made folder that holds it.
+    /// An edit at `path` ends the count of each folder at or below it, and of each made folder that
+    /// holds it.
     pub(super) fn edited(&mut self, path: &Path) {
-        self.made.retain(|folder, _| !path.starts_with(folder));
+        self.names.retain(|folder, _| !folder.starts_with(path));
+        self.made
+            .retain(|folder, _| !path.starts_with(folder) && !folder.starts_with(path));
     }
 
     pub(super) fn all(&mut self) -> impl Iterator<Item = (&PathBuf, &mut Count)> {

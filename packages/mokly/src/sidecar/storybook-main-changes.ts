@@ -2,6 +2,7 @@ import path from "node:path";
 
 import { inside, sourceFile } from "./path-scope.js";
 import {
+  copiedContents,
   folderNames,
   pathContent,
   treeContents,
@@ -24,8 +25,8 @@ export class MainChanges {
   readonly #seen = new Set<string>();
   /** The paths that the load changed and that held no file then. */
   readonly #folders = new Set<string>();
-  /** The paths whose content before the first change of the load is known. */
-  readonly #found = new Set<string>();
+  /** What each path held before the first change of the load, when it is known. */
+  readonly #found = new Map<string, PathContent | undefined>();
   readonly #merges = new Map<string, Merge>();
 
   constructor(root: string, post: (message: MainMessage) => void) {
@@ -55,8 +56,7 @@ export class MainChanges {
   /** The load made a folder at `folder`, where nothing was before. */
   made(folder: string): void {
     if (this.#found.has(folder)) return;
-    this.#found.add(folder);
-    this.#post({ kind: "found", contents: new Map([[folder, null]]) });
+    this.#keep([[folder, null]]);
     this.after([folder]);
   }
 
@@ -73,25 +73,27 @@ export class MainChanges {
 
   /**
    * The load copies to `files` next. A copy into a folder with entries leaves the other entries as
-   * they are, so only the end of the copy shows what it changed.
+   * they are, so only the end of the copy shows what it changed. A path that `source` does not
+   * have is no part of the copy.
    */
-  beforeCopy(files: readonly string[]): void {
+  beforeCopy(files: readonly string[], source: string): void {
     const target = mergeTarget(files);
     if (target === undefined) {
       this.before(files);
       return;
     }
-    this.#find([target]);
+    const entries = [...copiedContents(source, target)];
+    this.#keep(entries);
     const merge = this.#merges.get(target);
     if (merge) merge.running++;
     else
       this.#merges.set(target, {
-        before: new Map(treeContents(target)),
+        before: new Map(entries),
         running: 1,
       });
   }
 
-  afterCopy(files: readonly string[]): void {
+  afterCopy(files: readonly string[], source: string): void {
     const target = files.map(physical).find((file) => this.#merges.has(file));
     const merge = target === undefined ? undefined : this.#merges.get(target);
     if (target === undefined || !merge) {
@@ -100,7 +102,7 @@ export class MainChanges {
     }
     if (--merge.running === 0) this.#merges.delete(target);
     const changed = new Map<string, PathContent>();
-    for (const [file, content] of treeContents(target)) {
+    for (const [file, content] of copiedContents(source, target)) {
       const last = merge.before.get(file);
       const same =
         content instanceof Set
@@ -112,20 +114,24 @@ export class MainChanges {
     this.#left(changed);
   }
 
-  /** Keep what is at `files` and below them, unless the load changed a path before. */
+  /** Keep what is at `files` and below them. */
   #find(files: readonly string[]): void {
-    const found = new Map<string, PathContent>();
-    const keep = (file: string, content: PathContent) => {
-      if (this.#found.has(file)) return;
-      this.#found.add(file);
-      found.set(file, content);
-    };
     for (const file of new Set(files)) {
       if (!sourceFile(this.#root, file)) continue;
       const folder = path.dirname(file);
       const names = this.#found.has(folder) ? undefined : folderNames(folder);
-      if (names) keep(folder, names);
-      for (const [name, content] of treeContents(file)) keep(name, content);
+      if (names) this.#keep([[folder, names]]);
+      this.#keep(treeContents(file));
+    }
+  }
+
+  /** Keep each of `contents`, unless the load changed its path before. */
+  #keep(contents: Iterable<[string, PathContent]>): void {
+    const found = new Map<string, PathContent>();
+    for (const [file, content] of contents) {
+      if (this.#found.has(file)) continue;
+      this.#found.set(file, content);
+      found.set(file, content);
     }
     if (found.size > 0) this.#post({ kind: "found", contents: found });
   }
@@ -149,10 +155,18 @@ export class MainChanges {
       else this.#folders.add(file);
       if (content === undefined) continue;
       contents.set(file, content);
-      this.#found.add(file);
+      // A path of a folder that the load made was not there before, also when no call named it.
+      const folder = this.#found.get(path.dirname(file));
+      if (folder === null || (folder && !hasName(folder, file)))
+        this.#keep([[file, null]]);
+      if (!this.#found.has(file)) this.#found.set(file, undefined);
     }
     this.#post({ kind: "left", contents });
   }
+}
+
+function hasName(folder: PathContent, file: string): boolean {
+  return folder instanceof Set && folder.has(path.basename(file));
 }
 
 /** The real folder with entries at the path of a copy. */

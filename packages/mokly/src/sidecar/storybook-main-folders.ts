@@ -52,6 +52,24 @@ export function* treeContents(file: string): Generator<[string, PathContent]> {
     if (!unwatched.has(name)) yield* treeContents(path.join(file, name));
 }
 
+/** What is at `target` and at each path below it that a copy of `source` can write. */
+export function* copiedContents(
+  source: string,
+  target: string,
+): Generator<[string, PathContent]> {
+  for (const [file, content] of treeContents(target))
+    if (isThere(path.join(source, path.relative(target, file))))
+      yield [file, content];
+}
+
+function isThere(file: string): boolean {
+  try {
+    return lstatSync(file, { throwIfNoEntry: false }) !== undefined;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Whether a folder can have been made again since `time`: an entry of the folder above changed,
  * and the folder too.

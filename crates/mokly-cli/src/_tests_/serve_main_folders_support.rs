@@ -30,6 +30,8 @@ pub(super) struct Lab {
     clock: u64,
     /// Another program than Mokly made the folder, so the load cannot tell what it found.
     pub(super) helped: bool,
+    /// The new folder has no watch yet, so only its own event comes.
+    pub(super) unwatched: bool,
     /// The files that are links.
     pub(super) links: Arc<Mutex<BTreeSet<String>>>,
 }
@@ -73,6 +75,7 @@ impl Lab {
             disk: Arc::default(),
             clock: 0,
             helped: false,
+            unwatched: false,
             links: Arc::default(),
             root,
         }
@@ -243,6 +246,7 @@ impl Lab {
             self.load(&files);
             let after = paths(&self.disk.lock().unwrap());
             let files = before.union(&after);
+            let files = files.filter(|_| !self.unwatched);
             let mut events: Vec<_> = files.map(|file| (&**file, Kind::Membership)).collect();
             events.push((GEN, Kind::Directory));
             if !self.takes(&events) {

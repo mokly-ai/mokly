@@ -21,12 +21,24 @@ fn story(text: impl ToString) -> Vec<(String, String)> {
 
 #[test]
 fn a_folder_that_a_load_makes_again_starts_rebuilds_until_it_settles() {
+    for unwatched in [false, true] {
+        let mut lab = Lab::new();
+        lab.unwatched = unwatched;
+        assert_eq!(lab.rebuilds(|_| story("same")), 2);
+        assert_eq!(lab.rebuilds(|_| story("same")), 1);
+        assert_eq!(lab.rebuilds(|count| story(count.min(3))), 4);
+        let nested = |count: u32| vec![(format!("{}/a.stories.tsx", count.min(3)), "same".into())];
+        assert_eq!(lab.rebuilds(nested), 4);
+    }
+}
+
+#[test]
+fn a_folder_above_that_a_person_replaces_ends_the_limit() {
     let mut lab = Lab::new();
-    assert_eq!(lab.rebuilds(|_| story("same")), 2);
-    assert_eq!(lab.rebuilds(|_| story("same")), 1);
-    assert_eq!(lab.rebuilds(|count| story(count.min(3))), 4);
-    let nested = |count: u32| vec![(format!("{}/a.stories.tsx", count.min(3)), "same".into())];
-    assert_eq!(lab.rebuilds(nested), 4);
+    assert_eq!(lab.rebuilds(story), REBUILD_LIMIT);
+    lab.remove("specs");
+    assert!(lab.takes(&[("specs", Kind::Directory)]));
+    assert_eq!(lab.rebuilds(story), REBUILD_LIMIT);
 }
 
 #[test]

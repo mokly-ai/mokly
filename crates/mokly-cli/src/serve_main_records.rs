@@ -47,6 +47,7 @@ impl Records {
         let edited: Vec<_> = self.paths.keys().filter(edited).cloned().collect();
         for path in edited {
             self.paths.remove(&path);
+            self.folders.edited(&path);
         }
         for record in self.paths.values_mut() {
             record.changed = false;
@@ -100,13 +101,21 @@ impl Records {
             };
             contents.insert(path.clone(), content);
         }
-        let mut changed = BTreeSet::new();
+        let (mut changed, mut kept) = (BTreeSet::new(), BTreeSet::new());
         for (name, content) in contents {
             let path = root.join(&name);
             if self.keep(&path, &name, content, load) {
                 changed.extend(path.ancestors().map(Path::to_owned));
             }
+            kept.insert(path);
         }
+        // The records of an earlier load below a path that is gone tell nothing more.
+        let absent = |path: &&PathBuf| !self.paths[*path].content.present();
+        let gone: BTreeSet<_> = kept.iter().filter(absent).cloned().collect();
+        self.paths.retain(|path, _| {
+            let mut above = path.ancestors().skip(1);
+            kept.contains(path) || !above.any(|folder| gone.contains(folder))
+        });
         for folder in changed.iter().filter(|folder| made(&self.paths, folder)) {
             self.folders.changed(folder);
         }
@@ -139,9 +148,6 @@ impl Records {
             record.count.add();
         }
         record.moved |= changed && existed != Some(present);
-        if !present {
-            self.paths.retain(|below, _| !below.starts_with(path));
-        }
         self.paths.insert(path.to_owned(), record);
         changed
     }

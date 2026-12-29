@@ -86,6 +86,13 @@ test("Each load of main names the folders that it made and what it found there",
       undefined,
       ["copy/deep/a.txt", "copy/deep/b.txt"],
     ],
+    [
+      `fs.cpSync(at("gen"), at("copy/deep"), { recursive: true });
+        fs.rmSync(at("copy"), { recursive: true });`,
+      {},
+      undefined,
+      ["copy", "copy/deep", "copy/deep/a.txt", "copy/deep/b.txt"],
+    ],
     // A copy into a folder with files changes only the files that it writes.
     [
       `${template} fs.cpSync(at("copy"), at("gen"), { ...merge, force: false });`,
@@ -134,39 +141,58 @@ test("Each load of main names the folders that it made and what it found there",
     assert.ok(load, change);
     assert.deepEqual(load.folders, folders, change);
     assert.deepEqual(load.found.gen, found, change);
-    for (const [name, content] of Object.entries(load.found))
-      if (!name.startsWith("gen")) assert.equal(content, null, name);
-    const names = load.written.map((file) => file.path.replace(/-.*/, "-"));
+    // Each other path is new, also when a call named only a folder above it.
+    const changed = load.written.map((file) => file.path);
+    for (const name of [...changed, ...Object.keys(load.folders)])
+      if (change !== child && !/^gen(\/[ab]\.txt)?$/.test(name))
+        assert.equal(load.found[name], null, `${name} ${change}`);
+    const names = changed.map((name) => name.replace(/-.*/, "-"));
     assert.deepEqual(names.sort(), written, change);
     assert.deepEqual(load.links, links, change);
   }
   await sidecar.call("shutdown");
 });
 
-test("A new file of a person in a folder that main made is no name of the load", async (context) => {
+test("A new file of a person in a folder that main changes is no change of the load", async (context) => {
   const root = await fs.realpath(
-    await consumer(context, { ".storybook/main.mjs": "" }),
+    await consumer(context, { ".storybook/main.mjs": "", "from/b.txt": "b" }),
   );
   const at = (name: string) => path.join(root, name);
-  await fs.writeFile(
-    at(".storybook/main.mjs"),
-    `import fs from "node:fs";
-    const at = (name) => new URL("../gen/" + name, import.meta.url);
-    fs.mkdirSync(at("."));
-    fs.writeFileSync(at("a.txt"), "");
-    while (!fs.existsSync(at("person.txt")))
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    fs.writeFileSync(at("b.txt"), "");
-    export default { stories: ["../specs"] };`,
-  );
   const sidecar = startSidecar(context, root);
   await sidecar.call("hello");
-  const reply = sidecar.call("readStorybook", params(root));
-  while (!(await fs.stat(at("gen/a.txt")).catch(() => undefined)))
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  await fs.writeFile(at("gen/person.txt"), "");
-  await reply;
-  const load = sidecar.mainLoads[0];
-  assert.deepEqual(load?.folders, { gen: ["a.txt", "b.txt"] });
+  for (const change of [
+    `await person(); fs.writeFileSync(at("gen/b.txt"), "");`,
+    // The copy of a folder runs while the person saves.
+    `await fs.promises.cp(at("from"), at("gen"), {
+      recursive: true,
+      filter: (file) => (file.endsWith("b.txt") ? person() : true),
+    });`,
+  ]) {
+    await fs.rm(at("gen"), { recursive: true, force: true });
+    await fs.writeFile(
+      at(".storybook/main.mjs"),
+      `import fs from "node:fs";
+      const at = (name) => new URL("../" + name, import.meta.url);
+      const person = async () => {
+        while (!fs.existsSync(at("gen/person.txt")))
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        return true;
+      };
+      fs.mkdirSync(at("gen"));
+      fs.writeFileSync(at("gen/a.txt"), "");
+      ${change}
+      export default { stories: ["../specs"] };`,
+    );
+    sidecar.mainLoads.length = 0;
+    const reply = sidecar.call("readStorybook", params(root));
+    while (!(await fs.stat(at("gen/a.txt")).catch(() => undefined)))
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    await fs.writeFile(at("gen/person.txt"), "");
+    await reply;
+    const load = sidecar.mainLoads[0];
+    assert.deepEqual(load?.folders, { gen: ["a.txt", "b.txt"] }, change);
+    const written = load.written.map((file) => file.path).sort();
+    assert.deepEqual(written, ["gen/a.txt", "gen/b.txt"], change);
+  }
   await sidecar.call("shutdown");
 });

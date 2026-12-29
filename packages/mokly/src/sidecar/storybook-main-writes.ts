@@ -64,16 +64,18 @@ function copied(file: string): string[] {
 
 /** What a watched call changes: the names before it runs, and again when it ends or throws. */
 interface CallListener {
-  before(files: readonly string[]): void;
-  after(files: readonly string[]): void;
+  before(files: readonly string[], args: readonly unknown[]): void;
+  after(files: readonly string[], args: readonly unknown[]): void;
 }
 
-interface WriteListener extends CallListener {
+interface WriteListener {
+  before(files: readonly string[]): void;
+  after(files: readonly string[]): void;
   /** A call makes the missing folders `files`. */
   beforeMake(files: readonly string[]): void;
-  /** A copy keeps the entries of an existing folder at `files`. */
-  beforeCopy(files: readonly string[]): void;
-  afterCopy(files: readonly string[]): void;
+  /** A copy of `source` keeps the other entries of an existing folder at `files`. */
+  beforeCopy(files: readonly string[], source: string): void;
+  afterCopy(files: readonly string[], source: string): void;
   /** A call made the new folder `folder`, whose name only the call knows. */
   made(folder: string): void;
 }
@@ -86,11 +88,11 @@ export function observeWrites(listener: WriteListener): void {
   observe(writers.through, writtenThrough, listener);
   observe(writers.at, writtenAt, listener);
   observe(writers.into, copied, {
-    before: (files) => {
-      listener.beforeCopy(files);
+    before: (files, [source]) => {
+      listener.beforeCopy(files, path.resolve(filename(source) ?? ""));
     },
-    after: (files) => {
-      listener.afterCopy(files);
+    after: (files, [source]) => {
+      listener.afterCopy(files, path.resolve(filename(source) ?? ""));
     },
   });
   observe(writers.makes, made, {
@@ -124,13 +126,13 @@ function observe(
           return file === undefined ? [] : names(path.resolve(file));
         });
         if (files.length === 0) return Reflect.apply(original, target, args);
-        listener.before(files);
+        listener.before(files, args);
         const done = args.at(-1);
         if (typeof done === "function")
           return Reflect.apply(original, target, [
             ...args.slice(0, -1),
             function (this: unknown, ...values: unknown[]): unknown {
-              listener.after(files);
+              listener.after(files, args);
               return Reflect.apply(done, this, values);
             },
           ]);
@@ -138,11 +140,11 @@ function observe(
         try {
           result = Reflect.apply(original, target, args);
         } finally {
-          if (!(result instanceof Promise)) listener.after(files);
+          if (!(result instanceof Promise)) listener.after(files, args);
         }
         return result instanceof Promise
           ? result.finally(() => {
-              listener.after(files);
+              listener.after(files, args);
             })
           : result;
       });
