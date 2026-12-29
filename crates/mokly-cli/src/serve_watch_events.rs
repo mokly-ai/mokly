@@ -45,20 +45,28 @@ pub(super) fn drain(
     let mut accepted = Vec::new();
     let mut rescan = false;
     let mut scan = None;
+    let mut accept = |event: Event, (action, written): Found| -> Option<(Event, Found)> {
+        let Some(origin) = loads.origin(&event, &plan, files) else {
+            return Some((event, (action, written)));
+        };
+        if retry
+            .as_ref()
+            .is_none_or(|retry| look.starts(retry, &event))
+        {
+            loads.starts(&event.path, action, origin);
+            // One save has one name, also when another path of the file reports it.
+            let path = written.unwrap_or(event.path);
+            accepted.push((Event { path, ..event }, action));
+        }
+        None
+    };
+    let mut own = Vec::new();
     for event in observer.take() {
         match event {
             Ok(mut event) => {
                 scan = scan.max(look.scan(&event));
-                if let Some((action, written)) = look.action(&mut event)
-                    && let Some(origin) = loads.origin(&event, &plan, files)
-                    && retry
-                        .as_ref()
-                        .is_none_or(|retry| look.starts(retry, &event))
-                {
-                    loads.starts(&event.path, action, origin);
-                    // One save has one name, also when another path of the file reports it.
-                    event.path = written.unwrap_or(event.path);
-                    accepted.push((event, action));
+                if let Some(found) = look.action(&mut event) {
+                    own.extend(accept(event, found));
                 }
             }
             Err(Error::Rescan) => rescan = true,
@@ -77,6 +85,11 @@ pub(super) fn drain(
             errors.push(failure(error));
             state.attach_reported = true;
         }
+    }
+    // The watch of a folder that `main.*` made again starts above, after the first look at it.
+    let folders = own.into_iter();
+    for (event, found) in folders.filter(|(event, _)| event.kind == Kind::Directory) {
+        accept(event, found);
     }
     (accepted, errors, rescan)
 }

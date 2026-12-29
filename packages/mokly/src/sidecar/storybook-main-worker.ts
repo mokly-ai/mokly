@@ -9,7 +9,6 @@ import type * as StorybookCommon from "storybook/internal/common";
 
 import { detail } from "./errors.js";
 import { missingFile } from "./file-digests.js";
-import { openedState } from "./file-states.js";
 import { isRecord } from "./load-storybook-main.js";
 import type {
   MainField,
@@ -25,6 +24,7 @@ import { observeFileReads } from "./postcss-read-files.js";
 import { resolutionMetadata } from "./postcss-resolution-evidence.js";
 import { withStorybookIo } from "./storybook-load.js";
 import { evaluatedMain } from "./storybook-main-candidate.js";
+import { MainChanges } from "./storybook-main-changes.js";
 import type { MainMessage } from "./storybook-main-reads.js";
 import {
   observeHelpers,
@@ -72,43 +72,13 @@ function moduleDigest(file: string): string | null {
   }
 }
 
-/** The state of a path without the hooks of this worker, or `null` for no file. */
-function leftState(file: string): string | null | undefined {
-  try {
-    const fd = openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
-    try {
-      return openedState(fd);
-    } finally {
-      closeSync(fd);
-    }
-  } catch (error) {
-    return missingFile(error) ? null : undefined;
-  }
-}
-
 async function read(
   { common, base, field }: MainRequest,
   paths: ModulePaths,
 ): Promise<Outcome> {
-  const seen = new Set<string>();
-  const folders = new Set<string>();
-  const left = (files: Iterable<string>) => {
-    const states = new Map<string, string | null>();
-    for (const file of files) {
-      const state = leftState(file);
-      if (state !== undefined) states.set(file, state);
-      if (typeof state !== "string") folders.add(file);
-    }
-    post({ kind: "left", states });
-  };
-  /** The first read of a file in a folder that the load changed shows what the load left there. */
-  const see = (file: string) => {
-    if (seen.has(file)) return;
-    seen.add(file);
-    if ([...folders].some((folder) => inside(folder, file))) left([file]);
-  };
+  const changes = new MainChanges(paths.sourceRoot, post);
   const input = (file: string, digest: string | null) => {
-    see(file);
+    changes.see(file);
     post({ kind: "input", file, digest });
   };
   const record = (file: string) => input(file, moduleDigest(file));
@@ -127,16 +97,7 @@ async function read(
       return result;
     },
   });
-  const wrote = (files: string[]) => post({ kind: "write", files });
-  observeWrites({
-    before: wrote,
-    after: (files) => {
-      left(files);
-      const below = (file: string) =>
-        files.some((folder) => folders.has(folder) && inside(folder, file));
-      left([...seen].filter(below));
-    },
-  });
+  observeWrites(changes);
   observeHelpers((running) => post({ kind: "helper", running }));
   observeDescriptors(
     (fd, file) => {
@@ -150,12 +111,12 @@ async function read(
         // A descriptor that cannot supply bytes keeps its native behaviour.
       }
     },
-    (file) => wrote(writtenThrough(file)),
+    (file) => changes.before(writtenThrough(file)),
   );
   observeFileReads();
   followWholeReads(({ path: file, digest, identity }) => {
     const files = names(file, identity?.canonical);
-    files.forEach(see);
+    for (const name of files) changes.see(name);
     post({ kind: "read", files, digest });
   });
   let result: Outcome;

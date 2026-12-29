@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+import { consumer } from "./helpers/mokly_serve.js";
+import { bundleParams, startSidecar } from "./helpers/sidecar.js";
+
+const params = (sourceRoot: string) => ({
+  sourceRoot,
+  configurationDirectory: ".",
+  folder: ".storybook",
+  repositoryRoots: [],
+  moduleResolution: bundleParams().moduleResolution,
+  optional: true,
+});
+
+const child = `const { execFileSync } = await import("node:child_process");
+  fs.readFileSync(at("gen/a.txt"));
+  execFileSync(process.execPath, ["-e", "const fs = require('node:fs');"
+    + "fs.rmSync('gen', { recursive: true }); fs.mkdirSync('gen'); fs.writeFileSync('gen/a.txt', 'new')",
+  ], { cwd: at(".") });`;
+
+test("Each load of main names the folders that it made and what it found there", async (context) => {
+  const root = await fs.realpath(
+    await consumer(context, { ".storybook/main.mjs": "" }),
+  );
+  const at = (name: string) => path.join(root, name);
+  const sidecar = startSidecar(context, root);
+  await sidecar.call("hello");
+  const remove = `fs.rmSync(at("gen"), { recursive: true });`;
+  const make = `fs.mkdirSync(at("gen/deep"), { recursive: true });
+    fs.writeFileSync(at("gen/deep/a.txt"), "new");`;
+  // The names in each folder after the load, the names in "gen" that the load found, and the files.
+  const cases: ReadonlyArray<
+    [
+      change: string,
+      folders: Record<string, string[]>,
+      found: string[] | null | undefined,
+      written: string[],
+    ]
+  > = [
+    [`fs.readFileSync(at("gen/a.txt"));`, {}, undefined, []],
+    [`fs.mkdirSync(at("gen"), { recursive: true });`, {}, undefined, []],
+    [remove, {}, ["a.txt", "b.txt"], ["gen"]],
+    [
+      `${remove} ${make}`,
+      { gen: ["deep"], "gen/deep": ["a.txt"] },
+      ["a.txt", "b.txt"],
+      ["gen/deep/a.txt"],
+    ],
+    [
+      `fs.rmSync(at("gen/b.txt")); ${remove} ${make} fs.rmSync(at("gen/deep/a.txt"));`,
+      { gen: ["deep"], "gen/deep": [] },
+      ["a.txt", "b.txt"],
+      ["gen/b.txt", "gen/deep/a.txt"],
+    ],
+    [
+      `fs.mkdirSync(at("tmp/")); fs.writeFileSync(at("tmp/c.txt"), "new"); ${remove}
+        fs.renameSync(at("tmp/"), at("gen/"));`,
+      { gen: ["c.txt"] },
+      ["a.txt", "b.txt"],
+      ["gen/c.txt", "tmp", "tmp/c.txt"],
+    ],
+    [
+      `const tmp = fs.mkdtempSync(at("tmp-")); ${remove} fs.renameSync(tmp, at("gen"));
+        await new Promise((done) => fs.createWriteStream(at("gen/c.txt")).end("new", done));`,
+      { gen: ["c.txt"] },
+      ["a.txt", "b.txt"],
+      ["gen/c.txt", "tmp-"],
+    ],
+    [
+      `fs.cpSync(at("gen"), at("copy/deep"), { recursive: true });`,
+      { copy: ["deep"], "copy/deep": ["a.txt", "b.txt"] },
+      undefined,
+      ["copy/deep/a.txt", "copy/deep/b.txt"],
+    ],
+    [
+      `${remove} await new Promise((done) => fs.mkdir(at("gen"), done));
+        await fs.promises.mkdir(at("gen/deep")); throw new Error("x");`,
+      { gen: ["deep"], "gen/deep": [] },
+      ["a.txt", "b.txt"],
+      [],
+    ],
+    [child, { gen: ["a.txt"] }, undefined, ["gen/a.txt"]],
+  ];
+  for (const [change, folders, found, written] of cases) {
+    for (const folder of ["gen", "copy", "tmp"])
+      await fs.rm(at(folder), { recursive: true, force: true });
+    await fs.mkdir(at("gen"));
+    await fs.writeFile(at("gen/a.txt"), "old");
+    await fs.writeFile(at("gen/b.txt"), "old");
+    await fs.writeFile(
+      at(".storybook/main.mjs"),
+      `import fs from "node:fs"; import path from "node:path";
+      const at = (name) => path.join(import.meta.dirname, "..") + path.sep + name;
+      ${change}
+      export default { stories: ["../specs"] };`,
+    );
+    sidecar.mainLoads.length = 0;
+    await sidecar.call("readStorybook", params(root));
+    const load = sidecar.mainLoads[0];
+    assert.ok(load, change);
+    assert.deepEqual(load.folders, folders, change);
+    assert.deepEqual(load.found.gen, found, change);
+    for (const [name, content] of Object.entries(load.found))
+      if (!name.startsWith("gen")) assert.equal(content, null, name);
+    const names = load.written.map((file) => file.path.replace(/-.*/, "-"));
+    assert.deepEqual(names.sort(), written, change);
+  }
+  await sidecar.call("shutdown");
+});
+
+test("A new file of a person in a folder that main made is no name of the load", async (context) => {
+  const root = await fs.realpath(
+    await consumer(context, { ".storybook/main.mjs": "" }),
+  );
+  const at = (name: string) => path.join(root, name);
+  await fs.writeFile(
+    at(".storybook/main.mjs"),
+    `import fs from "node:fs";
+    const at = (name) => new URL("../gen/" + name, import.meta.url);
+    fs.mkdirSync(at("."));
+    fs.writeFileSync(at("a.txt"), "");
+    while (!fs.existsSync(at("person.txt")))
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    fs.writeFileSync(at("b.txt"), "");
+    export default { stories: ["../specs"] };`,
+  );
+  const sidecar = startSidecar(context, root);
+  await sidecar.call("hello");
+  const reply = sidecar.call("readStorybook", params(root));
+  while (!(await fs.stat(at("gen/a.txt")).catch(() => undefined)))
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  await fs.writeFile(at("gen/person.txt"), "");
+  await reply;
+  const load = sidecar.mainLoads[0];
+  assert.deepEqual(load?.folders, { gen: ["a.txt", "b.txt"] });
+  await sidecar.call("shutdown");
+});

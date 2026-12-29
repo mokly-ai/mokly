@@ -1,6 +1,6 @@
 //! Source-side Storybook configuration discovery over the sidecar protocol.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::storybook::StorybookEntry;
 use serde::{Deserialize, Serialize};
@@ -94,6 +94,22 @@ pub struct MainLoad {
     pub inputs: BTreeMap<String, Vec<Option<String>>>,
     /// The files that the load changed.
     pub written: Vec<WrittenFile>,
+    /// Each folder that the load made, moved, or copied, relative to the source root, with the
+    /// names that the load left in it. A folder that the load removed is absent in `written`.
+    pub folders: BTreeMap<String, BTreeSet<String>>,
+    /// What the load found at each path of `written` and `folders` before it changed the path the
+    /// first time, or null for nothing. A path without a known content is left out.
+    pub found: BTreeMap<String, Option<FoundPath>>,
+}
+
+/// A path before a load of `main.*` changed it.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+#[serde(untagged)]
+pub enum FoundPath {
+    /// The state of a file as `device:file:length:modified`.
+    File(String),
+    /// The names in a folder.
+    Folder(BTreeSet<String>),
 }
 
 /// A file as a load of `main.*` left it.

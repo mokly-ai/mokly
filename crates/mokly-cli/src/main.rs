@@ -91,6 +91,7 @@ mod serve_keyboard_unix;
 mod serve_lifecycle;
 mod serve_lifeline;
 mod serve_main_loads;
+mod serve_main_records;
 mod serve_pool;
 mod serve_preparation;
 mod serve_progress;
