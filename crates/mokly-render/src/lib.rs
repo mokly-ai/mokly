@@ -49,6 +49,7 @@ mod postcss_read_names;
 mod postcss_root;
 mod postcss_scan;
 mod postcss_turns;
+mod program_digest;
 mod render_call;
 mod render_environment;
 mod render_keys;

@@ -24,6 +24,11 @@ pub struct JavaScriptGeneration {
     pub lease: Option<Arc<dyn GenerationLease>>,
     /// Side-specific bundle identity.
     pub id: String,
+    /// The side without a folder: `head`, or the commit of a base.
+    pub side: String,
+    /// Digest of the compiled program without a physical folder, or none when the compile has
+    /// no complete evidence. The bundle fingerprint is then the whole-bundle key.
+    pub program_digest: Option<String>,
     /// Digest of the complete CSS Modules table.
     pub class_maps_digest: String,
     /// Consumer stylesheet context retained for the graph preparation.

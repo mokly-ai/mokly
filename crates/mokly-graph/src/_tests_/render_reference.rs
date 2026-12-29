@@ -123,7 +123,8 @@ pub(super) fn build(inputs: &RenderInputs<'_>, fallback: NodeKey) -> RenderKeys 
     }
     RenderKeys {
         modules,
-        fallback,
+        fallback: fallback.clone(),
+        bundle: fallback,
         reuse: None,
     }
 }
