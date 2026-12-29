@@ -62,6 +62,7 @@ export function startSidecar(
         Object.assign(new Error(value.error.message), {
           code: value.error.code,
           lookups: value.error.lookups,
+          folders: value.error.folders,
           changedLayouts: value.error.changedLayouts,
         }),
       );

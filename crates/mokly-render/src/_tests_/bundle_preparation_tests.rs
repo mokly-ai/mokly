@@ -190,6 +190,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                 ..Default::default()
             },
             toolchain: "fixture".into(),
+            missing_places: Default::default(),
             reuse_evidence: previous.compiled.reuse_evidence.clone(),
         });
         runtime

@@ -97,8 +97,12 @@ impl Plan {
         }
     }
 
-    /// Keep the active generation's required paths attached until candidate adoption.
+    /// Keep the active generation's required paths and PostCSS directories attached until
+    /// candidate adoption.
     pub fn extend_required(&mut self, previous: &Self) {
+        for path in &previous.open_roots {
+            self.open_root(path);
+        }
         for (path, action) in &previous.exact {
             self.required(path.clone(), *action);
         }

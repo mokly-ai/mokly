@@ -143,6 +143,7 @@ impl RootStylesheets<'_> {
             files: inputs,
             folders: way,
             failed: failed.clone(),
+            reported: BTreeSet::new(),
             replaced: self.stylesheets.replaced(),
         }
     }

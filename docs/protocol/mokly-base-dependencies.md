@@ -1,6 +1,6 @@
 # Base Dependencies
 
-Status: In Serve, a `node_modules` directory that an earlier head state used still counts as used until Serve restarts. Examples are the former discovery directory of a root that now reads `main.*` only for its links, and the directory of a removed package import. The Serve dependency usage item (`plans/follow-ups/serve-keeps-stale-dependency-usage.md`) owns both cases.
+Status: In Serve, a `node_modules` directory that a module or a stylesheet of an earlier head state used still counts as used until Serve restarts. An example is the directory of a removed package import. The bundle and stylesheet usage item (`plans/follow-ups/serve-keeps-stale-bundle-dependency-usage.md`) adds the missing part.
 
 This page defines dependency preparation for the [comparison sides](./mokly-comparison.md#sides).
 [Base preparation](./mokly-base-preparation.md) owns sources and cancellation.

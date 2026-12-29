@@ -182,3 +182,40 @@ test("a failed PostCSS request keeps a change after the read of a part or throug
     assert.equal(lookups[file], fileState(path.join(root, file)), name);
   }
 });
+
+test("a failed PostCSS request gives each reported folder with its pattern once", async (context) => {
+  const { root, css } = await project(context, {
+    "app/view.css": "a{}",
+    "config/postcss.mjs": `const rules = import.meta.dirname + "/../rules";
+      const report = (dir, glob) => ({
+        type: "dir-dependency", plugin: "rules", dir, ...(glob && { glob }),
+      });
+      export default {plugins: [{postcssPlugin: "rules", Once(_, {result}) {
+        result.messages.push(
+          report(rules, "*.txt"), report(rules, "*.txt"), report(rules),
+          report("../rules/new"), report(rules, 1), report(""),
+          { type: "dependency", file: rules + "/one.txt" },
+        );
+        throw new Error("rejected");
+      }}]};`,
+  });
+  const folder = { kind: "directory", plugin: "rules" };
+  assert.deepEqual((await failure(css())).folders, [
+    { ...folder, path: path.join(root, "rules"), glob: "*.txt" },
+    { ...folder, path: path.join(root, "rules") },
+    { ...folder, path: "../rules/new" },
+  ]);
+});
+
+test("an invalid report keeps the folders of the other reports", async (context) => {
+  const { root, css } = await project(context, {
+    "app/view.css": "a{}",
+    "config/postcss.mjs": `const dir = import.meta.dirname + "/../rules";
+      export default {plugins: [{postcssPlugin: "rules", Once(_, {result}) {
+        result.messages.push({ type: "dir-dependency", dir }, { type: "dependency" });
+      }}]};`,
+  });
+  assert.deepEqual((await failure(css())).folders, [
+    { kind: "directory", path: path.join(root, "rules") },
+  ]);
+});

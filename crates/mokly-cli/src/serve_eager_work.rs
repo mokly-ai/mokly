@@ -106,13 +106,14 @@ impl PreparationWork for NativePreparation {
         let Some(WorkState::Source { context, prepared }) = source else {
             return;
         };
+        let used = self.runtime.used_directories(&self.config);
         *context
             .evidence
             .head
             .lock()
             .unwrap_or_else(|error| error.into_inner()) = Some(HeadEvidence {
-            directories: self.runtime.dependency_usage.directories(),
-            unmapped: self.runtime.dependency_usage.unmapped_directories(),
+            directories: used.directories,
+            unmapped: used.unmapped,
             catalogue: head
                 .catalogue()
                 .dependency_directories

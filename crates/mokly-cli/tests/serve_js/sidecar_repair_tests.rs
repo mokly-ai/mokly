@@ -9,11 +9,11 @@ use super::support::{Serve, source, write};
 const SCREEN: &str = "specs/home.mockup.tsx";
 
 /// One edit that fails, and the repair in a folder that Serve does not watch.
-struct Repair {
+pub(super) struct Repair {
     /// The saved file and its text, which make the rebuild fail.
-    edit: (&'static str, String),
+    pub(super) edit: (&'static str, String),
     /// The file that repairs the failure, and its text.
-    fix: (&'static str, &'static str),
+    pub(super) fix: (&'static str, &'static str),
 }
 
 /// A screen that shows `label` of the module `specifier`.
@@ -25,7 +25,7 @@ fn labelled(specifier: &str) -> String {
 }
 
 /// Make each failure and its repair in turn. No rebuild fails again after its failure.
-async fn assert_repairs(serve: &Serve, repairs: &[Repair]) {
+pub(super) async fn assert_repairs(serve: &Serve, repairs: &[Repair]) {
     for (index, Repair { edit, fix }) in repairs.iter().enumerate() {
         let before = revision(serve).await;
         let start = serve.log_count();
@@ -92,11 +92,16 @@ async fn a_file_that_a_failed_plugin_reads_or_misses_publishes_without_another_e
                 if (css.includes('misses')) fs.readFileSync(rules('gone.txt'));
                 if (css.includes('reports'))
                   result.messages.push({ type: 'dependency', plugin: 'rules', file: rules('new/reported.txt') });
+                if (css.includes('collects')) {
+                  result.messages.push({ type: 'dir-dependency', plugin: 'rules', dir: rules('set'), glob: '*.txt' });
+                  if (fs.readdirSync(rules('set')).length < 2) throw new Error('one more rule');
+                }
               },
             };
             export default { plugins: [plugin] };",
         );
-        fs::create_dir(root.join("rules")).unwrap();
+        fs::create_dir_all(root.join("rules/set")).unwrap();
+        write(&root.join("rules/set/one.txt"), "good");
         write(&root.join("rules/read.txt"), "bad");
     })
     .await;
@@ -115,6 +120,7 @@ async fn a_file_that_a_failed_plugin_reads_or_misses_publishes_without_another_e
             repair("rejects", "rules/read.txt"),
             repair("misses", "rules/gone.txt"),
             repair("reports", "rules/new/reported.txt"),
+            repair("collects", "rules/set/two.txt"),
         ],
     )
     .await;

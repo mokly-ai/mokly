@@ -103,9 +103,9 @@ export async function serve(
     throw error;
   }
   const signal = AbortSignal.timeout(30_000);
-  async function wait(stream: "stdout" | "stderr", pattern: RegExp) {
+  async function wait(stream: "stdout" | "stderr", pattern: RegExp, from = 0) {
     for (;;) {
-      const match = pattern.exec(output[stream]);
+      const match = pattern.exec(output[stream].slice(from));
       if (match) return match;
       await Promise.race([
         once(updates, stream, { signal }),

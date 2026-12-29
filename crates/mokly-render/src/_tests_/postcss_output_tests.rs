@@ -6,7 +6,7 @@ use std::sync::Arc;
 use mokly_css::resolution::Resolution;
 use mokly_css::types::StylesheetRoot;
 use mokly_sidecar::error::Error;
-use mokly_sidecar::failed_lookups::FailedLookups;
+use mokly_sidecar::failed_lookups::{FailedLookups, PostcssRepairs};
 use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::postcss_failure::PostcssFailure;
 use mokly_source_interface::read_states::{FileState, FileStatesMock, ReadStates};
@@ -25,7 +25,10 @@ fn a_failed_plugin_gives_serve_each_file_and_the_change_of_one_that_was_written_
             let read = |name: &str| (name.to_owned(), Some("1:1:2:3".to_owned()));
             Err(Error::Postcss {
                 source: PostcssFailure::Plugins,
-                lookups: Some(FailedLookups::from([read("rules.txt"), read("cache.txt")])),
+                repairs: Box::new(PostcssRepairs {
+                    files: FailedLookups::from([read("rules.txt"), read("cache.txt")]),
+                    ..PostcssRepairs::default()
+                }),
             })
         }),
         PoolMock::release_context

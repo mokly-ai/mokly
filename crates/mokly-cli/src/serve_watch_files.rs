@@ -35,6 +35,9 @@ pub(super) trait Observers: Send + Sync {
     fn now(&self) -> SystemTime;
     /// The modification time of a regular file, or `None` for any other path.
     fn modified(&self, path: &Path) -> Option<SystemTime>;
+    /// The time of the last change of the regular file at `path`, or `None` for a link and for any
+    /// other path. Unix gives the change time, and Windows the modification time.
+    fn saved(&self, path: &Path) -> Option<SystemTime>;
     /// The time of the last change at `path`: the later time of the path and of its nearest folder,
     /// which a new, moved, or removed file changes too. Unix gives the change time, which no
     /// program can set, and Windows the modification time.
@@ -71,6 +74,10 @@ impl Observers for NativeObservers {
             return None;
         }
         metadata.modified().ok()
+    }
+    fn saved(&self, path: &Path) -> Option<SystemTime> {
+        let entry = fs::symlink_metadata(path).ok()?;
+        entry.is_file().then(|| change_time(&entry)).flatten()
     }
     fn touched(&self, path: &Path) -> Option<SystemTime> {
         let changed = |path: &Path| change_time(&fs::metadata(path).ok()?);

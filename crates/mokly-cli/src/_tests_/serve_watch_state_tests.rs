@@ -40,6 +40,7 @@ pub(crate) fn lookups(file: &str, created: bool) -> CompileLookups {
             files: BTreeSet::from([file.into()]),
             ..Default::default()
         },
+        reported: BTreeSet::new(),
         reads: Arc::new(reads),
     }
 }

@@ -18,6 +18,7 @@ import type { OpenViteGraph, SettledLookups } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import { endStates } from "./vite-layout-inputs.js";
+import { mergedPlaces, withPlaces } from "./vite-missing-places.js";
 
 export interface CompiledViteGraph {
   plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
@@ -61,8 +62,20 @@ export function viteRecipe(
       metadataInputs[name] = inputs[path.resolve(paths.sourceRoot, name)] =
         null;
   }
+  const places = mergedPlaces(
+    graphs.map(({ compile }) => compile.missingPlaces),
+  );
+  const evidence = withPlaces(
+    Object.assign(
+      {},
+      ...graphs.map(({ open }) => open.setup.files.record.selections()),
+      probe.links,
+    ),
+    places,
+  );
   const marked =
     !!toolchain &&
+    evidence !== undefined &&
     capture === "serveEdit" &&
     storybookInputsAgree(storybook?.inputs) &&
     !graphs.some(({ compile }) => compile.metadata.paths.lookups.loops.size);
@@ -107,6 +120,11 @@ export function viteRecipe(
       }),
       storybookLinks: links,
       ...(pluginSources.length && { pluginSources }),
+      ...(places.size && {
+        missingPlaces: Object.fromEntries(
+          [...places].map(([file, state]) => [paths.name(file), state]),
+        ),
+      }),
       builtins: [
         ...new Set(
           builtinModules.flatMap((name) => [
@@ -126,6 +144,7 @@ export function viteRecipe(
           links,
           ...Object.entries(previews),
           graphs.map(({ compile }) => compile.rootModules),
+          ...places,
           storybook?.peers,
           toolchain,
           runtimeKey,
@@ -137,13 +156,7 @@ export function viteRecipe(
     reuseEvidence: {
       complete: false,
       durable: false,
-      inputs: marked
-        ? Object.assign(
-            {},
-            ...graphs.map(({ open }) => open.setup.files.record.selections()),
-            probe.links,
-          )
-        : probe.links,
+      inputs: marked ? evidence : probe.links,
       ...(marked && { uncaptured: "serveEdit" as const }),
     },
     dependencyRoots: paths.dependencyRoots,

@@ -17,11 +17,7 @@ use crate::side;
 impl Runtime {
     /// Resolve Storybook roots with this runtime's source tree and dependencies.
     pub fn expand_storybook_roots(&self, config: &mut ResolvedConfig) -> Result<()> {
-        storybook_roots::expand(config, self.tree.as_ref(), self)?;
-        for directory in config.storybook_discovery_dependency_directories() {
-            self.dependency_usage.unmapped(directory);
-        }
-        Ok(())
+        storybook_roots::expand(config, self.tree.as_ref(), self)
     }
 }
 
