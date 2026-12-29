@@ -64,14 +64,14 @@ test("Each load of main names the folders that it made and what it found there",
       `${remove} ${make} ${remove} fs.mkdirSync(at("gen"));`,
       { gen: [] },
       ["a.txt", "b.txt"],
-      ["gen/a.txt", "gen/b.txt", "gen/deep", "gen/deep/a.txt"],
+      ["gen/a.txt", "gen/b.txt", "gen/deep"],
     ],
     [
       `fs.mkdirSync(at("tmp/")); fs.writeFileSync(at("tmp/c.txt"), "new"); ${remove}
         fs.renameSync(at("tmp/"), at("gen/"));`,
       { gen: ["c.txt"] },
       ["a.txt", "b.txt"],
-      ["gen/a.txt", "gen/b.txt", "gen/c.txt", "tmp", "tmp/c.txt"],
+      ["gen/a.txt", "gen/b.txt", "gen/c.txt", "tmp"],
     ],
     [
       `const tmp = fs.mkdtempSync(at("tmp-")); ${remove} fs.renameSync(tmp, at("gen"));
@@ -91,14 +91,21 @@ test("Each load of main names the folders that it made and what it found there",
         fs.rmSync(at("copy"), { recursive: true });`,
       {},
       undefined,
-      ["copy", "copy/deep", "copy/deep/a.txt", "copy/deep/b.txt"],
+      ["copy"],
     ],
-    // A copy into a folder with files changes only the files that it writes.
+    // A copy into a folder with files changes only the files that it writes or that the load read.
     [
       `${template} fs.cpSync(at("copy"), at("gen"), { ...merge, force: false });`,
       { copy: ["a.txt", "new"], "copy/new": ["c.txt"], "gen/new": ["c.txt"] },
       undefined,
       ["copy/a.txt", "copy/new/c.txt", "gen/new/c.txt"],
+    ],
+    [
+      `${template} fs.readFileSync(at("gen/a.txt"));
+        fs.cpSync(at("copy"), at("gen"), { ...merge, force: false });`,
+      { copy: ["a.txt", "new"], "copy/new": ["c.txt"], "gen/new": ["c.txt"] },
+      undefined,
+      ["copy/a.txt", "copy/new/c.txt", "gen/a.txt", "gen/new/c.txt"],
     ],
     [
       `${template} await fs.promises.cp(at("copy"), at("gen"), merge);`,
@@ -146,7 +153,10 @@ test("Each load of main names the folders that it made and what it found there",
     for (const name of [...changed, ...Object.keys(load.folders)])
       if (change !== child && !/^gen(\/[ab]\.txt)?$/.test(name))
         assert.equal(load.found[name], null, `${name} ${change}`);
-    const names = changed.map((name) => name.replace(/-.*/, "-"));
+    // Node can remove a folder with one call for each path below it.
+    const names = changed
+      .filter((name) => !changed.includes(path.dirname(name)))
+      .map((name) => name.replace(/-.*/, "-"));
     assert.deepEqual(names.sort(), written, change);
     assert.deepEqual(load.links, links, change);
   }

@@ -74,7 +74,7 @@ export class MainChanges {
   /**
    * The load copies to `files` next. A copy into a folder with entries leaves the other entries as
    * they are, so only the end of the copy shows what it changed. A path that `source` does not
-   * have is no part of the copy.
+   * have is no part of the copy. A file that the load read counts as changed.
    */
   beforeCopy(files: readonly string[], source: string): void {
     const target = mergeTarget(files);
@@ -107,7 +107,7 @@ export class MainChanges {
       const same =
         content instanceof Set
           ? last instanceof Set && last.size > 0
-          : last === content;
+          : last === content && !this.#seen.has(file);
       if (!same) changed.set(file, content);
     }
     this.#post({ kind: "write", files: [...changed.keys()] });
