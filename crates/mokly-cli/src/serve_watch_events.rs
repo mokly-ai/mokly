@@ -20,7 +20,7 @@ pub(super) fn drain(
     state: Arc<Mutex<State>>,
     files: &dyn Observers,
 ) -> (Accepted, Vec<ServerError>, bool) {
-    let (plan, observer, retry, resources, ended) = {
+    let (plan, observer, retry, resources, ended, loads) = {
         let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
         let pending = std::mem::take(&mut state.pending);
         let refresh = std::mem::take(&mut state.refresh);
@@ -31,6 +31,7 @@ pub(super) fn drain(
             state.retry(),
             !pending.is_empty() || refresh,
             std::mem::take(&mut state.ended),
+            state.main_loads.clone(),
         )
     };
     let look = Look {
@@ -49,10 +50,12 @@ pub(super) fn drain(
             Ok(mut event) => {
                 scan = scan.max(look.scan(&event));
                 if let Some((action, written)) = look.action(&mut event)
+                    && let Some(origin) = loads.origin(&event, &plan, files)
                     && retry
                         .as_ref()
                         .is_none_or(|retry| look.starts(retry, &event))
                 {
+                    loads.starts(&event.path, action, origin);
                     // One save has one name, also when another path of the file reports it.
                     event.path = written.unwrap_or(event.path);
                     accepted.push((event, action));

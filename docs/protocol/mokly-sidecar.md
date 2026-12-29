@@ -41,7 +41,7 @@ Frames are newline-delimited UTF-8 JSON, with at most 64 MiB of JSON bytes
 per frame, excluding its LF delimiter. A request has `id`, `method`, and
 `params`, and a [warm-up](./mokly-sidecar-return-warmup.md#warm-up-steps) call also has `quiet: true`; a method without parameters uses `{}`. A response repeats `id` with
 exactly one of `result` or `error`; a method without a return value uses
-`result: null`. An event has `event` and `params` and no `id`. Requests on one
+`result: null`. An event has `event` and `params` and no `id`. A `mainLoad` event names the [files that a load of `main.*` read and changed](./mokly-storybook-main.md#files-that-a-load-changes). Requests on one
 sidecar run in order; the pool spreads independent requests across sidecars. A request waiting for its affine slot does not block the first later request that can use another slot.
 The `error` of a `bundle`, `processCss`, or `transformViteCss` request can hold `lookups`: the logical name of each file that the request read or did not find, with the
 state of the file before its read as `device:file:length:modified`, or `null` when the file is absent or changed after its read. The `error` of a `processCss` request can also hold `folders`, the directory dependencies that the plugins reported before the failure. No message shows them. They serve the [repair watch](./mokly-watch-runtime.md#rebuilds) of Serve. A failed Vite request can also give [`changedLayouts`](./mokly-watch-runtime.md#changes-during-a-vite-request).

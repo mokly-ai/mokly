@@ -1,6 +1,6 @@
 //! A folder that moves at a root or above it gets the action of the roots that it can hold.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use mokly_catalogue::config_types::{WatchAction, WatchRule};
@@ -61,4 +61,22 @@ fn a_path_belongs_to_the_deepest_root_above_it() {
     ] {
         assert_eq!(plan.root_of(Path::new(path)), Path::new(root));
     }
+}
+
+#[test]
+fn a_folder_that_leads_only_to_known_inputs_holds_no_root_and_no_listing() {
+    let input = "data/made/title.txt".to_owned();
+    let mut plan = Plan::new(&config(), &[input], &[], &BTreeSet::new()).unwrap();
+    let leads = |plan: &Plan, folder: &str, known: bool| {
+        plan.only_leads_to(&Path::new("/repo").join(folder), &|_| known)
+    };
+    for folder in ["data", "data/made"] {
+        assert!(leads(&plan, folder, true), "{folder}");
+        assert!(!leads(&plan, folder, false), "{folder}");
+    }
+    assert!(!leads(&plan, "dist", true), "it can hold a root");
+    assert!(!leads(&plan, "specs/cards", true), "it lies in a root");
+    let listed = BTreeMap::from([("data/made/icons".into(), BTreeSet::new())]);
+    plan.resolution(&BTreeSet::new(), &listed, &BTreeMap::new(), None, None);
+    assert!(!leads(&plan, "data", true), "it holds a listed folder");
 }

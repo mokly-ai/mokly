@@ -265,6 +265,12 @@ impl Plan {
         self.movable.contains_key(directory) || self.covers(directory)
     }
 
+    /// Whether `directory` lies in a root, is one, or lies above one.
+    fn attends_root(&self, directory: &Path) -> bool {
+        self.movable.contains_key(directory)
+            || directory.ancestors().any(|path| self.roots.contains(path))
+    }
+
     /// Whether the scan of a root enters `directory`. `known` keeps each answer.
     fn scanned<'p>(&self, directory: &'p Path, known: &mut HashMap<&'p Path, bool>) -> bool {
         if let Some(scanned) = known.get(directory) {
