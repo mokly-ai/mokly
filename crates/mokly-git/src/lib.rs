@@ -27,8 +27,10 @@ mod composed_names;
 mod index_paths;
 mod lookup;
 mod nonce;
+mod path_spellings;
 mod repository_access;
 mod repository_command;
+mod stored_names;
 mod working_path_status;
 
 mod checkout;

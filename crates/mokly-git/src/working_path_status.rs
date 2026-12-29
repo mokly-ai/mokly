@@ -18,57 +18,46 @@ impl GitRepository {
         if paths.is_empty() {
             return Ok(Vec::new());
         }
-        let mut working = Vec::with_capacity(paths.len());
-        for path in paths {
-            self.runner.checkpoint()?;
-            working.push(self.disk.working_path(&self.directory, path)?);
-        }
-        let entries: Vec<_> = working.iter().map(|path| &path.entry).collect();
-        let composed = self.composed_paths(&entries)?;
-        let spellings: Vec<Vec<_>> = entries
-            .into_iter()
-            .zip(&composed)
-            .map(|(entry, composed)| std::iter::once(entry).chain(composed).collect())
-            .collect();
+        let paths = self.path_spellings(paths)?;
         let mut statuses: Vec<_> = {
-            let mut index = IndexPaths::new(spellings.iter().flatten().copied());
+            let mut index = IndexPaths::new(paths.iter().flat_map(|path| &path.names));
             let streamed = self
                 .runner
                 .stream(&self.file_listing_request(&INDEX_RECORDS), &mut index);
             let index = index.finish(streamed)?;
-            spellings
+            paths
                 .iter()
-                .map(|paths| paths.iter().find_map(|path| index.status(path)))
+                .map(|path| path.find(|name| index.status(name)))
                 .collect()
         };
 
-        let checkouts = working
+        let checkouts = paths
             .iter()
             .zip(&statuses)
             .filter(|(_, status)| status.is_none())
             .filter_map(|(path, _)| path.checkout_candidate.as_ref());
         let nested = self.other_paths(checkouts, false)?;
-        for (paths, status) in spellings.iter().zip(&mut statuses) {
+        for (path, status) in paths.iter().zip(&mut statuses) {
             if status.is_none()
-                && let Some(root) = paths.iter().find_map(|path| nested.directory(path))
+                && let Some(root) = path.find(|name| nested.directory(name).cloned())
             {
-                *status = Some(WorkingPathStatus::NestedRepository(root.clone()));
+                *status = Some(WorkingPathStatus::NestedRepository(root));
             }
         }
 
-        let unchecked = working
+        let unchecked = paths
             .iter()
             .zip(&statuses)
             .filter(|(_, status)| status.is_none())
-            .map(|(path, _)| path.checkout_candidate.as_ref().unwrap_or(&path.entry));
+            .map(|(path, _)| path.checkout_candidate.as_ref().unwrap_or(&path.query));
         let ignored = self.other_paths(unchecked, true)?;
         self.runner.checkpoint()?;
-        Ok(spellings
+        Ok(paths
             .iter()
             .zip(statuses)
-            .map(|(paths, status)| {
+            .map(|(path, status)| {
                 status.unwrap_or_else(|| {
-                    if paths.iter().any(|path| ignored.contains(path)) {
+                    if path.names.iter().any(|name| ignored.contains(name)) {
                         WorkingPathStatus::Ignored
                     } else {
                         WorkingPathStatus::Untracked
@@ -78,7 +67,6 @@ impl GitRepository {
             .collect())
     }
 
-    /// Send the loaded spelling, because Git composes its arguments itself.
     /// Include paths with index type conflicts so a nested checkout that
     /// replaces an indexed file still appears with its directory marker.
     fn other_paths<'a>(

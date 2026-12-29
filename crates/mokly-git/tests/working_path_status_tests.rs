@@ -208,6 +208,25 @@ fn working_path_status_finds_decomposed_names_that_macos_git_composes() {
     );
 }
 
+#[cfg(any(target_os = "macos", windows))]
+#[test]
+fn working_path_status_finds_an_ignored_link_that_loads_in_another_case() {
+    let fixture = Fixture::new();
+    fixture.write("source/skin.css", b"tracked target");
+    fixture.write(".gitignore", b"/linked\n");
+    fixture.commit();
+    let (target, link) = (fixture.root().join("source"), fixture.root().join("linked"));
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_dir(target, link).unwrap();
+
+    assert_eq!(
+        statuses(&fixture, &["Linked/skin.css", "source/skin.css"]),
+        [WorkingPathStatus::Ignored, WorkingPathStatus::Tracked]
+    );
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn working_path_status_keeps_two_files_with_similar_names_apart() {

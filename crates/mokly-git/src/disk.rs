@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use crate::error::{Error, InternalError, IoResult, Result};
 use crate::fingerprint::{self, Fingerprint};
 use crate::identity::RepoPath;
+use crate::stored_names;
 
 /// An owned fresh extraction, removed on failure until `finish` succeeds.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ArchiveMock))]
@@ -28,6 +29,8 @@ pub trait Disk: Send + Sync {
     fn canonicalize(&self, path: &Path) -> Result<PathBuf>;
     /// Locate the entry and possible checkout boundary that Git can inspect.
     fn working_path(&self, root: &Path, path: &RepoPath) -> Result<WorkingPath>;
+    /// Spell an existing path with the names that its folders store.
+    fn stored_path(&self, root: &Path, path: &RepoPath) -> Result<RepoPath>;
     /// Read a confined regular working file; a vanished candidate returns none.
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>>;
     /// Fingerprint a confined regular file; a vanished file returns none.
@@ -57,6 +60,8 @@ pub trait Disk: Send + Sync {
 pub struct WorkingPath {
     /// The written path up to and including its first symbolic link, if any.
     pub entry: RepoPath,
+    /// Whether the entry is a symbolic link.
+    pub link: bool,
     /// The first directory that has a `.git` entry for Git to check.
     pub checkout_candidate: Option<RepoPath>,
 }
@@ -77,6 +82,7 @@ impl Disk for SystemDisk {
     fn working_path(&self, root: &Path, path: &RepoPath) -> Result<WorkingPath> {
         let mut working = WorkingPath {
             entry: path.clone(),
+            link: false,
             checkout_candidate: None,
         };
         if !host_path(path) {
@@ -89,6 +95,7 @@ impl Disk for SystemDisk {
             };
             if metadata.is_symlink() {
                 working.entry = RepoPath::parse(prefix)?;
+                working.link = true;
                 break;
             }
             if !metadata.is_dir() {
@@ -101,6 +108,10 @@ impl Disk for SystemDisk {
             }
         }
         Ok(working)
+    }
+
+    fn stored_path(&self, root: &Path, path: &RepoPath) -> Result<RepoPath> {
+        RepoPath::parse(&stored_names::read(root, path))
     }
 
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>> {

@@ -31,6 +31,9 @@ impl Disk for CancelDisk {
     fn working_path(&self, root: &Path, path: &RepoPath) -> Result<WorkingPath> {
         SystemDisk.working_path(root, path)
     }
+    fn stored_path(&self, root: &Path, path: &RepoPath) -> Result<RepoPath> {
+        SystemDisk.stored_path(root, path)
+    }
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>> {
         SystemDisk.read(root, path, limit)
     }
