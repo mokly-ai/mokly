@@ -36,6 +36,11 @@ stories: Array<Story>,
  */
 storyRegistrations?: Array<StoryRegistration>,
 /**
+ * For each installed module of a base, the repository files that Node loaded behind it
+ * during evaluation, with their digests. Absent when Node loaded none.
+ */
+repositoryLoads?: { [key in string]: { [key in string]: string } },
+/**
  * Source-attributed authoring diagnostics; these do not invalidate framing.
  */
 diagnostics: Array<DefinitionDiagnostic>, };

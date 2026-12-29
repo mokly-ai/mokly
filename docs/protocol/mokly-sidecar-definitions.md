@@ -3,7 +3,8 @@
 The [render sidecar](./mokly-sidecar.md) evaluates the entry modules and
 stories of one bundle generation. Its `describe` result has `screens`,
 `pages`, `useCases`, `folders`, `components`, `stories`, `diagnostics`, and
-the optional [`storyRegistrations`](#story-registrations).
+the optional [`storyRegistrations`](#story-registrations) and
+[`repositoryLoads`](#repository-loads).
 Each definition has a `handle`: the repository-relative file path, `#`, and
 export name. Its optional `sourcePath` is the module that created the definition,
 which can differ from the exporting module in the handle. Installed packages have no attributed
@@ -126,3 +127,13 @@ closure. The handle alone was rejected, because a retarget to another
 installed component would then keep the record. The generation was rejected,
 because each JavaScript edit would then move every render input key of the
 graph.
+
+## Repository Loads
+
+`repositoryLoads` maps the graph name of each installed module that Node loaded
+to the [repository files](./mokly-comparison-packages.md#repository-files-of-installed-packages)
+behind it, each with the SHA-256 digest of its bytes. Only a base under the Vite
+adapter has the field, and only when Node loaded such a file. The core adds the
+files to its module graph as imports of the installed module. The list can also
+name a file that another module of the same package folder requires, because Node
+shares the lookup of a `require` in a folder.
