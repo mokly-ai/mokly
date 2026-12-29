@@ -87,9 +87,11 @@ impl MainLoads {
         }
     }
 
-    /// A preparation begins, which is the first one of its rebuild when `first` is true.
-    pub(super) fn begin(&self, first: bool) {
+    /// A preparation begins, which is the first one of its rebuild when `first` is true. An edit
+    /// that no watch reported ends the record of its file too.
+    pub(super) fn begin(&self, first: bool, files: &dyn Observers) {
         let mut memory = self.memory();
+        memory.files.retain(|path, file| file.holds(path, files));
         if first && !std::mem::take(&mut memory.follows) {
             memory.restart();
         }
@@ -196,7 +198,13 @@ impl Memory {
     fn holds(&self, path: &Path, files: &dyn Observers) -> bool {
         self.files
             .get(path)
-            .is_some_and(|file| files.holds(path, file.state.as_ref(), file.digest.as_deref()))
+            .is_some_and(|file| file.holds(path, files))
+    }
+}
+
+impl File {
+    fn holds(&self, path: &Path, files: &dyn Observers) -> bool {
+        files.holds(path, self.state.as_ref(), self.digest.as_deref())
     }
 }
 

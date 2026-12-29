@@ -119,11 +119,13 @@ test("A change after the last write of a main load keeps the state of that write
   const data = (name: string) => path.join(root, "data", name);
   const sidecar = startSidecar(context, root);
   await sidecar.call("hello");
+  const readData = `fs.readFileSync(at("a.txt"));`;
   for (const change of [
-    `fs.writeFileSync(at("a.txt"), "new");`,
-    `fs.cpSync(at("../other/"), at("./"), { recursive: true });`,
-    `fs.rmSync(at("./"), { recursive: true }); fs.renameSync(at("../other"), at("../data"));`,
-    `fs.mkdirSync(at("z/")); fs.writeFileSync(at("../other/z"), "");
+    `${readData} fs.writeFileSync(at("a.txt"), "new");`,
+    `${readData} fs.cpSync(at("../other/"), at("./"), { recursive: true });`,
+    `fs.cpSync(at("../other/"), at("./"), { recursive: true }); ${readData}`,
+    `${readData} fs.rmSync(at("./"), { recursive: true }); fs.renameSync(at("../other"), at("../data"));`,
+    `${readData} fs.mkdirSync(at("z/")); fs.writeFileSync(at("../other/z"), "");
       try { fs.cpSync(at("../other/"), at("./"), { recursive: true }); } catch {}`,
   ]) {
     await fs.rm(data("."), { recursive: true, force: true });
@@ -135,7 +137,6 @@ test("A change after the last write of a main load keeps the state of that write
       path.join(root, ".storybook/main.mjs"),
       `import fs from "node:fs";
       const at = (name) => new URL("../data/" + name, import.meta.url);
-      fs.readFileSync(at("a.txt"));
       ${change}
       fs.writeFileSync(at("written"), "");
       while (!fs.existsSync(at("changed")))

@@ -90,9 +90,9 @@ impl Lab {
         });
     }
 
-    pub(super) fn origin(&self, path: &str, kind: Kind) -> Option<Origin> {
+    fn observers(&self) -> Unimock {
         let files = self.files.clone();
-        let files = Unimock::new(
+        Unimock::new(
             ObserversMock::holds
                 .each_call(matching!(_, _, _))
                 .answers_arc(Arc::new(
@@ -103,9 +103,17 @@ impl Lab {
                     },
                 )),
         )
-        .no_verify_in_drop();
+        .no_verify_in_drop()
+    }
+
+    /// A preparation begins, which is the first one of its rebuild when `first` is true.
+    pub(super) fn begin(&self, first: bool) {
+        self.loads.begin(first, &self.observers());
+    }
+
+    pub(super) fn origin(&self, path: &str, kind: Kind) -> Option<Origin> {
         let event = Event::new(self.root.join(path), kind);
-        self.loads.origin(&event, &self.plan, &files)
+        self.loads.origin(&event, &self.plan, &self.observers())
     }
 
     /// Take the change of `path`, and say whether it starts a rebuild.
@@ -125,7 +133,7 @@ impl Lab {
     /// makes of the text that it read. Give the number of rebuilds.
     pub(super) fn rebuilds(&self, next: impl Fn(&str) -> String) -> u32 {
         for count in 1..100 {
-            self.loads.begin(true);
+            self.begin(true);
             let before = self.read(COUNT).unwrap_or_default();
             self.write(COUNT, &next(&before));
             self.left(COUNT, Some(&before));
@@ -186,7 +194,7 @@ fn two_loads_and_two_preparations_of_one_rebuild_count_once() {
     let lab = Lab::new();
     for rebuild in 1..=REBUILD_LIMIT {
         for first in [true, false] {
-            lab.loads.begin(first);
+            lab.begin(first);
             for (read, text) in [("b", "a"), ("a", "b")] {
                 lab.write(COUNT, text);
                 lab.left(COUNT, Some(read));
@@ -200,7 +208,7 @@ fn two_loads_and_two_preparations_of_one_rebuild_count_once() {
 fn a_load_of_the_base_keeps_the_counts_of_the_head() {
     let lab = Lab::new();
     assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT);
-    lab.loads.begin(true);
+    lab.begin(true);
     for (read, digest) in [("a", "b"), ("c", "d")] {
         lab.loads.record(&MainLoad {
             source_root: lab.root.join("src").to_str().unwrap().into(),
@@ -222,7 +230,7 @@ fn a_folder_is_a_write_only_when_it_leads_to_written_files_alone() {
     let folder = || lab.origin("data", Kind::Directory);
     let settled = |path| {
         for _ in 0..2 {
-            lab.loads.begin(true);
+            lab.begin(true);
             lab.left(path, lab.read(path).as_deref());
         }
     };

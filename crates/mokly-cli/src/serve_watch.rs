@@ -106,7 +106,7 @@ impl WatchInputs for WatchedInputs {
     fn begin(&self) {
         let started = self.factory.now();
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        state.begin(started);
+        state.begin(started, self.factory.as_ref());
     }
     fn candidate(&self, prepared: &PreparedServe) -> Result<CandidateWatch> {
         let (recorded, active) = {

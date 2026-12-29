@@ -9,7 +9,7 @@ use super::{Origin, REBUILD_LIMIT};
 fn an_edit_before_the_limit_starts_the_count_again() {
     let lab = Lab::new();
     for page in 0..REBUILD_LIMIT * 2 {
-        lab.loads.begin(true);
+        lab.begin(true);
         lab.write(COUNT, &page.to_string());
         lab.left(COUNT, Some("other"));
         assert_eq!(lab.origin(COUNT, Kind::File), Some(Origin::Load));
@@ -22,7 +22,7 @@ fn a_write_over_an_edit_that_another_load_read_starts_a_rebuild() {
     let lab = Lab::new();
     lab.write(COUNT, "same");
     let write = || {
-        lab.loads.begin(true);
+        lab.begin(true);
         lab.write(COUNT, "same");
         // This load did not read the file, but the load of another folder did.
         lab.left(COUNT, Some("same"));
@@ -37,7 +37,7 @@ fn a_write_over_an_edit_that_another_load_read_starts_a_rebuild() {
 fn an_edit_that_the_next_load_writes_over_starts_the_count_again() {
     let lab = Lab::new();
     assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT);
-    lab.loads.begin(true);
+    lab.begin(true);
     // Two loads of one rebuild, with a save between them that Serve did not see yet.
     lab.write(COUNT, "11");
     lab.left(COUNT, Some("10"));
@@ -65,7 +65,7 @@ fn a_change_after_the_load_is_an_edit() {
 fn a_deletion_after_an_edit_is_an_edit() {
     let lab = Lab::new();
     for _ in 0..2 {
-        lab.loads.begin(true);
+        lab.begin(true);
         lab.left(COUNT, None);
     }
     assert_eq!(lab.origin(COUNT, Kind::File), None, "deleted by the load");
@@ -79,11 +79,22 @@ fn a_write_over_an_edit_that_an_earlier_load_only_read_starts_a_rebuild() {
     let lab = Lab::new();
     let same = |_: &str| "same".to_owned();
     assert_eq!(lab.rebuilds(same), 2);
-    lab.loads.begin(true);
+    lab.begin(true);
     // The save came after the drain, so only the loads saw it.
     lab.load(Some("a person"), Vec::new());
     lab.left(COUNT, Some("same"));
     assert!(lab.takes(COUNT));
+}
+
+#[test]
+fn a_deletion_after_an_edit_that_no_watch_reported_is_an_edit() {
+    let lab = Lab::new();
+    lab.begin(true);
+    lab.left(COUNT, None);
+    lab.write(COUNT, "a person");
+    lab.begin(true);
+    lab.files.lock().unwrap().clear();
+    assert_eq!(lab.origin(COUNT, Kind::File), Some(Origin::Edit));
 }
 
 #[test]

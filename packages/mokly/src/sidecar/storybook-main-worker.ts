@@ -91,8 +91,24 @@ async function read(
   paths: ModulePaths,
 ): Promise<Outcome> {
   const seen = new Set<string>();
-  const input = (file: string, digest: string | null) => {
+  const folders = new Set<string>();
+  const left = (files: Iterable<string>) => {
+    const states = new Map<string, string | null>();
+    for (const file of files) {
+      const state = leftState(file);
+      if (state !== undefined) states.set(file, state);
+      if (typeof state !== "string") folders.add(file);
+    }
+    post({ kind: "left", states });
+  };
+  /** The first read of a file in a folder that the load changed shows what the load left there. */
+  const see = (file: string) => {
+    if (seen.has(file)) return;
     seen.add(file);
+    if ([...folders].some((folder) => inside(folder, file))) left([file]);
+  };
+  const input = (file: string, digest: string | null) => {
+    see(file);
     post({ kind: "input", file, digest });
   };
   const record = (file: string) => input(file, moduleDigest(file));
@@ -115,16 +131,10 @@ async function read(
   observeWrites({
     before: wrote,
     after: (files) => {
-      const states = new Map<string, string | null>();
-      const add = (file: string) => {
-        const state = leftState(file);
-        if (state !== undefined) states.set(file, state);
-        return typeof state === "string";
-      };
-      // A folder, and a path that is gone, can hold files that the load read.
-      for (const file of files.filter((name) => !add(name)))
-        for (const name of seen) if (inside(file, name)) add(name);
-      post({ kind: "left", states });
+      left(files);
+      const below = (file: string) =>
+        files.some((folder) => folders.has(folder) && inside(folder, file));
+      left([...seen].filter(below));
     },
   });
   observeHelpers((running) => post({ kind: "helper", running }));
@@ -145,7 +155,7 @@ async function read(
   observeFileReads();
   followWholeReads(({ path: file, digest, identity }) => {
     const files = names(file, identity?.canonical);
-    for (const name of files) seen.add(name);
+    files.forEach(see);
     post({ kind: "read", files, digest });
   });
   let result: Outcome;

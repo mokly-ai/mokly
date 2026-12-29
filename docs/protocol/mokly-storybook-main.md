@@ -212,11 +212,12 @@ module. When the load runs a process or another thread, each input that changed
 since the start of the load counts as changed by the load. For a call that
 takes a path, Mokly takes the state of the file directly after the call. For a
 change of a folder, it takes the state of each file below it that the load read
-before. So a save of a person after that call is an edit. For a stream, a file
-descriptor, a process, or another thread, Mokly takes the state at the end of
-the load. So a save after such a write and before the end of the load counts as
-a write of the load. Below the limit of ten, it still starts the next rebuild.
-A process that writes after the end of its load makes an edit.
+before, and of another file there when the load first reads it. So a save of a
+person after that call is an edit. For a stream, a file descriptor, a process,
+or another thread, Mokly takes the state at the end of the load. So a save
+after such a write and before the end of the load counts as a write of the
+load. Below the limit of ten, it still starts the next rebuild. A process that
+writes after the end of its load makes an edit.
 
 Decision: the state and the content that a load left tell its write from an
 edit. Rejected: each change is an edit, because a `main.*` that writes a time
