@@ -56,7 +56,14 @@ impl SafeText {
     /// `columns` is 0, and keep each complete ANSI CSI sequence. It removes
     /// text and adds only the fixed ellipsis and the fixed colour reset.
     pub fn bounded(&self, columns: usize) -> SafeText {
-        Self(bounded(&self.0, columns))
+        Self(bounded(&self.0, columns, false))
+    }
+
+    /// Bound the text like [`bounded`](Self::bounded), and count a character in its
+    /// emoji form as two columns, as terminals draw it. A line that a terminal
+    /// redraws in place must not wrap, so it needs this count.
+    pub fn on_one_row(&self, columns: usize) -> SafeText {
+        Self(bounded(&self.0, columns, true))
     }
 
     /// Return the text after `prefix`, or `None` when the text does not start
@@ -162,12 +169,12 @@ impl FromIterator<SafeText> for SafeText {
     }
 }
 
-/// The selector that gives the character before it its emoji form, which is two
-/// columns wide.
+/// The selector that gives the character before it its emoji form.
 const EMOJI_FORM: char = '\u{fe0f}';
 
-/// Truncate by display columns, retaining complete ANSI CSI sequences.
-fn bounded(text: &str, columns: usize) -> String {
+/// Truncate by display columns, retaining complete ANSI CSI sequences. `emoji`
+/// counts the emoji form of a character.
+fn bounded(text: &str, columns: usize, emoji: bool) -> String {
     let columns = if columns > 0 { columns } else { 80 };
     let mut tokens = Vec::new();
     let mut characters = text.chars().peekable();
@@ -191,10 +198,16 @@ fn bounded(text: &str, columns: usize) -> String {
                 tokens.push((sequence, 0));
             }
         } else {
-            let size = match tokens.last() {
-                Some((_, 1)) if character == EMOJI_FORM => 1,
-                _ => character.width().unwrap_or(0),
-            };
+            if emoji
+                && character == EMOJI_FORM
+                && let Some((token, size @ 1)) = tokens.last_mut()
+            {
+                token.push(character);
+                *size = 2;
+                width += 1;
+                continue;
+            }
+            let size = character.width().unwrap_or(0);
             width += size;
             tokens.push((character.to_string(), size));
         }

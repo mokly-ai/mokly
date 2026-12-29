@@ -134,6 +134,9 @@ mod viewer_assets;
 static GLOBAL: MiMalloc = MiMalloc;
 
 fn main() -> std::process::ExitCode {
+    #[cfg(windows)]
+    console_output_mode::restore_on_stop();
+
     #[cfg(target_os = "linux")]
     ProcessHugePages.turn_off_by_default();
 

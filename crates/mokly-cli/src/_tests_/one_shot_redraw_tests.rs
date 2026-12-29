@@ -198,6 +198,17 @@ fn each_progress_row_follows_the_width_that_the_terminal_has_at_its_write() {
 }
 
 #[test]
+fn a_diagnostic_starts_below_an_open_row_that_a_narrower_terminal_wrapped() {
+    let report = Report::on_stdout(ProgressMode::Redraw, Some(80));
+    report.lines.start(Phase::Rendering);
+    report.resize(Some(10));
+    report.lines.diagnostic(&Message::new().input("detail"));
+    let events = report.events();
+    let written: Vec<_> = events.iter().map(|(_, text)| text.as_str()).collect();
+    assert_eq!(written, ["Rendering catalogue…\r", "\n\x1b[J", "detail\n"]);
+}
+
+#[test]
 fn redraw_selection_requires_the_exact_value_in_plain_mode() {
     for (mode, tty, setting, expected) in [
         (Mode::Plain, true, None, ProgressMode::Plain),

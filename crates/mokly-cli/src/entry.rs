@@ -26,6 +26,7 @@ use mokly_model::fixed;
 use mokly_publish::redaction::Secret;
 #[cfg(target_os = "linux")]
 use rustix::process::{DumpableBehavior, set_dumpable_behavior};
+use terminal_size::{Width, terminal_size};
 
 #[cfg(unix)]
 use crate::entry_mcp;
@@ -71,7 +72,10 @@ pub(super) fn main() -> ExitCode {
             && env::var_os("WT_SESSION").is_none()
             && env::var_os("TERM_PROGRAM").is_none()
             && env::var_os("TERM").is_none(),
-        columns: terminal.columns().unwrap_or(80),
+        columns: terminal_size().map_or(
+            80,
+            |(Width(width), _)| if width > 0 { usize::from(width) } else { 80 },
+        ),
     };
     #[cfg(debug_assertions)]
     let style = Style {

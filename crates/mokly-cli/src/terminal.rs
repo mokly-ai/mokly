@@ -3,15 +3,16 @@
 //! The writer accepts only [`SafeText`], so every line reached the redactor
 //! or holds only Mokly's fixed and computed text.
 //!
-//! A Windows console can print ANSI sequences as text. The writer lets it act on
-//! them only while it writes a text that holds one.
+//! A Windows console can print ANSI sequences as text, and can wrap a full row
+//! before the carriage return that follows it. The writer turns both off for each
+//! text that holds a sequence or a carriage return.
 
 use std::io::{self, IsTerminal, Write};
 use std::process;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_cli::redaction::SafeText;
-use terminal_size::{Width, terminal_size};
+use terminal_size::{Width, terminal_size_of};
 
 #[cfg(windows)]
 use crate::console_output_mode::{self, AnsiOutput};
@@ -25,7 +26,7 @@ pub(super) trait Terminal: Send + Sync {
     }
     fn stderr(&self, text: &SafeText);
     fn raw_mode(&self, enabled: bool);
-    /// The width that the terminal has now, or `None` when no stream gives one.
+    /// The width that the terminal at stdout has now, or `None` when it gives none.
     fn columns(&self) -> Option<usize>;
 }
 
@@ -38,7 +39,9 @@ impl Terminal for SystemTerminal {
     fn stdout(&self, text: &SafeText) {
         let mut stdout = io::stdout().lock();
         #[cfg(windows)]
-        let _ansi = text.contains('\x1b').then(|| AnsiOutput::enable(&stdout));
+        let _ansi = text
+            .contains(['\x1b', '\r'])
+            .then(|| AnsiOutput::enable(&stdout));
         let _ = stdout
             .write_all(lines(text, self.raw.load(Ordering::SeqCst)).as_bytes())
             .and_then(|()| stdout.flush());
@@ -46,14 +49,16 @@ impl Terminal for SystemTerminal {
     fn stderr(&self, text: &SafeText) {
         let mut stderr = io::stderr().lock();
         #[cfg(windows)]
-        let _ansi = text.contains('\x1b').then(|| AnsiOutput::enable(&stderr));
+        let _ansi = text
+            .contains(['\x1b', '\r'])
+            .then(|| AnsiOutput::enable(&stderr));
         let _ = stderr.write_all(lines(text, self.raw.load(Ordering::SeqCst)).as_bytes());
     }
     fn raw_mode(&self, enabled: bool) {
         self.raw.store(enabled, Ordering::SeqCst);
     }
     fn columns(&self) -> Option<usize> {
-        terminal_size()
+        terminal_size_of(io::stdout())
             .map(|(Width(width), _)| usize::from(width))
             .filter(|width| *width > 0)
     }

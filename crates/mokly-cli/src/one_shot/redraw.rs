@@ -45,8 +45,11 @@ impl Terminal for Redraw {
             return;
         }
         let mut open = self.open.lock().unwrap_or_else(|error| error.into_inner());
-        if open.take().is_some() {
-            self.inner.stdout(&SafeText::from(fixed!("\n")));
+        if let Some(before) = open.take() {
+            match self.columns {
+                Some(columns) => progress_row::close(self.inner.as_ref(), columns, before),
+                None => self.inner.stdout(&SafeText::from(fixed!("\n"))),
+            }
         }
         self.inner.stderr(text);
     }

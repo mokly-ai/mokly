@@ -18,7 +18,7 @@ const ERASE_BELOW: Fixed = fixed!("\x1b[J");
 /// width for a terminal that gives none.
 pub(super) fn replace(terminal: &dyn Terminal, columns: usize, line: &SafeText) {
     let columns = terminal.columns().unwrap_or(columns);
-    terminal.stdout(&(cleared() + &line.bounded(columns)));
+    terminal.stdout(&(cleared() + &line.on_one_row(columns)));
 }
 
 /// Erase the row, and leave the cursor at its start.
@@ -55,11 +55,21 @@ pub(super) fn redraw(
     let line = text.strip_suffix("\r");
     match &line {
         Some(line) => {
-            row.push(&line.bounded(columns));
+            row.push(&line.on_one_row(columns));
             row.push_fixed(fixed!("\r"));
         }
         None => row.push(text),
     }
     terminal.stdout(&row);
     line.map(|_| columns)
+}
+
+/// End the open row of redraw mode, whose terminal had `open` columns, so that a
+/// text on stderr starts below it.
+pub(super) fn close(terminal: &dyn Terminal, columns: usize, open: usize) {
+    let mut end = SafeText::from(fixed!("\n"));
+    if terminal.columns().unwrap_or(columns) < open {
+        end.push_fixed(ERASE_BELOW);
+    }
+    terminal.stdout(&end);
 }

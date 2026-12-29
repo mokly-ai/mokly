@@ -192,8 +192,10 @@ terminal gives no width, the CLI uses the width from the start of the command. A
 failed read or write of the terminal does not fail the command.
 
 A Windows console acts on ANSI sequences only in virtual terminal processing, and
-prints them as text in its other mode. The CLI turns this mode on for each write
-that holds an ANSI sequence, on stdout and on stderr. It gives the console its
+prints them as text in its other mode. That other mode also wraps a full row
+before the carriage return that ends it. The CLI turns virtual terminal processing
+on for each write that holds an ANSI sequence or a carriage return, on stdout and
+on stderr. It gives the console its
 own mode back after the write, and before it ends the process. A console can
 refuse the mode. Then rich output prints the lines of a forced-rich pipe, redraw
 mode prints plain lines, and only `FORCE_COLOR` turns on colour.

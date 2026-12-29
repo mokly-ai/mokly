@@ -8,8 +8,10 @@ use std::os::windows::io::{AsRawHandle, RawHandle};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use windows_sys::Win32::System::Console::{
-    ENABLE_PROCESSED_OUTPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode, SetConsoleMode,
+    ENABLE_PROCESSED_OUTPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode,
+    SetConsoleCtrlHandler, SetConsoleMode,
 };
+use windows_sys::core::BOOL;
 
 const ANSI: u32 = ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
 
@@ -56,6 +58,22 @@ impl Drop for AnsiOutput {
 /// Whether `output` is a console that cannot act on ANSI sequences.
 pub(super) fn refuses(output: &impl AsRawHandle) -> bool {
     read(output.as_raw_handle()).is_some() && AnsiOutput::enable(output).is_none()
+}
+
+/// Restore the console when Ctrl+C ends the process before a command handles it.
+/// A command registers its handler later, so Windows asks that handler first.
+pub(super) fn restore_on_stop() {
+    // SAFETY: the handler is a function of this program, so it lives as long as the process.
+    unsafe {
+        SetConsoleCtrlHandler(Some(stopped), 1);
+    }
+}
+
+/// Windows calls this handler on a thread of its own. The result `0` leaves the
+/// end of the process to the default handler.
+extern "system" fn stopped(_: u32) -> BOOL {
+    close();
+    0
 }
 
 /// Restore the console before the process ends, also while another thread writes.
