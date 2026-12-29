@@ -126,7 +126,11 @@ export async function consumerRequire(
         directInputs,
       );
     } catch (error) {
-      await recordFailedReads(request, directInputs);
+      // A process that still runs can write each file later, which would start the lookup again
+      // without end.
+      const loads = await Promise.all(cache.values());
+      if (!loads.some(({ running }) => running))
+        await recordFailedReads(request, directInputs);
       throw error;
     }
   };

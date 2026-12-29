@@ -117,12 +117,12 @@ When Storybook's loader fails on a `main.*` file during `bundle`, `bundle`
 fails with `bundle-failed`. Its message names the file, the installed Storybook
 version, and the Storybook range that Mokly's tests cover. When a framework
 lookup fails during a rebuild in Serve, Serve [watches the
-inputs](./mokly-watch-runtime.md#rebuilds) of the lookup. When a process that a
-load started still runs at the end of the load, Serve watches only the names of
-`main.*` for that load, because a later write of the process would start the
-lookup again without end. Decision: Mokly reads `main.*` with Storybook's own
-loader, which reads every form of `main.*`, and adds no version check. A
-version check was rejected, because it adds a new error.
+inputs](./mokly-watch-runtime.md#rebuilds) of the lookup. When a process that
+such a load started still runs at that time, Serve adds no watch, because a
+later write of the process would start the lookup again without end. Decision:
+Mokly reads `main.*` with Storybook's own loader, which reads every form of
+`main.*`, and adds no version check. A version check was rejected, because it
+adds a new error.
 
 ## Inputs
 

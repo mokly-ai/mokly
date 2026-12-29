@@ -77,7 +77,7 @@ for (const vite of [false, true]) {
   });
 
   test(`A failed framework lookup of ${adapter} names no file that a process can still write`, async (context) => {
-    const { root, params, folder } = await frameworkProject(context, vite);
+    const { root, params } = await frameworkProject(context, vite);
     const child = `(await import("node:child_process")).spawn(process.execPath,
       ["-e", "setTimeout(() => {}, 20_000)"],
       { cwd: ${JSON.stringify(os.tmpdir())}, detached: true, stdio: "ignore" }).unref();`;
@@ -91,9 +91,7 @@ for (const vite of [false, true]) {
       const sidecar = startSidecar(context, root);
       await sidecar.call("hello");
       const { lookups } = await failure(sidecar.call("bundle", params));
-      assert.equal(typeof lookups[main], "string", text);
-      assert.equal(lookups[`${folder}/main.js`], null);
-      assert.ok(!(data in lookups), text);
+      for (const name of [main, data]) assert.ok(!(name in lookups), name);
       await sidecar.call("shutdown");
     }
   });

@@ -34,7 +34,7 @@ export interface MainLoad {
   main?: string;
   error?: string;
   unreadableMain?: string;
-  /** A process of the load still ran at its end, so it can change each input later. */
+  /** A process of the load still ran at its end, so it can change each file later. */
   running?: true;
   inputs: StorybookInputs;
 }

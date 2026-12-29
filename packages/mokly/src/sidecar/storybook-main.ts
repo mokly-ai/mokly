@@ -135,9 +135,7 @@ async function readProjectMain(
 
 /**
  * Resolve the portable renderer through each folder's framework when needed.
- * `inputs` also gets the files of a lookup that fails. Of a load whose process still runs, it
- * gets only `main.*` then, because a later write of that process would start the lookup again
- * without end.
+ * `inputs` also gets the files of a lookup that fails.
  */
 export async function storybookFrameworks(
   params: BundleParams,
@@ -151,7 +149,6 @@ export async function storybookFrameworks(
 ) {
   const peers = new Map<string, string>();
   const directories = new Set<string>();
-  const unsettled: StorybookInputs = new Map();
   for (const folder of storybookFolders(params)) {
     const absolute = path.resolve(paths.sourceRoot, folder);
     const result = await frameworkMain(
@@ -164,15 +161,7 @@ export async function storybookFrameworks(
       side,
       inputs,
     );
-    mergeStorybookInputs(result.running ? unsettled : inputs, result.inputs);
-    if (result.running) {
-      const [digest] = result.inputs.get(result.main) ?? [];
-      observeStorybookInput(
-        inputs,
-        result.main,
-        digest ?? (await fileDigest(result.main)),
-      );
-    }
+    mergeStorybookInputs(inputs, result.inputs);
     if (result.error !== undefined) throw new Error(result.error);
     for (const dependency of dependencyDirectories(paths, result.inputs))
       directories.add(dependency);
@@ -194,7 +183,6 @@ export async function storybookFrameworks(
     }
     peers.set(folder, react);
   }
-  mergeStorybookInputs(inputs, unsettled);
   return {
     inputs,
     peers: Object.fromEntries(peers),
@@ -211,7 +199,7 @@ async function frameworkMain(
   missing: Error,
   side: MainSide,
   inputs: StorybookInputs,
-): Promise<MainResults["framework"] & { main: string }> {
+): Promise<MainResults["framework"]> {
   const absolute = path.resolve(paths.sourceRoot, folder);
   const { selected, alternatives } = await findMain(paths.sourceRoot, folder);
   mergeStorybookInputs(inputs, alternatives.inputs);
@@ -236,7 +224,7 @@ async function frameworkMain(
     );
     cache.set(main, loaded);
   }
-  return { main, ...(await loaded) };
+  return loaded;
 }
 
 function dependencyDirectories(paths: ModulePaths, inputs: StorybookInputs) {
