@@ -10,7 +10,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::comparison_files::generated_snapshot_path;
 use crate::comparison_pass_files::BeforeFiles;
-use crate::stage_support::writer_with_spill_limit;
+use crate::stage_spill_support::writer_with_spill_limit;
 
 use super::marker_support::{classified, rendered_artifact};
 use super::support::{catalogue, comparison, plans};
@@ -84,6 +84,6 @@ fn the_pass_restores_only_equal_documents_reached_from_the_closed_embed_scan() {
         .as_str()],
         frame
     );
-    assert_eq!(writes.reads, [".before-documents/0"]);
-    assert_eq!(writes.removed, [".before-documents"]);
+    assert_eq!(writes.scratch.len(), 1);
+    assert_eq!(writes.reads, ["0@0"]);
 }

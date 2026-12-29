@@ -88,7 +88,10 @@ export const load = () => Promise.all(["en", "fr"].map(async (name) =>
     result.modules.map(({ path, imports }) => [path, imports]),
     [
       ["entry.mjs", ["node_modules/pkg/i.mjs"]],
-      ["node_modules/pkg/i.mjs", [`${locale}/en.mjs`]],
+      [
+        "node_modules/pkg/i.mjs",
+        [`${locale}/en.mjs`, `${locale}/en.mjs`, `${locale}/fr.mjs`],
+      ],
       [`${locale}/en.mjs`, [`${locale}/own.mjs`]],
       [`${locale}/fr.mjs`, []],
       [`${locale}/own.mjs`, []],

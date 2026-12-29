@@ -5,6 +5,7 @@ import {
   readingSize,
   sectionExtent,
 } from "../src/canvas-section/canvas-section.js";
+import { fixedLayout, fixedView } from "../src/canvas-section/fixed-layout.js";
 import { zoomToBox } from "../src/canvas-stage/canvas-view-box.js";
 import {
   fitView,
@@ -119,12 +120,12 @@ test("a section of pairs keeps a narrow gap between its columns in each layout, 
 
 test("a fixed reading frame wraps its text at 100% on a stage too narrow for a free one", () => {
   const stage = { left: 0, top: 0, width: 194, height: 180 };
-  const zoom = (reading: { height: number; width: number }) =>
-    fitView(sectionExtent("document", [{ column: 0, row: 0 }], reading), stage)
-      .zoom;
-  assert.ok(zoom(readingSize(stage)) < 0.6);
-  assert.deepEqual(readingSize(stage, false, true), { width: 118, height: 62 });
-  assert.equal(zoom(readingSize(stage, false, true)), 1);
+  const cells = [{ column: 0, row: 0 }];
+  const free = sectionExtent("document", cells, readingSize(stage));
+  assert.ok(fitView(free, stage).zoom < 0.6);
+  const layout = fixedLayout(stage);
+  assert.deepEqual(layout.reading, { width: 194, height: 100 });
+  assert.equal(fixedView(layout, stage, "centre").zoom, 1);
 });
 
 test("Fit keeps 8% on a stage too small for the section and shows its top left", () => {

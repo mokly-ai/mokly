@@ -126,19 +126,17 @@ pub fn inject(document: &Composed, route: &str) -> Result<Vec<u8>> {
         clear_links(&mut nodes);
         text = encode(&metadata);
     }
-    let additions = vec![
-        tree::element(
-            "template",
-            &[("data-mokly-frame-probe", "")],
-            vec![Node::Text(text)],
-        ),
-        tree::element(
-            "script",
-            &[("src", "/mokly-viewer/client/frame-probe.js")],
-            Vec::new(),
-        ),
-    ];
-    if !head(&mut nodes, &additions) {
+    let template = tree::element(
+        "template",
+        &[("data-mokly-frame-probe", "")],
+        vec![Node::Text(text)],
+    );
+    let script = tree::element(
+        "script",
+        &[("src", "/mokly-viewer/client/frame-probe.js")],
+        Vec::new(),
+    );
+    if !publish(&mut nodes, script, template) {
         return Err(Error::FrameProbe {
             route: route.into(),
             reason: FrameProbeFailure::Head,
@@ -209,14 +207,18 @@ fn clear_links(nodes: &mut [Node]) {
     }
 }
 
-fn head(nodes: &mut [Node], additions: &[Node]) -> bool {
+/// Put the script before every authored node of the head, so that no authored base or
+/// policy acts on it, and the template after them, so that a long map does not push an
+/// authored charset out of the bytes that a browser scans for it.
+fn publish(nodes: &mut [Node], script: Node, template: Node) -> bool {
     let mut pending: Vec<_> = nodes.iter_mut().rev().collect();
     while let Some(node) = pending.pop() {
         if let Node::Element(element) = node
             && element.is_html()
             && element.name == "head"
         {
-            element.children.extend_from_slice(additions);
+            element.children.insert(0, script);
+            element.children.push(template);
             return true;
         }
         if let Some(children) = node.children_mut() {

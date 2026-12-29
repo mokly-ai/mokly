@@ -113,6 +113,9 @@ mod comparison_tests;
 mod resource_bytes;
 
 #[cfg(test)]
+#[path = "_tests_/stage_spill_support.rs"]
+mod stage_spill_support;
+#[cfg(test)]
 #[path = "_tests_/stage_support.rs"]
 mod stage_support;
 

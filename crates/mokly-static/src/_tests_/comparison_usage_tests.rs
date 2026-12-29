@@ -1,6 +1,6 @@
 //! The buffer charge stays fixed as changed-view usage records accumulate.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_compare::projection_workspace::BeforeUsage;
 use mokly_model::data::DataValue;
@@ -13,7 +13,7 @@ use mokly_model::wire_props;
 
 use super::UsageStore;
 use crate::comparison_scratch::StoredBytes;
-use crate::stage_support::writer_with_spill_limit;
+use crate::stage_spill_support::writer_with_spill_limit;
 
 #[test]
 fn many_changed_views_keep_usage_within_the_buffer_limit() {
@@ -24,7 +24,7 @@ fn many_changed_views_keep_usage_within_the_buffer_limit() {
     pending
         .write("snapshots/before/page.html", b"before")
         .unwrap();
-    let mut store = UsageStore::new(pending.scratch(".before-usage", LIMIT));
+    let mut store = UsageStore::new(pending.scratch(LIMIT));
     let sample = |index| CatalogueUsage::Ready {
         instances: vec![],
         slots: vec![],
@@ -68,23 +68,17 @@ fn many_changed_views_keep_usage_within_the_buffer_limit() {
         store.usage("page-63/index.desktop.html").unwrap(),
         Some(sample(63))
     );
-    store.discard().unwrap();
     let root = pending.finish().unwrap();
     let artifact = stage.finish(None).unwrap();
     let writes = writes.lock().unwrap();
     assert_eq!(writes.reads.len(), 1);
-    assert_eq!(writes.removed, [".before-usage"]);
+    assert_eq!(writes.scratch.len(), 1);
     assert_eq!(artifact.ownership.files.len(), 1);
     assert_eq!(
         artifact.ownership.files[0].path,
         format!("{root}snapshots/before/page.html")
     );
-    assert!(
-        writes
-            .files
-            .iter()
-            .all(|file| !file.path.starts_with(".before-usage/"))
-    );
+    assert_eq!(writes.directories, BTreeSet::from([String::new()]));
 }
 
 #[test]
@@ -111,11 +105,10 @@ fn spilled_usage_preserves_props_at_the_supported_depth() {
     let (stage, _) = writer_with_spill_limit(0);
     stage.write_file("static/head.html", b"head").unwrap();
     let pending = stage.comparison().unwrap();
-    let mut store = UsageStore::new(pending.scratch(".before-usage", 0));
+    let mut store = UsageStore::new(pending.scratch(0));
     let route = "nested/index.desktop.html";
     store.save(route, &usage).unwrap();
 
     let decoded = store.usage(route).map_err(|error| error.to_string());
-    store.discard().unwrap();
     assert_eq!(decoded, Ok(Some(usage)));
 }
