@@ -156,6 +156,7 @@ fn build_folders(
             folder_graphs: [].into(),
             plugin_sources: Vec::new(),
             package_imports: BTreeSet::new(),
+            linked_names: BTreeMap::new(),
         };
         let renderers: BTreeMap<_, _> = inputs
             .renderers

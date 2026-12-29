@@ -39,6 +39,22 @@ that the lookup reads were rejected, because a pattern can start at the root of 
 repository. Each new file below it would then end the reuse, and it cannot change
 the bundle.
 
+## Linked Names
+
+The imports of a module hold the target of a matched link, and not the name of
+the link. Two names can lead to one file, so a new link to a bundled file changes
+what the page can load, and no import shows it. The graph therefore holds each
+name that a template import reaches through a link, with the path of its file. A
+start folder that is a link gives such a name to each file below it. These names
+are an input of the
+[render input key](./mokly-watch.md#invalidation-through-the-render-graph) of
+each entry module whose closure holds the importing module.
+
+A name that is the path of its own file is no linked name. Its file is in the
+imports of the module. The names are those that esbuild bundled. When a name leads
+to no module after the compile, because the disk changed, the graph holds it
+without a path, and the compilation is not reused.
+
 ## Watched Folders
 
 Serve watches each folder that a lookup reads. A rebuild starts when a file

@@ -6,6 +6,7 @@ import type { Metafile } from "esbuild";
 
 import type { BaseCopies } from "./base-copies.js";
 import { inside, logical } from "./path-scope.js";
+import type { TemplateTables } from "./template-tables.js";
 
 /** The native call gives the letter case of the disk. */
 const realpath = promisify(fs.realpath);
@@ -14,6 +15,9 @@ type Edge = Metafile["inputs"][string]["imports"][number];
 
 /** The loaded files that each template import matches, by its edge of the metafile. */
 export type MatchedFiles = ReadonlyMap<Edge, readonly string[]>;
+
+/** The names that lead a template import to a file at another path, by the importing module. */
+export type LinkedNames = Map<string, Array<[name: string, file: string]>>;
 
 /** The rule for a path below the folder that a lookup starts from. */
 export interface TemplatePattern {
@@ -36,6 +40,8 @@ export async function matchedFiles(
   metafile: Metafile,
   copies: BaseCopies,
   lookups: TemplateLookup[] = [],
+  tables?: TemplateTables,
+  linked: LinkedNames = new Map(),
 ): Promise<MatchedFiles> {
   const matched = new Map<Edge, readonly string[]>();
   const read = new Folders();
@@ -45,6 +51,21 @@ export async function matchedFiles(
       if (!edge.external || !/^\.\.?[\\/].*\*/s.test(edge.path)) continue;
       found ??= foundFiles(metafile, copies);
       const { prefix, ...pattern } = templatePattern(edge.path);
+      const listed = await listedFiles(
+        edge.path,
+        importer,
+        found,
+        copies,
+        tables,
+      );
+      if (listed) {
+        matched.set(edge, inOrder(listed.files));
+        lookups.push(...listed.lookups);
+        const others = linked.get(importer) ?? [];
+        if (listed.linked.length)
+          linked.set(importer, [...others, ...listed.linked]);
+        continue;
+      }
       const files = new Map<string, string>();
       const copied = [...copies.values()].includes(importer);
       for (const [at, file] of found) {
@@ -56,10 +77,61 @@ export async function matchedFiles(
         if (!copied || at !== importer)
           lookups.push({ directory, ...pattern, files: [...names.keys()] });
       }
-      const names = [...files.keys()].sort();
-      matched.set(edge, [...new Set(names.map((name) => files.get(name)!))]);
+      matched.set(edge, inOrder(files));
     }
   return matched;
+}
+
+/** The files in the order of the names, without the later names of a file. */
+function inOrder(files: ReadonlyMap<string, string>): string[] {
+  const names = [...files.keys()].sort();
+  return [...new Set(names.map((name) => files.get(name)!))];
+}
+
+/**
+ * The files of the names that esbuild lists for a pattern, or none without a clear table. The disk
+ * can change after esbuild read it, so that a name leads to no module. Such a name gets an empty
+ * path, and the lookup records a name that no file can have. So no reuse check accepts it.
+ */
+async function listedFiles(
+  text: string,
+  importer: string,
+  found: ReadonlyMap<string, string>,
+  copies: BaseCopies,
+  tables: TemplateTables | undefined,
+) {
+  const { prefix, ...pattern } = templatePattern(text);
+  const matches = new RegExp(pattern.expression);
+  const files = new Map<string, string>();
+  const linked: Array<[name: string, file: string]> = [];
+  const lookups: TemplateLookup[] = [];
+  for (const [place, module] of found) {
+    const table =
+      module === importer ? tables?.names(place, text, found) : undefined;
+    if (!table) continue;
+    const below = table.names?.map((name) => name.slice(prefix.length));
+    if (
+      !below?.every((name) => matches.test(name)) ||
+      !table.names?.every((name) => name.startsWith(prefix))
+    )
+      return undefined;
+    const written = path.resolve(path.dirname(place), prefix);
+    const directory = await real(written);
+    const recorded: string[] = [];
+    for (const name of below) {
+      const named = path.join(directory, name);
+      const at = found.has(named) ? named : await real(named);
+      const file = found.get(at);
+      recorded.push(file === undefined ? `${name}/` : name);
+      if (file !== undefined) files.set(name, file);
+      if (file === undefined) linked.push([prefix + name, ""]);
+      else if (path.join(written, name) !== at || copies.linked.has(at))
+        linked.push([prefix + name, file]);
+    }
+    const lookup = { written, directory, ...pattern, files: recorded };
+    lookups.push(lookup);
+  }
+  return lookups.length ? { files, linked, lookups } : undefined;
 }
 
 /** The module of each path at which esbuild found a file. */

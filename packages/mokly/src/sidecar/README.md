@@ -732,14 +732,20 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/template-imports.ts`](./template-imports.ts) gives the module
   graph the files of a template import, such as ``import(`./${name}.js`)``.
   esbuild reports one external edge with the pattern, such as `./**/*.js`, after
-  the other imports of the module. `matchedFiles` applies the pattern rules of
-  esbuild to the paths of the loaded files. It also reads the folders of the
-  pattern, because a matched link loads as its target. `compiledGraph` replaces
-  the edge in the graph only, so the metafile keeps the pattern for the reuse
-  evidence. A pattern text does not show a `*` that the author wrote, and a base
-  does not record from which folder esbuild loaded an importer that it also
-  tracks. In these two cases the graph can also name a loaded file that this
-  import does not reach.
+  the other imports of the module.
+  [`src/sidecar/template-tables.ts`](./template-tables.ts) reads the names that
+  the import can reach from the compiled code, where esbuild writes one table for
+  each pattern of a module, inside a function for a module that loads later. A later
+  read of the disk can see other files.
+  `matchedFiles` leads each name to its module, and keeps the names that go
+  through a link for `linkedNames` of the graph. `compiledGraph` replaces the edge
+  in the graph only, so the metafile keeps the pattern for the reuse evidence.
+  Without one clear table, such as beside an author text of the same form,
+  `matchedFiles` applies the pattern rules of esbuild to the paths of the loaded
+  files, and reads the folders of the pattern for the links. The graph can then
+  name a loaded file that this import does not reach, and it has no
+  `linkedNames`. `tests/sidecar_template_tables.test.ts` fails when esbuild
+  changes the form of a table.
   `matchedFiles` also gives each lookup to
   [`src/sidecar/template-evidence.ts`](./template-evidence.ts), which records its
   folder, its pattern, and its bundled files as `templateImports`. A reuse check
