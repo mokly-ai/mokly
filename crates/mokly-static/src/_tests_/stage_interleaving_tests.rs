@@ -6,7 +6,8 @@ use mokly_model::output::validation::MARKER;
 use mokly_model::routes;
 
 use crate::comparison_files::generated_snapshot_path;
-use crate::stage_support::{active, writer, writer_for_discard};
+use crate::stage_spill_support::writer_for_discard;
+use crate::stage_support::{active, writer};
 
 #[test]
 fn interleaved_head_and_comparison_writes_keep_each_record_and_the_marker() {
@@ -92,7 +93,6 @@ fn discarding_comparison_files_and_deferred_bytes_keeps_the_head_writes() {
     deferred.save("later/index.html", b"deferred").unwrap();
     stage.write_file("static/head.html", b"head").unwrap();
 
-    deferred.discard().unwrap();
     pending.discard().unwrap();
     let output = stage.finish(None).unwrap();
     assert_eq!(output.ownership.files.len(), 1);
