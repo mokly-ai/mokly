@@ -102,7 +102,8 @@ commands and the path of the built script.
 ### Key Code
 
 - [`index.ts`](./index.ts) is the IIFE entry, which installs only the bounded
-  handshake listener and starts the runtime after the first valid `hello`.
+  handshake listener, removes its own script element, and starts the runtime
+  after the first valid `hello`.
   It wraps direct core calls with ordered requests, replies, and wire errors.
 - [`list_reply_parts.ts`](./list_reply_parts.ts) holds `sendList`, which
   `index.ts` calls for every list reply. It sizes each entry once, in the

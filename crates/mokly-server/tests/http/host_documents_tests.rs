@@ -89,9 +89,10 @@ fn add_authored_document(root: &Path) {
 
 fn check_probe(html: &str, source: &str) {
     let (before, rest) = html.split_once(PROBE).unwrap_or_default();
+    let (_, head) = before.split_once("<head>").unwrap_or_default();
     assert!(
-        before.contains("<head>"),
-        "{source}: probe template must be in head"
+        head.starts_with(PROBE_SCRIPT),
+        "{source}: probe script must start the head"
     );
     let (metadata, after) = rest.split_once("</template>").unwrap();
     assert!(
@@ -99,12 +100,8 @@ fn check_probe(html: &str, source: &str) {
         "{source}: probe template must be in head"
     );
     assert!(
-        after
-            .split_once("</head>")
-            .unwrap()
-            .0
-            .contains(PROBE_SCRIPT),
-        "{source}: probe script must be in head"
+        after.starts_with("</head>"),
+        "{source}: probe template must end the head"
     );
     let nodes = parse::html(DeliveredHtml::fragment(metadata));
     let text: String = tree::walk(&nodes)

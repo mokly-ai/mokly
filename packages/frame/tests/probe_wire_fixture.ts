@@ -15,7 +15,9 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
   let time = 0;
   let inspected = 0,
     observed = 0,
+    removed = 0,
     trapped = 0;
+  let parsing = false;
   const parent = {
     postMessage(data: string, origin: string) {
       messages.push({ data, origin });
@@ -29,9 +31,17 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
   });
   const doc = documentDouble({
     getRootNode: () => doc,
+    currentScript: {
+      remove() {
+        removed++;
+      },
+    },
+    get readyState() {
+      return parsing ? "loading" : "complete";
+    },
     querySelectorAll() {
       inspected++;
-      if (!hasMap) return [];
+      if (!hasMap || parsing) return [];
       return [
         {
           content: {
@@ -145,6 +155,11 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     listeners,
     documentListeners,
     facts: () => ({ inspected, observed, trapped }),
+    removedScripts: () => removed,
+    /** Hold the parser before the map, or let it end the document. */
+    parse(waits: boolean) {
+      parsing = waits;
+    },
     activate(index: number) {
       let prevented = false;
       listeners.get("click")?.({

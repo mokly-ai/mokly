@@ -17,7 +17,10 @@ import {
   type WireVersion,
 } from "./schema.js";
 import { boundedJson, BYTE_LIMIT, hostOrigin, utf8Length } from "./values.js";
-/** The sole pre-handshake effect is this bounded message listener. */
+/**
+ * Before a handshake the probe only listens for messages and removes its own
+ * script element, so that no script of the page meets it.
+ */
 const win = window,
   parent = win.parent;
 const hosts = new URL(win.location.href).searchParams.getAll("mokly-host");
@@ -69,12 +72,15 @@ const receive = (event: MessageEvent<unknown>): void => {
   const { type } = message;
   if (type === "hello") {
     if (!nonce) {
-      nonce = message.nonce;
-      version = spoken;
       const doc = pageDocument(win.document);
       const maps = doc.querySelectorAll(
         "template[data-mokly-frame-probe]",
       ) as PageNodes<PageTemplate>;
+      // The probe runs before the parser reaches the map, so an earlier hello
+      // must not start a session without it.
+      if (!maps.length && doc.readyState === "loading") return;
+      nonce = message.nonce;
+      version = spoken;
       const metadata =
         maps.length === 1
           ? readMetadata(maps[0]!.content.textContent)
@@ -172,3 +178,4 @@ const receive = (event: MessageEvent<unknown>): void => {
   }
 };
 win.addEventListener("message", receive);
+win.document.currentScript?.remove();

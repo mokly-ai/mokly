@@ -41,6 +41,17 @@ indices are rejected. Both publication nodes are inserted into the head so body
 child positions and authored selectors remain unchanged, including implicit
 heads.
 
+The script is the first node of the head and the map is the last. So the
+browser resolves and runs the script before an authored `<base href>`, an
+authored `Content-Security-Policy` meta element, or an authored script acts on
+the document. The probe reads the map at the
+[handshake](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake),
+after the load. A `hello` that comes before the parser reaches the map starts
+no session. The script removes its own element as it runs, so the scripts
+of the page find the authored nodes in their authored places. Decision: the map
+stays last, because a map of up to 262,144 bytes before an authored charset
+would push it out of the bytes that a browser scans for it.
+
 ## Range Markers
 
 The frame probe and the same-origin adapter authenticate ranges from the same
@@ -111,7 +122,7 @@ negotiates a session. Local script-disabled frames keep the same-origin
 adapter's inspection even when published copies contain the inert script.
 No React, server module, cookie, network request, or host-specific integration is
 included in the IIFE. The built `client/frame-probe.js` stays within its
-script budget of **29,184 bytes, minified and uncompressed**. A change that
+script budget of **29,440 bytes, minified and uncompressed**. A change that
 needs more room raises the budget to the measured size of the built probe,
 rounded up to the next 256 bytes, and the unit stays minified, uncompressed
 bytes. Decision: the budget follows the probe's measured size, because the
