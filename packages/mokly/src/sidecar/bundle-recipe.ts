@@ -11,7 +11,7 @@ import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { importedAssetPaths } from "./asset-imports.js";
 import { rootModules } from "./bundle-entry.js";
-import { moduleGraph } from "./bundle-graph.js";
+import { compiledGraph } from "./bundle-graph.js";
 import { hasUnresolvedRequire } from "./bundle-runtime-requires.js";
 import type { Bundled } from "./bundle.js";
 import { capturedPlan } from "./captured-plan.js";
@@ -39,7 +39,7 @@ export interface CompiledBundle {
   params: BundleParams;
   paths: ModulePaths;
   require: ConsumerRequire;
-  inputs: Pick<BundleInputs, "files" | "cssModules" | "states">;
+  inputs: Pick<BundleInputs, "files" | "copies" | "cssModules" | "states">;
   compiled: Pick<BuildResult, "metafile" | "outputFiles" | "warnings">;
   inputPaths: Map<string, string>;
   previewProbe: PreviewProbe;
@@ -82,8 +82,8 @@ export async function bundleRecipe(
     modules: graph,
     physical,
     entryModules,
-  } = measurements.runSync("sidecar.bundle.graph", () =>
-    moduleGraph(compiled.metafile!, paths),
+  } = await measurements.run("sidecar.bundle.graph", () =>
+    compiledGraph(compiled.metafile!, paths, inputs.copies),
   );
   const previews = namePreviews(params.sourceRoot, previewProbe, entryModules);
   const roots = rootModules(params.sourceRoot, inputPaths, entryModules);

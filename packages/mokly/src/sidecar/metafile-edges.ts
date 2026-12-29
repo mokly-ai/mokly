@@ -6,6 +6,7 @@ import { virtualEntry } from "./bundle-entry.js";
 import { resolutionRequest } from "./resolution-request.js";
 import type { LookupRequest } from "./resolution-request.js";
 import { bareSpecifier } from "./specifier.js";
+import type { MatchedFiles } from "./template-imports.js";
 
 export type SelectedImport =
   { kind: "physical"; file: string } | { kind: "unknown" };
@@ -55,6 +56,7 @@ export class MetafileEdges {
   constructor(
     private readonly metafile: Metafile,
     private readonly sourceRoot: string,
+    private readonly matched?: MatchedFiles,
   ) {
     this.entry = path.join(sourceRoot, virtualEntry);
   }
@@ -161,7 +163,7 @@ export class MetafileEdges {
   imports(file: string): string[] {
     return (this.metafile.inputs[file]?.imports ?? []).flatMap((edge) =>
       edge.external
-        ? []
+        ? (this.matched?.get(edge) ?? [])
         : wrapsDependency(edge.path)
           ? this.imports(edge.path)
           : this.own(edge.path)
