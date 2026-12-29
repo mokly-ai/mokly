@@ -751,8 +751,11 @@ changed.
   the recovery of a hidden move shows, and for a new match of a template import.
   [`src/serve_watch_rules.rs`](./src/serve_watch_rules.rs) finds the real folder
   of each such rule folder. A link can lead to a folder that does not exist yet,
-  so Serve sees when that folder appears. It follows a `..` in the order of the
-  platform.
+  so Serve sees when that folder appears.
+  [`src/serve_watch_ways.rs`](./src/serve_watch_ways.rs) follows the links on the
+  way to a folder, with each `..` in the order of the platform. It also compares
+  the present way to the folder of a template import with the one of the last
+  bundle, and follows these ways again after a failed rebuild.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the

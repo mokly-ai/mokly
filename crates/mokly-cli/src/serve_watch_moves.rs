@@ -60,6 +60,11 @@ impl Moves {
         })
     }
 
+    /// Whether a change of `path` during a rebuild already counted as an edit in this way.
+    pub(super) fn counted(&self, way: Way, path: &Path) -> bool {
+        self.repeated.contains(&(way, path.into()))
+    }
+
     /// Whether no earlier change of `path` during a rebuild counted as an edit in this way.
     pub(super) fn first(&mut self, way: Way, path: &Path) -> bool {
         self.repeated.insert((way, path.into()))

@@ -144,6 +144,7 @@ fn preview(path: &str) -> Module {
         imports: Vec::new(),
         digest: None,
         imported_asset: None,
+        linked_names: None,
         package_import: None,
         value_imports: None,
     }

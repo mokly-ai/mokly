@@ -19,6 +19,9 @@ pub trait PhysicalInputs: Send + Sync {
     fn matches(&self, path: &Path, expected: &PhysicalInput) -> Result<bool>;
     /// Whether `path` is a link with the `written` target, or whether nothing is there for none.
     fn matches_link(&self, path: &Path, written: Option<&Path>) -> Result<bool>;
+    /// Whether the folder at `path` has the real path `directory`. A folder that is gone keeps its own
+    /// path.
+    fn leads_to(&self, path: &Path, directory: &Path) -> Result<bool>;
     /// Compare a plan directory using proved names. Other readers retain full checks.
     fn matches_candidates(
         &self,
@@ -47,6 +50,18 @@ impl PhysicalInputs for SystemPhysicalInputs {
             path,
             link_target(path).map(|now| now.as_deref() == Some(written)),
         )
+    }
+
+    fn leads_to(&self, path: &Path, directory: &Path) -> Result<bool> {
+        let real = match dunce::canonicalize(path) {
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) =>
+            {
+                Ok(path.into())
+            }
+            real => real,
+        };
+        checked_result(path, real.map(|real: PathBuf| real == directory))
     }
 
     fn matches_candidates(

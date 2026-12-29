@@ -40,6 +40,7 @@ fn fixture() -> (State, Slot) {
             value_imports: None,
             digest: Some("digest".into()),
             imported_asset: None,
+            linked_names: None,
             path: "entry.ts".into(),
             imports: vec!["shared.ts".into()],
         }]
@@ -74,6 +75,7 @@ fn fixture() -> (State, Slot) {
             input_directories: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
             template_imports: Vec::new(),
+            template_starts: Default::default(),
         }),
     );
     state.maps.insert(

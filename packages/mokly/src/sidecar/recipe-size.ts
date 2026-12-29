@@ -49,10 +49,11 @@ export function checkRecipeSize(
   }
   if (
     bytes > limit &&
-    (result.compiled.templateImports ||
+    (result.compiled.templateStarts ||
       Object.keys(result.compiled.reuseEvidence.inputs).length)
   ) {
     delete result.compiled.templateImports;
+    delete result.compiled.templateStarts;
     result.compiled.reuseEvidence = {
       complete: false,
       durable: false,

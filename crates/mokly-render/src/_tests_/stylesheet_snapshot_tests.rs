@@ -101,6 +101,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                             input_directories: BTreeMap::new(),
                             metadata_directories: BTreeMap::new(),
                             template_imports: Vec::new(),
+                            template_starts: Default::default(),
                             unmapped_dependency_directories: None,
                         }),
                         generation: "bundle".into(),
@@ -113,6 +114,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                                 imports: vec!["main.css".into()],
                                 digest: Some("source".into()),
                                 imported_asset: None,
+                                linked_names: None,
                             },
                             Module {
                                 package_import: None,
@@ -121,6 +123,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                                 imports: vec![],
                                 digest: Some("css".into()),
                                 imported_asset: None,
+                                linked_names: None,
                             },
                         ]
                         .into(),
