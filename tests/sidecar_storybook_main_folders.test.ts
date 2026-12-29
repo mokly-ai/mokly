@@ -31,6 +31,10 @@ test("Each load of main names the folders that it made and what it found there",
   const remove = `fs.rmSync(at("gen"), { recursive: true });`;
   const make = `fs.mkdirSync(at("gen/deep"), { recursive: true });
     fs.writeFileSync(at("gen/deep/a.txt"), "new");`;
+  const template = `const merge = { recursive: true };
+    fs.mkdirSync(at("copy/new"), merge);
+    fs.writeFileSync(at("copy/a.txt"), "new");
+    fs.writeFileSync(at("copy/new/c.txt"), "new");`;
   // The names in each folder after the load, the names in "gen" that the load found, and the files.
   const cases: ReadonlyArray<
     [
@@ -38,6 +42,7 @@ test("Each load of main names the folders that it made and what it found there",
       folders: Record<string, string[]>,
       found: string[] | null | undefined,
       written: string[],
+      links?: string[],
     ]
   > = [
     [`fs.readFileSync(at("gen/a.txt"));`, {}, undefined, []],
@@ -47,27 +52,33 @@ test("Each load of main names the folders that it made and what it found there",
       `${remove} ${make}`,
       { gen: ["deep"], "gen/deep": ["a.txt"] },
       ["a.txt", "b.txt"],
-      ["gen/deep/a.txt"],
+      ["gen/a.txt", "gen/b.txt", "gen/deep/a.txt"],
     ],
     [
       `fs.rmSync(at("gen/b.txt")); ${remove} ${make} fs.rmSync(at("gen/deep/a.txt"));`,
       { gen: ["deep"], "gen/deep": [] },
       ["a.txt", "b.txt"],
-      ["gen/b.txt", "gen/deep/a.txt"],
+      ["gen/a.txt", "gen/b.txt", "gen/deep/a.txt"],
+    ],
+    [
+      `${remove} ${make} ${remove} fs.mkdirSync(at("gen"));`,
+      { gen: [] },
+      ["a.txt", "b.txt"],
+      ["gen/a.txt", "gen/b.txt", "gen/deep", "gen/deep/a.txt"],
     ],
     [
       `fs.mkdirSync(at("tmp/")); fs.writeFileSync(at("tmp/c.txt"), "new"); ${remove}
         fs.renameSync(at("tmp/"), at("gen/"));`,
       { gen: ["c.txt"] },
       ["a.txt", "b.txt"],
-      ["gen/c.txt", "tmp", "tmp/c.txt"],
+      ["gen/a.txt", "gen/b.txt", "gen/c.txt", "tmp", "tmp/c.txt"],
     ],
     [
       `const tmp = fs.mkdtempSync(at("tmp-")); ${remove} fs.renameSync(tmp, at("gen"));
         await new Promise((done) => fs.createWriteStream(at("gen/c.txt")).end("new", done));`,
       { gen: ["c.txt"] },
       ["a.txt", "b.txt"],
-      ["gen/c.txt", "tmp-"],
+      ["gen/a.txt", "gen/b.txt", "gen/c.txt", "tmp-"],
     ],
     [
       `fs.cpSync(at("gen"), at("copy/deep"), { recursive: true });`,
@@ -75,16 +86,36 @@ test("Each load of main names the folders that it made and what it found there",
       undefined,
       ["copy/deep/a.txt", "copy/deep/b.txt"],
     ],
+    // A copy into a folder with files changes only the files that it writes.
+    [
+      `${template} fs.cpSync(at("copy"), at("gen"), { ...merge, force: false });`,
+      { copy: ["a.txt", "new"], "copy/new": ["c.txt"], "gen/new": ["c.txt"] },
+      undefined,
+      ["copy/a.txt", "copy/new/c.txt", "gen/new/c.txt"],
+    ],
+    [
+      `${template} await fs.promises.cp(at("copy"), at("gen"), merge);`,
+      { copy: ["a.txt", "new"], "copy/new": ["c.txt"], "gen/new": ["c.txt"] },
+      undefined,
+      ["copy/a.txt", "copy/new/c.txt", "gen/a.txt", "gen/new/c.txt"],
+    ],
+    [
+      `fs.symlinkSync(at("gen/b.txt"), at("gen/link"));`,
+      {},
+      undefined,
+      ["gen/link"],
+      ["gen/link"],
+    ],
     [
       `${remove} await new Promise((done) => fs.mkdir(at("gen"), done));
         await fs.promises.mkdir(at("gen/deep")); throw new Error("x");`,
       { gen: ["deep"], "gen/deep": [] },
       ["a.txt", "b.txt"],
-      [],
+      ["gen/a.txt", "gen/b.txt"],
     ],
     [child, { gen: ["a.txt"] }, undefined, ["gen/a.txt"]],
   ];
-  for (const [change, folders, found, written] of cases) {
+  for (const [change, folders, found, written, links = []] of cases) {
     for (const folder of ["gen", "copy", "tmp"])
       await fs.rm(at(folder), { recursive: true, force: true });
     await fs.mkdir(at("gen"));
@@ -107,6 +138,7 @@ test("Each load of main names the folders that it made and what it found there",
       if (!name.startsWith("gen")) assert.equal(content, null, name);
     const names = load.written.map((file) => file.path.replace(/-.*/, "-"));
     assert.deepEqual(names.sort(), written, change);
+    assert.deepEqual(load.links, links, change);
   }
   await sidecar.call("shutdown");
 });

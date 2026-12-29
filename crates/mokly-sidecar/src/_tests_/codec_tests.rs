@@ -122,6 +122,7 @@ fn a_main_load_keeps_absent_files() {
             {"path":"a.txt","digest":"1a","state":"1:2:3:4"},
             {"path":"b.txt","digest":null,"state":null},
         ],
+        "links":["a.txt"],
         "folders":{"gen":["c.txt"]},
         "found":{"a.txt":"1:2:3:4", "b.txt":null, "gen":["c.txt", "d.txt"]},
     }});

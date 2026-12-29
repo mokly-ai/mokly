@@ -86,9 +86,9 @@ pub(super) fn drain(
             state.attach_reported = true;
         }
     }
-    // The watch of a folder that `main.*` made again starts above, after the first look at it.
-    let folders = own.into_iter();
-    for (event, found) in folders.filter(|(event, _)| event.kind == Kind::Directory) {
+    // The watch of a folder that `main.*` made again starts above, after the first look at it. A
+    // later change of the folder, such as a new mode, can hide the folder in its event.
+    for (event, found) in own {
         accept(event, found);
     }
     (accepted, errors, rescan)

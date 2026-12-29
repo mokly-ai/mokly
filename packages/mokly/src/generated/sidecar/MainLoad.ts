@@ -19,6 +19,10 @@ inputs: { [key in string]: Array<string | null> },
  */
 written: Array<WrittenFile>,
 /**
+ * The paths of `written` that are links to a file.
+ */
+links: Array<string>,
+/**
  * Each folder that the load made, moved, or copied, relative to the source root, with the
  * names that the load left in it. A folder that the load removed is absent in `written`.
  */

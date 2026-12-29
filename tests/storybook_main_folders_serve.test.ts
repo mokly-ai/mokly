@@ -28,29 +28,27 @@ test("Serve ends the rebuilds of a main that makes a folder of a source root aga
   const url = await running.ready();
   const loads = async () =>
     (await fs.readFile(path.join(root, "loads.log"), "utf8")).length;
-  /** Wait until no load came for two seconds. Rebuilds without an end pass 40 loads. */
+  let current = await completed(url, running.signal, "button");
+  /** Wait until no rebuild runs and none came for two seconds. */
   const settled = async () => {
-    for (let count = await loads(); ;) {
+    for (let count = -1; count !== (await loads());) {
+      count = await loads();
       assert.ok(count < 40, `${count} loads`);
       await new Promise((resolve) => setTimeout(resolve, 2_000));
-      const now = await loads();
-      if (now === count) return count;
-      count = now;
+      current = await completed(url, running.signal, "button");
     }
   };
-  const entries = async () => {
-    const { index } = await completed(url, running.signal, "button");
-    return index.components.map((component) => component.path).sort();
-  };
+  const entries = () =>
+    current.index.components.map((component) => component.path).sort();
   await settled();
-  assert.deepEqual(await entries(), ["button", "gen/made"]);
+  assert.deepEqual(entries(), ["button", "gen/made"]);
   for (const file of ["gen/made", "gen/person", "other"]) {
-    const before = await loads();
     await write(root, `specs/${file}.stories.tsx`, `${story} // a person`);
-    while ((await loads()) === before)
-      await new Promise((resolve) => setTimeout(resolve, 50));
+    current = await completed(url, running.signal, "button", fetch, {
+      afterRevision: current.index.revision,
+    });
     await settled();
   }
-  assert.deepEqual(await entries(), ["button", "gen/made", "other"]);
+  assert.deepEqual(entries(), ["button", "gen/made", "other"]);
   await running.close();
 });

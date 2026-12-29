@@ -58,8 +58,12 @@ export class MainReads {
     else if (message.kind === "write")
       for (const file of message.files) {
         this.#written.add(file);
+        // A path below that the load left before can be gone after this change.
         for (const left of this.#left.keys())
-          if (inside(file, left)) this.#left.delete(left);
+          if (inside(file, left)) {
+            this.#written.add(left);
+            this.#left.delete(left);
+          }
       }
     else if (message.kind === "found")
       for (const [file, content] of message.contents)
@@ -158,12 +162,17 @@ export class MainReads {
     const inputs = this.inputs();
     const kept = this.#kept(root);
     const written: WrittenFile[] = [];
+    const links: string[] = [];
     const folders: MainLoad["folders"] = {};
     const files = new Set(this.#written);
     for (const [file, versions] of inputs)
       if (this.#changed(file, versions)) files.add(file);
     for (const [file, content] of kept)
       if (content !== null && file !== root) files.add(file);
+    if (!this.#helped)
+      for (const [file, content] of this.#found)
+        if (content !== null && goneFrom(path.dirname(file), file))
+          files.add(file);
     for (const file of files) {
       if (!inside(root, file)) continue;
       const left = kept.get(file);
@@ -175,6 +184,7 @@ export class MainReads {
       if (now === null && fs.existsSync(file)) continue;
       const digest = await fileDigest(file).catch(() => undefined);
       if (digest === undefined) continue;
+      if (digest !== null && linked(file)) links.push(logical(root, file));
       const state = left === undefined ? now : left;
       // Another program can change the file after the load left it.
       const same = pathState(file) === state;
@@ -194,6 +204,7 @@ export class MainReads {
         ]),
       ),
       written,
+      links,
       folders,
       found: this.#helped ? {} : foundAt(root, files, this.#found),
     };
@@ -231,6 +242,22 @@ function foundAt(
           : [...content].sort();
   }
   return found;
+}
+
+/** Whether nothing is at `file` in the existing folder `folder`. */
+function goneFrom(folder: string, file: string): boolean {
+  const entry = (name: string) => fs.lstatSync(name, { throwIfNoEntry: false });
+  try {
+    return entry(file) === undefined && entry(folder)?.isDirectory() === true;
+  } catch {
+    return false;
+  }
+}
+
+function linked(file: string): boolean {
+  return (
+    fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() === true
+  );
 }
 
 /** Whether a file changed after `time`, or is gone although a read found it. */

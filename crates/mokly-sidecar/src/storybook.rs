@@ -94,6 +94,8 @@ pub struct MainLoad {
     pub inputs: BTreeMap<String, Vec<Option<String>>>,
     /// The files that the load changed.
     pub written: Vec<WrittenFile>,
+    /// The paths of `written` that are links to a file.
+    pub links: BTreeSet<String>,
     /// Each folder that the load made, moved, or copied, relative to the source root, with the
     /// names that the load left in it. A folder that the load removed is absent in `written`.
     pub folders: BTreeMap<String, BTreeSet<String>>,

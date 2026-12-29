@@ -11,7 +11,7 @@ use mokly_watch::plan::Plan;
 use unimock::{MockFn, Unimock, matching};
 
 use super::{MainLoads, Origin};
-use crate::serve_main_records::REBUILD_LIMIT;
+use crate::serve_main_limits::REBUILD_LIMIT;
 use crate::serve_watch::serve_watch_tests::config;
 use crate::serve_watch_files::ObserversMock;
 

@@ -91,6 +91,8 @@ mod serve_keyboard_keys;
 mod serve_keyboard_unix;
 mod serve_lifecycle;
 mod serve_lifeline;
+mod serve_main_content;
+mod serve_main_limits;
 mod serve_main_loads;
 mod serve_main_records;
 mod serve_pool;

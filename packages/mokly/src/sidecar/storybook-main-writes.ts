@@ -18,7 +18,6 @@ const writers = {
   through: {
     appendFile: [0],
     copyFile: [1],
-    cp: [1],
     truncate: [0],
     utimes: [0],
     writeFile: [0],
@@ -32,8 +31,10 @@ const writers = {
     symlink: [1],
     unlink: [0],
   },
-  /** These make the missing folders on the way too. */
-  makes: { cp: [1], mkdir: [0] },
+  /** This changes a path below an existing folder, and only when the source has it. */
+  into: { cp: [1] },
+  /** This makes the missing folders on the way too. */
+  makes: { mkdir: [0] },
 } as const;
 
 const { existsSync } = fs;
@@ -57,11 +58,22 @@ function made(file: string): string[] {
   return writtenThrough(file).flatMap(missing);
 }
 
+function copied(file: string): string[] {
+  return [...writtenThrough(file), ...made(file)];
+}
+
 /** What a watched call changes: the names before it runs, and again when it ends or throws. */
-interface WriteListener {
-  /** `made` tells that the call only makes missing folders at `files`. */
-  before(files: readonly string[], made: boolean): void;
+interface CallListener {
+  before(files: readonly string[]): void;
   after(files: readonly string[]): void;
+}
+
+interface WriteListener extends CallListener {
+  /** A call makes the missing folders `files`. */
+  beforeMake(files: readonly string[]): void;
+  /** A copy keeps the entries of an existing folder at `files`. */
+  beforeCopy(files: readonly string[]): void;
+  afterCopy(files: readonly string[]): void;
   /** A call made the new folder `folder`, whose name only the call knows. */
   made(folder: string): void;
 }
@@ -73,7 +85,22 @@ interface WriteListener {
 export function observeWrites(listener: WriteListener): void {
   observe(writers.through, writtenThrough, listener);
   observe(writers.at, writtenAt, listener);
-  observe(writers.makes, made, listener);
+  observe(writers.into, copied, {
+    before: (files) => {
+      listener.beforeCopy(files);
+    },
+    after: (files) => {
+      listener.afterCopy(files);
+    },
+  });
+  observe(writers.makes, made, {
+    before: (files) => {
+      listener.beforeMake(files);
+    },
+    after: (files) => {
+      listener.after(files);
+    },
+  });
   observeTemporary(listener);
   syncBuiltinESMExports();
 }
@@ -81,7 +108,7 @@ export function observeWrites(listener: WriteListener): void {
 function observe(
   calls: Readonly<Record<string, readonly number[]>>,
   names: (file: string) => string[],
-  listener: WriteListener,
+  listener: CallListener,
 ): void {
   for (const [name, places] of Object.entries(calls))
     for (const [target, method] of [
@@ -97,7 +124,7 @@ function observe(
           return file === undefined ? [] : names(path.resolve(file));
         });
         if (files.length === 0) return Reflect.apply(original, target, args);
-        listener.before(files, names === made);
+        listener.before(files);
         const done = args.at(-1);
         if (typeof done === "function")
           return Reflect.apply(original, target, [

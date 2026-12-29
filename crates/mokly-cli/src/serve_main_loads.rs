@@ -85,7 +85,7 @@ impl MainLoads {
         plan: &Plan,
         files: &dyn Observers,
     ) -> Option<Origin> {
-        let memory = self.memory();
+        let mut memory = self.memory();
         let records = &memory.records;
         let left = |path: &Path| records.holds(path, files);
         let leads = || event.kind == Kind::Directory && plan.only_leads_to(&event.path, &left);
@@ -97,9 +97,11 @@ impl MainLoads {
         if written.is_empty() {
             return Some(Origin::Edit);
         }
-        let mut written = written.into_iter();
-        let follows = written.any(|(path, record)| records.follows(path, record));
-        follows.then_some(Origin::Load)
+        let written: Vec<_> = written
+            .into_iter()
+            .map(|(path, _)| path.to_owned())
+            .collect();
+        memory.records.follow(&written).then_some(Origin::Load)
     }
 
     /// The change at `path` starts `action`. An edit of an input of `main.*`, or one that can

@@ -3,14 +3,15 @@
 
 use std::sync::Arc;
 
-use mokly_sidecar::storybook::{MainLoad, WrittenFile};
-use mokly_watch::event::{Batch, Event, Kind};
+use mokly_sidecar::storybook::{FoundPath, MainLoad, WrittenFile};
+use mokly_watch::event::{Action, Batch, Event, Kind};
 use mokly_watch::observer::ObserverMock;
+use mokly_watch::plan::Plan;
 use unimock::{MockFn, Unimock, matching};
 
 use super::Origin;
 use super::serve_main_folders_support::{GEN, Lab};
-use crate::serve_main_records::REBUILD_LIMIT;
+use crate::serve_main_limits::REBUILD_LIMIT;
 use crate::serve_watch::WatchInputs;
 use crate::serve_watch::serve_watch_tests::watch;
 
@@ -32,11 +33,17 @@ fn a_folder_that_a_load_makes_again_starts_rebuilds_until_it_settles() {
 fn a_folder_that_never_settles_ends_until_an_edit_of_what_changes() {
     let names = |count| vec![(format!("{count}.stories.tsx"), "same".into())];
     let nested = |count| vec![(format!("{count}/deep/a.stories.tsx"), "same".into())];
+    // Each file settles for one load, and the folder never does.
+    let in_turn = |count: u32| {
+        let file = |name: &str, count| (format!("{name}.stories.tsx"), u32::to_string(&count));
+        vec![file("a", count / 2), file("b", count.div_ceil(2))]
+    };
     for (next, after) in [
         // A new name in the folder is no edit of the file whose text never settles.
         (story as fn(u32) -> Vec<_>, 2),
         (names, REBUILD_LIMIT),
         (nested, REBUILD_LIMIT),
+        (in_turn, REBUILD_LIMIT),
     ] {
         let mut lab = Lab::new();
         assert_eq!(lab.rebuilds(next), REBUILD_LIMIT);
@@ -79,12 +86,95 @@ fn each_edit_after_a_load_is_an_edit_of_the_folder() {
         for path in [GEN, "specs/gen/deep"] {
             assert_eq!(lab.origin(path, Kind::Directory), None, "{name}");
         }
-        for path in [deep, "specs/gen/old.stories.tsx", "specs/gen/old/deep.tsx"] {
-            assert_eq!(lab.origin(path, Kind::Membership), None, "{name}");
-        }
+        assert_eq!(lab.origin(deep, Kind::Membership), None, "{name}");
         edit(&mut lab);
         let folder = lab.origin(GEN, Kind::Directory);
         assert_eq!(folder, Some(Origin::Edit), "{name}");
+    }
+}
+
+#[test]
+fn a_file_that_comes_and_goes_after_a_load_is_an_edit() {
+    let mut lab = Lab::new();
+    lab.save("specs/gen/old/deep.stories.tsx", "old");
+    for (load, old) in [(1, Origin::Load), (2, Origin::Edit)] {
+        lab.begin();
+        lab.load(&[("a.stories.tsx", "a")]);
+        for path in ["specs/gen/old", "specs/gen/old/deep.stories.tsx"] {
+            let origin = lab.origin(path, Kind::Membership);
+            assert_eq!(origin, Some(old), "{path} after load {load}");
+        }
+        let person = lab.origin("specs/gen/person.stories.tsx", Kind::Membership);
+        assert_eq!(person, Some(Origin::Edit), "load {load}");
+    }
+}
+
+#[test]
+fn a_link_in_the_place_of_a_file_is_an_edit() {
+    let mut lab = Lab::new();
+    for _ in 0..2 {
+        lab.begin();
+        lab.load(&[("a.stories.tsx", "a")]);
+    }
+    let file = "specs/gen/a.stories.tsx";
+    assert_eq!(lab.origin(file, Kind::Membership), None);
+    lab.links.lock().unwrap().insert(file.into());
+    for path in [file, GEN] {
+        assert_eq!(lab.origin(path, Kind::Directory), Some(Origin::Edit));
+    }
+}
+
+#[test]
+fn an_empty_folder_that_goes_away_is_an_edit() {
+    let mut lab = Lab::new();
+    for _ in 0..2 {
+        lab.begin();
+        lab.load(&[]);
+    }
+    assert_eq!(lab.origin(GEN, Kind::Directory), None);
+    lab.remove(GEN);
+    assert_eq!(lab.origin(GEN, Kind::Directory), Some(Origin::Edit));
+}
+
+/// A folder that no load makes counts only the names that start a rebuild there.
+#[test]
+fn a_new_name_in_each_load_limits_only_the_names_of_its_folder() {
+    let lab = Lab::new();
+    let load = |file: &str, text: &str, found: Option<&str>| {
+        lab.disk
+            .lock()
+            .unwrap()
+            .insert(file.into(), (text.into(), 1));
+        let state = |text: &str| format!("1:1:{}:1", text.len());
+        lab.loads.record(&MainLoad {
+            source_root: lab.root.to_str().unwrap().into(),
+            written: vec![WrittenFile {
+                path: file.into(),
+                digest: Some(text.into()),
+                state: Some(state(text)),
+            }],
+            found: [(file.into(), found.map(|text| FoundPath::File(state(text))))].into(),
+            ..MainLoad::default()
+        });
+    };
+    let mut rebuilds = 0;
+    for count in 0..20 {
+        lab.begin();
+        load(&format!("scratch-{count}"), "", None);
+        let file = format!("specs/{count}.stories.tsx");
+        load(&file, "", None);
+        rebuilds += 1;
+        if !lab.takes(&[(&file, Kind::Membership)]) {
+            break;
+        }
+    }
+    assert_eq!(rebuilds, REBUILD_LIMIT);
+    assert!(lab.takes(&[("specs/page.html", Kind::File)]));
+    lab.begin();
+    load("specs/title.txt", "new", Some("old text"));
+    load("made.txt", "", None);
+    for path in ["specs/title.txt", "made.txt"] {
+        assert_eq!(lab.origin(path, Kind::Membership), Some(Origin::Load));
     }
 }
 
@@ -130,32 +220,46 @@ fn a_folder_that_a_load_makes_and_removes_starts_no_rebuild() {
 /// The new folder has no watch yet when Serve first looks at it.
 #[tokio::test]
 async fn a_save_before_the_watch_of_the_new_folder_starts_a_rebuild() {
-    for saved in [false, true] {
+    for (saved, kind) in [
+        (false, Kind::Directory),
+        (true, Kind::Directory),
+        // A new mode of the folder hides its move.
+        (true, Kind::Metadata),
+    ] {
         let mut lab = Lab::new();
         for _ in 0..2 {
             lab.begin();
             lab.load(&[("a.stories.tsx", "a")]);
         }
-        let folder = Event::new(lab.root.join(GEN), Kind::Directory);
+        let mut folder = Event::new(lab.root.join(GEN), kind);
+        folder.moved = kind == Kind::Metadata;
         let disk = lab.disk.clone();
+        let attach = Arc::new(move |_: &Unimock, _: &Plan| {
+            if saved {
+                let mut disk = disk.lock().unwrap();
+                disk.insert("specs/gen/b.stories.tsx".into(), ("b".into(), 9));
+            }
+            Ok(())
+        });
         let observer = Unimock::new((
             ObserverMock::take
                 .next_call(matching!())
                 .returns(vec![Ok(folder)]),
             ObserverMock::rescan
-                .next_call(matching!(_))
-                .answers_arc(Arc::new(move |_, _| {
-                    if saved {
-                        let mut disk = disk.lock().unwrap();
-                        disk.insert("specs/gen/b.stories.tsx".into(), ("b".into(), 9));
-                    }
-                    Ok(())
-                })),
-        ));
+                .each_call(matching!(_))
+                .answers_arc(attach.clone()),
+            ObserverMock::recover
+                .each_call(matching!(_))
+                .answers_arc(attach),
+        ))
+        .no_verify_in_drop();
         let watch = watch(Arc::new(observer), lab.observers());
         {
             let mut state = watch.state.lock().unwrap();
             state.plan = lab.plan.clone();
+            // An input below the folder, whose build ended before.
+            let folder = lab.root.join(GEN);
+            state.plan.ancestors.insert(folder, Action::Rebuild);
             state.main_loads = lab.loads.clone();
         }
         let mut batch = Batch::default();
