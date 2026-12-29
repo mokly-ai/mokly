@@ -12,6 +12,7 @@ use mokly_model::material::digest;
 use mokly_model::storybook::StorybookEntry;
 use mokly_sidecar::compiled::ReuseEvidence;
 use mokly_sidecar::definitions::Definitions;
+use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::methods::{Bundle, BundleCapture, Call, CssModules};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 use mokly_sidecar::results;
@@ -52,6 +53,7 @@ pub(crate) struct BundleState {
     pub(crate) stamp: InputStamp,
     pub(crate) toolchain: String,
     pub(crate) reuse_evidence: Arc<ReuseEvidence>,
+    pub(crate) missing_places: FailedLookups,
 }
 
 /// `bundled` keeps the result of the last bundle request, also when a later step fails.
@@ -260,6 +262,7 @@ pub(crate) fn describe(
         stamp,
         toolchain: result.compiled.toolchain.clone(),
         reuse_evidence: result.compiled.reuse_evidence.clone(),
+        missing_places: bundle_attempt::missing_places(result),
     });
     bundle_attempt::remember(runtime, &state);
     bundle_finish::finish(runtime, side, compiler, context, state, Some(result))

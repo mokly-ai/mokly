@@ -29,6 +29,12 @@ pub enum PhysicalInput {
         /// The regular file's SHA-256 content digest.
         digest: String,
     },
+    /// The `device:file:length:modified` state of the regular file that the path reaches, without
+    /// a read of its content.
+    State {
+        /// The state of the regular file.
+        state: String,
+    },
     /// Every entry of a searched directory, including directories and links.
     Directory {
         /// Complete entries ordered by their UTF-8 names.
@@ -116,6 +122,7 @@ impl ReuseEvidence {
                         | PhysicalInput::FilePath
                         | PhysicalInput::Absent
                         | PhysicalInput::NoFile
+                        | PhysicalInput::State { .. }
                         | PhysicalInput::Link { .. }
                 )
             })

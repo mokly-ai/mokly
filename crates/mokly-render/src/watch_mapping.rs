@@ -46,7 +46,7 @@ pub(crate) struct Reads<'a> {
     pub(crate) states: &'a ReadStates,
     /// The state of each file that the sidecar read, by its logical name.
     pub(crate) consumed: Option<&'a BTreeMap<String, String>>,
-    /// The files that a failed sidecar request read or did not find.
+    /// The files that a failed sidecar request or a failed renderer read or did not find.
     pub(crate) failed: Option<&'a FailedLookups>,
     /// The links that moved after the module resolution followed them, and their earlier
     /// targets. Each input below one of these paths counts as replaced.
@@ -251,4 +251,4 @@ fn insert(
 
 #[cfg(test)]
 #[path = "_tests_/watch_mapping_tests.rs"]
-mod watch_mapping_tests;
+pub(crate) mod watch_mapping_tests;

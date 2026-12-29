@@ -189,9 +189,11 @@ impl CapturingCompiler {
                     let transformed = transformed();
                     files.extend(transformed.files);
                     failed.extend(transformed.failed);
+                    let folders = postcss.as_ref().map(|postcss| postcss.folders());
                     TransformedInputs {
                         files,
                         failed,
+                        reported: folders.unwrap_or_default(),
                         ..transformed
                     }
                 }));
@@ -265,6 +267,7 @@ impl CapturingCompiler {
             mut files,
             folders,
             failed,
+            reported,
             replaced,
         } = inputs();
         if failed.is_empty() && !error.repairable() {
@@ -278,6 +281,7 @@ impl CapturingCompiler {
                 source: Box::new(error),
                 lookups: Box::new(CompileLookups {
                     inputs,
+                    reported,
                     reads: reads.clone(),
                 }),
             },

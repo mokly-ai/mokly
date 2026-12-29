@@ -13,7 +13,7 @@ import type { CandidateTarget } from "./folder-candidate-order.js";
 import type { FolderTarget } from "./folder-candidates.js";
 import type { ModulePaths } from "./module-paths.js";
 import type { PackageJson } from "./package-json.js";
-import { skippedLink } from "./physical-input-reader.js";
+import { skippedLink } from "./skipped-files.js";
 
 interface PlacedTarget extends CandidateTarget {
   selected: string;

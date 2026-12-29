@@ -8,6 +8,12 @@ import { logical } from "./path-scope.js";
 import { StoryClassRenders } from "./story-class-renders.js";
 import { storyComponentType } from "./story-components.js";
 import {
+  copyProps,
+  FailedReads,
+  withoutKey,
+  withProps,
+} from "./story-prop-reads.js";
+import {
   bindingProxy,
   BodyBindings,
   classBase,
@@ -83,6 +89,15 @@ export class StoryUses {
 
   private readonly readInvocation = (props: object): Invocation | undefined =>
     invocation(props) ?? this.factoryCopies.get(props);
+
+  private readonly failed = new FailedReads();
+
+  private readonly keepUse = (from: object, to: object): void => {
+    for (const uses of [this.early, this.factoryCopies]) {
+      const use = uses.get(from);
+      if (use) uses.set(to, use);
+    }
+  };
 
   mark(
     type: object,
@@ -168,10 +183,12 @@ export class StoryUses {
     // retained type can take that risk, because it must keep its type.
     const named = retained !== undefined || this.bodies.named(type);
     const direct = named || this.bodies.instrumented(type);
+    const copy = direct && (known || retained) ? copyProps(props) : undefined;
+    if (copy?.failure && refKind === "forwardRef") throw copy.failure.error;
     const element = create(
       type,
-      direct && (known || retained)
-        ? { ...props, [storyInvocation]: use }
+      copy?.props
+        ? Object.assign(copy.props, { [storyInvocation]: use })
         : props,
       key,
     );
@@ -190,17 +207,21 @@ export class StoryUses {
           this.scope.runtime.currentSession(),
           retained,
         );
-      return element;
+      return this.failed.keep(element, copy?.failure);
     }
+    const supplied = copyProps(element.props);
+    const original = withProps(element, supplied.props ?? {});
     const StoryUse = mirrorStatics((input) => {
       const prepared = this.prepare(input, use);
-      return withAuthoringErrors(() =>
-        prepared.finish(
-          this.scope.runtime.react.cloneElement(element, prepared.props),
-        ),
+      const output = this.scope.runtime.react.cloneElement(
+        original,
+        prepared.props,
       );
+      return withAuthoringErrors(() => prepared.finish(output));
     }, type);
-    return this.jsx()(StoryUse, { ...element.props }, element.key ?? undefined);
+    const given = supplied.props ?? withoutKey(element.props);
+    const output = this.jsx()(StoryUse, given, element.key ?? undefined);
+    return this.failed.keep(output, supplied.failure);
   }
 
   body(
@@ -262,16 +283,16 @@ export class StoryUses {
   }
 
   private prepare(props: unknown, use: Invocation): PreparedStoryUse {
-    return withAuthoringErrors(() =>
-      prepareStoryUse(
-        this.generation,
-        this.scope,
-        props as Props,
-        use,
-        (type) => this.bodies.instrumented(type),
-        this.createSupplied,
-        this.readInvocation,
-      ),
+    return prepareStoryUse(
+      this.generation,
+      this.scope,
+      props as Props,
+      use,
+      (type) => this.bodies.instrumented(type),
+      this.createSupplied,
+      this.readInvocation,
+      this.failed,
+      this.keepUse,
     );
   }
 }

@@ -113,19 +113,13 @@ export function storyUseContent(
       rememberSlot(marked, slot);
       return marked;
     }
-    const Mirror = mirrorStatics(
-      (injected) =>
-        withAuthoringErrors(() => {
-          const capture = React.useContext(runtime.contexts.styles);
-          return slotRegion(
-            runtime,
-            session,
-            slot,
-            capture,
-          )(React.cloneElement(element, injected));
-        }),
-      type,
-    );
+    const Mirror = mirrorStatics((injected) => {
+      const output = React.cloneElement(element, injected);
+      return withAuthoringErrors(() => {
+        const capture = React.useContext(runtime.contexts.styles);
+        return slotRegion(runtime, session, slot, capture)(output);
+      });
+    }, type);
     rememberSlot(Mirror, slot);
     return create(Mirror, { ...element.props }, element.key ?? undefined);
   }

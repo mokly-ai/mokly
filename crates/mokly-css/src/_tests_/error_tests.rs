@@ -107,6 +107,7 @@ fn with_files(source: CssError) -> CssError {
         source: Box::new(source),
         lookups: Box::new(CompileLookups {
             inputs: WatchInputs::default(),
+            reported: Default::default(),
             reads: Arc::new(ReadStates::new(Arc::new(Unimock::new(())))),
         }),
     }

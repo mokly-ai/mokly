@@ -26,7 +26,7 @@ pub struct RestoredBundle {
     pub generation: String,
     /// Installed restore whose unchanged compilation passed the reuse proof.
     pub restored_generation: String,
-    /// The file state of each module that the reuse proof read, by its logical name, taken
+    /// The file state of each file that the reuse proof read, by its logical name, taken
     /// before the read.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

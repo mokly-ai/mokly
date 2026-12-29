@@ -2,6 +2,7 @@
 //! stylesheet compile, or the path that its configuration names and that holds nothing.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::error::Error;
 use std::path::Path;
 use std::sync::Arc;
@@ -30,6 +31,27 @@ pub(crate) fn of(error: &BuildError) -> Option<Cow<'_, CompileLookups>> {
     find(error).map(Cow::Borrowed)
 }
 
+/// The lookups of `error` with those of `bundle`, the good bundle that a later step rejected.
+pub(crate) fn with_bundle(
+    error: &BuildError,
+    bundle: Option<CompileLookups>,
+) -> Option<Cow<'_, CompileLookups>> {
+    let own = of(error);
+    let Some(mut all) = bundle else {
+        return own;
+    };
+    if let Some(own) = own {
+        let own = own.into_owned();
+        all.inputs.files.extend(own.inputs.files);
+        all.inputs.directories.extend(own.inputs.directories);
+        all.inputs
+            .dependency_roots
+            .extend(own.inputs.dependency_roots);
+        all.reported.extend(own.reported);
+    }
+    Some(Cow::Owned(all))
+}
+
 /// The lookup of one configured path that found nothing. A new file behind a linked folder gives
 /// an event only at its real path, so that path counts too.
 fn absent(path: &Path) -> CompileLookups {
@@ -47,6 +69,7 @@ fn absent(path: &Path) -> CompileLookups {
                 .collect(),
             ..WatchInputs::default()
         },
+        reported: BTreeSet::new(),
         reads: Arc::new(reads),
     }
 }

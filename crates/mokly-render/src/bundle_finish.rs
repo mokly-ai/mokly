@@ -8,12 +8,12 @@ use mokly_sidecar::definitions::Definitions;
 use mokly_sidecar::results;
 
 use crate::bundle::BundleState;
-use crate::bundle_watch;
 use crate::error::Result;
 use crate::leases::{ContextLease, PreparedLease};
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
 use crate::stylesheet_compiler::StylesheetPreparation;
+use crate::{bundle_repairs, bundle_watch};
 
 /// `result` is the sidecar result of the bundle, and nothing for a bundle that the core
 /// retained.
@@ -29,6 +29,7 @@ pub(crate) fn finish(
         env.record(&bundle.stamp.vite_env);
     }
     let watch = bundle_watch::inputs(runtime, &side, &bundle, result)?;
+    bundle_repairs::keep(runtime, &side, &bundle, &watch);
     let lease = Arc::new(PreparedLease {
         bundle: bundle.clone(),
         side,

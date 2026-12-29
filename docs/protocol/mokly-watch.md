@@ -1,6 +1,6 @@
 # Watched Catalogue Development
 
-Status: After a failed plugin run, Serve does not rebuild yet for a new file in an existing folder that only this run reported. The reported folder item (`plans/follow-ups/serve-misses-a-file-added-to-a-reported-folder.md`) adds it. Serve can also rebuild without end when plugins write a file with a new name into a lookup directory in each compile: when a module and a stylesheet share the directory, until the shared directory item (`plans/follow-ups/module-hook-and-stylesheet-writes-loop-serve.md`) ends the loop, and when the stylesheet cache cannot keep the stylesheets, until the uncached stylesheet item (`plans/follow-ups/uncached-stylesheet-writes-loop-serve.md`) does.
+Status: Serve can rebuild without end when plugins write a file with a new name into a lookup directory in each compile: when a module and a stylesheet share the directory, until the shared directory item (`plans/follow-ups/module-hook-and-stylesheet-writes-loop-serve.md`) ends the loop, and when the stylesheet cache cannot keep the stylesheets, until the uncached stylesheet item (`plans/follow-ups/uncached-stylesheet-writes-loop-serve.md`) does.
 
 ## Watch Inputs
 

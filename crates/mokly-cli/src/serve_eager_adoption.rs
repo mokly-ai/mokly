@@ -18,11 +18,10 @@ impl NativePreparation {
             .unwrap_or_else(|error| error.into_inner())
             .clone();
         match evidence {
-            Some(evidence) => evidence.current(
-                request,
-                &self.runtime.dependency_usage.directories(),
-                &self.runtime.dependency_usage.unmapped_directories(),
-            ),
+            Some(evidence) => {
+                let used = self.runtime.used_directories(request.working_config);
+                evidence.current(request, &used.directories, &used.unmapped)
+            }
             None => Ok(false),
         }
     }
@@ -66,9 +65,8 @@ impl NativePreparation {
             }
             None => return Ok(None),
         };
-        let directories = self.runtime.dependency_usage.directories();
-        let unmapped = self.runtime.dependency_usage.unmapped_directories();
-        let current = evidence.current(request, &directories, &unmapped)?;
+        let used = self.runtime.used_directories(request.working_config);
+        let current = evidence.current(request, &used.directories, &used.unmapped)?;
         let current = if current {
             match prepared
                 .as_ref()
@@ -88,7 +86,7 @@ impl NativePreparation {
                             Vec::new(),
                         )
                     } else {
-                        (directories, unmapped)
+                        (used.directories, used.unmapped)
                     };
                     match self.freshness.current(
                         inputs,

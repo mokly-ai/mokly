@@ -30,7 +30,6 @@ pub(super) enum Finish {
     Stop,
 }
 
-/// The seed that the short reply names.
 #[derive(Clone, Copy)]
 pub(super) enum Seed {
     /// A live generation that the attempt restores.
@@ -172,6 +171,7 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
                             message: "source failed".into(),
                             postcss: None,
                             lookups: None,
+                            folders: Vec::new(),
                             changed_layouts: Default::default(),
                         },
                     }),

@@ -31,7 +31,7 @@ modules: Array<Module>,
  */
 reused: boolean,
 /**
- * The file state of each module that the compile or the reuse proof read, by its logical
+ * The file state of each file that the compile or the reuse proof read, by its logical
  * name, taken before the read.
  */
 readStates?: { [key in string]: string }, };

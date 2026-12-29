@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  failOnAuthoringErrors,
-  withAuthoringErrors,
-} from "../packages/mokly/src/authoring/errors.js";
+import { withAuthoringErrors } from "../packages/mokly/src/authoring/errors.js";
+import { AuthoringRuntime } from "../packages/mokly/src/authoring/runtime.js";
+
+import { namedSession } from "./helpers/render_session.js";
+
+const runtime = new AuthoringRuntime();
+const render = <T>(body: () => T) =>
+  runtime.render(namedSession(runtime, "screen"), body);
 
 /** One of Mokly's own errors, which the author's code catches. */
 function caught(message: string): void {
@@ -20,8 +24,8 @@ function caught(message: string): void {
 test("a render inside a render keeps its errors apart from the outer render", () => {
   assert.throws(
     () =>
-      failOnAuthoringErrors(() => {
-        assert.throws(() => failOnAuthoringErrors(() => caught("Inner")), {
+      render(() => {
+        assert.throws(() => render(() => caught("Inner")), {
           message: "Inner",
         });
         caught("Outer");
@@ -29,8 +33,8 @@ test("a render inside a render keeps its errors apart from the outer render", ()
     { message: "Outer" },
   );
   assert.equal(
-    failOnAuthoringErrors(() => {
-      assert.throws(() => failOnAuthoringErrors(() => caught("Inner")));
+    render(() => {
+      assert.throws(() => render(() => caught("Inner")));
       return "Healthy";
     }),
     "Healthy",
@@ -40,10 +44,10 @@ test("a render inside a render keeps its errors apart from the outer render", ()
 test("a render inside a render that throws keeps the record of the outer render", () => {
   assert.throws(
     () =>
-      failOnAuthoringErrors(() => {
+      render(() => {
         assert.throws(
           () =>
-            failOnAuthoringErrors(() => {
+            render(() => {
               throw new Error("Product error");
             }),
           { message: "Product error" },

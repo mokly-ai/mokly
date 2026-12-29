@@ -229,6 +229,7 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
                 } else {
                     "fixture".into()
                 },
+                missing_places: Default::default(),
                 reuse_evidence: Arc::new(evidence(kind)),
             })
         })

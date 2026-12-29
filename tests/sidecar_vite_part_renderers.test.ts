@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 
 import type { BundleParams } from "../packages/mokly/src/generated/sidecar/BundleParams.js";
+import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
 
 import {
@@ -135,4 +140,134 @@ test("the graph of the setup of a part without JavaScript files compiles its ren
       storybook,
     );
   }
+});
+
+/** The bundle of a home screen and of a second renderer in another graph, which no page needs. */
+async function unusedRenderer(
+  context: test.TestContext,
+  imports: string,
+  files: Record<string, string> = {},
+) {
+  const second = "second/renderer.tsx";
+  const fixture = await folderGraphSidecar(context, {
+    [home]: screen("Home"),
+    "first/renderer.tsx": renderer("first"),
+    [second]: `${imports} ${renderer("second")}`,
+    ...files,
+  });
+  const params: BundleParams = {
+    ...fixture.params,
+    entryFiles: [home],
+    storiesFiles: [],
+    parts: [
+      { renderer: "first/renderer.tsx", storybook: central },
+      { renderer: second, storybook: "second/.storybook", dir: "second" },
+    ],
+    fileParts: { [home]: 0 },
+    viteInputs: { rebuildFiles: [] },
+  };
+  const request = () =>
+    fixture.worker.sidecar.call<BundleResult>("bundle", {
+      ...params,
+      capture: "serveEdit",
+    });
+  const bundle = async () => {
+    // The pool sends the request again to a new worker, as here.
+    const result = await request().catch(async (error: Error) => {
+      assert.match(error.message, /Vite needs a fresh worker process/);
+      await fixture.worker.replaceWorker();
+      return request();
+    });
+    const graphs = result.compiled?.vite?.folderGraphs ?? [];
+    const graph = graphs.find(({ folder }) => folder === "./second");
+    return { ...result, state: graph?.renderers[second]?.status };
+  };
+  return { ...fixture, bundle, params, second };
+}
+
+test("a bundle whose renderer misses a module names each place of the module, and a file there ends its reuse", async (context) => {
+  const { bundle, params, root, second, worker } = await unusedRenderer(
+    context,
+    'import "../kit/new/theme";',
+  );
+  const place = "kit/new/theme.ts";
+  const failed = await bundle();
+  const { compiled, generation, modules } = failed;
+  assert.equal(failed.state, "failed");
+  assert.equal(compiled.vite?.missingPlaces?.[place], null);
+  assert.equal(place in compiled.metadataInputs, false);
+  const read = failed.readStates?.[second];
+  assert.equal(typeof read, "string");
+  const reused = await bundle();
+  assert.equal(reused.reused, true);
+  assert.equal(reused.readStates?.[second], read);
+  await worker.replaceWorker();
+  await worker.sidecar.call("restoreGeneration", {
+    generation,
+    params,
+    compiled,
+    modules,
+  });
+  assert.equal((await bundle()).readStates?.[second], read);
+  const file = path.join(root, place);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, "export const theme = 1;");
+  assert.equal((await bundle()).state, "ready");
+});
+
+test("a renderer that still misses its module after another edit compiles when the module appears", async (context) => {
+  const { bundle, root, second } = await unusedRenderer(
+    context,
+    'import "../kit/new/theme";',
+  );
+  const place = "kit/new/theme.ts";
+  const file = path.join(root, place);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  assert.equal((await bundle()).state, "failed");
+  await fs.writeFile(path.join(root, home), screen("Edited"));
+  const edited = await bundle();
+  assert.equal(edited.reused, false);
+  assert.equal(edited.compiled.vite?.missingPlaces?.[place], null);
+  await fs.writeFile(file, "export const theme = 1;");
+  assert.equal((await bundle()).state, "ready");
+  await fs.rm(file);
+  const removed = await bundle();
+  assert.equal(removed.state, "failed");
+  assert.equal(removed.compiled.vite?.missingPlaces?.[place], null);
+  await fs.writeFile(file, "export const theme = 2;");
+  assert.equal((await bundle()).state, "ready");
+  await fs.rm(file);
+  assert.equal((await bundle()).state, "failed");
+  await fs.writeFile(path.join(root, second), renderer("second"));
+  const repaired = await bundle();
+  assert.equal(repaired.state, "ready");
+  assert.equal(repaired.compiled.vite?.missingPlaces, undefined);
+});
+
+test("a renderer that links to a file outside the project fails alone, and the bundle does not read that file", async (context) => {
+  const outside = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-outside-"));
+  context.after(() => fs.rm(outside, { recursive: true, force: true }));
+  const target = path.join(outside, "theme.ts");
+  await fs.writeFile(target, "export const theme = 1;");
+  const { bundle, root } = await unusedRenderer(
+    context,
+    'import "../kit/theme";',
+    {
+      "kit/start.ts": "",
+      "second/vite.config.mjs":
+        "export default { resolve: { preserveSymlinks: true } };",
+    },
+  );
+  await fs.symlink(target, path.join(root, "kit/theme.ts"));
+  const { compiled, state } = await bundle();
+  assert.equal(state, "failed");
+  const { missingPlaces } = compiled.vite!;
+  assert.equal(typeof missingPlaces?.["kit/theme.ts"], "string");
+  const digest = createHash("sha256")
+    .update("export const theme = 1;")
+    .digest("hex");
+  assert.equal(JSON.stringify(compiled).includes(digest), false);
+  assert.equal((await bundle()).reused, true);
+  await fs.chmod(target, 0);
+  assert.equal((await bundle()).state, "failed");
 });

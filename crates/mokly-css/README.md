@@ -280,7 +280,8 @@ also fails when that exception no longer differs.
   `extends` lookup of the sidecar, where the last value of a repeated field
   counts.
 - [`src/compile_lookups.rs`](./src/compile_lookups.rs) defines `CompileLookups`,
-  the watch paths that `CssError::Repairable` adds to another failure.
+  the watch paths and the reported folders that `CssError::Repairable` adds to
+  another failure.
   `mokly-render` adds them, and Serve watches them until the next good candidate.
 - [`src/import_names.rs`](./src/import_names.rs) defines `ImportNames`, which
   renames selected imports before a stylesheet processor runs and restores the
