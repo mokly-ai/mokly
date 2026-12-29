@@ -45,8 +45,8 @@ browser resolves and runs the script before an authored `<base href>`, an
 authored `Content-Security-Policy` meta element, or an authored script acts on
 the document. The probe reads the map at the
 [handshake](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake),
-after the load. A `hello` that comes before the parser reaches the body, and so
-before the map is complete, starts no session. The script removes its own
+after the load. A `hello` that comes before the map is complete, or before the
+document has a body, starts no session. The script removes its own
 element as it runs, so the scripts and the selectors of the page find the
 authored nodes in their authored places. In a frame without scripts, the element
 stays first in the head. A selector that depends on the first node of the head,

@@ -17,7 +17,7 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     observed = 0,
     removed = 0,
     trapped = 0;
-  let parsing = false;
+  let parsing: "map" | "body" | undefined;
   const parent = {
     postMessage(data: string, origin: string) {
       messages.push({ data, origin });
@@ -36,6 +36,9 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
         removed++;
       },
     },
+    get body() {
+      return parsing && {};
+    },
     get readyState() {
       return parsing ? "loading" : "complete";
     },
@@ -43,7 +46,8 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
       inspected++;
       if (!hasMap) return [];
       // The browser shows an open template before its text is complete.
-      if (parsing) return [{ content: { textContent: '{"ranges":[' } }];
+      if (parsing === "map")
+        return [{ content: { textContent: '{"ranges":[' } }];
       return [
         {
           content: {
@@ -158,9 +162,12 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     documentListeners,
     facts: () => ({ inspected, observed, trapped }),
     removedScripts: () => removed,
-    /** Hold the parser inside the map, or let it end the document. */
-    parse(waits: boolean) {
-      parsing = waits;
+    /**
+     * Hold the parser inside the map or inside the body, or let it end the
+     * document. A page script has opened the body before the map.
+     */
+    parse(inside: "map" | "body" | undefined) {
+      parsing = inside;
     },
     activate(index: number) {
       let prevented = false;

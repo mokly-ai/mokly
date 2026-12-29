@@ -76,15 +76,15 @@ const receive = (event: MessageEvent<unknown>): void => {
       const maps = doc.querySelectorAll(
         "template[data-mokly-frame-probe]",
       ) as PageNodes<PageTemplate>;
-      // The probe runs before the parser reaches the map, which ends the head.
-      // A hello before the body must not start a session with a part of it.
-      if (!doc.body && doc.readyState === "loading") return;
-      nonce = message.nonce;
-      version = spoken;
       const metadata =
         maps.length === 1
           ? readMetadata(maps[0]!.content.textContent)
           : undefined;
+      // The probe runs before the parser reaches the map, and a page script can
+      // open the body before it. A hello before both must start no session.
+      if (doc.readyState === "loading" && !(doc.body && metadata)) return;
+      nonce = message.nonce;
+      version = spoken;
       const accepted = metadata ?? unavailableMetadata("unavailable");
       runtime = probeRuntime(
         win,

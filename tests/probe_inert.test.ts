@@ -72,10 +72,10 @@ test("the probe takes its own script element out of the page as it runs", () => 
 
 test("a hello before the parser completes the map starts no session", () => {
   const fixture = harness("?mokly-host=https%3A%2F%2Fapp.test");
-  fixture.parse(true);
+  fixture.parse("map");
   fixture.send(envelopeText("b".repeat(32), { type: "hello" }));
   assert.equal(fixture.messages.length, 0);
-  fixture.parse(false);
+  fixture.parse("body");
   fixture.send(envelopeText(nonce, { type: "hello" }));
   assert.deepEqual(
     fixture.messages.map(({ data }) => JSON.parse(data) as unknown),
