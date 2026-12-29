@@ -10,7 +10,7 @@ use serde_json::to_vec;
 use crate::key::{NodeKind, key};
 use crate::render_closure::{Parts, Records, closure, handle_module};
 use crate::render_inputs::{RenderInputs, preview_candidates};
-use crate::render_module_records::{module_records, runtime_manifest};
+use crate::render_module_records::{module_records, record_linked_names, runtime_manifest};
 
 const OPAQUE: &str = "opaque";
 
@@ -81,10 +81,7 @@ impl<'a> Prepared<'a> {
             &generation.preview_stylesheet_digests,
             &generation.resolution_digests,
         )?;
-        for (path, names) in &generation.linked_names {
-            let names = names.iter().map(to_vec).collect::<Result<_, _>>()?;
-            records.bindings.insert(path, names);
-        }
+        record_linked_names(&mut records, generation)?;
         let chained: BTreeSet<&String> = records.chains.values().flatten().collect();
         let shared: Vec<_> = generation
             .resolution_digests

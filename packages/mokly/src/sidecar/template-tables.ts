@@ -7,9 +7,12 @@ import { moduleFile } from "./module-files.js";
 
 /** The comment of esbuild above the table of a template import. */
 const heading = /^\/\/ (?:import|require)\((".*")\) in (.+)\n/gm;
-/** The table below it. A module that loads later has it in a function. */
+/**
+ * The table below it. A module that loads later has it in a function. esbuild adds a number to the
+ * name of a helper that the code of the author also uses.
+ */
 const table =
-  /(?:var \S+ = __glob|var \S+;\nvar \S+ = __esm\(\{\n {2}.+\(\) \{\n {4}\S+ = __glob)\(\{(?:\n([^]*?)\n *)?\}\);\n/y;
+  /(?:var \S+ = __glob\d*|var \S+;\nvar \S+ = __esm\d*\(\{\n {2}.+\(\) \{\n {4}\S+ = __glob\d*)\(\{(?:\n([^]*?)\n *)?\}\);\n/y;
 const row = /^ +("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'): \(\) => /;
 
 /** The names of one pattern of a module, or none when the code gives no clear answer. */
@@ -39,10 +42,16 @@ export class TemplateTables {
   ): { names: Names } | undefined {
     this.#tables ??= readTables(
       this.compiled.outputFiles?.[0]?.text ?? "",
-      (name) => moduleFile(path.resolve(this.directory, name), loaded),
+      (name) => this.#file(name, loaded),
     );
     const key = tableKey(pattern, importer);
     return this.#tables.has(key) ? { names: this.#tables.get(key) } : undefined;
+  }
+
+  /** The suffix of an import can hold a path, so only the name before it becomes a path. */
+  #file(name: string, loaded: Pick<ReadonlySet<string>, "has">): string {
+    const file = (text: string) => path.resolve(this.directory, text);
+    return file(moduleFile(name, { has: (text) => loaded.has(file(text)) }));
   }
 }
 

@@ -134,7 +134,11 @@ test("a link to a bundled file gives the module of a template import another nam
 
 for (const [name, load] of [
   ["that loads later", 'export const load = () => import("./use.mjs");'],
-  ["with an import suffix", 'export * from "./use.mjs?raw";'],
+  ["with an import suffix", 'export * from "./use.mjs?in=a/../b";'],
+  [
+    "beside a helper name of the author",
+    'export * from "./use.mjs"; export const own = typeof __glob + typeof __esm;',
+  ],
 ])
   test(`a module ${name} gives the names of its template import`, async (context) => {
     const { at, compile } = await project(context, load);

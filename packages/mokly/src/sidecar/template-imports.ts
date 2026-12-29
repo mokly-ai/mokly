@@ -51,7 +51,13 @@ export async function matchedFiles(
       if (!edge.external || !/^\.\.?[\\/].*\*/s.test(edge.path)) continue;
       found ??= foundFiles(metafile, copies);
       const { prefix, ...pattern } = templatePattern(edge.path);
-      const listed = await listedFiles(edge.path, importer, found, tables);
+      const listed = await listedFiles(
+        edge.path,
+        importer,
+        found,
+        copies,
+        tables,
+      );
       if (listed) {
         matched.set(edge, inOrder(listed.files));
         lookups.push(...listed.lookups);
@@ -91,6 +97,7 @@ async function listedFiles(
   text: string,
   importer: string,
   found: ReadonlyMap<string, string>,
+  copies: BaseCopies,
   tables: TemplateTables | undefined,
 ) {
   const { prefix, ...pattern } = templatePattern(text);
@@ -118,18 +125,13 @@ async function listedFiles(
       recorded.push(file === undefined ? `${name}/` : name);
       if (file !== undefined) files.set(name, file);
       if (file === undefined) linked.push([prefix + name, ""]);
-      else if (path.join(written, name) !== at || !keepsName(file, at, name))
+      else if (path.join(written, name) !== at || copies.linked.has(at))
         linked.push([prefix + name, file]);
     }
     const lookup = { written, directory, ...pattern, files: recorded };
     lookups.push(lookup);
   }
   return lookups.length ? { files, linked, lookups } : undefined;
-}
-
-/** Whether a base copy still has the name below the start folder. A link in the base ends elsewhere. */
-function keepsName(file: string, at: string, name: string): boolean {
-  return file === at || file.endsWith(path.sep + path.normalize(name));
 }
 
 /** The module of each path at which esbuild found a file. */

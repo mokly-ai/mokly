@@ -129,6 +129,11 @@ test("a base template import names a file whose tracked copy is a link", async (
   assert.equal(await names(), undefined);
   await write(path.join(head, kit, "z.mjs"), text("installed"));
   assert.deepEqual(await names(), [["./kit/z.mjs", `${kit}/a.mjs`]]);
+  const other = "node_modules/pkg/other/z.mjs";
+  await write(path.join(base, other), text("other"));
+  await fs.rm(path.join(base, kit, "z.mjs"));
+  await link(path.join(base, other), path.join(base, kit, "z.mjs"), "file");
+  assert.deepEqual(await names(), [["./kit/z.mjs", other]]);
 });
 
 test("a base template import through a workspace link reads the base source", async (context) => {
