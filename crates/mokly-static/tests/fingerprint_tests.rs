@@ -1,5 +1,7 @@
 //! Live fingerprints protect selected files and ignore unrelated paths and links.
 
+#[cfg(unix)]
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::sync::Arc;
 
@@ -88,8 +90,13 @@ fn every_selected_kind_is_rechecked_while_unrelated_edits_are_ignored() {
         config.authored_inputs = vec![root.join("renderer.ts"), root.join("theme.css")];
         let tree = CapturedTree::new(Arc::new(WorkingTree));
         tree.begin(&config, &[]).unwrap();
-        tree.capture(root, &[".context/import.ts".into()], &Default::default())
-            .unwrap();
+        tree.capture(
+            root,
+            &[".context/import.ts".into()],
+            &Default::default(),
+            &Default::default(),
+        )
+        .unwrap();
         tree.read_public(&root.join("assets/logo.svg")).unwrap();
         tree.project(&root.join("unrelated.txt")).unwrap();
         tree.verify().unwrap();
@@ -155,8 +162,13 @@ fn a_selected_alias_retarget_is_detected_even_when_both_files_have_equal_bytes()
     std::os::unix::fs::symlink(&first, &alias).unwrap();
     let tree = CapturedTree::new(Arc::new(WorkingTree));
     tree.begin(&config, &[]).unwrap();
-    tree.capture(root, &["alias.txt".into()], &Default::default())
-        .unwrap();
+    tree.capture(
+        root,
+        &["alias.txt".into()],
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap();
     fs::remove_file(&alias).unwrap();
     std::os::unix::fs::symlink(&second, &alias).unwrap();
     assert!(matches!(tree.verify(), Err(Error::InputsChanged { path }) if path == alias));
@@ -190,4 +202,52 @@ fn replacing_a_root_with_a_symlink_aborts_even_with_the_same_members_and_bytes()
     fs::rename(root, &renamed).unwrap();
     std::os::unix::fs::symlink(&renamed, root).unwrap();
     assert!(matches!(tree.verify(), Err(Error::InputsChanged { .. })));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_dependency_file_is_checked_at_its_repository_path_and_not_at_its_logical_name() {
+    for changed in ["edited target", "moved link", "file with the logical name"] {
+        let (_temporary, config) = fixture();
+        let root = &config.repo_root;
+        for folder in ["packages/ui", "packages/copy", "node_modules/ui"] {
+            fs::create_dir_all(root.join(folder)).unwrap();
+            fs::write(root.join(folder).join("skin.css"), "before").unwrap();
+        }
+        fs::create_dir_all(root.join("app/node_modules")).unwrap();
+        let link = root.join("app/node_modules/ui");
+        std::os::unix::fs::symlink(root.join("packages/ui"), &link).unwrap();
+        let tree = CapturedTree::new(Arc::new(WorkingTree));
+        tree.capture(
+            root,
+            &["node_modules/ui/skin.css".into()],
+            &BTreeMap::from([(
+                "node_modules/ui/skin.css".into(),
+                BTreeSet::from(["app/node_modules/ui/skin.css".into()]),
+            )]),
+            &Default::default(),
+        )
+        .unwrap();
+        tree.verify().unwrap();
+        let expected = match changed {
+            "edited target" => {
+                fs::write(root.join("packages/ui/skin.css"), "after").unwrap();
+                Some(root.join("packages/ui/skin.css"))
+            }
+            "moved link" => {
+                fs::remove_file(&link).unwrap();
+                std::os::unix::fs::symlink(root.join("packages/copy"), &link).unwrap();
+                Some(link.join("skin.css"))
+            }
+            _ => {
+                fs::write(root.join("node_modules/ui/skin.css"), "after").unwrap();
+                None
+            }
+        };
+        let path = match tree.verify() {
+            Err(Error::InputsChanged { path }) => Some(path),
+            result => result.map(|()| None).unwrap(),
+        };
+        assert_eq!(path, expected, "{changed}");
+    }
 }

@@ -45,6 +45,7 @@ pub(crate) fn register_imports(
         for path in asset.input_paths() {
             if !dependency(path) || repository_alias {
                 catalogue.model.sources.push(path.clone());
+                dependency_inputs::link(&mut catalogue.inventory.dependency_files, path, aliases);
             }
             if !repository_alias
                 && let Some(directory) = dependency_inputs::directory(path, aliases)
