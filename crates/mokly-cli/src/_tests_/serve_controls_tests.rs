@@ -43,7 +43,6 @@ fn reader_stops_without_stopping_serve(closed: bool) {
         rebuild,
         url: "http://127.0.0.1:4173".into(),
         layout: SafeText::default(),
-        clears: true,
         style: Style {
             mode: Mode::Rich,
             color: false,
@@ -53,7 +52,7 @@ fn reader_stops_without_stopping_serve(closed: bool) {
         redactor: Arc::new(Redactor::default()),
         terminal: Arc::new(Unimock::new(())),
     };
-    controls.read(&input);
+    controls.read(&input, true);
     assert_eq!(reads.load(Ordering::SeqCst), 1, "input was retried");
     assert!(!*stopped.borrow(), "EOF must not stop Serve");
 }
@@ -88,7 +87,6 @@ fn clear_prints_the_layout_again_and_clears_only_a_terminal_that_can() {
             rebuild,
             url: "http://127.0.0.1:4173".into(),
             layout: SafeText::from(fixed!("layout")),
-            clears,
             style: Style {
                 mode: Mode::Rich,
                 color: false,
@@ -102,7 +100,7 @@ fn clear_prints_the_layout_again_and_clears_only_a_terminal_that_can() {
                     .answers_arc(Arc::new(move |_, text| assert_eq!(*text, written))),
             )),
         };
-        controls.read(&input);
+        controls.read(&input, clears);
     }
 }
 
