@@ -160,8 +160,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that failure again for each later story of that pair. It also holds a copy
   of what the nested React renders of the hooks recorded, such as their taken
   ids and their markers. `startFromSetup` in `story-render.ts` runs the hooks in
-  a session of their own and starts each story from this copy, so no story
-  depends on which view ran the hooks.
+  a session of their own and starts each story from this copy, so the ids and
+  the markers of a story do not depend on which view ran the hooks.
 - [`src/sidecar/render.ts`](./render.ts) holds `render`, which
   renders screens and Mokly components inside the renderer that
   `handleRenderer` gives. It, `page-render.ts`, and `story-render.ts` run the
