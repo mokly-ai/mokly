@@ -847,6 +847,7 @@ view after the edit and counts real process starts and hello calls.
   import through a link, and
   `TemplateLookup`, the recorded lookup of a template import. A stamp repeats it,
   and `bundle_watch.rs` gives its folders to the watch of Serve.
+  `Runtime::template_starts_current` follows each written start folder again.
 
 ### Related Docs
 

@@ -88,6 +88,7 @@ pub(crate) fn describe(
                     .stamp
                     .vite_env_current(runtime.dependency_tree.as_ref())
                 && runtime.folder_links_current(&state.stamp)
+                && runtime.template_starts_current(&state.stamp)
                 && (physical_inputs::current(
                     &state.reuse_evidence,
                     runtime.physical_inputs.as_ref(),

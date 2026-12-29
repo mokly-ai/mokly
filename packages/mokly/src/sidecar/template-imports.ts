@@ -9,6 +9,7 @@ import { inside, logical } from "./path-scope.js";
 import type { TemplateTables } from "./template-tables.js";
 
 /** The native call gives the letter case of the disk. */
+const nativeRealpath = promisify(fs.realpath.native);
 const realpath = promisify(fs.realpath);
 
 type Edge = Metafile["inputs"][string]["imports"][number];
@@ -28,6 +29,9 @@ export interface TemplatePattern {
 
 /** One lookup of a template import, with the loaded files that it matched. */
 export interface TemplateLookup extends TemplatePattern {
+  /** The folder where the lookup starts, as the import writes it. */
+  written: string;
+  /** Its real path. */
   directory: string;
   files: string[];
 }
@@ -70,12 +74,18 @@ export async function matchedFiles(
       const copied = [...copies.values()].includes(importer);
       for (const [at, file] of found) {
         if (file !== importer) continue;
-        const directory = await real(path.join(path.dirname(at), prefix));
+        const written = path.resolve(path.dirname(at), prefix);
+        const directory = await real(written);
         const names = await match(directory, pattern, found, read);
         for (const [name, file] of names) files.set(name, file);
         // esbuild found the importer of a copy in the other folder.
         if (!copied || at !== importer)
-          lookups.push({ directory, ...pattern, files: [...names.keys()] });
+          lookups.push({
+            written,
+            directory,
+            ...pattern,
+            files: [...names.keys()],
+          });
       }
       matched.set(edge, inOrder(files));
     }
@@ -236,7 +246,14 @@ async function match(
   return files;
 }
 
-/** esbuild also follows the links and keeps the letter case of the import. */
-function real(file: string): Promise<string> {
-  return realpath(file).catch(() => file);
+/**
+ * esbuild also follows the links and keeps the letter case of the import. Only the native call
+ * applies a `..` in a link to the folder that the names before it lead to.
+ */
+async function real(file: string): Promise<string> {
+  const native = await nativeRealpath(file).catch(() => file);
+  const written = await realpath(file).catch(() => native);
+  if (written === native) return written;
+  const same = (await nativeRealpath(written).catch(() => written)) === native;
+  return same ? written : native;
 }

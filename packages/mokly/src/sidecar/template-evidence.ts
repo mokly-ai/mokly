@@ -14,13 +14,19 @@ import type { TemplateLookup } from "./template-imports.js";
 const skipped = (folder: string) =>
   folder === "node_modules" || folder === ".git";
 
+/** The evidence of the template imports of a compile. */
+type Templates = Pick<CompiledGeneration, "templateImports" | "templateStarts">;
+
 /** The lookups that a reuse check repeats. No name exists for a folder outside the roots. */
 export function templateEvidence(
   lookups: readonly TemplateLookup[],
   paths: Pick<ModulePaths, "metadataName">,
-): Pick<CompiledGeneration, "templateImports"> {
+): Templates {
+  const starts: Record<string, string> = {};
   const imports = new Map<string, TemplateImport>();
-  for (const { directory, expression, nested, files } of lookups) {
+  for (const lookup of lookups) {
+    const { written, directory, expression, nested, files } = lookup;
+    starts[written] = real(directory);
     const key = JSON.stringify([directory, expression]);
     if (imports.has(key)) continue;
     try {
@@ -34,14 +40,31 @@ export function templateEvidence(
       if (!(error instanceof OutsideRootsError)) throw error;
     }
   }
-  return imports.size ? { templateImports: [...imports.values()] } : {};
+  return {
+    ...(lookups.length ? { templateStarts: starts } : {}),
+    ...(imports.size ? { templateImports: [...imports.values()] } : {}),
+  };
 }
 
-/** Whether each lookup of a compile still matches the recorded files. */
-export function currentTemplates({
+/** Whether each lookup of a compile still starts in the recorded folder and matches its files. */
+export async function currentTemplates({
   templateImports,
-}: Pick<CompiledGeneration, "templateImports">): Promise<boolean> {
-  return everyInput(templateImports ?? [], currentTemplate);
+  templateStarts,
+}: Templates): Promise<boolean> {
+  return (
+    Object.entries(templateStarts ?? {}).every(
+      ([written, directory]) => real(written) === directory,
+    ) && (await everyInput(templateImports ?? [], currentTemplate))
+  );
+}
+
+/** The path that the core also gives a folder. A folder that is gone keeps its written path. */
+function real(folder: string): string {
+  try {
+    return fs.realpathSync.native(folder);
+  } catch {
+    return folder;
+  }
 }
 
 /** A file that appeared during the compile is not among the recorded files. */

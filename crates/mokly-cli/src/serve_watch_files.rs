@@ -22,6 +22,7 @@ use mokly_watch::plan::{Entry, Plan};
 
 use crate::serve_watch::watch_result;
 use crate::serve_watch_plan::Coverage;
+use crate::serve_watch_ways;
 
 /// The kernel stamps writes from a coarse clock, so a change this close before the start
 /// still counts.
@@ -170,6 +171,7 @@ pub(super) fn changed(
     changed_files(coverage, started, files)
         .chain(changed_names(coverage, files))
         .chain(changed_matches(coverage, files))
+        .chain(serve_watch_ways::changed(&coverage.unobserved_ways, files))
         .map(Ok)
         .collect()
 }

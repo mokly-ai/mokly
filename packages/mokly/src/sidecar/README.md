@@ -748,8 +748,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   changes the form of a table.
   `matchedFiles` also gives each lookup to
   [`src/sidecar/template-evidence.ts`](./template-evidence.ts), which records its
-  folder, its pattern, and its bundled files as `templateImports`. A reuse check
-  calls `currentTemplates`, which repeats each lookup on the disk. The
+  folder, its pattern, and its bundled files as `templateImports`. Its
+  `templateStarts` hold the real path of each written start folder, also of one
+  outside the roots. A reuse check calls `currentTemplates`, which follows each
+  written folder again and repeats each lookup on the disk. The
   [template import rules](../../../../docs/protocol/mokly-sidecar-template-imports.md)
   say which files count.
 - [`src/sidecar/base-copies.ts`](./base-copies.ts) finds the file that a base

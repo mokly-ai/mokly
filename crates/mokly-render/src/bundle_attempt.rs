@@ -220,6 +220,10 @@ pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
         .iter()
         .map(|import| TemplateLookup::new(import, repository))
         .collect();
+    let starts = compiled.template_starts.iter();
+    stamp.template_starts = starts
+        .map(|(path, real)| (path.into(), real.into()))
+        .collect();
     stamp.files.extend(
         compiled
             .metadata_inputs

@@ -39,6 +39,8 @@ pub struct JavaScriptGeneration {
     pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
     /// The folders that the template imports read, for each lookup. Empty outside Serve.
     pub template_folders: BTreeMap<String, Vec<TemplateFolder>>,
+    /// The physical folder where each template import starts, as it is written, with its real path.
+    pub template_starts: BTreeMap<PathBuf, PathBuf>,
     /// The dependency folder that admits each resolution file or directory of a dependency.
     /// Empty when the fields above keep logical names, outside Serve.
     pub resolution_roots: BTreeMap<String, PathBuf>,

@@ -102,6 +102,7 @@ pub fn recipe(params: Bundle, code: &str) -> DurableRecipe {
                 input_directories: Default::default(),
                 metadata_directories: Default::default(),
                 template_imports: Vec::new(),
+                template_starts: Default::default(),
             }),
         )
         .unwrap(),
