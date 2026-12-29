@@ -49,7 +49,8 @@ function baseCopy(paths: ModulePaths, file: string): string {
 
 /**
  * Whether this side reads another file for a module that no import of a native
- * compile reaches. The native plan classifies each import by its specifier.
+ * compile reaches. The native plan classifies each import by its specifier. A file
+ * without a source counts too: the next compile reports it, if it still loads it.
  */
 export function hasBaseCopy(paths: ModulePaths, { inputs }: Metafile): boolean {
   const imported = new Set(
@@ -57,12 +58,14 @@ export function hasBaseCopy(paths: ModulePaths, { inputs }: Metafile): boolean {
       imports.map((edge) => edge.path),
     ),
   );
-  return Object.keys(inputs).some(
-    (file) =>
-      path.isAbsolute(file) &&
-      !imported.has(file) &&
-      baseCopy(paths, file) !== file,
-  );
+  return Object.keys(inputs).some((file) => {
+    if (!path.isAbsolute(file) || imported.has(file)) return false;
+    try {
+      return baseCopy(paths, file) !== file;
+    } catch {
+      return true;
+    }
+  });
 }
 
 /**

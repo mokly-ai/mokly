@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -127,6 +128,34 @@ test("a base template import of untracked files takes one compile", async (conte
   assert.equal(counts.compilations, 1);
 });
 
+test("a base looks for no copy of a file that an import resolves", async (context) => {
+  const { base, params } = await sides(
+    context,
+    'export { load } from "typed";',
+    {
+      head: {
+        "node_modules/typed/package.json":
+          '{"name":"typed","main":"index.js","type":"module"}',
+        "node_modules/typed/index.js":
+          'export { default as load } from "./load.js";',
+        "node_modules/typed/load.js": "export default () => 'installed';",
+      },
+      base: {},
+    },
+  );
+  const { compile, counts } = countedCompile();
+  const real = context.mock.method(fsSync.realpathSync, "native");
+  await bundle(params, compile);
+  assert.equal(counts.compilations, 2);
+  const copies = path.join(base, "node_modules");
+  assert.deepEqual(
+    real.mock.calls
+      .map(({ arguments: [file] }) => String(file))
+      .filter((file) => file.startsWith(copies) && path.extname(file)),
+    [],
+  );
+});
+
 test("a workspace build that only the head has keeps the plan of a base", async (context) => {
   const { head, params } = await sides(
     context,
@@ -134,7 +163,9 @@ test("a workspace build that only the head has keeps the plan of a base", async 
     {
       head: {
         "packages/ui/package.json": '{"name":"ui","main":"dist/index.js"}',
-        "packages/ui/dist/index.js": "export default () => 'head';",
+        "packages/ui/dist/index.js":
+          "const name = 'en'; export default () => import(`./locale/${name}.js`);",
+        "packages/ui/dist/locale/en.js": text("head"),
       },
       base: {
         "packages/ui/package.json": '{"name":"ui","main":"dist/index.js"}',
