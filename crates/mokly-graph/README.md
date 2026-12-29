@@ -10,6 +10,8 @@ writes no files.
 
 - Compute content-addressed node keys before document rendering.
 - Copy an earlier render input key when all of its inputs stayed equal.
+- Key a module that no closure can key by the content of its whole side. Without
+  a program digest, use the fingerprint of the live bundle.
 - With several Vite folder graphs, compute the render input key of each entry
   from the module graph, the stylesheet inputs, and the setup of its own
   graph. Compute these keys in full for each generation.

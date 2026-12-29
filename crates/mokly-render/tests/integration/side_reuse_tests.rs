@@ -16,6 +16,7 @@ use mokly_sidecar::bundle_params::ViteBaseEnv;
 use mokly_sidecar::methods::{Call, ModuleResolution};
 use unimock::Unimock;
 
+use super::key_fallback_tests::linked_root;
 use super::render_key_tests::{consumer, dependency, render_calls};
 use super::support::{Consumer, link_directory, package_version, workspace};
 
@@ -157,6 +158,25 @@ fn an_unchanged_base_reuses_head_renders_and_a_changed_entry_renders_on_its_side
         })
         .collect();
     assert_eq!(renders, [generation_id(changed.as_ref())]);
+}
+
+#[test]
+fn an_unchanged_base_shares_no_whole_bundle_key_with_its_head() {
+    let (head, base) = (linked_root(), linked_root());
+    base.without_installation();
+    let head_generation = head.generation(head.prepare().unwrap());
+    let runtime = base_runtime(&head, &base, &head.repository(), None);
+    let base_generation = base_generation(&runtime, &base);
+    let sides = [&head_generation, &base_generation].map(|generation| {
+        let javascript = &generation.catalogue().javascript;
+        javascript.generation.as_ref().unwrap().side.clone()
+    });
+    assert_eq!(sides, ["head", "base-commit"]);
+    let head_keys = keys(head_generation.as_ref());
+    let base_keys = keys(base_generation.as_ref());
+    for route in ["u/u/index.mobile.html", "label/index.mobile.html"] {
+        assert_ne!(base_keys[route], head_keys[route], "{route}");
+    }
 }
 
 #[test]

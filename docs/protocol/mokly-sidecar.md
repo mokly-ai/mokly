@@ -97,7 +97,7 @@ registers definitions or starts a render.
 change to any input that can change the compiled code or its evaluation gives
 a new id. Equal head and base sources have separate generations, class maps, and
 bindings. The [render input keys](./mokly-watch.md#invalidation-through-the-render-graph)
-exclude the generation id. The whole-bundle key includes it and differs on each side.
+exclude the generation id. The [whole-bundle key](./mokly-watch.md#invalidation-through-the-render-graph) differs on each side.
 The selected dependency installation is part of the render input key, so a
 base with its own installation shares no JavaScript render. Under the
 [one-way sharing rule and its decision](./mokly-runtime.md#render-graph-and-cache),

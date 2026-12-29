@@ -143,6 +143,8 @@ fn build_folders(
             persistence_identity: None,
             lease: None,
             id: String::new(),
+            side: String::new(),
+            program_digest: None,
             class_maps_digest: String::new(),
             css_context: String::new(),
             resolution_files: BTreeSet::new(),

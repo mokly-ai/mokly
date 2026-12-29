@@ -54,6 +54,27 @@ fn moving_the_re_export_of_an_installed_definition_renders_its_importers_again()
     );
 }
 
+/// The render keys fixture with its root behind a link. The module graph names the real
+/// folder, so every JavaScript document uses the whole-bundle key.
+pub(super) fn linked_root() -> Consumer {
+    let consumer = consumer();
+    let root = consumer.root().to_path_buf();
+    fs::create_dir(root.join("real")).unwrap();
+    fs::rename(root.join("specs"), root.join("real/specs")).unwrap();
+    link_directory(&root.join("real/specs"), &root.join("specs"));
+    consumer
+}
+
+#[test]
+fn whole_bundle_keys_are_equal_in_two_checkout_folders_and_move_together() {
+    let (first, second) = (linked_root(), linked_root());
+    let before = keys(&first);
+    assert_eq!(before, keys(&second));
+    second.replace("specs/u/u.mockup.tsx", ">U</main>", ">Edited</main>");
+    let edited = moved(&before, &keys(&second));
+    assert!(edited.contains("u/u") && edited.contains("t/t") && edited.contains("label"));
+}
+
 #[test]
 fn an_edit_to_a_linked_preview_moves_only_the_story_keys() {
     let consumer = consumer();

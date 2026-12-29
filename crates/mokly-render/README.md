@@ -95,10 +95,12 @@ path below the working repository root by its POSIX path relative to that
 root, and the root itself as `.`. It names each path below the cache namespace
 of a `BaseSide` as `cache:` and the path below that namespace. Two checkouts of
 one commit with equal installations therefore get equal render input keys. Any
-other absolute path stays unchanged, and a `tracing` warning lists it. The
-bundle fingerprint of the
-generation, binding table, and class maps stays the fallback for an unknown
-module and an input of the live generation. Requests add effective entry
+other absolute path stays unchanged, and a `tracing` warning lists it. A module
+that no closure can key uses the whole-bundle key. It holds the side, all module
+and resolution records, and the program digest, without the checkout folder. The
+bundle fingerprint of the generation, binding table, and class maps is an input
+of the live generation. It is also the whole-bundle key of a compile without
+complete evidence, such as each Vite compile. Requests add effective entry
 identity, handle, props, saved slots, view axes, and ignore scope. HTML slot content stays in the
 core and enters authenticated placeholders with their reported scope. A private
 adapter-output placement keeps renderer wrappers outside a component's root.
@@ -666,6 +668,9 @@ view after the edit and counts real process starts and hello calls.
 - [`src/render_environment.rs`](./src/render_environment.rs) derives the inputs
   that every render input key of one side shares, and names their paths
   without the checkout folder.
+- [`src/program_digest.rs`](./src/program_digest.rs) digests the compiled code
+  and the captured resolver files for the whole-bundle key, with logical names
+  in place of the side's folders. It returns none without complete evidence.
 - [`src/transport_values.rs`](./src/transport_values.rs) maps typed sidecar
   props, controls, owners, and source coordinates into catalogue records.
 - [`src/definition_input.rs`](./src/definition_input.rs) maps the sidecar's
