@@ -1786,7 +1786,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
   `failedLookups`, the files that a failed request puts into the `lookups` of its
   error, so that Serve can watch them. `digestStates` gives the state of a file
-  whose read left only a digest. The names stay below a byte limit, so that the
+  whose read left only a digest. The files that are gone since their read come last,
+  so they take no place from another repair. The names stay below a byte limit, so that the
   message of the error always fits its frame.
   [`src/sidecar/missing-imports.ts`](./missing-imports.ts) holds
   `MissingImports`, which lists each path that can give a failed import a target.

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use mokly_catalogue::config::normalize;
+use mokly_catalogue::config::{normalize, relative};
 use mokly_css::dependencies::DirectoryDependency;
 use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::postcss_evidence::Read;
@@ -172,7 +172,7 @@ fn name(path: &str, folder: &Path, source_root: &Path) -> Option<String> {
     let name = path.strip_prefix(source_root).ok()?;
     name.components()
         .all(|part| part.as_os_str() != "node_modules")
-        .then(|| name.to_string_lossy().replace('\\', "/"))
+        .then(|| relative(name, source_root))
 }
 
 #[cfg(test)]

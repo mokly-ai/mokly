@@ -59,3 +59,26 @@ fn a_good_result_names_its_repository_files_and_directories() {
         ])
     );
 }
+
+/// A file can have such a name on Unix. Another name has no file, so it would look deleted.
+#[cfg(unix)]
+#[test]
+fn a_name_with_a_backslash_stays_one_name() {
+    let result = Css {
+        text: String::new(),
+        dependencies: Vec::new(),
+        read_evidence: Evidence {
+            absent: vec!["/repo/fixtures/rules\\flag.txt".into()],
+            ..Evidence::default()
+        },
+        unmapped_dependency_directories: None,
+    };
+    assert_eq!(
+        names(
+            &CssRecord::from(result).evidence,
+            "app/view.css",
+            Path::new("/repo")
+        ),
+        BTreeSet::from(["fixtures/rules\\flag.txt".into()])
+    );
+}

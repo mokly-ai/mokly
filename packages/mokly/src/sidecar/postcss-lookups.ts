@@ -18,9 +18,6 @@ import {
 
 const nativeExtensions = [".js", ".json", ".node"];
 
-/** The state of a file that a plugin read and that is gone now. No file has it, so Serve sees the removal. */
-const GONE = "gone";
-
 /**
  * The files whose change can repair a failed PostCSS request. `reported` gives the files that the
  * plugins named before the failure. A file that changed after the last read of a plugin has no
@@ -44,14 +41,18 @@ export async function postcssLookups(
     if (repositoryModule(sourceRoot, file)) states.set(file, pathState(file));
   const digests = new Map<string, string>();
   const observed = new Set<string>();
+  const gone = new Set<string>();
   for (const { kind, path: file, digest } of reads) {
     if (!repositoryModule(sourceRoot, file)) continue;
     const state = pathState(file);
     observed.add(file);
-    states.set(file, state ?? GONE);
-    if (state !== null && kind === "whole-file") digests.set(file, digest);
+    if (state === null) gone.add(file);
+    else {
+      states.set(file, state);
+      if (kind === "whole-file") digests.set(file, digest);
+    }
   }
-  for (const [file, state] of await digestStates(digests))
+  for (const [file, state] of await digestStates(digests, gone))
     states.set(file, state);
   for (const file of changedRanges(reads))
     if (states.has(file) && !digests.has(file)) states.set(file, null);
@@ -59,11 +60,15 @@ export async function postcssLookups(
     const real = realPath(file);
     if (!repositoryModule(sourceRoot, real)) continue;
     const read = [file, real].find((name) => observed.has(name));
-    states.set(file, read === undefined ? pathState(file) : states.get(read)!);
+    if (read !== undefined && gone.has(read)) gone.add(file);
+    states.set(
+      file,
+      read === undefined ? pathState(file) : (states.get(read) ?? null),
+    );
   }
   for (const [file, state] of missingReads(error))
     if (!states.has(file)) states.set(file, state);
-  return failedLookups(paths, states, absentCandidates());
+  return failedLookups(paths, states, absentCandidates(), gone);
 }
 
 /** The files that have other bytes now in a range that a plugin read last. */
