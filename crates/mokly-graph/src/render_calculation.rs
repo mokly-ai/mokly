@@ -7,7 +7,7 @@ use mokly_catalogue::render_sources::{FolderRenderer, JavaScriptGeneration};
 
 use crate::key::NodeKey;
 use crate::render_closure::{Parts, closure};
-use crate::render_exporters;
+use crate::render_exporters::{self, Exporter, Job};
 use crate::render_inputs::{RenderInputs, RenderKeys};
 use crate::render_preparation::{Common, Prepared, folder_story_registrations};
 use crate::render_reuse::Facts;
@@ -69,7 +69,7 @@ fn build_graph(
     let Mode::Reuse(previous) = mode else {
         let jobs = prepared
             .exporters()
-            .map(|(module, closure)| (module, common.get(closure)))
+            .map(|exporter| common.job(&exporter))
             .collect::<Vec<_>>();
         tracing::Span::current().record("recomputed", jobs.len());
         tracing::Span::current().record("reused", 0);
@@ -91,15 +91,15 @@ fn build_graph(
     let affected = reuse.map_or_else(BTreeSet::new, |(_, before)| facts.affected(before, graph));
     let mut modules = BTreeMap::new();
     let mut jobs = Vec::new();
-    for (module, closure) in prepared.exporters() {
+    for exporter in prepared.exporters() {
         if let Some((previous, before)) = reuse
-            && !affected.contains(module)
-            && facts.same_common(before, module, closure)
-            && let Some(key) = previous.keyed(module)
+            && !affected.contains(exporter.name)
+            && facts.same_exporter(before, &exporter)
+            && let Some(key) = previous.keyed(exporter.path)
         {
-            modules.insert(module.to_owned(), key.clone());
+            modules.insert(exporter.path.to_owned(), key.clone());
         } else {
-            jobs.push((module, common.get(closure)));
+            jobs.push(common.job(&exporter));
         }
     }
     tracing::Span::current().record("reused", modules.len());
@@ -123,7 +123,15 @@ fn build_folders(
 ) -> serde_json::Result<Built> {
     let shared = inputs.generation;
     let mut modules = BTreeMap::new();
+    // A graph names only its own roots, but it can also import the entries of other graphs.
+    let names: BTreeMap<_, _> = shared
+        .folder_graphs
+        .iter()
+        .flat_map(|graph| graph.root_modules.clone())
+        .collect();
     for graph in shared.folder_graphs.iter() {
+        let mut root_modules = names.clone();
+        root_modules.extend(graph.root_modules.clone());
         let generation = JavaScriptGeneration {
             environment: format!(
                 "{}:{}:{}",
@@ -136,7 +144,7 @@ fn build_folders(
             class_map_digests: graph.class_map_digests.clone(),
             preview_stylesheet_digests: graph.preview_stylesheet_digests.clone(),
             storybook_previews: shared.storybook_previews.clone(),
-            root_modules: graph.root_modules.clone(),
+            root_modules,
             runtime_packages: shared.runtime_packages.clone(),
             unattributed: shared.unattributed.clone(),
             story_registrations: shared.story_registrations.clone(),
@@ -211,6 +219,14 @@ impl<'a> CommonParts<'a> {
                 .map(|root| (root, parts(root)))
                 .collect(),
             empty: Parts::empty(),
+        }
+    }
+
+    fn job<'b>(&'b self, exporter: &Exporter<'b>) -> Job<'b> {
+        Job {
+            path: exporter.path,
+            name: exporter.name,
+            common: self.get(exporter.common),
         }
     }
 

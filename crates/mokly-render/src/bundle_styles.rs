@@ -4,7 +4,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::thread;
 
 use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_catalogue::render_sources::JavaScriptFolderGraph;
 use mokly_css::types::{
     Bundle as CssBundle, StylesheetBundler, StylesheetRoot, ViteStylesheetFolder,
 };
@@ -15,6 +14,7 @@ use mokly_sidecar::vite_css::ViteCssModuleMaps;
 
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::error::{RenderError, Result};
+use crate::graph_names::GraphNames;
 use crate::postcss_owners::PostcssOwners;
 use crate::render_environment::ClassMaps;
 use crate::renderer_copies::RendererRoots;
@@ -170,7 +170,7 @@ pub(crate) fn local_input_digest(
 pub(crate) fn prepare(
     compiler: &dyn ClassMapCompiler,
     graph: ModuleGraph<'_>,
-    graphs: &[JavaScriptFolderGraph],
+    names: GraphNames<'_>,
     params: &Bundle,
     renderers: &RendererRoots,
     previews: &BTreeMap<String, String>,
@@ -187,7 +187,7 @@ pub(crate) fn prepare(
         compiler,
         ModuleRoots {
             modules: graph.modules,
-            graphs,
+            names,
             renderers,
             postcss,
             entries: &entries,
@@ -224,10 +224,10 @@ pub(crate) fn prepare(
             Err(source) => return Err(RenderError::Css { source }),
         };
     }
-    if graphs.is_empty() {
+    if names.graphs.is_empty() {
         fill_uncovered(compiler, &mut styles, graph, params, None, postcss)?;
     } else {
-        for graph in graphs {
+        for graph in names.graphs {
             fill_uncovered(
                 compiler,
                 styles.for_folder(Some(&graph.folder)),

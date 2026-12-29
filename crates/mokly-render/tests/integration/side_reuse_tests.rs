@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::discovery::Discoverer;
-use mokly_catalogue::preparation::{Builder, CatalogueBuilder};
+use mokly_catalogue::preparation::{Builder, CatalogueBuilder, PreparedCatalogue};
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_compare::cache_types::Lease;
 use mokly_compare::dependency_types::{Resolved, Tier};
@@ -16,7 +16,7 @@ use mokly_sidecar::bundle_params::ViteBaseEnv;
 use mokly_sidecar::methods::{Call, ModuleResolution};
 use unimock::Unimock;
 
-use super::key_fallback_tests::linked_root;
+use super::key_fallback_tests::{linked_root, unnamed};
 use super::render_key_tests::{consumer, dependency, render_calls};
 use super::support::{Consumer, link_directory, package_version, workspace};
 
@@ -81,6 +81,15 @@ fn base_runtime(
 }
 
 fn base_generation(runtime: &Arc<Runtime>, base: &Consumer) -> Arc<dyn RenderGeneration> {
+    named_base_generation(runtime, base, |prepared| prepared)
+}
+
+/// A base generation after `names` edits the names of its module graph.
+fn named_base_generation(
+    runtime: &Arc<Runtime>,
+    base: &Consumer,
+    names: fn(PreparedCatalogue) -> PreparedCatalogue,
+) -> Arc<dyn RenderGeneration> {
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: Arc::new(WorkingTree),
         discovery: Arc::new(Discoverer {
@@ -88,7 +97,7 @@ fn base_generation(runtime: &Arc<Runtime>, base: &Consumer) -> Arc<dyn RenderGen
         }),
         definitions: runtime.clone(),
     };
-    let prepared = builder.prepare(&base.config(), None).unwrap();
+    let prepared = names(builder.prepare(&base.config(), None).unwrap());
     let factory: &dyn GraphFactory = runtime.as_ref();
     factory
         .create(&base.config())
@@ -164,9 +173,9 @@ fn an_unchanged_base_reuses_head_renders_and_a_changed_entry_renders_on_its_side
 fn an_unchanged_base_shares_no_whole_bundle_key_with_its_head() {
     let (head, base) = (linked_root(), linked_root());
     base.without_installation();
-    let head_generation = head.generation(head.prepare().unwrap());
+    let head_generation = head.generation(unnamed(head.prepare().unwrap()));
     let runtime = base_runtime(&head, &base, &head.repository(), None);
-    let base_generation = base_generation(&runtime, &base);
+    let base_generation = named_base_generation(&runtime, &base, unnamed);
     let sides = [&head_generation, &base_generation].map(|generation| {
         let javascript = &generation.catalogue().javascript;
         javascript.generation.as_ref().unwrap().side.clone()

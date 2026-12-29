@@ -10,6 +10,7 @@ use mokly_css::types::StylesheetRoot;
 use mokly_css::vite;
 use mokly_source_interface::tree::SourceTree;
 
+use crate::bundle_style_roots::ModuleRoot;
 use crate::leases::ContextLease;
 use crate::postcss::PostCss;
 use crate::postcss_turns::Turns;
@@ -154,7 +155,7 @@ pub(crate) fn attempt(
 #[tracing::instrument(name = "graph.prepare.stylesheet-roots", skip_all)]
 pub(crate) fn scan_roots<'a>(
     modules: &BTreeMap<String, Vec<String>>,
-    roots: impl IntoIterator<Item = &'a str>,
+    roots: impl IntoIterator<Item = ModuleRoot<'a>>,
     loaders: &BTreeMap<String, String>,
     adapter: bool,
 ) -> Vec<StylesheetRoot> {
@@ -167,11 +168,11 @@ pub(crate) fn scan_roots<'a>(
     let mut seen_roots = BTreeSet::new();
     roots
         .into_iter()
-        .filter(|path| seen_roots.insert(*path))
-        .filter_map(|path| {
+        .filter(|root| seen_roots.insert(root.path))
+        .filter_map(|ModuleRoot { path, name }| {
             let mut files = Vec::new();
             visit_for(
-                path,
+                name,
                 modules,
                 &ancestors,
                 &mut BTreeSet::new(),

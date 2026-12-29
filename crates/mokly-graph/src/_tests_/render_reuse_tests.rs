@@ -16,6 +16,8 @@ mod generated_tests;
 #[path = "render_seed_tests.rs"]
 mod seed_tests;
 
+#[path = "render_reuse_links_tests.rs"]
+mod link_tests;
 #[path = "render_reuse_previews_tests.rs"]
 mod preview_tests;
 #[path = "render_whole_tests.rs"]

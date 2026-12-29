@@ -76,7 +76,7 @@ fn covered_modules_are_skipped_and_only_the_uncovered_module_gets_a_local_root()
         super::prepare(
             &compiler,
             super::ModuleGraph::new(&modules, &values),
-            &[],
+            NAMES,
             &params(vec!["entry.ts".into()]),
             &RendererRoots::default(),
             &BTreeMap::new(),
@@ -144,7 +144,7 @@ fn an_uncovered_module_takes_the_postcss_module_of_its_owner_part() {
         super::prepare(
             &compiler,
             super::ModuleGraph::new(&BTreeMap::from([(path.into(), vec![])]), &BTreeMap::new()),
-            &[],
+            NAMES,
             &params(Vec::new()),
             &RendererRoots::default(),
             &BTreeMap::new(),
