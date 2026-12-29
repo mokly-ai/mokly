@@ -186,6 +186,7 @@ impl NodeFactory {
             drained: Mutex::new(diagnostics_done),
             clock: Arc::clone(&self.clock),
             startup: Arc::downgrade(&startup),
+            ended: Mutex::new(false),
         });
         child.attached(Arc::clone(&control));
         let reporting = self

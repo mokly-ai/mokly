@@ -133,3 +133,15 @@ fn observes_reports_each_registered_directory_until_close() {
     observer.close();
     assert!(!observer.observes(&path("/repo/specs")));
 }
+
+#[test]
+fn missing_names_the_directories_of_a_new_root_that_have_no_watch() {
+    let configured = configured();
+    let observer = observer(false, &configured);
+    assert_eq!(observer.missing(&configured), BTreeSet::new());
+    assert_eq!(
+        observer.missing(&postcss("rules/set")),
+        BTreeSet::from([path("/repo/rules"), path("/repo/rules/set")])
+    );
+    assert_eq!(observer.missing(&postcss("styles")), BTreeSet::new());
+}

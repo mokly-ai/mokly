@@ -10,7 +10,7 @@ import type { ModulePaths } from "./module-paths.js";
 export type FailedLookups = NonNullable<RemoteError["lookups"]>;
 
 /** The bytes of names and states that one failure can send, so its message always fits. */
-const LOOKUPS_LIMIT = 8 * 1024 * 1024;
+export const LOOKUPS_LIMIT = 8 * 1024 * 1024;
 
 /** The state of each file, or `null` for a file that is absent or that changed after its read. */
 export type ReadStates = ReadonlyMap<string, string | null>;

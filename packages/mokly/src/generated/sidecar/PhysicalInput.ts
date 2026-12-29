@@ -7,7 +7,11 @@ export type PhysicalInput = { "kind": "absent" } | { "kind": "noFile" } | { "kin
 /**
  * The regular file's SHA-256 content digest.
  */
-digest: string, } | { "kind": "directory",
+digest: string, } | { "kind": "state",
+/**
+ * The state of the regular file.
+ */
+state: string, } | { "kind": "directory",
 /**
  * Complete entries ordered by their UTF-8 names.
  */

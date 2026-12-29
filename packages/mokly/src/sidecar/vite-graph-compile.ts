@@ -20,6 +20,7 @@ import {
   snapshotViteInputs,
 } from "./vite-invalidation.js";
 import { viteMetadata } from "./vite-metadata.js";
+import { missingPlaces } from "./vite-missing-places.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
@@ -97,7 +98,8 @@ export async function compileViteGraph(
     entry.previewProbe,
   );
   const kept = setup.snapshot?.directories;
-  setup.snapshot = snapshotViteInputs(input, metadata, setup.state);
+  const places = missingPlaces(paths, renderers, setup.snapshot?.missingPlaces);
+  setup.snapshot = snapshotViteInputs(input, metadata, setup.state, places);
   const mockModes = [...(mocks?.targets ?? [])]
     .filter(([file, mock]) => graphFiles.has(file) && !mock.redirect)
     .map(([file, { spy }]) => [paths.name(file), spy])
@@ -111,6 +113,7 @@ export async function compileViteGraph(
   return {
     recipe,
     renderers,
+    missingPlaces: places,
     modules,
     metadata: { ...metadata, kept },
     declaredExports: viteDeclaringExports(recipe, input),

@@ -25,6 +25,9 @@ pub trait Observer: Send + Sync {
     /// Whether this observer already watches every directory that the roots of `plan`
     /// need, also without a recovery. A failed directory walk and a closed observer report `false`.
     fn covers(&self, plan: &Plan) -> bool;
+    /// The directories that the roots of `plan` need and that this observer does not watch. A
+    /// failed directory walk gives none.
+    fn missing(&self, plan: &Plan) -> BTreeSet<PathBuf>;
     /// Whether this observer watches `directory` itself, so a change of a direct child
     /// produces an event. A closed observer watches nothing, and a directory that only `recover`
     /// found does not count.

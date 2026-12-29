@@ -7,6 +7,7 @@ use std::sync::{Arc, Weak};
 use mokly_model::storybook::StorybookEntry;
 use mokly_sidecar::bundle_outcomes::CacheOutcome;
 use mokly_sidecar::definitions::Definitions;
+use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::methods::{Bundle, BundleCapture, BundleRequest, Call, Describe};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 use mokly_sidecar::results;
@@ -140,6 +141,12 @@ pub(crate) fn plugin_sources(result: &results::Bundle) -> Vec<String> {
         .vite
         .as_ref()
         .map_or_else(Vec::new, |vite| vite.plugin_sources.clone())
+}
+
+/// The places where a file can give a missing import of a failed renderer a target.
+pub(crate) fn missing_places(result: &results::Bundle) -> FailedLookups {
+    let vite = result.compiled.vite.as_ref();
+    vite.map_or_else(FailedLookups::new, |vite| vite.missing_places.clone())
 }
 
 pub(crate) fn selected_previews(result: &results::Bundle) -> BTreeMap<String, Option<String>> {

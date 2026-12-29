@@ -4,8 +4,10 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
+use mokly_catalogue::working_tree::WorkingTree;
 use mokly_sidecar::compiled::{PhysicalEntry, PhysicalInput, ReuseEvidence};
 use mokly_source_interface::error::{Result, SourceError};
+use mokly_source_interface::read_states::FileStates;
 use mokly_source_interface::stream::{OpenedSource, SourceStream};
 
 use crate::{physical_entries, plan_directory};
@@ -76,6 +78,10 @@ impl SystemPhysicalInputs {
                 Ok(_) => Ok(false),
             },
             PhysicalInput::NoFile => no_file(path),
+            PhysicalInput::State { state } => {
+                let now = WorkingTree.state(path).ok().flatten();
+                Ok(now == Some(state.clone().into()))
+            }
             PhysicalInput::File { digest } => {
                 if Path::new(&real_path(path)?) != path {
                     return Ok(false);

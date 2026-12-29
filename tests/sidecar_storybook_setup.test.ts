@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { startSidecar } from "./helpers/sidecar.js";
+import { storyUseFixture } from "./helpers/story_use_render.js";
 import {
   callStory,
   prepare,
@@ -245,3 +246,47 @@ test("a throwing beforeAll cleanup fails one render and runs once before the nex
     "<button>Next setup</button>",
   );
 });
+
+for (const vite of [false, true])
+  test(`a beforeAll cleanup with ${vite ? "Vite" : "esbuild"} keeps its render session after a new compile`, async (context) => {
+    const fixture = await storyUseFixture(context, {
+      "badge.tsx": `
+        import { renderToStaticMarkup } from "react-dom/server";
+        import { defineComponent, MockLink } from "@mokly/mokly";
+        export const Badge = defineComponent({
+          path: "ui/badge", title: "Badge", description: "", props: {},
+          propSchema: { type: "object", additionalProperties: false, properties: {} },
+          render: () => <b>Badge</b>,
+        });
+        export const link = () => renderToStaticMarkup(<MockLink to={Badge}><Badge.Component /></MockLink>);`,
+      "screen.mockup.tsx": `export { Badge } from "./badge.js";`,
+      "Case.stories.tsx": `
+        export default { title: "Case" };
+        export const Case = { render: () => <output>{globalThis.fixtureTrace.join()}</output> };`,
+      ".storybook/main.ts": `
+        export default { framework: '@storybook/react-vite', stories: ['../*.stories.tsx'] };`,
+      ".storybook/preview.ts": `
+        import { link } from "../badge.js";
+        const trace = globalThis.fixtureTrace ??= [];
+        export function beforeAll() {
+          trace.push("setup");
+          return async () => {
+            await null;
+            trace.push(/href="([^"]+)"/u.exec(link())[1]);
+          };
+        }`,
+    });
+    const first = await fixture.compile(vite);
+    const story = "Case.stories.tsx#Case";
+    assert.partialDeepStrictEqual(await first.story(story), {
+      html: "<output>setup</output>",
+    });
+    const next = await first.edited({
+      "Case.stories.tsx": `
+        export default { title: "Case" };
+        export const Case = { render: () => <p>{globalThis.fixtureTrace.join()}</p> };`,
+    });
+    assert.partialDeepStrictEqual(await next.story(story), {
+      html: "<p>setup,mock:ui/badge,setup</p>",
+    });
+  });

@@ -37,6 +37,7 @@ mod plan_directory;
 mod plan_inputs;
 mod postcss;
 mod postcss_cache;
+mod postcss_folders;
 mod postcss_imports;
 mod postcss_inventory;
 mod postcss_lookups;

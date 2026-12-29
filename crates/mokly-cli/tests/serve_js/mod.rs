@@ -1,6 +1,7 @@
 //! Shared process fixtures preserve explicit readiness and cleanup.
 
 mod html_dependency_tests;
+mod late_repair_tests;
 mod lifecycle_tests;
 mod linked_read_tests;
 mod module_link_tests;

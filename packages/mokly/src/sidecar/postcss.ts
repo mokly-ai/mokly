@@ -72,7 +72,7 @@ export class PostcssWorkers {
             ? sent.postcss
             : { kind: "load", module: params.postcss, detail: detail(error) },
         ),
-        { lookups: sent?.lookups },
+        { lookups: sent?.lookups, folders: sent?.folders },
       );
     }
   }

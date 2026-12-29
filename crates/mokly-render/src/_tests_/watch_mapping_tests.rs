@@ -14,7 +14,7 @@ use unimock::{MockFn, Unimock, matching};
 use super::{Name, Reads, inputs};
 use crate::side::SideInputs;
 
-fn side() -> SideInputs {
+pub(crate) fn side() -> SideInputs {
     SideInputs {
         source_root: "/repo".into(),
         repository_roots: vec!["/repo".into()],

@@ -13,7 +13,7 @@ use crate::bundle_reply::BundleReply;
 use crate::client_origins::Origins;
 use crate::definitions::Definitions;
 use crate::error::{Error, ProtocolError, RemoteCode, Result};
-use crate::failed_lookups::FailedLookups;
+use crate::failed_lookups::{FailedLookups, PostcssRepairs};
 use crate::methods::Call;
 use crate::operations::Operation;
 use crate::postcss_failure::PostcssFailure;
@@ -53,6 +53,10 @@ pub struct RemoteError {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub lookups: Option<FailedLookups>,
+    /// The folders that the plugins of a failed processCss request reported.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<results::Dependency>>")]
+    pub folders: Vec<results::Dependency>,
     /// The state at the end of a failed Vite request of each file that changed while it ran and
     /// that Vite or a plugin can keep in memory.
     #[serde(
@@ -166,10 +170,17 @@ impl Response {
                     RemoteError {
                         postcss: Some(source),
                         lookups,
+                        folders,
                         ..
                     },
                 ..
-            } => Err(Error::Postcss { source, lookups }),
+            } => Err(Error::Postcss {
+                source,
+                repairs: Box::new(PostcssRepairs {
+                    files: lookups.unwrap_or_default(),
+                    folders,
+                }),
+            }),
             Self::Failure { error, .. } => Err(Error::Remote {
                 code: error.code,
                 message: error.message,

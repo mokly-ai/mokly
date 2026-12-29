@@ -517,7 +517,8 @@ view after the edit and counts real process starts and hello calls.
 - [`src/dependency_usage.rs`](./src/dependency_usage.rs) defines
   `DependencyUsage`, which records the dependency directories that renders
   read, and the repository files that the base read through a link of the
-  install.
+  install. `Runtime::used_directories` adds the directories that `main.*` used to
+  select the sources of one configuration.
 - [`src/error.rs`](./src/error.rs) defines `RenderError`, which keeps the
   source of each subsystem failure. `RenderError::diagnostic` in
   [`src/failures.rs`](./src/failures.rs) gives the catalogued text of an expected
@@ -681,7 +682,9 @@ view after the edit and counts real process starts and hello calls.
   PostCSS transform of one stylesheet root. `PostCss::for_root` makes it. It
   keeps the requests of the root in the `RootLookups` of
   [`src/postcss_lookups.rs`](./src/postcss_lookups.rs), which gives a failed root
-  the files that its plugins read, reported, or did not find.
+  the files that its plugins read, reported, or did not find, and the reported
+  folders. [`src/postcss_folders.rs`](./src/postcss_folders.rs) defines `Report`,
+  which maps a reported folder to its watches, for a good and for a failed result.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
   generation. The graph name of a renderer or a preview is the key of its
@@ -822,7 +825,10 @@ view after the edit and counts real process starts and hello calls.
 - [`src/bundle_repairs.rs`](./src/bundle_repairs.rs) holds the `describe` that
   callers use. After a failure in a Serve head, it maps the files of the failed
   bundle request, or those of the bundle that a later step rejected, into the
-  `CompileLookups` of a `RenderError::Repairable`.
+  `CompileLookups` of a `RenderError::Repairable`. `BundleRepairs` keeps the files
+  of a good bundle, for a failure after the bundle that names none of them. Its `take`
+  adds the places that a failed renderer missed. A good build calls `clear`, so it
+  watches none of them.
 - [`src/input_stamp.rs`](./src/input_stamp.rs) defines `InputStamp`, the
   recorded input results that `InputStamp::matches` checks again before a
   record is reused. It checks a preview selection as a file and a Storybook

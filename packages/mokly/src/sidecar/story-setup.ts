@@ -1,3 +1,5 @@
+import { AsyncResource } from "node:async_hooks";
+
 import type * as Csf from "storybook/internal/csf";
 
 import type { Generation } from "./bundle.js";
@@ -65,7 +67,8 @@ export async function setupStories(
   try {
     for (const hook of hooks) {
       const cleanup = await hook();
-      if (cleanup) cleanups.push(cleanup);
+      // A cleanup runs before a later story, but it uses the session of its hook.
+      if (cleanup) cleanups.push(AsyncResource.bind(cleanup));
     }
     const records = copyRecords(session);
     activeSetup = {

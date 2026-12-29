@@ -124,12 +124,13 @@ impl NativeBase {
             dependencies,
         } = sources;
         let (base, selection, warning) = if let Some(dependencies) = dependencies {
+            let used = self.runtime.used_directories(request.working_config);
             let prepared = self.dependencies.prepare(
                 request,
                 &config,
                 &SelectionRequest {
-                    directories: &self.runtime.dependency_usage.directories(),
-                    unmapped: &self.runtime.dependency_usage.unmapped_directories(),
+                    directories: &used.directories,
+                    unmapped: &used.unmapped,
                     record: checkout.is_some(),
                 },
                 dependencies,
@@ -216,7 +217,7 @@ impl NativeBase {
             working_roots(
                 base.as_ref(),
                 &config,
-                runtime.dependency_usage.directories().into_iter(),
+                runtime.used_directories(&config).directories.into_iter(),
             )
         } else {
             None

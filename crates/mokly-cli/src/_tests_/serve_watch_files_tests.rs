@@ -44,7 +44,12 @@ fn a_program_cannot_hide_the_time_of_a_change() {
         fs::write(&file, "").unwrap();
         let opened = fs::File::options().write(true).open(&file).unwrap();
         opened.set_modified(own).unwrap();
-        let touched = files.touched(&file).unwrap();
-        assert!(before < touched && touched <= files.now(), "{touched:?}");
+        for time in [files.touched(&file), files.saved(&file)] {
+            let time = time.unwrap();
+            assert!(before < time && time <= files.now(), "{time:?}");
+        }
     }
+    let link = temporary.path().join("link");
+    symlink(&file, &link).unwrap();
+    assert_eq!(files.saved(&link), None);
 }

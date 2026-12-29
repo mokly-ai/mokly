@@ -1,8 +1,4 @@
-import { realpathSync } from "node:fs";
-import path from "node:path";
 import { performance } from "node:perf_hooks";
-
-import type { Message } from "postcss";
 
 import type { CssResult } from "../generated/sidecar/CssResult.js";
 import type { ProcessCssParams } from "../generated/sidecar/ProcessCssParams.js";
@@ -10,7 +6,6 @@ import type { ProcessCssParams } from "../generated/sidecar/ProcessCssParams.js"
 import { detail } from "./errors.js";
 import { parentInput } from "./parent-input.js";
 import { guardParentOutput } from "./parent-output.js";
-import { inside } from "./path-scope.js";
 import { PostcssError, pluginFailure } from "./postcss-errors.js";
 import {
   beginReadEvidenceGeneration,
@@ -27,6 +22,7 @@ import { observeModulePaths, postcssRequest } from "./postcss-path-hooks.js";
 import { PostcssPhases } from "./postcss-phases.js";
 import { observeFileReads } from "./postcss-read-files.js";
 import { absentCandidates } from "./postcss-relative-source.js";
+import { PostcssReports } from "./postcss-reports.js";
 import {
   configureResolution,
   loadedFiles,
@@ -37,61 +33,6 @@ type WorkerData = Pick<
   ProcessCssParams,
   "context" | "sourceRoot" | "moduleResolution" | "repositoryRoots" | "postcss"
 >;
-
-/** Rebase a report through an alternate checkout name and keep links below it. */
-function dependencyPath(
-  root: string,
-  reported: string,
-  rootAliases: Map<string, boolean>,
-): string {
-  if (!path.isAbsolute(reported)) return reported;
-  if (inside(root, reported))
-    return path.join(root, path.relative(root, reported));
-
-  const absolute = path.resolve(reported);
-  for (let candidate = absolute; ;) {
-    let matches = rootAliases.get(candidate);
-    if (matches === undefined) {
-      try {
-        matches = realpathSync.native(candidate) === root;
-      } catch {
-        matches = false;
-      }
-      rootAliases.set(candidate, matches);
-    }
-    if (matches) return path.join(root, path.relative(candidate, absolute));
-    const parent = path.dirname(candidate);
-    if (parent === candidate) return reported;
-    candidate = parent;
-  }
-}
-
-/** PostCSS keeps the messages of a failed run only in the untyped `result` of its lazy result. */
-function partialMessages(run: object): readonly Message[] {
-  const { result } = run as { result?: { messages?: Message[] } };
-  return result?.messages ?? [];
-}
-
-/** The absolute path of each file and folder that a plugin reported. */
-function reportedFiles(
-  messages: readonly Message[],
-  root: string,
-  stylesheet: string,
-): string[] {
-  const aliases = new Map<string, boolean>();
-  return messages.flatMap(({ type, file, dir }) => {
-    const reported: unknown =
-      type === "dependency" ? file : type === "dir-dependency" ? dir : "";
-    return typeof reported === "string" && reported
-      ? [
-          path.resolve(
-            path.dirname(stylesheet),
-            dependencyPath(root, reported, aliases),
-          ),
-        ]
-      : [];
-  });
-}
 
 guardParentOutput();
 const parent = parentInput();
@@ -125,7 +66,7 @@ process.once("message", (workerData: WorkerData) => {
   process.on(
     "message",
     async ({ id, params }: { id: number; params: ProcessCssParams }) => {
-      let reported: () => string[] = () => [];
+      let reported = (): PostcssReports | undefined => undefined;
       try {
         beginReadEvidenceGeneration(params.context);
         const { processor, modules, paths } = await configuration;
@@ -136,11 +77,7 @@ process.once("message", (workerData: WorkerData) => {
               map: false,
             });
             reported = () =>
-              reportedFiles(
-                partialMessages(run),
-                paths.sourceRoot,
-                params.sourcePath,
-              );
+              PostcssReports.partial(run, paths.sourceRoot, params.sourcePath);
             return run.catch((error: unknown) => {
               throw pluginFailure(error, paths.name(params.sourcePath));
             });
@@ -169,35 +106,26 @@ process.once("message", (workerData: WorkerData) => {
             return { kind: "file", path, ...(source ? { source } : {}) };
           },
         );
-        const rootAliases = new Map<string, boolean>();
+        const reports = new PostcssReports(
+          result.messages,
+          paths.sourceRoot,
+          params.sourcePath,
+        );
         for (const message of result.messages) {
           if (
             message.type !== "dependency" &&
             message.type !== "dir-dependency"
           )
             continue;
-          const reported =
-            message.type === "dependency" ? message.file : message.dir;
-          if (
-            typeof reported !== "string" ||
-            !reported ||
-            (message.glob !== undefined && typeof message.glob !== "string")
-          )
+          const dependency = reports.dependency(message);
+          if (!dependency)
             throw new PostcssError({
               kind: "dependency",
               plugin:
                 typeof message.plugin === "string" ? message.plugin : "unknown",
               stylesheet: paths.name(params.sourcePath),
             });
-          dependencies.push({
-            kind: message.type === "dependency" ? "file" : "directory",
-            path: dependencyPath(paths.sourceRoot, reported, rootAliases),
-            ...(message.type === "dependency" ? { source: "plugin" } : {}),
-            ...(typeof message.plugin === "string"
-              ? { plugin: message.plugin }
-              : {}),
-            ...(typeof message.glob === "string" ? { glob: message.glob } : {}),
-          });
+          dependencies.push(dependency);
         }
         process.send?.({
           id,
@@ -214,14 +142,21 @@ process.once("message", (workerData: WorkerData) => {
           },
         });
       } catch (error) {
-        const lookups = await resolution
-          .then((paths) => postcssLookups(paths, error, reported()))
+        const repairs = await resolution
+          .then(async (paths) => {
+            const reports = reported();
+            const files = reports?.files() ?? [];
+            return {
+              lookups: await postcssLookups(paths, error, files),
+              folders: reports?.folders(),
+            };
+          })
           .catch(() => undefined);
         process.send?.({
           id,
           error: detail(error),
           ...(error instanceof PostcssError ? { postcss: error.failure } : {}),
-          ...(lookups ? { lookups } : {}),
+          ...repairs,
         });
       }
     },

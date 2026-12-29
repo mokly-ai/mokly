@@ -7,7 +7,9 @@ import type {
   ViteDevServer,
 } from "vite";
 
+import type { ReadStates } from "./failed-lookups.js";
 import { fileDigest, skippedMetadata } from "./file-digests.js";
+import { pathState } from "./file-states.js";
 import { layoutFactCurrent } from "./layout-facts.js";
 import type { LayoutFact } from "./layout-facts.js";
 import { directoryEntries } from "./lookup-places.js";
@@ -32,12 +34,15 @@ export interface ViteSnapshot {
   /** The facts of the workspace layouts that the kept transforms used. */
   layouts: ReadonlyMap<string, LayoutFact>;
   layoutFiles: ReadonlySet<string>;
+  /** The places that a failed renderer missed. Vite keeps the failure in its module graph. */
+  missingPlaces: ReadStates;
 }
 
 export function snapshotViteInputs(
   input: ViteInputs,
   metadata: Awaited<ReturnType<typeof viteMetadata>>,
   setup: SetupSnapshot,
+  missingPlaces: ReadStates,
 ): ViteSnapshot {
   const { paths } = input;
   const ownerAliasManifests = new Map(paths.lookups.manifests);
@@ -66,6 +71,7 @@ export function snapshotViteInputs(
       ),
     ),
     directories: new Map(),
+    missingPlaces,
   };
 }
 
@@ -130,6 +136,8 @@ export async function changedViteInputs(
   }
   let metadata = !layoutsCurrent(setupLayouts);
   if (snapshot) {
+    for (const [file, state] of snapshot.missingPlaces)
+      if (pathState(file) !== state) metadata = true;
     for (const [file, digest] of Object.entries(snapshot.metadata)) {
       const current =
         !snapshot.ownerAliasManifests.has(file) &&
