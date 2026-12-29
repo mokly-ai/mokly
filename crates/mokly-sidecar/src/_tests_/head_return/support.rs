@@ -166,6 +166,17 @@ impl Harness {
     }
 }
 
+/// The release thread keeps the pool state, and with it clones of the mocked processes, until it
+/// has finished each release. A mock can only verify its calls after its last clone is gone. A
+/// failed test does not wait, because its mocks verify nothing.
+impl Drop for Harness {
+    fn drop(&mut self) {
+        if !thread::panicking() {
+            self.pool.synchronize_releases();
+        }
+    }
+}
+
 /// A request in the queue of the pool while a gate holds a step.
 pub(super) struct Queued {
     request: JoinHandle<Result<MethodResult>>,
