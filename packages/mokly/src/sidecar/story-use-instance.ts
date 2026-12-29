@@ -102,10 +102,10 @@ function placeStoryUse(
   readInvocation: (props: object) => Invocation | undefined,
 ): PreparedStoryUse {
   const React = runtime.react;
-  const surrounding = React.use(runtime.contexts.owner) ?? session.nestedOwner;
+  const surrounding = React.use(runtime.contexts.owner);
   const capture = React.use(runtime.contexts.styles);
-  const supplier = originalSlot(use.slots);
-  const parent = supplier ?? surrounding;
+  const supplier = originalSlot(use.slots, surrounding);
+  const parent = supplier ?? surrounding ?? session.nestedOwner;
   let props = clean;
   let draft: InstanceDraft | undefined;
   if (component) {
@@ -124,12 +124,14 @@ function placeStoryUse(
           generation.storyComponents.declaredName(folder, type),
         ),
       );
+    let saved: ReturnType<typeof record> | undefined;
+    const readSaved = () => (saved ??= record(clean));
     const { placement, remember } = instancePlacement(
       session,
       parent,
       local,
       () => ({
-        record: useRecord(componentPath, record(clean).propsKey, source),
+        record: useRecord(componentPath, readSaved().propsKey, source),
         sources: component.contentSlots
           ? forwardedSlots(React.isValidElement, clean, readInvocation)
           : new Map(),
@@ -160,10 +162,10 @@ function placeStoryUse(
     draft = {
       ...placement,
       componentPath,
-      ...record(effective),
+      ...(edit ? record(effective) : readSaved()),
       ...(source ? { source } : {}),
     };
-    remember(draft, edit ? record(clean).propsKey : draft.propsKey);
+    remember(draft, readSaved().propsKey);
   }
 
   const styleOwner =
@@ -181,9 +183,13 @@ function placeStoryUse(
       if (!regions) {
         regions = [];
         if (draft)
-          regions.push(instanceRegion(runtime, session, draft, capture));
+          regions.push(
+            instanceRegion(runtime, session, draft, parent, capture),
+          );
         for (const slot of use.slots)
-          regions.push(slotRegion(runtime, session, slot, capture));
+          regions.push(
+            slotRegion(runtime, session, slot, capture, surrounding),
+          );
       }
       return regions.reduce((node, wrap) => wrap(node), output);
     },

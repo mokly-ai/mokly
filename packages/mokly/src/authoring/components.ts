@@ -63,34 +63,31 @@ export function componentWrapper(definition: object, data: DefinitionData) {
           session.dependencyRoots,
           session.sourcePaths,
         );
+      const props = Object.fromEntries(
+        entries.filter(([name]) => !names.includes(name)),
+      );
+      let copied: Record<string, unknown> | undefined;
+      const readProps = () =>
+        (copied ??= copyData(props) as Record<string, unknown>);
       const { placement, remember } = instancePlacement(
         session,
         parent,
         local,
-        () => {
-          const saved = entries.filter(([name]) => !names.includes(name));
-          return {
-            record: useRecord(
-              path,
-              instanceProps(
-                copyData(Object.fromEntries(saved)) as Record<string, unknown>,
-              ).propsKey,
-              readSource(),
-            ),
-            sources: new Map(
-              entries
-                .filter(([name]) => names.includes(name))
-                .map(([name, value]) => [
-                  name,
-                  rememberedSlot(value)?.draft.key,
-                ]),
-            ),
-          };
-        },
+        () => ({
+          record: useRecord(
+            path,
+            instanceProps(readProps()).propsKey,
+            readSource(),
+          ),
+          sources: new Map(
+            entries
+              .filter(([name]) => names.includes(name))
+              .map(([name, value]) => [name, rememberedSlot(value)?.draft.key]),
+          ),
+        }),
       );
-      const props: Record<string, unknown> = {};
       const slotProps: Record<string, ReactNode> = {};
-      for (const [name, value] of entries) {
+      for (const [name, value] of entries)
         if (names.includes(name))
           slotProps[name] = wrapSlot(
             runtime,
@@ -100,9 +97,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
             placement.regionId,
             name,
           );
-        else props[name] = value;
-      }
-      const normalized = copyData(props) as Record<string, unknown>;
+      const normalized = readProps();
       const edit = instanceEdit(session, placement.key, path);
       const suppliedKey = edit && instanceProps(normalized).propsKey;
       if (edit) {
@@ -144,6 +139,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
         runtime,
         session,
         draft,
+        parent,
         React.createElement(Adapter),
         capture,
       );
@@ -174,7 +170,14 @@ function wrapSlot(
   function Slot() {
     return withAuthoringErrors(() => {
       const capture = React.useContext(runtime.contexts.styles);
-      return slotRegion(runtime, session, placement, capture)(node);
+      const surrounding = React.useContext(runtime.contexts.owner);
+      return slotRegion(
+        runtime,
+        session,
+        placement,
+        capture,
+        surrounding,
+      )(node);
     });
   }
   const wrapped = React.createElement(Slot);

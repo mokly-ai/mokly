@@ -3,7 +3,10 @@ import test from "node:test";
 
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
 
-import { storyUseFixture } from "./helpers/story_use_render.js";
+import {
+  storyUseFixture,
+  withoutUsageMarkers,
+} from "./helpers/story_use_render.js";
 
 const cases = `
 import { renderToStaticMarkup } from "react-dom/server";
@@ -29,6 +32,9 @@ const parts = {
   card: () => <Nested><Card.Component><Badge.Component label="Slot" /></Card.Component></Nested>,
   slots: () => <Card.Component><Badge.Component label="Slot" /></Card.Component>,
   text: () => { html("Text"); return <Badge.Component label="Outside" />; },
+  outside: () => <Badge.Component label="Outside" />,
+  before: () => <><Nested><Badge.Component label="One" /></Nested><Badge.Component label="Outside" /></>,
+  after: () => <><Badge.Component label="Outside" /><Nested><Badge.Component label="One" /></Nested></>,
 };
 export const part = (name) => parts[name]();`;
 
@@ -65,7 +71,9 @@ const files = {
 
 const badge =
   "76a86068dafee89a6493191e79957a865a1550bdd73309cfaf33c3168f1fd79e";
-const ids = ({ instances }: RenderResult) => instances.map(({ id }) => id);
+/** The id of each use, with a mark when it gives the `instance-numbered` warning. */
+const ids = ({ instances }: RenderResult) =>
+  instances.map(({ id, numbered }) => (numbered ? `${id}!` : id));
 
 for (const vite of [false, true]) {
   const compiler = vite ? "Vite" : "esbuild";
@@ -81,12 +89,14 @@ for (const vite of [false, true]) {
       ) as Promise<RenderResult>;
     const expected = {
       one: ["badge"],
-      two: ["badge", "badge-2"],
-      deep: ["badge", "badge-2"],
+      two: ["badge", "badge-2!"],
+      deep: ["badge", "badge-2!"],
       named: ["named"],
       card: ["card", "badge", "badge"],
       slots: ["card", "badge", "badge"],
-      text: ["badge"],
+      text: ["badge-2"],
+      before: ["badge", "badge-2!"],
+      after: ["badge", "badge-2!"],
     };
     const views = Object.entries(expected).flatMap(([name, value]) => [
       { value, render: () => generation.screen({ name }) },
@@ -97,7 +107,7 @@ for (const vite of [false, true]) {
       { value, render: () => story("Case", { name }) },
     ]);
     for (const name of ["Loader", "Hook"])
-      views.push({ value: ["badge", "badge-2"], render: () => story(name) });
+      views.push({ value: ["badge", "badge-2!"], render: () => story(name) });
     const page = () => generation.page("screen.mockup.tsx#page");
 
     const first = new Map<unknown, RenderResult>();
@@ -130,6 +140,34 @@ for (const vite of [false, true]) {
     assert.deepEqual(await generation.screen({ name: "one" }, edits), edited);
   });
 
+  test(`${compiler}: an edit reaches the nested use or the other use of one id`, async (context) => {
+    const generation = await (
+      await storyUseFixture(context, files)
+    ).compile(vite);
+    for (const name of ["before", "after"]) {
+      const saved = await generation.screen({ name });
+      for (const { key, id, props } of saved.instances) {
+        const [, label] = props.label as [string, string];
+        const edited = await generation.screen(
+          { name },
+          {
+            [key]: {
+              componentPath: "ui/badge",
+              set: { label: "Edited" },
+              unset: [],
+            },
+          },
+        );
+        assert.deepEqual(ids(edited), ids(saved));
+        assert.equal(
+          withoutUsageMarkers(edited.html),
+          withoutUsageMarkers(saved.html).replace(label, "Edited"),
+          `${name} ${id}`,
+        );
+      }
+    }
+  });
+
   test(`${compiler}: a compile after a source edit gives the same ids`, async (context) => {
     const generation = await (
       await storyUseFixture(context, files)
@@ -158,7 +196,9 @@ for (const vite of [false, true]) {
           export default { title: "Setup" };
           export const Nested = { render: () => part("two") };
           export const Shown = { render: () => <><Html markup={globalThis.setupMarkup} />{part("one")}</> };
-          export const Slots = { render: () => part("slots") };`,
+          export const Slots = { render: () => part("slots") };
+          export const Outside = { render: () => part("outside") };
+          export const Both = { render: () => <><Html markup={globalThis.setupMarkup} />{part("outside")}</> };`,
         ".storybook/main.ts": `
           export default { framework: '@storybook/react-vite', stories: ['../*.stories.tsx'] };`,
         ".storybook/preview.ts": `
@@ -167,9 +207,11 @@ for (const vite of [false, true]) {
       })
     ).compile(vite);
     const expected = {
-      Nested: ["badge-2", "badge-3"],
-      Shown: ["badge", "badge-2"],
-      Slots: ["card", "badge", "badge-2"],
+      Nested: ["badge-2!", "badge-3!"],
+      Shown: ["badge", "badge-2!"],
+      Slots: ["card", "badge", "badge-2!"],
+      Outside: ["badge-2"],
+      Both: ["badge", "badge-2!"],
     };
     const names = Object.keys(expected) as (keyof typeof expected)[];
     const render = (from: Pick<typeof generation, "story">, name: string) =>

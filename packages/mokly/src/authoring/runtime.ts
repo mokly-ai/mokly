@@ -50,7 +50,10 @@ export interface Owner {
   kind: "entry" | "instance";
   instanceKey?: string;
   slotKey?: string;
-  /** The supplied slot around the use. Slots inside one outer slot share its `slotKey`. */
+  /**
+   * The supplied slot around the use. Slots inside one outer slot share its
+   * `slotKey`. The sites of nested renders start with `nestedSite`.
+   */
   site?: string;
   seen: Set<string>;
 }
@@ -67,12 +70,20 @@ export interface HeldId {
   sites: Set<string | undefined>;
   record?: string;
   sources: Map<string, string | undefined>;
+  /** The uses that have the id also without the other uses of the view. */
+  drafts: InstanceDraft[];
 }
-/** The ids of one input scope. */
-export interface InputIds {
+/** The ids of one input scope, or of one kind of use in it. */
+export interface IdTable {
   held: Map<string, HeldId>;
-  /** The id that each use of a slot got, by the id that the slot alone gives it. */
-  sites: Map<string | undefined, Map<string, string>>;
+  /** The ids that each use of a slot got, by the id that the slot alone gives it. */
+  sites: Map<string | undefined, Map<string, string[]>>;
+}
+/** The ids of an input scope, and those that each kind of use has alone. */
+export interface InputIds {
+  all: IdTable;
+  direct: IdTable;
+  nested: IdTable;
 }
 export interface MarkerToken {
   comment: string;
@@ -92,6 +103,11 @@ export interface RenderSession {
   inputIds: Map<string, InputIds>;
   /** The owner of the uses in nested React renders, which get no context of this one. */
   nestedOwner: Owner;
+  /**
+   * Each use that a nested render moved to another id, with what holds the id
+   * that the use has without the others.
+   */
+  displaced: Map<InstanceDraft, HeldId>;
   instances: InstanceDraft[];
   slots: SlotDraft[];
   registrations: {
