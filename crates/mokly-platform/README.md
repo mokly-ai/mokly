@@ -11,6 +11,7 @@ through it. `mokly-git` and `mokly-cli` create their private temporary
 directories through it. `mokly-static` moves output with its exclusive rename,
 and keeps scratch data in its unnamed files.
 `mokly-sidecar` lists the local volumes for its capture hint through it.
+`mokly-compare` reads the free space of its cache volume through it.
 `mokly-cli` turns off transparent huge pages for its process through it. It
 depends on no other workspace crate.
 
@@ -33,6 +34,7 @@ depends on no other workspace crate.
 - Flush cache data with a filesystem barrier or plain file synchronization.
 - List the local APFS and HFS+ volumes of macOS and the fixed NTFS and ReFS
   volumes of Windows, at most 64, without a write.
+- Read the free bytes of the volume that holds a path.
 - Expose typed errors that callers can handle without string matching.
 
 ## What This Crate Does
@@ -172,6 +174,12 @@ keeps each `DRIVE_FIXED` NTFS or ReFS volume, with its serial number and its
 mount roots. On Linux, the list is empty, because the sidecar classifies Linux
 volumes itself. A failed call leaves a volume out and never fails a compile.
 
+`volumes::free_bytes` makes one system call: `statvfs` on Linux, `statfs` on
+macOS, and `GetDiskFreeSpaceExW` on Windows. A write lowers the number by the
+space that the volume allocates. So a compressed, a sparse, or a cloned file
+lowers it by less than its length. APFS, NTFS, ext4, XFS, tmpfs, and overlayfs
+lower it with the write. Btrfs can lower it many seconds later.
+
 The FFI is isolated in the Unix modules, the Windows module, the flush module,
 the huge page module, the descriptor module, and the volume modules. The
 program lookup uses no `unsafe`. Each unsafe call documents its pointer,
@@ -279,9 +287,10 @@ dev-dependency on the crate itself.
   flush a filesystem, a file, or a directory before a cache entry is published.
 - [`src/volumes/mod.rs`](./src/volumes/mod.rs) defines `CaptureVolumes`,
   `SystemCaptureVolumes`, and `LocalVolume`, the bounded list of local volumes
-  for the sidecar capture hint. [`macos.rs`](./src/volumes/macos.rs) calls
-  `getfsstat`, and [`windows.rs`](./src/volumes/windows.rs) enumerates the
-  fixed volumes.
+  for the sidecar capture hint, and `free_bytes`.
+  [`macos.rs`](./src/volumes/macos.rs) calls `getfsstat` and `statfs`, and
+  [`windows.rs`](./src/volumes/windows.rs) enumerates the fixed volumes and
+  reads the free space of one volume.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed failure that
   every trait returns.
 - [`src/unix.rs`](./src/unix.rs) starts a Unix session and Linux subreaper in
