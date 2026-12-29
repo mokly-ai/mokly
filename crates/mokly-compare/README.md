@@ -817,6 +817,9 @@ dependencies, and no test uses the internet.
 - [`src/commands.rs`](./src/commands.rs) defines `Commands`, `TimedCommands`,
   and `Command`, the bounded install supervisor and one manager invocation,
   whose `scripts` field selects the scripts mode of the install environment.
+  [`src/commands/size_watch.rs`](./src/commands/size_watch.rs) checks the byte
+  bound of a running install: a full count each second, and an early count when
+  the free space of the volume falls by more than the last count left.
 - [`src/node_executable.rs`](./src/node_executable.rs) defines `selected`,
   the Node value of the command, and `NodeExecutable` with its host type
   `SystemNodeExecutable`, which resolves that value through
