@@ -8,6 +8,7 @@ use crate::changes::fields;
 use crate::error::Result;
 use crate::identity::RepoPath;
 use crate::index_paths::{INDEX_RECORDS, IndexPaths};
+use crate::path_spellings::{PathSpellings, Query};
 use crate::repository::{ClassifiedPath, GitRepository, WorkingPathStatus};
 
 impl GitRepository {
@@ -28,38 +29,33 @@ impl GitRepository {
                 .collect()
         };
 
-        let checkouts = paths
-            .iter()
-            .zip(&statuses)
-            .filter(|(_, status)| status.is_none())
-            .filter_map(|(path, _)| path.checkout_candidate.as_ref());
-        let nested = self.other_paths(checkouts, false)?;
-        for (path, status) in paths.iter().zip(&mut statuses) {
-            if status.is_none()
-                && let Some(root) = path.find(|name| nested.directory(name).cloned())
-            {
-                *status = Some(WorkingPathStatus::NestedRepository(root));
+        for round in 0..2 {
+            let checkouts = unknown(&paths, &statuses, round)
+                .filter_map(|query| query.checkout_candidate.as_ref());
+            let nested = self.other_paths(checkouts, false)?;
+            for (path, status) in paths.iter().zip(&mut statuses) {
+                if status.is_none()
+                    && let Some(root) = path.find(|name| nested.directory(name).cloned())
+                {
+                    *status = Some(WorkingPathStatus::NestedRepository(root));
+                }
+            }
+
+            let unchecked = unknown(&paths, &statuses, round)
+                .map(|query| query.checkout_candidate.as_ref().unwrap_or(&query.path));
+            let ignored = self.other_paths(unchecked, true)?;
+            for (path, status) in paths.iter().zip(&mut statuses) {
+                if status.is_none() && path.names.iter().any(|name| ignored.contains(name)) {
+                    *status = Some(WorkingPathStatus::Ignored);
+                }
             }
         }
-
-        let unchecked = paths
-            .iter()
-            .zip(&statuses)
-            .filter(|(_, status)| status.is_none())
-            .map(|(path, _)| path.checkout_candidate.as_ref().unwrap_or(&path.query));
-        let ignored = self.other_paths(unchecked, true)?;
         self.runner.checkpoint()?;
         Ok(paths
             .into_iter()
             .zip(statuses)
             .map(|(path, status)| ClassifiedPath {
-                status: status.unwrap_or_else(|| {
-                    if path.names.iter().any(|name| ignored.contains(name)) {
-                        WorkingPathStatus::Ignored
-                    } else {
-                        WorkingPathStatus::Untracked
-                    }
-                }),
+                status: status.unwrap_or(WorkingPathStatus::Untracked),
                 name: path.name,
             })
             .collect())
@@ -87,6 +83,19 @@ impl GitRepository {
         }
         Ok(listing)
     }
+}
+
+/// The queries of one round for the paths that still have no status.
+fn unknown<'a>(
+    paths: &'a [PathSpellings],
+    statuses: &'a [Option<WorkingPathStatus>],
+    round: usize,
+) -> impl Iterator<Item = &'a Query> {
+    paths
+        .iter()
+        .zip(statuses)
+        .filter(|(_, status)| status.is_none())
+        .filter_map(move |(path, _)| path.queries.get(round))
 }
 
 #[derive(Default)]

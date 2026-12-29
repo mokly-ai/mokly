@@ -13,8 +13,15 @@ pub(crate) struct PathSpellings {
     pub(crate) name: RepoPath,
     /// The loaded spelling first, and then each different spelling of Git.
     pub(crate) names: Vec<RepoPath>,
-    /// The path that Git lists for its status.
-    pub(crate) query: RepoPath,
+    /// The questions to Git: first the loaded spelling, and then the stored one
+    /// when it differs. Git applies an ignore rule to the spelling of its
+    /// argument, so the stored spelling cannot replace the loaded one.
+    pub(crate) queries: Vec<Query>,
+}
+
+/// One path to list, in one spelling.
+pub(crate) struct Query {
+    pub(crate) path: RepoPath,
     /// The first directory that has a `.git` entry for Git to check.
     pub(crate) checkout_candidate: Option<RepoPath>,
 }
@@ -29,7 +36,7 @@ impl PathSpellings {
 impl GitRepository {
     /// Mokly loads a file by its stored name, but a load through a symbolic
     /// link can keep the written name of the link. So only a path that ends at
-    /// a link needs its stored name. Git composes its arguments itself, so the
+    /// a link needs its stored name. Git composes its arguments itself, so a
     /// query keeps each decomposed name.
     pub(crate) fn path_spellings(&self, paths: &[RepoPath]) -> Result<Vec<PathSpellings>> {
         let mut spellings = Vec::with_capacity(paths.len());
@@ -41,24 +48,27 @@ impl GitRepository {
                 link,
                 checkout_candidate,
             } = self.disk.working_path(&self.directory, path)?;
-            let (name, query) = if link {
-                let name = folders.stored(path)?;
-                let query = same_depth(&name, &entry).unwrap_or_else(|| entry.clone());
-                (name, query)
+            let name = if link {
+                folders.stored(path)?
             } else {
-                (path.clone(), entry.clone())
+                path.clone()
             };
-            let checkout_candidate =
-                checkout_candidate.map(|folder| same_depth(&query, &folder).unwrap_or(folder));
-            let mut names = vec![entry];
-            if names[0] != query {
-                names.push(query.clone());
+            let stored = same_depth(&name, &entry).filter(|stored| *stored != entry);
+            let mut queries = vec![Query {
+                path: entry,
+                checkout_candidate,
+            }];
+            if let Some(stored) = stored {
+                let folder = queries[0].checkout_candidate.as_ref();
+                queries.push(Query {
+                    checkout_candidate: folder.and_then(|folder| same_depth(&stored, folder)),
+                    path: stored,
+                });
             }
             spellings.push(PathSpellings {
                 name,
-                names,
-                query,
-                checkout_candidate,
+                names: queries.iter().map(|query| query.path.clone()).collect(),
+                queries,
             });
         }
         let composed = spellings
@@ -71,8 +81,9 @@ impl GitRepository {
                     && !folders.separate(&path.name, &name)
                 {
                     path.name = RepoPath::parse(&name)?;
-                    if let Some(query) = compose(path.query.as_str()) {
-                        path.names.push(RepoPath::parse(&query)?);
+                    let stored = path.names.last().map(RepoPath::as_str);
+                    if let Some(composed) = stored.and_then(compose) {
+                        path.names.push(RepoPath::parse(&composed)?);
                     }
                 }
             }

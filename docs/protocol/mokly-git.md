@@ -83,7 +83,8 @@ these spellings:
   The check matches a record in the stored or in that composed spelling. On
   other systems, or with the setting off, it composes no name.
 - A load through a symbolic link can keep a name that differs in case from the
-  link on disk. The check asks Git for the name that the folder stores.
+  link on disk. Git applies an ignore rule to the name in its argument, so the
+  check asks for the loaded name first and then for the stored name.
 
 Each status comes with one name for the file, in the spelling of Git. The
 `ignored-module` warnings group the loads by that name, so two spellings of one

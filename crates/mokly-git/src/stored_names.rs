@@ -38,15 +38,16 @@ impl<'a> Folders<'a> {
         RepoPath::parse(&stored)
     }
 
-    /// Whether a folder on `path` stores the names of both spellings, so that
-    /// they are two files.
-    pub(crate) fn separate(&mut self, path: &RepoPath, spelling: &str) -> bool {
+    /// Whether a folder on `path` stores another entry that Git also calls
+    /// `composed`, so that the composed name does not tell the two apart.
+    pub(crate) fn separate(&mut self, path: &RepoPath, composed: &str) -> bool {
         let mut folder = "";
         let mut end = 0;
-        for (part, other) in path.as_str().split('/').zip(spelling.split('/')) {
+        for (part, other) in path.as_str().split('/').zip(composed.split('/')) {
             if part != other {
                 let names = self.names(folder);
-                if names.contains(part) && names.contains(other) {
+                let same = |name: &String| name != part && compose_name(name) == other;
+                if names.contains(part) && names.iter().any(same) {
                     return true;
                 }
             }
@@ -66,11 +67,12 @@ impl<'a> Folders<'a> {
 
 /// The entry that the host opens for `part`: the same name, or else the only
 /// name that differs in case, or else the only one that also differs in
-/// composition. NTFS ignores case and keeps two compositions apart.
+/// composition. NTFS ignores case and keeps two compositions apart, and it
+/// keeps `ß` and `ss` apart too, so the case rule maps one letter to one.
 fn select<'a>(part: &str, names: &'a BTreeSet<String>) -> Option<&'a str> {
     let same = names.get(part).map(String::as_str);
     same.or_else(|| only(part, names, ignore_case))
-        .or_else(|| only(part, names, |name| ignore_case(&composed(name))))
+        .or_else(|| only(part, names, |name| fold(&compose_name(name))))
 }
 
 fn only<'a>(
@@ -84,11 +86,21 @@ fn only<'a>(
     similar.next().is_none().then_some(first.as_str())
 }
 
-fn composed(name: &str) -> String {
+fn compose_name(name: &str) -> String {
     compose(name).unwrap_or_else(|| name.to_owned())
 }
 
 fn ignore_case(name: &str) -> String {
+    let upper = |letter: char| {
+        let mut letters = letter.to_uppercase();
+        letters.next().filter(|_| letters.next().is_none())
+    };
+    name.chars()
+        .map(|letter| upper(letter).unwrap_or(letter))
+        .collect()
+}
+
+fn fold(name: &str) -> String {
     name.chars()
         .flat_map(char::to_uppercase)
         .flat_map(char::to_lowercase)

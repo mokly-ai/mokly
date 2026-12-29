@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use unimock::{MockFn, Unimock, matching};
@@ -30,16 +31,23 @@ fn a_link_loaded_in_another_case_has_the_status_of_its_stored_name() {
         DiskMock::names
             .each_call(matching!(_))
             .answers(&|_, folder| {
-                let names: &[&str] = match folder.to_str().unwrap() {
-                    "/repo/" => &["theme", "vendor"],
-                    "/repo/theme" => &["a.css", "b.css"],
-                    "/repo/vendor" => &["nested"],
-                    "/repo/vendor/nested" => &["link"],
-                    _ => &["skin.css"],
-                };
-                names.iter().map(ToString::to_string).collect()
+                [
+                    ("/repo", ["alias", "theme", "vendor"].as_slice()),
+                    ("/repo/alias", &["c.css"]),
+                    ("/repo/theme", &["a.css", "b.css"]),
+                    ("/repo/vendor", &["nested"]),
+                    ("/repo/vendor/nested", &["link"]),
+                    ("/repo/vendor/nested/link", &["skin.css"]),
+                ]
+                .iter()
+                .find(|(path, _)| folder == Path::new(path))
+                .unwrap()
+                .1
+                .iter()
+                .map(ToString::to_string)
+                .collect()
             })
-            .n_times(5),
+            .n_times(6),
     ));
     let runner = Unimock::new((
         RunnerMock::checkpoint
@@ -59,6 +67,7 @@ fn a_link_loaded_in_another_case_has_the_status_of_its_stored_name() {
                 let stdout = paths
                     .filter_map(|path| match (path.to_str().unwrap(), ignored) {
                         ("theme", true) => Some("theme\0"),
+                        ("Alias", true) => Some("Alias\0"),
                         ("vendor/nested", false) => Some("vendor/nested/\0"),
                         _ => None,
                     })
@@ -82,12 +91,14 @@ fn a_link_loaded_in_another_case_has_the_status_of_its_stored_name() {
     assert_eq!(
         repository
             .working_path_statuses(&[
+                path("Alias/c.css"),
                 path("Theme/a.css"),
                 path("Theme/B.css"),
                 path("Vendor/Nested/Link/skin.css"),
             ])
             .unwrap(),
         [
+            ("alias/c.css", WorkingPathStatus::Ignored),
             ("theme/a.css", WorkingPathStatus::Ignored),
             ("theme/b.css", WorkingPathStatus::Ignored),
             (

@@ -24,6 +24,7 @@ fn select_takes_the_same_name_first_and_then_the_only_similar_name() {
             vec!["Caf\u{e9}", "Cafe\u{301}"],
             Some("Caf\u{e9}"),
         ),
+        ("STRASSE", vec!["Strasse", "Stra\u{df}e"], Some("Strasse")),
         ("SKIN.css", vec!["skin.css", "Skin.css"], None),
         ("Skin.css", vec!["other.css"], None),
     ] {
@@ -33,23 +34,29 @@ fn select_takes_the_same_name_first_and_then_the_only_similar_name() {
 }
 
 #[test]
-fn two_spellings_are_separate_when_one_folder_stores_both() {
+fn a_name_is_separate_when_its_folder_stores_another_with_the_same_composed_name() {
     let disk = Unimock::new(
         DiskMock::names
             .each_call(matching!(_))
             .answers(&|_, folder| {
-                let names: &[&str] = match folder.to_str().unwrap() {
-                    "/repo/" => &["theme", "plain"],
-                    "/repo/theme" => &["t\u{e9}", "te\u{301}"],
-                    "/repo/plain" => &["t\u{e9}"],
-                    _ => &["a.css"],
-                };
-                names.iter().map(ToString::to_string).collect()
+                [
+                    ("/repo/theme", ["t\u{e9}", "te\u{301}"].as_slice()),
+                    ("/repo/plain", &["t\u{e9}"]),
+                    ("/repo/partial", &["\u{e9}e\u{301}", "e\u{301}\u{e9}"]),
+                ]
+                .iter()
+                .find(|(path, _)| folder == Path::new(path))
+                .unwrap()
+                .1
+                .iter()
+                .map(ToString::to_string)
+                .collect()
             }),
     );
     let mut folders = Folders::new(&disk, Path::new("/repo"));
-    let mut separate = |path, spelling| folders.separate(&RepoPath::parse(path).unwrap(), spelling);
+    let mut separate = |path, composed| folders.separate(&RepoPath::parse(path).unwrap(), composed);
 
     assert!(separate("theme/te\u{301}/a.css", "theme/t\u{e9}/a.css"));
     assert!(!separate("plain/te\u{301}/a.css", "plain/t\u{e9}/a.css"));
+    assert!(separate("partial/\u{e9}e\u{301}", "partial/\u{e9}\u{e9}"));
 }

@@ -3,6 +3,7 @@
 use std::io::Write;
 
 use super::IndexPaths;
+use crate::command::DEFAULT_OUTPUT_LIMIT;
 use crate::error::{Error, Result};
 use crate::identity::RepoPath;
 use crate::repository::WorkingPathStatus;
@@ -59,6 +60,20 @@ fn records_give_the_same_status_for_each_write_size() {
             "{chunk}"
         );
     }
+}
+
+#[test]
+fn unrelated_records_above_the_capture_bound_hide_no_status() {
+    let requests = paths(&["theme/skin.css"]);
+    let mut index = IndexPaths::new(requests.iter());
+    let unrelated = format!("100644\t{}\0", "x".repeat(1024 * 1024));
+    for _ in 0..=DEFAULT_OUTPUT_LIMIT / unrelated.len() {
+        index.write_all(unrelated.as_bytes()).unwrap();
+    }
+    index.write_all(b"100644\ttheme/skin.css\0").unwrap();
+    let index = index.finish(Ok(())).unwrap();
+
+    assert_eq!(index.status(&requests[0]), Some(WorkingPathStatus::Tracked));
 }
 
 #[test]
