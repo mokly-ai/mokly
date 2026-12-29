@@ -727,7 +727,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   esbuild to the paths of the loaded files. It also reads the folders of the
   pattern, because a matched link loads as its target. `compiledGraph` replaces
   the edge in the graph only, so the metafile keeps the pattern for the reuse
-  evidence.
+  evidence. A pattern text does not show a `*` that the author wrote, and a base
+  does not record from which folder esbuild loaded an importer that it also
+  tracks. In these two cases the graph can also name a loaded file that this
+  import does not reach.
 - [`src/sidecar/base-copies.ts`](./base-copies.ts) finds the file that a base
   reads for a file of a template import, such as
   ``import(`./locale/${name}.js`)``. esbuild finds these files without a resolve

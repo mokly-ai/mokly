@@ -1,10 +1,14 @@
-import fs from "node:fs/promises";
+import fs from "node:fs";
 import path from "node:path";
+import { promisify } from "node:util";
 
 import type { Metafile } from "esbuild";
 
 import type { BaseCopies } from "./base-copies.js";
 import { inside, logical } from "./path-scope.js";
+
+/** The native call gives the letter case of the disk. */
+const realpath = promisify(fs.realpath);
 
 type Edge = Metafile["inputs"][string]["imports"][number];
 
@@ -27,6 +31,7 @@ export async function matchedFiles(
   copies: BaseCopies,
 ): Promise<MatchedFiles> {
   const matched = new Map<Edge, readonly string[]>();
+  const read = new Folders();
   let found: Map<string, string> | undefined;
   for (const [importer, { imports }] of Object.entries(metafile.inputs))
     for (const edge of imports) {
@@ -36,7 +41,7 @@ export async function matchedFiles(
       const files = new Map<string, string>();
       for (const [at, file] of found)
         if (file === importer)
-          await match(path.dirname(at), pattern, found, files);
+          await match(path.dirname(at), pattern, found, read, files);
       const names = [...files.keys()].sort();
       matched.set(edge, [...new Set(names.map((name) => files.get(name)!))]);
     }
@@ -84,37 +89,58 @@ function literal(text: string, globstar: boolean): string {
   );
 }
 
+/** The entries of each folder that a pattern reads. */
+class Folders {
+  readonly #entries = new Map<string, Promise<fs.Dirent[]>>();
+
+  entries(folder: string): Promise<fs.Dirent[]> {
+    let entries = this.#entries.get(folder);
+    if (!entries) {
+      entries = fs.promises
+        .readdir(folder, { withFileTypes: true })
+        .catch(() => []);
+      this.#entries.set(folder, entries);
+    }
+    return entries;
+  }
+}
+
 /** A file below the folder has its own path. A linked file has the path of its target. */
 async function match(
   directory: string,
   { prefix, expression, folders }: Pattern,
   found: ReadonlyMap<string, string>,
+  read: Folders,
   files: Map<string, string>,
 ): Promise<void> {
   const start = await real(path.join(directory, prefix));
   const add = (name: string, at: string) => {
     const file = found.get(at);
-    if (file !== undefined && expression.test(prefix + name))
-      files.set(prefix + name, file);
+    if (file !== undefined) files.set(name, file);
   };
   for (const at of found.keys()) {
     if (!inside(start, at)) continue;
     const name = logical(start, at);
-    if (folders || !name.includes("/")) add(name, at);
+    if ((folders || !name.includes("/")) && expression.test(prefix + name))
+      add(prefix + name, at);
   }
   const visit = async (folder: string): Promise<void> => {
-    const entries = await fs
-      .readdir(path.join(start, folder), { withFileTypes: true })
-      .catch(() => []);
-    for (const entry of entries) {
-      const name = folder + entry.name;
-      if (entry.isSymbolicLink()) add(name, await real(path.join(start, name)));
-      else if (folders && entry.isDirectory()) await visit(`${name}/`);
-    }
+    const entries = await read.entries(path.join(start, folder));
+    await Promise.all(
+      entries.map(async (entry) => {
+        const name = prefix + folder + entry.name;
+        if (entry.isSymbolicLink()) {
+          if (expression.test(name))
+            add(name, await real(path.join(start, folder, entry.name)));
+        } else if (folders && entry.isDirectory())
+          await visit(`${folder}${entry.name}/`);
+      }),
+    );
   };
   await visit("");
 }
 
+/** esbuild also follows the links and keeps the letter case of the import. */
 function real(file: string): Promise<string> {
-  return fs.realpath(file).catch(() => file);
+  return realpath(file).catch(() => file);
 }
