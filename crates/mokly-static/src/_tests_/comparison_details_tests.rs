@@ -17,7 +17,8 @@ use super::comparison_details_support::{PATHS, SCREENS, Schedule, details, resul
 use crate::comparison_details::project;
 use crate::comparison_usage::UsageStore;
 use crate::error::{Error, Result};
-use crate::stage_support::{active, writer, writer_with_spill_limit};
+use crate::stage_spill_support::writer_with_spill_limit;
+use crate::stage_support::{active, writer};
 use crate::transaction::{Cancellation, CancellationMock};
 
 fn project_retained(
@@ -243,7 +244,7 @@ fn spilled_usage_projects_the_same_details_as_buffered_usage() {
         };
         stage.write_file("static/head.html", b"head").unwrap();
         let pending = stage.comparison().unwrap();
-        let mut base = UsageStore::new(pending.scratch(".before-usage", limit));
+        let mut base = UsageStore::new(pending.scratch(limit));
         for path in SCREENS {
             base.save(&route(path), &usage(&format!("{path} before")))
                 .unwrap();
@@ -257,7 +258,6 @@ fn spilled_usage_projects_the_same_details_as_buffered_usage() {
                 change(path)
             );
         }
-        base.discard().unwrap();
         let writes = writes.lock().unwrap();
         assert_eq!(writes.reads.len(), if spilled { SCREENS.len() } else { 0 });
         assert_eq!(

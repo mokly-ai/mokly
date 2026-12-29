@@ -8,7 +8,8 @@ Mokly starts by name.
 own child processes through it. `mokly-git`, `mokly-sidecar`,
 `mokly-compare`, and `mokly-cli` find each program that they start by name
 through it. `mokly-git` and `mokly-cli` create their private temporary
-directories through it. `mokly-static` moves output with its exclusive rename.
+directories through it. `mokly-static` moves output with its exclusive rename,
+and keeps scratch data in its unnamed files.
 `mokly-sidecar` lists the local volumes for its capture hint through it.
 `mokly-compare` reads the free space of its cache volume through it.
 `mokly-cli` turns off transparent huge pages for its process through it. It
@@ -19,6 +20,7 @@ depends on no other workspace crate.
 - Rename files and directories atomically without replacing a destination.
 - Acquire nonblocking shared and exclusive file locks with handle-scoped release.
 - Create a temporary directory that only the current user can read on Unix.
+- Create a scratch file that the system removes with its last handle.
 - Own child process trees or plain groups for helper-free commands. On Unix,
   reach descendants through parent links, also in a new session. On Windows,
   own a kill-on-close job object in both modes.
@@ -231,6 +233,9 @@ on low numbers of its own process.
 `tests/private_directory_tests.rs` runs on each host. It checks the default
 temporary folder, a checkout that is that folder, and a checkout that is the
 root of the file system and so holds every folder.
+`tests/scratch_file_tests.rs` runs on each host. It reads records in another order
+than their writes, and checks that the directory lists no entry after the drop.
+On Unix, it lists none before the drop too.
 `tests/programs_tests.rs` checks the program lookup against real files in
 temporary folders, with relative and empty entries in the search path.
 Consumers enable the `mock` feature to use every public trait with unimock.
@@ -252,6 +257,10 @@ dev-dependency on the crate itself.
   folder, or on Unix in `/tmp` or `/var/tmp` when that folder is inside the
   checkout. Its `Outside` also gives the temporary folder, for the `TMPDIR` of
   a child program.
+- [`src/scratch_file.rs`](./src/scratch_file.rs) defines `ScratchFile`, one file
+  of `tempfile_in` that is written and read at given positions, so threads can
+  read it at the same time. On Unix, the file has no name. On Windows, it has a
+  random name until the value drops.
 - [`src/processes.rs`](./src/processes.rs) defines `ProcessGroups` and
   `SystemProcessGroups`. They configure a child before spawn and attach it to
   a `ProcessTree` whose `ProcessGroup` guard terminates or kills the whole

@@ -5,29 +5,48 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::error::Result;
-use crate::filesystem::Files;
+use crate::filesystem::{Files, SpillFile};
 
+/// The bytes of one record, which any thread can read back in any order.
 pub(crate) enum StoredBytes {
     Buffered(Box<[u8]>),
-    Spilled { index: usize, size: usize },
+    Spilled {
+        file: Arc<dyn SpillFile>,
+        offset: u64,
+        size: usize,
+    },
 }
 
+impl StoredBytes {
+    pub(crate) fn read(&self) -> Result<Cow<'_, [u8]>> {
+        match self {
+            Self::Buffered(bytes) => Ok(Cow::Borrowed(bytes)),
+            Self::Spilled { file, offset, size } => Ok(Cow::Owned(file.read(*offset, *size)?)),
+        }
+    }
+}
+
+/// One store's memory budget, and the one unnamed file that takes the rest. The file ends
+/// with the store and its records, so an installed stage cannot hold it.
 pub(crate) struct Scratch {
     files: Arc<dyn Files>,
-    path: PathBuf,
+    stage: PathBuf,
     limit: usize,
     buffered: usize,
-    spilled: Option<usize>,
+    file: Option<Arc<dyn SpillFile>>,
+    written: u64,
 }
 
 impl Scratch {
-    pub(crate) fn new(files: Arc<dyn Files>, path: PathBuf, limit: usize) -> Self {
+    /// Keep up to `limit` bytes in memory and the rest on the file system of `stage`.
+    pub(crate) fn new(files: Arc<dyn Files>, stage: PathBuf, limit: usize) -> Self {
         Self {
             files,
-            path,
+            stage,
             limit,
             buffered: 0,
-            spilled: None,
+            file: None,
+            written: 0,
         }
     }
 
@@ -37,33 +56,17 @@ impl Scratch {
             self.buffered += size;
             return Ok(StoredBytes::Buffered(bytes.into_owned().into_boxed_slice()));
         }
-        let index = match self.spilled {
-            Some(count) => count,
-            None => {
-                self.files.mkdir(&self.path)?;
-                self.spilled = Some(0);
-                0
-            }
+        let file = match &self.file {
+            Some(file) => file,
+            None => self.file.insert(self.files.spill_file(&self.stage)?),
         };
-        self.files
-            .write(&self.path.join(index.to_string()), &bytes)?;
-        self.spilled = Some(index + 1);
-        Ok(StoredBytes::Spilled { index, size })
-    }
-
-    pub(crate) fn read<'a>(&self, bytes: &'a StoredBytes) -> Result<Cow<'a, [u8]>> {
-        match bytes {
-            StoredBytes::Buffered(bytes) => Ok(Cow::Borrowed(bytes)),
-            StoredBytes::Spilled { index, size } => Ok(Cow::Owned(
-                self.files.read(&self.path.join(index.to_string()), *size)?,
-            )),
-        }
-    }
-
-    pub(crate) fn discard(self) -> Result<()> {
-        if self.spilled.is_some() {
-            self.files.remove_stage(&self.path)?;
-        }
-        Ok(())
+        let offset = self.written;
+        file.write(offset, &bytes)?;
+        self.written += size as u64;
+        Ok(StoredBytes::Spilled {
+            file: file.clone(),
+            offset,
+            size,
+        })
     }
 }

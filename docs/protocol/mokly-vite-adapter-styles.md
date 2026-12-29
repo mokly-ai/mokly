@@ -64,7 +64,7 @@ was rejected, because the imported stylesheet reason fits.
 A stylesheet import whose query holds the word `raw`, `inline`, `url`,
 `worker`, or `sharedworker` gives the value of Vite's own import, as in `vite dev`. For
 example, `?raw` gives the source text, and `?inline` gives the transformed CSS
-text. Such an import delivers no CSS to a document. A module can import one
+text. A `?url` import follows the [file URL rule](./mokly-vite-adapter-setups.md#file-urls). Such an import delivers no CSS to a document. A module can import one
 stylesheet both ways. The document then gets the CSS of the import without the
 query. Each other query, such as `?v=1`, leaves the import a stylesheet import.
 Mokly's `"empty"` opt-outs do not change a value.

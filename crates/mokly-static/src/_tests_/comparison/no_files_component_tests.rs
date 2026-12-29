@@ -21,7 +21,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::comparison_files::generated_snapshot_path;
 use crate::comparison_output;
 use crate::comparison_pass_files::BeforeFiles;
-use crate::stage_support::writer_for_pass;
+use crate::stage_spill_support::writer_for_pass;
 
 use super::marker_support::{LIGHT, rendered_artifact, rendered_bytes, visual};
 use super::support::{catalogue, comparison, plans};
