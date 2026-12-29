@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use mokly_mcp::BoxFuture;
 use mokly_mcp::browser::{
-    BrowserCapture, CaptureError, DescribeRequest, Described, Picture, PictureRequest,
+    BrowserCapture, CaptureError, DescribeRequest, Described, Picture, PictureRequest, PictureSlot,
 };
 
 /// Panic at each picture with the text of `MOKLY_TEST_MCP_PANIC`, when it is set.
@@ -22,7 +22,11 @@ struct Panicking {
 }
 
 impl BrowserCapture for Panicking {
-    fn capture(&self, _: PictureRequest) -> BoxFuture<'static, Result<Picture, CaptureError>> {
+    fn capture(
+        &self,
+        _: PictureRequest,
+        _: PictureSlot,
+    ) -> BoxFuture<'static, Result<Picture, CaptureError>> {
         let text = self.text.clone();
         Box::pin(async move { panic!("{text}") })
     }
@@ -30,7 +34,8 @@ impl BrowserCapture for Panicking {
     fn describe(
         &self,
         request: DescribeRequest,
+        slot: PictureSlot,
     ) -> BoxFuture<'static, Result<Option<Described>, CaptureError>> {
-        self.inner.describe(request)
+        self.inner.describe(request, slot)
     }
 }

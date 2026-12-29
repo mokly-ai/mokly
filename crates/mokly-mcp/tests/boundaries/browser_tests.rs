@@ -9,12 +9,15 @@ use std::ffi::OsString;
 use mokly_mcp::browser::{BrowserCapture, ServerProcess};
 
 use super::endings::{Ending, LAST_LINE};
-use super::fake_browser::{FakeBrowser, request, server};
+use super::fake_browser::{FakeBrowser, request, server, slot};
 
 #[tokio::test]
 async fn a_browser_that_stops_early_gives_its_last_error_line_and_leaves_nothing() {
     let browser = FakeBrowser::write(Ending::Fails);
-    let picture = browser.capture(server()).capture(request()).await;
+    let picture = browser
+        .capture(server())
+        .capture(request(), slot().await)
+        .await;
     assert_eq!(
         picture.map_err(|error| error.message()),
         Err(format!(
@@ -32,7 +35,7 @@ async fn a_dropped_picture_ends_its_browser_and_leaves_nothing() {
     // The picture runs until the browser has recorded its facts. Then the
     // select ends, and its drop ends the picture.
     let started = tokio::select! {
-        picture = capture.capture(request()) => {
+        picture = capture.capture(request(), slot().await) => {
             panic!("the picture ended: {:?}", picture.map_err(|error| error.message()))
         }
         started = browser.started() => started,
@@ -47,7 +50,7 @@ async fn a_checkout_that_holds_each_temporary_folder_gets_no_browser() {
         checkout: Some("/".into()),
         ..server()
     });
-    let picture = capture.capture(request()).await;
+    let picture = capture.capture(request(), slot().await).await;
     assert_eq!(
         picture.map_err(|error| error.message()),
         Err(format!(
@@ -76,8 +79,10 @@ async fn each_browser_gets_only_the_variables_of_the_server_that_it_needs() {
         root: false,
         checkout: None,
     });
-    capture.capture(request()).await.unwrap_err();
-    let environment = browser.environment();
+    capture.capture(request(), slot().await).await.unwrap_err();
+    let mut environment = browser.environment();
+    // The server gives the browser a temporary folder of its own.
+    environment.retain(|name, _| !name.ends_with("TMPDIR"));
     // The names come first, so that a failure shows no value of a variable
     // that the test did not give.
     assert_eq!(

@@ -13,7 +13,9 @@ mod launch;
 mod lookup;
 mod picture;
 mod sandbox;
+mod slots;
 mod switches;
+mod temporary_folder;
 
 pub use capture::{
     BrowserCapture, CaptureError, ChromiumCapture, DescribeRequest, Described, DescribedBox,
@@ -21,6 +23,7 @@ pub use capture::{
 };
 pub use cdp::CdpError;
 pub use lookup::{BrowserLookup, Executables, MACOS_BUNDLES, SystemExecutables};
+pub use slots::{PictureSlot, PictureSlots};
 
 #[cfg(any(test, feature = "mock"))]
 pub use capture::BrowserCaptureMock;
