@@ -24,7 +24,8 @@ use mokly_model::snapshot::MovedEntrySnapshot;
 use crate::assembly::Assembler;
 use crate::assembly_pass::{PassChanges, ViewOutput};
 use crate::assembly_support::{assembler, config, request};
-use crate::stage_support::{Writes, writer_for_pass};
+use crate::stage_spill_support::writer_for_pass;
+use crate::stage_support::Writes;
 
 use super::marker_support::{LIGHT, classified, route};
 use super::marker_views::View;

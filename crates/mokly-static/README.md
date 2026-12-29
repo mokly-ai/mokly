@@ -65,6 +65,10 @@ It keeps the documents that before documents or copied public files embed
 and those that removed previews read.
 The view pass uses byte equality to defer repeated before documents. It holds
 their bytes in memory or in private scratch until it finishes the embed scan.
+The scratch of a store is one file on the file system of the stage. It has no name
+on Unix. On Windows, it has a random name that the system deletes with the last
+handle, and the stage cannot move before that. So an installed output never holds
+a scratch file, and no code has to remove one.
 
 The `mokly-html` document reader scans copied public files. It uses the same
 MIME lookup as Serve and Mokly Cloud, includes unknown types, and skips types
@@ -225,7 +229,8 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/comparison_usage.rs`](./src/comparison_usage.rs) retains base view usage
   for per-view reads during closing projection. It uses the bounded private
   storage in [`src/comparison_scratch.rs`](./src/comparison_scratch.rs), as
-  deferred documents do.
+  deferred documents do. A record gives its bytes back in any order and on any
+  thread.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
   `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
   and install or recover the output directory.
@@ -237,6 +242,8 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/filesystem.rs`](./src/filesystem.rs) defines `Files` and
   `SystemFiles`, the non-following filesystem boundary of the transaction.
   `Files::create_file` opens a new file exclusively for streaming.
+  `Files::spill_file` creates the unnamed scratch file of one store, a
+  `SpillFile` that is written and read at given positions.
 - [`src/file_read.rs`](./src/file_read.rs) provides `open`, which opens a
   regular file without following the final path component.
   `open_root` and `open_confined` open the publication directory and its
