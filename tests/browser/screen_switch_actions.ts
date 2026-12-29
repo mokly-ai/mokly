@@ -61,9 +61,17 @@ export function shownAddress(
   });
 }
 
-/** The number of entries in the page's session history. */
-export function historyLength(page: Page): Promise<number> {
-  return page.evaluate(() => window.history.length);
+/**
+ * The number of entries in the page's session history, the entries of its
+ * frames included. The browser gives the number, because the page's own
+ * `history.length` can lag behind: a frame that Chromium commits while the
+ * page adds an entry sets it back to the number from before that entry.
+ */
+export async function historyLength(page: Page): Promise<number> {
+  const session = await page.context().newCDPSession(page);
+  const { entries } = await session.send("Page.getNavigationHistory");
+  await session.detach();
+  return entries.length;
 }
 
 /**
