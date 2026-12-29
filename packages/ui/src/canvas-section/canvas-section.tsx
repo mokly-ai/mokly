@@ -18,6 +18,7 @@ import { CanvasIcon } from "../icons/icons.js";
 import {
   sectionSpacing,
   type CanvasCell,
+  type CanvasPadding,
   type CanvasSectionKind,
   type CanvasSize,
 } from "./section-layout.js";
@@ -94,6 +95,7 @@ export function CanvasSection({
   interactive = true,
   kind,
   onCopyPath,
+  padding: drawn,
   pairs = false,
   path,
   quietLabel,
@@ -118,6 +120,11 @@ export function CanvasSection({
   kind: CanvasSectionKind;
   /** Receives the path when the reader presses the path chip. */
   onCopyPath?: ((path: string) => void) | undefined;
+  /**
+   * The padding of a fixed document's section, which the canvas sets from its
+   * stage. Without it, the section takes the padding of its kind.
+   */
+  padding?: CanvasPadding | undefined;
   /**
    * Whether the frames are Before and Current pairs, as in Side by side,
    * whose columns stand closer together.
@@ -146,7 +153,9 @@ export function CanvasSection({
   status?: ReactNode;
   title: string;
 }) {
-  const { gaps, padding } = sectionSpacing(kind, compact, pairs);
+  const spacing = sectionSpacing(kind, compact, pairs);
+  const { gaps } = spacing;
+  const padding = drawn ?? spacing.padding;
   return (
     <section
       className="mbk-canvas-section mbk-reset"

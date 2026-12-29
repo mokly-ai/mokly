@@ -50,11 +50,13 @@ function recentPage(runs: Run[]): Response {
 
 /**
  * Prepares a release against a GitHub double at the HTTP boundary. Each state
- * lasts one minute of the wait, and the last one stays.
+ * lasts one minute of the wait, and the last one stays. Each read gets a new
+ * response: on Node 22.15, the garbage collection of a clone also cancels the
+ * body of its original, and a later clone then fails.
  */
 async function prepare(
   t: TestContext,
-  states: { filtered?: Run[]; recent: Run[] | Response }[],
+  states: { filtered?: Run[]; recent: Run[] | (() => Response) }[],
   { pulls = [] as unknown[], requiredCi = "success" } = {},
 ) {
   const root = await temporaryRoot(t);
@@ -66,8 +68,8 @@ async function prepare(
     const state = states[Math.min(minutes, states.length - 1)]!;
     if (url.pathname === RECENT_RUNS) {
       recentReads.push(url.search);
-      return state.recent instanceof Response
-        ? state.recent.clone()
+      return typeof state.recent === "function"
+        ? state.recent()
         : recentPage(state.recent);
     }
     if (url.pathname === CI_RUNS) {
@@ -209,10 +211,10 @@ test("preparation waits for a running push run that only the page of newest runs
 });
 
 test("a failed read of the page of newest runs is a failed read of the runs", async (t) => {
-  const unavailable = new Response("unavailable", { status: 502 });
+  const unavailable = () => new Response("unavailable", { status: 502 });
   const recovered = await prepare(t, [
     { recent: unavailable },
-    { recent: Response.json({}) },
+    { recent: () => Response.json({}) },
     { recent: [mainRun()] },
   ]);
   assert.equal(recovered.selectedRunId, 101, recovered.error);

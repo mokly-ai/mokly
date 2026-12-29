@@ -12,6 +12,7 @@ pub mod private_directory;
 pub mod processes;
 pub mod programs;
 pub mod rename;
+pub mod scratch_file;
 #[cfg(unix)]
 mod unix;
 #[cfg(all(unix, any(target_os = "macos", test)))]
