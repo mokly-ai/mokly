@@ -5,35 +5,40 @@ use std::sync::{Arc, Mutex};
 
 use unimock::{MockFn, Unimock, matching};
 
-use crate::error::Result;
-use crate::filesystem::{FilesMock, SpillFile};
+use crate::filesystem::{FilesMock, SpillFile, SpillFileMock};
 use crate::stage_support::{Writes, active, open, ordinary_writes, relative};
 use crate::stage_writer::StageWriter;
 
-struct RecordedScratch {
-    index: usize,
-    writes: Arc<Mutex<Writes>>,
-}
-
-impl SpillFile for RecordedScratch {
-    fn write(&self, offset: u64, bytes: &[u8]) -> Result<()> {
-        let mut writes = self.writes.lock().unwrap();
-        let file = &mut writes.scratch[self.index];
-        assert_eq!(
-            offset,
-            file.len() as u64,
-            "each record follows the last one"
-        );
-        file.extend_from_slice(bytes);
-        Ok(())
-    }
-
-    fn read(&self, offset: u64, size: usize) -> Result<Vec<u8>> {
-        let mut writes = self.writes.lock().unwrap();
-        writes.reads.push(format!("{}@{offset}", self.index));
-        let start = usize::try_from(offset).unwrap();
-        Ok(writes.scratch[self.index][start..start + size].to_vec())
-    }
+/// One scratch file, whose bytes and reads `writes` records. A store can write without a
+/// read, so the mock checks no call count.
+fn recorded_scratch(writes: &Arc<Mutex<Writes>>) -> Unimock {
+    let index = {
+        let mut writes = writes.lock().unwrap();
+        writes.scratch.push(Vec::new());
+        writes.scratch.len() - 1
+    };
+    let written = writes.clone();
+    let read = writes.clone();
+    Unimock::new((
+        SpillFileMock::write
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, offset, bytes| {
+                let file = &mut written.lock().unwrap().scratch[index];
+                let end = file.len() as u64;
+                assert_eq!(offset, end, "each record follows the last one");
+                file.extend_from_slice(bytes);
+                Ok(())
+            })),
+        SpillFileMock::read
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, offset, size| {
+                let mut writes = read.lock().unwrap();
+                writes.reads.push(format!("{index}@{offset}"));
+                let start = usize::try_from(offset).unwrap();
+                Ok(writes.scratch[index][start..start + size].to_vec())
+            })),
+    ))
+    .no_verify_in_drop()
 }
 
 pub(crate) fn writer_with_spill_limit(limit: usize) -> (StageWriter, Arc<Mutex<Writes>>) {
@@ -67,12 +72,7 @@ fn spill_writer(limit: usize, spill: Spill) -> (StageWriter, Arc<Mutex<Writes>>)
         .each_call(matching!(_))
         .answers_arc(Arc::new(move |_, directory| {
             assert_eq!(relative(directory), "", "the scratch stays in the stage");
-            let mut writes = spills.lock().unwrap();
-            writes.scratch.push(Vec::new());
-            Ok(Arc::new(RecordedScratch {
-                index: writes.scratch.len() - 1,
-                writes: spills.clone(),
-            }) as Arc<dyn SpillFile>)
+            Ok(Arc::new(recorded_scratch(&spills)) as Arc<dyn SpillFile>)
         }));
     let discard = (
         FilesMock::remove_stage
@@ -86,7 +86,6 @@ fn spill_writer(limit: usize, spill: Spill) -> (StageWriter, Arc<Mutex<Writes>>)
                 writes
                     .files
                     .retain(|file| !Path::new(&file.path).starts_with(&name));
-                writes.removed.push(name);
                 Ok(())
             })),
         FilesMock::children

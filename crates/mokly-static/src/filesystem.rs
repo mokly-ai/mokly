@@ -68,6 +68,7 @@ pub trait Files: Send + Sync {
 }
 
 /// An unnamed scratch file. Several threads can read it at the same time.
+#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = SpillFileMock))]
 pub trait SpillFile: Send + Sync {
     /// Write all of `bytes` from the position `offset`.
     fn write(&self, offset: u64, bytes: &[u8]) -> Result<()>;

@@ -32,7 +32,6 @@ pub(crate) struct Writes {
     pub(crate) scratch: Vec<Vec<u8>>,
     /// Each read of a scratch file, as its position in `scratch`, `@`, and the offset.
     pub(crate) reads: Vec<String>,
-    pub(crate) removed: Vec<String>,
 }
 
 impl Writes {
