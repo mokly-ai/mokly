@@ -3,6 +3,7 @@
 //! The writer accepts only [`SafeText`], so every line reached the redactor
 //! or holds only Mokly's fixed and computed text.
 
+use std::env;
 use std::io::{self, IsTerminal, Write};
 #[cfg(windows)]
 use std::os::windows::io::AsRawHandle;
@@ -33,21 +34,47 @@ pub(super) trait Terminal: Send + Sync {
     fn columns(&self) -> Option<usize>;
 }
 
-#[derive(Default)]
 pub(super) struct SystemTerminal {
     raw: AtomicBool,
+    stdout: Screen,
+    stderr: Screen,
+    /// Whether `FORCE_COLOR` asks for colour also on a screen of full lines.
+    forced_color: bool,
+}
+
+impl Default for SystemTerminal {
+    fn default() -> Self {
+        Self {
+            raw: AtomicBool::default(),
+            stdout: Screen::stdout(),
+            stderr: Screen::stderr(),
+            forced_color: env::var_os("FORCE_COLOR").is_some(),
+        }
+    }
+}
+
+impl SystemTerminal {
+    /// The bytes of `text` for `screen`.
+    fn bytes(&self, text: &SafeText, screen: Screen) -> String {
+        let text = lines(text, self.raw.load(Ordering::SeqCst));
+        if screen == Screen::FullLines {
+            without_sequences(&text, self.forced_color)
+        } else {
+            text
+        }
+    }
 }
 
 impl Terminal for SystemTerminal {
     fn stdout(&self, text: &SafeText) {
         let mut stdout = io::stdout().lock();
         let _ = stdout
-            .write_all(lines(text, self.raw.load(Ordering::SeqCst)).as_bytes())
+            .write_all(self.bytes(text, self.stdout).as_bytes())
             .and_then(|()| stdout.flush());
     }
     fn stderr(&self, text: &SafeText) {
         let mut stderr = io::stderr().lock();
-        let _ = stderr.write_all(lines(text, self.raw.load(Ordering::SeqCst)).as_bytes());
+        let _ = stderr.write_all(self.bytes(text, self.stderr).as_bytes());
     }
     fn raw_mode(&self, enabled: bool) {
         self.raw.store(enabled, Ordering::SeqCst);
@@ -117,6 +144,22 @@ fn lines(text: &str, raw: bool) -> String {
     } else {
         text.into()
     }
+}
+
+/// Remove each ANSI CSI sequence, and keep the colour sequences when `color` is true.
+fn without_sequences(text: &str, color: bool) -> String {
+    let mut parts = text.split("\x1b[");
+    let mut result = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let end = part.find(|character| matches!(character, '@'..='~'));
+        let (sequence, rest) = part.split_at(end.map_or(part.len(), |end| end + 1));
+        if color && sequence.ends_with('m') {
+            result.push_str("\x1b[");
+            result.push_str(sequence);
+        }
+        result.push_str(rest);
+    }
+    result
 }
 
 #[cfg(test)]

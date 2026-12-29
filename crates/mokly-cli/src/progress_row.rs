@@ -44,11 +44,12 @@ pub(super) fn redraw(
     open: Option<usize>,
     text: &SafeText,
 ) -> Option<usize> {
-    let columns = terminal.columns().unwrap_or(columns);
+    let now = terminal.columns();
+    let columns = now.unwrap_or(columns);
     let mut row = SafeText::default();
     if let Some(before) = open {
         row.push_fixed(ERASE);
-        if columns < before {
+        if now.is_some_and(|now| now < before) {
             row.push_fixed(ERASE_BELOW);
         }
     }
@@ -66,9 +67,9 @@ pub(super) fn redraw(
 
 /// End the open row of redraw mode, whose terminal had `open` columns, so that a
 /// text on stderr starts below it.
-pub(super) fn close(terminal: &dyn Terminal, columns: usize, open: usize) {
+pub(super) fn close(terminal: &dyn Terminal, open: usize) {
     let mut end = SafeText::from(fixed!("\n"));
-    if terminal.columns().unwrap_or(columns) < open {
+    if terminal.columns().is_some_and(|now| now < open) {
         end.push_fixed(ERASE_BELOW);
     }
     terminal.stdout(&end);

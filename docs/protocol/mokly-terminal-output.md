@@ -230,14 +230,14 @@ before installation or upload. `serve` refuses `--strict` with `cli-invalid`.
 
 Shortcuts are available only for rich watched Serve with readable stdin:
 
-| Key    | Action                                                       |
-| ------ | ------------------------------------------------------------ |
-| `o`    | Open the served URL in the default browser.                  |
-| `r`    | Enqueue a rebuild through the serialized watch-action queue. |
-| `c`    | Clear the terminal and reprint the header and URL.           |
-| `h`    | Print the shortcut list.                                     |
-| `q`    | Close Serve cleanly.                                         |
-| Ctrl+C | Close Serve cleanly.                                         |
+| Key    | Action                                                                                          |
+| ------ | ----------------------------------------------------------------------------------------------- |
+| `o`    | Open the served URL in the default browser.                                                     |
+| `r`    | Enqueue a rebuild through the serialized watch-action queue.                                    |
+| `c`    | [Clear the terminal](./mokly-terminal-progress.md#progress-row) and reprint the header and URL. |
+| `h`    | Print the shortcut list.                                                                        |
+| `q`    | Close Serve cleanly.                                                                            |
+| Ctrl+C | Close Serve cleanly.                                                                            |
 
 Unknown keys are ignored. Raw mode is enabled only for TTY stdin and its prior
 state is restored on close. Mokly stops reading stdin during shutdown so a

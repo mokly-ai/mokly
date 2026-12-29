@@ -869,8 +869,9 @@ changed.
   the width from `Terminal::columns`, erases the row, and cuts the new line.
   `Screen` in [`src/terminal.rs`](./src/terminal.rs) says at the start of a
   command whether stdout and stderr act on ANSI sequences. It only reads the
-  output mode of a Windows console. Each new writer of a sequence asks `Screen`
-  or `Style::color` first.
+  output mode of a Windows console. `SystemTerminal` removes each sequence from a
+  text for a console that would print it, so a new writer needs no check. A new
+  redraw asks `Screen` first, because such a console cannot replace a row.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the
   `StaticOutput` adapter and the publish orchestration.
 - [`src/output.rs`](./src/output.rs), [`src/codes.rs`](./src/codes.rs), and

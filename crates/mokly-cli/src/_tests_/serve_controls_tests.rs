@@ -8,13 +8,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Redactor, SafeText};
-use mokly_model::fixed;
 use tokio::sync::watch;
 use unimock::{MockFn, Unimock, matching};
 
 use super::{Controls, Input, KeyboardInputMock, Shortcut, browser_warning, shortcut};
 use crate::serve_rebuild;
-use crate::terminal::TerminalMock;
 
 fn reader_stops_without_stopping_serve(closed: bool) {
     let reads = Arc::new(AtomicUsize::new(0));
@@ -52,7 +50,7 @@ fn reader_stops_without_stopping_serve(closed: bool) {
         redactor: Arc::new(Redactor::default()),
         terminal: Arc::new(Unimock::new(())),
     };
-    controls.read(&input, true);
+    controls.read(&input);
     assert_eq!(reads.load(Ordering::SeqCst), 1, "input was retried");
     assert!(!*stopped.borrow(), "EOF must not stop Serve");
 }
@@ -65,43 +63,6 @@ fn stdin_eof_stops_the_reader_without_stopping_serve() {
 #[test]
 fn stdin_error_stops_the_reader_without_stopping_serve() {
     reader_stops_without_stopping_serve(false);
-}
-
-#[test]
-fn clear_prints_the_layout_again_and_clears_only_a_terminal_that_can() {
-    for (clears, written) in [(true, "\x1b[2J\x1b[Hlayout"), (false, "layout")] {
-        let keys = Arc::new(AtomicUsize::new(0));
-        let input = Unimock::new(KeyboardInputMock::read.each_call(matching!()).answers_arc(
-            Arc::new(move |_| {
-                let key = ['c', 'q'][keys.fetch_add(1, Ordering::SeqCst)];
-                Ok(Input::Key(KeyEvent::new(
-                    KeyCode::Char(key),
-                    KeyModifiers::NONE,
-                )))
-            }),
-        ));
-        let (stop, _) = watch::channel(false);
-        let (rebuild, _requests, _rebuilds) = serve_rebuild::queue();
-        let controls = Controls {
-            stop,
-            rebuild,
-            url: "http://127.0.0.1:4173".into(),
-            layout: SafeText::from(fixed!("layout")),
-            style: Style {
-                mode: Mode::Rich,
-                color: false,
-                ascii: false,
-                columns: 80,
-            },
-            redactor: Arc::new(Redactor::default()),
-            terminal: Arc::new(Unimock::new(
-                TerminalMock::stdout
-                    .next_call(matching!(_))
-                    .answers_arc(Arc::new(move |_, text| assert_eq!(*text, written))),
-            )),
-        };
-        controls.read(&input, clears);
-    }
 }
 
 #[test]

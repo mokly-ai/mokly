@@ -13,7 +13,7 @@ use std::fs::{File, OpenOptions};
 use std::mem;
 use std::os::windows::io::AsRawHandle;
 use std::path::Path;
-use std::process::{self, Command, Stdio};
+use std::process::{self, Command, Output, Stdio};
 
 use tempfile::TempDir;
 use windows_sys::Win32::System::Console::{
@@ -70,7 +70,9 @@ fn console_probe() {
         let start = cursor(&console);
         // SAFETY: the handle is open.
         assert_ne!(unsafe { SetConsoleMode(console.as_raw_handle(), mode) }, 0);
-        assert_eq!(build(root.path(), &cache, &console, arguments), succeeds);
+        let stdout = Stdio::from(console.try_clone().unwrap());
+        let build = build(root.path(), &cache, stdout, &console, arguments);
+        assert_eq!(build.status.success(), succeeds);
         let mut after = 0;
         // SAFETY: the handle is open, and `after` is a valid place for the result.
         assert_ne!(
@@ -93,14 +95,25 @@ fn console_probe() {
         }
     }
 
+    // The pipe keeps its colour, because only the console cannot show it.
+    let piped = build(
+        root.path(),
+        &cache,
+        Stdio::piped(),
+        &console,
+        &["--no-changes"],
+    );
+    let piped = String::from_utf8(piped.stdout).unwrap();
+    assert!(piped.contains("\x1b[32m+\x1b[0m Built Mokly"), "{piped:?}");
+
     let ansi = TEXT_ONLY | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
     let rows = run(ansi, &["--no-changes"], true);
     assert_eq!(label(&rows), 1, "{rows}");
     process::exit(CHECKED);
 }
 
-/// Run a rich build on `console`, and return whether it succeeds.
-fn build(root: &Path, cache: &Cache, console: &File, arguments: &[&str]) -> bool {
+/// Run a rich build that writes its errors to `console`.
+fn build(root: &Path, cache: &Cache, stdout: Stdio, console: &File, arguments: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_mokly"))
         .arg("build")
         .args(arguments)
@@ -115,11 +128,12 @@ fn build(root: &Path, cache: &Cache, console: &File, arguments: &[&str]) -> bool
         .env_remove("FORCE_COLOR")
         .env_remove("TERM")
         .stdin(Stdio::null())
-        .stdout(console.try_clone().unwrap())
+        .stdout(stdout)
         .stderr(console.try_clone().unwrap())
-        .status()
+        .spawn()
         .unwrap()
-        .success()
+        .wait_with_output()
+        .unwrap()
 }
 
 fn cursor(console: &File) -> COORD {

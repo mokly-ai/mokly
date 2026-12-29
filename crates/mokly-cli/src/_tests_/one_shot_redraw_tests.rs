@@ -162,7 +162,7 @@ fn each_progress_row_follows_the_width_that_the_terminal_has_at_its_write() {
                 "\x1b[2K\x1b[JRendering catalogue · r…\r",
                 "\x1b[2K\x1b[J…\r",
                 "\x1b[2KRendering catalogue · finding changes\r",
-                "\x1b[2K\x1b[JRendering catalogue · reading base catalogue\r",
+                "\x1b[2KRendering catalogue · reading base catalogue\r",
             ],
         ),
         (

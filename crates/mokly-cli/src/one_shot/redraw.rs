@@ -3,7 +3,6 @@
 use std::sync::{Arc, Mutex};
 
 use mokly_cli::redaction::SafeText;
-use mokly_model::fixed;
 
 use crate::progress_row;
 use crate::terminal::Terminal;
@@ -46,10 +45,7 @@ impl Terminal for Redraw {
         }
         let mut open = self.open.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(before) = open.take() {
-            match self.columns {
-                Some(columns) => progress_row::close(self.inner.as_ref(), columns, before),
-                None => self.inner.stdout(&SafeText::from(fixed!("\n"))),
-            }
+            progress_row::close(self.inner.as_ref(), before);
         }
         self.inner.stderr(text);
     }

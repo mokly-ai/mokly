@@ -32,7 +32,7 @@ use terminal_size::{Width, terminal_size};
 use crate::entry_mcp;
 use crate::serve_lifeline::{self, Lifeline};
 use crate::serve_terminal::ServeTerminal;
-use crate::terminal::{Screen, SystemTerminal, Terminal};
+use crate::terminal::{SystemTerminal, Terminal};
 use crate::{entry_connect, entry_login, entry_publish, entry_serve, entry_skills};
 
 pub(super) fn main() -> ExitCode {
@@ -62,13 +62,11 @@ pub(super) fn main() -> ExitCode {
         io::stdout().is_terminal(),
         matches!(&parsed, Ok(cli) if matches!(cli.command, None | Some(Verb::Serve(_)))),
     );
-    let (stdout, stderr) = (Screen::stdout(), Screen::stderr());
     let style = Style {
         mode: reporter.text_mode(),
         color: env::var_os("NO_COLOR").is_none()
             && (env::var_os("FORCE_COLOR").is_some()
-                || (stderr == Screen::Rows
-                    && stdout != Screen::FullLines
+                || (io::stderr().is_terminal()
                     && env::var("TERM").ok().as_deref() != Some("dumb"))),
         ascii: cfg!(windows)
             && env::var_os("WT_SESSION").is_none()

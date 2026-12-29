@@ -27,7 +27,7 @@ use crate::raw_mode::RawMode;
 #[cfg(unix)]
 use crate::serve_keyboard_unix::UnixKeyboard;
 use crate::serve_rebuild::RebuildRequests;
-use crate::terminal::{Screen, Terminal};
+use crate::terminal::Terminal;
 
 /// Poll interval used by the keyboard reader and its shutdown supervisor.
 pub(super) const INPUT_INTERVAL: Duration = Duration::from_millis(100);
@@ -134,8 +134,7 @@ impl KeyboardInput for SystemKeyboard {
 }
 
 impl Controls {
-    /// Run each shortcut. `clears` says whether the terminal can clear its screen.
-    fn read(&self, input: &dyn KeyboardInput, clears: bool) {
+    fn read(&self, input: &dyn KeyboardInput) {
         while !*self.stop.borrow() {
             let key = match input.read() {
                 Ok(Input::Key(key)) => key,
@@ -149,13 +148,9 @@ impl Controls {
                 Some(Shortcut::Close) => {
                     self.stop.send_replace(true);
                 }
-                Some(Shortcut::Clear) => {
-                    let mut screen = SafeText::default();
-                    if clears {
-                        screen.push_fixed(fixed!("\x1b[2J\x1b[H"));
-                    }
-                    self.terminal.stdout(&(screen + &self.layout));
-                }
+                Some(Shortcut::Clear) => self
+                    .terminal
+                    .stdout(&(SafeText::from(fixed!("\x1b[2J\x1b[H")) + &self.layout)),
                 Some(Shortcut::Open) => open(
                     &self.url,
                     &self.style,
@@ -178,14 +173,13 @@ pub(super) fn start(enabled: bool, controls: Controls) -> Option<JoinHandle<()>>
     let input: Arc<dyn KeyboardInput> = Arc::new(UnixKeyboard::default());
     #[cfg(not(unix))]
     let input: Arc<dyn KeyboardInput> = Arc::new(SystemKeyboard);
-    let clears = Screen::stdout() != Screen::FullLines;
     let raw = RawMode::enable(controls.terminal.clone()).ok()?;
     let mut stopped = controls.stop.subscribe();
     let (finished, mut completed) = oneshot::channel();
     thread::Builder::new()
         .name("mokly-keyboard".into())
         .spawn(move || {
-            controls.read(input.as_ref(), clears);
+            controls.read(input.as_ref());
             let _ = finished.send(());
         })
         .ok()?;
