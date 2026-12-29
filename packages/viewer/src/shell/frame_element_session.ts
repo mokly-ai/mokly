@@ -136,6 +136,18 @@ export class FrameElementSession {
   }
 
   /**
+   * Read the layers at any other moment, such as after a wait for the
+   * frame's next list: as `prepare`, except that a failed list stays failed.
+   * Only a new `layers` event or a moment of the layer reads lists again
+   * after it.
+   */
+  latest(): Promise<FrameElementState> {
+    return listFailed(this.state)
+      ? Promise.resolve(this.state)
+      : this.prepare();
+  }
+
+  /**
    * The frame's layers changed: list them again while the session holds
    * them, or after a failed list. A list that runs lists once more after it.
    */

@@ -34,14 +34,23 @@ export function exactElementFrame(
   return session;
 }
 
+/**
+ * How an element interaction reads the layers of a frame. `prepare` is a
+ * moment of the layer reads, which lists again after a failed list. `latest`
+ * is a read after a wait for the next list, which rejects a failed list with
+ * `unavailable`.
+ */
+export type FrameElementRead = "prepare" | "latest";
+
 /** The listed layers of a frame, which an element interaction lists first. */
 export async function prepareFrameElements(
   registry: ShellFrameRegistry,
   session: ShellFrameSession,
   current: () => boolean,
+  read: FrameElementRead = "prepare",
 ): Promise<Extract<FrameElementState, { kind: "ready" }>> {
   const capture = captureFrame(session);
-  await registry.elements.prepare(session);
+  await registry.elements[read](session);
   if (!current() || !currentFrameCapture(registry, capture))
     throw new ObsoleteInspection();
   const state = registry.elements.getState(session);

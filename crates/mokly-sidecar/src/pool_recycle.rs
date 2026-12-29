@@ -1,10 +1,13 @@
 //! Sidecar recycling and retirement preserve each slot's replacement state.
 
+use std::sync::Mutex;
+
 use crate::error::Result;
 use crate::pool::Pool;
+use crate::pool_cleanup;
 use crate::pool_options::Recycling;
 use crate::pool_retirement::Signal;
-use crate::pool_state::Slot;
+use crate::pool_state::{Slot, State};
 use crate::pool_timing::Reason;
 use crate::workers::WorkerControl;
 
@@ -75,18 +78,26 @@ impl Pool {
             tracing::warn!(error = %failure.error, "sidecar recycle failed");
         }
     }
+}
 
-    /// End a process that a failure left unusable, so that the next request replaces it.
-    pub(super) fn replace(&self, index: usize, control: &dyn WorkerControl) -> Result<()> {
-        let stopped = {
-            let mut state = self.lock();
-            state.replacement_reasons.insert(index, Reason::Replacement);
-            state.stopped
-        };
-        if stopped {
-            control.kill()
-        } else {
-            Reason::Replacement.kill(control)
-        }
+/// End a process that a failure left unusable, so that the next request in its slot starts a
+/// new one. The release thread holds no pool, so the rule needs only the shared state.
+pub(super) fn replace(
+    state: &Mutex<State>,
+    index: usize,
+    control: &dyn WorkerControl,
+) -> Result<()> {
+    let stopped = {
+        let mut state = pool_cleanup::lock(state);
+        state.replacement_reasons.insert(index, Reason::Replacement);
+        state.stopped
+    };
+    if stopped {
+        control.kill()?;
+    } else {
+        Reason::Replacement.kill(control)?;
     }
+    // After a failed kill the process can still hold its contexts, so they stay on the slot.
+    pool_cleanup::lock(state).end_contexts(index);
+    Ok(())
 }
