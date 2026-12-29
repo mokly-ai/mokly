@@ -1,4 +1,4 @@
-//! The writes of `main.*` start rebuilds only until they settle, and each edit starts one.
+//! The writes of `main.*` start rebuilds only until they settle.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -14,15 +14,15 @@ use super::{MainLoads, Origin, REBUILD_LIMIT};
 use crate::serve_watch::serve_watch_tests::config;
 use crate::serve_watch_files::ObserversMock;
 
-const COUNT: &str = "data/count.txt";
+pub(super) const COUNT: &str = "data/count.txt";
 const INPUTS: [&str; 3] = [COUNT, "data/title.txt", ".storybook/main.mjs"];
 
 /// A Serve with one `main.*`, whose files hold only a text.
-struct Lab {
+pub(super) struct Lab {
     root: PathBuf,
-    loads: MainLoads,
+    pub(super) loads: MainLoads,
     plan: Plan,
-    files: Arc<Mutex<BTreeMap<PathBuf, String>>>,
+    pub(super) files: Arc<Mutex<BTreeMap<PathBuf, String>>>,
 }
 
 fn state(text: &str) -> FileState {
@@ -30,7 +30,7 @@ fn state(text: &str) -> FileState {
 }
 
 impl Lab {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         // The record resolves the links of the source root.
         let root = dunce::canonicalize(env!("CARGO_MANIFEST_DIR")).unwrap();
         let mut config = config("specs");
@@ -47,12 +47,12 @@ impl Lab {
         }
     }
 
-    fn write(&self, path: &str, text: &str) {
+    pub(super) fn write(&self, path: &str, text: &str) {
         let mut files = self.files.lock().unwrap();
         files.insert(self.root.join(path), text.into());
     }
 
-    fn read(&self, path: &str) -> Option<String> {
+    pub(super) fn read(&self, path: &str) -> Option<String> {
         self.files
             .lock()
             .unwrap()
@@ -61,7 +61,7 @@ impl Lab {
     }
 
     /// A load that found `before` in `path` leaves it with its present text.
-    fn left(&self, path: &str, before: Option<&str>) {
+    pub(super) fn left(&self, path: &str, before: Option<&str>) {
         let digest = self.read(path);
         let state = digest
             .as_deref()
@@ -78,7 +78,7 @@ impl Lab {
     }
 
     /// A load that found `before` in the count.
-    fn load(&self, before: Option<&str>, written: Vec<WrittenFile>) {
+    pub(super) fn load(&self, before: Option<&str>, written: Vec<WrittenFile>) {
         let read = |input: &str| match input {
             COUNT => before.map(|text| Some(text.into())).into_iter().collect(),
             _ => Vec::new(),
@@ -90,7 +90,7 @@ impl Lab {
         });
     }
 
-    fn origin(&self, path: &str, kind: Kind) -> Option<Origin> {
+    pub(super) fn origin(&self, path: &str, kind: Kind) -> Option<Origin> {
         let files = self.files.clone();
         let files = Unimock::new(
             ObserversMock::holds
@@ -109,11 +109,11 @@ impl Lab {
     }
 
     /// Take the change of `path`, and say whether it starts a rebuild.
-    fn takes(&self, path: &str) -> bool {
+    pub(super) fn takes(&self, path: &str) -> bool {
         self.takes_as(path, Action::Rebuild)
     }
 
-    fn takes_as(&self, path: &str, action: Action) -> bool {
+    pub(super) fn takes_as(&self, path: &str, action: Action) -> bool {
         let origin = self.origin(path, Kind::File);
         if let Some(origin) = origin {
             self.loads.starts(&self.root.join(path), action, origin);
@@ -123,7 +123,7 @@ impl Lab {
 
     /// Rebuild until no write of `main.*` starts the next rebuild. Each load writes what `next`
     /// makes of the text that it read. Give the number of rebuilds.
-    fn rebuilds(&self, next: impl Fn(&str) -> String) -> u32 {
+    pub(super) fn rebuilds(&self, next: impl Fn(&str) -> String) -> u32 {
         for count in 1..100 {
             self.loads.begin(true);
             let before = self.read(COUNT).unwrap_or_default();
@@ -136,14 +136,14 @@ impl Lab {
         panic!("the rebuilds never end")
     }
 
-    fn edit(&self, path: &str, text: &str) {
+    pub(super) fn edit(&self, path: &str, text: &str) {
         self.write(path, text);
         assert!(self.takes(path), "an edit of {path} starts a rebuild");
     }
 }
 
 /// Count up to `last`.
-fn count(last: u32) -> impl Fn(&str) -> String {
+pub(super) fn count(last: u32) -> impl Fn(&str) -> String {
     move |text| last.min(text.parse::<u32>().unwrap_or(0) + 1).to_string()
 }
 
@@ -182,18 +182,6 @@ fn a_text_that_never_settles_ends_until_an_input_of_main_changes() {
 }
 
 #[test]
-fn an_edit_before_the_limit_starts_the_count_again() {
-    let lab = Lab::new();
-    for page in 0..REBUILD_LIMIT * 2 {
-        lab.loads.begin(true);
-        lab.write(COUNT, &page.to_string());
-        lab.left(COUNT, Some("other"));
-        assert_eq!(lab.origin(COUNT, Kind::File), Some(Origin::Load));
-        lab.edit("specs/page.html", &page.to_string());
-    }
-}
-
-#[test]
 fn two_loads_and_two_preparations_of_one_rebuild_count_once() {
     let lab = Lab::new();
     for rebuild in 1..=REBUILD_LIMIT {
@@ -206,84 +194,6 @@ fn two_loads_and_two_preparations_of_one_rebuild_count_once() {
         }
         assert_eq!(lab.takes(COUNT), rebuild < REBUILD_LIMIT, "{rebuild}");
     }
-}
-
-#[test]
-fn a_write_over_an_edit_that_another_load_read_starts_a_rebuild() {
-    let lab = Lab::new();
-    lab.write(COUNT, "same");
-    let write = || {
-        lab.loads.begin(true);
-        lab.write(COUNT, "same");
-        // This load did not read the file, but the load of another folder did.
-        lab.left(COUNT, Some("same"));
-        lab.takes(COUNT)
-    };
-    assert_eq!([write(), write()], [true, false]);
-    lab.edit(COUNT, "a person");
-    assert_eq!([write(), write()], [true, false]);
-}
-
-#[test]
-fn an_edit_that_the_next_load_writes_over_starts_the_count_again() {
-    let lab = Lab::new();
-    assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT);
-    lab.loads.begin(true);
-    // Two loads of one rebuild, with a save between them that Serve did not see yet.
-    lab.write(COUNT, "11");
-    lab.left(COUNT, Some("10"));
-    assert_eq!(lab.origin(COUNT, Kind::File), None);
-    lab.write(COUNT, "101");
-    lab.left(COUNT, Some("100"));
-    assert!(lab.takes(COUNT));
-    assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT - 1);
-}
-
-#[test]
-fn a_change_after_the_load_is_an_edit() {
-    let lab = Lab::new();
-    assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT);
-    lab.write(COUNT, "a person");
-    assert_eq!(lab.origin(COUNT, Kind::File), Some(Origin::Edit));
-    lab.files.lock().unwrap().clear();
-    assert_eq!(lab.origin(COUNT, Kind::File), Some(Origin::Edit), "deleted");
-    lab.left(COUNT, None);
-    lab.left(COUNT, None);
-    assert_eq!(lab.origin(COUNT, Kind::File), None, "deleted by the load");
-}
-
-#[test]
-fn a_deletion_after_an_edit_is_an_edit() {
-    let lab = Lab::new();
-    for _ in 0..2 {
-        lab.loads.begin(true);
-        lab.left(COUNT, None);
-    }
-    assert_eq!(lab.origin(COUNT, Kind::File), None, "deleted by the load");
-    lab.edit(COUNT, "a person");
-    lab.files.lock().unwrap().clear();
-    assert_eq!(lab.origin(COUNT, Kind::File), Some(Origin::Edit));
-}
-
-#[test]
-fn a_write_over_an_edit_that_an_earlier_load_only_read_starts_a_rebuild() {
-    let lab = Lab::new();
-    let same = |_: &str| "same".to_owned();
-    assert_eq!(lab.rebuilds(same), 2);
-    lab.loads.begin(true);
-    // The save came after the drain, so only the loads saw it.
-    lab.load(Some("a person"), Vec::new());
-    lab.left(COUNT, Some("same"));
-    assert!(lab.takes(COUNT));
-}
-
-#[test]
-fn an_edit_that_can_select_another_main_starts_the_count_again() {
-    let lab = Lab::new();
-    assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT);
-    lab.write(".storybook/main.js", "");
-    assert!(lab.takes_as(".storybook/main.js", Action::Config));
-    assert_eq!(lab.rebuilds(count(u32::MAX)), REBUILD_LIMIT);
 }
 
 #[test]

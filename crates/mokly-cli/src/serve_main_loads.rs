@@ -228,5 +228,8 @@ impl DiagnosticLines for ObservedLoads {
 }
 
 #[cfg(test)]
+#[path = "_tests_/serve_main_edits_tests.rs"]
+mod serve_main_edits_tests;
+#[cfg(test)]
 #[path = "_tests_/serve_main_loads_tests.rs"]
 mod serve_main_loads_tests;
