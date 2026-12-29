@@ -214,18 +214,12 @@ pub(crate) fn describe(
         .iter()
         .map(|module| (module.path.clone(), module.digest.clone()))
         .collect();
-    let imported_assets = result
-        .modules
-        .iter()
-        .filter(|module| module.imported_asset == Some(true))
-        .map(|module| module.path.clone())
-        .collect();
-    let package_imports = result
-        .modules
-        .iter()
-        .filter(|module| module.package_import == Some(true))
-        .map(|module| module.path.clone())
-        .collect();
+    let named = |selects: fn(&results::Module) -> bool| {
+        let modules = result.modules.iter().filter(|module| selects(module));
+        modules.map(|module| module.path.clone()).collect()
+    };
+    let imported_assets = named(|module| module.imported_asset == Some(true));
+    let package_imports = named(|module| module.package_import == Some(true));
     let lease = if let Some(lease) = live_leases.get(&result.generation) {
         lease.clone()
     } else {

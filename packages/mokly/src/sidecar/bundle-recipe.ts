@@ -109,15 +109,9 @@ export async function bundleRecipe(
       const state = inputs.states?.get(absolute);
       if (state) readStates[module.path] = state;
       if (importedAssets.has(module.path)) module.importedAsset = true;
+      // The digest names the bytes of a stylesheet too, which are no part of it.
       if (sourced)
-        hash.update(
-          JSON.stringify([
-            module.path,
-            module.imports,
-            module.importedAsset,
-            ...(module.linkedNames ?? []),
-          ]),
-        );
+        hash.update(JSON.stringify({ ...module, digest: undefined }));
       if (!module.path.endsWith(".css")) {
         if (sourced) hash.update(text);
         physicalInputs[absolute] = module.digest;
