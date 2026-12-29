@@ -9,7 +9,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::command::{Output, RunnerMock};
 use crate::disk::{DiskMock, WorkingPath};
 use crate::identity::RepoPath;
-use crate::repository::{GitRepository, Repository, WorkingPathStatus};
+use crate::repository::{ClassifiedPath, GitRepository, Repository, WorkingPathStatus};
 
 #[test]
 fn a_link_loaded_in_another_case_has_the_status_of_its_stored_name() {
@@ -79,9 +79,16 @@ fn a_link_loaded_in_another_case_has_the_status_of_its_stored_name() {
             ])
             .unwrap(),
         [
-            WorkingPathStatus::Ignored,
-            WorkingPathStatus::Ignored,
-            WorkingPathStatus::NestedRepository(path("vendor/nested")),
+            ("theme/a.css", WorkingPathStatus::Ignored),
+            ("theme/b.css", WorkingPathStatus::Ignored),
+            (
+                "vendor/nested/link/skin.css",
+                WorkingPathStatus::NestedRepository(path("vendor/nested")),
+            ),
         ]
+        .map(|(name, status)| ClassifiedPath {
+            name: path(name),
+            status,
+        })
     );
 }

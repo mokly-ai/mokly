@@ -10,6 +10,8 @@ use crate::repository::GitRepository;
 
 /// One loaded path, in the spelling of the load and in the spelling of Git.
 pub(crate) struct PathSpellings {
+    /// The one name of the whole path, for each spelling that loads the file.
+    pub(crate) name: RepoPath,
     /// The loaded spelling first, and then each different spelling of Git.
     pub(crate) names: Vec<RepoPath>,
     /// The path that Git lists for its status.
@@ -51,11 +53,14 @@ impl GitRepository {
             };
             let checkout_candidate =
                 checkout_candidate.map(|folder| same_depth(&query, &folder).unwrap_or(folder));
+            let below = &path.as_str()[entry.as_str().len()..];
+            let name = RepoPath::parse(&format!("{}{below}", query.as_str()))?;
             let mut names = vec![entry];
             if names[0] != query {
                 names.push(query.clone());
             }
             spellings.push(PathSpellings {
+                name,
                 names,
                 query,
                 checkout_candidate,
@@ -63,12 +68,15 @@ impl GitRepository {
         }
         let composed = spellings
             .iter()
-            .map(|path| compose(path.query.as_str()))
+            .map(|path| compose(path.name.as_str()))
             .collect::<Vec<_>>();
         if composed.iter().any(Option::is_some) && self.composes_names()? {
-            for (path, composed) in spellings.iter_mut().zip(composed) {
-                if let Some(composed) = composed {
-                    path.names.push(RepoPath::parse(&composed)?);
+            for (path, name) in spellings.iter_mut().zip(composed) {
+                if let Some(name) = name {
+                    path.name = RepoPath::parse(&name)?;
+                }
+                if let Some(query) = compose(path.query.as_str()) {
+                    path.names.push(RepoPath::parse(&query)?);
                 }
             }
         }

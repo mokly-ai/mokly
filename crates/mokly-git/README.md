@@ -82,7 +82,8 @@ untracked paths. Rename records keep Git's previous path and similarity.
 Untracked additions never infer a rename.
 
 `Repository::working_path_statuses` classifies a batch of `RepoPath`s, with
-one `WorkingPathStatus` per input in order. It reports exact tracked files,
+one `ClassifiedPath` per input in order. Its `name` is the same for each
+spelling that loads one file. Its `status` reports exact tracked files,
 untracked and unignored files, ignored files, the directory of an unignored
 nested checkout, or the directory of a tracked submodule. It checks the
 index for exact entries and gitlinks. It uses bounded `ls-files` queries to
@@ -92,7 +93,7 @@ as a separate path to check it. Empty input starts no Git command. The index
 listing goes through `Runner::stream`, which has no output bound, and the
 reader keeps only the records of the requested paths. A path matches in its
 loaded spelling and in the
-[spellings of Git](../../docs/protocol/mokly-git.md#file-listings).
+[spelling of Git](../../docs/protocol/mokly-git.md#file-listings).
 
 Tree queries use literal pathspecs and NUL records. Requested files and their
 ancestor attribute files share a missing-object preflight with lazy fetch

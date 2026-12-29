@@ -200,6 +200,14 @@ fn working_path_status_finds_decomposed_names_that_macos_git_composes() {
             WorkingPathStatus::Submodule(path("Caf\u{e9}/submodule")),
         ]
     );
+    let written = [path("fresh/te\u{301}.css"), path("fresh/t\u{e9}.css")];
+    let classified = fixture.repository().working_path_statuses(&written);
+    assert!(
+        classified
+            .unwrap()
+            .iter()
+            .all(|file| file.name == written[1])
+    );
 
     fixture.git(&["config", "core.precomposeUnicode", "false"]);
     assert_eq!(
@@ -259,5 +267,6 @@ fn path(value: &str) -> RepoPath {
 
 fn statuses(fixture: &Fixture, paths: &[&str]) -> Vec<WorkingPathStatus> {
     let paths: Vec<_> = paths.iter().map(|value| path(value)).collect();
-    fixture.repository().working_path_statuses(&paths).unwrap()
+    let classified = fixture.repository().working_path_statuses(&paths).unwrap();
+    classified.into_iter().map(|path| path.status).collect()
 }

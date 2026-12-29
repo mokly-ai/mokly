@@ -30,6 +30,16 @@ pub enum WorkingPathStatus {
     Submodule(RepoPath),
 }
 
+/// A classified working file.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ClassifiedPath {
+    /// One name for each spelling that loads the file: the path as the folder
+    /// of its first link stores it, composed when Git composes names.
+    pub name: RepoPath,
+    /// Git's classification of the path.
+    pub status: WorkingPathStatus,
+}
+
 /// Immutable-base operations for a validated repository root.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = RepositoryMock))]
 pub trait Repository: Send + Sync {
@@ -85,7 +95,7 @@ pub trait Repository: Send + Sync {
     fn indexed_paths(&self, pathspecs: &[&str]) -> Result<Vec<RepoPath>>;
     /// Classify each working file in input order. A path through a symbolic
     /// link uses the first link's status. Pass the target separately to check it.
-    fn working_path_statuses(&self, paths: &[RepoPath]) -> Result<Vec<WorkingPathStatus>>;
+    fn working_path_statuses(&self, paths: &[RepoPath]) -> Result<Vec<ClassifiedPath>>;
     /// Read regular working bytes and their Git-clean object identity.
     fn working(&self, path: &RepoPath, limit: usize) -> Result<Option<WorkingFile>>;
     /// Read confined regular working bytes without starting Git.

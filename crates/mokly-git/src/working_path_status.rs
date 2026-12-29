@@ -8,13 +8,10 @@ use crate::changes::fields;
 use crate::error::Result;
 use crate::identity::RepoPath;
 use crate::index_paths::{INDEX_RECORDS, IndexPaths};
-use crate::repository::{GitRepository, WorkingPathStatus};
+use crate::repository::{ClassifiedPath, GitRepository, WorkingPathStatus};
 
 impl GitRepository {
-    pub(crate) fn classify_working_paths(
-        &self,
-        paths: &[RepoPath],
-    ) -> Result<Vec<WorkingPathStatus>> {
+    pub(crate) fn classify_working_paths(&self, paths: &[RepoPath]) -> Result<Vec<ClassifiedPath>> {
         if paths.is_empty() {
             return Ok(Vec::new());
         }
@@ -53,16 +50,17 @@ impl GitRepository {
         let ignored = self.other_paths(unchecked, true)?;
         self.runner.checkpoint()?;
         Ok(paths
-            .iter()
+            .into_iter()
             .zip(statuses)
-            .map(|(path, status)| {
-                status.unwrap_or_else(|| {
+            .map(|(path, status)| ClassifiedPath {
+                status: status.unwrap_or_else(|| {
                     if path.names.iter().any(|name| ignored.contains(name)) {
                         WorkingPathStatus::Ignored
                     } else {
                         WorkingPathStatus::Untracked
                     }
-                })
+                }),
+                name: path.name,
             })
             .collect())
     }

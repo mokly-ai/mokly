@@ -76,7 +76,7 @@ So the 64 MiB capture bound does not apply to that listing, and an index of
 any size gives each status.
 
 Git can spell a file differently from the load. The status check compares
-these spellings and keeps the loaded one for the warning:
+these spellings:
 
 - With `core.precomposeUnicode` on macOS, Git joins each letter with its
   combining marks, in its arguments and in the names that it reads from disk.
@@ -84,6 +84,11 @@ these spellings and keeps the loaded one for the warning:
   other systems, or with the setting off, it composes no name.
 - A load through a symbolic link can keep a name that differs in case from the
   link on disk. The check asks Git for the name that the folder stores.
+
+Each status comes with one name for the file, in the spelling of Git. The
+`ignored-module` warnings group the loads by that name, so two spellings of one
+file give one warning. It shows a loaded spelling, and the spelling of Git when
+a load has it.
 
 Two files whose names differ only in case or composition keep their own
 status.
