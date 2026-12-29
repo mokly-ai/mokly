@@ -32,6 +32,8 @@ pub(crate) struct RenderEnvironment {
     pub(crate) class_map_digests: BTreeMap<String, String>,
     /// Package names of the resolved runtime packages.
     pub(crate) runtime_packages: BTreeSet<String>,
+    /// Digest of the compiled program, or none without complete evidence of its inputs.
+    pub(crate) program_digest: Option<String>,
 }
 
 /// Every bundle setting except the source root, the entry lists, and the evaluation.
@@ -153,6 +155,7 @@ pub(crate) fn derive(
         preview_stylesheet_digests: BTreeMap::new(),
         class_map_digests,
         runtime_packages: compiled.peers.keys().map(|peer| package(peer)).collect(),
+        program_digest: None,
     }
 }
 
@@ -269,7 +272,7 @@ mod render_environment_tests;
 
 #[cfg(test)]
 #[path = "_tests_/render_environment_support.rs"]
-mod render_environment_support;
+pub(crate) mod render_environment_support;
 
 #[cfg(test)]
 #[path = "_tests_/render_environment_paths_tests.rs"]

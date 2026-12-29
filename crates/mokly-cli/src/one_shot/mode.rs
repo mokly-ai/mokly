@@ -1,14 +1,13 @@
 //! The terminal output mode and its progress line framing.
 
 use std::env;
-use std::io::{self, IsTerminal};
 use std::sync::Arc;
 
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::SafeText;
 use mokly_model::fixed;
 
-use crate::terminal::Terminal;
+use crate::terminal::{Screen, Terminal};
 
 use super::redraw;
 
@@ -54,8 +53,8 @@ impl ProgressMode {
         text
     }
 
-    /// Wrap the terminal writer for this mode. `columns` is the width of stdout
-    /// when stdout is a terminal.
+    /// Wrap the terminal writer for this mode. `columns` is the first width of
+    /// stdout when stdout is a terminal.
     pub(super) fn terminal(
         self,
         inner: Arc<dyn Terminal>,
@@ -83,12 +82,14 @@ pub(crate) fn command_output(
     debug_timings: bool,
     terminal: Arc<dyn Terminal>,
 ) -> (ProgressMode, Arc<dyn Terminal>) {
-    let tty = io::stdout().is_terminal();
+    let stdout = Screen::stdout();
+    let rows = stdout == Screen::Rows;
+    let setting = env::var("MOKLY_PROGRESS").ok();
     let mode = ProgressMode::select(
         style.mode,
-        tty,
-        env::var("MOKLY_PROGRESS").ok().as_deref(),
+        rows,
+        setting.as_deref().filter(|_| stdout != Screen::FullLines),
         debug_timings,
     );
-    (mode, mode.terminal(terminal, tty.then_some(style.columns)))
+    (mode, mode.terminal(terminal, rows.then_some(style.columns)))
 }

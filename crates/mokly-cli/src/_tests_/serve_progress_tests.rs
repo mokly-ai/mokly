@@ -15,17 +15,18 @@ use mokly_server::changes::{ChangeCancellation, ChangeToken};
 use tokio::sync::{mpsc, watch};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::phase_format::frame;
 use crate::serve_progress::{Progress, ServeProgress};
 use crate::terminal::{Terminal, TerminalMock};
 
-fn terminal() -> (
+fn terminal(
+    animated: bool,
+) -> (
     Arc<dyn Terminal>,
     mpsc::UnboundedReceiver<(&'static str, String)>,
 ) {
     let (send, receive) = mpsc::unbounded_channel();
     let output = send.clone();
-    let terminal = Unimock::new((
+    let lines = (
         TerminalMock::stdout
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
@@ -36,13 +37,19 @@ fn terminal() -> (
             .answers_arc(Arc::new(move |_, text| {
                 send.send(("err", text.to_string())).unwrap();
             })),
-    ));
+    );
+    let terminal = if animated {
+        let columns = TerminalMock::columns.each_call(matching!()).returns(None);
+        Unimock::new((columns, lines))
+    } else {
+        Unimock::new(lines)
+    };
     (Arc::new(terminal), receive)
 }
 
 #[tokio::test(start_paused = true)]
 async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
-    let (terminal, mut lines) = terminal();
+    let (terminal, mut lines) = terminal(true);
     let style = Style {
         mode: Mode::Rich,
         color: false,
@@ -50,7 +57,7 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
         columns: 80,
     };
     let progress = Arc::new(ServeProgress::new(
-        style.clone(),
+        style,
         terminal,
         Arc::new(ServeCancellation::default()),
         Arc::new(Redactor::default()),
@@ -62,16 +69,7 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
     );
     assert_eq!(
         lines.recv().await.unwrap(),
-        (
-            "out",
-            frame(
-                &style,
-                Message::from(fixed!("Comparing with base")),
-                0,
-                &Redactor::default()
-            )
-            .to_string()
-        )
+        ("out", "\r\x1b[2K  ⠋ Comparing with base".into())
     );
     let (stop, stopped) = watch::channel(false);
     let mut animate = progress.animate(stopped);
@@ -83,16 +81,7 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
     poll_pending(animate.as_mut()).await;
     assert_eq!(
         lines.recv().await.unwrap(),
-        (
-            "out",
-            frame(
-                &style,
-                Message::from(fixed!("Comparing with base")),
-                1,
-                &Redactor::default()
-            )
-            .to_string()
-        )
+        ("out", "\r\x1b[2K  ⠙ Comparing with base".into())
     );
     progress.stderr(&SafeText::from(fixed!("diagnostic\n")));
     assert_eq!(lines.recv().await.unwrap(), ("out", "\r\x1b[2K".into()));
@@ -102,13 +91,7 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
     assert_eq!(lines.recv().await.unwrap().1, "\r\x1b[2K");
     assert_eq!(
         lines.recv().await.unwrap().1,
-        frame(
-            &style,
-            Message::from(fixed!("Comparing with next")),
-            0,
-            &Redactor::default()
-        )
-        .to_string()
+        "\r\x1b[2K  ⠋ Comparing with next"
     );
     first.finish();
     assert!(lines.try_recv().is_err());
@@ -125,7 +108,7 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
 #[tokio::test]
 async fn pipes_keep_start_lines_plain_mode_is_silent_and_cancellation_suppresses_start() {
     for mode in [Mode::Plain, Mode::Rich] {
-        let (terminal, mut lines) = terminal();
+        let (terminal, mut lines) = terminal(false);
         let cancellation: Arc<dyn Cancellation> = Arc::new(ServeCancellation::default());
         let progress = ServeProgress::new(
             Style {
@@ -163,13 +146,14 @@ async fn pipes_keep_start_lines_plain_mode_is_silent_and_cancellation_suppresses
 #[tokio::test(start_paused = true)]
 async fn steps_relabel_only_the_live_phase_that_their_comparison_began() {
     let (send, mut lines) = mpsc::unbounded_channel();
-    let terminal = Arc::new(Unimock::new(
+    let terminal = Arc::new(Unimock::new((
+        TerminalMock::columns.each_call(matching!()).returns(None),
         TerminalMock::stdout
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
                 send.send(text.to_string()).unwrap();
             })),
-    ));
+    )));
     let progress = Arc::new(ServeProgress::new(
         Style {
             mode: Mode::Rich,

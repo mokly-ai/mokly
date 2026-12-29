@@ -11,6 +11,7 @@ fn persistent_compilation_identity_requires_stable_metadata_and_toolchain_only()
     let mut input = CompiledGeneration {
         vite: None,
         toolchain: "toolchain-A".into(),
+        content_inputs: None,
         metadata_identity: Some("metadata-A".into()),
         reuse_evidence: Arc::new(ReuseEvidence {
             complete: true,

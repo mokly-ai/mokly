@@ -32,7 +32,7 @@ import {
   recordStorybookInputs,
   storybookInputsAgree,
 } from "./storybook-inputs.js";
-import { toolchainIdentity } from "./toolchain.js";
+import { contentInputs, toolchainIdentity } from "./toolchain.js";
 
 /** One finished compile and the state that its plugins recorded. */
 export interface CompiledBundle {
@@ -226,6 +226,7 @@ export async function bundleRecipe(
     toolchain: toolchain ?? "",
     ...(reuseEvidence.complete
       ? {
+          ...(await contentInputs(evidence?.physical.identityInputs)),
           metadataIdentity: createHash("sha256")
             .update(
               JSON.stringify(
@@ -286,9 +287,9 @@ export async function bundleRecipe(
   const result = bundleResult(generation, extras, encoding);
   if (reusable && !compilation.reuseEvidence.complete) {
     delete compilation.metadataIdentity;
+    delete compilation.contentInputs;
     compilation.identity = createHash("sha256")
-      .update(compilation.identity)
-      .update(runtimeKey)
+      .update(compilation.identity + runtimeKey)
       .digest("hex");
     generation.id = generationId(compilation.identity, params.evaluation);
     result.generation = generation.id;
