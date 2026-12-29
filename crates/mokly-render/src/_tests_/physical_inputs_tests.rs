@@ -130,3 +130,21 @@ fn an_entry_behind_a_new_link_no_longer_ends_the_way() {
     std::os::unix::fs::symlink("absent/target", &way).unwrap();
     assert!(!ends("notes"), "the link leads nowhere yet");
 }
+
+#[cfg(unix)]
+#[test]
+fn a_folder_leads_to_its_real_path_and_a_folder_that_is_gone_to_its_own() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(temporary.path()).unwrap();
+    let (link, one, two) = (root.join("link"), root.join("one"), root.join("two"));
+    let leads = |directory: &Path| SystemPhysicalInputs.leads_to(&link, directory).unwrap();
+    assert!(leads(&link) && !leads(&one));
+    for folder in [&one, &two] {
+        std::fs::create_dir(folder).unwrap();
+    }
+    std::os::unix::fs::symlink("one", &link).unwrap();
+    assert!(leads(&one) && !leads(&two) && !leads(&link));
+    std::fs::remove_file(&link).unwrap();
+    std::os::unix::fs::symlink("two", &link).unwrap();
+    assert!(leads(&two) && !leads(&one));
+}

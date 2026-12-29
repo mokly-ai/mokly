@@ -37,7 +37,9 @@ async function project(
     const { generation, result } = await bundle(params, build);
     const reused = async () =>
       (await reuse([generation], params)) !== undefined;
-    return { imports: result.compiled.templateImports, reused };
+    const { templateImports: imports, templateStarts: starts } =
+      result.compiled;
+    return { imports, starts, reused };
   };
   return { root, kit, compile };
 }
@@ -111,4 +113,64 @@ test("a linked folder and a linked file count for a template import as for esbui
   const next = await compile();
   assert.deepEqual(next.imports![0]!.files, ["a.mjs", "c/b.mjs"]);
   assert.ok(await next.reused());
+});
+
+/** The links that lead to the start folder of `../way/${n}.mjs`, and the one that moves. */
+const ways: Record<string, Array<[file: string, target: string]>> = {
+  "the start folder": [["way", "kit"]],
+  "a folder above it": [["top", "kit"]],
+  "a link to a link": [
+    ["way", "mid"],
+    ["mid", "kit"],
+  ],
+};
+
+for (const [name, links] of Object.entries(ways))
+  test(`another target of ${name} ends the reuse of a bundle`, async (context) => {
+    const above = links[0]![0] === "top";
+    const { root, kit, compile } = await project(
+      context,
+      above ? "../top/in/${n}.mjs" : "../way/${n}.mjs",
+    );
+    for (const folder of ["kit/in", "other/in", "other"])
+      await write(path.join(root, folder, "a.mjs"), text);
+    const place = (file: string) => path.join(root, file);
+    for (const [file, target] of links) await link(place(target), place(file));
+    const { starts, reused } = await compile();
+    const written = place(above ? "top/in" : "way");
+    assert.deepEqual(starts, {
+      [written]: above ? path.join(kit, "in") : kit,
+    });
+    assert.ok(await reused());
+    const moved = place(links.at(-1)![0]);
+    await fs.unlink(moved);
+    assert.ok(!(await reused()), "the link is gone");
+    await link(place("other"), moved);
+    assert.ok(!(await reused()), "the link has another target");
+    assert.ok(await (await compile()).reused());
+    await fs.unlink(moved);
+    await link(kit, moved);
+    assert.ok(await reused(), "the same link again");
+  });
+
+test("a folder of a template import outside the roots counts for the reuse of a bundle", async (context) => {
+  const outside = await nativeRoot(context);
+  const { root, compile } = await project(context, "../way/${n}.mjs", []);
+  const way = path.join(root, "way");
+  await link(outside, way);
+  const { imports, starts, reused } = await compile();
+  assert.equal(imports, undefined);
+  assert.deepEqual(starts, { [way]: outside });
+  assert.ok(await reused());
+  await fs.unlink(way);
+  await link(path.join(root, "kit"), way);
+  assert.ok(!(await reused()));
+});
+
+test("a real folder and a link in its place are two folders for a template import", async (context) => {
+  const { root, kit, compile } = await project(context);
+  const { reused } = await compile();
+  await fs.rename(kit, path.join(root, "moved"));
+  await link(path.join(root, "moved"), kit);
+  assert.ok(!(await reused()));
 });

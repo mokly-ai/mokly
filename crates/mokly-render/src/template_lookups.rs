@@ -11,6 +11,8 @@ use mokly_sidecar::compiled::TemplateImport;
 use mokly_source_interface::error::{Result, SourceError};
 use mokly_source_interface::tree::{Child, FileKind, SourceTree};
 
+use crate::input_stamp::InputStamp;
+use crate::runtime::Runtime;
 use crate::watch_candidate::optional;
 
 /// One recorded lookup, with the files that the bundle holds.
@@ -123,6 +125,15 @@ impl TemplateLookup {
             }
         }
         Ok(())
+    }
+}
+
+impl Runtime {
+    /// Whether each template import of a stamp still starts in the recorded folder.
+    pub(crate) fn template_starts_current(&self, stamp: &InputStamp) -> bool {
+        let reader = self.physical_inputs.as_ref();
+        let mut starts = stamp.template_starts.iter();
+        starts.all(|(path, real)| reader.leads_to(path, real).unwrap_or(false))
     }
 }
 

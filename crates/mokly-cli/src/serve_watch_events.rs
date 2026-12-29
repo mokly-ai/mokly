@@ -14,6 +14,7 @@ use crate::serve_watch_attempts::{Attempts, Change, Seen};
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::Way;
 use crate::serve_watch_state::{Retry, State};
+use crate::serve_watch_ways;
 
 type Accepted = Vec<(Event, Action)>;
 pub(super) fn drain(
@@ -152,6 +153,10 @@ impl Look<'_> {
         let mut starts = false;
         for start in self.plan.matched_anew(event, entry) {
             starts |= self.once(Way::Template, start, event);
+        }
+        for (written, way) in self.plan.ways_through(&event.path) {
+            let moved = !serve_watch_ways::current(written, way, self.files);
+            starts |= moved && self.once(Way::Template, written, event);
         }
         starts.then_some((Action::Rebuild, None)).or(found)
     }

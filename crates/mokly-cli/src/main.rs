@@ -118,6 +118,7 @@ mod serve_watch_plan;
 mod serve_watch_reports;
 mod serve_watch_rules;
 mod serve_watch_state;
+mod serve_watch_ways;
 mod skills_install;
 mod static_runtime;
 mod static_services;

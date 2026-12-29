@@ -17,8 +17,10 @@ mod links;
 mod moves;
 mod own_writes;
 mod setup;
+mod template_ways;
 mod templates;
 
+pub use template_ways::{TemplateWay, TemplateWays};
 pub use templates::Entry;
 
 /// Resolved watch inputs and precomputed ancestor lookup for one catalogue state.
@@ -39,6 +41,7 @@ pub struct Plan {
     pub resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
     /// The folders that the template imports read, for each lookup.
     template_folders: BTreeMap<PathBuf, Vec<TemplateFolder>>,
+    template_ways: TemplateWays,
     /// Files that end the way to a folder.
     blocked: BTreeSet<PathBuf>,
     root_index: HashSet<PathBuf>,
@@ -127,6 +130,7 @@ impl Plan {
                 .entry(path.clone())
                 .or_insert_with(|| folders.clone());
         }
+        self.keep_ways(previous);
     }
 
     fn required(&mut self, path: PathBuf, action: Action) {
@@ -243,6 +247,7 @@ impl Plan {
         let mut targets = self.roots.clone();
         targets.extend(self.resolution_directories.keys().cloned());
         targets.extend(self.template_folders.keys().cloned());
+        targets.extend(self.template_places().cloned());
         let mut scanned = HashMap::new();
         for path in self.exact.keys() {
             if !path

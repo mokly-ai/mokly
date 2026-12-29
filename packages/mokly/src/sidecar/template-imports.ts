@@ -24,6 +24,9 @@ export interface TemplatePattern {
 
 /** One lookup of a template import, with the loaded files that it matched. */
 export interface TemplateLookup extends TemplatePattern {
+  /** The folder where the lookup starts, as the import writes it. */
+  written: string;
+  /** Its real path. */
   directory: string;
   files: string[];
 }
@@ -49,12 +52,18 @@ export async function matchedFiles(
       const copied = [...copies.values()].includes(importer);
       for (const [at, file] of found) {
         if (file !== importer) continue;
-        const directory = await real(path.join(path.dirname(at), prefix));
+        const written = path.resolve(path.dirname(at), prefix);
+        const directory = await real(written);
         const names = await match(directory, pattern, found, read);
         for (const [name, file] of names) files.set(name, file);
         // esbuild found the importer of a copy in the other folder.
         if (!copied || at !== importer)
-          lookups.push({ directory, ...pattern, files: [...names.keys()] });
+          lookups.push({
+            written,
+            directory,
+            ...pattern,
+            files: [...names.keys()],
+          });
       }
       const names = [...files.keys()].sort();
       matched.set(edge, [...new Set(names.map((name) => files.get(name)!))]);

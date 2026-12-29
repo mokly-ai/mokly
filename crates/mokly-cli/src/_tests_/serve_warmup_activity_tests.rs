@@ -53,6 +53,7 @@ fn compiled() -> CompiledGeneration {
         input_directories: BTreeMap::new(),
         metadata_directories: BTreeMap::new(),
         template_imports: Vec::new(),
+        template_starts: Default::default(),
     }
 }
 

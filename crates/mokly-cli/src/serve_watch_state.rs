@@ -15,13 +15,14 @@ use mokly_server::error::Result;
 use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::observer::Observer;
-use mokly_watch::plan::Plan;
+use mokly_watch::plan::{Plan, TemplateWays};
 
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
 use crate::serve_watch_reports;
+use crate::serve_watch_ways;
 
 pub(super) struct State {
     /// The inputs of the adopted generation.
@@ -43,6 +44,8 @@ pub(super) struct State {
     pub(super) record: Option<Arc<PlanRecord>>,
     /// The lookups of the last failed stylesheet since the adopted candidate.
     pub(super) repairs: Option<Repairs>,
+    /// The links to the folders of the template imports after the last failed rebuild.
+    pub(super) ways: Option<TemplateWays>,
 }
 
 impl State {
@@ -63,6 +66,7 @@ impl State {
             started,
             record: None,
             repairs: None,
+            ways: None,
         }
     }
 
@@ -78,6 +82,9 @@ impl State {
         let mut plan = self.plan.clone();
         if let Some(repairs) = &self.repairs {
             repairs.extend(&mut plan);
+        }
+        if let Some(ways) = &self.ways {
+            plan.follow_templates(ways);
         }
         plan
     }
@@ -112,7 +119,7 @@ pub(super) fn attach(
         let state = lock(state);
         (state.active_plan(), state.observer.clone())
     };
-    if attached.is_ok() || active.template_folders().is_empty() {
+    if attached.is_ok() || !active.has_templates() {
         return Ok((attached?, false));
     }
     let attached = match observer.replace(&active.without_templates()) {
@@ -147,6 +154,7 @@ impl Retry {
             && event.path.parent().is_none_or(|directory| {
                 !self.adopted.only_linked(directory)
                     && !self.adopted.only_template(directory)
+                    && !self.active.only_template(directory)
                     && (self.adopted.attends(directory) || !self.active.covers(directory))
             })
     }
@@ -204,6 +212,7 @@ pub(super) fn failed(
         state.ended = true;
         state.attempts.fail(failure.to_vec(), now);
     }
+    serve_watch_ways::failed(state, files);
     let Some(lookups) = lookups else { return };
     let (plan, observer, started) = {
         let mut state = lock(state);
