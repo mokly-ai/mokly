@@ -140,6 +140,10 @@ fn an_outermost_srcdoc_value_with_equal_text_stays_equal_after_a_move() {
         let views = view(value, 1);
         assert!(equal([&views, &views], [BEFORE, AFTER]), "{value}");
     }
+    let nested = "<iframe srcdoc='<a href=other.html>T</a>'></iframe>";
+    let [before, after] = ["<p>T</p>", "<p >T</p>"].map(|text| view(&format!("{text}{nested}"), 1));
+    assert!(equal([&before, &after], [BEFORE, BEFORE]));
+    assert!(!equal([&before, &after], [BEFORE, AFTER]));
 }
 
 /// The move hash of a view with `value`, and its values, when each named file has a digest.
