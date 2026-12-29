@@ -234,6 +234,7 @@ export function createPostMessageAdapter(
         }
         const message = transport.receive(event.data);
         if (!message) return;
+        if (message.type === "ready") returned.answered();
         if (!ready) {
           if (loaded && message.type === "ready") {
             ready = true;
@@ -254,7 +255,6 @@ export function createPostMessageAdapter(
           }
           return;
         }
-        if (message.type === "ready") returned.answered();
         if (message.type === "pick-end" || message.type === "error")
           elementPick.ended();
         if (message.type === "error" && message.requestId === null)
@@ -278,7 +278,7 @@ export function createPostMessageAdapter(
       };
       const unload = () => dispose();
       release = ownFrame(frame, unload, {
-        leave: () => ready && returned.leave(),
+        leave: returned.leave,
         back() {
           if (ready) returned.ask();
           else if (loaded) handshake.greet();

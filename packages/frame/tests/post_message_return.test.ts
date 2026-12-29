@@ -174,6 +174,25 @@ test("a mount whose frame had loaded greets it again at the return", async () =>
   assert.deepEqual([...fake.timers], []);
 });
 
+test("a request that times out after the first answer of a returned mount fails it", async () => {
+  const fake = fakeFrame();
+  const mount = postMessageAdapter({
+    frameOrigin: "https://frames.test",
+  }).mount(fake.frame, frameView);
+  fake.load();
+  const nonce = fake.nonce();
+  fake.leave();
+  fake.back();
+  fake.send({ type: "ready" }, nonce);
+  const fixture = { ...fake, mounted: await mount, sessionNonce: nonce };
+  const heard = watch(fixture);
+  const late = outcome(fixture.mounted.scrollTo(instanceKey));
+  fake.advance(5000);
+  await settle();
+  assert.equal(late.value, "timeout");
+  assert.deepEqual(heard, ["timeout"]);
+});
+
 test("a mount whose load the browser stopped navigates its frame again at the return", async () => {
   const fake = fakeFrame();
   const mount = postMessageAdapter({

@@ -1,10 +1,12 @@
 # Frame Mount Lifecycle
 
+Status: In Firefox, some changes of the viewer can wait after a return from the browser's cache until a later change shows them, until the stopped render item (`plans/follow-ups/firefox-stops-viewer-renders-after-a-cached-return.md`) removes the cause.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#mount-lifecycle).
 It defines how a mount loads its document, how a host opens a frame for its
-mount, how a new session replaces an old one, which later loads end a mount, how a
-host mounts the frame again, and what happens when the host page returns from
-the browser's cache.
+mount, how a new session replaces an old one, which later loads end a mount,
+how a host mounts the frame again, and what happens when the host page returns
+from the browser's cache.
 
 ## Loading
 
@@ -131,10 +133,11 @@ that mount has ended, and the frame's same-origin document is its assigned
 resource, such as after the reader goes back. The shell mounts nothing at a
 load of another resource. It also mounts nothing at a load of a document that
 it cannot read, such as a page on a separate origin. A frame of a custom
-adapter gets no fresh mount at a later load.
+adapter gets no fresh mount at a later load. The one exception is a mount that
+ended at the return of a [kept host page](#kept-host-pages).
 
-Decision: the shell mounts a frame again only at a load of its assigned
-resource, because a fresh mount navigates the frame to that resource and would
+Decision: apart from that exception, the shell mounts a frame again only at a
+load of its assigned resource, because a fresh mount navigates the frame to that resource and would
 undo the reader's own navigation. A fresh mount at each later load was
 rejected for that reason. A fresh mount after a request rejects with
 `disposed` was rejected for the same reason, and because the shell makes no

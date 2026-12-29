@@ -12,6 +12,7 @@ import { expect, type Page } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { untilFrameLoads } from "./frame_load.js";
 import type {} from "./viewer_harness.js";
 
 // Playwright turns the cache off with this switch.
@@ -190,3 +191,65 @@ for (const cross of [false, true]) {
       .toEqual(["selected"]);
   });
 }
+
+/** A page in which the test drops the messages of React's scheduler. */
+interface DroppingWindow extends Window {
+  dropping: boolean;
+  dropped: number;
+}
+
+test("a frame gets its new mount after the browser dropped the task of a React render", async ({
+  page,
+}) => {
+  // Firefox drops such a message when it keeps the page. Chrome does not, so
+  // the test drops one.
+  await page.addInitScript(() => {
+    const open = window as unknown as DroppingWindow;
+    open.dropped = 0;
+    const { postMessage } = MessagePort.prototype;
+    MessagePort.prototype.postMessage = function (
+      this: MessagePort,
+      ...message: Parameters<MessagePort["postMessage"]>
+    ) {
+      if (open.dropping) open.dropped++;
+      else postMessage.apply(this, message);
+    };
+  });
+  await openViewer(page, false);
+  const frame = page.locator(FRAME);
+  await page.evaluate(async (instance) => {
+    const open = window as unknown as DroppingWindow;
+    open.dropping = true;
+    window.viewerHarness.get("one").setMarkers([{ id: "note", instance }]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    open.dropping = false;
+  }, instance());
+  expect(
+    await page.evaluate(() => (window as unknown as DroppingWindow).dropped),
+  ).toBeGreaterThan(0);
+
+  const highlight = () =>
+    page.evaluate(
+      (instance) =>
+        window.viewerHarness
+          .get("one")
+          .ref.current.highlightInstances([instance])
+          .then(
+            () => "shown",
+            () => "rejected",
+          ),
+      instance(),
+    );
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((element: HTMLIFrameElement) =>
+      element.contentWindow!.location.assign("/static/unowned.html"),
+    ),
+  );
+  expect(await highlight()).toBe("rejected");
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((element: HTMLIFrameElement) =>
+      element.contentWindow!.history.back(),
+    ),
+  );
+  await expect.poll(highlight).toBe("shown");
+});
