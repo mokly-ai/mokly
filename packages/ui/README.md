@@ -581,7 +581,9 @@ move priority until its report. A host can pass `fitFilter` to count a refit
 from its reader's filter as a reader move.
 
 With `fixed`, the canvas holds its section where Fit places it, such as one
-document to read. It draws no zoom pill and gives the section the pill's room.
+document to read. A fixed document stays at 100%: on a small stage its margins
+and its padding shrink before its frame does, as `fixed-layout.ts` gives. The
+canvas draws no zoom pill and gives the section the pill's room.
 No drag, pinch, zoom wheel, or handle command moves it, and it asks for no
 `keptView`. `onScroll` hears of each vertical wheel distance over the canvas in
 CSS pixels, so that the host scrolls the document.
@@ -1307,6 +1309,8 @@ override the desktop layout rules.
 - [`src/canvas-section/section-layout.ts`](./src/canvas-section/section-layout.ts)
   — the section's padding and gaps by kind, the reading size, and
   `sectionExtent`, the lengths that Fit reads
+- [`src/canvas-section/fixed-layout.ts`](./src/canvas-section/fixed-layout.ts)
+  — the margins, the padding, the frame size and the place of a fixed document
 - [`src/canvas-frame/canvas-frame.tsx`](./src/canvas-frame/canvas-frame.tsx) —
   `CanvasFrame`: a bare frame, its label and size tag, a step's description,
   its scaled document or the place that holds a note, what lies over the

@@ -82,6 +82,36 @@ test("a Markdown document stays in its place, and the wheel scrolls it beside an
   expect(await box(section(page))).toEqual(placed);
 });
 
+test("a document keeps 100% in the canvas that two wide panels and a short window leave", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/view/example/workspace-guide/");
+  const reading = page.locator("[data-mokly-stage] iframe");
+  await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
+  /** The frame's size on the page, and its zoom. */
+  const drawn = async () => {
+    const { width, height } = await box(reading);
+    const own = await reading.evaluate(
+      (frame: HTMLIFrameElement) => frame.offsetWidth,
+    );
+    return { width, height, zoom: width / own };
+  };
+  await page.setViewportSize({ width: 1024, height: 200 });
+  await expect.poll(async () => (await drawn()).height).toBeGreaterThan(80);
+  expect((await drawn()).zoom).toBe(1);
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const separators = page.getByRole("separator", { name: /^Resize/ });
+  await expect(separators).toHaveCount(2);
+  for (const separator of await separators.all()) await separator.press("End");
+  await expect.poll(async () => (await drawn()).width).toBeLessThan(80);
+  const { height, width, zoom } = await drawn();
+  expect(zoom).toBe(1);
+  expect(width).toBeGreaterThan(20);
+  expect(height).toBeGreaterThan(500);
+});
+
 test("the wheel scrolls a document that painted before its load ended", async ({
   page,
 }) => {

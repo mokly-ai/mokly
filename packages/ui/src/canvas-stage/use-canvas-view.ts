@@ -18,10 +18,12 @@ import {
   type RefObject,
 } from "react";
 
+import { fixedLayout, fixedView } from "../canvas-section/fixed-layout.js";
 import {
   readingSize,
   sectionExtent,
   type CanvasCell,
+  type CanvasPadding,
   type CanvasSectionKind,
   type CanvasSize,
 } from "../canvas-section/section-layout.js";
@@ -60,27 +62,29 @@ export const UNMEASURED: CanvasView = { placedBy: "fit", x: 0, y: 0, zoom: 1 };
 /**
  * The view that a section opens in: the kept view when the reader moved it
  * on a section of the same tracks, so its frames stay in their place, and
- * Fit otherwise. A kept view that Fit placed fits the new section again.
+ * the placed view otherwise. A kept view that Fit placed fits the new section
+ * again.
  */
 function openedView(
   kept: CanvasKeptView | undefined,
   extent: CanvasExtent,
-  stage: CanvasRect,
-  align: FitAlign,
+  place: () => CanvasView,
 ): CanvasView {
   // A copy is a new view, so the host hears of it with the new section.
   return kept &&
     kept.view.placedBy === "reader" &&
     sameExtent(kept.extent, extent)
     ? { ...kept.view }
-    : fitView(extent, stage, align);
+    : place();
 }
 
 /**
  * The view of a canvas whose stage `box` covers, for the shown section. A
  * section that opens, by its first measurement or a new `fitKey`, takes the
  * view that `kept` gives when its tracks are the same, and fits otherwise.
- * A `fixed` view is always Fit's, also as it turns fixed, and nothing moves it.
+ * Nothing moves a `fixed` view, also as it turns fixed. A fixed document takes
+ * the layout of `fixed-layout.ts`, which has no zoom, and Fit places any other
+ * fixed section.
  */
 export function useCanvasView<Frame extends CanvasCell>(
   box: RefObject<HTMLDivElement | null>,
@@ -100,6 +104,8 @@ export function useCanvasView<Frame extends CanvasCell>(
   change(next: CanvasViewChange): void;
   extent: CanvasExtent | undefined;
   handle: CanvasViewHandle<Frame>;
+  /** The padding of a fixed document's section. */
+  padding: CanvasPadding | undefined;
   reading: CanvasSize;
   readerRevision: number;
   stage: CanvasRect | undefined;
@@ -107,9 +113,15 @@ export function useCanvasView<Frame extends CanvasCell>(
 } {
   const stage = useMeasuredStage(box);
   const compact = section?.compact ?? false;
+  const reads = fixed && section?.kind === "document";
+  const layout = useMemo(
+    () => (reads && stage ? fixedLayout(stage, compact) : undefined),
+    [compact, reads, stage],
+  );
   const reading = useMemo(
-    () => readingSize(stage ?? { height: 0, width: 0 }, compact, fixed),
-    [compact, fixed, stage],
+    () =>
+      layout?.reading ?? readingSize(stage ?? { height: 0, width: 0 }, compact),
+    [compact, layout, stage],
   );
   const computed = section
     ? sectionExtent(
@@ -118,6 +130,7 @@ export function useCanvasView<Frame extends CanvasCell>(
         reading,
         compact,
         section.pairs ?? false,
+        layout?.padding,
       )
     : undefined;
   // The extent keeps its identity while its value stays the same, so a
@@ -186,6 +199,8 @@ export function useCanvasView<Frame extends CanvasCell>(
       fitFilter &&
       previous.filter?.section === fitFilter.section &&
       previous.filter.filter !== fitFilter.filter;
+    const place = (extent: CanvasExtent, stage: CanvasRect) =>
+      layout ? fixedView(layout, stage, align) : fitView(extent, stage, align);
     // The host's kept view is read once, as the section opens.
     const left = opens ? keep.current?.() : undefined;
     dispatch({
@@ -193,12 +208,12 @@ export function useCanvasView<Frame extends CanvasCell>(
       opens,
       move: (current, extent, stage) =>
         opens
-          ? openedView(left, extent, stage, align)
+          ? openedView(left, extent, () => place(extent, stage))
           : current.placedBy === "fit"
-            ? fitView(extent, stage, align)
+            ? place(extent, stage)
             : current,
     });
-  }, [align, extent, fitFilter, fitKey, fixed, stage]);
+  }, [align, extent, fitFilter, fitKey, fixed, layout, stage]);
 
   const change = useCallback(
     (move: CanvasViewChange, source: "layout" | "reader" = "reader") => {
@@ -225,6 +240,7 @@ export function useCanvasView<Frame extends CanvasCell>(
     change,
     extent,
     handle,
+    padding: layout?.padding,
     reading,
     readerRevision: state.readerRevision,
     stage,

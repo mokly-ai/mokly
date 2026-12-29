@@ -130,8 +130,16 @@ export function CanvasStage<
   const handLayer = useRef<HTMLDivElement>(null);
   const gestures = useRef<CanvasGestures>(undefined);
   const [panning, setPanning] = useState(false);
-  const { change, extent, handle, reading, readerRevision, stage, view } =
-    useCanvasView(stageBox, section, fitKey, keptView, fitFilter, fixed);
+  const {
+    change,
+    extent,
+    handle,
+    padding,
+    reading,
+    readerRevision,
+    stage,
+    view,
+  } = useCanvasView(stageBox, section, fitKey, keptView, fitFilter, fixed);
   const shown = given ?? view;
   const holds = section !== undefined;
   const hand = useCanvasHand(canvas, holds && !fixed, gestures);
@@ -192,8 +200,11 @@ export function CanvasStage<
   // A pan or a zoom changes no prop of the section, so it does not render
   // the section's frames again.
   const sectionElement = useMemo(
-    () => (section ? <CanvasSection {...section} reading={reading} /> : null),
-    [reading, section],
+    () =>
+      section ? (
+        <CanvasSection {...section} padding={padding} reading={reading} />
+      ) : null,
+    [padding, reading, section],
   );
   const canvasElement = useMergedRef(canvas, canvasRef);
   const stageElement = useMergedRef(stageBox, stageRef);
