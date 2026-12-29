@@ -70,6 +70,30 @@ process tree. A listing can read the trees of a sparse index. Mokly disables
 lazy fetch for a listing. A Git build that ignores that setting can still fetch
 a missing tree.
 
+The status check reads the whole index, but it filters the records while Git
+writes them. It keeps only the requested files and the submodules above them.
+So the 64 MiB capture bound does not apply to that listing, and an index of
+any size gives each status.
+
+Git can spell a file differently from the load. The status check compares
+these spellings:
+
+- With `core.precomposeUnicode` on macOS, Git joins each letter with its
+  combining marks, in its arguments and in the names that it reads from disk.
+  The check matches a record in the stored or in that composed spelling. On
+  other systems, or with the setting off, it composes no name.
+- A load through a symbolic link can keep a name that differs in case from the
+  link on disk. Git applies an ignore rule to the name in its argument, so the
+  check asks for the loaded name first and then for the stored name.
+
+Each status comes with one name for the file, in the spelling of Git. The
+`ignored-module` warnings group the loads by that name, so two spellings of one
+file give one warning. It shows a loaded spelling, and the spelling of Git when
+a load has it.
+
+Two files whose names differ only in case or composition keep their own
+status.
+
 The monitor saves these listings no work. Disabling it also makes the plain
 group available without a promisor remote, which avoids a fork on Unix.
 Commands that attach the untracked cache, such as `git status`, use the

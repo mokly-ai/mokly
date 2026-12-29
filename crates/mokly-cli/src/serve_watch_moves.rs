@@ -21,6 +21,8 @@ pub(super) enum Way {
     Linked,
     /// Only the recovery of a hidden move gave the watch that tells of the change.
     Recovered,
+    /// A template import matches other files than the last bundle holds.
+    Template,
 }
 
 /// The time of the last good rebuild, and the folders that moved during one since Serve started.

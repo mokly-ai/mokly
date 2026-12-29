@@ -838,6 +838,11 @@ view after the edit and counts real process starts and hello calls.
   recorded input results that `InputStamp::matches` checks again before a
   record is reused. It checks a preview selection as a file and a Storybook
   folder selection as a directory.
+  [`src/input_stamp_weight.rs`](./src/input_stamp_weight.rs) charges the bytes
+  that it keeps.
+- [`src/template_lookups.rs`](./src/template_lookups.rs) defines
+  `TemplateLookup`, the recorded lookup of a template import. A stamp repeats it,
+  and `bundle_watch.rs` gives its folders to the watch of Serve.
 
 ### Related Docs
 

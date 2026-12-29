@@ -99,6 +99,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                             metadata_inputs: BTreeMap::new(),
                             input_directories: BTreeMap::new(),
                             metadata_directories: BTreeMap::new(),
+                            template_imports: Vec::new(),
                             unmapped_dependency_directories: None,
                         }),
                         generation: "bundle".into(),

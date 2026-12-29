@@ -1,5 +1,6 @@
 //! Confined working reads and incremental immutable-source extraction.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::{self, ErrorKind, Read};
 #[cfg(unix)]
@@ -28,6 +29,8 @@ pub trait Disk: Send + Sync {
     fn canonicalize(&self, path: &Path) -> Result<PathBuf>;
     /// Locate the entry and possible checkout boundary that Git can inspect.
     fn working_path(&self, root: &Path, path: &RepoPath) -> Result<WorkingPath>;
+    /// List the names that a folder stores; a folder that cannot be listed gives none.
+    fn names(&self, folder: &Path) -> BTreeSet<String>;
     /// Read a confined regular working file; a vanished candidate returns none.
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>>;
     /// Fingerprint a confined regular file; a vanished file returns none.
@@ -57,6 +60,8 @@ pub trait Disk: Send + Sync {
 pub struct WorkingPath {
     /// The written path up to and including its first symbolic link, if any.
     pub entry: RepoPath,
+    /// Whether the entry is a symbolic link.
+    pub link: bool,
     /// The first directory that has a `.git` entry for Git to check.
     pub checkout_candidate: Option<RepoPath>,
 }
@@ -77,6 +82,7 @@ impl Disk for SystemDisk {
     fn working_path(&self, root: &Path, path: &RepoPath) -> Result<WorkingPath> {
         let mut working = WorkingPath {
             entry: path.clone(),
+            link: false,
             checkout_candidate: None,
         };
         if !host_path(path) {
@@ -89,6 +95,7 @@ impl Disk for SystemDisk {
             };
             if metadata.is_symlink() {
                 working.entry = RepoPath::parse(prefix)?;
+                working.link = true;
                 break;
             }
             if !metadata.is_dir() {
@@ -101,6 +108,14 @@ impl Disk for SystemDisk {
             }
         }
         Ok(working)
+    }
+
+    fn names(&self, folder: &Path) -> BTreeSet<String> {
+        fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+            .collect()
     }
 
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>> {

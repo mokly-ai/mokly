@@ -38,6 +38,7 @@ use crate::serve_eager::{EagerAttempts, EagerStarts};
 use crate::serve_eager_diagnostics::{DiagnosticRouting, RootDiagnostics};
 use crate::serve_eager_directory::RootDirectory;
 use crate::serve_eager_source_gate::{SourceStarts, StartupSources};
+use crate::serve_main_loads::MainLoads;
 use crate::serve_pool::{PoolScheduling, ServePool};
 use crate::serve_rule_files::frees_rule_file;
 use crate::terminal::Terminal;
@@ -47,6 +48,7 @@ pub(super) struct ServeServices {
     pub(super) source_starts: Arc<dyn SourceStarts>,
     pub(super) eager: Arc<dyn EagerStarts>,
     pub(super) diagnostics: Arc<dyn DiagnosticRouting>,
+    pub(super) main_loads: Arc<MainLoads>,
     documents: Arc<DocumentWriter>,
     pub(super) sidecars: Arc<dyn PoolScheduling>,
     pub(super) runtime: Arc<Runtime>,
@@ -88,6 +90,7 @@ impl ServeServices {
         output: ServeOutput,
         watch: bool,
     ) -> Result<Self, BuildError> {
+        let (main_loads, diagnostics) = MainLoads::observing(diagnostics);
         let diagnostics: Arc<dyn DiagnosticRouting> = Arc::new(RootDiagnostics::new(diagnostics));
         let cache_announced = Arc::new(AtomicBool::new(false));
         let reporting = Reporting {
@@ -172,6 +175,7 @@ impl ServeServices {
             source_starts,
             eager,
             diagnostics,
+            main_loads,
             documents,
             sidecars,
             runtime,

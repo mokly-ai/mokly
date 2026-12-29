@@ -88,6 +88,7 @@ pub(super) fn result(
             metadata_inputs: BTreeMap::new(),
             input_directories: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
+            template_imports: Vec::new(),
             unmapped_dependency_directories: None,
         }),
     }

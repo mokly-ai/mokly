@@ -136,6 +136,10 @@ impl Runner for Tracked {
         let _active = self.enter()?;
         self.inner.digest(request)
     }
+    fn stream(&self, request: &Request, output: &mut (dyn Write + Send)) -> Result<()> {
+        let _active = self.enter()?;
+        self.inner.stream(request, output)
+    }
     fn copy(&self, request: &Request, output: &mut (dyn Write + Send), bytes: usize) -> Result<()> {
         let _active = self.enter()?;
         self.inner.copy(request, output, bytes)

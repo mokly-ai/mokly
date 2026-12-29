@@ -60,7 +60,7 @@ fn reference_markdown_entries_match_kind_path_title_and_tags() {
     let inventory = Inventory {
         sources: files.iter().map(|file| file.path.clone()).collect(),
         files,
-        folders: Vec::new(),
+        ..Inventory::default()
     };
     let definitions = [
         (EntryKind::Screen, "example/screens/welcome"),

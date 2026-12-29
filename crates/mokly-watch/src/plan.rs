@@ -7,6 +7,7 @@ use std::time::Duration;
 use globset::GlobSet;
 use mokly_catalogue::config_types::WatchAction;
 use mokly_catalogue::discovery::SourceKind;
+use mokly_catalogue::template_imports::TemplateFolder;
 
 use crate::event::{Action, Event, Kind};
 use crate::pattern;
@@ -16,6 +17,9 @@ mod links;
 mod moves;
 mod own_writes;
 mod setup;
+mod templates;
+
+pub use templates::Entry;
 
 /// Resolved watch inputs and precomputed ancestor lookup for one catalogue state.
 #[derive(Clone)]
@@ -33,6 +37,8 @@ pub struct Plan {
     pub(crate) dependency_roots: BTreeMap<PathBuf, PathBuf>,
     /// Directories whose file names can change a resolution, with their recorded names.
     pub resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
+    /// The folders that the template imports read, for each lookup.
+    template_folders: BTreeMap<PathBuf, Vec<TemplateFolder>>,
     /// Files that end the way to a folder.
     blocked: BTreeSet<PathBuf>,
     root_index: HashSet<PathBuf>,
@@ -115,6 +121,11 @@ impl Plan {
             self.resolution_directories
                 .entry(path.clone())
                 .or_insert_with(|| names.clone());
+        }
+        for (path, folders) in &previous.template_folders {
+            self.template_folders
+                .entry(path.clone())
+                .or_insert_with(|| folders.clone());
         }
     }
 
@@ -231,6 +242,7 @@ impl Plan {
     pub fn targets(&self) -> BTreeSet<PathBuf> {
         let mut targets = self.roots.clone();
         targets.extend(self.resolution_directories.keys().cloned());
+        targets.extend(self.template_folders.keys().cloned());
         let mut scanned = HashMap::new();
         for path in self.exact.keys() {
             if !path
@@ -251,6 +263,12 @@ impl Plan {
     /// Whether `directory` also counts as watched when only a root below it needs a watch there.
     pub fn attends(&self, directory: &Path) -> bool {
         self.movable.contains_key(directory) || self.covers(directory)
+    }
+
+    /// Whether `directory` lies in a root, is one, or lies above one.
+    fn attends_root(&self, directory: &Path) -> bool {
+        self.movable.contains_key(directory)
+            || directory.ancestors().any(|path| self.roots.contains(path))
     }
 
     /// Whether the scan of a root enters `directory`. `known` keeps each answer.

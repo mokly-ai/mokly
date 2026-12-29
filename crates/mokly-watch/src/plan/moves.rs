@@ -46,4 +46,15 @@ impl Plan {
             .find(|path| self.roots.contains(*path) && !self.linked_roots.contains(*path))
             .unwrap_or(path)
     }
+
+    /// Whether an event of `folder` matters only for the exact inputs below it, and `known` holds
+    /// for each of them.
+    pub fn only_leads_to(&self, folder: &Path, known: &dyn Fn(&Path) -> bool) -> bool {
+        let mut inputs = self.exact.keys().filter(|path| path.starts_with(folder));
+        let mut listed = self.resolution_directories.keys();
+        !self.attends_root(folder)
+            && !self.leads_to_template(folder)
+            && !listed.any(|directory| directory.starts_with(folder))
+            && inputs.all(|path| known(path))
+    }
 }

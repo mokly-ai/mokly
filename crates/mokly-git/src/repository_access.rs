@@ -7,7 +7,7 @@ use crate::changes::Change;
 use crate::error::{Error, Result};
 use crate::extracted::ExtractedFiles;
 use crate::identity::{ObjectId, RepoPath};
-use crate::repository::{GitRepository, Repository, WorkingPathStatus};
+use crate::repository::{ClassifiedPath, GitRepository, Repository};
 use crate::source_key::CheckoutIdentity;
 use crate::tree::{self, Entry, Limits, Mode};
 
@@ -136,7 +136,7 @@ impl Repository for GitRepository {
         self.index_paths(pathspecs)
     }
 
-    fn working_path_statuses(&self, paths: &[RepoPath]) -> Result<Vec<WorkingPathStatus>> {
+    fn working_path_statuses(&self, paths: &[RepoPath]) -> Result<Vec<ClassifiedPath>> {
         self.classify_working_paths(paths)
     }
 

@@ -1,5 +1,6 @@
 //! Cancellation after a disk write removes an incomplete converted extraction.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -30,6 +31,9 @@ impl Disk for CancelDisk {
     }
     fn working_path(&self, root: &Path, path: &RepoPath) -> Result<WorkingPath> {
         SystemDisk.working_path(root, path)
+    }
+    fn names(&self, folder: &Path) -> BTreeSet<String> {
+        SystemDisk.names(folder)
     }
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>> {
         SystemDisk.read(root, path, limit)
