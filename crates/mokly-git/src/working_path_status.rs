@@ -5,8 +5,9 @@ use std::ffi::OsString;
 
 use crate::batches::{self, MAX_ARGUMENT_BYTES, MAX_ARGUMENTS};
 use crate::changes::fields;
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::identity::RepoPath;
+use crate::index_paths::{INDEX_RECORDS, IndexPaths};
 use crate::repository::{GitRepository, WorkingPathStatus};
 
 impl GitRepository {
@@ -30,14 +31,11 @@ impl GitRepository {
             .map(|(entry, composed)| std::iter::once(entry).chain(composed).collect())
             .collect();
         let mut statuses: Vec<_> = {
-            let entries = spellings
-                .iter()
-                .flatten()
-                .map(|path| path.as_str())
-                .collect();
-            let output =
-                self.file_listing(&["-z", "--cached", "--format=%(objectmode)%x09%(path)"])?;
-            let index = IndexPaths::parse(&output, &entries)?;
+            let mut index = IndexPaths::new(spellings.iter().flatten().copied());
+            let streamed = self
+                .runner
+                .stream(&self.file_listing_request(&INDEX_RECORDS), &mut index);
+            let index = index.finish(streamed)?;
             spellings
                 .iter()
                 .map(|paths| paths.iter().find_map(|path| index.status(path)))
@@ -102,39 +100,6 @@ impl GitRepository {
             listing.add(&self.runner.run(&request)?.stdout, ignored)?;
         }
         Ok(listing)
-    }
-}
-
-#[derive(Default)]
-struct IndexPaths<'a> {
-    tracked: BTreeSet<&'a str>,
-    submodules: BTreeMap<&'a str, RepoPath>,
-}
-
-impl<'a> IndexPaths<'a> {
-    fn parse(output: &'a [u8], entries: &BTreeSet<&str>) -> Result<Self> {
-        let mut index = Self::default();
-        for field in fields(output)? {
-            let Ok(record) = std::str::from_utf8(field) else {
-                continue;
-            };
-            let (mode, path) = record.split_once('\t').ok_or(Error::MalformedOutput)?;
-            if mode == "160000" {
-                index.submodules.insert(path, RepoPath::parse(path)?);
-            } else if entries.contains(path) {
-                index.tracked.insert(path);
-            }
-        }
-        Ok(index)
-    }
-
-    fn status(&self, path: &RepoPath) -> Option<WorkingPathStatus> {
-        if self.tracked.contains(path.as_str()) {
-            return Some(WorkingPathStatus::Tracked);
-        }
-        path.prefixes()
-            .find_map(|prefix| self.submodules.get(prefix))
-            .map(|root| WorkingPathStatus::Submodule(root.clone()))
     }
 }
 

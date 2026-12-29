@@ -34,6 +34,17 @@ fn git_output_is_bounded_and_failures_are_typed() {
             }),
             Err(Error::OutputLimit { limit: 1 })
         ));
+        let mut streamed = Vec::new();
+        runner
+            .stream(
+                &Request {
+                    output_limit: 1,
+                    ..request.clone()
+                },
+                &mut streamed,
+            )
+            .unwrap();
+        assert_eq!(streamed, output.stdout);
         assert!(matches!(
             runner.run(&Request {
                 args: vec!["not-a-git-command".into()],

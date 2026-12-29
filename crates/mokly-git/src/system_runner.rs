@@ -34,6 +34,12 @@ impl Runner for SystemRunner {
         Ok(())
     }
 
+    fn stream(&self, request: &Request, output: &mut (dyn Write + Send)) -> Result<()> {
+        let mode = OutputMode::BoundedCopy(output, usize::MAX);
+        self.execute(request, None, mode, &[], None)?;
+        Ok(())
+    }
+
     fn run_cancellable(
         &self,
         request: &Request,
