@@ -89,6 +89,7 @@ mod workspace_patterns;
 #[cfg(windows)]
 mod windows_durability;
 
+mod embedded_material;
 mod instance_policy;
 mod matching_tree;
 mod material;

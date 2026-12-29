@@ -14,6 +14,7 @@ use crate::comparison_read_limit::{self, SideReadLimit};
 use crate::css_documents::matching::{DocumentCss, DocumentPair, LoadedSheet};
 use crate::error::Result;
 use crate::material::mapped;
+use crate::material_urls::Source;
 use crate::resource_memo::ResourceMemo;
 use crate::resource_pairing::ResourcePairs;
 use crate::{material_urls, resource_pairing, resource_walk};
@@ -266,5 +267,10 @@ pub(crate) fn css_urls(bytes: &[u8], source: &str, aliases: &BTreeMap<String, St
     let Ok(text) = str::from_utf8(bytes) else {
         return bytes.to_vec();
     };
-    material_urls::css(text, source, aliases).into_bytes()
+    let source = Source {
+        route: source,
+        aliases,
+        addresses: None,
+    };
+    material_urls::css(text, source).into_bytes()
 }

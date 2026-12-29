@@ -1,6 +1,7 @@
 //! Move evidence uses current-version graph documents and exact source-side bytes.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use mokly_model::canonical;
 use mokly_model::catalogue::EntryContent;
@@ -54,7 +55,9 @@ impl MoveEvidence for RenderedMoves<'_> {
                 transparent: self.transparent_on(side).for_usage(&document.usage),
                 paths: paths.clone(),
                 route,
-                resources,
+                resources: Arc::new(resources),
+                based: false,
+                embedding: None,
                 instance_owner: None,
                 inputs: instance_inputs::collect(&document.usage),
             };
@@ -64,7 +67,7 @@ impl MoveEvidence for RenderedMoves<'_> {
                 material_traits::fingerprint(&material::canonical(&document.tree, &projection)),
             ));
             projection.ignored.clear();
-            projection.resources = unignored_resources;
+            projection.resources = Arc::new(unignored_resources);
             unignored.push((
                 key.viewport,
                 key.color_scheme,

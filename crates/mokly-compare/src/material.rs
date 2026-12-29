@@ -5,18 +5,20 @@
 //! parsed structure alone.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use mokly_graph::reference_positions::{self, ReferenceKind};
 use mokly_html::tree::{self, Element, Node, RegionKind};
 use mokly_model::canonical::compare_utf16;
 use mokly_model::usage::ComponentInputOwner;
 
+use crate::embedded_material::{Addresses, Embedded, Embedding};
 use crate::instance_inputs::{SlotInputs, SlotSignal};
 use crate::instance_policy::ViewTransparency;
+use crate::material_urls::Source;
 use crate::{material_nodes, material_urls};
 
 /// Typed canonical material, never used as captured document bytes.
-#[derive(Eq)]
 pub(crate) enum Material {
     Element(String, String, Vec<(String, String)>, Vec<Material>),
     Text(String),
@@ -26,6 +28,8 @@ pub(crate) enum Material {
     SlotBoundary(String),
     Ignore(String, Option<String>),
     Slot(String, Vec<Material>),
+    /// The `srcdoc` value of the iframe that holds it.
+    Embedded(Box<Embedded>),
 }
 
 /// Equality options are private to one paired view or move candidate.
@@ -37,13 +41,33 @@ pub(crate) struct Projection {
     pub(crate) instances: BTreeSet<String>,
     pub(crate) transparent: ViewTransparency,
     pub(crate) paths: BTreeMap<String, String>,
-    pub(crate) resources: BTreeMap<String, String>,
+    pub(crate) resources: Arc<BTreeMap<String, String>>,
     pub(crate) route: String,
+    /// Whether the view holds a `<base href>`, which also decides the URLs of its `srcdoc` values.
+    pub(crate) based: bool,
+    /// Present only while the nodes belong to a `srcdoc` document.
+    pub(crate) embedding: Option<Embedding>,
 }
 
 impl Projection {
     pub(crate) fn folds_instance(&self, key: &str, path: &str) -> bool {
         self.instances.contains(key) && !self.transparent.contains(key, path)
+    }
+
+    /// Whether a digest leaves out the file of a `<link>`, which can be a speculative hint.
+    fn skips_hints(&self, element: &Element) -> bool {
+        element.name == "link"
+            && matches!(&self.embedding, Some(embedding)
+                if matches!(embedding.addresses, Addresses::Digested))
+    }
+
+    /// Where the references of these nodes resolve.
+    pub(crate) fn source(&self) -> Source<'_> {
+        Source {
+            route: &self.route,
+            aliases: &self.resources,
+            addresses: self.embedding.as_ref().map(|embedding| embedding.addresses),
+        }
     }
 }
 
@@ -124,7 +148,7 @@ pub(crate) fn attributes(element: &Element, projection: &Projection) -> Vec<(Str
         .iter()
         .filter_map(|attribute| {
             let name = attribute.name.to_ascii_lowercase();
-            if name.starts_with("data-mokly-")
+            if projection.embedding.is_none()
                 && matches!(name.as_str(), "data-mokly-link" | "data-mokly-target")
             {
                 return None;
@@ -146,19 +170,17 @@ pub(crate) fn attributes(element: &Element, projection: &Projection) -> Vec<(Str
                         )
                     })
             } else if name == "style" {
-                material_urls::css(&attribute.value, &projection.route, &projection.resources)
+                material_urls::css(&attribute.value, projection.source())
             } else {
                 match reference_positions::kind(&element.name, &name) {
-                    Some(ReferenceKind::Url) => material_urls::url(
-                        &attribute.value,
-                        &projection.route,
-                        &projection.resources,
-                    ),
-                    Some(ReferenceKind::Srcset) => material_urls::srcset(
-                        &attribute.value,
-                        &projection.route,
-                        &projection.resources,
-                    ),
+                    Some(ReferenceKind::Url) if projection.skips_hints(element) => String::new(),
+                    Some(ReferenceKind::Url) => {
+                        material_urls::url(&attribute.value, projection.source())
+                    }
+                    Some(ReferenceKind::Srcset) => {
+                        material_urls::srcset(&attribute.value, projection.source())
+                    }
+                    Some(ReferenceKind::EmbeddedDocument) if element.is_html() => return None,
                     Some(ReferenceKind::EmbeddedDocument) | None => attribute.value.clone(),
                 }
             };

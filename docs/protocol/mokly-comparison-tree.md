@@ -108,3 +108,39 @@ inside SVG and MathML. Foreign raw-text tag names keep text escaped.
 `pre`, `textarea`, and `listing`
 preserve the leading line feed that the HTML parser would otherwise remove,
 also when a Review-ignore region holds it.
+
+## Srcdoc Documents
+
+The `srcdoc` value of an HTML `<iframe>` is a document. The canonical form of a
+view holds that document in its own canonical form, not as attribute text. The
+[materiality rule](./mokly-comparison.md#materiality) applies to it with these
+differences:
+
+- Two values with equal text are equal, also when a move changes the file that
+  a relative URL in them names. The
+  [resource evidence](./mokly-comparison.md#resources) of the view then
+  reports each file that differs.
+- Each URL in a reference position, in a `style` attribute, or in `<style>`
+  text compares by its catalogue route, with its query and fragment. A file
+  that moved with equal bytes compares by the route of its counterpart, under
+  the [move rule](./mokly-moves.md#normalisation).
+- Head `<style>` elements, `mokly-` comments, and `data-mokly-` attributes
+  stay material, because no rule evidence and no link metadata exists for them.
+- A `srcdoc` document holds no region. An ignore wrapper in it is an ordinary
+  element, and its content counts.
+
+A value can hold more `srcdoc` values. The outermost value has level 1. A value
+at level 9 or deeper compares as text, because each level repeats the text of
+all levels inside it.
+
+A `<base href>` in a `srcdoc` document can change the file that each of its URLs
+names. The URLs of that document, and of each `srcdoc` document in it, then
+compare as written. A `<base href>` in the view does the same for each `srcdoc`
+document of the view.
+
+So these differences are not material: the relative spelling and the depth of a
+URL, attribute order, quotes, entity spelling, letter case of names, runs of
+white space outside raw text, and markup that the HTML parser repairs to the
+same tree. Text, attribute values, CSS, comments, and the files that the URLs
+name stay material. A `srcdoc` document is never in quirks mode, so the public
+and system ids of its doctype do not count.

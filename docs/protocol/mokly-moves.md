@@ -74,7 +74,8 @@ The canonical form keeps real URLs separately for resource traversal and CSS
 selector matching. Link canonicalization changes equality
 material only; it never changes captured documents or the selector matching tree.
 Resource references compare by their resolved catalogue route, with query
-and fragment retained. Relative spelling and directory depth are not material.
+and fragment retained. Relative spelling and directory depth are not material,
+also in a [`srcdoc` document](./mokly-comparison-tree.md#srcdoc-documents).
 During candidate matching, bundled stylesheets, assets and the document
 resources of the closure at different routes can use equal content digests; same-route resources keep
 route identity. CSS digests resolve their URL tokens recursively. Accepted entry
