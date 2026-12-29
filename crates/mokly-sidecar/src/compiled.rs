@@ -144,6 +144,10 @@ pub struct CompiledGeneration {
     pub vite: Option<ViteRecipe>,
     /// The Mokly, esbuild, Node, package-root, and installed program identity.
     pub toolchain: String,
+    /// The toolchain identity without the package root. A Vite compile has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub toolchain_content: Option<String>,
     /// Stable compilation metadata absent from per-document render keys.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

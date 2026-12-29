@@ -206,7 +206,7 @@ pub(crate) fn describe(
     );
     render.resolution_digests.extend(maps.inputs);
     render.preview_stylesheet_digests = maps.preview_inputs;
-    render.program_digest = program_digest(&runtime.version, &params, &result.compiled);
+    render.program_digest = program_digest(&params, &result.compiled);
     let stamp = bundle_attempt::stamp(result, &config.repo_root);
     let module_digests = result
         .modules

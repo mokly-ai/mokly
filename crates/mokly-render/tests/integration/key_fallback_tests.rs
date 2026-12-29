@@ -108,16 +108,25 @@ fn an_edit_to_a_linked_preview_moves_only_the_story_keys() {
 
 #[test]
 fn adding_a_storybook_url_keeps_fallback_keys_for_a_root_with_dir() {
-    storybook_link_keys(Some("stories"));
+    storybook_link_keys(consumer(), Some("stories"));
+}
+
+#[test]
+fn adding_a_storybook_url_keeps_whole_bundle_keys() {
+    let linked = linked_root();
+    let before = keys(&linked);
+    linked.replace("specs/u/u.mockup.tsx", ">U</main>", ">Edited</main>");
+    // The screen `s/s` does not import `u`, so only the whole-bundle key moves with it.
+    assert!(moved(&before, &keys(&linked)).contains("s/s"));
+    storybook_link_keys(linked, Some("stories"));
 }
 
 #[test]
 fn storybook_title_edits_keep_fallback_keys_for_a_root_without_dir() {
-    storybook_link_keys(None);
+    storybook_link_keys(consumer(), None);
 }
 
-fn storybook_link_keys(dir: Option<&str>) {
-    let consumer = consumer();
+fn storybook_link_keys(consumer: Consumer, dir: Option<&str>) {
     fs::create_dir(consumer.root().join("stories")).unwrap();
     fs::rename(
         consumer.root().join("specs/label.stories.tsx"),

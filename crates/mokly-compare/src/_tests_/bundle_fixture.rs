@@ -31,6 +31,7 @@ pub(crate) fn restore() -> RestoreGeneration {
         modules: Default::default(),
         compiled: Arc::new(CompiledGeneration {
             toolchain: "toolchain".into(),
+            toolchain_content: None,
             metadata_identity: None,
             reuse_evidence: Arc::new(ReuseEvidence {
                 uncaptured: None,

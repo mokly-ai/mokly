@@ -71,7 +71,7 @@ impl RenderKeys {
 
     /// Key every module that exports a binding. Other modules use one key of the content
     /// of the whole bundle. `bundle` is the fingerprint of the live bundle, which can hold
-    /// physical paths, so no document or fragment key uses it.
+    /// physical paths. Document and fragment keys use it only without a program digest.
     ///
     /// Every key of the side shares the environment, the resolution files on no module
     /// chain, and the bindings of the unattributed definitions, because no closure shows

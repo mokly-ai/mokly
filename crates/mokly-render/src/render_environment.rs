@@ -272,7 +272,7 @@ mod render_environment_tests;
 
 #[cfg(test)]
 #[path = "_tests_/render_environment_support.rs"]
-mod render_environment_support;
+pub(crate) mod render_environment_support;
 
 #[cfg(test)]
 #[path = "_tests_/render_environment_paths_tests.rs"]

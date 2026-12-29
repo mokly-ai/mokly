@@ -106,6 +106,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                 already_described: false,
                 compiled: Arc::new(CompiledGeneration {
                     toolchain: "fixture".into(),
+                    toolchain_content: None,
                     metadata_identity: None,
                     reuse_evidence: Arc::new(ReuseEvidence { uncaptured: None, durable: true, complete: true, inputs: Default::default() }),
                     identity: "base-bundle".into(),

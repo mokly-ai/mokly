@@ -15,6 +15,10 @@ vite?: ViteRecipe,
  */
 toolchain: string,
 /**
+ * The toolchain identity without the package root. A Vite compile has none.
+ */
+toolchainContent?: string,
+/**
  * Stable compilation metadata absent from per-document render keys.
  */
 metadataIdentity?: string,

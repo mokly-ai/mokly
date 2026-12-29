@@ -7,11 +7,29 @@ import { version } from "esbuild";
 import { cooperativeYield } from "./cooperative-yield.js";
 import { fileDigest } from "./file-digests.js";
 
-let identity: Promise<string | undefined> | undefined;
+interface Toolchain {
+  identity: string;
+  /** The identity without the package folder. */
+  content: string;
+}
+
+let toolchain: Promise<Toolchain | undefined> | undefined;
+
+function installed(): Promise<Toolchain | undefined> {
+  return (toolchain ??= computeToolchain().catch(() => undefined));
+}
 
 /** Every sidecar process computes one stable identity for its installed program. */
-export function toolchainIdentity(): Promise<string | undefined> {
-  return (identity ??= computeIdentity().catch(() => undefined));
+export async function toolchainIdentity(): Promise<string | undefined> {
+  return (await installed())?.identity;
+}
+
+/** The recipe field with the content identity, which equal programs in two folders share. */
+export async function toolchainContent(): Promise<{
+  toolchainContent?: string;
+}> {
+  const content = (await installed())?.content;
+  return content ? { toolchainContent: content } : {};
 }
 
 async function packageManifest(file: string): Promise<unknown> {
@@ -35,7 +53,7 @@ async function packageManifest(file: string): Promise<unknown> {
   }
 }
 
-async function computeIdentity(): Promise<string> {
+async function computeToolchain(): Promise<Toolchain> {
   const root = fs.realpathSync.native(
     path.resolve(import.meta.dirname, "../.."),
   );
@@ -47,8 +65,8 @@ async function computeIdentity(): Promise<string> {
     typeof manifest.version !== "string"
   )
     throw new Error("missing Mokly version");
-  const hash = createHash("sha256").update(
-    JSON.stringify([root, manifest.version, version, process.version]),
+  const content = createHash("sha256").update(
+    JSON.stringify([manifest.version, version, process.version]),
   );
   const files: string[] = [];
   let namesBytes = 0;
@@ -71,7 +89,13 @@ async function computeIdentity(): Promise<string> {
   for (const file of files.sort()) {
     const digest = await fileDigest(path.join(root, "dist", file));
     if (digest === null) throw new Error("program changed during inventory");
-    hash.update(JSON.stringify([file.replaceAll(path.sep, "/"), digest]));
+    content.update(JSON.stringify([file.replaceAll(path.sep, "/"), digest]));
   }
-  return hash.digest("hex");
+  const contentDigest = content.digest("hex");
+  return {
+    identity: createHash("sha256")
+      .update(JSON.stringify([root, contentDigest]))
+      .digest("hex"),
+    content: contentDigest,
+  };
 }
