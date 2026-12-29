@@ -73,8 +73,13 @@ the manager. Unsupported launchers fall back.
 
 ## Bounds And Stops
 
-Version discovery and every selected install share one monotonic deadline.
-The byte bound applies while an install runs. Vanished files or directories
+Version discovery and every selected install share one monotonic deadline. The
+byte bound applies while an install runs. Mokly counts the private copy at
+least once each second, and at once when the free space of its volume falls by
+more than the rest of the bound. Only a count can stop the install for its
+size, so another program that writes to the same volume does not stop it. Mokly
+limits the extra counts that such a program can cause. A volume that does not
+report its free space does not stop the install. Vanished files or directories
 do not stop the install. Only a failed spawn or unavailable executable has the
 typed command-unavailable result.
 

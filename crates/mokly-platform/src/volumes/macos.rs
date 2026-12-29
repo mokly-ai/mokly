@@ -1,10 +1,13 @@
-//! Bounded, nonblocking local APFS and HFS mount discovery.
+//! Bounded, nonblocking local APFS and HFS mount discovery, and the free space
+//! of one mount.
 
 use std::ffi::OsString;
 use std::fs;
+use std::io;
 use std::mem;
 use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::MetadataExt;
+use std::path::Path;
 
 use super::LocalVolume;
 
@@ -50,4 +53,10 @@ pub(super) fn local() -> Vec<LocalVolume> {
             })
         })
         .collect()
+}
+
+/// Reads `statfs`, because the block counts of `statvfs` have 32 bits on macOS.
+pub(super) fn free_bytes(path: &Path) -> io::Result<u64> {
+    let volume = rustix::fs::statfs(path)?;
+    Ok(volume.f_bfree.saturating_mul(u64::from(volume.f_bsize)))
 }
