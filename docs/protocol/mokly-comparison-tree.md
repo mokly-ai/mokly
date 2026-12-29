@@ -126,6 +126,8 @@ differences:
   the [move rule](./mokly-moves.md#normalisation).
 - Head `<style>` elements, `mokly-` comments, and `data-mokly-` attributes
   stay material, because no rule evidence and no link metadata exists for them.
+- Text in `listing`, `plaintext`, and `xmp` elements keeps its white space, as
+  in `pre`, because a browser shows it.
 - A `srcdoc` document holds no region. An ignore wrapper in it is an ordinary
   element, and its content counts.
 

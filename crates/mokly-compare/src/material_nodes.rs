@@ -147,7 +147,9 @@ pub(crate) fn canonical(nodes: &[Node], projection: &Projection) -> Vec<Material
                 }
                 frames.push(Frame::new(
                     &element.children,
-                    raw || matches!(name.as_str(), "pre" | "textarea" | "script" | "style"),
+                    raw || matches!(name.as_str(), "pre" | "textarea" | "script" | "style")
+                        || projection.embedding.is_some()
+                            && matches!(name.as_str(), "listing" | "plaintext" | "xmp"),
                     head || name == "head",
                     false,
                     Finish::Element(element, name),

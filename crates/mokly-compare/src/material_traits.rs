@@ -6,6 +6,7 @@ use mokly_model::canonical;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+use crate::embedded_material::Embedded;
 use crate::instance_inputs::SlotSignal;
 use crate::material::Material;
 
@@ -44,7 +45,7 @@ impl Material {
         }
     }
 
-    fn children(&self) -> &[Self] {
+    pub(crate) fn children(&self) -> &[Self] {
         match self {
             Self::Element(_, _, _, children) | Self::Slot(_, children) => children,
             Self::Embedded(document) => document.nodes(),
@@ -90,18 +91,23 @@ impl Drop for Material {
 }
 
 /// Private move prefilter; the paired comparison still proves equality. A `srcdoc` document
-/// joins it with digests as its URLs, because equal text is equal at any two routes.
+/// joins it without its URLs, because equal text is equal at any two routes.
 pub(crate) fn fingerprint(nodes: &[Material]) -> String {
+    hash(nodes, Embedded::outline)
+}
+
+/// Hash a tree, with the form of each `srcdoc` document that `read` gives.
+pub(crate) fn hash(nodes: &[Material], read: fn(&Embedded) -> &[Material]) -> String {
     let mut hash = Sha256::new();
     hash.update((nodes.len() as u64).to_le_bytes());
     let mut pending: Vec<_> = nodes.iter().rev().collect();
     while let Some(node) = pending.pop() {
         let (header, children) = match node {
             Material::Embedded(document) => {
-                let outline = document.outline();
+                let children = read(document);
                 (
-                    Header::Embedded(document.unread_text(), outline.len()),
-                    outline,
+                    Header::Embedded(document.unread_text(), children.len()),
+                    children,
                 )
             }
             _ => (node.header(), node.children()),

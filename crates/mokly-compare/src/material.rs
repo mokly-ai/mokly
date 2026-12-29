@@ -12,7 +12,7 @@ use mokly_html::tree::{self, Element, Node, RegionKind};
 use mokly_model::canonical::compare_utf16;
 use mokly_model::usage::ComponentInputOwner;
 
-use crate::embedded_material::{Addresses, Embedded, Embedding};
+use crate::embedded_material::{Embedded, Embedding};
 use crate::instance_inputs::{SlotInputs, SlotSignal};
 use crate::instance_policy::ViewTransparency;
 use crate::material_urls::Source;
@@ -43,7 +43,7 @@ pub(crate) struct Projection {
     pub(crate) paths: BTreeMap<String, String>,
     pub(crate) resources: Arc<BTreeMap<String, String>>,
     pub(crate) route: String,
-    /// Whether the view holds a `<base href>`, which also decides the URLs of its `srcdoc` values.
+    /// Whether the view holds an effective `<base href>`, which also decides the URLs of its `srcdoc` values.
     pub(crate) based: bool,
     /// Present only while the nodes belong to a `srcdoc` document.
     pub(crate) embedding: Option<Embedding>,
@@ -52,13 +52,6 @@ pub(crate) struct Projection {
 impl Projection {
     pub(crate) fn folds_instance(&self, key: &str, path: &str) -> bool {
         self.instances.contains(key) && !self.transparent.contains(key, path)
-    }
-
-    /// Whether a digest leaves out the file of a `<link>`, which can be a speculative hint.
-    fn skips_hints(&self, element: &Element) -> bool {
-        element.name == "link"
-            && matches!(&self.embedding, Some(embedding)
-                if matches!(embedding.addresses, Addresses::Digested))
     }
 
     /// Where the references of these nodes resolve.
@@ -173,7 +166,6 @@ pub(crate) fn attributes(element: &Element, projection: &Projection) -> Vec<(Str
                 material_urls::css(&attribute.value, projection.source())
             } else {
                 match reference_positions::kind(&element.name, &name) {
-                    Some(ReferenceKind::Url) if projection.skips_hints(element) => String::new(),
                     Some(ReferenceKind::Url) => {
                         material_urls::url(&attribute.value, projection.source())
                     }

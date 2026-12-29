@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use mokly_css::syntax;
-use mokly_graph::urls::local_target;
+use mokly_graph::urls::{decode_path, local_target};
 
 use crate::embedded_material::Addresses;
 
@@ -21,61 +21,61 @@ pub(crate) struct Source<'a> {
 }
 
 pub(crate) fn url(value: &str, source: Source<'_>) -> String {
-    let end = match source.addresses {
-        None => None,
-        Some(Addresses::Resolved) => Some(ROUTE_END),
+    let embedded = match source.addresses {
+        None => false,
+        Some(Addresses::Resolved) => true,
         Some(Addresses::Written) => return value.into(),
-        Some(Addresses::Digested) => return digest(value, source),
+        Some(Addresses::Omitted) => return String::new(),
     };
     match local_target(source.route, value) {
         Ok(Some(route)) => {
-            let mut address = source.aliases.get(&route).cloned().unwrap_or(route);
-            address.extend(end);
-            address.push_str(value.find(['?', '#']).map_or("", |index| &value[index..]));
+            let end = value.find(['?', '#']).unwrap_or(value.len());
+            let (path, suffix) = value.split_at(end);
+            let mut address = if embedded && names_directory(path) {
+                format!("{route}/")
+            } else {
+                source.aliases.get(&route).cloned().unwrap_or(route)
+            };
+            if embedded {
+                address.push(ROUTE_END);
+            }
+            address.push_str(suffix);
             address
         }
         _ => value.into(),
     }
 }
 
-/// The bytes that a URL loads. A stylesheet has no part here, because its digest also reads
-/// the addresses inside it.
-fn digest(value: &str, source: Source<'_>) -> String {
-    match local_target(source.route, value) {
-        Ok(Some(route)) if !route.ends_with(".css") => {
-            source.aliases.get(&route).cloned().unwrap_or_default()
-        }
-        _ => String::new(),
-    }
+/// Whether a browser asks for a directory, although the route reads like that of a file.
+fn names_directory(path: &str) -> bool {
+    decode_path(path).is_ok_and(|path| matches!(path.rsplit('/').next(), Some("." | "..")))
 }
 
 pub(crate) fn css(value: &str, source: Source<'_>) -> String {
-    let references = match source.addresses {
-        Some(Addresses::Written) => return value.into(),
-        _ => syntax::references(value),
-    };
-    if !references.is_empty() && matches!(source.addresses, Some(Addresses::Digested)) {
-        return String::new();
+    if matches!(source.addresses, Some(Addresses::Written)) {
+        return value.into();
     }
-    let mut result = value.to_owned();
-    for reference in references.into_iter().rev() {
+    let mut references = syntax::references(value);
+    references.sort_by_key(|reference| reference.start);
+    let mut result = String::with_capacity(value.len());
+    let mut copied = 0;
+    for reference in references {
+        let Some(before) = value.get(copied..reference.start) else {
+            continue;
+        };
         let normalized = url(&reference.value, source);
         let escaped = normalized.replace('\\', "\\\\").replace('"', "\\\"");
-        if result.get(reference.start..reference.end).is_some() {
-            result.replace_range(
-                reference.start..reference.end,
-                &format!("url(\"{escaped}\")"),
-            );
-        }
+        result.push_str(before);
+        result.push_str(&format!("url(\"{escaped}\")"));
+        copied = reference.end;
     }
+    result.push_str(value.get(copied..).unwrap_or_default());
     result
 }
 
 pub(crate) fn srcset(value: &str, source: Source<'_>) -> String {
-    match source.addresses {
-        Some(Addresses::Written) => return value.into(),
-        Some(Addresses::Digested) => return String::new(),
-        Some(Addresses::Resolved) | None => {}
+    if matches!(source.addresses, Some(Addresses::Written)) {
+        return value.into();
     }
     let mut rest = value;
     let mut candidates = Vec::new();

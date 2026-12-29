@@ -1,6 +1,5 @@
 //! Check rewritten asset destinations against each document's effective base.
 
-use mokly_html::tree::Node;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
@@ -19,27 +18,6 @@ pub(crate) struct DocumentAssets {
     pub(crate) base: Option<String>,
     /// Document-relative URLs written during token replacement.
     pub(crate) urls: Vec<String>,
-}
-
-/// Find the first HTML base with an href outside template contents.
-pub(crate) fn first_base_href(nodes: &[Node]) -> Option<&str> {
-    let mut pending: Vec<_> = nodes.iter().rev().collect();
-    while let Some(node) = pending.pop() {
-        if let Node::Element(element) = node
-            && element.is_html()
-        {
-            if element.name == "base"
-                && let Some(href) = element.get("href")
-            {
-                return Some(href);
-            }
-            if element.name == "template" {
-                continue;
-            }
-        }
-        pending.extend(node.children().iter().rev());
-    }
-    None
 }
 
 /// Validate the destinations at both live and snapshot addresses on two origins.

@@ -11,6 +11,7 @@ use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_resources::{Resources, closures};
+use crate::embedded_material::EntryValues;
 use crate::error::Result;
 use crate::material::{self, Projection};
 use crate::move_context::RenderedMoves;
@@ -30,6 +31,7 @@ impl MoveEvidence for RenderedMoves<'_> {
         let mut views = Vec::new();
         let mut ignored = Vec::new();
         let mut unignored = Vec::new();
+        let mut srcdocs = EntryValues::default();
         for (key, plan) in self.plans(side, index) {
             let artifact = generation.comparison_document(&plan.route).compare()?;
             let document = artifact
@@ -61,10 +63,12 @@ impl MoveEvidence for RenderedMoves<'_> {
                 instance_owner: None,
                 inputs: instance_inputs::collect(&document.usage),
             };
+            let view = material::canonical(&document.tree, &projection);
+            srcdocs.add(&view);
             views.push((
                 key.viewport,
                 key.color_scheme,
-                material_traits::fingerprint(&material::canonical(&document.tree, &projection)),
+                material_traits::fingerprint(&view),
             ));
             projection.ignored.clear();
             projection.resources = Arc::new(unignored_resources);
@@ -74,6 +78,8 @@ impl MoveEvidence for RenderedMoves<'_> {
                 material_traits::fingerprint(&material::canonical(&document.tree, &projection)),
             ));
         }
+        srcdocs.ignores.clone_from(&ignored);
+        self.keep_srcdocs(side, index, srcdocs);
         let steps = match &entry.content {
             EntryContent::UseCase { steps } => steps
                 .iter()
@@ -126,6 +132,9 @@ impl MoveEvidence for RenderedMoves<'_> {
     }
 
     fn equal(&self, left: usize, right: usize, paths: &BTreeMap<String, String>) -> Result<bool> {
+        if !self.srcdocs_can_equal(left, right) {
+            return Ok(false);
+        }
         let before = &self.before.catalogue().model.entries[left];
         let after = &self.after.catalogue().model.entries[right];
         let mut style_paths = paths.clone();

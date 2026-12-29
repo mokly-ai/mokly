@@ -48,6 +48,27 @@ fn source_attribute(name: &str) -> Option<&'static str> {
     }
 }
 
+/// Find the first HTML base with an href outside template contents.
+pub fn first_base_href(nodes: &[Node]) -> Option<&str> {
+    let mut pending: Vec<_> = nodes.iter().rev().collect();
+    while let Some(node) = pending.pop() {
+        if let Node::Element(element) = node
+            && element.is_html()
+        {
+            if element.name == "base"
+                && let Some(href) = element.get("href")
+            {
+                return Some(href);
+            }
+            if element.name == "template" {
+                continue;
+            }
+        }
+        pending.extend(node.children().iter().rev());
+    }
+    None
+}
+
 /// Whether any element of the tree, region children included, can load another
 /// document, through its source attribute or an `srcdoc` document, or is a
 /// `base` element. A reader that follows embedded documents finds no target and

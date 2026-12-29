@@ -4,10 +4,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use mokly_html::composition::Composed;
+use mokly_html::embeds;
 use mokly_html::tree::{self, Node, RegionKind};
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 
-use crate::embedded_material::holds_base;
 use crate::instance_policy::Transparency;
 use crate::material::{self, Projection};
 use crate::{instance_impact, instance_inputs};
@@ -86,7 +86,7 @@ pub(crate) fn projections(
         paths: paths.clone(),
         resources: Arc::new(resources.clone()),
         route: before_route.into(),
-        based: holds_base(&before.tree),
+        based: embeds::first_base_href(&before.tree).is_some(),
         embedding: None,
         instance_owner: None,
         inputs: instance_inputs::collect(&before.usage),
@@ -96,7 +96,7 @@ pub(crate) fn projections(
         instances: left.instances.clone(),
         transparent: transparent[1].for_usage(&after.usage),
         route: after_route.into(),
-        based: holds_base(&after.tree),
+        based: embeds::first_base_href(&after.tree).is_some(),
         inputs: instance_inputs::collect(&after.usage),
         ..Default::default()
     };

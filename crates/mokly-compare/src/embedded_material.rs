@@ -5,9 +5,11 @@ use std::sync::OnceLock;
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_html::embeds::{self, EmbeddedDocument};
 use mokly_html::parse;
-use mokly_html::tree::{self, Element, Node};
+use mokly_html::tree::Element;
+use mokly_model::material::digest;
 
 use crate::material::{Material, Projection, canonical};
+use crate::material_traits;
 
 /// The nested `srcdoc` documents that the canonical form reads. Each one repeats the text of
 /// every document inside it, so a deeper value compares as text and costs no more parses.
@@ -21,9 +23,8 @@ pub(crate) enum Addresses {
     Resolved,
     /// A base URL decides what each URL names, so each URL keeps its text.
     Written,
-    /// Each URL is the digest of the file that it loads, or nothing. Documents with equal text
-    /// share it at any two routes, unless their files differ.
-    Digested,
+    /// No URL counts, for a hash that equal documents share at any two routes.
+    Omitted,
 }
 
 /// The place of a `srcdoc` document in its view.
@@ -84,23 +85,22 @@ impl Embedded {
         self.nodes.get_or_init(|| self.read(None))
     }
 
-    /// The document with digests as its URLs. Two values that prove an identical move always
-    /// have equal outlines.
+    /// The document without its URLs. Two equal values always have equal outlines.
     pub(crate) fn outline(&self) -> &[Material] {
         self.outline
-            .get_or_init(|| self.read(Some(Addresses::Digested)))
+            .get_or_init(|| self.read(Some(Addresses::Omitted)))
     }
 
     fn read(&self, addresses: Option<Addresses>) -> Vec<Material> {
         if self.depth > MAX_DEPTH {
             return Vec::new();
         }
-        let nodes = parse::html(DeliveredHtml::document(&self.text));
+        let nodes = parse::html(DeliveredHtml::srcdoc(&self.text));
         let mut projection = self.projection.clone();
         if let Some(embedding) = &mut projection.embedding {
             if let Some(addresses) = addresses {
                 embedding.addresses = addresses;
-            } else if holds_base(&nodes) {
+            } else if embeds::first_base_href(&nodes).is_some() {
                 embedding.addresses = Addresses::Written;
             }
         }
@@ -108,12 +108,41 @@ impl Embedded {
     }
 }
 
-/// Whether a `<base href>` can decide what the URLs of a document name.
-pub(crate) fn holds_base(nodes: &[Node]) -> bool {
-    tree::walk(nodes).any(|node| {
-        matches!(node, Node::Element(element)
-            if element.name == "base" && element.get("href").is_some())
-    })
+/// The outermost `srcdoc` values of the views of one entry. Many entries can differ only in the
+/// files that these values name, and the move hash does not tell them apart.
+#[derive(Default)]
+pub(crate) struct EntryValues {
+    /// The ignore regions of the entry, which decide the values that count.
+    pub(crate) ignores: Vec<(String, bool)>,
+    values: Vec<(String, String)>,
+}
+
+impl EntryValues {
+    /// Add the values of one view, whose projection gives each file as its digest.
+    pub(crate) fn add(&mut self, nodes: &[Material]) {
+        let mut pending: Vec<_> = nodes.iter().rev().collect();
+        while let Some(node) = pending.pop() {
+            if let Material::Embedded(document) = node {
+                self.values.push((
+                    digest(document.text.as_bytes()),
+                    material_traits::hash(document.nodes(), Embedded::nodes),
+                ));
+            } else {
+                pending.extend(node.children().iter().rev());
+            }
+        }
+    }
+
+    /// Whether the exact comparison of two entries with one move hash can still find them equal.
+    pub(crate) fn can_equal(&self, other: &Self) -> bool {
+        self.ignores != other.ignores
+            || self.values.len() != other.values.len()
+            || self
+                .values
+                .iter()
+                .zip(&other.values)
+                .all(|(left, right)| left.0 == right.0 || left.1 == right.1)
+    }
 }
 
 #[cfg(test)]

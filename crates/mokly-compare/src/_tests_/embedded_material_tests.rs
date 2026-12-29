@@ -2,10 +2,11 @@
 
 use std::sync::Arc;
 
+use mokly_html::embeds;
 use mokly_html::tree::{self, Node};
 use mokly_model::namespace::generated;
 
-use crate::embedded_material::{MAX_DEPTH, holds_base};
+use crate::embedded_material::{EntryValues, MAX_DEPTH};
 use crate::material::{Projection, canonical};
 use crate::material_traits::fingerprint;
 
@@ -28,7 +29,7 @@ fn equal([before, after]: [&[Node]; 2], routes: [&str; 2]) -> bool {
     let side = |nodes, route| {
         let projection = Projection {
             route: generated(route),
-            based: holds_base(nodes),
+            based: embeds::first_base_href(nodes).is_some(),
             ..Projection::default()
         };
         canonical(nodes, &projection)
@@ -63,6 +64,14 @@ fn a_move_to_another_depth_keeps_the_urls_of_a_srcdoc_document_equal() {
                 "<style>p{background:url(../../a.svg)}</style>",
             ),
             (
+                "<template><base href='https://x.test/'></template><img src='../a.svg'>",
+                "<template><base href='https://x.test/'></template><img src='../../a.svg'>",
+            ),
+            (
+                "<svg><base href='https://x.test/'/></svg><img src='../b/.'>",
+                "<svg><base href='https://x.test/'/></svg><img src='../../b/./.'>",
+            ),
+            (
                 "<p title=a class=b>T &amp; U</p>",
                 "<html><body><p class=b  title='a'>T\n &#38; U</p>",
             ),
@@ -85,6 +94,15 @@ fn a_change_inside_a_srcdoc_document_stays_a_change_at_each_depth() {
             ("<img src=a.svg?v=1>", "<img src=a.svg?v=2>"),
             ("<a href=a.html#one>T</a>", "<a href=a.html#two>T</a>"),
             ("<img src=a%23b.svg>", "<img src=a#b.svg>"),
+            ("<img src=a.svg>", "<img src=a.svg/.>"),
+            ("<img src=a.svg>", "<img src=a.svg/b/%2e%2E>"),
+            ("<xmp>A B</xmp>", "<xmp>A  B</xmp>"),
+            ("<listing>A B</listing>", "<listing>A  B</listing>"),
+            ("<plaintext>A B", "<plaintext>A  B"),
+            (
+                "<p>A<table><tr><td>B</table>",
+                "<p>A<table><tr><td>B</table></p>",
+            ),
             ("<p class=a>T</p>", "<p class=b>T</p>"),
             ("<p style='color:red'>T</p>", "<p style='color:blue'>T</p>"),
             (
@@ -124,25 +142,46 @@ fn an_outermost_srcdoc_value_with_equal_text_stays_equal_after_a_move() {
     }
 }
 
-#[test]
-fn the_move_hash_of_a_srcdoc_document_reads_the_bytes_of_its_images_only() {
-    let hash = |value: &str, name: &str, digest: &str| {
-        let route = generated(&format!("home/{name}"));
-        let projection = Projection {
-            route: generated(BEFORE),
-            resources: Arc::new([(route, digest.to_owned())].into()),
-            ..Projection::default()
-        };
-        fingerprint(&canonical(&view(value, 1), &projection))
+/// The move hash of a view with `value`, and its values, when each named file has a digest.
+fn hashed(value: &str, files: &[(&str, &str)]) -> (String, EntryValues) {
+    let files = files.iter();
+    let resources = files.map(|(name, digest)| (format!("static/{name}"), (*digest).to_owned()));
+    let projection = Projection {
+        route: "static/home/index.html".into(),
+        resources: Arc::new(resources.collect()),
+        ..Projection::default()
     };
-    let image = hash("<img src=a.svg>", "a.svg", "one");
-    assert_eq!(image, hash("<img src=./b.svg>", "b.svg", "one"));
-    assert_ne!(image, hash("<img src=a.svg>", "a.svg", "two"));
-    for (value, name) in [
-        ("<link rel=preload href=a.svg>", "a.svg"),
-        ("<iframe src=a.css></iframe>", "a.css"),
+    let nodes = canonical(&view(value, 1), &projection);
+    let mut values = EntryValues::default();
+    values.add(&nodes);
+    (fingerprint(&nodes), values)
+}
+
+#[test]
+fn a_pair_stays_possible_only_with_equal_text_or_equal_files_in_each_srcdoc_value() {
+    let [image, respelled] = ["<img src=../a.svg>", "<img src=../b/../a.svg>"];
+    let one = hashed(image, &[("a.svg", "one")]);
+    for (value, digest, possible) in [
+        (image, "two", true),
+        (respelled, "one", true),
+        (respelled, "two", false),
     ] {
-        assert_eq!(hash(value, name, "one"), hash(value, name, "two"));
+        let other = hashed(value, &[("a.svg", digest)]);
+        assert_eq!(one.0, other.0, "{value} {digest}");
+        assert_eq!(one.1.can_equal(&other.1), possible, "{value} {digest}");
+    }
+}
+
+#[test]
+fn the_move_hash_reads_all_but_the_urls_of_a_srcdoc_value() {
+    for (before, after) in [
+        (
+            "<style>p{background:url(a.svg);color:red}</style>",
+            "<style>p{background:url(a.svg);color:blue}</style>",
+        ),
+        ("<img srcset='a.svg 1x'>", "<img srcset='a.svg 2x'>"),
+    ] {
+        assert_ne!(hashed(before, &[]).0, hashed(after, &[]).0, "{before}");
     }
 }
 

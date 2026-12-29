@@ -35,3 +35,24 @@ fn a_move_to_another_depth_pairs_an_unchanged_srcdoc_document_as_identical_conte
         );
     }
 }
+
+#[test]
+fn a_move_keeps_a_srcdoc_value_whose_equal_text_names_two_loaded_files() {
+    let page = |root: &str| {
+        format!(
+            "<img src='{root}a.svg'><img src='{root}static/a.svg'>\
+             <iframe srcdoc=\"<img src='../../../static/a.svg' alt='Same'>\"></iframe>"
+        )
+    };
+    let fixture = base(
+        &[("a.svg", "one"), ("static/a.svg", "two")],
+        &page("../../"),
+    );
+    fixture.edit(
+        "specs/nested/new.screen.html",
+        &format!("---\ntitle: Screen\n---\n{}", page("../../../")),
+    );
+    let result = fixture.compare().unwrap();
+    assert_eq!(result.counts.moved, 1);
+    assert!(entry(&result, "nested/new").reasons.is_empty());
+}
