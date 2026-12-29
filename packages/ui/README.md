@@ -208,10 +208,10 @@ With `singleKeys` false, the toggle and the field leave out `/` from
 opens. The host holds the open state and the focused chip. It receives the
 open state, each step of the focus, and each chosen tag through callbacks,
 and the picker keeps the roving focus of its chips, Escape, and the focus
-return to its button. In the catalogue, `catalogue-navigation.css` hangs the
+return to its button. In a floating catalogue, `shell-layout.css` hangs the
 picker from the field with CSS anchor positioning, so the picker ends inside
-the column and its chip row scrolls in a short window. `TagChip` is the toggle chip of one tag, which an
-entry's details also draw. `IconButton` draws the 34px icon control, such as
+the column and its chip row scrolls in a short window. `TagChip` is the toggle
+chip of one tag, which an entry's details also draw. `IconButton` draws the 34px icon control, such as
 a toggle. `ChangeStatus` shows an entry's change status beside its title.
 
 `MetadataRow` draws one labelled value, as a row of the metadata column or,
