@@ -608,7 +608,9 @@ view after the edit and counts real process starts and hello calls.
   first gets `ViteStylesheetFolder::PrefixedRenderer` with the name of its
   graph and the `ViteRouteSetup` that the name gives: the Storybook folder, or
   the base folder of an app setup, whose name is `./` and that folder.
-  `mokly-css` writes the route that names that setup.
+  `mokly-css` writes the route that names that setup. A `ModuleRoot` holds the
+  path of a root and the graph name where its scan starts, which differ for an
+  entry behind a symbolic link.
 - [`src/renderer_copies.rs`](./src/renderer_copies.rs) selects the renderer
   stylesheets. `RendererRoots` holds the renderer roots of a generation and
   the renderers whose closures the other roots leave out, by their graph names.
