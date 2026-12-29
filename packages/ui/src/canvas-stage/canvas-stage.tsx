@@ -216,6 +216,7 @@ export function CanvasStage<
   return (
     <div
       className="mbk-canvas mbk-reset"
+      data-canvas-compact={section?.compact ? "" : undefined}
       data-canvas-fixed={fixed ? "" : undefined}
       data-canvas-panning={panning ? "" : undefined}
       data-canvas-tags={canvasTagsShown(shown.zoom) ? undefined : "hidden"}
