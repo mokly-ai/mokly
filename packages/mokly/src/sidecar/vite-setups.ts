@@ -134,8 +134,19 @@ export function namedSetup(key: string): ViteGraphSetup {
 }
 
 /** The base folder of an app setup graph name, or undefined for a Storybook folder. */
-export function appSetupFolder(key: string): string | undefined {
+function appSetupFolder(key: string): string | undefined {
   return key.startsWith(appPrefix) ? key.slice(appPrefix.length) : undefined;
+}
+
+/**
+ * The name of a graph in a split clause: `the Vite setup of` and the base
+ * folder of an app setup, or `folder` and the Storybook folder.
+ */
+export function graphName(graph: string, folder: string): string {
+  const base = appSetupFolder(graph);
+  return base === undefined
+    ? `${folder}${JSON.stringify(graph)}`
+    : `the Vite setup of ${JSON.stringify(base)}`;
 }
 
 function appSetup(base: string): ViteGraphSetup {

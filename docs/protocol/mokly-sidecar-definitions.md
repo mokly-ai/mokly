@@ -99,9 +99,11 @@ list is absent when no stories entry names one. Each record has these fields:
   comes from the module and the name of each binding that defines the
   component or a component inside it through `memo` and `forwardRef`, with the
   position of the value for a `let` or `var` binding. It also comes from the
-  export paths of these components outside stories files. A component
-  without either, such as one from an installed package, has the identity
-  `opaque`. The core then takes the identity from the handle and from the
+  export paths of these components outside stories files, and then also from
+  the export paths of installed modules that declare them. A component
+  without such a binding and without such a path, such as one from an
+  installed package, has the identity `opaque`. The core then takes the
+  identity from the handle and from the
   closure of the stories file in the graph of that file: the stories file and
   each module that it imports, directly or through other modules. The closure
   counts with the module and resolution inputs of a
@@ -110,8 +112,12 @@ list is absent when no stories entry names one. Each record has these fields:
   [`contentSlots`](./mokly-storybook-setup.md#globals-for-views) value of the
   entry.
 - `modules`: for each module graph that can reach the component, the modules
-  of that graph that define or export it. A graph can map to no module. An
-  empty map means that no graph has a known module.
+  of that graph that define or export it. For a component from an installed
+  package, each graph other than the graph of the stories file lists the
+  installed modules that its own modules import and that export the
+  component. The graph of the stories file lists no installed module, because
+  the closure covers them there. A graph can map to no module. An empty map
+  means that no graph has a known module.
 
 The lookup of a [story component use](./mokly-story-component-uses.md) reads
 only these records and the resolved path of each handle. The core makes each

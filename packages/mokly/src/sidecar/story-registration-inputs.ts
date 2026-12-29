@@ -8,6 +8,7 @@ import {
   type DeclaringPathIndex,
   type ValueKey,
 } from "./registry-paths.js";
+import type { StoryIndexes } from "./story-indexes.js";
 
 export interface StoryBinding {
   module: string;
@@ -25,7 +26,7 @@ function declaringKeys(index: DeclaringPathIndex | undefined, type: object) {
 }
 
 export function storyRegistrationInputs(
-  indexes: ReadonlyMap<string, DeclaringPathIndex>,
+  indexes: ReadonlyMap<string, StoryIndexes>,
   bindings: Bindings,
   storiesFiles: ReadonlySet<string>,
 ) {
@@ -48,28 +49,37 @@ export function storyRegistrationInputs(
     contentSlots: boolean,
   ): { keys: ComponentChain<ValueKey>; record: StoryRegistration } => {
     const local = authored(folder, type);
-    const index = indexes.get(folder);
+    const { compiled, installed } = indexes.get(folder) ?? {};
+    const exported = declaredExports(
+      declaringKeys(compiled, type).sort(comparePaths),
+    );
+    const supplied = declaringKeys(installed, type).sort(comparePaths);
     const keys = {
-      head: index?.keys(type) ?? [],
-      members: declaringKeys(index, type).sort(comparePaths),
+      head: [compiled, installed].flatMap((index) => index?.keys(type) ?? []),
+      members: [...declaringKeys(compiled, type), ...supplied],
     };
-    const exported = declaredExports(keys.members);
     const identity =
-      local.length || exported.length ? digest([local, exported]) : "opaque";
+      local.length || exported.length
+        ? digest([local, exported, ...(supplied.length ? [supplied] : [])])
+        : "opaque";
     const modules = new Map<string, string[]>();
     const declaring = new Set(local.map((binding) => binding.module));
     if (declaring.size) modules.set(folder, [...declaring].sort());
-    for (const [graph, index] of indexes) {
+    for (const [graph, { compiled: index, installed, loaders }] of indexes) {
       const values =
         graph === folder
           ? new Set([type])
           : new Set(
-              keys.members.flatMap((key) => [
-                ...componentValues(index.value(key)),
-              ]),
+              keys.members.flatMap((key) =>
+                [index, installed].flatMap((paths) => [
+                  ...componentValues(paths.value(key)),
+                ]),
+              ),
             );
       const paths = new Set(modules.get(graph));
       for (const component of values) {
+        if (graph !== folder)
+          for (const module of loaders(component)) paths.add(module);
         for (const binding of authored(graph, component))
           paths.add(binding.module);
         for (const key of declaredExports(declaringKeys(index, component)))

@@ -22,6 +22,11 @@ key: a declaring module, an export name, and a member path.
   declaring and defining module, so its values have their own keys. Its
   definitions keep the file as their source path, and the
   [module graph](./mokly-vite-adapter.md#module-graph) counts the file.
+- The `component` of a stories meta can come from an installed package that
+  Node loads. Its declaring module is then the installed module that binds the
+  export, also when a story or a screen imports it through another installed
+  module. A CommonJS module binds each name of its exports object. The
+  installed copies of two versions of one package are two modules.
 - The member path lists the own data properties that lead from the export to
   the value, at most three, such as `Close` for `Icons.Close`, or
   `meta.input.component` for the CSF Factories story `Primary`. Mokly reads

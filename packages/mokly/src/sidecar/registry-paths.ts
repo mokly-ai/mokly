@@ -105,15 +105,18 @@ export function valueAtPath(modules: Modules, key: ValueKey): unknown {
   return value;
 }
 
-/** Walk every eligible path. Read each object's properties once per walk. */
+/**
+ * Walk every eligible path. Read each object's properties once per walk.
+ * A visit that returns `false` skips the properties of its value.
+ */
 export function walkDeclaringPaths(
   modules: Modules,
-  visit: (value: object, key: ValueKey) => void,
+  visit: (value: object, key: ValueKey) => unknown,
 ): void {
   const properties = new WeakMap<object, [string, object][]>();
   function walk(value: unknown, key: ValueKey) {
     if (!objectValue(value)) return;
-    visit(value, key);
+    if (visit(value, key) === false) return;
     if (key.members.length === 3 || types.isProxy(value)) return;
     let children = properties.get(value);
     if (!children) {

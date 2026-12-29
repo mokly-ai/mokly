@@ -8,7 +8,6 @@ import {
   absent,
   comparePaths,
   componentValues,
-  DeclaringPathIndex,
   matchesComponentChain,
   objectValue,
   valueAtPath,
@@ -19,7 +18,10 @@ import type {
   DeclaringExports,
   ValueKey,
 } from "./registry-paths.js";
-import { appSetupFolder } from "./vite-setups.js";
+import { storyIndexes } from "./story-indexes.js";
+import type { StoryIndexes } from "./story-indexes.js";
+import type { InstalledExports } from "./story-installed-exports.js";
+import { graphName } from "./vite-setups.js";
 
 export interface StyleAdapters {
   styled?: unknown;
@@ -62,17 +64,6 @@ function definitionModules(
     : modules.add(defining);
 }
 
-/**
- * The name of a graph in a split clause: `the Vite setup of` and the base
- * folder of an app setup, or `folder` and the Storybook folder.
- */
-function graphName(graph: string, folder: string): string {
-  const base = appSetupFolder(graph);
-  return base === undefined
-    ? `${folder}${JSON.stringify(graph)}`
-    : `the Vite setup of ${JSON.stringify(base)}`;
-}
-
 function sameImport(a: ViteImportResolution, b: ViteImportResolution): boolean {
   return (
     a.specifier === b.specifier &&
@@ -87,6 +78,7 @@ export class RegistryBridge {
     string,
     ReadonlyMap<string, DeclaringExports>
   >();
+  private readonly installed = new Map<string, InstalledExports>();
   private readonly local = new Map<string, WeakMap<object, Registration>>();
   private readonly shared = new Map<string | undefined, RegisteredPaths[]>();
   private readonly registrations = new Set<Registration>();
@@ -102,8 +94,10 @@ export class RegistryBridge {
   useModules(
     graph: string,
     modules: ReadonlyMap<string, DeclaringExports>,
+    installed?: InstalledExports,
   ): void {
     this.modules.set(graph, modules);
+    if (installed) this.installed.set(graph, installed);
   }
 
   /** Share the path walk across definitions during the synchronous entry scan. */
@@ -124,11 +118,11 @@ export class RegistryBridge {
   }
 
   /** Share one declaring-path walk per graph across all story registrations. */
-  storyIndexes(): ReadonlyMap<string, DeclaringPathIndex> {
+  storyIndexes(): ReadonlyMap<string, StoryIndexes> {
     return new Map(
       [...this.modules].map(([graph, modules]) => [
         graph,
-        new DeclaringPathIndex(modules),
+        storyIndexes(modules, this.installed.get(graph)),
       ]),
     );
   }
@@ -152,9 +146,14 @@ export class RegistryBridge {
   componentMatcher(graph: string, type: object, chain: ReadonlySet<object>) {
     const modules = this.modules.get(graph);
     if (!modules) return;
+    const installed = this.installed.get(graph)?.declaring;
     return (keys: ComponentChain<ValueKey>) =>
-      matchesComponentChain(type, chain, keys, (key) =>
-        valueAtPath(modules, key),
+      [modules, installed].some(
+        (modules) =>
+          modules &&
+          matchesComponentChain(type, chain, keys, (key) =>
+            valueAtPath(modules, key),
+          ),
       );
   }
 
