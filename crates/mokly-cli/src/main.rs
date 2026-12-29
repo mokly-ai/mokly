@@ -25,8 +25,6 @@ mod command_diagnostics;
 mod compile_lookups;
 #[cfg(windows)]
 mod console_input_mode;
-#[cfg(windows)]
-mod console_output_mode;
 #[cfg(test)]
 #[path = "_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
@@ -134,9 +132,6 @@ mod viewer_assets;
 static GLOBAL: MiMalloc = MiMalloc;
 
 fn main() -> std::process::ExitCode {
-    #[cfg(windows)]
-    console_output_mode::restore_on_stop();
-
     #[cfg(target_os = "linux")]
     ProcessHugePages.turn_off_by_default();
 
@@ -154,10 +149,7 @@ fn main() -> std::process::ExitCode {
     if let Some(result) = test_faults::signal_lifecycle() {
         return result;
     }
-    let status = entry::main();
-    #[cfg(windows)]
-    console_output_mode::close();
-    status
+    entry::main()
 }
 
 mod phase_format;

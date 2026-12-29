@@ -192,14 +192,13 @@ terminal gives no width, the CLI uses the width from the start of the command. A
 failed read or write of the terminal does not fail the command.
 
 A Windows console acts on ANSI sequences only in virtual terminal processing, and
-prints them as text in its other mode. That other mode also wraps a full row
-before the carriage return that ends it. The CLI turns virtual terminal processing
-on for each write that holds an ANSI sequence or a carriage return, on stdout and
-on stderr. It gives the console its
-own mode back after the write, and before it ends the process. A console can
-refuse the mode. Then rich output prints the lines of a forced-rich pipe, redraw
-mode prints plain lines, and only `FORCE_COLOR` turns on colour.
+prints them as text in its other mode. When a command starts, the CLI reads the
+mode of stdout and of stderr, and it never changes the mode. A console with the
+mode off gets full lines without colour from every command: rich output prints
+the lines of a forced-rich pipe, and redraw mode prints plain lines. The Serve
+shortcut that clears the terminal only reprints the header and the URL there. An
+explicit `FORCE_COLOR` still prints colour.
 
-Decision: the CLI changes the console mode for one write. Rejected: one change
-for the whole command, because the mode belongs to the console, so child
-processes would find it, and a stopped command would leave it behind.
+Decision: the CLI never turns virtual terminal processing on. Rejected: to turn it
+on for each write, because each process on the console shares the mode, so a child
+process could find it changed.

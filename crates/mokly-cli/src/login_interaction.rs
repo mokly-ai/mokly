@@ -25,7 +25,7 @@ use crate::raw_mode::RawMode;
 #[cfg(unix)]
 use crate::serve_controls::browser_command;
 use crate::stop_signals::StopSignals;
-use crate::terminal::{self, Terminal};
+use crate::terminal::Terminal;
 
 const CODE_LIMIT: usize = 8 * 1024;
 const BROWSER_OPEN_GRACE: Duration = Duration::from_secs(1);
@@ -113,7 +113,7 @@ impl LoginInteraction<'_> {
                 restore.run();
                 let report = tokio::task::spawn_blocking(move || terminal.stderr(&cancelled));
                 let _ = tokio::time::timeout(REPORT_LIMIT, report).await;
-                terminal::exit(1);
+                std::process::exit(1);
             }
         });
         Ok(raw)

@@ -9,6 +9,8 @@
 mod cache;
 #[path = "process_support/pseudo_terminal.rs"]
 mod pseudo_terminal;
+#[path = "process_support/small_catalogue.rs"]
+mod small_catalogue;
 
 use std::env;
 use std::fs::File;
@@ -24,7 +26,8 @@ use tokio::net::TcpStream;
 use tokio::process::Command;
 
 use cache::Cache;
-use pseudo_terminal::{fixture, terminal};
+use pseudo_terminal::terminal;
+use small_catalogue::fixture;
 
 fn available(input: &File) -> libc::c_int {
     let mut count: libc::c_int = 0;

@@ -247,6 +247,7 @@ pub(super) fn run(
                     rebuild,
                     url: url.to_string(),
                     layout,
+                    clears: Screen::stdout() != Screen::FullLines,
                     style: style.clone(),
                     redactor: redactor.clone(),
                     terminal: terminal.clone(),

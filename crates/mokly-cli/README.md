@@ -867,10 +867,10 @@ changed.
 - [`src/progress_row.rs`](./src/progress_row.rs) writes the progress row of the
   one-shot spinner, of redraw mode on a terminal, and of Serve. Each write reads
   the width from `Terminal::columns`, erases the row, and cuts the new line.
-  On Windows, [`src/console_output_mode.rs`](./src/console_output_mode.rs) lets
-  the console act on ANSI sequences while `SystemTerminal` writes them. End the
-  process with `terminal::exit`, not `process::exit`, so that a write on another
-  thread leaves the console in its own mode.
+  `Screen` in [`src/terminal.rs`](./src/terminal.rs) says at the start of a
+  command whether stdout and stderr act on ANSI sequences. It only reads the
+  output mode of a Windows console. Each new writer of a sequence asks `Screen`
+  or `Style::color` first.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the
   `StaticOutput` adapter and the publish orchestration.
 - [`src/output.rs`](./src/output.rs), [`src/codes.rs`](./src/codes.rs), and

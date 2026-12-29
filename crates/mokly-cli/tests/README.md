@@ -58,6 +58,11 @@ stdout and then with a pipe. It checks that only the terminal gets cut and erase
 lines. A second test makes the terminal narrower while the first Git call holds
 the build, and checks that the next line has the new width.
 
+On Windows, [`console_lines_tests.rs`](./console_lines_tests.rs) runs rich builds
+on a console of its own. It checks that a console without virtual terminal
+processing gets full lines without ANSI sequences, and that no build changes the
+output mode of the console.
+
 The Serve test runs only on Unix. It starts the crate's `mokly` binary directly, not
 through the npm shim. Its timeouts only guard against a hang. Set
 `MOKLY_TEST_TERMINAL_BINARY` to a binary path to run the same test against
@@ -364,6 +369,7 @@ cargo test -p mokly-cli --features design-matrix --test design_attribution_tests
 cargo test -p mokly-cli --test design_behaviour_tests
 cargo test -p mokly-cli --test serve_terminal_tests
 cargo test -p mokly-cli --test redraw_terminal_tests
+cargo test -p mokly-cli --test console_lines_tests
 cargo test -p mokly-cli --test allocator_tests
 cargo clippy -p mokly-cli --all-targets -- -D warnings
 ```

@@ -90,6 +90,8 @@ pub(super) struct Controls {
     pub(super) rebuild: RebuildRequests,
     pub(super) url: String,
     pub(super) layout: SafeText,
+    /// Whether the terminal at stdout can clear its screen.
+    pub(super) clears: bool,
     pub(super) style: Style,
     pub(super) redactor: Arc<Redactor>,
     pub(super) terminal: Arc<dyn Terminal>,
@@ -148,9 +150,13 @@ impl Controls {
                 Some(Shortcut::Close) => {
                     self.stop.send_replace(true);
                 }
-                Some(Shortcut::Clear) => self
-                    .terminal
-                    .stdout(&(SafeText::from(fixed!("\x1b[2J\x1b[H")) + &self.layout)),
+                Some(Shortcut::Clear) => {
+                    let mut screen = SafeText::default();
+                    if self.clears {
+                        screen.push_fixed(fixed!("\x1b[2J\x1b[H"));
+                    }
+                    self.terminal.stdout(&(screen + &self.layout));
+                }
                 Some(Shortcut::Open) => open(
                     &self.url,
                     &self.style,

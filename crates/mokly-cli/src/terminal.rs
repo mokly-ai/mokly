@@ -2,20 +2,23 @@
 //!
 //! The writer accepts only [`SafeText`], so every line reached the redactor
 //! or holds only Mokly's fixed and computed text.
-//!
-//! A Windows console can print ANSI sequences as text, and can wrap a full row
-//! before the carriage return that follows it. The writer turns both off for each
-//! text that holds a sequence or a carriage return.
 
 use std::io::{self, IsTerminal, Write};
-use std::process;
+#[cfg(windows)]
+use std::os::windows::io::AsRawHandle;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_cli::redaction::SafeText;
 use terminal_size::{Width, terminal_size_of};
-
 #[cfg(windows)]
-use crate::console_output_mode::{self, AnsiOutput};
+use windows_sys::Win32::System::Console::{
+    ENABLE_PROCESSED_OUTPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode,
+};
+
+/// The flags with which a Windows console acts on ANSI sequences.
+#[cfg(windows)]
+const ANSI: u32 = ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
 
 #[cfg_attr(test, unimock::unimock(api = TerminalMock))]
 pub(super) trait Terminal: Send + Sync {
@@ -38,20 +41,12 @@ pub(super) struct SystemTerminal {
 impl Terminal for SystemTerminal {
     fn stdout(&self, text: &SafeText) {
         let mut stdout = io::stdout().lock();
-        #[cfg(windows)]
-        let _ansi = text
-            .contains(['\x1b', '\r'])
-            .then(|| AnsiOutput::enable(&stdout));
         let _ = stdout
             .write_all(lines(text, self.raw.load(Ordering::SeqCst)).as_bytes())
             .and_then(|()| stdout.flush());
     }
     fn stderr(&self, text: &SafeText) {
         let mut stderr = io::stderr().lock();
-        #[cfg(windows)]
-        let _ansi = text
-            .contains(['\x1b', '\r'])
-            .then(|| AnsiOutput::enable(&stderr));
         let _ = stderr.write_all(lines(text, self.raw.load(Ordering::SeqCst)).as_bytes());
     }
     fn raw_mode(&self, enabled: bool) {
@@ -69,45 +64,51 @@ impl Terminal for SystemTerminal {
 pub(super) enum Screen {
     /// The stream is not a terminal.
     None,
-    /// A console that refuses ANSI sequences, so it shows only full lines.
+    /// A Windows console that prints ANSI sequences as text, so it gets full lines.
     FullLines,
     /// A terminal that acts on ANSI sequences.
     Rows,
 }
 
 impl Screen {
-    /// Ask stdout, once when a command starts.
+    /// The screen that stdout had at the first call.
     pub(super) fn stdout() -> Self {
-        #[cfg(windows)]
-        let refuses = console_output_mode::refuses(&io::stdout());
-        #[cfg(not(windows))]
-        let refuses = false;
-        Self::of(io::stdout().is_terminal(), refuses)
+        static SCREEN: OnceLock<Screen> = OnceLock::new();
+        *SCREEN.get_or_init(|| Self::of(&io::stdout()))
     }
 
-    /// Ask stderr, once when a command starts.
+    /// The screen that stderr had at the first call.
     pub(super) fn stderr() -> Self {
-        #[cfg(windows)]
-        let refuses = console_output_mode::refuses(&io::stderr());
-        #[cfg(not(windows))]
-        let refuses = false;
-        Self::of(io::stderr().is_terminal(), refuses)
+        static SCREEN: OnceLock<Screen> = OnceLock::new();
+        *SCREEN.get_or_init(|| Self::of(&io::stderr()))
     }
 
-    fn of(terminal: bool, refuses: bool) -> Self {
-        match (terminal, refuses) {
-            (false, _) => Self::None,
-            (true, true) => Self::FullLines,
-            (true, false) => Self::Rows,
+    #[cfg(not(windows))]
+    fn of(stream: &impl IsTerminal) -> Self {
+        if stream.is_terminal() {
+            Self::Rows
+        } else {
+            Self::None
         }
     }
-}
 
-/// End the process at once, with the console in the mode that Mokly found.
-pub(super) fn exit(status: i32) -> ! {
+    /// Read the output mode of the console, and never change it: the mode belongs to
+    /// the console, so each process on it would see the change. A terminal without a
+    /// console mode, such as the one of Git Bash, acts on ANSI sequences.
     #[cfg(windows)]
-    console_output_mode::close();
-    process::exit(status)
+    fn of(stream: &(impl IsTerminal + AsRawHandle)) -> Self {
+        if !stream.is_terminal() {
+            return Self::None;
+        }
+        let mut mode = 0;
+        // SAFETY: the stream keeps its handle open, and `mode` is a valid place for the result.
+        let console = unsafe { GetConsoleMode(stream.as_raw_handle(), &mut mode) } != 0;
+        if console && mode & ANSI != ANSI {
+            Self::FullLines
+        } else {
+            Self::Rows
+        }
+    }
 }
 
 fn lines(text: &str, raw: bool) -> String {

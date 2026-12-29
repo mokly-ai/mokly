@@ -6,6 +6,8 @@
 mod cache;
 #[path = "process_support/pseudo_terminal.rs"]
 mod pseudo_terminal;
+#[path = "process_support/small_catalogue.rs"]
+mod small_catalogue;
 
 use std::env;
 use std::ffi::CString;
@@ -23,7 +25,8 @@ use tempfile::TempDir;
 use tokio::process::Command;
 
 use cache::Cache;
-use pseudo_terminal::{fixture, terminal};
+use pseudo_terminal::terminal;
+use small_catalogue::fixture;
 
 /// Give `terminal` 24 rows of `columns` columns.
 fn resize(terminal: &File, columns: libc::c_ushort) {
