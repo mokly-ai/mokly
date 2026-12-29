@@ -120,6 +120,8 @@ pub trait Storage: Send + Sync {
     fn retire(&self, path: &Path, trash: &Path) -> Result<()>;
     /// Count bytes without following symbolic links; stop at the limit.
     fn size(&self, path: &Path, limit: u64) -> Result<u64>;
+    /// The free bytes of the volume that holds the cache, in one system call.
+    fn free(&self) -> Result<u64>;
     /// Remove cache-owned data without following links, checking cancellation.
     fn remove(&self, path: &Path) -> Result<()>;
     /// Move a completed staging directory into its final name.

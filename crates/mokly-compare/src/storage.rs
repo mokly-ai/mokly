@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use mokly_git::control::Cancellation;
 use mokly_platform::flush::Flush;
+use mokly_platform::volumes::free_bytes;
 use mokly_sidecar::bundle_store::RecordToken;
 
 use crate::bundle_cache_types::{BundleReceipt, BundleRecord, CompilationRead, OpenBundle};
@@ -16,7 +17,7 @@ use crate::bundle_receipts;
 use crate::bundle_storage;
 use crate::cache_types::{Receipt, Record, Storage};
 use crate::durability::{publish_receipt, read_receipt, rename, sync_directory, sync_tree};
-use crate::error::{Error, InternalError, IoResult, Result};
+use crate::error::{Error, InternalError, IoResult, PlatformResult, Result};
 use crate::render_sequence;
 use crate::storage_tree::{
     canonical, check, copy_tree, names, read_file, remove, rename_entry, retire, size,
@@ -204,6 +205,10 @@ impl Storage for SystemStorage {
 
     fn size(&self, path: &Path, limit: u64) -> Result<u64> {
         size(&self.root, path, limit, self.cancellation.as_ref())
+    }
+
+    fn free(&self) -> Result<u64> {
+        free_bytes(&self.root).base()
     }
 
     fn touch(&self, entry: &Path, receipt: &Receipt) -> Result<()> {
