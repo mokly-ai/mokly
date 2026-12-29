@@ -121,6 +121,7 @@ impl Retry {
             && !self.active.denied(&event.path, false)
             && event.path.parent().is_none_or(|directory| {
                 !self.adopted.only_linked(directory)
+                    && !self.adopted.only_template(directory)
                     && (self.adopted.attends(directory) || !self.active.covers(directory))
             })
     }

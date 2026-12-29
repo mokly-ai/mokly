@@ -1,0 +1,67 @@
+# Template Import Reuse
+
+A template import builds its path at run time, such as
+``import(`./locale/${name}.js`)``. A `require()` call can have the same form.
+esbuild replaces the variable part with a pattern, such as `./locale/**/*.js`,
+and bundles each file that the pattern matches. No import names these files, so
+a new match changes the bundle and changes no consumed file. These rules extend
+the [reuse rules](./mokly-sidecar-recipes.md#reuse-and-identity) of compiled
+recipes and the
+[watch targets](./mokly-watch.md#watch-targets-and-readiness) of Serve. They
+apply to a compile of esbuild, not to the
+[Vite adapter](./mokly-vite-adapter.md).
+
+## Recorded Lookups
+
+A lookup starts in the folder that the fixed part of the path names. A pattern
+with a variable part between two slashes, or directly after the start folder,
+also reads each folder below it. A compiled recipe records each lookup:
+
+- the real path of the start folder, and its name in the source tree;
+- the pattern, as a rule for a path below the start folder;
+- each file that esbuild bundled for the pattern.
+
+Reuse repeats each lookup, for a captured and for a marked compilation. The
+compilation is reused only while the lookup matches the recorded files. A file
+that appears after esbuild read its folder is not among the bundled files, so
+the next check finds it. A matched link counts while it reaches a file. A lookup
+that starts outside the source and dependency roots has no record. The sidecar
+drops the records with the other reuse evidence when they do not fit the frame
+limit.
+
+The record leaves out each file in a `.git` or a `node_modules` folder below the
+start folder. A change of such a file ends the reuse only through the other
+rules.
+
+Decision: the record holds the matched files. The names of all files and folders
+that the lookup reads were rejected, because a pattern can start at the root of a
+repository. Each new file below it would then end the reuse, and it cannot change
+the bundle.
+
+## Watched Folders
+
+Serve watches each folder that a lookup reads. A rebuild starts when a file
+appears or disappears that the pattern matches, and when a folder appears or
+disappears that the lookup reads. A new folder can already hold files, and it
+needs a watch of its own. A write of a file that the bundle already holds follows
+the rules of a consumed file. Another file in these folders starts no rebuild,
+also after a failed one.
+
+- The [denied names](./mokly-watch-denial.md#denied-directories) and the output
+  directory are pruned below the start folder. The start folder itself can lie in
+  a denied folder.
+- A start folder in an installed package follows the rules of an
+  [exact input](./mokly-watch-denial.md#denied-directories) in a dependency root.
+- When the platform refuses a watch of such a folder, Serve reports it one time
+  and goes on.
+
+A module or a plugin can write a matching file under a new name in each compile.
+So of the changes during a rebuild that only these rules see, the first one for
+each start folder starts another rebuild. Each later one waits for the next
+rebuild.
+
+## Related Docs
+
+- [Compiled recipes](./mokly-sidecar-recipes.md)
+- [Watched catalogue development](./mokly-watch.md)
+- [Watch denial rules](./mokly-watch-denial.md)

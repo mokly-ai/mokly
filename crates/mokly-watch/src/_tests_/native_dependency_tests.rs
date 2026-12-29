@@ -16,6 +16,7 @@ use crate::observer::Observer;
 use crate::plan::Plan;
 
 use super::native_registration_tests::{config, path, paths};
+use crate::plan_templates_tests::plan as templates;
 
 fn tree(walks: Arc<Mutex<BTreeSet<PathBuf>>>) -> Arc<dyn SourceTree> {
     Arc::new(Unimock::new((
@@ -239,4 +240,37 @@ fn external_attachment_failure_warns_without_blocking_startup_or_adoption() {
         assert_eq!(errors.len(), 1);
         assert!(matches!(&errors[0], Err(Error::Observer { .. })));
     }
+}
+
+/// Serve starts where a template import reads more folders than the platform can watch.
+#[test]
+fn a_failed_watch_of_a_template_folder_warns_without_blocking_startup() {
+    let watch = Unimock::new(
+        DirectoryWatchMock::update
+            .each_call(matching!(_, _))
+            .answers(&|_, add, _| {
+                if add.contains(&path("/repo/library/kit/c")) {
+                    let source = notify::Error::generic("no watch left");
+                    return Err(PartialUpdate {
+                        attached: paths(&["/repo/library/kit"]),
+                        error: Error::Observer { source },
+                    });
+                }
+                Ok(add.clone())
+            }),
+    );
+    let factory = Arc::new(Unimock::new(
+        WatchFactoryMock::create
+            .some_call(matching!(_))
+            .answers_arc(Arc::new(move |_, _| {
+                Ok(Box::new(watch.clone()) as Box<dyn DirectoryWatch>)
+            })),
+    ));
+    let plan = templates();
+    let observer = NativeObserver::with_factory(tree(Arc::default()), &plan, factory).unwrap();
+    assert!(observer.observes(&path("/repo/specs")));
+    assert!(observer.observes(&path("/repo/library/kit")));
+    assert!(!observer.observes(&path("/repo/library/kit/c")));
+    assert!(matches!(observer.take()[..], [Err(Error::Observer { .. })]));
+    observer.close();
 }

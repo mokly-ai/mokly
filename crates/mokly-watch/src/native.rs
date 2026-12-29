@@ -175,14 +175,18 @@ impl State {
         inbox: &Inbox,
     ) -> Result<BTreeSet<PathBuf>> {
         let mut directories = self.root_directories.clone();
-        for (_, registered) in self.registrations.values() {
+        let mut needed = directories.clone();
+        for (target, (_, registered)) in &self.registrations {
             directories.extend(registered.iter().cloned());
+            if !plan.only_lookup(target) {
+                needed.extend(registered.iter().cloned());
+            }
         }
         let advisory = self
             .directories
             .union(&directories)
             .filter(|path| !self.root_directories.contains(*path))
-            .filter(|path| !path.starts_with(&plan.repository))
+            .filter(|path| !path.starts_with(&plan.repository) || !needed.contains(*path))
             .cloned()
             .collect();
         let mut add: BTreeSet<_> = directories

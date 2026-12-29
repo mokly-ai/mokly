@@ -27,6 +27,7 @@ import { directoryFiles } from "./resolution-inputs.js";
 import { StoryComponents } from "./story-components.js";
 import { previewModules, previewsCurrent } from "./storybook-folders.js";
 import { storybookLinksCurrent } from "./storybook-links.js";
+import { currentTemplates } from "./template-evidence.js";
 import { toolchainIdentity } from "./toolchain.js";
 import { storybookSetupsCurrent } from "./vite-project-config.js";
 import { setupCandidate } from "./vite-setup-input.js";
@@ -232,6 +233,7 @@ export async function reuse(
           JSON.stringify(await directoryFiles(directory)) ===
           JSON.stringify(names),
       )) &&
+      (await currentTemplates(generation.compiled)) &&
       (generation.compiled.reuseEvidence.complete
         ? currentEvidence(generation.compiled.reuseEvidence)
         : !Object.keys(generation.compiled.reuseEvidence.inputs).length ||

@@ -176,6 +176,9 @@ a later release.
   [`src/plan/moves.rs`](./src/plan/moves.rs) holds the rules for moved folders
   and blocking files, and [`src/plan/links.rs`](./src/plan/links.rs) holds
   those for rule folders behind a link.
+  [`src/plan/templates.rs`](./src/plan/templates.rs) holds the folders that
+  template imports read. `Plan::matched_anew` finds an event after which a
+  lookup matches other files. A failed watch of such a folder only warns.
 - [`src/observer.rs`](./src/observer.rs) defines `Observer`, the boundary that
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`

@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::template_imports::TemplateFolder;
 use mokly_cli::serve::PreparedServe;
 use mokly_compare::locations::{Locations, SystemLocations};
 use mokly_css::dependencies::DirectoryDependency;
@@ -28,6 +29,8 @@ struct Resolution<'a> {
     directories: Cow<'a, BTreeMap<String, BTreeSet<String>>>,
     /// The dependency folder that admits each file and directory.
     roots: Cow<'a, BTreeMap<String, PathBuf>>,
+    /// The folders that the template imports read.
+    templates: Cow<'a, BTreeMap<String, Vec<TemplateFolder>>>,
     /// The real path that each file and directory had when the runtime mapped it.
     targets: Cow<'a, BTreeMap<String, Option<PathBuf>>>,
 }
@@ -75,6 +78,7 @@ impl<'a> PlanInputs<'a> {
                     files: Cow::Borrowed(&generation.resolution_files),
                     directories: Cow::Borrowed(&generation.resolution_directories),
                     roots: Cow::Borrowed(&generation.resolution_roots),
+                    templates: Cow::Borrowed(&generation.template_folders),
                     targets: Cow::Borrowed(&generation.resolution_targets),
                 }),
         }
@@ -108,6 +112,7 @@ impl<'a> PlanInputs<'a> {
                 files: Cow::Owned(resolution.files.into_owned()),
                 directories: Cow::Owned(resolution.directories.into_owned()),
                 roots: Cow::Owned(resolution.roots.into_owned()),
+                templates: Cow::Owned(resolution.templates.into_owned()),
                 targets: Cow::Owned(resolution.targets.into_owned()),
             }),
         }
@@ -124,6 +129,8 @@ pub(super) struct Coverage<'a> {
     pub(super) unobserved: BTreeMap<&'a Path, Option<&'a Option<PathBuf>>>,
     /// Resolution directories whose names give no event.
     pub(super) unobserved_directories: BTreeMap<&'a Path, Directory<'a>>,
+    /// Folders of template imports whose entries give no event.
+    pub(super) unobserved_templates: BTreeMap<&'a Path, &'a [TemplateFolder]>,
     /// The file states that the preparation of the candidate read. A record keeps none, because
     /// a later preparation with equal inputs reads other states.
     pub(super) reads: Option<&'a ReadStates>,
@@ -163,6 +170,7 @@ impl PlanRecord {
                 cache,
                 namespace,
             );
+            plan.templates(&resolution.templates, &resolution.roots, cache, namespace);
         }
         plan.resolution(
             &inputs.stylesheet_resolution.files,
@@ -233,6 +241,13 @@ impl PlanRecord {
                     let mapped = self.target(directory);
                     (directory.as_path(), Directory { names, mapped })
                 })
+                .collect(),
+            unobserved_templates: self
+                .plan
+                .template_folders()
+                .iter()
+                .filter(|(directory, _)| !active.observes(directory))
+                .map(|(directory, lookups)| (directory.as_path(), lookups.as_slice()))
                 .collect(),
             reads: prepared.read_states.as_deref(),
         }

@@ -103,7 +103,9 @@ impl Look<'_> {
     /// Whether `event`, as it came, needs a scan.
     fn scan(&self, event: &Event) -> Option<Scan> {
         let plan = self.plan;
-        let place = plan.ancestors.contains_key(&event.path) || plan.roots.contains(&event.path);
+        let place = plan.ancestors.contains_key(&event.path)
+            || plan.roots.contains(&event.path)
+            || plan.leads_to_template(&event.path);
         let linked = |path: &Path| plan.only_linked(path);
         let named = event.source == Source::Named
             && event.kind != Kind::Modify
@@ -135,8 +137,21 @@ impl Look<'_> {
                 *event = folder;
                 return Some(hidden);
             }
+            return self.template(&folder, named);
         }
-        named
+        self.template(event, named)
+    }
+
+    /// The rebuild of a template import that matches other files after `event`, unless `found`
+    /// already rebuilds. A plugin can write such a file in each compile, under a new name too.
+    fn template(&self, event: &Event, found: Option<Found>) -> Option<Found> {
+        if found.as_ref().map(|found| found.0) >= Some(Action::Rebuild) {
+            return found;
+        }
+        let entry = |path: &Path| self.files.entry(path);
+        let start = self.plan.matched_anew(event, entry);
+        let starts = start.is_some_and(|start| self.once(Way::Template, start, event));
+        starts.then_some((Action::Rebuild, None)).or(found)
     }
 
     /// The strongest action of the change that the kind of `event` names.
@@ -254,3 +269,7 @@ fn classify(plan: &Plan, event: &Event, files: &dyn Observers) -> Option<Action>
     }
     action
 }
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_templates_tests.rs"]
+mod serve_watch_templates_tests;
