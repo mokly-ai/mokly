@@ -4,14 +4,20 @@ import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
+import type { Definitions } from "../packages/mokly/src/generated/sidecar/Definitions.js";
+
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import { link, write } from "./helpers/native_resolution.js";
 
 const linked = ["counter", "values"];
 
 /** Two installed packages that load the packages of the repository through Node. */
-async function installedPackages(context: TestContext, side: "head" | "base") {
-  const fixture = await reviewFixture(context, side);
+async function installedPackages(
+  context: TestContext,
+  side: "head" | "base",
+  env?: NodeJS.ProcessEnv,
+) {
+  const fixture = await reviewFixture(context, side, "vite", env);
   const [head] = fixture.params.repositoryRoots;
   assert.ok(head);
   fixture.params.moduleResolution.packageRoots.unshift(head);
@@ -43,14 +49,17 @@ async function installedPackages(context: TestContext, side: "head" | "base") {
   for (const [root, text] of Object.entries(sides)) {
     await write(
       path.join(root, "packages/counter/package.json"),
-      '{ "name": "counter" }',
+      JSON.stringify({
+        name: "counter",
+        imports: { "#third": root === fixture.root ? "third" : "absent" },
+      }),
     );
     await write(
       path.join(root, "packages/counter/index.js"),
       `const { inner } = require("./inner");
        let count = 0;
        exports.React = require("react");
-       exports.next = () => [inner, require("third"), ++count].join("-");`,
+       exports.next = () => [inner, require("#third"), ++count].join("-");`,
     );
     await write(
       path.join(root, "packages/counter/inner.js"),
@@ -92,6 +101,85 @@ for (const [side, body] of [
     await fixture.sidecar.call("shutdown");
     assert.match(result.html, new RegExp(`<body>${body}</body>`));
   });
+
+test("a package that the Vite setup of a base loads first keeps its repository files", async (context) => {
+  const fixture = await installedPackages(context, "base");
+  await write(
+    path.join(fixture.head, "node_modules/relative/package.json"),
+    '{ "name": "relative" }',
+  );
+  await write(
+    path.join(fixture.head, "node_modules/relative/index.js"),
+    'exports.inner = require("../../packages/counter/inner").inner;',
+  );
+  const load = 'import relative from "relative";';
+  await fixture.write(
+    "vite.config.mjs",
+    `${load} export default { define: { SETUP: JSON.stringify(relative.inner) } };`,
+  );
+  await fixture.write(
+    "src/review.mockup.ts",
+    reviewPage("[SETUP, relative.inner].join()", load),
+  );
+  const bundle = await fixture.compile();
+  const { repositoryLoads } = await fixture.sidecar.call<Definitions>(
+    "describe",
+    bundle,
+  );
+  const { html } = await fixture.render(bundle);
+  await fixture.sidecar.call("shutdown");
+  assert.match(html, /<body>base,base<\/body>/);
+  assert.deepEqual(names(repositoryLoads), {
+    "node_modules/relative/index.js": ["packages/counter/inner.js"],
+  });
+});
+
+test("a Vite base maps the package links that Node preserves, in each folder graph and generation", async (context) => {
+  const fixture = await installedPackages(context, "base", {
+    ...process.env,
+    NODE_OPTIONS: "--preserve-symlinks",
+  });
+  await fixture.values(
+    fixture.root,
+    "dist/value.js",
+    'module.exports = "base value";',
+  );
+  const [first, second] = ["src/review.mockup.ts", "site/other.mockup.ts"];
+  fixture.params.parts = [{ dir: "." }, { dir: "site" }];
+  fixture.params.entryFiles = [first, second];
+  fixture.params.fileParts = { [first]: 0, [second]: 1 };
+  await fixture.write(second, reviewPage('"other"'));
+  for (const suffix of ["", " again"]) {
+    await fixture.write(
+      first,
+      reviewPage(
+        `required.value + "${suffix}"`,
+        'import required from "required";',
+      ),
+    );
+    const bundle = await fixture.compile();
+    const { repositoryLoads } = await fixture.sidecar.call<Definitions>(
+      "describe",
+      bundle,
+    );
+    const { html } = await fixture.render(bundle);
+    assert.match(html, new RegExp(`<body>base value${suffix}</body>`));
+    assert.deepEqual(names(repositoryLoads), {
+      "node_modules/required/index.js": [
+        "packages/counter/index.js",
+        "packages/counter/inner.js",
+        "packages/values/dist/value.js",
+      ],
+    });
+  }
+  await fixture.sidecar.call("shutdown");
+});
+
+function names(loads: Record<string, Record<string, string>> = {}) {
+  return Object.fromEntries(
+    Object.entries(loads).map(([name, files]) => [name, Object.keys(files)]),
+  );
+}
 
 test("an installed package loads the source of a build that the Vite base lacks", async (context) => {
   const fixture = await installedPackages(context, "base");

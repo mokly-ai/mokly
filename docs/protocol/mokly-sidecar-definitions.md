@@ -134,6 +134,6 @@ graph.
 to the [repository files](./mokly-comparison-packages.md#repository-files-of-installed-packages)
 behind it, each with the SHA-256 digest of its bytes. Only a base under the Vite
 adapter has the field, and only when Node loaded such a file. The core adds the
-files to its module graph as imports of the installed module. The list can also
-name a file that another module of the same package folder requires, because Node
-shares the lookup of a `require` in a folder.
+names and digests to the key record of the installed module. The list can also
+name a file that Node only resolved, or one that another module of the same
+package folder requires, because Node shares the lookup of a `require` there.

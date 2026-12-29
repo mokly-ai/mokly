@@ -87,7 +87,9 @@ export function withViteNodePeers<T>(
             ),
             { code: "MODULE_NOT_FOUND" },
           );
-        return { url: pathToFileURL(peer).href, shortCircuit: true };
+        const { href } = pathToFileURL(peer);
+        if (paths) recordNodeImport(context, href);
+        return { url: href, shortCircuit: true };
       },
     });
     installed = true;

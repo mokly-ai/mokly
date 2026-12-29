@@ -151,6 +151,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                 folders: Vec::new(),
                 components: Vec::new(),
                 stories: Vec::new(),
+                repository_loads: None,
                 story_registrations: None,
                 diagnostics: Vec::new(),
             }))),

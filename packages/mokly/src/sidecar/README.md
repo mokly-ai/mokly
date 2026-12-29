@@ -1276,7 +1276,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-node-files.ts`](./vite-node-files.ts) for the other imports of installed
   packages and of the repository files that Node loads. It maps a file of the
   working tree or of the base installation to the base sources, and starts a
-  package import of a mapped file at its folder in the installation.
+  package import of a mapped file at its folder in the installation. The hook of
+  [`vite-config-resolution.ts`](./vite-config-resolution.ts) maps through its
+  `sideModule` too, because a page shares the packages that the setup loaded.
   [`vite-node-loads.ts`](./vite-node-loads.ts) records what each importer
   selected for the life of the process, because Node resolves an import once. It
   records a `require` under the folder of its importer, because Node shares that

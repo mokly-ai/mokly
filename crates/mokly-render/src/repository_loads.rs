@@ -1,32 +1,32 @@
-//! Repository files that Node loaded behind an installed module, as modules of the graph.
+//! Repository files that Node loaded behind an installed module, as inputs of its record.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
 
-type Modules = BTreeMap<String, Vec<String>>;
+type Values = BTreeMap<String, BTreeSet<String>>;
 type Digests = BTreeMap<String, Option<String>>;
 
-/// Add the files of each installed module as its imports, in the whole graph and in each
-/// folder graph that holds the module.
+/// Add the files of each installed module to the values that it imports, in the whole graph
+/// and in each folder graph that holds the module. A value is a key input and no graph edge,
+/// so a stylesheet that Node reads or only resolves links to no document.
 pub(crate) fn include(
     loads: &BTreeMap<String, BTreeMap<String, String>>,
-    modules: &mut Modules,
+    values: &mut Values,
     digests: &mut Digests,
     folder_graphs: &mut [JavaScriptFolderGraph],
 ) {
-    let folders = folder_graphs
-        .iter_mut()
-        .map(|graph| (&mut graph.modules, &mut graph.module_digests));
-    for (modules, digests) in std::iter::once((modules, digests)).chain(folders) {
-        for (installed, files) in loads {
-            let Some(imports) = modules.get_mut(installed) else {
-                continue;
-            };
-            imports.extend(files.keys().cloned());
+    for (installed, files) in loads {
+        let folders = folder_graphs
+            .iter_mut()
+            .filter(|graph| graph.modules.contains_key(installed))
+            .map(|graph| (&mut graph.value_imports, &mut graph.module_digests));
+        for (values, digests) in iter::once((&mut *values, &mut *digests)).chain(folders) {
+            let imported = values.entry(installed.clone()).or_default();
             for (file, digest) in files {
+                imported.insert(file.clone());
                 // The compiler already recorded a file that it also transformed.
-                modules.entry(file.clone()).or_default();
                 digests
                     .entry(file.clone())
                     .or_insert_with(|| Some(digest.clone()));

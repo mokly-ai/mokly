@@ -9,6 +9,8 @@ import { missingFile } from "./file-digests.js";
 import { bareSpecifier } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
+import { mappedSide, sideModule } from "./vite-node-files.js";
+import { recordNodeImport } from "./vite-node-loads.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import type { SetupRecord } from "./vite-setup-record.js";
 
@@ -75,7 +77,13 @@ function installHooks(): void {
   if (installed) return;
   registerHooks({
     resolve(specifier, context, nextResolve) {
-      const result = resolveConfigModule(specifier, context, nextResolve);
+      let result = resolveConfigModule(specifier, context, nextResolve);
+      const paths = viteConfigLookup()?.paths;
+      // Node keeps these modules, so a page gets the instance that the setup loaded.
+      if (paths && mappedSide(paths)) {
+        result = sideModule(paths, specifier, result);
+        recordNodeImport(context, result.url);
+      }
       recordLocalModule(result.url);
       return result;
     },

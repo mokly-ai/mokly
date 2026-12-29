@@ -5,7 +5,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { ModulePaths } from "./module-paths.js";
+import { packageImport } from "./package-import-target.js";
+import { nearestPackage } from "./package-lookup.js";
 import { inside, logical } from "./path-scope.js";
+import { PhysicalInputs } from "./physical-inputs.js";
 import { bareSpecifier } from "./specifier.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
 
@@ -22,8 +25,7 @@ export function mappedSide(paths: ModulePaths): boolean {
 
 /**
  * Resolve an import of an installed package, or of a repository file that Node
- * loads for one. A selected file of another repository root becomes the file
- * of this side with the same relative path.
+ * loads for one, to the file of this side.
  */
 export function resolveNodeFile(
   paths: ModulePaths,
@@ -32,11 +34,24 @@ export function resolveNodeFile(
   resolve: NodeResolve,
 ): ResolveFnOutput {
   const result = select(paths, specifier, context, resolve);
+  return sideModule(paths, specifier, result);
+}
+
+/** The file of this side for a file that Node selected in another repository root. */
+export function sideModule(
+  paths: ModulePaths,
+  specifier: string,
+  result: ResolveFnOutput,
+): ResolveFnOutput {
   const file = nodeFile(result.url);
-  if (file === undefined || file.split(path.sep).includes("node_modules"))
-    return result;
+  if (file === undefined) return result;
+  // Node keeps the path through a package link with `--preserve-symlinks`.
   const real = realpathSync.native(file);
-  if (inside(paths.sourceRoot, real) || paths.dependencyDirectory(real))
+  if (
+    real.split(path.sep).includes("node_modules") ||
+    inside(paths.sourceRoot, real) ||
+    paths.dependencyDirectory(real)
+  )
     return result;
   const root = paths.repositoryRoots.find((root) => inside(root, real));
   if (root === undefined) return result;
@@ -62,6 +77,7 @@ function select(
   { next, native }: NodeResolve,
 ): ResolveFnOutput {
   const parent = nodeFile(context.parentURL);
+  const conditions = new Set(context.conditions);
   if (
     !paths.dependencyRoot ||
     parent === undefined ||
@@ -77,12 +93,19 @@ function select(
   } catch (error) {
     if (!viteMissingImport(error)) throw error;
   }
+  if (specifier.startsWith("#")) {
+    // The manifest of this side names the package, not the one of the working tree.
+    const own = nearestPackage(new PhysicalInputs(), path.dirname(parent));
+    const name = own && packageImport(own.manifest, specifier, conditions);
+    if (!name || !bareSpecifier(name)) return next(specifier, context);
+    specifier = name;
+  }
   const importer = path.join(
     paths.dependencyRoot,
     logical(paths.sourceRoot, parent),
   );
   // Node ignores another parent URL in the hook of a `require`.
-  if (Array.from(context.conditions).includes("require")) {
+  if (conditions.has("require")) {
     const file = native(() => createRequire(importer).resolve(specifier));
     return { url: pathToFileURL(file).href, shortCircuit: true };
   }

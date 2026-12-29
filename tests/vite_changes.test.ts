@@ -64,6 +64,10 @@ test("Vite Changes shows a repository file that only an installed package loads"
     path.join(modules, "installed/index.js"),
     'exports.text = require("local");',
   );
+  await write(
+    path.join(modules, "located/index.js"),
+    'require.resolve("local/style.css"); exports.text = "located";',
+  );
   const file = (name: string, text: string) =>
     write(path.join(fixture.root, name), text);
   await file(".gitignore", "node_modules/\n.context/\n");
@@ -71,18 +75,20 @@ test("Vite Changes shows a repository file that only an installed package loads"
     "mokly.config.json",
     '{ "compiler": "vite", "roots": [{ "dir": "src" }], "review": { "base": "fixture-base" } }',
   );
-  for (const [name, imports] of [
-    ["reached", 'import { text } from "installed";'],
-    ["other", 'const text = "other";'],
-  ])
-    await file(
-      `src/${name}.mockup.ts`,
-      `import { definePage } from "@mokly/mokly"; ${imports}
-       export const page = definePage({ path: "${name}", title: "${name}", description: "",
-         render: () => "<!doctype html><html><head></head><body>" + text + "</body></html>" });`,
-    );
+  await file(
+    "src/reached.mockup.ts",
+    `import { definePage } from "@mokly/mokly"; import { text } from "installed";
+     export const page = definePage({ path: "reached", title: "reached", description: "",
+       render: () => "<!doctype html><html><head></head><body>" + text + "</body></html>" });`,
+  );
+  await file(
+    "src/located.mockup.ts",
+    `import { defineScreen } from "@mokly/mokly"; import { text } from "located";
+     export const screen = defineScreen({ path: "located", title: "located", description: "", render: () => text });`,
+  );
   await file("local/package.json", '{ "name": "local" }');
   await file("local/index.js", 'module.exports = "before";');
+  await file("local/style.css", "body { color: red; }");
   await git(fixture.root, "init", "-q");
   await commit(fixture.root, "base");
   await git(fixture.root, "branch", "fixture-base");
@@ -92,10 +98,13 @@ test("Vite Changes shows a repository file that only an installed package loads"
   const { index, stderr } = await build(fixture.root);
 
   assert.deepEqual(
-    index.pages.map(({ path, changes }) => ({ path, ...changes })),
+    [...index.pages, ...index.screens].map(({ path, changes }) => ({
+      path,
+      ...changes,
+    })),
     [
-      { path: "other", status: "ready", included: false, kind: "unmodified" },
       { path: "reached", status: "ready", included: true, kind: "changed" },
+      { path: "located", status: "ready", included: false, kind: "unmodified" },
     ],
     stderr,
   );

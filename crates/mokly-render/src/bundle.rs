@@ -242,8 +242,9 @@ pub(crate) fn describe(
         Some(state) if state.storybook_entries == storybook_entries => state.definitions.clone(),
         _ => bundle_attempt::describe_generation(runtime, lease.id(), &storybook_entries)?,
     };
+    let mut values = bundle_attempt::value_imports(&result.modules);
     if let Some(loads) = &definitions.repository_loads {
-        repository_loads::include(loads, &mut modules, &mut module_digests, &mut folder_graphs);
+        repository_loads::include(loads, &mut values, &mut module_digests, &mut folder_graphs);
     }
     let state = Arc::new(BundleState {
         persistence_identity: persistent_identity::compilation(&result.compiled),
@@ -253,7 +254,7 @@ pub(crate) fn describe(
         lease,
         definitions,
         modules,
-        value_imports: bundle_attempt::value_imports(&result.modules),
+        value_imports: values,
         linked_names: template_lookups::linked_names(&result.modules),
         root_modules: result.compiled.root_modules.clone(),
         folder_graphs: Arc::from(folder_graphs),

@@ -1,4 +1,4 @@
-//! A repository file behind an installed module enters each graph that holds the module.
+//! A repository file behind an installed module enters the record of that module in each graph.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -32,35 +32,31 @@ fn graph(folder: &str, modules: &[(&str, &[&str])]) -> JavaScriptFolderGraph {
 }
 
 #[test]
-fn a_loaded_file_joins_the_graphs_of_its_installed_module_and_keeps_a_compiled_record() {
+fn a_loaded_file_joins_the_values_of_its_installed_module_and_keeps_a_compiled_record() {
     let loads = BTreeMap::from([(
         INSTALLED.into(),
         BTreeMap::from([(LOADED.into(), "loaded".into())]),
     )]);
-    let mut whole = graph("", &[(INSTALLED, &[]), (LOADED, &["packages/ws/inner.js"])]);
-    whole
-        .module_digests
-        .insert(LOADED.into(), Some("compiled".into()));
+    let mut values = BTreeMap::from([(INSTALLED.into(), BTreeSet::from(["a.css".into()]))]);
+    let mut digests = BTreeMap::from([(LOADED.into(), Some("compiled".into()))]);
     let mut folders = [
         graph("web", &[(INSTALLED, &[])]),
         graph("site", &[("site/page.js", &[])]),
     ];
 
-    include(
-        &loads,
-        &mut whole.modules,
-        &mut whole.module_digests,
-        &mut folders,
-    );
+    include(&loads, &mut values, &mut digests, &mut folders);
 
-    assert_eq!(whole.modules[INSTALLED], [LOADED]);
-    assert_eq!(whole.modules[LOADED], ["packages/ws/inner.js"]);
-    assert_eq!(whole.module_digests[LOADED].as_deref(), Some("compiled"));
-    assert_eq!(folders[0].modules[INSTALLED], [LOADED]);
-    assert_eq!(folders[0].module_digests[LOADED].as_deref(), Some("loaded"));
     assert_eq!(
-        folders[1].modules.keys().collect::<Vec<_>>(),
-        ["site/page.js"]
+        values[INSTALLED],
+        BTreeSet::from(["a.css".into(), LOADED.into()])
     );
-    assert!(folders[1].module_digests.is_empty());
+    assert_eq!(digests[LOADED].as_deref(), Some("compiled"));
+    let [web, site] = &folders;
+    assert!(web.modules[INSTALLED].is_empty());
+    assert_eq!(
+        web.value_imports[INSTALLED],
+        BTreeSet::from([LOADED.into()])
+    );
+    assert_eq!(web.module_digests[LOADED].as_deref(), Some("loaded"));
+    assert!(site.value_imports.is_empty() && site.module_digests.is_empty());
 }
