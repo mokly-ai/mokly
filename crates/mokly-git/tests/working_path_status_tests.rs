@@ -156,6 +156,84 @@ fn working_path_status_uses_the_first_link_in_a_written_path() {
     );
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn working_path_status_finds_decomposed_names_that_macos_git_composes() {
+    let source = Fixture::new();
+    source.write("skin.css", b"submodule");
+    source.commit();
+    let fixture = Fixture::new();
+    fixture.git(&["config", "core.precomposeUnicode", "true"]);
+    fixture.write(".gitignore", b"/generated/\n");
+    fixture.write("tracked/te\u{301}.css", b"tracked");
+    fixture.commit();
+    fixture.write("generated/te\u{301}.css", b"ignored");
+    fixture.write("generated/\u{212b}.css", b"ignored, a name that Git keeps");
+    fixture.write("fresh/te\u{301}.css", b"untracked");
+    fixture.git(&["init", "-b", "main", "Cafe\u{301}/nested"]);
+    fixture.write("Cafe\u{301}/nested/skin.css", b"nested");
+    fixture.git(&[
+        "-c",
+        "protocol.file.allow=always",
+        "submodule",
+        "add",
+        source.root().to_str().unwrap(),
+        "Cafe\u{301}/submodule",
+    ]);
+    let paths = [
+        "tracked/te\u{301}.css",
+        "generated/te\u{301}.css",
+        "generated/\u{212b}.css",
+        "fresh/te\u{301}.css",
+        "Cafe\u{301}/nested/skin.css",
+        "Cafe\u{301}/submodule/skin.css",
+    ];
+
+    assert_eq!(
+        statuses(&fixture, &paths),
+        [
+            WorkingPathStatus::Tracked,
+            WorkingPathStatus::Ignored,
+            WorkingPathStatus::Ignored,
+            WorkingPathStatus::Untracked,
+            WorkingPathStatus::NestedRepository(path("Caf\u{e9}/nested")),
+            WorkingPathStatus::Submodule(path("Caf\u{e9}/submodule")),
+        ]
+    );
+
+    fixture.git(&["config", "core.precomposeUnicode", "false"]);
+    assert_eq!(
+        statuses(&fixture, &["generated/te\u{301}.css"]),
+        [WorkingPathStatus::Ignored]
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn working_path_status_keeps_two_files_with_similar_names_apart() {
+    let fixture = Fixture::new();
+    fixture.git(&["config", "core.precomposeUnicode", "true"]);
+    fixture.write("t\u{e9}.css", b"tracked");
+    fixture.write("Skin.css", b"tracked");
+    fixture.commit();
+    fixture.write(".gitignore", "/te\u{301}.css\n/skin.css\n".as_bytes());
+    fixture.write("te\u{301}.css", b"ignored");
+    fixture.write("skin.css", b"ignored");
+
+    assert_eq!(
+        statuses(
+            &fixture,
+            &["t\u{e9}.css", "te\u{301}.css", "Skin.css", "skin.css"]
+        ),
+        [
+            WorkingPathStatus::Tracked,
+            WorkingPathStatus::Ignored,
+            WorkingPathStatus::Tracked,
+            WorkingPathStatus::Ignored,
+        ]
+    );
+}
+
 fn path(value: &str) -> RepoPath {
     RepoPath::parse(value).unwrap()
 }

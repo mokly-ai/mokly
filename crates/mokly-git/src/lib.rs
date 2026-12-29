@@ -23,6 +23,7 @@ pub mod tree;
 
 pub mod access;
 
+mod composed_names;
 mod lookup;
 mod nonce;
 mod repository_access;

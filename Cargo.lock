@@ -2725,6 +2725,7 @@ name = "mokly-git"
 version = "0.14.0"
 dependencies = [
  "dunce",
+ "icu_normalizer",
  "mokly-platform",
  "mokly-test-support",
  "sha2",

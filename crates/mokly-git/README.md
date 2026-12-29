@@ -87,7 +87,10 @@ nested checkout, or the directory of a tracked submodule. It checks the
 index for exact entries and gitlinks. It uses bounded `ls-files` queries to
 check Git's standard excludes and nested checkout boundaries. A written
 path through a symbolic link uses the first link's status. Pass the target
-as a separate path to check it. Empty input starts no Git command.
+as a separate path to check it. Empty input starts no Git command. On macOS,
+a path with combining marks also matches the
+[composed name](../../docs/protocol/mokly-git.md#file-listings) that Git
+reports under `core.precomposeUnicode`.
 
 Tree queries use literal pathspecs and NUL records. Requested files and their
 ancestor attribute files share a missing-object preflight with lazy fetch
