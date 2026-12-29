@@ -198,6 +198,7 @@ async function bundleAttempt(
     const inputs = {
       edits: known.edits,
       files: new Map<string, Uint8Array>(),
+      copies: new Map<string, string>(),
       cssModules: new Set<string>(),
       states: capture.states,
       virtualOrigins: known.origins,

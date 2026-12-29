@@ -712,6 +712,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   also records the lookup without the suffix in the reuse evidence, and leads
   `react?a` to the React peer.
   `callSiteFiles` gives the evaluator the file of a JSX call site.
+- [`src/sidecar/base-copies.ts`](./base-copies.ts) finds the file that a base
+  reads for a file of a template import, such as
+  ``import(`./locale/${name}.js`)``. esbuild finds these files without a resolve
+  callback, in the folder of the importer that it loaded. When Git tracks no
+  copy of that importer, the folder belongs to the installation. A file that
+  only the base tracks is then absent, and a file that only the installation has
+  keeps its bytes. `baseCopy` maps each found file by the rules of `ModulePaths`
+  when `consumerPlugins` loads it. `moduleFiles` then names the module by the
+  copy. `hasBaseCopy` makes a native compile with such a file inexact, because
+  the native load keeps each path. `resolveBesideCopy` resolves an import of
+  such a module from the found path first, and then from the folder of the copy.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup

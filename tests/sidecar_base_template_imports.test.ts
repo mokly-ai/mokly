@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import type { TestContext } from "node:test";
+
+import { build } from "esbuild";
+
+import { definitionData } from "../packages/mokly/src/authoring/runtime.js";
+import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
+import { describe } from "../packages/mokly/src/sidecar/describe.js";
+
+import {
+  link,
+  nativeParams,
+  nativeRoot,
+  write,
+} from "./helpers/native_resolution.js";
+
+const text = (value: string) => `export default "${value}";`;
+
+const entry = `import { definePage } from "@mokly/mokly";
+import { load } from "pkg";
+export default definePage({ title: "Locale", description: "", render: load });`;
+
+/** A head whose installed package has a template import, and an extracted base. */
+async function sides(
+  context: TestContext,
+  source: string,
+  files: { head: Record<string, string>; base: Record<string, string> },
+) {
+  const root = await nativeRoot(context);
+  const [head, base] = [path.join(root, "head"), path.join(root, "base")];
+  for (const [side, texts] of [
+    [head, files.head],
+    [base, files.base],
+  ] as const)
+    for (const [file, value] of Object.entries(texts))
+      await write(path.join(side, file), value);
+  await write(path.join(base, "entry.mjs"), entry);
+  const pkg = path.join(head, "node_modules/pkg");
+  await write(path.join(pkg, "package.json"), '{"name":"pkg","main":"i.mjs"}');
+  await write(path.join(pkg, "i.mjs"), source);
+  const params = nativeParams(
+    base,
+    { repositoryRoots: [head] },
+    { dependencyRoot: head, packageRoots: [head] },
+  );
+  return { head, base, params };
+}
+
+async function compile(params: ReturnType<typeof nativeParams>) {
+  const { generation, result } = await bundle(params, build);
+  generation.maps = {};
+  await describe(generation);
+  const data = definitionData(generation.handles.get("entry.mjs#default"));
+  const render = data?.input.render;
+  assert.ok(typeof render === "function");
+  return { result, value: await render() };
+}
+
+test("a base template import reads the tracked copy of each file that it finds", async (context) => {
+  const { head, base, params } = await sides(
+    context,
+    `import fixed from "./locale/en.mjs";
+export const load = () => Promise.all(["en", "fr"].map(async (name) =>
+  (await import(\`./locale/\${name}.mjs\`)).default)).then((all) => [fixed, ...all]);`,
+    {
+      head: {
+        "node_modules/pkg/locale/en.mjs": text("head"),
+        "node_modules/pkg/locale/fr.mjs": text("installed"),
+      },
+      base: {
+        "node_modules/pkg/locale/en.mjs":
+          'export { default } from "./own.mjs";',
+        "node_modules/pkg/locale/own.mjs": text("base"),
+        "node_modules/pkg/locale/de.mjs": text("base only"),
+      },
+    },
+  );
+  const { result, value } = await compile(params);
+  assert.deepEqual(value, ["base", "base", "installed"]);
+  const locale = "node_modules/pkg/locale";
+  assert.deepEqual(
+    result.modules.map(({ path, imports }) => [path, imports]),
+    [
+      ["entry.mjs", ["node_modules/pkg/i.mjs"]],
+      ["node_modules/pkg/i.mjs", [`${locale}/en.mjs`]],
+      [`${locale}/en.mjs`, [`${locale}/own.mjs`]],
+      [`${locale}/fr.mjs`, []],
+      [`${locale}/own.mjs`, []],
+    ],
+  );
+  const inputs = Object.keys(result.compiled.inputs);
+  assert.ok(inputs.includes(path.join(base, locale, "en.mjs")));
+  assert.ok(!inputs.includes(path.join(head, locale, "en.mjs")));
+});
+
+const load = `const name = "en";
+export const load = () => import(\`./locale/\${name}.mjs\`).then((all) => all.default);`;
+
+test("a base template import through a workspace link reads the base source", async (context) => {
+  const { head, params } = await sides(context, load, {
+    head: { "packages/locale/en.mjs": text("head") },
+    base: { "packages/locale/en.mjs": text("base") },
+  });
+  await link(
+    path.join(head, "packages/locale"),
+    path.join(head, "node_modules/pkg/locale"),
+  );
+  const { result, value } = await compile(params);
+  assert.equal(value, "base");
+  assert.ok(
+    result.modules.some(({ path }) => path === "packages/locale/en.mjs"),
+  );
+});
+
+test("a base template import rejects a tracked copy outside the base", async (context) => {
+  const file = "node_modules/pkg/locale/en.mjs";
+  const { base, params } = await sides(context, load, {
+    head: { [file]: text("head") },
+    base: {},
+  });
+  const outside = path.join(base, "../outside.mjs");
+  await fs.writeFile(outside, text("outside"));
+  await link(outside, path.join(base, file), "file");
+  await assert.rejects(bundle(params, build), {
+    code: "bundle-failed",
+    message: /: dependency source escapes this side's sourceRoot$/,
+  });
+});

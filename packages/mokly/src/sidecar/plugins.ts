@@ -6,13 +6,14 @@ import type { Loader, OnResolveArgs, Plugin } from "esbuild";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { assetModule, assetType, consumerLoader } from "./asset-imports.js";
+import { baseCopy, resolveBesideCopy } from "./base-copies.js";
+import type { BaseCopies } from "./base-copies.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
 import { detail } from "./errors.js";
 import { fileState } from "./file-states.js";
 import { importPath } from "./importer-resolution.js";
 import { jsxModuleSource } from "./jsx-module-source.js";
 import { jsxSourcesPlugin } from "./jsx-sources-plugin.js";
-import { resolveRecorded } from "./missing-imports.js";
 import type { ModulePaths } from "./module-paths.js";
 import { plannedResult } from "./native-plan.js";
 import { importCallbackKey, nativeResolution } from "./native-resolution.js";
@@ -31,6 +32,7 @@ import {
 
 export interface BundleInputs {
   files: Map<string, Uint8Array>;
+  copies: BaseCopies;
   cssModules: Set<string>;
   /** The edits of each repository module that Mokly changed before the compile. */
   edits: Map<string, readonly Edit[]>;
@@ -61,42 +63,50 @@ export function consumerPlugins(
       setup(build) {
         const stylesheet = stylesheetLoader(params, inputs, paths, reads);
         build.onLoad({ filter: /.*/, namespace: "file" }, async (args) => {
+          // A native compile keeps each path. Its plan then finds the copies.
+          let file = args.path;
+          try {
+            if (resolution.mode !== "native") file = baseCopy(paths, file);
+          } catch (error) {
+            return { errors: [{ text: detail(error) }] };
+          }
+          if (file !== args.path) inputs.copies.set(args.path, file);
           // An alias, a package export, or an extensionless name can reach a
           // stylesheet in every resolution mode, so the file decides here.
-          if (args.path.endsWith(".css")) return stylesheet(args.path);
+          if (file.endsWith(".css")) return stylesheet(file);
           const type = args.with.type ?? "";
           const attribute = Object.hasOwn(attributeLoaders, type)
             ? attributeLoaders[type]
             : undefined;
-          const extension = path.extname(args.path);
+          const extension = path.extname(file);
           const loader =
             attribute ??
-            consumerLoader(args.path, params.moduleResolution.loaders) ??
+            consumerLoader(file, params.moduleResolution.loaders) ??
             sourceLoaders[extension] ??
-            (assetType(args.path)
+            (assetType(file)
               ? "asset"
               : extension === ".txt"
                 ? "text"
                 : undefined);
           if (!loader) return undefined;
-          if (loader === "file" && !assetType(args.path, loader))
+          if (loader === "file" && !assetType(file, loader))
             return {
               errors: [
                 {
-                  text: `file loader cannot deliver ${paths.name(args.path)}; use a binary or text loader for this type`,
+                  text: `file loader cannot deliver ${paths.name(file)}; use a binary or text loader for this type`,
                 },
               ],
             };
-          let contents = reads.get(args.path);
+          let contents = reads.get(file);
           if (contents === undefined) {
-            const state = inputs.states && fileState(args.path);
-            if (state) inputs.states?.set(args.path, state);
+            const state = inputs.states && fileState(file);
+            if (state) inputs.states?.set(file, state);
             try {
-              contents = nodeFs.readFileSync(args.path);
+              contents = nodeFs.readFileSync(file);
             } catch {
               try {
                 contents = await new Promise<Buffer>((resolve, reject) => {
-                  nodeFs.readFile(args.path, (error, bytes) => {
+                  nodeFs.readFile(file, (error, bytes) => {
                     if (error) reject(error);
                     else resolve(bytes);
                   });
@@ -107,22 +117,22 @@ export function consumerPlugins(
                 throw error;
               }
             }
-            reads.set(args.path, contents);
+            reads.set(file, contents);
           }
-          inputs.files.set(args.path, contents);
+          inputs.files.set(file, contents);
           if (loader === "asset" || loader === "file")
             return {
-              contents: assetModule(paths.name(args.path), inputs.files),
+              contents: assetModule(paths.name(file), inputs.files),
               loader: "text",
             };
           const edited = transformEsbuildSource(
             contents,
-            args.path,
+            file,
             loader,
             paths,
             storyUses,
           );
-          if (edited) inputs.edits.set(args.path, edited.edits);
+          if (edited) inputs.edits.set(file, edited.edits);
           return {
             contents: edited?.code ?? contents,
             loader: loader as Loader,
@@ -199,18 +209,20 @@ export function consumerPlugins(
         );
         build.onResolve({ filter: /\.css$/ }, async (args) => {
           if (args.pluginData === "css-resolved") return;
-          const resolved = await resolveRecorded(paths, build, args.path, {
-            resolveDir: args.resolveDir,
-            kind: args.kind,
-            pluginData: "css-resolved",
-          });
+          const { resolved, directory } = await resolveBesideCopy(
+            paths,
+            build,
+            args,
+            "css-resolved",
+            inputs.copies,
+          );
           if (resolved.errors.length) return { errors: resolved.errors };
           try {
             const file = await importPath(
               paths,
               args.path,
               resolved,
-              args.resolveDir,
+              directory,
             );
             return { path: file, suffix: resolved.suffix };
           } catch (error) {
@@ -244,12 +256,13 @@ export function consumerPlugins(
               resolution.plan.plan,
               planned,
             );
-          const resolved = await resolveRecorded(paths, build, args.path, {
-            resolveDir: args.resolveDir,
-            importer: args.importer,
-            kind: args.kind,
-            pluginData: "repository-resolved",
-          });
+          const { resolved, directory } = await resolveBesideCopy(
+            paths,
+            build,
+            args,
+            "repository-resolved",
+            inputs.copies,
+          );
           if (
             resolved.errors.length ||
             resolved.external ||
@@ -261,7 +274,7 @@ export function consumerPlugins(
               paths,
               args.path,
               resolved,
-              args.resolveDir,
+              directory,
             );
             const {
               workspaceSource: _workspaceSource,

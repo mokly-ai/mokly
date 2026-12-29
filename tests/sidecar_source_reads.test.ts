@@ -17,6 +17,7 @@ test("source loads use synchronous reads and reuse the recorded bytes", async (c
   const params = bundleParams();
   params.moduleResolution.loaders[".raw"] = "binary";
   const inputs: BundleInputs = {
+    copies: new Map(),
     files: new Map<string, Uint8Array>(),
     cssModules: new Set<string>(),
     edits: new Map(),

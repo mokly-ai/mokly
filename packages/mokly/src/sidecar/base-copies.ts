@@ -1,0 +1,66 @@
+import path from "node:path";
+
+import type { Metafile, OnResolveArgs, PluginBuild } from "esbuild";
+
+import { resolveRecorded } from "./missing-imports.js";
+import { OutsideRootsError } from "./module-path-errors.js";
+import type { ModulePaths } from "./module-paths.js";
+import { inside } from "./path-scope.js";
+import { sourceDependencySync } from "./source-dependencies.js";
+
+/** The file of this side for each module that esbuild found at another path. */
+export type BaseCopies = Map<string, string>;
+
+type Resolved = Awaited<ReturnType<typeof resolveRecorded>>;
+
+/**
+ * The file whose bytes this side reads for a file that esbuild found. esbuild
+ * finds the files of a template import, such as ``import(`./${name}.js`)``,
+ * without a resolve callback, so only their load can map them.
+ */
+export function baseCopy(paths: ModulePaths, file: string): string {
+  if (inside(paths.sourceRoot, file)) return file;
+  const tracked = sourceDependencySync(paths, file);
+  try {
+    if (paths.location(tracked ?? file).file === file) return file;
+  } catch (error) {
+    // The module graph rejects this file with its own message.
+    if (error instanceof OutsideRootsError) return file;
+    throw error;
+  }
+  return paths.resolveSync(file);
+}
+
+/** Whether this side reads another file for a module of a native compile. */
+export function hasBaseCopy(paths: ModulePaths, metafile: Metafile): boolean {
+  return Object.keys(metafile.inputs).some(
+    (file) => path.isAbsolute(file) && baseCopy(paths, file) !== file,
+  );
+}
+
+/**
+ * Resolve an import of a module, and give the folder of the lookup. The path that
+ * esbuild found comes first, because its folder can hold files that this side does
+ * not track. A file that only this side has is beside the copy.
+ */
+export async function resolveBesideCopy(
+  paths: ModulePaths,
+  build: PluginBuild,
+  { path: name, resolveDir, importer, kind }: OnResolveArgs,
+  pluginData: string,
+  copies: BaseCopies,
+): Promise<{ resolved: Resolved; directory: string }> {
+  const resolve = (directory: string) =>
+    resolveRecorded(paths, build, name, {
+      resolveDir: directory,
+      importer,
+      kind,
+      pluginData,
+    });
+  const found = { resolved: await resolve(resolveDir), directory: resolveDir };
+  const copy = copies.get(importer);
+  if (!found.resolved.errors.length || !copy) return found;
+  const directory = path.dirname(copy);
+  const resolved = await resolve(directory);
+  return resolved.errors.length ? found : { resolved, directory };
+}

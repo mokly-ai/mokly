@@ -89,7 +89,7 @@ export function bundleOptions({
     plugins: [
       configuredFiles(paths, resolution),
       ...(evidence ? [evidence.plugin] : []),
-      moduleFiles(inputs.files, evidence, settings.aliases),
+      moduleFiles(inputs, evidence, settings.aliases),
       ...(editImports ? [editImports.plugin] : []),
       ...consumerPlugins(
         params,
