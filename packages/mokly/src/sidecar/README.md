@@ -712,12 +712,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   esbuild compile by its file. esbuild adds the suffix of an import, such as
   `?a`, and the import attributes to the module name. The `moduleFiles` plugin
   takes the file of each edge from its specifier, and rewrites the metafile. It
-  merges the modules of one file into one input. A message location and a JSX
-  call site have no specifier, so `moduleFile` takes the longest name of a
-  loaded file. An edge keeps the authored specifier in `written`, because the
-  callbacks of esbuild receive that text. The plugin also records the lookup
-  without the suffix in the reuse evidence, and leads `react?a` to the React
-  peer.
+  merges the modules of one file into one input. A message location, a JSX
+  call site, and a module of a template import, such as
+  ``import(`./${name}.json`)``, have no specifier, so `moduleFile` takes the
+  longest name of a loaded file. An edge keeps the authored specifier in
+  `written`, because the callbacks of esbuild receive that text. The plugin
+  also records the lookup without the suffix in the reuse evidence, and leads
+  `react?a` to the React peer.
   `callSiteFiles` gives the evaluator the file of a JSX call site.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
