@@ -196,8 +196,9 @@ cannot load. These loads count:
 A reported path through a symbolic link uses the status of its first link.
 When a PostCSS load reports both the written path and its target, Mokly checks
 both paths separately. It also checks both paths of a configured renderer or
-PostCSS module. Changes runs in `build` and `publish` without `--no-changes`,
-and in Serve when it classifies Changes.
+PostCSS module. Two [spellings of one file](./mokly-git.md#file-listings) give
+one warning. Changes runs in `build` and `publish` without `--no-changes`, and
+in Serve when it classifies Changes.
 
 | Git status of the file          | Warning                                                                               |
 | ------------------------------- | ------------------------------------------------------------------------------------- |

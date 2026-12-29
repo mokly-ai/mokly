@@ -9,7 +9,7 @@ use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_css::dependencies::ImportKind;
 use mokly_css::resolution::Resolution;
 use mokly_git::identity::RepoPath;
-use mokly_git::repository::{Repository, WorkingPathStatus};
+use mokly_git::repository::{ClassifiedPath, Repository, WorkingPathStatus};
 use mokly_graph::comparison_input::ModuleImports;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::escaped_input::Escape;
@@ -95,27 +95,36 @@ pub(crate) fn warnings(
         if let Some(source) = package.and_then(|paths| paths.source.as_deref())
             && matches!(
                 statuses.get(source),
-                Some(WorkingPathStatus::Tracked | WorkingPathStatus::Untracked)
+                Some(ClassifiedPath {
+                    status: WorkingPathStatus::Tracked | WorkingPathStatus::Untracked,
+                    ..
+                })
             )
         {
             continue;
         }
         let target = package.and_then(|paths| paths.target.as_deref());
         for path in std::iter::once(named).chain(target) {
+            let Some(classified) = statuses.get(path) else {
+                continue;
+            };
             warnings
-                .entry(path)
-                .and_modify(|present: &mut (ImportKind, &str)| {
-                    if kind > present.0 {
-                        *present = (kind, named);
+                .entry(&classified.name)
+                .and_modify(|(shown, present, by): &mut (&str, ImportKind, &str)| {
+                    if path == classified.name.as_str() {
+                        *shown = path;
+                    }
+                    if kind > *present {
+                        (*present, *by) = (kind, named);
                     }
                 })
-                .or_insert((kind, named));
+                .or_insert((path, kind, named));
         }
     }
     Ok(warnings
-        .into_iter()
-        .filter_map(|(path, (kind, named))| {
-            let status = statuses.get(path)?;
+        .into_values()
+        .filter_map(|(path, kind, named)| {
+            let status = &statuses.get(path)?.status;
             let hint = (*status == WorkingPathStatus::Ignored
                 && matches!(kind, ImportKind::Package | ImportKind::NodePackage))
             .then(|| resolution.workspace_override_hint(imports.tree, root, &root.join(named)))

@@ -5,68 +5,58 @@ use std::ffi::OsString;
 
 use crate::batches::{self, MAX_ARGUMENT_BYTES, MAX_ARGUMENTS};
 use crate::changes::fields;
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::identity::RepoPath;
-use crate::repository::{GitRepository, WorkingPathStatus};
+use crate::index_paths::{INDEX_RECORDS, IndexPaths};
+use crate::path_spellings::{PathSpellings, Query};
+use crate::repository::{ClassifiedPath, GitRepository, WorkingPathStatus};
 
 impl GitRepository {
-    pub(crate) fn classify_working_paths(
-        &self,
-        paths: &[RepoPath],
-    ) -> Result<Vec<WorkingPathStatus>> {
+    pub(crate) fn classify_working_paths(&self, paths: &[RepoPath]) -> Result<Vec<ClassifiedPath>> {
         if paths.is_empty() {
             return Ok(Vec::new());
         }
-        let mut working = Vec::with_capacity(paths.len());
-        for path in paths {
-            self.runner.checkpoint()?;
-            working.push(self.disk.working_path(&self.directory, path)?);
-        }
+        let paths = self.path_spellings(paths)?;
         let mut statuses: Vec<_> = {
-            let entries = working.iter().map(|path| path.entry.as_str()).collect();
-            let output =
-                self.file_listing(&["-z", "--cached", "--format=%(objectmode)%x09%(path)"])?;
-            let index = IndexPaths::parse(&output, &entries)?;
-            working
+            let mut index = IndexPaths::new(paths.iter().flat_map(|path| &path.names));
+            let streamed = self
+                .runner
+                .stream(&self.file_listing_request(&INDEX_RECORDS), &mut index);
+            let index = index.finish(streamed)?;
+            paths
                 .iter()
-                .map(|path| index.status(&path.entry))
+                .map(|path| path.find(|name| index.status(name)))
                 .collect()
         };
 
-        let checkouts = working
-            .iter()
-            .zip(&statuses)
-            .filter(|(_, status)| status.is_none())
-            .filter_map(|(path, _)| path.checkout_candidate.as_ref());
-        let nested = self.other_paths(checkouts, false)?;
-        for (path, status) in working.iter().zip(&mut statuses) {
-            if status.is_none()
-                && let Some(root) = nested.directory(&path.entry)
-            {
-                *status = Some(WorkingPathStatus::NestedRepository(root.clone()));
+        for round in 0..2 {
+            let checkouts = unknown(&paths, &statuses, round)
+                .filter_map(|query| query.checkout_candidate.as_ref());
+            let nested = self.other_paths(checkouts, false)?;
+            for (path, status) in paths.iter().zip(&mut statuses) {
+                if status.is_none()
+                    && let Some(root) = path.find(|name| nested.directory(name).cloned())
+                {
+                    *status = Some(WorkingPathStatus::NestedRepository(root));
+                }
+            }
+
+            let unchecked = unknown(&paths, &statuses, round)
+                .map(|query| query.checkout_candidate.as_ref().unwrap_or(&query.path));
+            let ignored = self.other_paths(unchecked, true)?;
+            for (path, status) in paths.iter().zip(&mut statuses) {
+                if status.is_none() && path.names.iter().any(|name| ignored.contains(name)) {
+                    *status = Some(WorkingPathStatus::Ignored);
+                }
             }
         }
-
-        let unchecked = working
-            .iter()
-            .zip(&statuses)
-            .filter(|(_, status)| status.is_none())
-            .map(|(path, _)| path.checkout_candidate.as_ref().unwrap_or(&path.entry));
-        let ignored = self.other_paths(unchecked, true)?;
         self.runner.checkpoint()?;
-        Ok(working
+        Ok(paths
             .into_iter()
             .zip(statuses)
-            .map(|(path, status)| {
-                status.unwrap_or_else(|| {
-                    if ignored.files.contains(path.entry.as_str())
-                        || ignored.directory(&path.entry).is_some()
-                    {
-                        WorkingPathStatus::Ignored
-                    } else {
-                        WorkingPathStatus::Untracked
-                    }
-                })
+            .map(|(path, status)| ClassifiedPath {
+                status: status.unwrap_or(WorkingPathStatus::Untracked),
+                name: path.name,
             })
             .collect())
     }
@@ -95,37 +85,17 @@ impl GitRepository {
     }
 }
 
-#[derive(Default)]
-struct IndexPaths<'a> {
-    tracked: BTreeSet<&'a str>,
-    submodules: BTreeMap<&'a str, RepoPath>,
-}
-
-impl<'a> IndexPaths<'a> {
-    fn parse(output: &'a [u8], entries: &BTreeSet<&str>) -> Result<Self> {
-        let mut index = Self::default();
-        for field in fields(output)? {
-            let Ok(record) = std::str::from_utf8(field) else {
-                continue;
-            };
-            let (mode, path) = record.split_once('\t').ok_or(Error::MalformedOutput)?;
-            if mode == "160000" {
-                index.submodules.insert(path, RepoPath::parse(path)?);
-            } else if entries.contains(path) {
-                index.tracked.insert(path);
-            }
-        }
-        Ok(index)
-    }
-
-    fn status(&self, path: &RepoPath) -> Option<WorkingPathStatus> {
-        if self.tracked.contains(path.as_str()) {
-            return Some(WorkingPathStatus::Tracked);
-        }
-        path.prefixes()
-            .find_map(|prefix| self.submodules.get(prefix))
-            .map(|root| WorkingPathStatus::Submodule(root.clone()))
-    }
+/// The queries of one round for the paths that still have no status.
+fn unknown<'a>(
+    paths: &'a [PathSpellings],
+    statuses: &'a [Option<WorkingPathStatus>],
+    round: usize,
+) -> impl Iterator<Item = &'a Query> {
+    paths
+        .iter()
+        .zip(statuses)
+        .filter(|(_, status)| status.is_none())
+        .filter_map(move |(path, _)| path.queries.get(round))
 }
 
 #[derive(Default)]
@@ -148,6 +118,10 @@ impl OtherPaths {
             }
         }
         Ok(())
+    }
+
+    fn contains(&self, path: &RepoPath) -> bool {
+        self.files.contains(path.as_str()) || self.directory(path).is_some()
     }
 
     fn directory(&self, path: &RepoPath) -> Option<&RepoPath> {

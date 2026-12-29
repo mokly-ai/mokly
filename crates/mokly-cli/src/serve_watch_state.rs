@@ -17,6 +17,7 @@ use mokly_watch::event::{Event, Kind};
 use mokly_watch::observer::Observer;
 use mokly_watch::plan::Plan;
 
+use crate::serve_main_loads::MainLoads;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::Moves;
@@ -43,11 +44,18 @@ pub(super) struct State {
     pub(super) record: Option<Arc<PlanRecord>>,
     /// The lookups of the last failed stylesheet since the adopted candidate.
     pub(super) repairs: Option<Repairs>,
+    /// The inputs that each load of `main.*` changed itself.
+    pub(super) main_loads: Arc<MainLoads>,
 }
 
 impl State {
     /// The state of a watch that `observer` starts for `plan`, before the first good build.
-    pub(super) fn new(plan: Plan, observer: Arc<dyn Observer>, started: SystemTime) -> Self {
+    pub(super) fn new(
+        plan: Plan,
+        observer: Arc<dyn Observer>,
+        started: SystemTime,
+        main_loads: Arc<MainLoads>,
+    ) -> Self {
         Self {
             plan,
             generation: None,
@@ -63,13 +71,14 @@ impl State {
             started,
             record: None,
             repairs: None,
+            main_loads,
         }
     }
 
     /// A preparation begins at `now`.
-    pub(super) fn begin(&mut self, now: SystemTime) {
+    pub(super) fn begin(&mut self, now: SystemTime, files: &dyn Observers) {
         self.started = now;
-        self.attempts.begin(now);
+        self.main_loads.begin(self.attempts.begin(now), files);
         self.moves.begin(now);
     }
 
@@ -241,6 +250,6 @@ pub(super) fn failed(
     }
 }
 
-fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
+pub(super) fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
     state.lock().unwrap_or_else(|error| error.into_inner())
 }

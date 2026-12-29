@@ -31,6 +31,10 @@ impl Runner for Recorded {
         self.record(request);
         self.inner.digest(request)
     }
+    fn stream(&self, request: &Request, output: &mut (dyn Write + Send)) -> Result<()> {
+        self.record(request);
+        self.inner.stream(request, output)
+    }
     fn copy(&self, request: &Request, output: &mut (dyn Write + Send), bytes: usize) -> Result<()> {
         self.record(request);
         self.inner.copy(request, output, bytes)
