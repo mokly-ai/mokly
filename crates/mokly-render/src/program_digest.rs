@@ -12,13 +12,15 @@ use serde::Serialize;
 /// Names that can give a program its physical folder. The sidecar supplies the first two.
 const FOLDER_READS: [&str; 4] = ["__dirname", "__filename", "cwd", "require.resolve"];
 
-/// The compiled code of a side, the files that its resolver read, and the Mokly and Node
-/// programs that run the code.
+/// The compiled code of a side, the files that its resolver read, the lookups of its
+/// manifests, and the Mokly and Node programs that run the code.
 #[derive(Serialize)]
 struct Program<'a> {
     toolchain: &'a str,
     code: String,
     files: BTreeMap<String, String>,
+    manifests: BTreeMap<String, &'a str>,
+    metadata: &'a BTreeMap<String, Option<String>>,
 }
 
 /// The digest of the compiled code, the captured resolver files, and the toolchain.
@@ -28,7 +30,7 @@ struct Program<'a> {
 /// their own files when the program runs. It is also none for a program that can read its
 /// physical folder, because two folders can then give two renders.
 pub(crate) fn program_digest(params: &Bundle, compiled: &CompiledGeneration) -> Option<String> {
-    let toolchain = compiled.toolchain_content.as_deref()?;
+    let content = compiled.content_inputs.as_ref()?;
     let reads_folder = || FOLDER_READS.iter().any(|name| compiled.code.contains(name));
     if !compiled.reuse_evidence.captured() || reads_folder() {
         return None;
@@ -52,10 +54,18 @@ pub(crate) fn program_digest(params: &Bundle, compiled: &CompiledGeneration) -> 
             Some((logical(&folders, path), digest.clone()))
         })
         .collect();
+    // An absent lookup above the checkout names the folder. A file that appears adds a record.
+    let manifests = content
+        .manifests
+        .iter()
+        .filter_map(|(path, digest)| Some((logical(&folders, path), digest.as_deref()?)))
+        .collect();
     let encoded = serde_json::to_vec(&Program {
-        toolchain,
+        toolchain: &content.toolchain,
         code,
         files,
+        manifests,
+        metadata: &compiled.metadata_inputs,
     })
     .expect("a program contains only strings and string-keyed maps");
     Some(digest(&encoded))

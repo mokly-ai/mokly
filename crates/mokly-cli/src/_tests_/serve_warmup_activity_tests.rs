@@ -30,7 +30,7 @@ fn compiled() -> CompiledGeneration {
     CompiledGeneration {
         vite: None,
         toolchain: "test".into(),
-        toolchain_content: None,
+        content_inputs: None,
         metadata_identity: None,
         reuse_evidence: Arc::new(ReuseEvidence {
             complete: true,

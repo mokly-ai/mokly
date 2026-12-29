@@ -4,6 +4,8 @@ import path from "node:path";
 
 import { version } from "esbuild";
 
+import type { ContentInputs } from "../generated/sidecar/ContentInputs.js";
+
 import { cooperativeYield } from "./cooperative-yield.js";
 import { fileDigest } from "./file-digests.js";
 
@@ -24,12 +26,15 @@ export async function toolchainIdentity(): Promise<string | undefined> {
   return (await installed())?.identity;
 }
 
-/** The recipe field with the content identity, which equal programs in two folders share. */
-export async function toolchainContent(): Promise<{
-  toolchainContent?: string;
-}> {
-  const content = (await installed())?.content;
-  return content ? { toolchainContent: content } : {};
+/** The recipe field that gives the core each identity input without a hashed folder. */
+export async function contentInputs(
+  manifests: ReadonlyMap<string, string | null> = new Map(),
+): Promise<{ contentInputs?: ContentInputs }> {
+  const toolchain = (await installed())?.content;
+  if (!toolchain) return {};
+  return {
+    contentInputs: { toolchain, manifests: Object.fromEntries(manifests) },
+  };
 }
 
 async function packageManifest(file: string): Promise<unknown> {

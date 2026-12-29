@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
-use mokly_sidecar::compiled::{CompiledGeneration, PhysicalInput, UncapturedEvidence};
+use mokly_sidecar::compiled::{
+    CompiledGeneration, ContentInputs, PhysicalInput, UncapturedEvidence,
+};
 use mokly_sidecar::methods::Bundle;
 
 use super::program_digest;
@@ -25,7 +27,24 @@ fn digest(root: &str, edit: Edit) -> Option<String> {
     let bundle = result(&format!("{root}/node_modules"), &react);
     let mut compiled = Arc::unwrap_or_clone(bundle.compiled);
     let folder = serde_json::to_string(&format!("{}/specs/a.tsx", params.source_root)).unwrap();
-    compiled.toolchain_content = Some("toolchain@1".into());
+    let manifests = [
+        ("node_modules/react/package.json", Some("react@1")),
+        ("node_modules/react/dist/package.json", None),
+        ("../jsconfig.json", None),
+    ];
+    compiled.content_inputs = Some(ContentInputs {
+        toolchain: "toolchain@1".into(),
+        manifests: manifests
+            .map(|(name, digest)| {
+                let path = match name.strip_prefix("../") {
+                    Some(name) => format!("{}/{name}", root.rsplit_once('/').unwrap().0),
+                    None => format!("{root}/{name}"),
+                };
+                let path = physical(&path);
+                (path, digest.map(str::to_owned))
+            })
+            .into(),
+    });
     compiled.runtime_key = format!("runtime of {root}");
     compiled.code = format!("require(\"{}\");site({folder});", compiled.runtime_key);
     file(&mut compiled, &format!("{root}/tsconfig.json"), "config@1");
@@ -43,16 +62,25 @@ fn equal_programs_in_two_folders_share_a_digest() {
 
 #[test]
 fn every_input_of_the_program_moves_its_digest() {
-    let edits: [(&str, Edit); 5] = [
+    let edits: [(&str, Edit); 7] = [
         ("code", |c, _| c.code.push_str("run();")),
         ("toolchain", |c, _| {
-            c.toolchain_content = Some("toolchain@2".into());
+            c.content_inputs.as_mut().unwrap().toolchain = "toolchain@2".into();
         }),
         ("file in a root", |c, root| {
             file(c, &format!("{root}/tsconfig.json"), "config@2");
         }),
         ("file outside every root", |c, _| {
             file(c, "/shared/package.json", "shared@2");
+        }),
+        ("nearer manifest that links a known file", |c, root| {
+            let manifests = &mut c.content_inputs.as_mut().unwrap().manifests;
+            let nearer = physical(&format!("{root}/node_modules/react/dist/package.json"));
+            manifests.insert(nearer, Some("react@1".into()));
+        }),
+        ("metadata", |c, _| {
+            let changed = Some("changed".into());
+            c.metadata_inputs.insert("package.json".into(), changed);
         }),
         ("authored placeholder", |c, root| {
             c.code = c.code.replace(&physical(root), "\\0source");
@@ -76,7 +104,7 @@ fn a_program_without_proof_has_no_digest() {
             let evidence = Arc::make_mut(&mut c.reuse_evidence);
             evidence.uncaptured = Some(UncapturedEvidence::ServeEdit);
         }),
-        ("no toolchain", |c, _| c.toolchain_content = None),
+        ("no content inputs", |c, _| c.content_inputs = None),
         ("folder", |c, _| c.code.push_str("show(__dirname);")),
         ("working directory", |c, _| {
             c.code.push_str("show(process.cwd());");

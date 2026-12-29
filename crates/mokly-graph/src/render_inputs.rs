@@ -152,7 +152,7 @@ impl RenderKeys {
         })
     }
 
-    /// The fingerprint of the live bundle, which only the live generation holds.
+    /// The fingerprint of the live bundle, which the live generation always holds.
     pub fn bundle(&self) -> &NodeKey {
         &self.bundle
     }

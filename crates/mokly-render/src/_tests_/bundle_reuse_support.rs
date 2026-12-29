@@ -34,7 +34,7 @@ pub(super) fn fresh(evidence: ReuseEvidence) -> results::Bundle {
         unmapped_dependency_directories: None,
         compiled: Arc::new(CompiledGeneration {
             toolchain: "fixture".into(),
-            toolchain_content: None,
+            content_inputs: None,
             metadata_identity: None,
             reuse_evidence: Arc::new(evidence),
             identity: "fresh".into(),

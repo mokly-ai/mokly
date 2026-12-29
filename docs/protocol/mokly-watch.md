@@ -128,10 +128,10 @@ export that value decide which keys the registration moves.
 When the module graph does not name an entry module or the renderer of its part, that entry module uses the
 whole bundle as its key. So does a stories file when its folder has a preview and the [selection
 record](./mokly-sidecar-recipes.md#preview-selection) has no graph name for it. This key holds the side (`head`
-or the base commit) and the content of all inputs of the bundle. A compile without complete evidence of its
-inputs, such as each Vite compile, or whose program can read its folder also adds the generation id, because its
-render can then change. The path or title of a definition that an installed package makes through the
-unattributed API moves every key. The sidecar does not report its module, so no closure shows its readers.
+or the base commit) and the content of all inputs of the bundle. The key of a compile without complete evidence
+of its inputs, such as each Vite compile, or of a program that reads its folder holds the generation id, the
+class maps, and the bindings instead. The path or title of a definition that an installed package makes through
+the unattributed API moves every key. The sidecar does not report its module, so no closure shows its readers.
 
 A render reads only its imports, its props and slots, and its render
 context. A module side effect of one entry module that changes another entry

@@ -49,7 +49,7 @@ fn fixture() -> (State, Slot) {
         "g".into(),
         Arc::new(CompiledGeneration {
             toolchain: "fixture".into(),
-            toolchain_content: None,
+            content_inputs: None,
             metadata_identity: None,
             reuse_evidence: Arc::new(ReuseEvidence {
                 uncaptured: None,
