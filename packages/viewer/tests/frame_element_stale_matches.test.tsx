@@ -12,7 +12,9 @@ import { test } from "node:test";
 
 import { act } from "@testing-library/react";
 
-import { elementHost } from "./frame_element_host_fixture.js";
+import { FrameError } from "@mokly/frame/internal";
+
+import { elementHost, fixtureLayers } from "./frame_element_host_fixture.js";
 import {
   labels,
   outlines,
@@ -159,6 +161,93 @@ test("a scroll follows the element that the page put in place of the matched one
     { waiting: [1], scrolls: [1, 5] },
   );
   assert.deepEqual(host.errors, []);
+});
+
+for (const method of ["scrollToElement", "highlightElements"] as const)
+  test(`${method} rejects with unavailable and starts no other list when the frame's next list fails before its missing-instance answer`, async (t) => {
+    const { mounted, page } = pageMount();
+    const results = [fixtureLayers, undefined, replaced];
+    let lists = 0;
+    mounted.listElements = async () => {
+      const listed = results[lists++];
+      if (!listed) throw new FrameError("limit");
+      return listed;
+    };
+    const host = await elementHost(t, { mounted });
+    const hold = deferred<void>();
+    page.hold = hold.promise;
+    const start = () =>
+      method === "scrollToElement"
+        ? host.handle().scrollToElement(host.element)
+        : host.handle().highlightElements([host.element]);
+    let call!: Promise<void>;
+    await act(async () => {
+      call = start();
+      call.catch(() => undefined);
+    });
+    await settle();
+    page.layers = replaced;
+    const waiting = await settled(call);
+    host.emit({ type: "layers" });
+    await settle();
+    page.hold = undefined;
+    hold.resolve();
+    await settle();
+    const failed = {
+      result: await settled(call).catch(
+        (error: { code?: unknown }) => error.code,
+      ),
+      lists,
+      scrolls: [...page.scrolls],
+    };
+    // The next call is a new read moment, so it lists the frame again.
+    await act(start);
+    const next = lists;
+    await act(() => host.handle().highlightElements([]));
+    assert.equal(waiting, "pending");
+    assert.deepEqual(failed, {
+      result: "unavailable",
+      lists: 2,
+      scrolls: method === "scrollToElement" ? [1] : [],
+    });
+    assert.equal(next, 3);
+  });
+
+test("a scroll whose frame lists again after a failed list, before its missing-instance answer, uses that latest list", async (t) => {
+  const { mounted, page } = pageMount();
+  const latest = deferred<typeof replaced>();
+  const results = [
+    async () => fixtureLayers,
+    () => Promise.reject(new FrameError("limit")),
+    () => latest.promise,
+  ];
+  let lists = 0;
+  mounted.listElements = () => results[lists++]!();
+  const host = await elementHost(t, { mounted });
+  const hold = deferred<void>();
+  page.hold = hold.promise;
+  let call!: Promise<void>;
+  await act(async () => {
+    call = host.handle().scrollToElement(host.element);
+    call.catch(() => undefined);
+  });
+  await settle();
+  page.layers = replaced;
+  // The second event comes while the list of the first one runs.
+  host.emit({ type: "layers" });
+  host.emit({ type: "layers" });
+  await settle();
+  page.hold = undefined;
+  hold.resolve();
+  await settle();
+  const listing = await settled(call);
+  latest.resolve(replaced);
+  await act(() => call);
+  assert.equal(listing, "pending");
+  assert.deepEqual(
+    { lists, scrolls: page.scrolls },
+    { lists: 3, scrolls: [1, 5] },
+  );
 });
 
 test("a highlight call waits five seconds for the next list of a frame that rejects its element, then rejects with missing-instance", async (t) => {

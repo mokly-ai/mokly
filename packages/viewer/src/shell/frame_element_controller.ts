@@ -127,6 +127,14 @@ export class ShellFrameElementController {
     );
   }
 
+  /** Read the layers after a wait, where a failed list stays failed. */
+  latest(session: ShellFrameSession): Promise<FrameElementState> {
+    return (
+      this.frames.get(session)?.latest() ??
+      Promise.resolve(FRAME_USAGE_UNAVAILABLE)
+    );
+  }
+
   /** Whether an active element pick watches the frame of `session`. */
   picksElements(session: ShellFrameSession): boolean {
     const { pick } = this;

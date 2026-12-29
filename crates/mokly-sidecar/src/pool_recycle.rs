@@ -93,8 +93,11 @@ pub(super) fn replace(
         state.stopped
     };
     if stopped {
-        control.kill()
+        control.kill()?;
     } else {
-        Reason::Replacement.kill(control)
+        Reason::Replacement.kill(control)?;
     }
+    // After a failed kill the process can still hold its contexts, so they stay on the slot.
+    pool_cleanup::lock(state).end_contexts(index);
+    Ok(())
 }

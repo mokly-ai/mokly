@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 use crate::pool::SidecarPool;
 
 use super::process::Mode;
-use super::support::{Event, Gate, Harness, css, waiting};
+use super::support::{Event, Gate, Harness, css, prepared_bundle};
 
 fn assert_disabled(failure: Result<bool>) {
     assert!(matches!(&failure, Err(Error::HeadReturnDisabled { source })
@@ -73,10 +73,8 @@ fn a_failed_reap_keeps_the_control_and_cancels_further_demand() {
     let pool = harness.pool.clone();
     let maintenance = thread::spawn(move || pool.maintain_head_return());
     gate.entered();
-    let pool = harness.pool.clone();
-    let queued = thread::spawn(move || pool.request(css("/head", "queued")));
-    waiting(&harness.pool, 1);
-    gate.open();
+    let queued = harness.queue(css("/head", "queued"));
+    let queued = queued.open(&gate);
     let failure = maintenance.join().unwrap();
     assert_disabled(failure);
     assert!(harness.pool.lock().controls.contains_key(&0));
@@ -135,35 +133,35 @@ fn a_failed_reap_retires_only_its_slot_and_preserves_usable_capacity() {
 
 #[test]
 fn a_retired_postcss_slot_fails_queued_and_new_affine_calls() {
-    let gate = Arc::new(Gate::default());
-    let reaping = gate.clone();
-    let harness = Harness::fault_with_hook(
-        2,
-        &[Mode::Retired],
-        Event::Reap(0),
-        Arc::new(move |event| {
-            if event == Event::Reap(0) {
-                reaping.block();
-            }
-        }),
-    );
-    harness.pool.request(css("/base", "base")).unwrap();
-    harness.pool.schedule_head_return();
-    let pool = harness.pool.clone();
-    let maintenance = thread::spawn(move || pool.maintain_head_return());
-    gate.entered();
-    let pool = harness.pool.clone();
-    let queued = thread::spawn(move || pool.request(css("/base", "base")));
-    waiting(&harness.pool, 1);
-    gate.open();
-    let failure = maintenance.join().unwrap();
-    assert_disabled(failure);
-    let queued = queued.join().unwrap();
-    let later = harness.pool.request(css("/base", "base"));
-    harness.pool.shutdown().unwrap();
-    for result in [queued, later] {
-        assert!(
-            matches!(result, Err(Error::Unavailable { part }) if part == "PostCSS context worker")
+    for owner in [css("/base", "base"), prepared_bundle("/base", "base")] {
+        let gate = Arc::new(Gate::default());
+        let reaping = gate.clone();
+        let harness = Harness::fault_with_hook(
+            2,
+            &[Mode::Retired],
+            Event::Reap(0),
+            Arc::new(move |event| {
+                if event == Event::Reap(0) {
+                    reaping.block();
+                }
+            }),
         );
+        harness.pool.request(owner).unwrap();
+        harness.pool.schedule_head_return();
+        let pool = harness.pool.clone();
+        let maintenance = thread::spawn(move || pool.maintain_head_return());
+        gate.entered();
+        let queued = harness.queue(css("/base", "base"));
+        let queued = queued.open(&gate);
+        let failure = maintenance.join().unwrap();
+        assert_disabled(failure);
+        let queued = queued.join().unwrap();
+        let later = harness.pool.request(css("/base", "base"));
+        harness.pool.shutdown().unwrap();
+        for result in [queued, later] {
+            assert!(
+                matches!(result, Err(Error::Unavailable { part }) if part == "PostCSS context worker")
+            );
+        }
     }
 }

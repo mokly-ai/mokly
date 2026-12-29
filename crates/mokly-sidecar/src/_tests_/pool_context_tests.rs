@@ -8,7 +8,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::methods::Call;
 use crate::pool::{Pool, SidecarPool};
 use crate::pool_options::{Launch, PoolOptions};
-use crate::pool_state::{Affinity, Slot};
+use crate::pool_state::{Affinity, Hold, Slot};
 use crate::wire::MethodResult;
 use crate::workers::{ClockMock, WorkerMock};
 
@@ -58,6 +58,7 @@ fn release_disposes_all_serving_slots_and_never_starts_a_worker_after_shutdown()
             Affinity {
                 index: 0,
                 source_root: "/repo".into(),
+                hold: Hold::Live,
             },
         );
     }
