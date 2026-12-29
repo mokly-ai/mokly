@@ -5,7 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::pool::Pool;
-use crate::pool_state::{Slot, State};
+use crate::pool_state::Slot;
 use crate::pool_timing::Reason;
 use crate::workers::{Spawned, WorkerControl};
 
@@ -107,18 +107,10 @@ impl Pool {
         if confirmed {
             state.end_control(index);
             state.source_roots.remove(&index);
+            state.end_contexts(index);
         } else {
             state.retired.insert(index);
-            let State {
-                affinity,
-                source_roots,
-                ..
-            } = &mut *state;
-            // A context of another root never reached this process, so another slot can take it.
-            let root = source_roots.get(&index);
-            affinity.retain(|_, affinity| {
-                affinity.index != index || Some(&affinity.source_root) == root
-            });
+            state.free_reserved(index);
             if state.retired.len() == self.options.size.get() {
                 state.exhausted = !state.stopped;
                 state.stopped = true;

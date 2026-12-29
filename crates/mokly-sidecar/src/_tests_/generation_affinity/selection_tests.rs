@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 
 use crate::methods::{BundleRequest, Call, ProcessCss};
-use crate::pool_state::Affinity;
+use crate::pool_state::{Affinity, Hold};
 
 use super::support::{Loaded, acquire, bundle, pool, render};
 
@@ -95,6 +95,7 @@ fn calls_without_generations_keep_fifo_and_live_context_affinity() {
                 Affinity {
                     index: 1,
                     source_root: "/head".into(),
+                    hold: Hold::Live,
                 },
             );
         }

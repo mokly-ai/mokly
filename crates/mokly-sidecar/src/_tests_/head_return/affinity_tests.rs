@@ -6,7 +6,7 @@ use std::thread;
 use crate::pool::SidecarPool;
 
 use super::process::Mode;
-use super::support::{Event, Gate, Harness, css, waiting};
+use super::support::{Event, Gate, Harness, css};
 
 #[test]
 fn a_base_waiter_for_another_postcss_slot_does_not_take_the_returning_slot() {
@@ -39,15 +39,13 @@ fn a_base_waiter_for_another_postcss_slot_does_not_take_the_returning_slot() {
     let pool = harness.pool.clone();
     let maintenance = thread::spawn(move || pool.maintain_head_return().unwrap());
     gates[2].entered();
-    let pool = harness.pool.clone();
-    let queued = thread::spawn(move || pool.request(css("/base", "hold-1")).unwrap());
-    waiting(&harness.pool, 1);
-    gates[2].open();
+    let queued = harness.queue(css("/base", "hold-1"));
+    let queued = queued.open(&gates[2]);
     assert!(maintenance.join().unwrap());
     let prepared = harness.events.read();
     gates[1].open();
     second.join().unwrap();
-    queued.join().unwrap();
+    queued.join().unwrap().unwrap();
     harness.pool.abort().unwrap();
     assert!(prepared.contains(&Event::Spawn(2, "/head".into())));
     assert_eq!(
@@ -84,14 +82,12 @@ fn a_queued_base_request_defers_the_next_return_transition() {
     gates[1].entered();
     gates[0].open();
     first.join().unwrap();
-    let pool = harness.pool.clone();
-    let queued = thread::spawn(move || pool.request(css("/base", "hold-1")).unwrap());
-    waiting(&harness.pool, 1);
+    let queued = harness.queue(css("/base", "hold-1"));
     harness.pool.schedule_head_return();
     let premature = harness.pool.maintain_head_return().unwrap();
-    gates[1].open();
+    let queued = queued.open(&gates[1]);
     second.join().unwrap();
-    queued.join().unwrap();
+    queued.join().unwrap().unwrap();
     while harness.pool.maintain_head_return().unwrap() {}
     harness.pool.abort().unwrap();
     assert!(!premature);
