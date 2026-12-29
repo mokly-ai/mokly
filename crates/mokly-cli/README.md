@@ -733,7 +733,7 @@ changed.
   that [`src/compile_lookups.rs`](./src/compile_lookups.rs) finds in the
   `BuildError`, until the next adopted candidate. A configuration error gives the
   path that it misses. `ServePreparation::bundle_repairs` gives the files of a good
-  bundle when a later step fails.
+  bundle when a later step fails, or those of a failed read of `main.*`.
   [`src/serve_watch_reports.rs`](./src/serve_watch_reports.rs) finds the changes in
   the reported folders during the failed attempt. `State::repeats` finds an expected write of the failure,
   which starts no attempt.

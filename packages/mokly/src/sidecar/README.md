@@ -256,7 +256,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `main.*` stay local to one read, also across edits in Serve. The worker
   resolves Node imports with the side's installation and repository mapping.
   It clears Mokly's aliases, conditions, main fields, extensions, and loaders.
-  The worker keeps each distinct whole-file digest that it observes. It takes
+  The worker sends each whole-file digest that it observes to its parent at once.
+  `MainReads` in [`src/sidecar/storybook-main-reads.ts`](./storybook-main-reads.ts)
+  keeps each distinct one, so `loadMain` gives the inputs also when `main.*` ends
+  the worker without a reply. For such an end it leaves out the files that the load
+  changed itself, which `observeWrites` in
+  [`src/sidecar/storybook-main-writes.ts`](./storybook-main-writes.ts) reports. The worker takes
   the digest of each repository file that the load opens for reading, from the descriptor
   before the caller reads, and it returns the resolved name of a read through
   a link beside the authored name. The request names the one field that the
@@ -273,8 +278,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `normalizeStoriesEntry`. The result keeps the ordered entries, title
   prefixes, and path matchers for discovery and story IDs.
   It reports dependency directories, file digests, and absent and unreadable
-  candidates. A required read returns `mainError` when the selected configuration
-  cannot supply valid entries. An optional read can use empty entries in
+  candidates. A required read returns `mainError` with these files when the selected
+  configuration cannot supply valid entries. An optional read can use empty entries in
   that case. [`src/sidecar/storybook-main-candidate.ts`](./storybook-main-candidate.ts)
   reads each candidate and records whether it is readable, a folder, absent, or
   unreadable. `evaluatedMain` gives the file that Storybook evaluates, which is

@@ -45,10 +45,10 @@ export async function readStorybook(
   const missing = path.posix.join(params.folder, "main.*");
   const candidateError =
     selected?.error ?? alternatives.unreadable.values().next().value;
-  if (candidateError !== undefined && !params.optional)
-    return { mainError: candidateError };
   const result: MainResults["stories"] =
-    main && selected?.error === undefined
+    main &&
+    selected?.error === undefined &&
+    (candidateError === undefined || params.optional)
       ? await readProjectMain(params, paths, main, directory)
       : {
           inputs: new Map(),
@@ -73,18 +73,22 @@ export async function readStorybook(
         candidate.kind === "readable" ? candidate.digest : null,
       );
   }
-  const failure =
-    result.error ?? candidateError ?? digestError ?? result.storiesError;
-  if (failure !== undefined && !params.optional) return { mainError: failure };
   const unreadableInputs = [...unreadable.keys()]
     .filter((file) => paths.repositoryOwned(file))
     .map((file) => logical(paths.sourceRoot, file));
+  const files = {
+    ...discoveryInputs(paths, reads),
+    ...(unreadableInputs.length && { unreadableInputs }),
+  };
+  const failure =
+    result.error ?? candidateError ?? digestError ?? result.storiesError;
+  if (failure !== undefined && !params.optional)
+    return { mainError: failure, reads: files };
   const loaded = result.main ?? main;
   return {
     main: loaded ? logical(paths.sourceRoot, loaded) : missing,
     entries: digestError === undefined ? (result.entries ?? []) : [],
-    ...discoveryInputs(paths, reads),
-    ...(unreadableInputs.length && { unreadableInputs }),
+    ...files,
     dependencyDirectories: dependencyDirectories(paths, result.inputs),
   };
 }
