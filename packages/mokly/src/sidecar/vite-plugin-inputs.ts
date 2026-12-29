@@ -92,18 +92,18 @@ export class VitePluginReports {
     const container = environment.pluginContainer;
     const load = container.load.bind(container);
     const transform = container.transform.bind(container);
-    container.load = (id) => {
+    container.load = (id, ...rest) => {
       const pending = hookReports();
       this.module(environment, id).pendingLoad = pending;
-      return recordLookups(pending.lookups, () => load(id));
+      return recordLookups(pending.lookups, () => load(id, ...rest));
     };
-    container.transform = (code, id, options) => {
+    container.transform = (code, id, ...rest) => {
       const reports = this.module(environment, id);
       reports.load = reports.pendingLoad ?? hookReports();
       delete reports.pendingLoad;
       reports.transform = hookReports();
       return recordLookups(reports.transform.lookups, () =>
-        transform(code, id, options),
+        transform(code, id, ...rest),
       );
     };
   }
@@ -211,13 +211,13 @@ export class VitePluginReports {
       files.set(confined, digest);
       return true;
     };
-    context.addWatchFile = (id) => {
-      if (report(id)) watch(id);
+    context.addWatchFile = (id, ...rest) => {
+      if (report(id)) watch(id, ...rest);
     };
-    context.load = async (options) => {
+    context.load = async (options, ...rest) => {
       const keep = report(options.id);
       loads.add(options.id);
-      const loaded = await load(options);
+      const loaded = await load(options, ...rest);
       if (keep) watch(options.id);
       return loaded;
     };
