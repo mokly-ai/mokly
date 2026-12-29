@@ -122,6 +122,8 @@ test("A main file that ends its worker gives no file that it changed itself", as
     `fs.rmSync(data("a.txt"));`,
     `await fs.promises.unlink(data("a.txt"));`,
     `fs.writeFileSync(new URL("../linked/a.txt", import.meta.url), "new");`,
+    `void fs.promises.open(data("a.txt"), "w");`,
+    `fs.symlinkSync("..", data("up"), "dir"); fs.writeFileSync(data("up/data/a.txt"), "new"); fs.rmSync(data("up"));`,
   ]) {
     await fs.rm(path.join(root, "data/a.txt"), { force: true });
     await fs.writeFile(path.join(root, "data/a.txt"), "a");
@@ -141,15 +143,20 @@ test("A main file that ends its worker gives no file that it changed itself", as
     const { fileURLToPath } = await import("node:url");
     const script = "require('node:fs').writeFileSync(" + JSON.stringify(fileURLToPath(data("a.txt"))) + ", 'a')";
     fs.readFileSync(data("kept.txt")); fs.readFileSync(data("a.txt"));`;
-  for (const [change, kept] of [
-    ['execFileSync(process.execPath, ["-e", script]);', true],
-    ['await once(spawn(process.execPath, ["-e", script]), "exit");', true],
-    ['await once(new Worker(script, { eval: true }), "exit");', true],
-    ['spawn(process.execPath, ["-e", "setTimeout(() => {}, 1_000)"]);', false],
+  const kept = { "data/kept.txt": digest("kept") };
+  for (const [change, expected] of [
+    ['execFileSync(process.execPath, ["-e", script]);', kept],
+    ['await once(spawn(process.execPath, ["-e", script]), "exit");', kept],
+    ['await once(new Worker(script, { eval: true }), "exit");', kept],
+    ['spawn(process.execPath, ["-e", "setTimeout(() => {}, 1_000)"]);', {}],
+    [
+      'await once(spawn("mokly-no-such-command").on("error", () => {}), "close");',
+      { "data/a.txt": digest("a"), ...kept },
+    ],
   ] as const)
     assert.deepEqual(
       await dataInputs(`${helper} ${change} process.exit(1);`),
-      kept ? { "data/kept.txt": digest("kept") } : {},
+      expected,
       change,
     );
   await close();

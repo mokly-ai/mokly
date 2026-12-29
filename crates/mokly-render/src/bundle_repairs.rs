@@ -1,16 +1,15 @@
 //! A failed bundle gives Serve the files whose change can repair it.
 
 use std::collections::BTreeSet;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::SourceFile;
 use mokly_catalogue::render_sources::JavaScriptGeneration;
+use mokly_catalogue::working_tree::WorkingTree;
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::watch_inputs::WatchInputs;
-use mokly_model::material;
 use mokly_sidecar::definitions::Definitions;
 use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::postcss_evidence::Read;
@@ -206,7 +205,9 @@ pub(crate) fn keep_main(runtime: &Runtime, config: &ResolvedConfig, main: &Faile
         _ => None,
     });
     let changed = |(path, digest): &(&String, &String)| {
-        !fs::read(root.join(path)).is_ok_and(|bytes| material::digest(&bytes) == **digest)
+        !WorkingTree
+            .digest_unretained(&root.join(path))
+            .is_ok_and(|current| current == **digest)
     };
     let absent = main.absent_inputs.iter();
     let absent: FailedLookups = absent.map(|path| (path.clone(), None)).collect();

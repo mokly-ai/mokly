@@ -42,7 +42,7 @@ function preserveSymbols(original: object, wrapped: object): void {
  * record each scalar or vector read, sync or callback, as a byte range. A
  * write, or a read whose arguments cannot be followed, makes the cursor
  * unknown; a close forgets the descriptor. `onReadOpen` gets each open for
- * reading, and `onWriteOpen` each other open.
+ * reading, and `onWriteOpen` each other open, before Node can truncate the file.
  */
 export function observeDescriptors(
   onReadOpen?: (fd: number, file: string) => void,
@@ -52,11 +52,15 @@ export function observeDescriptors(
   installed = true;
   function track(fd: number, file: string, flags: unknown): void {
     opened(fd, file);
-    if (readOnly(flags)) onReadOpen?.(fd, file);
-    else onWriteOpen?.(file);
+    if (onReadOpen && readOnly(flags)) onReadOpen(fd, file);
+  }
+  function opening(name: unknown, flags: unknown): void {
+    const file = onWriteOpen && !readOnly(flags) ? filename(name) : undefined;
+    if (file) onWriteOpen?.(file);
   }
   const openSync = fs.openSync;
   fs.openSync = (...args) => {
+    opening(args[0], args[1]);
     const fd = openSync(...args);
     const file = filename(args[0]);
     if (file) track(fd, file, args[1]);
@@ -67,6 +71,7 @@ export function observeDescriptors(
     value: function (...args: unknown[]) {
       const done = args.at(-1);
       if (typeof done !== "function") return Reflect.apply(open, fs, args);
+      if (args.length > 2) opening(args[0], args[1]);
       return Reflect.apply(open, fs, [
         ...args.slice(0, -1),
         function (this: unknown, ...values: unknown[]) {
@@ -80,6 +85,7 @@ export function observeDescriptors(
   });
   const promiseOpen = promises.open;
   promises.open = async (...args) => {
+    opening(args[0], args[1]);
     const handle = await promiseOpen(...args);
     const file = filename(args[0]);
     if (file) {

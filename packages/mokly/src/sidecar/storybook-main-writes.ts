@@ -4,33 +4,61 @@ import { subscribe } from "node:diagnostics_channel";
 import fs from "node:fs";
 import promises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
+import path from "node:path";
 import workerThreads from "node:worker_threads";
 
 import { filename } from "./postcss-read-options.js";
-
-/** The calls of `fs` that change a path, with the place of each path among their arguments. */
-const writers = {
-  appendFile: [0],
-  copyFile: [1],
-  cp: [1],
-  link: [1],
-  lutimes: [0],
-  rename: [0, 1],
-  rm: [0],
-  rmdir: [0],
-  symlink: [1],
-  truncate: [0],
-  unlink: [0],
-  utimes: [0],
-  writeFile: [0],
-} as const;
+import { physical } from "./storybook-main-reads.js";
 
 /**
- * Give each path that a later `fs` call changes to `onWrite`, before the call
- * runs. `observeDescriptors` sees the files that a call opens for writing.
+ * The calls of `fs` that change a path, with the place of each path among their
+ * arguments. `through` follows a link at the path, and `at` changes the link.
  */
-export function observeWrites(onWrite: (file: string) => void): void {
-  for (const [name, places] of Object.entries(writers))
+const writers = {
+  through: {
+    appendFile: [0],
+    copyFile: [1],
+    cp: [1],
+    truncate: [0],
+    utimes: [0],
+    writeFile: [0],
+  },
+  at: {
+    link: [1],
+    lutimes: [0],
+    rename: [0, 1],
+    rm: [0],
+    rmdir: [0],
+    symlink: [1],
+    unlink: [0],
+  },
+} as const;
+
+/** The names of a file that a write through its links reaches. */
+export function writtenThrough(file: string): string[] {
+  return [file, physical(file)];
+}
+
+function writtenAt(file: string): string[] {
+  return [file, path.join(physical(path.dirname(file)), path.basename(file))];
+}
+
+/**
+ * Give the names of each path that a later `fs` call changes to `onWrite`,
+ * before the call runs. `observeDescriptors` sees the files that a call opens
+ * for writing.
+ */
+export function observeWrites(onWrite: (files: string[]) => void): void {
+  observe(writers.through, (file) => onWrite(writtenThrough(file)));
+  observe(writers.at, (file) => onWrite(writtenAt(file)));
+  syncBuiltinESMExports();
+}
+
+function observe(
+  calls: Readonly<Record<string, readonly number[]>>,
+  onWrite: (file: string) => void,
+): void {
+  for (const [name, places] of Object.entries(calls))
     for (const [target, method] of [
       [fs, name],
       [fs, `${name}Sync`],
@@ -46,7 +74,6 @@ export function observeWrites(onWrite: (file: string) => void): void {
         return Reflect.apply(original, target, args);
       });
     }
-  syncBuiltinESMExports();
 }
 
 /**
@@ -57,7 +84,14 @@ export function observeHelpers(onHelper: (running: boolean) => void): void {
   subscribe("child_process", (message) => {
     onHelper(true);
     const { process: child } = message as { process: ChildProcess };
-    child.once("exit", () => onHelper(false));
+    let running = true;
+    const ended = () => {
+      if (running) onHelper(false);
+      running = false;
+    };
+    // A child that did not start gives only `close`.
+    child.once("exit", ended);
+    child.once("close", ended);
   });
   // The channel of `node:worker_threads` also names the loader thread of Node itself.
   const { Worker } = workerThreads;

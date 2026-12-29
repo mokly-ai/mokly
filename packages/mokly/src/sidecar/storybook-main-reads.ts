@@ -14,7 +14,8 @@ export type MainMessage<Field extends MainField = MainField> =
   | { kind: "input"; file: string; digest: string | null }
   /** The names of one file that the load read whole. */
   | { kind: "read"; files: string[]; digest: string }
-  | { kind: "write"; file: string }
+  /** A path that the load changes, and its path behind the links at that time. */
+  | { kind: "write"; files: string[] }
   /** The load started or ended a process or a thread, which can write files too. */
   | { kind: "helper"; running: boolean }
   | { kind: "result"; result: Omit<MainResults[Field], "inputs"> };
@@ -34,7 +35,8 @@ export class MainReads {
     else if (message.kind === "read")
       for (const file of message.files)
         observeStorybookInput(this.#whole, file, message.digest);
-    else if (message.kind === "write") this.#written.add(message.file);
+    else if (message.kind === "write")
+      for (const file of message.files) this.#written.add(file);
     else {
       this.#helped = true;
       this.#running += message.running ? 1 : -1;
@@ -64,12 +66,9 @@ export class MainReads {
       for (const [file, versions] of inputs)
         if (changedSince(file, this.#started, versions)) inputs.delete(file);
     if (this.#written.size === 0) return inputs;
-    const written = new Set(
-      [...this.#written].flatMap((file) => [file, physical(file)]),
-    );
     const changed = (file: string) => {
       for (let name = file; ; name = path.dirname(name)) {
-        if (written.has(name)) return true;
+        if (this.#written.has(name)) return true;
         if (name === path.dirname(name)) return false;
       }
     };
@@ -94,7 +93,7 @@ function changedSince(
 }
 
 /** The path behind the links of `file`, or of the folder of a file that is gone. */
-function physical(file: string): string {
+export function physical(file: string): string {
   try {
     return fs.realpathSync(file);
   } catch {

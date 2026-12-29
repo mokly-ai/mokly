@@ -19,7 +19,7 @@ const config = (root: object) =>
   });
 /** A `main.*` that ends its worker while the data file has no text. */
 const main = (change = "") => `import fs from "node:fs";
-  const data = new URL("../data/prefix.txt", import.meta.url);
+  const data = new URL("../.context/prefix.txt", import.meta.url);
   const prefix = fs.readFileSync(data, "utf8").trim();
   ${change}
   if (!prefix) process.exit(1);
@@ -33,19 +33,23 @@ test("Serve restores a Storybook link when data read by a main that exits is rep
   const root = await consumer(context, {
     "mokly.config.json": config({ dir: "specs" }),
     ".storybook/main.mjs": main(),
-    "data/prefix.txt": "",
+    ".context/prefix.txt": "First",
     "specs/button.stories.tsx": stories,
   });
   const running = await serve(context, root, process.env, [], true);
   const url = await running.ready();
   let current = await completed(url, running.signal, "button");
-  assert.deepEqual(current.index.components[0]?.story, { name: "First Item" });
-  await write(root, "data/prefix.txt", "Library");
-  while (current.index.components[0]?.story?.url === undefined)
-    current = await completed(url, running.signal, "button", fetch, {
-      afterRevision: current.index.revision,
-    });
-  assert.deepEqual(current.index.components[0]?.story, link("library"));
+  assert.deepEqual(current.index.components[0]?.story, link("first"));
+  for (const [text, story] of [
+    ["", { name: "First Item", url: undefined }],
+    ["Second", link("second")],
+  ] as const) {
+    await write(root, ".context/prefix.txt", text);
+    while (current.index.components[0]?.story?.url !== story.url)
+      current = await completed(url, running.signal, "button", fetch, {
+        afterRevision: current.index.revision,
+      });
+  }
   await running.close();
 });
 
@@ -55,7 +59,7 @@ test("Serve repairs required stories through a file that only the failed main re
       "mokly.config.json": config({}),
       ".storybook/main.mjs":
         'export default { stories: [{ directory: "../specs", titlePrefix: "First" }] };',
-      "data/prefix.txt": "",
+      ".context/prefix.txt": "",
       "specs/button.stories.tsx": stories,
     });
     const running = await serve(context, root, process.env, [], true);
@@ -68,7 +72,7 @@ test("Serve repairs required stories through a file that only the failed main re
       main().replace("process.exit(1);", failure),
     );
     await running.wait("stderr", /main\.mjs: Storybook/);
-    await write(root, "data/prefix.txt", "Second");
+    await write(root, ".context/prefix.txt", "Second");
     while (current.index.components[0]?.story?.url !== link("second").url)
       current = await completed(url, running.signal, "button", fetch, {
         afterRevision: current.index.revision,
@@ -80,7 +84,7 @@ test("Serve repairs required stories through a file that only the failed main re
 test("A build checks each file that an exiting main read, but no file that it wrote", async (context) => {
   const files = {
     "mokly.config.json": config({ dir: "specs" }),
-    "data/prefix.txt": "",
+    ".context/prefix.txt": "",
     "specs/button.stories.tsx": stories,
   };
   const options = ["--no-changes"];
@@ -102,12 +106,12 @@ test("A build checks each file that an exiting main read, but no file that it wr
   const changing = (async () => {
     while (!(await fs.readdir(other)).includes("read"))
       await new Promise((resolve) => setTimeout(resolve, 10));
-    await write(other, "data/prefix.txt", " ");
+    await write(other, ".context/prefix.txt", " ");
     await write(other, "changed", "");
   })();
   await assert.rejects(
     build(other, options, "plain", context.signal),
-    /Inputs changed during the build: .*data[/\\]prefix\.txt/,
+    /Inputs changed during the build: .*prefix\.txt/,
   );
   await changing;
 });

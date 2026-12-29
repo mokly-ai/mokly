@@ -25,7 +25,11 @@ import { resolutionMetadata } from "./postcss-resolution-evidence.js";
 import { withStorybookIo } from "./storybook-load.js";
 import { evaluatedMain } from "./storybook-main-candidate.js";
 import type { MainMessage } from "./storybook-main-reads.js";
-import { observeHelpers, observeWrites } from "./storybook-main-writes.js";
+import {
+  observeHelpers,
+  observeWrites,
+  writtenThrough,
+} from "./storybook-main-writes.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteLookup } from "./vite-resolution.js";
 
@@ -89,20 +93,23 @@ async function read(
       return result;
     },
   });
-  const wrote = (file: string) => post({ kind: "write", file });
+  const wrote = (files: string[]) => post({ kind: "write", files });
   observeWrites(wrote);
   observeHelpers((running) => post({ kind: "helper", running }));
-  observeDescriptors((fd, file) => {
-    if (!paths.repositoryOwned(file)) return;
-    const identity = fileIdentity(fd, file);
-    if (!identity) return;
-    try {
-      const digest = descriptorDigest(fd);
-      for (const name of names(file, identity.canonical)) input(name, digest);
-    } catch {
-      // A descriptor that cannot supply bytes keeps its native behaviour.
-    }
-  }, wrote);
+  observeDescriptors(
+    (fd, file) => {
+      if (!paths.repositoryOwned(file)) return;
+      const identity = fileIdentity(fd, file);
+      if (!identity) return;
+      try {
+        const digest = descriptorDigest(fd);
+        for (const name of names(file, identity.canonical)) input(name, digest);
+      } catch {
+        // A descriptor that cannot supply bytes keeps its native behaviour.
+      }
+    },
+    (file) => wrote(writtenThrough(file)),
+  );
   observeFileReads();
   followWholeReads(({ path: file, digest, identity }) =>
     post({ kind: "read", files: names(file, identity?.canonical), digest }),
