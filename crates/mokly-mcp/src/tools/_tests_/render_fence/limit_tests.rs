@@ -15,7 +15,7 @@ use unimock::{MockFn, Unimock, matching};
 use url::Url;
 
 use crate::BoxFuture;
-use crate::browser::{BrowserCaptureMock, PictureRequest};
+use crate::browser::{BrowserCaptureMock, PictureRequest, PictureSlot};
 use crate::serve::{ServeError, ServeOrigin, ServeReader};
 use crate::tools::support::{build_reply, origin, tools};
 use crate::tools::{McpTools, ToolName, ToolOutput, Tools};
@@ -38,11 +38,12 @@ fn timed_browser(loads: Vec<Duration>, log: &Log) -> Unimock {
     let (loads, log) = (Mutex::new(VecDeque::from(loads)), log.clone());
     Unimock::new(
         BrowserCaptureMock::capture
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _: PictureRequest| {
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, _: PictureRequest, slot: PictureSlot| {
                 log.lock().unwrap().push("picture".into());
                 let load = loads.lock().unwrap().pop_front().unwrap();
                 Box::pin(async move {
+                    let _slot = slot;
                     sleep(load).await;
                     Ok(picture("first"))
                 })

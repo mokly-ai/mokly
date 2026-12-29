@@ -14,7 +14,7 @@ use tokio::sync::{Notify, mpsc};
 use tokio::time::{Instant, sleep, timeout};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::browser::{BrowserCaptureMock, PictureRequest};
+use crate::browser::{BrowserCaptureMock, PictureRequest, PictureSlot};
 use crate::tools::support::{no_build_state, text, tools};
 use crate::tools::{ToolName, ToolOutput, Tools};
 
@@ -144,10 +144,11 @@ async fn the_pictures_of_a_serve_that_publishes_at_each_read_end_at_120_seconds(
         let log = log.clone();
         Unimock::new(
             BrowserCaptureMock::capture
-                .each_call(matching!(_))
-                .answers_arc(Arc::new(move |_, _: PictureRequest| {
+                .each_call(matching!(_, _))
+                .answers_arc(Arc::new(move |_, _: PictureRequest, slot: PictureSlot| {
                     log.lock().unwrap().push("picture".into());
-                    Box::pin(async {
+                    Box::pin(async move {
+                        let _slot = slot;
                         sleep(Duration::from_secs(50)).await;
                         Ok(picture("first"))
                     })

@@ -10,10 +10,9 @@ use serde::Deserializer;
 use serde::de::value::MapAccessDeserializer;
 use serde::de::{DeserializeOwned, MapAccess, Visitor};
 use serde_json::Value;
-use tokio::sync::Semaphore;
 
 use crate::BoxFuture;
-use crate::browser::BrowserCapture;
+use crate::browser::{BrowserCapture, PictureSlots};
 use crate::serve::{
     OriginError, ServeOrigin, ServeReader, decode_build_state, decode_detail, decode_index,
 };
@@ -50,7 +49,7 @@ pub(super) struct Context {
     pub(super) origin: Result<ServeOrigin, OriginError>,
     pub(super) serve: Arc<dyn ServeReader>,
     pub(super) capture: Arc<dyn BrowserCapture>,
-    pub(super) pictures: Semaphore,
+    pub(super) pictures: PictureSlots,
 }
 
 impl McpTools {
@@ -66,7 +65,7 @@ impl McpTools {
                 origin,
                 serve,
                 capture,
-                pictures: Semaphore::new(PICTURES),
+                pictures: PictureSlots::new(PICTURES),
             }),
         }
     }

@@ -127,19 +127,21 @@ async fn render_entry_ends_with_a_line_for_the_newest_rebuild_state() {
                 .next_call(matching!(_))
                 .answers_arc(build_once(build)),
         ));
-        let browser = Unimock::new(BrowserCaptureMock::capture.some_call(matching!(_)).answers(
-            &|_, _| {
-                Box::pin(async {
-                    Ok(Picture {
-                        png: "UE5H".into(),
-                        width: 390,
-                        height: 844,
-                        cut: false,
-                        serve_only: false,
+        let browser = Unimock::new(
+            BrowserCaptureMock::capture
+                .some_call(matching!(_, _))
+                .answers(&|_, _, _| {
+                    Box::pin(async {
+                        Ok(Picture {
+                            png: "UE5H".into(),
+                            width: 390,
+                            height: 844,
+                            cut: false,
+                            serve_only: false,
+                        })
                     })
-                })
-            },
-        ));
+                }),
+        );
         let tools = tools(serve, browser);
         let output = tools
             .call(ToolName::RenderEntry, json!({"path": "shop/cart"}))
