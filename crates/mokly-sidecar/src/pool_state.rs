@@ -64,6 +64,9 @@ pub(super) struct State {
     /// Unused indexes have no reservation and never enter ordinary available selection.
     pub(super) free: BTreeSet<usize>,
     pub(super) controls: BTreeMap<usize, Arc<dyn WorkerControl>>,
+    /// Controls that left their slot in a stopped pool before their process tree ended. Each
+    /// later stop reaches them, and a cancellation of busy work does not wait for them.
+    pub(super) leftover: Vec<Arc<dyn WorkerControl>>,
     pub(super) retired: BTreeSet<usize>,
     pub(super) next_epoch: u64,
     pub(super) epochs: BTreeMap<String, u64>,
@@ -85,8 +88,32 @@ pub(super) struct State {
 }
 
 impl State {
+    /// Take back the slot of a call or a cleanup. A stopped pool keeps no process for a later
+    /// request, but each later stop still reaches a live process.
+    pub(super) fn give_back(&mut self, index: usize, slot: Option<Slot>) {
+        if slot.is_none() || self.stopped {
+            let control = self.controls.remove(&index);
+            self.source_roots.remove(&index);
+            self.leftover.extend(control.filter(|_| slot.is_some()));
+        }
+        self.slots[index] = slot.filter(|_| !self.stopped);
+        self.available.push_back(index);
+    }
+
+    /// Take the control of a confirmed exit out of the registry. A running stop can hold a copy,
+    /// which delays the drop of a tree whose last kill failed. So a stopped pool keeps it.
+    pub(super) fn end_control(&mut self, index: usize) {
+        let control = self.controls.remove(&index);
+        self.leftover
+            .extend(control.filter(|control| !control.tree_ended() && self.stopped));
+    }
+
     /// Count retained and pending reservations, including permanently retired indexes.
     pub(super) fn allocated(&self) -> usize {
         self.slots.len() - self.free.len()
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/pool_leftover_tests.rs"]
+mod pool_leftover_tests;

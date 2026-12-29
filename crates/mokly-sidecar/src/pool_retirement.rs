@@ -100,12 +100,12 @@ impl Pool {
             fallback(process.control.as_ref());
             process.worker.exit_unconfirmed(error);
         }
-        // The registry then holds the last control outside a running stop. Its drop signals the
-        // process tree under the lock, so a stop finds the control or a tree that got its signal.
+        // The registry holds the last reference then. So the drop, which repeats a failed last
+        // kill, comes under the lock, and no stop can miss the tree before it.
         drop(process);
         let mut state = self.lock();
         if confirmed {
-            state.controls.remove(&index);
+            state.end_control(index);
             state.source_roots.remove(&index);
         } else {
             state.retired.insert(index);

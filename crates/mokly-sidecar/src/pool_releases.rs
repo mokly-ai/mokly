@@ -7,8 +7,8 @@ use std::sync::{Arc, Condvar, Mutex};
 
 use crate::pool::Pool;
 use crate::pool_cleanup;
+use crate::pool_recycle;
 use crate::pool_state::State;
-use crate::pool_timing::Reason;
 
 pub(super) enum Notice {
     Work,
@@ -134,25 +134,12 @@ fn clean_idle(state: &Mutex<State>, ready: &Condvar, timeout: Option<u64>) -> bo
             Ok(changed) => (Some(slot), changed),
             Err(error) => {
                 tracing::warn!(%error, "sidecar cleanup failed");
-                let stopped = pool_cleanup::lock(state).stopped;
-                let _ = if stopped {
-                    slot.control.kill()
-                } else {
-                    Reason::Replacement.kill(slot.control.as_ref())
-                };
+                let _ = pool_recycle::replace(state, index, slot.control.as_ref());
                 (None, true)
             }
         };
         let mut state = pool_cleanup::lock(state);
-        if slot.is_none() {
-            state.replacement_reasons.insert(index, Reason::Replacement);
-        }
-        state.slots[index] = if state.stopped { None } else { slot };
-        if state.slots[index].is_none() {
-            state.controls.remove(&index);
-            state.source_roots.remove(&index);
-        }
-        state.available.push_back(index);
+        state.give_back(index, slot);
         pending |= changed
             && state.slots[index]
                 .as_ref()

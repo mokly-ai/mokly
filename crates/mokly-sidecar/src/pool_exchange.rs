@@ -8,6 +8,7 @@ use crate::methods::Call;
 use crate::pool::{Pool, ReturnWake, SidecarPool};
 use crate::pool_bundle_cache::BundleAttempt;
 use crate::pool_claim::CallClaim;
+use crate::pool_recycle::replace;
 use crate::pool_releases::Release;
 use crate::wire::MethodResult;
 
@@ -104,7 +105,7 @@ impl Pool {
                     || error.fresh_worker_required()
             });
             if outcome.as_ref().is_err_and(|error| !reusable(error)) {
-                if let Err(error) = self.replace(index, current.control.as_ref()) {
+                if let Err(error) = replace(&self.state, index, current.control.as_ref()) {
                     outcome = Err(error);
                     break;
                 }
