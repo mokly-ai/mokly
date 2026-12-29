@@ -4,19 +4,21 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
+use mokly_catalogue::root_modules::RootModules;
 use mokly_css::delivery_record::DeliveryRecord;
 use mokly_css::types::{StylesheetRoot, ViteRouteSetup, ViteStylesheetFolder};
 use mokly_css::vite;
 use mokly_sidecar::vite_folder_graph::ViteFolderGraph;
 
 use crate::error::{RenderError, Result};
+use crate::graph_names::GraphNames;
 use crate::postcss_owners::PostcssOwners;
 use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheets;
 
 pub(crate) struct ModuleRoots<'a> {
-    pub(crate) graphs: &'a [JavaScriptFolderGraph],
+    pub(crate) names: GraphNames<'a>,
     pub(crate) modules: &'a BTreeMap<String, Vec<String>>,
     pub(crate) renderers: &'a RendererRoots,
     /// The PostCSS module of the owner part of each root.
@@ -25,6 +27,22 @@ pub(crate) struct ModuleRoots<'a> {
     pub(crate) previews: &'a BTreeMap<String, String>,
     pub(crate) loaders: &'a BTreeMap<String, String>,
     pub(crate) vite: bool,
+}
+
+/// One module whose stylesheet imports are a root.
+#[derive(Clone, Copy)]
+pub(crate) struct ModuleRoot<'a> {
+    /// The path of the root, which its route holds.
+    pub(crate) path: &'a str,
+    /// The name of the module in the graph, where the scan starts.
+    pub(crate) name: &'a str,
+}
+
+impl<'a> ModuleRoot<'a> {
+    /// A renderer or a preview, whose root has its graph name.
+    pub(crate) fn named(name: &'a str) -> Self {
+        Self { path: name, name }
+    }
 }
 
 /// The delivered stylesheets of each renderer root, by its folder graph and module.
@@ -152,9 +170,14 @@ fn stylesheet_closure(
 
 /// Scan the renderer roots first, then the preview roots, then the entry roots. Under
 /// folder graphs, each graph scans its own roots, and the first graph that bundles a
-/// copy of a renderer module delivers it at the module route.
+/// copy of a renderer module delivers it at the module route. An entry root keeps the
+/// path of its file, also when its graph names the module behind a symbolic link.
 fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Vec<StylesheetRoot> {
-    if inputs.graphs.is_empty() {
+    if inputs.names.graphs.is_empty() {
+        let modules = RootModules {
+            modules: inputs.modules,
+            names: inputs.names.roots,
+        };
         return stylesheets::scan_roots(
             inputs.modules,
             inputs
@@ -163,14 +186,15 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Vec<StylesheetRo
                 .iter()
                 .map(|copy| copy.module.as_str())
                 .chain(previews.iter().copied())
-                .chain(inputs.entries.iter().map(String::as_str)),
+                .map(ModuleRoot::named)
+                .chain(entry_roots(inputs.entries, modules)),
             inputs.loaders,
             inputs.vite,
         );
     }
     let mut roots = Vec::new();
     let mut earlier = BTreeSet::new();
-    for graph in inputs.graphs {
+    for graph in inputs.names.graphs {
         let renderers = graph_renderers(inputs.renderers, graph);
         let previews: BTreeSet<_> = inputs
             .previews
@@ -181,11 +205,15 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Vec<StylesheetRo
         let entries = inputs
             .entries
             .iter()
-            .filter(|entry| graph.roots.contains(*entry))
-            .map(String::as_str);
+            .filter(|entry| graph.roots.contains(*entry));
         for mut root in stylesheets::scan_roots(
             &graph.modules,
-            renderers.iter().copied().chain(previews).chain(entries),
+            renderers
+                .iter()
+                .copied()
+                .chain(previews)
+                .map(ModuleRoot::named)
+                .chain(entry_roots(entries, graph.root_names())),
             inputs.loaders,
             true,
         ) {
@@ -206,6 +234,17 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Vec<StylesheetRo
         earlier.extend(renderers);
     }
     roots
+}
+
+/// The entry modules and stories files that a graph names.
+fn entry_roots<'a>(
+    entries: impl IntoIterator<Item = &'a String>,
+    modules: RootModules<'a>,
+) -> impl Iterator<Item = ModuleRoot<'a>> {
+    entries.into_iter().filter_map(move |path| {
+        let name = modules.name(path)?;
+        Some(ModuleRoot { path, name })
+    })
 }
 
 /// The setup that a graph name gives the route of its later renderer copies: the app

@@ -7,16 +7,38 @@ use serde_json::to_vec;
 use sha2::{Digest, Sha256};
 
 use crate::render_closure::{Parts, Records};
+use crate::render_exporters::Exporter;
 use crate::render_preparation::{Common, Prepared};
 
 #[derive(Clone, Debug)]
 pub(crate) struct Facts {
     modules: Vec<(String, [u8; 32])>,
-    /// The common closure root of each exporter, in module order.
-    commons: Vec<(String, CommonRoot)>,
+    /// The graph name and the common closure root of each exporter, in path order.
+    exporters: Vec<(String, ExporterFact)>,
     shared: [u8; 32],
     /// The closure digest of each named renderer and preview root, in root order.
     roots: Vec<(String, [u8; 32])>,
+}
+
+/// The owned facts of one exporter beside the records of its closure.
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct ExporterFact {
+    /// The graph name of the module, or none when it is the path of the module.
+    name: Option<String>,
+    common: CommonRoot,
+}
+
+impl ExporterFact {
+    fn new(exporter: &Exporter<'_>) -> Self {
+        Self {
+            name: (exporter.name != exporter.path).then(|| exporter.name.to_owned()),
+            common: CommonRoot::new(exporter.common),
+        }
+    }
+
+    fn heap_bytes(&self) -> usize {
+        self.name.as_ref().map_or(0, String::capacity) + self.common.heap_bytes()
+    }
 }
 
 /// The owned common closure root of one exporter.
@@ -61,9 +83,9 @@ impl Facts {
             .iter()
             .map(|(path, record)| ((*path).to_owned(), module(records, path, record)))
             .collect();
-        let commons = prepared
+        let exporters = prepared
             .exporters()
-            .map(|(module, closure)| (module.to_owned(), CommonRoot::new(closure)))
+            .map(|exporter| (exporter.path.to_owned(), ExporterFact::new(&exporter)))
             .collect();
         let roots = renderers
             .iter()
@@ -72,7 +94,7 @@ impl Facts {
             .collect::<serde_json::Result<BTreeMap<_, _>>>()?;
         Ok(Self {
             modules,
-            commons,
+            exporters,
             shared: Sha256::digest(prepared.shared.as_bytes()).into(),
             roots: roots.into_iter().collect(),
         })
@@ -122,21 +144,24 @@ impl Facts {
         self.shared == previous.shared
     }
 
-    /// The exporter must still use the same renderer or preview closure.
-    pub(crate) fn same_common(&self, previous: &Self, module: &str, closure: Common<'_>) -> bool {
-        let current = CommonRoot::new(closure);
-        previous.common(module) == Some(&current)
+    /// The exporter must still have the same graph name and use the same renderer or preview
+    /// closure. A link can come to lead to the module that already declared the binding, whose
+    /// own fact then stays equal.
+    pub(crate) fn same_exporter(&self, previous: &Self, exporter: &Exporter<'_>) -> bool {
+        let current = ExporterFact::new(exporter);
+        previous.exporter(exporter.path) == Some(&current)
             && current
+                .common
                 .root()
                 .is_none_or(|root| self.root(root) == previous.root(root))
     }
 
-    fn common(&self, module: &str) -> Option<&CommonRoot> {
+    fn exporter(&self, path: &str) -> Option<&ExporterFact> {
         let index = self
-            .commons
-            .binary_search_by(|(name, _)| name.as_str().cmp(module))
+            .exporters
+            .binary_search_by(|(known, _)| known.as_str().cmp(path))
             .ok()?;
-        Some(&self.commons[index].1)
+        Some(&self.exporters[index].1)
     }
 
     fn root(&self, root: &str) -> Option<[u8; 32]> {
@@ -155,11 +180,11 @@ impl Facts {
                 .iter()
                 .map(|(path, _)| path.capacity())
                 .sum::<usize>()
-            + self.commons.capacity() * size_of::<(String, CommonRoot)>()
+            + self.exporters.capacity() * size_of::<(String, ExporterFact)>()
             + self
-                .commons
+                .exporters
                 .iter()
-                .map(|(path, root)| path.capacity() + root.heap_bytes())
+                .map(|(path, fact)| path.capacity() + fact.heap_bytes())
                 .sum::<usize>()
             + self.roots.capacity() * size_of::<(String, [u8; 32])>()
             + self

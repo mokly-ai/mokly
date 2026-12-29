@@ -39,9 +39,14 @@ fn folder(folder: &str, root: &str, target: &str, css: &str) -> JavaScriptFolder
 }
 
 fn keys(generation: &JavaScriptGeneration) -> RenderKeys {
+    titled_keys(generation, "ui")
+}
+
+/// The keys of a catalogue whose definition of `ui.ts` has this path and title.
+fn titled_keys(generation: &JavaScriptGeneration, ui: &str) -> RenderKeys {
     let bindings = [
         ("app.ts#default", "app"),
-        ("ui.ts#default", "ui"),
+        ("ui.ts#default", ui),
         ("unrelated.ts#default", "unrelated"),
         (STORY_HANDLE, "badge"),
     ]
@@ -129,4 +134,29 @@ fn folder_render_keys_follow_import_edges_css_bindings_and_story_registrations()
         changed_story.module("unrelated.ts"),
         "the story registration should leave the unrelated render key unchanged"
     );
+}
+
+#[test]
+fn a_linked_entry_module_and_its_re_export_count_in_each_folder_graph() {
+    let mut app = folder("app/.storybook", "real/app.ts", "app-target.ts", "map");
+    app.roots = ["app.ts".to_owned()].into();
+    app.root_modules = [("app.ts".into(), "real/app.ts".into())].into();
+    let imports = app.modules.get_mut("real/app.ts").unwrap();
+    imports.push("real/ui.ts".into());
+    app.modules.insert("real/ui.ts".into(), Vec::new());
+    let mut ui = folder("ui/.storybook", "real/ui.ts", "ui-target.ts", "map");
+    ui.roots = ["ui.ts".to_owned()].into();
+    ui.root_modules = [("ui.ts".into(), "real/ui.ts".into())].into();
+    let generation = JavaScriptGeneration {
+        folder_graphs: [app, ui].into(),
+        ..Default::default()
+    };
+    let before = titled_keys(&generation, "ui");
+    for module in ["app.ts", "ui.ts"] {
+        assert_ne!(before.module(module), before.fallback(), "{module}");
+    }
+    let renamed = titled_keys(&generation, "Renamed");
+    for module in ["app.ts", "ui.ts"] {
+        assert_ne!(before.module(module), renamed.module(module), "{module}");
+    }
 }
