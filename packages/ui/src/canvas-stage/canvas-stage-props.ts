@@ -15,10 +15,13 @@ import type {
 import type { CanvasExtent, CanvasView } from "./canvas-view.js";
 import type { CanvasKeptView } from "./use-canvas-view.js";
 
-/** The section that the canvas holds: a `CanvasSection` less its reading size. */
+/** The section that the canvas holds: a `CanvasSection` less the sizes that the canvas sets. */
 export type CanvasStageSection<
   Frame extends CanvasSectionFrame = CanvasSectionFrame,
-> = Omit<ComponentProps<typeof CanvasSection>, "reading" | "frames"> & {
+> = Omit<
+  ComponentProps<typeof CanvasSection>,
+  "padding" | "reading" | "frames"
+> & {
   frames: readonly Frame[];
 };
 

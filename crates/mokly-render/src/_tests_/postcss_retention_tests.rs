@@ -110,52 +110,25 @@ fn postcss_cache_charges_results_and_scan_metadata_and_rejects_oversized_retenti
     assert!(cache.retained_bytes() >= size_of::<Scan>() + "context".len());
     cache.insert(
         "large".into(),
-        CssRecord {
-            result: Css {
-                read_evidence: Default::default(),
-                unmapped_dependency_directories: None,
-                text: "x".repeat(2048),
-                dependencies: Vec::new(),
-            },
-            processed: None,
-        },
+        CssRecord::from(Css {
+            read_evidence: Default::default(),
+            unmapped_dependency_directories: None,
+            text: "x".repeat(2048),
+            dependencies: Vec::new(),
+        }),
     );
     assert_eq!(cache.retained_bytes(), 0);
     cache.insert(
         "small".into(),
-        CssRecord {
-            result: Css {
-                read_evidence: Default::default(),
-                unmapped_dependency_directories: None,
-                text: "a{}".into(),
-                dependencies: Vec::new(),
-            },
-            processed: None,
-        },
+        CssRecord::from(Css {
+            read_evidence: Default::default(),
+            unmapped_dependency_directories: None,
+            text: "a{}".into(),
+            dependencies: Vec::new(),
+        }),
     );
     assert!(cache.retained_bytes() > 3);
     assert!(cache.retained_bytes() <= cache.limit);
-}
-
-#[test]
-fn unmapped_directory_metadata_is_included_in_the_cache_byte_bound() {
-    let mut cache = CssCache {
-        limit: 1024,
-        ..Default::default()
-    };
-    cache.insert(
-        "metadata".into(),
-        CssRecord {
-            result: Css {
-                read_evidence: Default::default(),
-                text: "a{}".into(),
-                dependencies: vec![],
-                unmapped_dependency_directories: Some(vec!["x".repeat(4096)]),
-            },
-            processed: None,
-        },
-    );
-    assert_eq!(cache.retained_bytes(), 0);
 }
 
 #[test]
@@ -166,22 +139,19 @@ fn observed_read_metadata_is_charged_to_the_existing_cache_bound() {
     };
     cache.insert(
         "witnesses".into(),
-        CssRecord {
-            result: Css {
-                read_evidence: Evidence {
-                    reads: vec![Read::WholeFile {
-                        identity: None,
-                        path: "x".repeat(4096),
-                        digest: "a".repeat(64),
-                    }],
-                    ..Default::default()
-                },
-                text: "a{}".into(),
-                dependencies: vec![],
-                unmapped_dependency_directories: None,
+        CssRecord::from(Css {
+            read_evidence: Evidence {
+                reads: vec![Read::WholeFile {
+                    identity: None,
+                    path: "x".repeat(4096),
+                    digest: "a".repeat(64),
+                }],
+                ..Default::default()
             },
-            processed: None,
-        },
+            text: "a{}".into(),
+            dependencies: vec![],
+            unmapped_dependency_directories: None,
+        }),
     );
     assert_eq!(cache.retained_bytes(), 0);
 }

@@ -134,29 +134,24 @@ export function sectionSpacing(
 export const READING_MAX_WIDTH = 760;
 
 /** The smallest reading frame, so a tiny stage still shows some document. */
-const READING_MIN = { height: 160, width: 240 } as const;
+export const READING_MIN = { height: 160, width: 240 } as const;
 
 /**
  * The nominal size of a reading frame on a stage: the stage's room less
  * Fit's margins and the section's padding, up to the widest reading frame,
  * so a fitted reading frame shows its document at 100%. In the compact
- * layout the frame takes the canvas's width. A `fixed` frame has no smallest
- * size, so its text wraps on a narrow stage and never shrinks.
+ * layout the frame takes the canvas's width. A fixed document takes its size
+ * from `fixed-layout.ts` instead.
  */
-export function readingSize(
-  stage: CanvasSize,
-  compact = false,
-  fixed = false,
-): CanvasSize {
-  const least = fixed ? { height: 1, width: 1 } : READING_MIN;
+export function readingSize(stage: CanvasSize, compact = false): CanvasSize {
   const { padding } = sectionSpacing("document", compact);
   const width = stage.width - 2 * FIT_MARGIN - padding.left - padding.right;
   const height = stage.height - 2 * FIT_MARGIN - padding.top - padding.bottom;
   return {
-    height: Math.max(least.height, Math.floor(height)),
+    height: Math.max(READING_MIN.height, Math.floor(height)),
     width: Math.min(
       READING_MAX_WIDTH,
-      Math.max(least.width, Math.floor(width)),
+      Math.max(READING_MIN.width, Math.floor(width)),
     ),
   };
 }
@@ -190,7 +185,8 @@ function axis(
 /**
  * A section's tracks: each column as wide as its widest shown frame and each
  * row as tall as its tallest, as the section's grid lays them out, with the
- * padding and the gaps that keep their size at every zoom.
+ * padding and the gaps that keep their size at every zoom. A fixed document
+ * gives the padding that its layout draws.
  */
 export function sectionExtent(
   kind: CanvasSectionKind,
@@ -198,6 +194,7 @@ export function sectionExtent(
   reading: CanvasSize,
   compact = false,
   pairs = false,
+  drawn?: CanvasPadding,
 ): CanvasExtent {
   const sized = cells
     .filter((cell) => !cell.hidden)
@@ -207,7 +204,9 @@ export function sectionExtent(
       row: cell.row,
       width: kind === "document" ? reading.width : (cell.width ?? 0),
     }));
-  const { gaps, padding } = sectionSpacing(kind, compact, pairs);
+  const spacing = sectionSpacing(kind, compact, pairs);
+  const { gaps } = spacing;
+  const padding = drawn ?? spacing.padding;
   return {
     columns: axis(
       padding.left,

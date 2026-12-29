@@ -2,17 +2,30 @@ import type { Metafile } from "esbuild";
 
 import type { Module } from "../generated/sidecar/Module.js";
 
+import type { BaseCopies } from "./base-copies.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
+import { matchedFiles } from "./template-imports.js";
+import type { MatchedFiles } from "./template-imports.js";
+
+/** The graph of a compile, with the files of its template imports. */
+export async function compiledGraph(
+  metafile: Metafile,
+  paths: Pick<ModulePaths, "sourceRoot" | "name">,
+  copies: BaseCopies,
+) {
+  return moduleGraph(metafile, paths, await matchedFiles(metafile, copies));
+}
 
 /** Logical identities never expose another checkout or dependency cache path. */
 export function moduleGraph(
   metafile: Metafile,
   paths: Pick<ModulePaths, "sourceRoot" | "name">,
+  matched?: MatchedFiles,
 ) {
   const physical = new Map<string, string>();
   const names = new Map<string, { absolute: string; logical: string }>();
-  const edges = new MetafileEdges(metafile, paths.sourceRoot);
+  const edges = new MetafileEdges(metafile, paths.sourceRoot, matched);
   const packageImports = edges.packageImports();
   const name = (file: string) => {
     let named = names.get(file);

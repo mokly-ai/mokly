@@ -7,6 +7,7 @@ use mokly_sidecar::postcss_evidence::{Evidence, Read};
 use mokly_sidecar::results::{Css, Dependency, DependencyKind};
 
 use super::names;
+use crate::postcss_cache::CssRecord;
 
 #[test]
 fn a_good_result_names_its_repository_files_and_directories() {
@@ -43,7 +44,11 @@ fn a_good_result_names_its_repository_files_and_directories() {
         unmapped_dependency_directories: None,
     };
     assert_eq!(
-        names(&result, "app/view.css", Path::new("/repo")),
+        names(
+            &CssRecord::from(result).evidence,
+            "app/view.css",
+            Path::new("/repo")
+        ),
         BTreeSet::from([
             "cache/written.txt".into(),
             "plugins/gone.ts".into(),
@@ -52,5 +57,28 @@ fn a_good_result_names_its_repository_files_and_directories() {
             "rules/read.txt".into(),
             "rules/reported.txt".into(),
         ])
+    );
+}
+
+/// A file can have such a name on Unix. Another name has no file, so it would look deleted.
+#[cfg(unix)]
+#[test]
+fn a_name_with_a_backslash_stays_one_name() {
+    let result = Css {
+        text: String::new(),
+        dependencies: Vec::new(),
+        read_evidence: Evidence {
+            absent: vec!["/repo/fixtures/rules\\flag.txt".into()],
+            ..Evidence::default()
+        },
+        unmapped_dependency_directories: None,
+    };
+    assert_eq!(
+        names(
+            &CssRecord::from(result).evidence,
+            "app/view.css",
+            Path::new("/repo")
+        ),
+        BTreeSet::from(["fixtures/rules\\flag.txt".into()])
     );
 }

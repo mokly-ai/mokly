@@ -213,18 +213,18 @@ The section of a Markdown document, current or removed, is fixed: it does not
 pan or zoom, in the wide and the compact layout. A page keeps the canvas's pan
 and zoom.
 
-- Fit places the section, also when the stage changes size. There is no zoom
-  pill, and the wide section takes the pill's room, so its box stands in line
-  with the top and bottom edges of the floating panels. The text wraps to the
-  frame's width and keeps its size while the stage has room for it.
+- The section stands where Fit places it, also when the stage changes size, and
+  always at 100%. There is no zoom pill, and the wide section takes the pill's room,
+  so its box stands in line with the top and bottom edges of the floating panels. The
+  text wraps to the frame's width. A frame that would be under 240px wide or 160px
+  high first takes the margins and the side and bottom padding of the section.
 - The wheel over the canvas or the frame scrolls the document vertically,
   without a press first, once the frame has loaded. The frame is always
   [active](./mokly-shell-canvas-active-frame.md#which-frame-is-active).
 - A drag, a pinch, ⌘ or Ctrl with the wheel, and the zoom keys move nothing.
   The browser zooms the page only where it does on a canvas that zooms.
-- Beside a cross-origin document, the wheel needs a probe with
-  [`scroll-by`](./mokly-frame-probe-wire-v9.md#scroll-by). With an older probe,
-  only the wheel over the frame scrolls it.
+- Beside a cross-origin document, the wheel needs a probe with [`scroll-by`](./mokly-frame-probe-wire-v9.md#scroll-by).
+  With an older probe, only the wheel over the frame scrolls it.
 
 Decision by Cal on 2026-12-22: a Markdown document is fixed in its frame, and
 the wheel always scrolls it, because a reader reads one document and compares

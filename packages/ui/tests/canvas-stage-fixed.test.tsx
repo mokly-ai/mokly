@@ -133,3 +133,18 @@ test("a canvas that turns fixed leaves the reader's view for Fit's", () => {
   rerender(stage(true));
   assert.equal(placed(container), FITTED);
 });
+
+test("the canvas marks a compact section, whose fixed stage keeps to the canvas", () => {
+  for (const compact of [true, false]) {
+    const { container, unmount } = render(
+      <CanvasStage
+        canvasRef={laidOut}
+        fixed
+        section={{ ...DOCUMENT, compact }}
+      />,
+    );
+    const canvas = container.firstElementChild!;
+    assert.equal(canvas.hasAttribute("data-canvas-compact"), compact);
+    unmount();
+  }
+});

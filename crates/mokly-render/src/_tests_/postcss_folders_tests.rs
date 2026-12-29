@@ -101,8 +101,9 @@ fn only_a_folder_that_a_good_result_can_have_is_watched() {
     assert_eq!(watches(file), []);
 }
 
-fn shared(pool: Unimock) -> Arc<PostCss> {
+fn shared(pool: Unimock, limit: usize) -> Arc<PostCss> {
     let shared = processor(Arc::new(pool), Arc::new(Unimock::new(())));
+    shared.cache.lock().unwrap().limit = limit;
     Arc::new(PostCss {
         inventory_tree: Arc::new(tree()),
         ..shared
@@ -112,20 +113,23 @@ fn shared(pool: Unimock) -> Arc<PostCss> {
 /// The second root of a failed input gets the failure without a request.
 #[test]
 fn each_root_of_a_failed_input_gets_its_reported_folders() {
-    let shared = shared(Unimock::new((
-        PoolMock::request.next_call(matching!(_)).answers(&|_, _| {
-            Err(Error::Postcss {
-                source: PostcssFailure::Plugins,
-                repairs: Box::new(PostcssRepairs {
-                    folders: vec![folder("/repo/linked", Some("*.txt"))],
-                    ..PostcssRepairs::default()
-                }),
-            })
-        }),
-        PoolMock::release_context
-            .each_call(matching!("context"))
-            .returns(()),
-    )));
+    let shared = shared(
+        Unimock::new((
+            PoolMock::request.next_call(matching!(_)).answers(&|_, _| {
+                Err(Error::Postcss {
+                    source: PostcssFailure::Plugins,
+                    repairs: Box::new(PostcssRepairs {
+                        folders: vec![folder("/repo/linked", Some("*.txt"))],
+                        ..PostcssRepairs::default()
+                    }),
+                })
+            }),
+            PoolMock::release_context
+                .each_call(matching!("context"))
+                .returns(()),
+        )),
+        usize::MAX,
+    );
     for _ in 0..2 {
         let root = shared.for_root(
             "postcss.mjs",
@@ -141,33 +145,49 @@ fn each_root_of_a_failed_input_gets_its_reported_folders() {
     }
 }
 
-/// The inventory rejects the absent file of the second report after the plugins succeeded.
+/// The inventory rejects the absent file of the second report after the plugins succeeded. The
+/// limits keep the result, only its evidence, and neither of the two.
 #[test]
 fn a_good_result_that_a_later_step_rejects_gives_its_reported_folders() {
-    let shared = shared(Unimock::new((
-        PoolMock::request.next_call(matching!(_)).answers(&|_, _| {
-            let MethodResult::Css(css) = css(Vec::new()) else {
-                unreachable!("the fixture gives CSS");
-            };
-            let gone = Dependency {
-                kind: DependencyKind::File,
-                ..folder("/repo/gone.txt", None)
-            };
-            Ok(MethodResult::Css(Css {
-                dependencies: vec![folder("/repo/rules", None), gone],
-                ..css
-            }))
-        }),
-        PoolMock::release_context
-            .each_call(matching!("context"))
-            .returns(()),
-    )));
-    let root = shared.for_root(
-        "postcss.mjs",
-        shared.tree.clone(),
-        Arc::new(Unimock::new(())),
-    );
-    root.process("app/view.css", ".a {}", &Default::default())
-        .unwrap_err();
-    assert_eq!(root.folders(), BTreeSet::from([watch("rules", "**/*")]));
+    for (limit, cached) in [(usize::MAX, 1), (4096, 0), (1, 0)] {
+        let pool = Unimock::new((
+            PoolMock::request.next_call(matching!(_)).answers(&|_, _| {
+                let MethodResult::Css(css) = css(vec!["/repo/postcss.mjs".into()]) else {
+                    unreachable!("the fixture gives CSS");
+                };
+                let gone = Dependency {
+                    kind: DependencyKind::File,
+                    ..folder("/repo/gone.txt", None)
+                };
+                Ok(MethodResult::Css(Css {
+                    text: "a".repeat(8192),
+                    dependencies: vec![folder("/repo/rules", None), gone],
+                    ..css
+                }))
+            }),
+            PoolMock::release_context
+                .each_call(matching!("context"))
+                .returns(()),
+        ));
+        let shared = shared(pool, limit);
+        let root = shared.for_root(
+            "postcss.mjs",
+            shared.tree.clone(),
+            Arc::new(Unimock::new(())),
+        );
+        root.process("app/view.css", ".a {}", &Default::default())
+            .unwrap_err();
+        let kept = shared.cache.lock().unwrap().records.len();
+        assert_eq!(kept, cached, "{limit}");
+        assert_eq!(
+            root.folders(),
+            BTreeSet::from([watch("rules", "**/*")]),
+            "{limit}"
+        );
+        assert_eq!(
+            root.lookups().0,
+            BTreeSet::from(["gone.txt", "postcss.mjs", "rules"].map(String::from)),
+            "{limit}"
+        );
+    }
 }

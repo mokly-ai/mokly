@@ -175,6 +175,43 @@
   border-radius: 0 0 12px 12px;
 }
 
+/* The panel gives the column its height, so the tag picker hangs from the
+   field in the column's area below it: the area bounds the picker's height,
+   and its chip row scrolls and keeps one row of chips. The search row and the
+   field are no containing blocks here, so that the picker's is the column. A
+   browser without anchor positioning keeps the picker's own rules, whose
+   height ignores the room. */
+@supports (position-area: bottom) {
+  .mbk-float .mbk-search-row,
+  .mbk-float .mbk-search {
+    position: static;
+  }
+
+  .mbk-float .mbk-search {
+    anchor-name: --mbk-search-field;
+  }
+
+  .mbk-float .mbk-search > .mbk-tag-picker:not([hidden]) {
+    position-anchor: --mbk-search-field;
+    position-area: bottom center;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    justify-self: stretch;
+    max-height: calc(100% - 16px);
+    margin: 6px 0 10px;
+  }
+
+  .mbk-float .mbk-search > .mbk-tag-picker > .mbk-tag-picker-head {
+    flex: none;
+  }
+
+  .mbk-float .mbk-search > .mbk-tag-picker > .mbk-chips {
+    min-height: 33px;
+  }
+}
+
 @media (width < 56.25rem) {
   .mbk-float .mbk-nav {
     position: relative;

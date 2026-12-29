@@ -679,11 +679,15 @@ view after the edit and counts real process starts and hello calls.
   module. [`src/postcss_imports.rs`](./src/postcss_imports.rs) gives the
   plugins the source path of each import that the workspace source rule maps.
 - [`src/postcss_root.rs`](./src/postcss_root.rs) defines `RootPostCss`, the
-  PostCSS transform of one stylesheet root. `PostCss::for_root` makes it. It
-  keeps the requests of the root in the `RootLookups` of
-  [`src/postcss_lookups.rs`](./src/postcss_lookups.rs), which gives a failed root
-  the files that its plugins read, reported, or did not find, and the reported
-  folders. [`src/postcss_folders.rs`](./src/postcss_folders.rs) defines `Report`,
+  PostCSS transform of one stylesheet root. `PostCss::for_root` makes it. The
+  `RootLookups` of [`src/postcss_lookups.rs`](./src/postcss_lookups.rs) gives a
+  failed root the files that its plugins read, reported, or did not find, and the
+  reported folders. It keeps the evidence of each good result, without the CSS,
+  until the compile of the root ends, because the cache can drop its record before
+  that. When the kept evidence is larger than the limit of the cache, the root keeps
+  the names of the files and folders, and the digests of the reads, instead.
+  [`src/postcss_replaced.rs`](./src/postcss_replaced.rs) compares these reads with the
+  files after a failure, because a file can change between the read and the failure. [`src/postcss_folders.rs`](./src/postcss_folders.rs) defines `Report`,
   which maps a reported folder to its watches, for a good and for a failed result.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a

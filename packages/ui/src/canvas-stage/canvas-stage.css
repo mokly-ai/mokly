@@ -49,14 +49,21 @@
 
 /* A fixed canvas has no zoom pill, so its stage takes the pill's room. The
    stage reaches 8px past the canvas's insets, so Fit's 16px margin stands the
-   section in line with the floating panels, 8px from the canvas's edges. */
+   section in line with the floating panels, 8px from the canvas's edges. The
+   compact canvas floats no panel, so the stage keeps to its insets, below the
+   breakpoint and around a compact section. */
 .mbk-canvas[data-canvas-fixed] > .mbk-canvas-stage,
 .mbk-canvas[data-canvas-fixed] > .mbk-canvas-overlay {
   top: calc(var(--mbk-canvas-inset-top, 0px) - 8px);
   bottom: calc(var(--mbk-canvas-inset-bottom, 0px) - 8px);
 }
 
-/* The compact canvas floats no panel, so the stage keeps to its insets. */
+.mbk-canvas[data-canvas-fixed][data-canvas-compact] > .mbk-canvas-stage,
+.mbk-canvas[data-canvas-fixed][data-canvas-compact] > .mbk-canvas-overlay {
+  top: var(--mbk-canvas-inset-top, 0px);
+  bottom: var(--mbk-canvas-inset-bottom, 0px);
+}
+
 @media (width < 56.25rem) {
   .mbk-canvas[data-canvas-fixed] > .mbk-canvas-stage,
   .mbk-canvas[data-canvas-fixed] > .mbk-canvas-overlay {

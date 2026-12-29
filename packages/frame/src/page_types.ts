@@ -115,7 +115,11 @@ declare const pageDocument: unique symbol;
 /** The members of a page's document, read past the names in the page. */
 export interface PageDocument extends Pick<
   Document,
-  "addEventListener" | "fonts" | "hasFocus" | "removeEventListener"
+  | "addEventListener"
+  | "fonts"
+  | "hasFocus"
+  | "readyState"
+  | "removeEventListener"
 > {
   readonly [pageDocument]: true;
   readonly activeElement: PageElement | null;

@@ -1,6 +1,6 @@
 # Watch Runtime And Recovery
 
-Status: Two changes during a failed build start no fresh attempt: a person deletes a file that a plugin read before it failed, or saves a file that the plugins read before a later step rejects their result. The failed build item (`plans/follow-ups/failed-build-misses-a-deleted-or-late-checked-input.md`) fixes it. A new file in a reported folder starts none when a later step rejected a stylesheet that the cache cannot keep, until the uncached stylesheet folder item (`plans/follow-ups/uncached-stylesheet-loses-reported-folders.md`) does. A new file at the target of a link that leads nowhere starts none, until the dangling link item (`plans/follow-ups/serve-misses-the-target-of-a-dangling-link.md`) does.
+Status: A new file at the target of a link that leads nowhere starts no fresh attempt during a failed build, until the dangling link item (`plans/follow-ups/serve-misses-the-target-of-a-dangling-link.md`) fixes it.
 
 Continuation of [Watched Catalogue Development](./mokly-watch.md).
 
@@ -43,7 +43,7 @@ looked for:
 - The PostCSS module fails to load, a plugin fails, or a later step rejects its result.
   The files are the repository modules of the plugins, the files that the plugins read or
   reported, and the missing file that a failed read names. When the bytes of such a file changed
-  after the failed plugin read them, the change counts as one during the failed attempt. Serve also
+  after a plugin read them, or the file is gone, the change counts as one during the failed attempt. Serve also
   watches each existing folder that the plugins reported, with the pattern of the report.
 - A [required read of `main.*`](./mokly-storybook-main.md#failures) fails. The files are the
   [inputs](./mokly-storybook-main.md#inputs) of that read.
