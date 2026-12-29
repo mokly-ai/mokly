@@ -28,26 +28,20 @@ impl DeferredDocuments {
         Ok(())
     }
 
-    /// Clear scratch when the comparison generation is discarded.
-    pub(crate) fn discard(self) -> Result<()> {
-        self.scratch.discard()
-    }
-
-    /// Write the documents selected by the scan and clear scratch before installation.
+    /// Write the documents selected by the scan. The scratch ends with the last of them.
     pub(crate) fn write_embedded(
         self,
         embedded: &EmbeddedDocuments,
         writer: &mut PendingComparison,
     ) -> Result<()> {
-        let Self { scratch, documents } = self;
-        for (route, contents) in documents {
+        for (route, contents) in self.documents {
             if !embedded.contains(&route) {
                 continue;
             }
             writer.checkpoint()?;
             let path = generated_snapshot_path(&route);
-            writer.write(&path, &scratch.read(&contents)?)?;
+            writer.write(&path, &contents.read()?)?;
         }
-        scratch.discard()
+        Ok(())
     }
 }

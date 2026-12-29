@@ -155,11 +155,9 @@ fn failed_view_pass_abandons_spilled_base_usage_with_the_stage() {
             links: vec![],
         }),
     };
-    let spill = transaction.recovery_path().join("stage/.before-usage/0");
     {
         let output = ViewOutput::new(stage, Arc::new(Unimock::new(())), before).unwrap();
         output.view(key, Some((route, &artifact)), None).unwrap();
-        assert!(spill.is_file());
         let error = output
             .view(key, Some(("missing", &artifact)), None)
             .unwrap_err();
@@ -170,8 +168,11 @@ fn failed_view_pass_abandons_spilled_base_usage_with_the_stage() {
             matches!(*source.downcast::<Error>().unwrap(), Error::Invalid { path } if path == "missing")
         );
     }
+    let staged = fs::read_dir(transaction.recovery_path().join("stage")).unwrap();
+    let staged: Vec<_> = staged.map(|entry| entry.unwrap().file_name()).collect();
+    let pending = routes::comparison_generation(".pending");
+    assert_eq!(staged, [pending.split('/').next().unwrap()]);
     transaction.abandon().unwrap();
-    assert!(!spill.exists());
     assert!(!transaction.recovery_path().exists());
     assert!(!transaction.output().exists());
 }
