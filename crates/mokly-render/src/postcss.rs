@@ -80,11 +80,12 @@ impl PostCss {
     ) -> Result<ProcessedCss> {
         let request = self.process_request(&root.module, path, given);
         let key = result_key(&request)?;
-        root.lookups.request(&key, path);
         let mut record = match self.cached(&key) {
             Some(record) => record,
             None => self.request(&key, request, &root.lookups)?,
         };
+        root.lookups
+            .good(&key, path, &record.evidence, &self.side.source_root);
         postcss_nested::validate(&postcss_nested::Input {
             tree: root.tree.as_ref(),
             sources: self.inventory_tree.as_ref(),
@@ -94,7 +95,7 @@ impl PostCss {
             path,
             source,
             excluded,
-            dependencies: &record.result.dependencies,
+            dependencies: &record.evidence.dependencies,
         })?;
         if let Some(processed) = &record.processed {
             return Ok(processed.clone());
@@ -107,7 +108,7 @@ impl PostCss {
                 &self.root,
                 &self.side.source_root,
                 path,
-                record.result.dependencies.clone(),
+                record.evidence.dependencies.clone(),
             );
             cache.trim();
             inventory?
@@ -117,12 +118,12 @@ impl PostCss {
             &self.root,
             &self.side,
             &inventory,
-            &record.result.read_evidence,
+            &record.evidence.read_evidence,
             &self.module_digests,
         );
         let processed = ProcessedCss {
             read_evidence,
-            text: record.result.text.clone(),
+            text: record.text.clone(),
             inputs: inventory.inputs,
             plugin_inputs: inventory.plugin_inputs,
             directories: inventory.directories,
@@ -171,10 +172,7 @@ impl PostCss {
                 return Err(error);
             }
         };
-        let record = CssRecord {
-            result,
-            processed: None,
-        };
+        let record = CssRecord::from(result);
         let cached = record.clone();
         self.cache
             .lock()

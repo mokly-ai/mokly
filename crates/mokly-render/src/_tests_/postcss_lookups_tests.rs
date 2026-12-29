@@ -7,6 +7,7 @@ use mokly_sidecar::postcss_evidence::{Evidence, Read};
 use mokly_sidecar::results::{Css, Dependency, DependencyKind};
 
 use super::names;
+use crate::postcss_cache::CssRecord;
 
 #[test]
 fn a_good_result_names_its_repository_files_and_directories() {
@@ -43,7 +44,11 @@ fn a_good_result_names_its_repository_files_and_directories() {
         unmapped_dependency_directories: None,
     };
     assert_eq!(
-        names(&result, "app/view.css", Path::new("/repo")),
+        names(
+            &CssRecord::from(result).evidence,
+            "app/view.css",
+            Path::new("/repo")
+        ),
         BTreeSet::from([
             "cache/written.txt".into(),
             "plugins/gone.ts".into(),
