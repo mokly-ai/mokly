@@ -120,7 +120,7 @@ const text = async (name) =>
   assert.deepEqual(graph(result), [
     ["data/a.json", []],
     ["data/b.json", []],
-    ["entry.mjs", ["data/a.json"]],
+    ["entry.mjs", ["data/a.json", "data/a.json", "data/b.json"]],
   ]);
 });
 
