@@ -1627,6 +1627,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   which Vite gives a value and applies no CSS. Its `ViteCssUrls` keeps each authored relative
   `url()` and rebases the URL of an inlined file onto the requested stylesheet.
   Its `locate` gives a `url()` in a value the logical path of its file.
+- [`vite-file-urls.ts`](./vite-file-urls.ts) defines `ViteFileUrls`, which writes
+  each file URL that Vite builds without the path of the checkout. It wraps the
+  `load` hooks of `vite:asset` and `vite:worker`. During such a load, Vite reads a
+  marker as `server.origin`, so the marker finds the URL in the code of the
+  module. Every other code reads the origin of the setup.
 
 ### Shared Rendering and Styles
 

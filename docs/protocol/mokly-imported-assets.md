@@ -50,7 +50,7 @@ file with an asset type gives an asset token when it has no query, or only the
 `url` and `no-inline` flags. Mokly then delivers the file as a file, also
 below the automatic inline limit of the setup. The setup chooses the value of
 each other import that is not a stylesheet, such as `?raw`, `?inline`, or a
-query of a setup plugin. An import attribute keeps Vite's handling, so Vite 8
+query of a setup plugin, under the [file URL rule](./mokly-vite-adapter-setups.md#file-urls). An import attribute keeps Vite's handling, so Vite 8
 drops `with { type: "text" }`, and the import gives an asset token. A root
 path import of a file in Vite's `publicDir`, such as `"/logo.svg"`, fails closed
 under the [confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files),

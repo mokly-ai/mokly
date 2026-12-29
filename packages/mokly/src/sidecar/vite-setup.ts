@@ -10,6 +10,7 @@ import { recordViteConfigResolution } from "./vite-config-resolution.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
 import { viteSetupFailure } from "./vite-errors.js";
+import { ViteFileUrls } from "./vite-file-urls.js";
 import { recordLookupFolder } from "./vite-import-probes.js";
 import type { loadVite } from "./vite-peers.js";
 import { VitePluginReports } from "./vite-plugin-inputs.js";
@@ -173,6 +174,7 @@ async function loadSetup(
         css.capture(),
       ],
     };
+    const fileUrls = new ViteFileUrls(current);
     const resolved = await vite.resolveConfig(
       inline,
       command,
@@ -184,8 +186,12 @@ async function loadSetup(
           config.oxc.jsx.development = true;
         postcss.configure(vite, config);
         configureViteCss(config, lookup, css);
+        fileUrls.configure(config);
       },
-      (plugins) => hookViteCss(plugins, css, pluginReports, current),
+      (plugins) => {
+        hookViteCss(plugins, css, pluginReports, current);
+        fileUrls.hook(plugins);
+      },
     );
     return vite.createServer(resolved);
   };

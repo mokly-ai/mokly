@@ -69,6 +69,29 @@ Decision: one command and one mode give one render behaviour for Serve,
 `build`, and both sides. The development JSX runtime also gives invocation
 source. A Vite command and mode that follow the Mokly command were rejected.
 
+## File URLs
+
+Vite gives some imports the development URL of a file. Examples are
+`import url from "./worklet.js?url"` and a worker import with
+`?worker&url`. Mokly keeps this URL, with its base path and its query, but
+the URL holds no path of the checkout:
+
+- For a file inside the Vite root, the URL has the path from that root, such as
+  `/src/worklet.js`.
+- For each other file, the URL is `/@fs/` and the path from the repository root,
+  such as `/@fs/shared/worklet.js`.
+
+A setup with its own `server.origin` keeps Vite's URL, also with the path of the
+checkout, because a page can load the file from the server at that origin. Mokly
+serves no file at these URLs. An import of a file with an asset type follows the
+[asset rules](./mokly-imported-assets.md#imported-types), and a `url()` inside a
+stylesheet value follows the
+[stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-values).
+
+Decision: two checkouts of one commit give the same documents, so Changes does
+not list a page because its base was read from another folder. Rejected: Vite's
+own `/@fs/` URL, because it holds the absolute path of the checkout.
+
 ## Setup Failures
 
 A setup fails when its config does not load, when Vite rejects one of its
