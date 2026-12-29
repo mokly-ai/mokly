@@ -43,6 +43,11 @@ export class MainReads {
     }
   }
 
+  /** Whether a process of the load runs now. */
+  get running(): boolean {
+    return this.#running > 0;
+  }
+
   /** All files. The first version of a file that the load opened is that of the open. */
   inputs(): StorybookInputs {
     mergeStorybookInputs(this.#inputs, this.#whole);
@@ -60,7 +65,7 @@ export class MainReads {
    * that ended, each file that changed since the start of the load counts.
    */
   unwrittenInputs(): StorybookInputs {
-    if (this.#running > 0) return new Map();
+    if (this.running) return new Map();
     const inputs = this.inputs();
     if (this.#helped)
       for (const [file, versions] of inputs)

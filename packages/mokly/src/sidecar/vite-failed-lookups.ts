@@ -30,7 +30,6 @@ export async function viteLookups(
       .flatMap((passed) => Object.keys(passed))
       .map((link) => [link, pathState(path.join(root, link))]),
   );
-  Object.assign(lookups, failedLookups(request, new Map()));
   for (const { paths, files, pluginInputs, setupReads } of inputs) {
     const digests = new Map<string, string | null | undefined>([
       ...(setupReads?.() ?? []),
@@ -40,5 +39,8 @@ export async function viteLookups(
       digests.set(file, createHash("sha256").update(bytes).digest("hex"));
     Object.assign(lookups, failedLookups(paths, await digestStates(digests)));
   }
+  // A file that changed after one of the reads keeps `null`.
+  for (const [name, state] of Object.entries(failedLookups(request, new Map())))
+    if (lookups[name] !== null) lookups[name] = state;
   return lookups;
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
@@ -73,5 +74,27 @@ for (const vite of [false, true]) {
     }
     await write(root, data, "no-such-framework");
     await fails(/@storybook\/react/);
+  });
+
+  test(`A failed framework lookup of ${adapter} names no file that a process can still write`, async (context) => {
+    const { root, params, folder } = await frameworkProject(context, vite);
+    const child = `(await import("node:child_process")).spawn(process.execPath,
+      ["-e", "setTimeout(() => {}, 20_000)"],
+      { cwd: ${JSON.stringify(os.tmpdir())}, detached: true, stdio: "ignore" }).unref();`;
+    for (const [text, end] of [
+      ["", ends[0]!],
+      ["", ends[1]!],
+      ["no-such-framework", ends[0]!],
+    ] as const) {
+      await write(root, data, text);
+      await write(root, main, `${child}\n${failing(end)}`);
+      const sidecar = startSidecar(context, root);
+      await sidecar.call("hello");
+      const { lookups } = await failure(sidecar.call("bundle", params));
+      assert.equal(typeof lookups[main], "string", text);
+      assert.equal(lookups[`${folder}/main.js`], null);
+      assert.ok(!(data in lookups), text);
+      await sidecar.call("shutdown");
+    }
   });
 }
