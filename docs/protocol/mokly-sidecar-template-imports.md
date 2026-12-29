@@ -51,7 +51,9 @@ are an input of the
 each entry module whose closure holds the importing module.
 
 A name that is the path of its own file is no linked name. Its file is in the
-imports of the module.
+imports of the module. The names are those that esbuild bundled. When a name leads
+to no module after the compile, because the disk changed, the graph holds it
+without a path, and the compilation is not reused.
 
 ## Watched Folders
 

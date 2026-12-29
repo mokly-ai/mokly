@@ -82,6 +82,8 @@ function linkedNames(
   linked: ReadonlyArray<[string, string]>,
   name: (file: string) => string,
 ): Array<[string, string]> {
-  const names = new Map(linked.map(([text, file]) => [text, name(file)]));
+  const names = new Map(
+    linked.map(([text, file]) => [text, file && name(file)]),
+  );
   return [...names].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }

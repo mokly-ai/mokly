@@ -83,9 +83,9 @@ function inOrder(files: ReadonlyMap<string, string>): string[] {
 }
 
 /**
- * The files of the names that esbuild lists for a pattern, or none without a table. The disk can
- * change after esbuild read it. So a lookup keeps a name that is gone, and leaves out a name whose
- * file is no module. A reuse check then finds the change.
+ * The files of the names that esbuild lists for a pattern, or none without a clear table. The disk
+ * can change after esbuild read it, so that a name leads to no module. Such a name gets an empty
+ * path, and the lookup records a name that no file can have. So no reuse check accepts it.
  */
 async function listedFiles(
   text: string,
@@ -98,14 +98,16 @@ async function listedFiles(
   const files = new Map<string, string>();
   const linked: Array<[name: string, file: string]> = [];
   const lookups: TemplateLookup[] = [];
-  for (const [place, file] of found) {
-    const names = file === importer ? tables?.names(place, text) : undefined;
-    const below = names?.map((name) => name.slice(prefix.length));
+  for (const [place, module] of found) {
+    const table =
+      module === importer ? tables?.names(place, text, found) : undefined;
+    if (!table) continue;
+    const below = table.names?.map((name) => name.slice(prefix.length));
     if (
       !below?.every((name) => matches.test(name)) ||
-      !names?.every((name) => name.startsWith(prefix))
+      !table.names?.every((name) => name.startsWith(prefix))
     )
-      continue;
+      return undefined;
     const written = path.resolve(path.dirname(place), prefix);
     const directory = await real(written);
     const recorded: string[] = [];
@@ -113,16 +115,21 @@ async function listedFiles(
       const named = path.join(directory, name);
       const at = found.has(named) ? named : await real(named);
       const file = found.get(at);
-      if (file !== undefined) {
-        files.set(name, file);
-        if (path.join(written, name) !== at) linked.push([prefix + name, file]);
-      }
-      if (file !== undefined || !fs.existsSync(named)) recorded.push(name);
+      recorded.push(file === undefined ? `${name}/` : name);
+      if (file !== undefined) files.set(name, file);
+      if (file === undefined) linked.push([prefix + name, ""]);
+      else if (path.join(written, name) !== at || !keepsName(file, at, name))
+        linked.push([prefix + name, file]);
     }
     const lookup = { written, directory, ...pattern, files: recorded };
     lookups.push(lookup);
   }
   return lookups.length ? { files, linked, lookups } : undefined;
+}
+
+/** Whether a base copy still has the name below the start folder. A link in the base ends elsewhere. */
+function keepsName(file: string, at: string, name: string): boolean {
+  return file === at || file.endsWith(path.sep + path.normalize(name));
 }
 
 /** The module of each path at which esbuild found a file. */
