@@ -66,6 +66,26 @@ fn two_changes_of_a_path_keep_the_stronger_source() {
     }
 }
 
+/// Such a later change starts nothing by itself, and a real move must stay one.
+#[test]
+fn a_move_that_the_caller_infers_never_marks_a_later_change() {
+    use Kind::{Directory, Membership, Metadata, Modify, Rename};
+    let path = PathBuf::from("/repo/folder");
+    let inferred = Event::inferred(path.clone());
+    for kind in [Modify, Metadata, Directory, Membership, Rename] {
+        let inbox = Inbox::default();
+        let later = Event::new(path.clone(), kind);
+        inbox.send(Ok(inferred.clone()));
+        inbox.send(Ok(later.clone()));
+        let kept = if matches!(kind, Modify | Metadata) {
+            &inferred
+        } else {
+            &later
+        };
+        assert_eq!(inbox.take().remove(0).unwrap(), *kept, "{kind:?}");
+    }
+}
+
 #[test]
 fn an_observer_error_is_reported_once_and_later_events_keep_flowing() {
     let inbox = Inbox::default();

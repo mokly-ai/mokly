@@ -5,7 +5,8 @@ use std::fs;
 use super::stylesheet_repair_tests::revision;
 use super::support::{Serve, source, write};
 
-/// The plugin moves the prepared folder itself, so the move always comes before the failure.
+/// The plugin moves the prepared folder itself, so the move always comes before the failure. Serve
+/// watches the root for the configuration, so each move stays below `tree`.
 #[tokio::test]
 async fn a_folder_that_replaces_a_reported_one_in_a_failed_run_publishes_without_another_edit() {
     let mut serve = Serve::configured(&source("Home"), &|root, _| {
@@ -17,7 +18,7 @@ async fn a_folder_that_replaces_a_reported_one_in_a_failed_run_publishes_without
             &root.join("postcss.mjs"),
             "import fs from 'node:fs';
             import path from 'node:path';
-            const at = (name) => path.join(import.meta.dirname, name);
+            const at = (name) => path.join(import.meta.dirname, 'tree', name);
             const plugin = {
               postcssPlugin: 'rules',
               Once(root, { result }) {
@@ -40,9 +41,10 @@ async fn a_folder_that_replaces_a_reported_one_in_a_failed_run_publishes_without
             ("far/rules/set", 1),
             ("new-far/rules/set", 2),
         ] {
-            fs::create_dir_all(root.join(folder)).unwrap();
+            let folder = root.join("tree").join(folder);
+            fs::create_dir_all(&folder).unwrap();
             for file in 0..files {
-                write(&root.join(folder).join(format!("{file}.txt")), "good");
+                write(&folder.join(format!("{file}.txt")), "good");
             }
         }
     })

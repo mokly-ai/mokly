@@ -103,13 +103,23 @@ impl Event {
     /// the event also tells that a folder can have moved before it. One change that needs no
     /// recovery is enough.
     pub(crate) fn after(mut self, earlier: &Self) -> Self {
+        if earlier.source == Source::Inferred {
+            // The platform never named that move, so it must not turn this change into one.
+            if matches!(self.kind, Kind::Modify | Kind::Metadata) && !self.moved {
+                return earlier.clone();
+            }
+            if self.source == Source::Recovered {
+                self.source = Source::Inferred;
+            }
+            return self;
+        }
         self.moved |=
             earlier.moved || !matches!(earlier.kind, Kind::File | Kind::Modify | Kind::Metadata);
         self.source = match (earlier.source, self.source) {
             (Source::Replayed, _) | (_, Source::Replayed) => Source::Replayed,
             (Source::Named, _) | (_, Source::Named) => Source::Named,
-            (Source::Inferred, _) | (_, Source::Inferred) => Source::Inferred,
-            (Source::Recovered, Source::Recovered) => Source::Recovered,
+            (_, Source::Inferred) => Source::Inferred,
+            (_, source) => source,
         };
         self
     }

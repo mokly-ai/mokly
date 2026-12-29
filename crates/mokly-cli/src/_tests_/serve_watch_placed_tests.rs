@@ -62,7 +62,7 @@ fn only_a_move_changes_the_folder_and_the_names_beside_it() {
         let before = files.placed(&place).max(files.placed(&prepared));
         // A file system can keep whole seconds only, so its own clock must move on first.
         while files.touched(&probe) <= before {
-            fs::write(&probe, "").unwrap();
+            fs::write(&probe, "probe").unwrap();
         }
         change(&root);
         let times = [files.placed(&place), files.renamed(&place)];
