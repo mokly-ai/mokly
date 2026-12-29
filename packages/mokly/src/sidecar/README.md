@@ -720,6 +720,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   also records the lookup without the suffix in the reuse evidence, and leads
   `react?a` to the React peer.
   `callSiteFiles` gives the evaluator the file of a JSX call site.
+- [`src/sidecar/template-imports.ts`](./template-imports.ts) gives the module
+  graph the files of a template import, such as ``import(`./${name}.js`)``.
+  esbuild reports one external edge with the pattern, such as `./**/*.js`, after
+  the other imports of the module. `matchedFiles` applies the pattern rules of
+  esbuild to the paths of the loaded files. It also reads the folders of the
+  pattern, because a matched link loads as its target. `compiledGraph` replaces
+  the edge in the graph only, so the metafile keeps the pattern for the reuse
+  evidence.
 - [`src/sidecar/base-copies.ts`](./base-copies.ts) finds the file that a base
   reads for a file of a template import, such as
   ``import(`./locale/${name}.js`)``. esbuild finds these files without a resolve

@@ -77,12 +77,13 @@ that source root. npm and pnpm links follow the same rule. A file outside
 source, repository mapping, and selected dependencies fails closed for
 JavaScript and CSS alike.
 
-On the esbuild path, the graph lists each module's imports in record order
-from the bundler's metafile. That order includes re-exports and dynamic
-imports. The [module graph rules](./mokly-vite-adapter.md#module-graph) of
-the Vite adapter define the graph of a Vite compile. Stylesheets use their
-resolved logical names. The binary watches source files, hashes
-dependency inputs, and reads stylesheet order from these edges under the
+On the esbuild path, the graph lists each module's imports in record order from
+the bundler's metafile, re-exports and dynamic imports included. A template
+import, such as ``import(`./${name}.js`)``, lists every file that it bundles,
+sorted by name. The [module graph rules](./mokly-vite-adapter.md#module-graph)
+define the graph of a Vite compile. Stylesheets use their resolved logical names.
+The binary watches source files, hashes dependency inputs, and reads stylesheet
+order from these edges under the
 [imported stylesheet contract](./mokly-imported-styles.md#roots-collection-and-deduplication).
 
 On the esbuild path, an import can add a suffix that starts with `?` or `#`. The
