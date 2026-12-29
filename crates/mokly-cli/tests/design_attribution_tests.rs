@@ -31,6 +31,9 @@ mod changes_support;
 #[path = "../src/changes_validation_admission.rs"]
 #[expect(dead_code, reason = "this matrix uses only static preparation")]
 mod changes_validation_admission;
+#[cfg(windows)]
+#[path = "../src/console_output_mode.rs"]
+mod console_output_mode;
 #[path = "../src/_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
 mod design_support;

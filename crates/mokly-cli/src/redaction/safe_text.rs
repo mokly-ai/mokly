@@ -162,6 +162,10 @@ impl FromIterator<SafeText> for SafeText {
     }
 }
 
+/// The selector that gives the character before it its emoji form, which is two
+/// columns wide.
+const EMOJI_FORM: char = '\u{fe0f}';
+
 /// Truncate by display columns, retaining complete ANSI CSI sequences.
 fn bounded(text: &str, columns: usize) -> String {
     let columns = if columns > 0 { columns } else { 80 };
@@ -187,7 +191,10 @@ fn bounded(text: &str, columns: usize) -> String {
                 tokens.push((sequence, 0));
             }
         } else {
-            let size = character.width().unwrap_or(0);
+            let size = match tokens.last() {
+                Some((_, 1)) if character == EMOJI_FORM => 1,
+                _ => character.width().unwrap_or(0),
+            };
             width += size;
             tokens.push((character.to_string(), size));
         }

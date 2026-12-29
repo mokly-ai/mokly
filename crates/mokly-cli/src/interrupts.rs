@@ -18,6 +18,8 @@ use signal_hook::{
     low_level::unregister,
 };
 
+use crate::terminal;
+
 /// Signal registration for one `build` or `publish` command. Each command creates it
 /// before configuration loading, so every covered step can observe a signal.
 pub(super) struct Interrupts {
@@ -88,7 +90,7 @@ impl Interrupts {
                 {
                     let _ = pool.abort();
                 }
-                std::process::exit(1);
+                terminal::exit(1);
             }
             let pool = owned
                 .lock()

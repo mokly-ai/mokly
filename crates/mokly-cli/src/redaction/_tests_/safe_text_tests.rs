@@ -9,6 +9,10 @@ fn truncation_preserves_complete_sequences_and_unicode_columns() {
     assert_eq!(SafeText::from(fixed!("abcdef")).bounded(4), "abc…");
     assert_eq!(SafeText::from(fixed!("界界界")).bounded(5), "界界…");
     assert_eq!(
+        SafeText::from(fixed!("\u{2764}\u{fe0f}\u{2764}\u{fe0f}\u{2764}\u{fe0f}")).bounded(5),
+        "\u{2764}\u{fe0f}\u{2764}\u{fe0f}…"
+    );
+    assert_eq!(
         SafeText::from(fixed!("\x1b[31mabcdef\x1b[0m")).bounded(4),
         "\x1b[31mabc…\x1b[0m"
     );

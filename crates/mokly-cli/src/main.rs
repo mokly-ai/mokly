@@ -25,6 +25,8 @@ mod command_diagnostics;
 mod compile_lookups;
 #[cfg(windows)]
 mod console_input_mode;
+#[cfg(windows)]
+mod console_output_mode;
 #[cfg(test)]
 #[path = "_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
@@ -44,6 +46,7 @@ mod one_shot;
 mod one_shot_runtime;
 mod one_shot_summary;
 mod pool_drain;
+mod progress_row;
 mod publication_runtime;
 mod publication_target;
 mod raw_mode;
@@ -147,7 +150,10 @@ fn main() -> std::process::ExitCode {
     if let Some(result) = test_faults::signal_lifecycle() {
         return result;
     }
-    entry::main()
+    let status = entry::main();
+    #[cfg(windows)]
+    console_output_mode::close();
+    status
 }
 
 mod phase_format;

@@ -66,7 +66,7 @@ absolute. Control escaping and token redaction still apply.
 ## Spinner Lifecycle
 
 One reporter owns both terminal streams. It renders at most one in-place
-spinner line, advances it every 80 milliseconds, and never hides the cursor.
+[spinner line](./mokly-terminal-progress.md#progress-row), advances it every 80 milliseconds, and never hides the cursor.
 Every in-place frame begins with `\r\x1b[2K` (carriage return and ANSI
 erase-line) before writing its new bounded label, including a timer frame and
 an immediate phase-label update, so a shorter label replaces every character

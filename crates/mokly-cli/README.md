@@ -858,10 +858,16 @@ changed.
   [`src/one_shot/counts.rs`](./src/one_shot/counts.rs) formats counts for the
   spinner and schedules plain updates. [`src/one_shot/mode.rs`](./src/one_shot/mode.rs)
   selects the mode. [`src/one_shot/redraw.rs`](./src/one_shot/redraw.rs)
-  ends an open redraw line before each stderr write. On a terminal, it also
-  erases each row that it replaces and cuts each open line to the width.
+  ends an open redraw line before each stderr write.
   [`src/one_shot/output.rs`](./src/one_shot/output.rs) writes the durable
   results and the recovery paths.
+- [`src/progress_row.rs`](./src/progress_row.rs) writes the progress row of the
+  one-shot spinner, of redraw mode on a terminal, and of Serve. Each write reads
+  the width from `Terminal::columns`, erases the row, and cuts the new line.
+  On Windows, [`src/console_output_mode.rs`](./src/console_output_mode.rs) lets
+  the console act on ANSI sequences while `SystemTerminal` writes them. End the
+  process with `terminal::exit`, not `process::exit`, so that a write on another
+  thread leaves the console in its own mode.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the
   `StaticOutput` adapter and the publish orchestration.
 - [`src/output.rs`](./src/output.rs), [`src/codes.rs`](./src/codes.rs), and
