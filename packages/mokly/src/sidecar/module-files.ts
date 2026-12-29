@@ -135,7 +135,10 @@ function nameLocations(
     if (location) location.file = moduleFile(location.file, loaded);
 }
 
-/** Modules of one file become one input, because esbuild compiles each from the same bytes. */
+/**
+ * Modules of one file become one input, because esbuild compiles each from the same bytes.
+ * Without an edge, such as for a template import, only the name of a module gives its file.
+ */
 function nameInputs(
   metafile: FileMetafile,
   loaded: ReadonlyMap<string, Uint8Array>,
@@ -151,6 +154,10 @@ function nameInputs(
         );
       return named;
     });
+  for (const name of Object.keys(metafile.inputs)) {
+    const file = moduleFile(name, loaded);
+    if (file !== name && !files.has(name)) files.set(name, new Set([file]));
+  }
   if (!files.size) return;
   const inputs: FileMetafile["inputs"] = {};
   for (const [name, input] of Object.entries(metafile.inputs))

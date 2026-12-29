@@ -239,7 +239,7 @@ impl Interaction for Browser {
 async fn browser_callback(url: Url, denial: bool) -> String {
     let query = requested_parameters(&url);
     let mut redirect = Url::parse(&query["redirect_uri"]).unwrap();
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
     redirect.set_query(Some("code=wrong-code&state=wrong-state"));
     assert_eq!(
         client.get(redirect.clone()).send().await.unwrap().status(),

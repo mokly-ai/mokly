@@ -14,7 +14,7 @@ use tokio::time::{Instant, advance};
 use unimock::{Clause, MockFn, Unimock, matching};
 use url::Url;
 
-use crate::browser::{BrowserCaptureMock, CaptureError, Picture, PictureRequest};
+use crate::browser::{BrowserCaptureMock, CaptureError, Picture, PictureRequest, PictureSlot};
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
 use crate::tools::support::{fixture, no_build_state, tools};
 use crate::tools::{ToolName, ToolOutput, Tools};
@@ -51,12 +51,13 @@ async fn at_most_two_pictures_run_at_a_time_and_a_later_call_waits() {
         let (log, release) = (log.clone(), release.clone());
         Unimock::new(
             BrowserCaptureMock::capture
-                .each_call(matching!(_))
-                .answers_arc(Arc::new(move |_, _: PictureRequest| {
+                .each_call(matching!(_, _))
+                .answers_arc(Arc::new(move |_, _: PictureRequest, slot: PictureSlot| {
                     log.lock().unwrap().push("start");
                     let _ = starts.send(());
                     let release = release.clone();
                     Box::pin(async move {
+                        let _slot = slot;
                         release.notified().await;
                         Ok(Picture {
                             png: "UE5H".into(),
@@ -107,8 +108,8 @@ async fn a_picture_that_passes_120_seconds_stops_and_gives_its_tool_error() {
         let stopped = stopped.clone();
         Unimock::new(
             BrowserCaptureMock::capture
-                .some_call(matching!(_))
-                .answers_arc(Arc::new(move |_, _: PictureRequest| {
+                .some_call(matching!(_, _))
+                .answers_arc(Arc::new(move |_, _: PictureRequest, _: PictureSlot| {
                     let dropped = Dropped(stopped.clone());
                     Box::pin(async move {
                         let _dropped = dropped;

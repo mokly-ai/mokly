@@ -104,6 +104,26 @@ test("imports of one file with other attributes name the file", async (context) 
   ]);
 });
 
+test("a template import with other attributes names each matched file", async (context) => {
+  const { root } = await project(context, {
+    "data/a.json": "[1]",
+    "data/b.json": "[2]",
+  });
+  const { result, value } = await compile(
+    root,
+    `import json from "./data/a.json";
+const text = async (name) =>
+  (await import(\`./data/\${name}.json\`, {with:{type:"text"}})).default;`,
+    'Promise.all([json, text("a"), text("b")])',
+  );
+  assert.deepEqual(await value, [[1], "[1]", "[2]"]);
+  assert.deepEqual(graph(result), [
+    ["data/a.json", []],
+    ["data/b.json", []],
+    ["entry.mjs", ["data/a.json"]],
+  ]);
+});
+
 test("a suffixed import of a linked package reports its unmapped folder", async (context) => {
   const { root } = await project(context, {
     "app/entry.mjs": 'export { default } from "pkg?a";',

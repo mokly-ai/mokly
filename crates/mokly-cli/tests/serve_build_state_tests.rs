@@ -99,7 +99,7 @@ async fn start(config: &str, other_screens: &[(&str, &str)]) -> Serve {
     assert_eq!(listening["state"], "listening", "{line}");
     Serve {
         url: listening["url"].as_str().unwrap().to_owned(),
-        client: reqwest::Client::new(),
+        client: reqwest::Client::builder().no_proxy().build().unwrap(),
         errors: BufReader::new(child.stderr.take().unwrap()).lines(),
         child,
         root,
