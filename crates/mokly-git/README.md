@@ -28,7 +28,8 @@ the checkout with it.
 Git child gets, and a missing program fails the start. It removes repository-redirection
 environment variables and captures stdout and stderr concurrently. The
 [Git command runtime](../../docs/protocol/mokly-git.md) sets the bound of each
-stream. A request can set smaller bounds. An excessive request fails with
+stream. A request can set smaller bounds. `stream` passes standard output to a
+writer without a bound, and the writer bounds what it keeps. An excessive request fails with
 `InvalidOutputLimit` before process setup. Exceeding the selected bound kills
 the process tree before returning `OutputLimit`. `run_cancellable` accepts an
 explicit cancellation boundary. The runner terminates the process tree,
@@ -87,10 +88,11 @@ nested checkout, or the directory of a tracked submodule. It checks the
 index for exact entries and gitlinks. It uses bounded `ls-files` queries to
 check Git's standard excludes and nested checkout boundaries. A written
 path through a symbolic link uses the first link's status. Pass the target
-as a separate path to check it. Empty input starts no Git command. On macOS,
-a path with combining marks also matches the
-[composed name](../../docs/protocol/mokly-git.md#file-listings) that Git
-reports under `core.precomposeUnicode`.
+as a separate path to check it. Empty input starts no Git command. The index
+listing goes through `Runner::stream`, which has no output bound, and the
+reader keeps only the records of the requested paths. A path matches in its
+loaded spelling and in the
+[spellings of Git](../../docs/protocol/mokly-git.md#file-listings).
 
 Tree queries use literal pathspecs and NUL records. Requested files and their
 ancestor attribute files share a missing-object preflight with lazy fetch
@@ -243,6 +245,12 @@ extraction cleanup after cancellation between two moved files.
   and archives.
   [`src/repository_access.rs`](./src/repository_access.rs) implements
   `Repository` for the checkout that `GitRepositories::open` returns.
+- The private [`src/working_path_status.rs`](./src/working_path_status.rs)
+  gives each path its status. [`src/path_spellings.rs`](./src/path_spellings.rs)
+  finds the spellings of each path, with the stored names of
+  [`src/stored_names.rs`](./src/stored_names.rs) and the composed names of
+  [`src/composed_names.rs`](./src/composed_names.rs).
+  [`src/index_paths.rs`](./src/index_paths.rs) filters the index records.
 - [`src/source_key.rs`](./src/source_key.rs) defines `CheckoutIdentity`, and
   derives the source key and the checkout identity from one hash of the
   checkout settings.
