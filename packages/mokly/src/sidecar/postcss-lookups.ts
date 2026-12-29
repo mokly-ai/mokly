@@ -18,12 +18,15 @@ import {
 
 const nativeExtensions = [".js", ".json", ".node"];
 
+/** The state of a file that a plugin read and that is gone now. No file has it, so Serve sees the removal. */
+const GONE = "gone";
+
 /**
  * The files whose change can repair a failed PostCSS request. `reported` gives the files that the
  * plugins named before the failure. A file that changed after the last read of a plugin has no
- * state, also when a plugin named it, so Serve sees a correction that a person saves during the
- * request. As in the inventory of a good request, the files of the installed packages are no
- * inputs.
+ * state, also when a plugin named it, and one that is gone has the state of no file. So Serve sees
+ * a correction that a person makes during the request. As in the inventory of a good request, the
+ * files of the installed packages are no inputs.
  */
 export async function postcssLookups(
   paths: ModulePaths,
@@ -42,11 +45,11 @@ export async function postcssLookups(
   const digests = new Map<string, string>();
   const observed = new Set<string>();
   for (const { kind, path: file, digest } of reads) {
+    if (!repositoryModule(sourceRoot, file)) continue;
     const state = pathState(file);
-    if (state === null || !repositoryModule(sourceRoot, file)) continue;
     observed.add(file);
-    states.set(file, state);
-    if (kind === "whole-file") digests.set(file, digest);
+    states.set(file, state ?? GONE);
+    if (state !== null && kind === "whole-file") digests.set(file, digest);
   }
   for (const [file, state] of await digestStates(digests))
     states.set(file, state);

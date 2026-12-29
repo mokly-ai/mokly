@@ -45,6 +45,7 @@ mod postcss_nested;
 mod postcss_owners;
 mod postcss_read_inventory;
 mod postcss_read_names;
+mod postcss_replaced;
 mod postcss_root;
 mod postcss_scan;
 mod postcss_turns;

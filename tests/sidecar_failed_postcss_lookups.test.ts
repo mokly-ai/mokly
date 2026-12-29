@@ -126,6 +126,7 @@ test("a failed PostCSS request names no reported file of a package", async (cont
 test("a failed PostCSS request gives no state to a file that changed after its read", async (context) => {
   const { root, css } = await project(context, {
     "app/view.css": "a{}",
+    "rules/deleted.txt": "bad",
     "rules/saved.txt": "bad",
     "rules/written.txt": "bad",
     "config/postcss.mjs": `import fs from "node:fs";
@@ -133,6 +134,8 @@ test("a failed PostCSS request gives no state to a file that changed after its r
       export default {plugins: [{postcssPlugin: "rules", Once(_, {result}) {
         for (const name of ["saved", "written"])
           result.messages.push({type: "dependency", file: rules + name + ".txt"});
+        fs.readFileSync(rules + "deleted.txt");
+        fs.rmSync(rules + "deleted.txt");
         fs.readFileSync(rules + "saved.txt");
         fs.writeFileSync(rules + "saved.txt", "good");
         fs.readFileSync(rules + "written.txt");
@@ -142,6 +145,7 @@ test("a failed PostCSS request gives no state to a file that changed after its r
       }}]};`,
   });
   const { lookups } = await failure(css());
+  assert.equal(lookups["rules/deleted.txt"], "gone");
   assert.equal(lookups["rules/saved.txt"], null);
   const written = "rules/written.txt";
   assert.equal(lookups[written], fileState(path.join(root, written)));

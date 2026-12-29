@@ -277,3 +277,7 @@ mod postcss_key_tests;
 #[cfg(test)]
 #[path = "_tests_/postcss_folders_tests.rs"]
 mod postcss_folders_tests;
+
+#[cfg(test)]
+#[path = "_tests_/postcss_replaced_tests.rs"]
+mod postcss_replaced_tests;

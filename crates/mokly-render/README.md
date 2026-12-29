@@ -685,7 +685,9 @@ view after the edit and counts real process starts and hello calls.
   reported folders. It keeps the evidence of each good result, without the CSS,
   until the compile of the root ends, because the cache can drop its record before
   that. When the kept evidence is larger than the limit of the cache, the root keeps
-  the names of the files and folders instead. [`src/postcss_folders.rs`](./src/postcss_folders.rs) defines `Report`,
+  the names of the files and folders, and the digests of the reads, instead.
+  [`src/postcss_replaced.rs`](./src/postcss_replaced.rs) compares these reads with the
+  files after a failure, because a file can change between the read and the failure. [`src/postcss_folders.rs`](./src/postcss_folders.rs) defines `Report`,
   which maps a reported folder to its watches, for a good and for a failed result.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a

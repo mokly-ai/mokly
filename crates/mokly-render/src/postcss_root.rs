@@ -9,6 +9,7 @@ use mokly_css::resolver::ImportResolver;
 use mokly_css::types::{CssProcessor, ProcessedCss};
 use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::results::Dependency;
+use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::postcss::PostCss;
@@ -31,6 +32,16 @@ impl RootPostCss {
     pub(crate) fn lookups(&self) -> (BTreeSet<String>, FailedLookups) {
         let good = self.lookups.files(&self.shared.side.source_root);
         (good, self.lookups.failures())
+    }
+
+    /// The files that changed after the plugins of a good result read them.
+    pub(crate) fn replaced(
+        &self,
+        sources: &dyn SourceTree,
+        states: &ReadStates,
+    ) -> BTreeSet<String> {
+        let root = &self.shared.side.source_root;
+        self.lookups.reads(root).replaced(root, sources, states)
     }
 
     /// The folders that the plugins reported, in a good result or before a failure.
