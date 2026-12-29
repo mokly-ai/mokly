@@ -108,3 +108,7 @@ fn real(path: &Path, files: &dyn Observers) -> bool {
 #[cfg(test)]
 #[path = "_tests_/serve_watch_reports_tests.rs"]
 mod serve_watch_reports_tests;
+
+#[cfg(test)]
+#[path = "_tests_/serve_watch_replaced_tests.rs"]
+mod serve_watch_replaced_tests;

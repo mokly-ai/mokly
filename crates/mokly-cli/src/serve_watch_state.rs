@@ -215,11 +215,7 @@ pub(super) fn failed(
         .chain(serve_watch_reports::changed(
             &folders, &plan, started, files,
         ))
-        .chain(
-            replaced
-                .into_iter()
-                .map(|path| Event::new(path, Kind::Directory)),
-        )
+        .chain(replaced.into_iter().map(Event::inferred))
         .map(Ok)
         .collect();
     if !events.is_empty() {

@@ -36,7 +36,7 @@ impl NativeObserver {
         event.source = match event.source {
             Source::Named => recovered.source(&event.path),
             Source::Replayed => Source::Named,
-            Source::Recovered => Source::Recovered,
+            Source::Recovered | Source::Inferred => event.source,
         };
         if event.moved || renames {
             self.renew(&event.path, renames && event.source == Source::Named);

@@ -53,6 +53,9 @@ pub enum Source {
     Recovered,
     /// No watch. The caller found the change by itself.
     Replayed,
+    /// No watch. The caller concludes from the times of a folder that it moved. Such a move tells
+    /// nothing about another folder, so it needs a recovery only.
+    Inferred,
 }
 
 /// Latest observed descriptor for one lexical path.
@@ -80,6 +83,14 @@ impl Event {
         }
     }
 
+    /// The move of the folder at `path` that the caller concludes from its times.
+    pub fn inferred(path: PathBuf) -> Self {
+        Self {
+            source: Source::Inferred,
+            ..Self::new(path, Kind::Directory)
+        }
+    }
+
     /// This event for another observer, which must not judge its watch again.
     pub(crate) fn replayed(mut self) -> Self {
         if self.source == Source::Named {
@@ -96,8 +107,9 @@ impl Event {
             earlier.moved || !matches!(earlier.kind, Kind::File | Kind::Modify | Kind::Metadata);
         self.source = match (earlier.source, self.source) {
             (Source::Replayed, _) | (_, Source::Replayed) => Source::Replayed,
+            (Source::Named, _) | (_, Source::Named) => Source::Named,
+            (Source::Inferred, _) | (_, Source::Inferred) => Source::Inferred,
             (Source::Recovered, Source::Recovered) => Source::Recovered,
-            _ => Source::Named,
         };
         self
     }

@@ -2,8 +2,7 @@
 #![cfg(unix)]
 
 use std::fs;
-use std::os::unix::fs::{PermissionsExt, symlink};
-use std::path::Path;
+use std::os::unix::fs::symlink;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -53,44 +52,4 @@ fn a_program_cannot_hide_the_time_of_a_change() {
     let link = temporary.path().join("link");
     symlink(&file, &link).unwrap();
     assert_eq!(files.saved(&link), None);
-}
-
-/// The two times tell a move apart from a new mode and from another entry beside the folder.
-#[test]
-fn only_a_move_changes_the_folder_and_the_names_beside_it() {
-    let temporary = tempfile::tempdir().unwrap();
-    let root = dunce::canonicalize(temporary.path()).unwrap();
-    let files = NativeObservers(Arc::new(WorkingTree));
-    let place = root.join("rules/set");
-    let old = files.now() - Duration::from_secs(3600);
-    let age = |path: &Path| fs::File::open(path).unwrap().set_modified(old).unwrap();
-    let prepare = |name: &str| {
-        fs::create_dir_all(root.join(name).join("deep")).unwrap();
-        age(&root.join(name));
-    };
-    let mode = |_: &Path| fs::set_permissions(&place, fs::Permissions::from_mode(0o750)).unwrap();
-    let beside = |_: &Path| fs::write(root.join("rules/other"), "").unwrap();
-    let moved = |prepared: &Path| {
-        fs::rename(&place, root.join("old")).unwrap();
-        fs::rename(prepared, &place).unwrap();
-    };
-    prepare("rules/set");
-    for (name, change, expected) in [
-        ("a new mode", &mode as &dyn Fn(&Path), [true, false]),
-        ("another entry", &beside, [false, true]),
-        ("a move", &moved, [true, true]),
-    ] {
-        prepare("prepared");
-        age(&root.join("rules"));
-        let start = files
-            .placed(&place)
-            .max(files.placed(&root.join("prepared")));
-        while files.now() < start.unwrap() + Duration::from_millis(20) {
-            std::hint::spin_loop();
-        }
-        let start = files.now() - Duration::from_millis(10);
-        change(&root.join("prepared"));
-        let times = [files.placed(&place), files.renamed(&place)];
-        assert_eq!(times.map(|time| time.unwrap() > start), expected, "{name}");
-    }
 }
