@@ -7,6 +7,8 @@ use std::io::{self, ErrorKind, Read};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
+use mokly_platform::links;
+
 use crate::error::{Error, InternalError, IoResult, Result};
 use crate::fingerprint::{self, Fingerprint};
 use crate::identity::RepoPath;
@@ -59,8 +61,10 @@ pub trait Disk: Send + Sync {
 /// A written path as seen from the outer working tree.
 pub struct WorkingPath {
     /// The written path up to and including its first symbolic link, if any.
+    /// Git for Windows reads a junction as a folder, so a junction is no link here.
     pub entry: RepoPath,
-    /// Whether the entry is a symbolic link.
+    /// Whether the path goes through a symbolic link or a junction, which can
+    /// keep a written name that the folder stores in another case.
     pub link: bool,
     /// The first directory that has a `.git` entry for Git to check.
     pub checkout_candidate: Option<RepoPath>,
@@ -94,11 +98,12 @@ impl Disk for SystemDisk {
                 break;
             };
             if metadata.is_symlink() {
-                working.entry = RepoPath::parse(prefix)?;
                 working.link = true;
-                break;
-            }
-            if !metadata.is_dir() {
+                if !links::is_junction(&file) {
+                    working.entry = RepoPath::parse(prefix)?;
+                    break;
+                }
+            } else if !metadata.is_dir() {
                 break;
             }
             if working.checkout_candidate.is_none()

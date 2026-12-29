@@ -41,18 +41,36 @@ impl<'a> Folders<'a> {
     /// Whether a folder on `path` stores another entry that Git also calls
     /// `composed`, so that the composed name does not tell the two apart.
     pub(crate) fn separate(&mut self, path: &RepoPath, composed: &str) -> bool {
+        self.any_folder(path.as_str(), composed, |names, part, other| {
+            let same = |name: &String| name != part && compose_name(name) == other;
+            names.contains(part) && names.iter().any(same)
+        })
+    }
+
+    /// Whether a folder on `path` stores the different names that `path` and
+    /// `other` have there.
+    pub(crate) fn stores_both(&mut self, path: &str, other: &str) -> bool {
+        self.any_folder(path, other, |names, part, other| {
+            names.contains(part) && names.contains(other)
+        })
+    }
+
+    /// Whether `test` holds for the names in a folder of `path` and for the
+    /// two different names that `path` and `other` have there.
+    fn any_folder(
+        &mut self,
+        path: &str,
+        other: &str,
+        test: impl Fn(&BTreeSet<String>, &str, &str) -> bool,
+    ) -> bool {
         let mut folder = "";
         let mut end = 0;
-        for (part, other) in path.as_str().split('/').zip(composed.split('/')) {
-            if part != other {
-                let names = self.names(folder);
-                let same = |name: &String| name != part && compose_name(name) == other;
-                if names.contains(part) && names.iter().any(same) {
-                    return true;
-                }
+        for (part, other) in path.split('/').zip(other.split('/')) {
+            if part != other && test(self.names(folder), part, other) {
+                return true;
             }
             end += part.len();
-            folder = &path.as_str()[..end];
+            folder = &path[..end];
             end += 1;
         }
         false
@@ -90,7 +108,8 @@ fn compose_name(name: &str) -> String {
     compose(name).unwrap_or_else(|| name.to_owned())
 }
 
-fn ignore_case(name: &str) -> String {
+/// The name for a comparison without case, which maps one letter to one.
+pub(crate) fn ignore_case(name: &str) -> String {
     let upper = |letter: char| {
         let mut letters = letter.to_uppercase();
         letters.next().filter(|_| letters.next().is_none())

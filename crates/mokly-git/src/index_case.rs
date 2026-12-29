@@ -1,0 +1,142 @@
+//! Index records whose names differ from a requested path only in letter case.
+
+use std::collections::{BTreeMap, HashMap};
+
+use crate::error::Result;
+use crate::identity::RepoPath;
+use crate::index_paths::IndexPaths;
+use crate::path_spellings::PathSpellings;
+use crate::repository::{GitRepository, WorkingPathStatus};
+use crate::stored_names::{Folders, ignore_case};
+
+/// Keeps each record that has the name of a requested path, or of a folder on
+/// it, in any case. A listing gives each record once, so the check of a record
+/// must stay cheap: most of them already differ in their length.
+pub(crate) struct CaseRecords {
+    records: HashMap<Vec<u8>, BTreeMap<String, bool>>,
+    /// Whether a requested ASCII name has the length of the index.
+    lengths: Vec<bool>,
+    /// Whether a requested name is not ASCII.
+    letters: bool,
+    name: Vec<u8>,
+}
+
+impl CaseRecords {
+    pub(crate) fn new<'a>(requests: impl Iterator<Item = &'a str>) -> Self {
+        let mut records = HashMap::new();
+        let mut lengths = Vec::new();
+        let mut letters = false;
+        for path in requests {
+            if path.is_ascii() {
+                lengths.resize(lengths.len().max(path.len() + 1), false);
+                lengths[path.len()] = true;
+            } else {
+                letters = true;
+            }
+            records.insert(ignore_case(path).into_bytes(), BTreeMap::new());
+        }
+        Self {
+            records,
+            lengths,
+            letters,
+            name: Vec::new(),
+        }
+    }
+
+    pub(crate) fn add(&mut self, path: &[u8], submodule: bool) {
+        self.name.clear();
+        if path.is_ascii() {
+            if self.lengths.get(path.len()) != Some(&true) {
+                return;
+            }
+            self.name.extend(path.iter().map(u8::to_ascii_uppercase));
+        } else if self.letters
+            && let Ok(path) = std::str::from_utf8(path)
+        {
+            self.name.extend(ignore_case(path).into_bytes());
+        } else {
+            return;
+        }
+        if let Some(records) = self.records.get_mut(&self.name)
+            && let Ok(path) = std::str::from_utf8(path)
+        {
+            records.insert(path.to_owned(), submodule);
+        }
+    }
+
+    /// The only record of `path`, and whether it is a submodule.
+    fn only(&self, path: &str) -> Option<(&str, bool)> {
+        let records = self.records.get(ignore_case(path).as_bytes())?;
+        let mut records = records.iter();
+        let (record, submodule) = records.next()?;
+        records.next().is_none().then_some((record, *submodule))
+    }
+}
+
+impl GitRepository {
+    /// After a rename that changes only the case, Git keeps the old name in the
+    /// index when `core.ignoreCase` is on. Give each path without a status the
+    /// status of such a record.
+    pub(crate) fn ignore_index_case(
+        &self,
+        index: &IndexPaths<'_>,
+        paths: &[PathSpellings],
+        statuses: &mut [Option<WorkingPathStatus>],
+    ) -> Result<()> {
+        let mut enabled = None;
+        let mut folders = Folders::new(self.disk.as_ref(), &self.directory);
+        for (path, status) in paths.iter().zip(statuses) {
+            if status.is_some() {
+                continue;
+            }
+            for (name, record, submodule) in path
+                .names
+                .iter()
+                .flat_map(|name| similar(&index.similar, name))
+            {
+                let enabled = match enabled {
+                    Some(enabled) => enabled,
+                    None => *enabled.insert(self.setting("core.ignoreCase")?),
+                };
+                if !enabled {
+                    return Ok(());
+                }
+                if folders.stores_both(name, record) || !self.opens(record) {
+                    continue;
+                }
+                *status = Some(if submodule {
+                    WorkingPathStatus::Submodule(RepoPath::parse(record)?)
+                } else {
+                    WorkingPathStatus::Tracked
+                });
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// A copied configuration can turn `core.ignoreCase` on for a volume that
+    /// keeps the two names apart.
+    fn opens(&self, record: &str) -> bool {
+        self.disk.canonicalize(&self.directory.join(record)).is_ok()
+    }
+}
+
+/// The record of the file `path`, and then those of the submodules above it.
+fn similar<'a>(
+    records: &'a CaseRecords,
+    path: &'a RepoPath,
+) -> impl Iterator<Item = (&'a str, &'a str, bool)> {
+    let file = records.only(path.as_str()).filter(|record| !record.1);
+    let submodules = path.prefixes().filter_map(|prefix| {
+        let (record, submodule) = records.only(prefix)?;
+        submodule.then_some((prefix, record, true))
+    });
+    file.map(|(record, _)| (path.as_str(), record, false))
+        .into_iter()
+        .chain(submodules)
+}
+
+#[cfg(test)]
+#[path = "_tests_/index_case_tests.rs"]
+mod index_case_tests;

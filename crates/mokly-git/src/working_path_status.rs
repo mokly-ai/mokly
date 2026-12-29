@@ -23,10 +23,12 @@ impl GitRepository {
                 .runner
                 .stream(&self.file_listing_request(&INDEX_RECORDS), &mut index);
             let index = index.finish(streamed)?;
-            paths
+            let mut statuses: Vec<_> = paths
                 .iter()
                 .map(|path| path.find(|name| index.status(name)))
-                .collect()
+                .collect();
+            self.ignore_index_case(&index, &paths, &mut statuses)?;
+            statuses
         };
 
         for round in 0..2 {

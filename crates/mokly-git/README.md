@@ -89,7 +89,7 @@ nested checkout, or the directory of a tracked submodule. It checks the
 index for exact entries and gitlinks. It uses bounded `ls-files` queries to
 check Git's standard excludes and nested checkout boundaries. A written
 path through a symbolic link uses the first link's status. Pass the target
-as a separate path to check it. Empty input starts no Git command. The index
+as a separate path to check it. A Windows junction counts as a folder. Empty input starts no Git command. The index
 listing goes through `Runner::stream`, which has no output bound, and the
 reader keeps only the records of the requested paths. A path matches in its
 loaded spelling and in the
@@ -251,7 +251,9 @@ extraction cleanup after cancellation between two moved files.
   finds the spellings of each path, with the stored names of
   [`src/stored_names.rs`](./src/stored_names.rs) and the composed names of
   [`src/composed_names.rs`](./src/composed_names.rs).
-  [`src/index_paths.rs`](./src/index_paths.rs) filters the index records.
+  [`src/index_paths.rs`](./src/index_paths.rs) filters the index records, and
+  [`src/index_case.rs`](./src/index_case.rs) finds the only record that differs
+  from a path in case.
 - [`src/source_key.rs`](./src/source_key.rs) defines `CheckoutIdentity`, and
   derives the source key and the checkout identity from one hash of the
   checkout settings.

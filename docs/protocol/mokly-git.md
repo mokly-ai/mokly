@@ -85,6 +85,15 @@ these spellings:
 - A load through a symbolic link can keep a name that differs in case from the
   link on disk. Git applies an ignore rule to the name in its argument, so the
   check asks for the loaded name first and then for the stored name.
+- After a rename that changes only the case, the index can keep the old name.
+  With `core.ignoreCase` on, a file without a record of its own takes the
+  status of the only record that differs from it in case. The same rule holds
+  for the submodules above the file. It applies only when the disk opens the
+  file by the name of that record.
+
+Git for Windows reads a junction as a folder. So a file below a junction has
+its own status there. Below a symbolic link, a file has the status of the first
+link.
 
 Each status comes with one name for the file, in the spelling of Git. The
 `ignored-module` warnings group the loads by that name, so two spellings of one

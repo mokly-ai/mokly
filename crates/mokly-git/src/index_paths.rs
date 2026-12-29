@@ -7,6 +7,7 @@ use std::mem;
 use crate::command::DEFAULT_OUTPUT_LIMIT;
 use crate::error::{Error, Result};
 use crate::identity::RepoPath;
+use crate::index_case::CaseRecords;
 use crate::repository::WorkingPathStatus;
 
 /// The `ls-files` flags that print the records of this filter.
@@ -20,12 +21,15 @@ pub(crate) struct IndexPaths<'a> {
     requests: BTreeSet<&'a str>,
     tracked: BTreeSet<&'a str>,
     submodules: BTreeMap<&'a str, RepoPath>,
+    /// The records for a request that no exact record names.
+    pub(crate) similar: CaseRecords,
     pending: Vec<u8>,
     failure: Option<Error>,
 }
 
 impl<'a> IndexPaths<'a> {
     pub(crate) fn new(requests: impl Iterator<Item = &'a RepoPath> + Clone) -> Self {
+        let similar = CaseRecords::new(requests.clone().flat_map(RepoPath::prefixes));
         Self {
             wanted: requests
                 .clone()
@@ -35,6 +39,7 @@ impl<'a> IndexPaths<'a> {
             requests: requests.map(RepoPath::as_str).collect(),
             tracked: BTreeSet::new(),
             submodules: BTreeMap::new(),
+            similar,
             pending: Vec::new(),
             failure: None,
         }
@@ -86,10 +91,12 @@ impl<'a> IndexPaths<'a> {
         let Some(tab) = record.iter().position(|byte| *byte == b'\t') else {
             return Err(Error::MalformedOutput);
         };
+        let submodule = &record[..tab] == b"160000";
+        self.similar.add(&record[tab + 1..], submodule);
         let Some(&path) = self.wanted.get(&record[tab + 1..]) else {
             return Ok(());
         };
-        if &record[..tab] == b"160000" {
+        if submodule {
             self.submodules.insert(path, RepoPath::parse(path)?);
         } else if self.requests.contains(path) {
             self.tracked.insert(path);
