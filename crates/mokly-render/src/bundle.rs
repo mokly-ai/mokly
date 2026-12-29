@@ -110,7 +110,7 @@ pub(crate) fn describe(
         bundle_styles::prepare(
             compiler.as_ref(),
             ModuleGraph::new(modules, values),
-            names.graphs,
+            names,
             params,
             &RendererRoots::new(config, files, names, &BTreeSet::new())?,
             &bundle_attempt::story_previews(names.previews, modules, &story_folders),

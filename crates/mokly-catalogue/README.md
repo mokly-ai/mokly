@@ -74,9 +74,12 @@ both the lexical and the physical path of each module.
 each PostCSS request names use that form. `JavaScriptGeneration::root_modules`,
 or the `root_modules` of each folder graph, gives the name of each renderer in
 the module graph, which render input keys and the stylesheet roots and links of
-each renderer use. `JavaScriptGeneration::import_links` gives each path by which
-an import reaches its module through a symbolic link, because the module graph
-holds only the target.
+each renderer use. `RootModules` of `root_modules` looks up the same name for an
+entry module, a stories file, or a handle, so an entry behind a symbolic link
+gets its render input key and its imported stylesheets.
+`JavaScriptGeneration::import_links` gives each path by which an import reaches
+its module through a symbolic link, because the module graph holds only the
+target.
 Configured and declared stylesheets keep the form of `repository_path`. Their
 stylesheet roots and links and the declared stylesheet check use it.
 
