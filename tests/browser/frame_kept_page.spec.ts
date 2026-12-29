@@ -209,10 +209,10 @@ test("a frame gets its new mount after the browser dropped the task of a React r
     const { postMessage } = MessagePort.prototype;
     MessagePort.prototype.postMessage = function (
       this: MessagePort,
-      ...message: Parameters<MessagePort["postMessage"]>
+      ...message: unknown[]
     ) {
       if (open.dropping) open.dropped++;
-      else postMessage.apply(this, message);
+      else Reflect.apply(postMessage, this, message);
     };
   });
   await openViewer(page, false);
