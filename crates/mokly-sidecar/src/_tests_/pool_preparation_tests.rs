@@ -73,6 +73,7 @@ fn fixture() -> (State, Slot) {
             metadata_inputs: BTreeMap::new(),
             input_directories: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
+            template_imports: Vec::new(),
         }),
     );
     state.maps.insert(

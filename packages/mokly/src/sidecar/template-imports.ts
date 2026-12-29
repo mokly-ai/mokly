@@ -15,11 +15,17 @@ type Edge = Metafile["inputs"][string]["imports"][number];
 /** The loaded files that each template import matches, by its edge of the metafile. */
 export type MatchedFiles = ReadonlyMap<Edge, readonly string[]>;
 
-interface Pattern {
-  /** The leading folders, which the lookup starts from. */
-  prefix: string;
-  expression: RegExp;
-  folders: boolean;
+/** The rule for a path below the folder that a lookup starts from. */
+export interface TemplatePattern {
+  expression: string;
+  /** Whether the lookup also reads the folders below. */
+  nested: boolean;
+}
+
+/** One lookup of a template import, with the loaded files that it matched. */
+export interface TemplateLookup extends TemplatePattern {
+  directory: string;
+  files: string[];
 }
 
 /**
@@ -29,6 +35,7 @@ interface Pattern {
 export async function matchedFiles(
   metafile: Metafile,
   copies: BaseCopies,
+  lookups: TemplateLookup[] = [],
 ): Promise<MatchedFiles> {
   const matched = new Map<Edge, readonly string[]>();
   const read = new Folders();
@@ -37,11 +44,18 @@ export async function matchedFiles(
     for (const edge of imports) {
       if (!edge.external || !/^\.\.?[\\/].*\*/s.test(edge.path)) continue;
       found ??= foundFiles(metafile, copies);
-      const pattern = templatePattern(edge.path);
+      const { prefix, ...pattern } = templatePattern(edge.path);
       const files = new Map<string, string>();
-      for (const [at, file] of found)
-        if (file === importer)
-          await match(path.dirname(at), pattern, found, read, files);
+      const copied = [...copies.values()].includes(importer);
+      for (const [at, file] of found) {
+        if (file !== importer) continue;
+        const directory = await real(path.join(path.dirname(at), prefix));
+        const names = await match(directory, pattern, found, read);
+        for (const [name, file] of names) files.set(name, file);
+        // esbuild found the importer of a copy in the other folder.
+        if (!copied || at !== importer)
+          lookups.push({ directory, ...pattern, files: [...names.keys()] });
+      }
       const names = [...files.keys()].sort();
       matched.set(edge, [...new Set(names.map((name) => files.get(name)!))]);
     }
@@ -58,28 +72,26 @@ function foundFiles(metafile: Metafile, copies: BaseCopies) {
 }
 
 /** The rules of `ResolveGlob` in the resolver of esbuild. */
-function templatePattern(text: string): Pattern {
+function templatePattern(text: string): TemplatePattern & { prefix: string } {
+  const prefix = /^[^*]*[\\/]/.exec(text)![0];
+  const rest = text.slice(prefix.length);
   let expression = "";
-  let folders = false;
+  let nested = false;
   let globstar = false;
   let last = 0;
-  for (const star of text.matchAll(/\*+/g)) {
+  for (const star of rest.matchAll(/\*+/g)) {
     const end = star.index + star[0].length;
-    expression += literal(text.slice(last, star.index), globstar);
+    expression += literal(rest.slice(last, star.index), globstar);
     globstar =
       star[0].length > 1 &&
-      /^$|[\\/]/.test(text.charAt(star.index - 1)) &&
-      /^$|[\\/]/.test(text.charAt(end));
+      /^$|[\\/]/.test(rest.charAt(star.index - 1)) &&
+      /^$|[\\/]/.test(rest.charAt(end));
     expression += globstar ? "(?:[^/]*(?:/|$))*" : "[^/]*";
-    folders ||= globstar;
+    nested ||= globstar;
     last = end;
   }
-  expression += literal(text.slice(last), globstar);
-  return {
-    prefix: /^[^*]*[\\/]/.exec(text)![0],
-    expression: new RegExp(`^${expression}$`),
-    folders,
-  };
+  expression += literal(rest.slice(last), globstar);
+  return { prefix, expression: `^${expression}$`, nested };
 }
 
 function literal(text: string, globstar: boolean): string {
@@ -105,37 +117,51 @@ class Folders {
   }
 }
 
+/** Each entry that a pattern matches, by its path below the folder. A folder is no match. */
+export async function matchedEntries(
+  directory: string,
+  { expression, nested }: TemplatePattern,
+  read = new Folders(),
+  skipped: (folder: string) => boolean = () => false,
+): Promise<Array<[string, fs.Dirent]>> {
+  const matches = new RegExp(expression);
+  const matched: Array<[string, fs.Dirent]> = [];
+  const visit = async (folder: string): Promise<void> => {
+    // One read at a time leaves the file threads to the other requests.
+    for (const entry of await read.entries(path.resolve(directory, folder))) {
+      const name = folder + entry.name;
+      if (!entry.isDirectory()) {
+        if (matches.test(name)) matched.push([name, entry]);
+      } else if (nested && !skipped(entry.name)) await visit(`${name}/`);
+    }
+  };
+  await visit("");
+  return matched;
+}
+
 /** A file below the folder has its own path. A linked file has the path of its target. */
 async function match(
   directory: string,
-  { prefix, expression, folders }: Pattern,
+  pattern: TemplatePattern,
   found: ReadonlyMap<string, string>,
   read: Folders,
-  files: Map<string, string>,
-): Promise<void> {
-  const start = await real(path.join(directory, prefix));
+): Promise<Map<string, string>> {
+  const files = new Map<string, string>();
+  const matches = new RegExp(pattern.expression);
   const add = (name: string, at: string) => {
     const file = found.get(at);
     if (file !== undefined) files.set(name, file);
   };
   for (const at of found.keys()) {
-    if (!inside(start, at)) continue;
-    const name = logical(start, at);
-    if ((folders || !name.includes("/")) && expression.test(prefix + name))
-      add(prefix + name, at);
+    if (!inside(directory, at)) continue;
+    const name = logical(directory, at);
+    if ((pattern.nested || !name.includes("/")) && matches.test(name))
+      add(name, at);
   }
-  const visit = async (folder: string): Promise<void> => {
-    // One read at a time leaves the file threads to the other requests.
-    for (const entry of await read.entries(path.resolve(start, folder))) {
-      const name = prefix + folder + entry.name;
-      if (entry.isSymbolicLink()) {
-        if (expression.test(name))
-          add(name, await real(path.join(start, folder, entry.name)));
-      } else if (folders && entry.isDirectory())
-        await visit(`${folder}${entry.name}/`);
-    }
-  };
-  await visit("");
+  for (const [name, entry] of await matchedEntries(directory, pattern, read))
+    if (entry.isSymbolicLink())
+      add(name, await real(path.join(directory, name)));
+  return files;
 }
 
 /** esbuild also follows the links and keeps the letter case of the import. */

@@ -139,6 +139,7 @@ pub(crate) fn result(dependency_root: &str, react: &str) -> results::Bundle {
             metadata_inputs: BTreeMap::from([("package.json".to_owned(), Some("root".to_owned()))]),
             input_directories: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
+            template_imports: Vec::new(),
         }),
         generation: "generation".into(),
         modules: Default::default(),

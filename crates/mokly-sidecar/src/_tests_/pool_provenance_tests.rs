@@ -64,6 +64,7 @@ fn sharing_code_keeps_different_unmapped_directory_records() {
                         metadata_inputs: Default::default(),
                         input_directories: Default::default(),
                         metadata_directories: Default::default(),
+                        template_imports: Vec::new(),
                     }),
                 })))
             }))

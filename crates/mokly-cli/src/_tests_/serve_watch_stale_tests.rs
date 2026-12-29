@@ -24,7 +24,7 @@ fn generation() -> Unimock {
     generation_of(catalogue())
 }
 
-pub(super) fn generation_of(catalogue: PreparedCatalogue) -> Unimock {
+pub(crate) fn generation_of(catalogue: PreparedCatalogue) -> Unimock {
     Unimock::new((
         RenderGenerationMock::catalogue
             .next_call(matching!())
@@ -67,7 +67,7 @@ fn identity(path: &'static str) -> impl Clause {
         .answers_arc(Arc::new(move |_, _| Ok(Some(path.into()))))
 }
 
-pub(super) fn replayed(events: Arc<Mutex<Vec<Event>>>) -> impl Clause {
+pub(crate) fn replayed(events: Arc<Mutex<Vec<Event>>>) -> impl Clause {
     ObserverMock::replay
         .each_call(matching!(_))
         .answers_arc(Arc::new(move |_, replay| {

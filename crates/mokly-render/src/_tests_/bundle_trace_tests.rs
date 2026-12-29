@@ -70,6 +70,7 @@ fn result(cache: CacheOutcome) -> MethodResult {
             metadata_inputs: Default::default(),
             input_directories: Default::default(),
             metadata_directories: Default::default(),
+            template_imports: Vec::new(),
         }),
     }))
 }

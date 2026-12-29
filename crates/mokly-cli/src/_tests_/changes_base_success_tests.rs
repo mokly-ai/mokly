@@ -124,6 +124,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                     metadata_inputs: BTreeMap::new(),
                     input_directories: BTreeMap::new(),
                     metadata_directories: BTreeMap::new(),
+                    template_imports: Vec::new(),
                     unmapped_dependency_directories: None,
                 }),
                 generation: "base-bundle".into(),

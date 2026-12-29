@@ -10,6 +10,7 @@ use mokly_model::prop_schema::Primitive;
 use serde_json::Number;
 
 use crate::diagnostic::Issue;
+use crate::template_imports::TemplateFolder;
 
 /// Keeps a provider generation alive while catalogue or graph users retain it.
 pub trait GenerationLease: Debug + Send + Sync {}
@@ -36,8 +37,10 @@ pub struct JavaScriptGeneration {
     pub resolution_files: BTreeSet<String>,
     /// Consumed-module directories whose file membership can change resolution.
     pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
+    /// The folders that the template imports read, for each lookup. Empty outside Serve.
+    pub template_folders: BTreeMap<String, Vec<TemplateFolder>>,
     /// The dependency folder that admits each resolution file or directory of a dependency.
-    /// Empty when the two fields above keep logical names, outside Serve.
+    /// Empty when the fields above keep logical names, outside Serve.
     pub resolution_roots: BTreeMap<String, PathBuf>,
     /// The real path that each resolution file and directory had when Serve mapped it, or none
     /// for an absent one. A path whose projection failed has no entry. Empty outside Serve.

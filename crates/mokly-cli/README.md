@@ -741,8 +741,8 @@ changed.
   `Attempts`, which stops a failed rebuild whose own writes start the next one.
   [`src/serve_watch_moves.rs`](./src/serve_watch_moves.rs) defines `Moves`, which
   does the same after a good rebuild for a folder that moved at a watch root or
-  above one, for a change behind the link of a rule folder, and for a write that
-  only the recovery of a hidden move shows.
+  above one, for a change behind the link of a rule folder, for a write that only
+  the recovery of a hidden move shows, and for a new match of a template import.
   [`src/serve_watch_rules.rs`](./src/serve_watch_rules.rs) finds the real folder
   of each such rule folder. A link can lead to a folder that does not exist yet,
   so Serve sees when that folder appears. It follows a `..` in the order of the

@@ -3,6 +3,7 @@
 import type { ContentInputs } from "./ContentInputs.js";
 import type { PreviewSelection } from "./PreviewSelection.js";
 import type { ReuseEvidence } from "./ReuseEvidence.js";
+import type { TemplateImport } from "./TemplateImport.js";
 import type { ViteRecipe } from "./ViteRecipe.js";
 
 // prettier-ignore
@@ -88,4 +89,8 @@ inputDirectories: { [key in string]: Array<string> },
 /**
  * Logical directory membership for the core reuse stamp.
  */
-metadataDirectories: { [key in string]: Array<string> }, };
+metadataDirectories: { [key in string]: Array<string> },
+/**
+ * The lookups of the template imports, with the files that they matched.
+ */
+templateImports?: Array<TemplateImport>, };

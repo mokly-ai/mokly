@@ -8,8 +8,11 @@ use std::time::Duration;
 use mokly_git::control::{Cancellation, Clock, Shutdown, Signal};
 
 use crate::cache_types::Storage;
-use crate::error::{Error, InternalError, Result};
-use crate::storage_tree::vanished;
+use crate::error::{Error, Result};
+
+use self::size_watch::SizeWatch;
+
+mod size_watch;
 
 /// Maximum cleanup wait after the final stop signal.
 pub(crate) const STOP_GRACE: Duration = Duration::from_millis(100);
@@ -94,9 +97,7 @@ pub struct TimedCommands {
 
 impl Commands for TimedCommands {
     /// Supervises the child until it settles, the deadline passes, or the tree
-    /// passes the byte limit. The size check recounts the whole private root at
-    /// most once per second, because each count walks the complete tree, and it
-    /// ignores files that vanish while the manager runs.
+    /// passes the byte limit, which `SizeWatch` checks at each poll.
     fn run(&self, command: &Command) -> Result<Vec<u8>> {
         if self.cancellation.cancelled() {
             return Err(Error::Cancelled);
@@ -106,7 +107,14 @@ impl Commands for TimedCommands {
         let mut shutdown = Shutdown::default();
         let mut cancelled = false;
         let mut settled = false;
-        let mut size_check = start;
+        let mut size = command.byte_limit.map(|limit| {
+            SizeWatch::new(
+                self.storage.as_ref(),
+                self.clock.as_ref(),
+                command.size_root.as_deref().unwrap_or(&command.directory),
+                limit,
+            )
+        });
         let result = loop {
             let now = self.clock.now();
             cancelled |= self.cancellation.cancelled();
@@ -123,18 +131,10 @@ impl Commands for TimedCommands {
                 break Err(Error::InstallTimeout);
             }
             if !cancelled
-                && now >= size_check
-                && let Some(limit) = command.byte_limit
+                && let Some(size) = &mut size
+                && let Err(error) = size.check(now)
             {
-                match self.storage.size(
-                    command.size_root.as_deref().unwrap_or(&command.directory),
-                    limit,
-                ) {
-                    Ok(_) => {}
-                    Err(Error::Internal(InternalError::Io { source })) if vanished(&source) => {}
-                    Err(error) => break Err(error),
-                }
-                size_check = now.saturating_add(Duration::from_secs(1));
+                break Err(error);
             }
             match child.poll() {
                 Ok(true) => {

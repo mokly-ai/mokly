@@ -30,7 +30,7 @@ pub(crate) struct Request {
 impl Request {
     /// A membership directory reports its own files, and every other target needs its parent.
     pub(crate) fn of(path: &Path, plan: &Plan) -> Self {
-        let directory = if plan.resolution_directories.contains_key(path) {
+        let directory = if plan.lists(path) {
             path
         } else {
             path.parent().unwrap_or(path)

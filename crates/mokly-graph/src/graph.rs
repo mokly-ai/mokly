@@ -91,6 +91,7 @@ impl Graph {
         ));
         let original_sources: BTreeSet<_> = catalogue.model.sources.iter().cloned().collect();
         catalogue.dependency_directories.clear();
+        catalogue.inventory.dependency_files.clear();
         if let Some(generation) = &catalogue.javascript.generation {
             catalogue
                 .dependency_directories
@@ -130,6 +131,17 @@ impl Graph {
             comparison_input::stylesheet_imports(&mut stylesheet_imports, &root, &bundle);
             stylesheet_resolution.stylesheet(&bundle);
             styles::register_modules(&config, &mut module_names, &bundle)?;
+            let asset_inputs: Vec<_> = bundle
+                .assets
+                .values()
+                .flat_map(|asset| asset.input_paths().cloned())
+                .collect();
+            dependency_inputs::stylesheet(
+                &mut catalogue,
+                &bundle,
+                &asset_inputs,
+                &self.inputs.dependency_aliases,
+            );
             names.insert(&bundle.route, false)?;
             let stylesheet_key = stylesheet_keys::input(&config_key, &root, &bundle);
             let document_key = stylesheet_keys::output(&bundle);
@@ -152,22 +164,6 @@ impl Graph {
                     root: root.clone(),
                     asset: None,
                 },
-            );
-            let asset_inputs: Vec<_> = bundle
-                .assets
-                .values()
-                .flat_map(|asset| asset.input_paths().cloned())
-                .collect();
-            catalogue.dependency_directories.extend(
-                bundle
-                    .inputs
-                    .keys()
-                    .chain(bundle.dependency_digests.keys())
-                    .chain(asset_inputs.iter())
-                    .filter(|path| !bundle.repository_aliases.contains(*path))
-                    .filter_map(|path| {
-                        dependency_inputs::directory(path, &self.inputs.dependency_aliases)
-                    }),
             );
             stylesheet_jobs::register_assets(&root, bundle.assets, &mut names, &mut resources)?;
             stylesheet_sources.extend(
@@ -212,6 +208,10 @@ impl Graph {
             &mut resources,
             &mut imported_by,
         )?;
+        dependency_inputs::keep(
+            &mut catalogue.inventory.dependency_files,
+            original_sources.iter().chain(plugin_inputs.keys()),
+        );
         let sources = &mut catalogue.model.sources;
         source_aliases::list(self.tree.as_ref(), &config.repo_root, sources);
         sources.extend(stylesheet_sources);
