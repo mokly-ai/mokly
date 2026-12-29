@@ -64,7 +64,7 @@ async fn json_serve_reports_readiness_and_a_normal_signal_stop() {
     let mut ready = String::new();
     stdout.read_line(&mut ready).await.unwrap();
     assert_eq!(ready, "{\"state\":\"ready\"}\n");
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
     let index = client
         .get(format!("{url}/{}", viewer("index.json")))
         .send()
