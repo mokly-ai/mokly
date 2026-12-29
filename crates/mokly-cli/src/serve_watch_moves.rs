@@ -18,6 +18,9 @@ pub(super) enum Way {
     Linked,
     /// Only the recovery of a hidden move gave the watch that tells of the change.
     Recovered,
+    /// Another folder took the place of a folder that a failed plugin reported, or of one above
+    /// it, before Serve watched that place.
+    Unwatched,
 }
 
 /// The time of the last good rebuild, and the folders that moved during one since Serve started.

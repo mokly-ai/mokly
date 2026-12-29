@@ -18,7 +18,7 @@ use mokly_watch::plan::Plan;
 
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_files::Observers;
-use crate::serve_watch_moves::Moves;
+use crate::serve_watch_moves::{Moves, Way};
 use crate::serve_watch_plan::PlanRecord;
 use crate::serve_watch_reports;
 
@@ -164,7 +164,8 @@ impl Repairs {
 
 /// Keep the adopted plan after a failed rebuild. The lookups of a failed stylesheet replace those
 /// of an earlier failure, and another failure keeps them. A lookup file that changed after its
-/// read, in a directory without a watch, replays. So does a change in a reported folder.
+/// read, in a directory without a watch, replays. So does a change in a reported folder, and the first
+/// folder that took the place of one. A plugin can replace its folder in each run.
 pub(super) fn failed(
     state: &Mutex<State>,
     lookups: Option<&CompileLookups>,
@@ -198,8 +199,14 @@ pub(super) fn failed(
         })
         .collect();
     let folders = serve_watch_reports::unwatched(&lookups.reported, &plan, observer.as_ref());
+    let places = serve_watch_reports::unseen(&lookups.reported, &plan, observer.as_ref(), files);
     if observer.replace(&plan).is_err() {
         lock(state).refresh = true;
+    }
+    let mut replaced = serve_watch_reports::replaced(&places, started, files);
+    if !replaced.is_empty() {
+        let moves = &mut lock(state).moves;
+        replaced.retain(|path| moves.first(Way::Unwatched, path));
     }
     let events: Vec<_> = unobserved
         .into_iter()
@@ -208,6 +215,11 @@ pub(super) fn failed(
         .chain(serve_watch_reports::changed(
             &folders, &plan, started, files,
         ))
+        .chain(
+            replaced
+                .into_iter()
+                .map(|path| Event::new(path, Kind::Directory)),
+        )
         .map(Ok)
         .collect();
     if !events.is_empty() {

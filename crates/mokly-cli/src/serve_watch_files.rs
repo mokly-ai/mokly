@@ -45,6 +45,9 @@ pub(super) trait Observers: Send + Sync {
     /// The time when an entry of the folder of `path` last appeared, left, or got another name. A
     /// moved folder keeps its own time, so that time tells nothing about the move.
     fn renamed(&self, path: &Path) -> Option<SystemTime>;
+    /// The time of the last change of the folder or link at `path` itself, which its move changes
+    /// too. Windows gives no such time, so there it is the time of `renamed`.
+    fn placed(&self, path: &Path) -> Option<SystemTime>;
     /// The path with every symbolic link resolved, or `None` for an absent path.
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>>;
     /// The target of the link at `path` as it is written, also when it leads nowhere.
@@ -86,6 +89,13 @@ impl Observers for NativeObservers {
     }
     fn renamed(&self, path: &Path) -> Option<SystemTime> {
         fs::metadata(path.parent()?).ok()?.modified().ok()
+    }
+    fn placed(&self, path: &Path) -> Option<SystemTime> {
+        if cfg!(unix) {
+            change_time(&fs::symlink_metadata(path).ok()?)
+        } else {
+            self.renamed(path)
+        }
     }
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>> {
         Ok(self.0.project(path)?.map(|node| node.identity))

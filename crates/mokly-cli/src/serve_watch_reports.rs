@@ -2,7 +2,7 @@
 //! so a save during the failed preparation gave no event.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use mokly_css::dependencies::DirectoryDependency;
@@ -30,6 +30,45 @@ pub(super) fn unwatched(
     directories
 }
 
+/// The `reported` folders and the folders above them whose place `observer` does not watch yet. The
+/// path of a folder behind a link is left out, because its real path is reported too.
+pub(super) fn unseen(
+    reported: &BTreeSet<DirectoryDependency>,
+    plan: &Plan,
+    observer: &dyn Observer,
+    files: &dyn Observers,
+) -> BTreeSet<PathBuf> {
+    let mut places = BTreeSet::new();
+    for folder in reported {
+        let path = plan.repository.join(&folder.path);
+        let folders = path.ancestors();
+        let inside =
+            |path: &&Path| **path != *plan.repository && path.starts_with(&plan.repository);
+        places.extend(folders.take_while(inside).map(Path::to_owned));
+    }
+    places.retain(|path| {
+        path.parent()
+            .is_some_and(|parent| !observer.observes(parent) && real(parent, files))
+    });
+    places
+}
+
+/// The `places` where another folder or link stands since `started`. A move gives the entry a new
+/// change time and its folder a new modification time. A new mode gives only the first, and
+/// another entry beside it only the second.
+pub(super) fn replaced(
+    places: &BTreeSet<PathBuf>,
+    started: SystemTime,
+    files: &dyn Observers,
+) -> Vec<PathBuf> {
+    let now = files.now();
+    let recent = |time: SystemTime| earliest(started, time) <= time && time <= now;
+    let moved = |path: &&PathBuf| {
+        files.placed(path).is_some_and(recent) && files.renamed(path).is_some_and(recent)
+    };
+    places.iter().filter(moved).cloned().collect()
+}
+
 /// The changes directly in `directories` since `started`. A saved file that an input pattern takes
 /// gives its own event. Without one, new names give an event of their directory, because a removed
 /// file has no time. Without a change there is no event, so a plugin that reports two folders in
@@ -42,7 +81,6 @@ pub(super) fn changed(
 ) -> Vec<Event> {
     let now = files.now();
     let recent = |time: SystemTime| earliest(started, time) <= time && time <= now;
-    let real = |path: &&PathBuf| matches!(files.identity(path), Ok(Some(real)) if real == **path);
     let changed = |directory: &PathBuf| {
         let names = files.names(directory).unwrap_or_default();
         let paths = names.iter().map(|name| directory.join(name));
@@ -58,7 +96,13 @@ pub(super) fn changed(
         }
         saved
     };
-    directories.iter().filter(real).flat_map(changed).collect()
+    let directories = directories.iter().filter(|path| real(path, files));
+    directories.flat_map(changed).collect()
+}
+
+/// Whether `path` exists and leads through no link.
+fn real(path: &Path, files: &dyn Observers) -> bool {
+    matches!(files.identity(path), Ok(Some(real)) if real == path)
 }
 
 #[cfg(test)]
