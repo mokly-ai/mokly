@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { SlotDraft } from "../generated/sidecar/SlotDraft.js";
 
 import { digest } from "./data.js";
+import { placedOwner } from "./nested-renders.js";
 import type {
   AuthoringRuntime,
   Owner,
@@ -83,12 +84,13 @@ export function slotRegion(
   session: RenderSession,
   slot: SlotPlacement,
   capture: StyleCapture | null,
+  surrounding: Owner | null,
 ): (output: ReactNode) => ReactNode {
   const React = runtime.react;
   const id = session.nextRegion();
   const { draft } = slot;
   draft.regionIds.push(id);
-  const owner = { ...slot.owner, seen: new Set<string>() };
+  const owner = placedOwner(slot.owner, surrounding);
   const ownerPath = supplierStyleOwner(owner, session, capture);
   const [start, end] = session.boundaries(
     `mokly-slot:start id="${id}" instance="${draft.instanceRegionId}" name="${markerName(draft.name)}"`,

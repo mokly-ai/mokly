@@ -15,6 +15,7 @@ use super::cdp::CdpError;
 use super::commands::Command;
 use super::environment::browser_environment;
 use super::launch::{self, Started};
+use super::slots::PictureSlot;
 use super::switches::Sandbox;
 
 /// The cause of the warning when the server runs as root.
@@ -68,19 +69,20 @@ impl Launcher {
     /// the server writes one warning with the cause. When it stops too, the
     /// picture fails with its error line, and the next picture tries the
     /// sandbox again. A browser without the sandbox reaches only the origin
-    /// of `document`.
+    /// of `document`. Each browser holds `slot` until it has ended.
     pub(super) async fn start(
         &self,
         program: &Path,
         document: &Url,
+        slot: &PictureSlot,
     ) -> Result<Started, CaptureError> {
         let sandbox = self.sandbox();
-        let cause = match self.answer(program, sandbox, document).await? {
+        let cause = match self.answer(program, sandbox, document, slot).await? {
             Start::Answered(started) => return Ok(*started),
             Start::Stopped(line) if sandbox == Sandbox::On => line,
             Start::Stopped(line) => return Err(stopped(program, line)),
         };
-        match self.answer(program, Sandbox::Off, document).await? {
+        match self.answer(program, Sandbox::Off, document, slot).await? {
             Start::Answered(started) => {
                 self.turn_off(cause.as_deref().unwrap_or(STOPPED));
                 Ok(*started)
@@ -117,6 +119,7 @@ impl Launcher {
         program: &Path,
         sandbox: Sandbox,
         document: &Url,
+        slot: &PictureSlot,
     ) -> Result<Start, CaptureError> {
         let mut started = launch::start(
             program,
@@ -125,6 +128,7 @@ impl Launcher {
             self.checkout.as_deref(),
             sandbox,
             document,
+            slot,
         )?;
         match started
             .cdp

@@ -12,8 +12,11 @@ Broad traversal prunes these directory names at every depth below a root:
 `.git`, `node_modules`, `dist`, `coverage`, `target`, `test-results`,
 `playwright-report`, and `.context`. The output directory of `build`,
 `mokly-static/` by default, and its transaction paths are pruned by path
-whatever their names. The operating system's cache directory is outside the
-repository and never watched.
+whatever their names. The
+[reservation directory](./mokly-export-safety.md#output-ownership-and-confinement)
+that a build makes beside its output is pruned at every depth below a root too,
+also under the private name that it first gets. The operating system's cache
+directory is outside the repository and never watched.
 
 - A root directory is a traversal waypoint, not an exemption for its whole
   subtree. A candidate that is an ancestor of, or equal to, a root is never

@@ -160,7 +160,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   generation through a `WeakRef`, so a released generation does not stay in
   memory because of a setup without a cleanup. It
   remembers each setup failure by its generation and folder, and it throws
-  that failure again for each later story of that pair.
+  that failure again for each later story of that pair. It also holds a copy
+  of what the nested React renders of the hooks recorded, such as their taken
+  ids and their markers. `startFromSetup` in `story-render.ts` runs the hooks in
+  a session of their own and starts each story from this copy, so the ids and
+  the markers of a story do not depend on which view ran the hooks.
 - [`src/sidecar/render.ts`](./render.ts) holds `render`, which
   renders screens and Mokly components inside the renderer that
   `handleRenderer` gives. It, `page-render.ts`, and `story-render.ts` run the
@@ -200,7 +204,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   which `renderMarkup` calls. It keeps the instance records whose instance
   region reached the output, and the slot records of those instances. It
   drops the region ids of the slot placements that did not reach the output.
-  It closes up the input order of each scope.
+  It closes up the input order of each scope. It marks a displaced use as
+  `numbered` only when a use that holds its id reached the output.
 - [`src/sidecar/story-render.ts`](./story-render.ts) holds `renderStory`.
   It first awaits `setupStories`, so that the `beforeAll` setup of the story's
   generation and Storybook folder is active before it composes a fresh portable
@@ -1686,7 +1691,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   own data properties and stop at a proxy, so no getter runs.
   [`src/sidecar/render-session.ts`](./render-session.ts) holds `renderScope`,
   which gives a render the runtime, the exports, and the bridge lookups of the
-  graph of its entry.
+  graph of its entry. It also holds `renderSession`, which makes the state of
+  one render. Its `nestedOwner` is the owner of each `defineComponent` wrapper
+  that has no owner around it in a nested React render, such as a
+  `renderToStaticMarkup` call of a component. React gives such a render no
+  context of the render around it.
+  [`src/authoring/nested-renders.ts`](../authoring/nested-renders.ts) marks the
+  owners in a nested render with a site of their own. Then `instancePlacement`
+  in [`src/authoring/usage.ts`](../authoring/usage.ts) gives a nested use and
+  another use one id only when they are equal. It also keeps the ids that each
+  kind of use has alone. When a use gets another id than that, its record goes
+  into `displaced`, with the uses that hold the id.
 - [`src/sidecar/bundle-exports.ts`](./bundle-exports.ts) holds
   `BundleExports`, the exports of an evaluated graph on both compile paths:
   its entry modules, its stories files, the renderer of each part, the

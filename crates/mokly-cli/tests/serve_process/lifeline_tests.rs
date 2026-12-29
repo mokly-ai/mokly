@@ -115,8 +115,9 @@ async fn ready(stdout: &mut BufReader<ChildStdout>) -> String {
 
 /// Return the status of the catalogue index, or none when Serve does not answer.
 async fn index_status(url: &str) -> Option<u16> {
-    let request = reqwest::get(format!("{url}/{}", viewer("index.json")));
-    match tokio::time::timeout(GUARD, request).await {
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let request = client.get(format!("{url}/{}", viewer("index.json")));
+    match tokio::time::timeout(GUARD, request.send()).await {
         Ok(Ok(response)) => Some(response.status().as_u16()),
         _ => None,
     }

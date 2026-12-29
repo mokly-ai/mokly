@@ -8,10 +8,11 @@ import type { InvocationSource } from "../generated/sidecar/InvocationSource.js"
 
 import { digest, encodeProps } from "./data.js";
 import { firstFreeId, type InstanceId } from "./instance-names.js";
+import { isNested, nestedSite } from "./nested-renders.js";
 import type {
   AuthoringRuntime,
   HeldId,
-  InputIds,
+  IdTable,
   Owner,
   RenderSession,
   StyleCapture,
@@ -52,34 +53,37 @@ function oneInstance(held: HeldId, use: UseInputs): boolean {
 }
 
 /**
- * The id of a use in its input scope. `local` is its id in its own slot, which
- * each placement of the slot repeats, and `base` is that id without its number.
- * `read` can read authored values, so it runs only when another slot of the
- * scope holds an id that the use can take.
+ * The id of a use in a table. `local` is its id in its own slot, which each
+ * placement of the slot repeats, and `base` is that id without its number.
+ * With `compare`, a placement repeats the id only with equal inputs. `read` can
+ * read authored values, so it runs only when the inputs of a use matter.
  */
-function scopeId(
-  { held, sites }: InputIds,
+function takeId(
+  { held, sites }: IdTable,
   site: string | undefined,
   local: string,
   base: string,
   read: () => UseInputs,
+  compare = false,
 ): string {
   let ids = sites.get(site);
-  if (!ids) sites.set(site, (ids = new Map<string, string>()));
-  const placed = ids.get(local);
-  if (placed !== undefined) return placed;
-  let inputs: UseInputs | undefined;
+  if (!ids) sites.set(site, (ids = new Map<string, string[]>()));
+  let placed = ids.get(local);
+  if (!placed) ids.set(local, (placed = []));
+  const repeated = compare
+    ? placed.find((id) => oneInstance(held.get(id)!, read()))
+    : placed[0];
+  if (repeated !== undefined) return repeated;
   const taken = {
     has(id: string) {
       const use = held.get(id);
       return (
-        use !== undefined &&
-        (use.sites.has(site) || !oneInstance(use, (inputs ??= read())))
+        use !== undefined && (use.sites.has(site) || !oneInstance(use, read()))
       );
     },
   };
   const id = taken.has(local) ? firstFreeId(base, taken) : local;
-  ids.set(local, id);
+  placed.push(id);
   const use = held.get(id);
   if (use) use.sites.add(site);
   else
@@ -87,8 +91,13 @@ function scopeId(
       order: held.size,
       sites: new Set([site]),
       sources: new Map(),
+      drafts: [],
     });
   return id;
+}
+
+function idTable(): IdTable {
+  return { held: new Map(), sites: new Map() };
 }
 
 /** Place a use, whose caller remembers its draft before React renders another use. */
@@ -104,12 +113,18 @@ export function instancePlacement(
   const scopeKey = JSON.stringify(scope);
   let ids = session.inputIds.get(scopeKey);
   if (!ids) {
-    ids = { held: new Map(), sites: new Map() };
+    ids = { all: idTable(), direct: idTable(), nested: idTable() };
     session.inputIds.set(scopeKey, ids);
   }
   const base = local.numbered ? local.id.replace(/-\d+$/u, "") : local.id;
-  const id = scopeId(ids, parent.site, local.id, base, read);
-  const use = ids.held.get(id)!;
+  let inputs: UseInputs | undefined;
+  const readOnce = () => (inputs ??= read());
+  const nested = isNested(parent);
+  const kind = nested ? ids.nested : ids.direct;
+  const own = takeId(kind, parent.site, local.id, base, readOnce);
+  const id = takeId(ids.all, parent.site, own, base, readOnce, nested);
+  const use = ids.all.held.get(id)!;
+  const blocker = id === own ? undefined : ids.all.held.get(own);
   const firstSlot = session.slots.length;
   return {
     placement: {
@@ -119,13 +134,18 @@ export function instancePlacement(
       owner,
       ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
       order: use.order,
-      ...(id === base ? {} : { numbered: true }),
+      ...(id === base || own === base ? {} : { numbered: true }),
     },
     /** `propsKey` names the props of the use before a temporary edit. */
     remember(draft: InstanceDraft, propsKey: string) {
-      use.record ??= useRecord(draft.componentPath, propsKey, draft.source);
-      for (const { name, sourceSlotKey } of session.slots.slice(firstSlot))
-        if (!use.sources.has(name)) use.sources.set(name, sourceSlotKey);
+      const slots = session.slots.slice(firstSlot);
+      for (const held of [use, kind.held.get(own)!]) {
+        held.record ??= useRecord(draft.componentPath, propsKey, draft.source);
+        for (const { name, sourceSlotKey } of slots)
+          if (!held.sources.has(name)) held.sources.set(name, sourceSlotKey);
+      }
+      if (!blocker) use.drafts.push(draft);
+      else if (id !== base) session.displaced.set(draft, blocker);
     },
   };
 }
@@ -139,10 +159,11 @@ export function renderInstance(
   runtime: AuthoringRuntime,
   session: RenderSession,
   draft: InstanceDraft,
+  parent: Owner,
   output: ReactNode,
   capture: StyleCapture | null,
 ): ReactNode {
-  return instanceRegion(runtime, session, draft, capture)(output);
+  return instanceRegion(runtime, session, draft, parent, capture)(output);
 }
 
 /** Keep one placement when React retries the same component body. */
@@ -150,12 +171,18 @@ export function instanceRegion(
   runtime: AuthoringRuntime,
   session: RenderSession,
   draft: InstanceDraft,
+  parent: Owner,
   capture: StyleCapture | null,
 ): (output: ReactNode) => ReactNode {
   session.instances.push(draft);
   const { key, regionId, componentPath, propsKey } = draft;
   const React = runtime.react;
-  const owner: Owner = { kind: "instance", instanceKey: key, seen: new Set() };
+  const owner: Owner = {
+    kind: "instance",
+    instanceKey: key,
+    ...(isNested(parent) ? { site: nestedSite } : {}),
+    seen: new Set(),
+  };
   const [start, end] = session.boundaries(
     `mokly-instance:start id="${regionId}" path="${componentPath}" instance="${key}" props="${propsKey}"`,
     `mokly-instance:end id="${regionId}"`,
