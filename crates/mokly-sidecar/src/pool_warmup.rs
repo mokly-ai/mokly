@@ -8,6 +8,7 @@ use crate::pool::Pool;
 use crate::pool_cleanup::{pending, stale_generation};
 use crate::pool_exchange::reusable;
 use crate::pool_preparation::{Preparation, Prerequisites};
+use crate::pool_recycle::replace;
 use crate::pool_requests::generation;
 use crate::pool_state::{Slot, State};
 use crate::wire::MethodResult;
@@ -78,7 +79,7 @@ impl Pool {
                 if reusable(&error) {
                     break (true, true);
                 }
-                if let Err(error) = self.replace(index, slot.control.as_ref()) {
+                if let Err(error) = replace(&self.state, index, slot.control.as_ref()) {
                     tracing::warn!(%error, slot = index, "sidecar warm-up kill failed");
                 }
                 break (true, false);

@@ -126,23 +126,10 @@ fn no_process_starts_in_a_slot_before_the_old_process_exits() {
         let pool = harness.pool.clone();
         let ending = thread::spawn(move || end.run(&pool));
         gate.entered();
-        let earlier = harness.pool.lock().ticket;
-        let pool = harness.pool.clone();
-        let queued = thread::spawn(move || pool.request(css("/head", "queued")));
-        let waits = {
-            let state = harness.pool.lock();
-            let state = harness
-                .pool
-                .ready
-                .wait_while(state, |state| state.ticket == earlier)
-                .unwrap();
-            state.waiting.len()
-        };
-        gate.open();
+        let queued = harness.queue(css("/head", "queued")).open(&gate);
         ending.join().unwrap().unwrap();
         queued.join().unwrap().unwrap();
         harness.pool.abort().unwrap();
-        assert_eq!(waits, 1, "{end:?}: the slot was free before the exit");
         assert_eq!(*order.lock().unwrap(), ["exit", "start"], "{end:?}");
     }
 }

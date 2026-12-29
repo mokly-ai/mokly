@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { documentDouble } from "../../../tests/helpers/document_members.js";
+import { pageEvent } from "../../../tests/helpers/fake_frame.js";
 import { ownFrame } from "../dist/adapters/frame_mount.js";
 import type { FrameErrorCode } from "../dist/frame_adapter.js";
 import { watchSameOriginRemount } from "../dist/internal.js";
@@ -127,13 +128,19 @@ test("a watch hears each end of its mount at once, with the code of the end", ()
   assert.deepEqual(stopped, [], "a watch that the shell stopped");
 });
 
-test("a watch hears of a mount that ended with the hidden host page only at the next load", () => {
-  const url = new URL("https://app.test/static/screen.html");
+/** A frame in a host page whose page events the test sends. */
+function hostedFrame() {
   const host = new EventTarget();
   const frame = Object.assign(new EventTarget(), {
     contentDocument: null,
     ownerDocument: { defaultView: host },
   }) as unknown as HTMLIFrameElement;
+  return { frame, host };
+}
+
+test("a watch hears of a mount that ended with the hidden host page only at the next load", () => {
+  const url = new URL("https://app.test/static/screen.html");
+  const { frame, host } = hostedFrame();
   const release = ownFrame(frame, () => release());
   const ends: FrameErrorCode[] = [];
   watchSameOriginRemount(
@@ -148,4 +155,69 @@ test("a watch hears of a mount that ended with the hidden host page only at the 
   frame.dispatchEvent(new Event("load"));
   frame.dispatchEvent(new Event("load"));
   assert.deepEqual(ends, ["disposed"]);
+});
+
+test("a host page that the browser keeps keeps its mounts at each leave and return", () => {
+  const { frame, host } = hostedFrame();
+  const heard: string[] = [];
+  const release = ownFrame(
+    frame,
+    () => {
+      heard.push("dispose");
+      release();
+    },
+    { leave: () => heard.push("leave"), back: () => heard.push("back") },
+  );
+  host.dispatchEvent(pageEvent("pageshow", false));
+  for (let round = 0; round < 2; round++) {
+    host.dispatchEvent(pageEvent("pagehide", true));
+    host.dispatchEvent(pageEvent("pageshow", true));
+  }
+  assert.deepEqual(heard, ["leave", "back", "leave", "back"]);
+  host.dispatchEvent(pageEvent("pagehide", false));
+  host.dispatchEvent(pageEvent("pagehide", true));
+  host.dispatchEvent(pageEvent("pageshow", true));
+  assert.deepEqual(heard.slice(4), ["dispose"], "a released mount");
+});
+
+test("a mount that asks for a new one ends at once, and the watch remounts the frame once it is empty", () => {
+  const url = new URL("https://app.test/static/screen.html#place");
+  const { frame } = hostedFrame();
+  const opened: string[] = [];
+  Object.assign(frame, {
+    contentWindow: { location: { replace: (to: string) => opened.push(to) } },
+  });
+  const watch = (signal: AbortSignal) => {
+    const heard: string[] = [];
+    watchSameOriginRemount(
+      frame,
+      url,
+      signal,
+      (code) => heard.push(code),
+      () => heard.push("remount"),
+    );
+    return heard;
+  };
+  const load = () => frame.dispatchEvent(new Event("load"));
+  const release = ownFrame(frame, () => release());
+  const heard = watch(new AbortController().signal);
+  release("disposed", true);
+  assert.deepEqual(
+    { heard, opened },
+    {
+      heard: ["disposed"],
+      opened: ["about:blank"],
+    },
+  );
+  load();
+  load();
+  assert.deepEqual(heard, ["disposed", "remount"]);
+
+  const controller = new AbortController();
+  const releaseNext = ownFrame(frame, () => releaseNext());
+  const stopped = watch(controller.signal);
+  releaseNext("disposed", true);
+  controller.abort();
+  load();
+  assert.deepEqual(stopped, ["disposed"], "a watch that the shell stopped");
 });

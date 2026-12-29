@@ -7,7 +7,7 @@ use crate::pool::SidecarPool;
 use crate::wire::MethodResult;
 
 use super::process::Mode;
-use super::support::{Event, Gate, Harness, css, waiting};
+use super::support::{Event, Gate, Harness, css};
 
 #[test]
 fn a_waiting_request_starts_the_process_after_the_old_reap() {
@@ -32,13 +32,11 @@ fn a_waiting_request_starts_the_process_after_the_old_reap() {
     let pool = harness.pool.clone();
     let maintenance = thread::spawn(move || pool.maintain_head_return().unwrap());
     gate.entered();
-    let pool = harness.pool.clone();
-    let request = thread::spawn(move || pool.request(css("/head", "head")).unwrap());
+    let request = harness.queue(css("/head", "head"));
+    let request = request.open(&gate);
     let request_thread = request.thread().id();
-    waiting(&harness.pool, 1);
-    gate.open();
     assert!(maintenance.join().unwrap());
-    request.join().unwrap();
+    request.join().unwrap().unwrap();
     harness.pool.abort().unwrap();
     assert_eq!(*spawner.lock().unwrap(), Some(request_thread));
 }
@@ -61,10 +59,8 @@ fn head_demand_during_hello_uses_the_replacement_without_another_spawn() {
     let pool = harness.pool.clone();
     let maintenance = thread::spawn(move || pool.maintain_head_return().unwrap());
     gate.entered();
-    let pool = harness.pool.clone();
-    let request = thread::spawn(move || pool.request(css("/head", "head")));
-    waiting(&harness.pool, 1);
-    gate.open();
+    let request = harness.queue(css("/head", "head"));
+    let request = request.open(&gate);
     assert!(maintenance.join().unwrap());
     let result = request.join().unwrap();
     let events = harness.events.read();
@@ -98,12 +94,10 @@ fn base_demand_during_hello_reaps_the_replacement_before_handover() {
     let pool = harness.pool.clone();
     let maintenance = thread::spawn(move || pool.maintain_head_return().unwrap());
     gate.entered();
-    let pool = harness.pool.clone();
-    let request = thread::spawn(move || pool.request(css("/base", "later")).unwrap());
-    waiting(&harness.pool, 1);
-    gate.open();
+    let request = harness.queue(css("/base", "later"));
+    let request = request.open(&gate);
     assert!(maintenance.join().unwrap());
-    request.join().unwrap();
+    request.join().unwrap().unwrap();
     let events = harness.events.read();
     harness.pool.abort().unwrap();
     assert_eq!(

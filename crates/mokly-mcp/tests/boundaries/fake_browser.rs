@@ -11,10 +11,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_mcp::browser::{
-    BrowserLookup, ChromiumCapture, Frame, Layout, PictureRequest, ServerProcess, SystemExecutables,
+    BrowserLookup, ChromiumCapture, Frame, Layout, PictureRequest, PictureSlot, PictureSlots,
+    ServerProcess, SystemExecutables,
 };
 use mokly_model::axes::ColorScheme;
-use mokly_platform::processes::SystemProcessGroups;
+use mokly_platform::processes::{ProcessGroups, SystemProcessGroups};
 use tempfile::TempDir;
 use url::Url;
 
@@ -80,13 +81,22 @@ if [ "$sandbox" = sandbox ]; then
     /// The capture of the system with `MOKLY_BROWSER` set to this browser, for
     /// the server process `server`.
     pub(super) fn capture(&self, server: ServerProcess) -> ChromiumCapture {
+        self.capture_in(server, Arc::new(SystemProcessGroups))
+    }
+
+    /// As [`Self::capture`], but `groups` owns the processes of each browser.
+    pub(super) fn capture_in(
+        &self,
+        server: ServerProcess,
+        groups: Arc<dyn ProcessGroups>,
+    ) -> ChromiumCapture {
         let lookup = BrowserLookup::new(
             Some(self.program().into()),
             None,
             &[],
             Arc::new(SystemExecutables),
         );
-        ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups), server)
+        ChromiumCapture::new(lookup, groups, server)
     }
 
     /// For each start in order, `sandbox`, or `no-sandbox` when its arguments
@@ -151,4 +161,9 @@ pub(super) fn request() -> PictureRequest {
         scheme: ColorScheme::Light,
         layout: Layout::Frame { full_page: false },
     }
+}
+
+/// A picture slot of its own.
+pub(super) async fn slot() -> PictureSlot {
+    PictureSlots::new(1).take().await
 }

@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { RefObject } from "react";
+import { flushSync } from "react-dom";
 
 import type { FrameEvent } from "@mokly/frame";
 import {
@@ -199,7 +200,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
             if (session.status === "loading") setStatus("ready");
             endSession();
           },
-          replace,
+          // Firefox can drop the task of a render that React scheduled as a
+          // kept page left. A synchronous render needs no such task.
+          () => flushSync(replace),
         );
         if (canvasInput)
           updateCanvasSettings(

@@ -56,6 +56,22 @@ their letters. Names from source lines and names from all props were
 rejected, because an edit above a use, or of any prop, would then change its
 id.
 
+A nested render is a React render that the author's code starts itself, such
+as with `renderToStaticMarkup`. React gives it no context of the render around
+it. So a `defineComponent` wrapper at the root of a nested render has the entry
+as its owner, also when a component starts the nested render. Inside the render
+or a slot of another wrapper, the owner follows the usual rules. All nested
+renders of one view take their ids together, those of the loaders and the
+`beforeEach` hooks of its story included. They take the ids in the order in
+which they run. A nested use, which is an instance in a nested render, shares
+the ids of its input scope with the other instances of that scope, under the
+[numbered id rules](#nested-uses). Each render of a view starts without taken ids, so the ids do
+not depend on earlier renders. A story starts with the ids that the nested
+renders of the `beforeAll` hooks of its
+[setup](./mokly-storybook-setup.md#setup-before-render) took. These hooks
+belong to no view, so they run without the edits of a view, and a registered
+component in them gets the viewport `desktop` and the colour scheme `light`.
+
 ## Naming Props
 
 The top-level configuration field `instanceNameProps` of the
@@ -84,7 +100,8 @@ and a named instance whose id equals an earlier number also takes a number.
 Slot content that a component renders more than once places one instance more
 than once, and these placements repeat no id.
 
-Each numbered instance gives one `instance-numbered`
+Each numbered instance, except in the case of [nested uses](#nested-uses)
+below, gives one `instance-numbered`
 [build warning](./mokly-build-warnings.md). Its subject is the rendered entry,
 a variant included, as for the
 [invocation warnings](./mokly-entry-props.md#schema-inference) of
@@ -116,10 +133,42 @@ most screens that render a component twice would then fail. A number can
 change when an earlier instance changes, so the warning asks for a name, and
 `--strict` fails a repeated id without one.
 
+### Nested Uses
+
+A nested use and an instance outside nested renders that has the same id share
+it when their component, props, source, and forwarded slots are equal.
+Otherwise the later one takes a number. So a nested render never stops a build
+because of a shared id. When slot content renders more than once in nested renders,
+its placements share an id under the same rule. An id outside nested renders
+changes because of a nested render only when an earlier one took it for another
+use, or when another changed id now has it. For example, a dropped nested
+`button` moves the next `button` to `button-2`, and a later instance named
+`button-2` then gets `button-2-2`. The `beforeAll` hooks of a story run earlier
+than its uses.
+
+Only a wrapper takes an id in a nested render. A story component use has no
+record there, because it finds its render only through the React context.
+
+The author can use only the text of a nested render, or drop its markup. Its
+uses still take their ids, but they have no record. An instance gives no
+warning when it has a number only because of such an id. In detail, some
+instances have a number only because nested uses share their input scope. Such
+an instance gives the warning only when the output holds a use that took its id
+without such a number.
+
+Decision: a nested use takes its id before anyone knows whether its markup
+reaches the output, because a [temporary edit](./mokly-component-controls.md)
+finds an instance by its id during the render. So a dropped nested render can
+change an id. A warning in that case was rejected, because `--strict` would
+then fail code that renders correctly. Separate ids for nested uses were
+rejected, because two instances of one scope with one id and other props stop
+the build.
+
 ## Related Docs
 
 - [Component instance identity](./mokly-instances.md)
 - [Story component uses](./mokly-story-component-uses.md)
+- [Storybook story setup](./mokly-storybook-setup.md)
 - [Component usage records](./mokly-component-usage-records.md)
 - [Configuration](./mokly-configuration.md#configuration-discovery)
 - [Build warnings](./mokly-build-warnings.md)

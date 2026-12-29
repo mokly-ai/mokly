@@ -61,8 +61,14 @@ pub trait WorkerControl: Send + Sync {
     fn shutdown(&self) -> Result<()>;
     /// Stop the whole process tree and arrange for the child to be reaped.
     fn kill(&self) -> Result<()>;
-    /// Wait until the common shutdown deadline, then kill any survivor.
+    /// Wait until the common shutdown deadline, then kill any survivor. A confirmed exit ends
+    /// with the last kill of the process tree.
     fn finish(&self, deadline: u64) -> Result<()>;
+    /// Whether the last kill reached the tree, so that no later stop needs this control. A
+    /// confirmed exit can precede a last kill that failed.
+    fn tree_ended(&self) -> bool {
+        true
+    }
 }
 
 /// A process session and its concurrently usable shutdown handle.

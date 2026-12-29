@@ -12,7 +12,7 @@ use tokio::sync::{Notify, mpsc};
 use unimock::{Clause, MockFn, Unimock, matching};
 use url::Url;
 
-use crate::browser::{BrowserCaptureMock, CaptureError, Picture, PictureRequest};
+use crate::browser::{BrowserCaptureMock, CaptureError, Picture, PictureRequest, PictureSlot};
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
 use crate::tools::support::{fixture, refused};
 use crate::tools::{Content, ToolOutput};
@@ -126,25 +126,27 @@ pub(super) fn browser(
     let (log, release) = (log.clone(), Mutex::new(release));
     Unimock::new(
         BrowserCaptureMock::capture
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, request: PictureRequest| {
-                log.lock().unwrap().push("picture".into());
-                let png = pngs.lock().unwrap().pop_front().unwrap();
-                let release = release.lock().unwrap().take();
-                Box::pin(async move {
-                    if let Some((release, started)) = release {
-                        started.send(()).unwrap();
-                        release.notified().await;
-                    }
-                    match png {
-                        Some(png) => Ok(picture(png)),
-                        None => Err(CaptureError::Status {
-                            url: request.url,
-                            status: 404,
-                        }),
-                    }
-                })
-            })),
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new(
+                move |_, request: PictureRequest, _: PictureSlot| {
+                    log.lock().unwrap().push("picture".into());
+                    let png = pngs.lock().unwrap().pop_front().unwrap();
+                    let release = release.lock().unwrap().take();
+                    Box::pin(async move {
+                        if let Some((release, started)) = release {
+                            started.send(()).unwrap();
+                            release.notified().await;
+                        }
+                        match png {
+                            Some(png) => Ok(picture(png)),
+                            None => Err(CaptureError::Status {
+                                url: request.url,
+                                status: 404,
+                            }),
+                        }
+                    })
+                },
+            )),
     )
 }
 

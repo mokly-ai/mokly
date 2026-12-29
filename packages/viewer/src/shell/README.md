@@ -1251,10 +1251,13 @@ it again when the reader presses Try again after a failed load. After a mount
 resolves, its session calls `watchSameOriginRemount` from `@mokly/frame/internal`.
 The helper works only when a built-in mount owns the frame at registration.
 It tells the shell of each end of that mount at once, with the code of the
-end. Only an end at the host page's `pagehide` waits for the next load, because
-the page can return from the browser's cache with its markers. The shell
-then rejects readiness, aborts the session signal, drops
-the subscription and mount, removes the registry session, and sends
+end. Only an end at a `pagehide` that drops the host page waits for the next
+load. A host page that the browser keeps in its cache keeps its mounts, so the
+shell does nothing at the return. When a frame does not answer after the
+return, the helper tells the shell of the end, empties the frame, and then tells the
+shell to mount it again. At
+an end, the shell rejects readiness, aborts the session signal, drops the
+subscription and mount, removes the registry session, and sends
 `canvas-blur`, while its rendered status stays ready or becomes ready. A
 `timeout` end changes none of this: its error event has failed the frame, and
 the failed session stays until the next load, so markers and inspection
@@ -1342,7 +1345,10 @@ snapshot for each session. The first list, and a list after a failed one,
 show the pending state; a list while the session holds layers keeps them
 until it settles. At most one list runs, and a change that arrives during it
 lists once more after it. Element interactions await `prepare`, which lists
-the layers unless the frame holds them, and waits for a list that runs. The
+the layers unless the frame holds them, and waits for a list that runs. An
+interaction that waited for the frame's next list awaits `latest` instead,
+which leaves a failed list failed, so the call rejects with `unavailable`. The
+geometry refresh of markers and highlights reads `latest` too. The
 registry hands the frame's `layers` event to the controller, which lists
 again while the session holds layers or after a failed list, and a `hover`
 or `click` that names an element that the held layers lack, which lists

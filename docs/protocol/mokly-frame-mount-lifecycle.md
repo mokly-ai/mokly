@@ -1,9 +1,12 @@
 # Frame Mount Lifecycle
 
+Status: In Firefox, some changes of the viewer can wait after a return from the browser's cache until a later change shows them, until the stopped render item (`plans/follow-ups/firefox-stops-viewer-renders-after-a-cached-return.md`) removes the cause.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#mount-lifecycle).
 It defines how a mount loads its document, how a host opens a frame for its
 mount, how a new session replaces an old one, which later loads end a mount,
-and how a host mounts the frame again.
+how a host mounts the frame again, and what happens when the host page returns
+from the browser's cache.
 
 ## Loading
 
@@ -130,10 +133,11 @@ that mount has ended, and the frame's same-origin document is its assigned
 resource, such as after the reader goes back. The shell mounts nothing at a
 load of another resource. It also mounts nothing at a load of a document that
 it cannot read, such as a page on a separate origin. A frame of a custom
-adapter gets no fresh mount at a later load.
+adapter gets no fresh mount at a later load. The one exception is a mount that
+ended at the return of a [kept host page](#kept-host-pages).
 
-Decision: the shell mounts a frame again only at a load of its assigned
-resource, because a fresh mount navigates the frame to that resource and would
+Decision: apart from that exception, the shell mounts a frame again only at a
+load of its assigned resource, because a fresh mount navigates the frame to that resource and would
 undo the reader's own navigation. A fresh mount at each later load was
 rejected for that reason. A fresh mount after a request rejects with
 `disposed` was rejected for the same reason, and because the shell makes no
@@ -141,6 +145,48 @@ request while nothing changes. A fresh mount of a custom adapter's frame was
 rejected, because the shell cannot tell whether a custom mount ended, and a
 custom mount that resolves before the load of its own navigation would mount
 again without end.
+
+## Kept Host Pages
+
+A browser can keep the host page in its back/forward cache when the reader
+leaves it, and show the same page again at Back or Forward. The host page and
+the pages of its frames stop and continue together. So each ready mount of a
+built-in adapter continues, with its frame probe, its pick, its highlights, its
+Inspect state, and the markers that use it. This holds at each leave and
+return. A `pagehide` with `persisted` false says that the browser drops the
+page. It ends each mount and the work of each frame probe.
+
+At a return, the adapters repair what the browser stopped or lost:
+
+- A `postMessageAdapter` mount that is ready sends `hello` again in its
+  session. A frame probe answers with `ready`. The mount ends when no `ready`
+  comes in 5,000 ms, when a request times out before the `ready`, or when a
+  request from before the return still has no reply at the `ready`, because the
+  browser lost its message. The frame probe of an earlier Mokly gives no answer,
+  because it ended its work when the page left.
+- A mount that has not settled greets a document that has loaded again, with a
+  new limit of 5,000 ms. It navigates the frame again when the document has not
+  loaded, or when `sameOriginAdapter` has not accepted it, because a browser can
+  stop a load when it keeps the page.
+
+A mount that ends at a return sends no event. A request that times out rejects
+with `timeout`, and each other request rejects with `disposed`. The React shell
+then empties only that frame and mounts it again. The new document has a frame
+probe that no earlier session reached, also when the address has a fragment.
+The frame loses its scroll position, and a page that the reader opened in it
+during the check and that has not loaded yet. A host highlight in the frame
+goes, a host pick that waits for the reader ends with `navigation`, and the
+markers of the frame are `unavailable` until the new mount is ready.
+
+Decision: the mount follows the life of its page, because then no second path
+must repair a page that works. These options were rejected:
+
+- A new mount of every frame at each return, because a frame on a separate
+  origin then loads again and loses its scroll position each time.
+- A reload of the host page at its return, because the reader then loses the
+  place that the browser kept.
+- A host page that the browser cannot keep, because each Back then loads the
+  whole viewer again.
 
 ## Related Docs
 

@@ -7,7 +7,7 @@ use crate::methods::Call;
 use crate::pool_cleanup::stale_generation;
 use crate::pool_preparation::Prerequisites;
 use crate::pool_requests::generation;
-use crate::pool_state::{Affinity, Slot, State};
+use crate::pool_state::{Affinity, Hold, Slot, State};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Loaded {
@@ -106,13 +106,48 @@ pub(super) fn acquire(
 /// slot still starts.
 pub(super) fn bind_context(state: &mut State, call: &Call, index: usize, root: &Path) {
     if let Some(context) = call.postcss_context() {
+        let hold = state
+            .affinity
+            .get(context)
+            .filter(|affinity| affinity.index == index && affinity.source_root == root)
+            .map_or(Hold::Reserved, |affinity| affinity.hold);
         state.affinity.insert(
             context.into(),
             Affinity {
                 index,
                 source_root: root.into(),
+                hold,
             },
         );
+    }
+}
+
+impl State {
+    /// The process of slot `index` answered a request of `context` and stays in the pool. A
+    /// context that was released during the request has no entry, or a later one of another slot.
+    pub(super) fn hold_context(&mut self, context: &str, index: usize) {
+        if let Some(affinity) = self.affinity.get_mut(context)
+            && affinity.index == index
+        {
+            affinity.hold = Hold::Live;
+        }
+    }
+
+    /// The process of slot `index` ended, and its plugin state with it.
+    pub(super) fn end_contexts(&mut self, index: usize) {
+        for affinity in self.affinity.values_mut() {
+            if affinity.index == index {
+                affinity.hold = Hold::Reserved;
+            }
+        }
+    }
+
+    /// Slot `index` gets no process, so another slot can take the contexts that no process
+    /// holds. A live context keeps the slot, because a new process would lose its plugin state
+    /// without an error.
+    pub(super) fn free_reserved(&mut self, index: usize) {
+        self.affinity
+            .retain(|_, affinity| affinity.index != index || affinity.hold == Hold::Live);
     }
 }
 

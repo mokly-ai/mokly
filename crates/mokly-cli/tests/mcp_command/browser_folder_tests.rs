@@ -1,4 +1,5 @@
-//! The folders of a picture browser stay out of the checkout that the server works in.
+//! The folders of a picture browser stay out of the checkout that the server works in, and
+//! its temporary folder is deleted with its profile where the socket of Chromium fits.
 
 use std::fs;
 
@@ -14,7 +15,8 @@ fn a_temporary_folder_in_the_checkout_gets_no_file_of_a_picture_browser() {
     let folder = TempDir::new().unwrap();
     let root = fs::canonicalize(folder.path()).unwrap();
     let checkout = root.join("checkout");
-    let outside = root.join("outside");
+    // The socket path of Chromium has no room for one more folder below this one.
+    let outside = root.join("o".repeat(60));
     let inside = checkout.join("tmp");
     let working = checkout.join("docs/design");
     for folder in [&checkout.join(".git"), &inside, &working, &outside] {
@@ -43,7 +45,7 @@ fn a_temporary_folder_in_the_checkout_gets_no_file_of_a_picture_browser() {
             assert!(!profile.starts_with(&checkout), "{profile:?}");
             assert!(!profile.exists(), "{profile:?}");
             if in_checkout {
-                assert_eq!(Some(browser_temporary.as_path()), profile.parent());
+                assert_eq!(browser_temporary, profile.join("tmp"));
             } else {
                 assert_eq!(&browser_temporary, temporary);
                 assert_eq!(profile.parent(), Some(temporary.as_path()));

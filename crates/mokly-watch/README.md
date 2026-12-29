@@ -18,7 +18,8 @@ its events with manual rebuild requests. `mokly-graph` owns render keys and
 `Plan` classifies events and exposes effective targets. Source roots and
 PostCSS directory recipes observe additions and removals. Required file
 ancestors keep atomic saves and missing resources observable. The deepest
-explicit root defines the denial boundary. The configuration file and each
+explicit root defines the denial boundary. Below it, the plan also leaves
+out the reservation folder of a build at any depth. The configuration file and each
 local Storybook configuration input of `ResolvedConfig::storybook_inputs` are
 exact inputs with the `config` action. A root from `main.*` matches only
 stories files.
