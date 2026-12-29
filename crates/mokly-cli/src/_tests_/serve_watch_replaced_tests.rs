@@ -77,8 +77,9 @@ fn replacements(changed: [&[&str]; 2], linked: bool, watched: &'static [&str]) -
         });
     }
     let watch = watch(Arc::new(observer), files);
+    let unused = Unimock::new(());
     [(); 2].map(|()| {
-        watch.state.lock().unwrap().begin(at(100));
+        watch.state.lock().unwrap().begin(at(100), &unused);
         watch.failed(Some(&failure), &[]);
         let events = std::mem::take(&mut *events.lock().unwrap());
         events

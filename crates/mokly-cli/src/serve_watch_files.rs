@@ -48,8 +48,7 @@ pub(super) trait Observers: Send + Sync {
     /// The time when an entry of the folder of `path` last appeared, left, or got another name. A
     /// moved folder keeps its own time, so that time tells nothing about the move.
     fn renamed(&self, path: &Path) -> Option<SystemTime>;
-    /// The time of the last change of the folder or link at `path` itself, which its move changes
-    /// too. Windows gives no such time, so there it is the time of `renamed`.
+    /// The time when the entry at `path` itself last changed or moved. Windows gives `renamed`.
     fn placed(&self, path: &Path) -> Option<SystemTime>;
     /// The path with every symbolic link resolved, or `None` for an absent path.
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>>;
@@ -101,10 +100,9 @@ impl Observers for NativeObservers {
     }
     fn placed(&self, path: &Path) -> Option<SystemTime> {
         if cfg!(unix) {
-            change_time(&fs::symlink_metadata(path).ok()?)
-        } else {
-            self.renamed(path)
+            return change_time(&fs::symlink_metadata(path).ok()?);
         }
+        self.renamed(path)
     }
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>> {
         Ok(self.0.project(path)?.map(|node| node.identity))
@@ -292,10 +290,6 @@ pub(super) fn earliest(started: SystemTime, time: SystemTime) -> SystemTime {
         .checked_sub(margin)
         .unwrap_or(SystemTime::UNIX_EPOCH)
 }
-
-#[cfg(test)]
-#[path = "_tests_/serve_watch_placed_tests.rs"]
-mod serve_watch_placed_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_files_tests.rs"]

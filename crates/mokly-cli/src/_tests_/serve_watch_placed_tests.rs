@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use mokly_catalogue::working_tree::WorkingTree;
 
-use super::{NativeObservers, Observers};
+use crate::serve_watch_files::{NativeObservers, Observers};
 
 /// Give the folder at `path` a time from an hour ago.
 fn age(path: &Path, files: &NativeObservers) {
