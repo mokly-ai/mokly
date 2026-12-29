@@ -229,9 +229,8 @@ each path that it removed. An event of such a folder is a write of the load
 while the folder holds exactly these names and each path below it is as the load
 left it. The rules above hold for the folder as a whole, so one that changes in
 each load starts no rebuild after ten. After a failed rebuild, it starts one
-more. Each other change below it is an edit, also one that the next load removes
-below that limit. For a process or thread, Mokly sees only a folder with a file
-that the load also read.
+more. Each other change below it is an edit. For a process or thread, Mokly sees
+only a folder with a file that the load also read.
 
 Decision: the state and the content that a load left tell its write from an
 edit. Rejected: each change is an edit, because a `main.*` that writes a time
