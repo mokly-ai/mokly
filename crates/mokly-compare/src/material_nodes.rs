@@ -3,9 +3,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::slice;
 
+use mokly_html::embeds;
 use mokly_html::tree::{Element, Node, RegionKind};
 
+use crate::embedded_material::Embedded;
 use crate::material::{Material, Projection, attributes, mapped, owns, whitespace};
+use crate::material_urls;
 
 enum Finish<'a> {
     Extend,
@@ -54,12 +57,18 @@ pub(crate) fn canonical(nodes: &[Node], projection: &Projection) -> Vec<Material
             };
             match frame.finish {
                 Finish::Extend => parent.output.extend(frame.output),
-                Finish::Element(element, name) => parent.output.push(Material::Element(
-                    element.namespace.clone(),
-                    name,
-                    attributes(element, projection),
-                    frame.output,
-                )),
+                Finish::Element(element, name) => {
+                    let mut children = frame.output;
+                    if let Some(embedded) = Embedded::of(element, projection) {
+                        children.push(Material::Embedded(Box::new(embedded)));
+                    }
+                    parent.output.push(Material::Element(
+                        element.namespace.clone(),
+                        name,
+                        attributes(element, projection),
+                        children,
+                    ));
+                }
                 Finish::Slot(key) => {
                     slots.insert(key.into(), frame.output);
                 }
@@ -133,26 +142,38 @@ pub(crate) fn canonical(nodes: &[Node], projection: &Projection) -> Vec<Material
             },
             Node::Element(element) => {
                 let name = element.name.to_ascii_lowercase();
-                if head && name == "style" {
+                if head && name == "style" && projection.embedding.is_none() {
                     continue;
                 }
                 frames.push(Frame::new(
                     &element.children,
-                    raw || matches!(name.as_str(), "pre" | "textarea" | "script" | "style"),
+                    raw || matches!(name.as_str(), "pre" | "textarea" | "script" | "style")
+                        || projection.embedding.is_some()
+                            && matches!(name.as_str(), "listing" | "plaintext" | "xmp"),
                     head || name == "head",
                     false,
                     Finish::Element(element, name),
                 ));
             }
             Node::Text(text) => {
-                let text = if raw { text.clone() } else { whitespace(text) };
+                let sheet = projection.embedding.is_some()
+                    && matches!(&frame.finish, Finish::Element(element, _) if embeds::holds_css(element));
+                let text = if sheet {
+                    material_urls::css(text, projection.source())
+                } else if raw {
+                    text.clone()
+                } else {
+                    whitespace(text)
+                };
                 if let Some(Material::Text(previous)) = frame.output.last_mut() {
                     previous.push_str(&text);
                 } else if !text.is_empty() {
                     frame.output.push(Material::Text(text));
                 }
             }
-            Node::Comment(text) if !text.trim_start().starts_with("mokly-") => {
+            Node::Comment(text)
+                if projection.embedding.is_some() || !text.trim_start().starts_with("mokly-") =>
+            {
                 frame.output.push(Material::Comment(text.clone()));
             }
             Node::Doctype(text) => frame

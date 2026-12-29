@@ -89,12 +89,12 @@ mod workspace_patterns;
 #[cfg(windows)]
 mod windows_durability;
 
+mod embedded_material;
 mod instance_policy;
 mod matching_tree;
 mod material;
 mod material_nodes;
 mod material_traits;
-
 mod move_candidates;
 pub mod move_types;
 pub mod moves;

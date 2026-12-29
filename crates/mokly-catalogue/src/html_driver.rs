@@ -54,10 +54,11 @@ fn run<Sink: DriverSink>(
 ) -> Sink::Output {
     let opts = TreeBuilderOpts {
         scripting_enabled: false,
+        iframe_srcdoc: shape == HtmlShape::Srcdoc,
         ..Default::default()
     };
     let builder = match shape {
-        HtmlShape::Document => TreeBuilder::new(sink, opts),
+        HtmlShape::Document | HtmlShape::Srcdoc => TreeBuilder::new(sink, opts),
         HtmlShape::Fragment => {
             let body = QualName::new(None, ns!(html), local_name!("body"));
             let context = sink.create_element(body, Vec::new(), ElementFlags::default());
