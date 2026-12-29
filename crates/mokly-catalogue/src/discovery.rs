@@ -122,12 +122,7 @@ impl Discovery for Discoverer {
             },
             None => None,
         };
-        let mut inventory = Inventory {
-            files: Vec::new(),
-            sources: Vec::new(),
-            dependency_files: BTreeMap::new(),
-            folders: Vec::new(),
-        };
+        let mut inventory = Inventory::default();
         let mut owners = BTreeMap::new();
         let mut non_native_files = BTreeMap::new();
         let mut candidates = BTreeMap::new();
