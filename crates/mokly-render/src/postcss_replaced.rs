@@ -100,3 +100,7 @@ impl Versions {
         self.whole.iter().any(|read| *read != digest)
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/postcss_last_reads_tests.rs"]
+mod postcss_last_reads_tests;
