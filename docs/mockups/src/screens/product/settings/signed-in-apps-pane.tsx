@@ -5,8 +5,12 @@ import type { Viewport } from "@mokly/mokly";
 import { MenuSheet } from "../../../components/responsive-menu";
 import { ResponsiveMenu } from "../../../entries/layout/responsive-menu.mockup";
 import { Badge } from "../../../entries/status/badge.mockup";
-import type { Login } from "../../../fixtures/api-keys";
-import { logins } from "../../../fixtures/api-keys";
+import type { Login, OutsideLogin } from "../../../fixtures/api-keys";
+import {
+  outsideWords,
+  signedInApps,
+  verified,
+} from "../../../fixtures/api-keys";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference } from "../../../fixtures/product-states";
 import { accessLines } from "../../../fixtures/scopes";
@@ -21,9 +25,25 @@ import { SettingsSurface } from "./surface";
 /** The pane's own drawing, which its controls return to. */
 export const signedInAppsPath = "app/settings/signed-in-apps";
 
-/** What one signed-in app is called: its client, on the device it named. */
-export function loginName(login: Login): string {
-  return login.client + " on " + login.device;
+/** One row of the list: a Mokly client, or an outside app. */
+export type SignedInApp = Login | OutsideLogin;
+
+/**
+ * What one signed-in app is called: a Mokly client on the device it named, or
+ * an outside app by the name it gave.
+ */
+export function loginName(login: SignedInApp): string {
+  return "app" in login ? login.app.name : login.client + " on " + login.device;
+}
+
+/**
+ * The line under the name: the device label a Mokly client sent, the domain
+ * that receives an outside app's access, or, for an app on a computer, which
+ * this list can be read from another computer, that it is one.
+ */
+function placeOf(login: SignedInApp): string {
+  if (!("app" in login)) return login.device;
+  return "host" in login.app ? login.app.host : outsideWords.onAComputer;
 }
 
 /**
@@ -31,8 +51,8 @@ export function loginName(login: Login): string {
  * own, which the API marks as current. A browser runs on its session, which
  * is no row of this list.
  */
-export function currentIn(host: Host, login: Login): boolean {
-  return host === "window" && login.current === true;
+export function currentIn(host: Host, login: SignedInApp): boolean {
+  return host === "window" && "current" in login && login.current === true;
 }
 
 /**
@@ -40,7 +60,9 @@ export function currentIn(host: Host, login: Login): boolean {
  * allowed it, and when it was last used, with revoking behind one three-dot
  * trigger. The device label names the row and proves nothing. The sign-in
  * that this app runs on says so beside its client, because two rows can name
- * the same computer.
+ * the same computer. An outside app takes the device label's place with where
+ * its access goes, and one that Mokly has not checked carries the badge
+ * beside its name, as on the approval page.
  */
 function LoginRow({
   login,
@@ -48,7 +70,7 @@ function LoginRow({
   menuOpen,
   current,
 }: {
-  login: Login;
+  login: SignedInApp;
   instance: string;
   menuOpen: boolean;
   current: boolean;
@@ -58,10 +80,25 @@ function LoginRow({
       <div className="fo-note-actions">
         <div className="fo-note-facts">
           <div className="fo-note-head">
-            <span className="fo-note-title">{login.client}</span>
-            {current && <Badge label="This app" tone="neutral" />}
+            <span className="fo-note-title">
+              {"app" in login ? login.app.name : login.client}
+            </span>
+            {current && (
+              <Badge
+                moklyInstance={instance + "-this-app"}
+                label="This app"
+                tone="neutral"
+              />
+            )}
+            {"app" in login && !verified(login.app) && (
+              <Badge
+                moklyInstance={instance + "-not-verified"}
+                label={outsideWords.notVerified}
+                tone="warning"
+              />
+            )}
           </div>
-          <span className="fo-note-detail">{login.device}</span>
+          <span className="fo-note-detail">{placeOf(login)}</span>
           <span className="fo-note-detail">
             {accessLines(login.scopes).join(" · ")}
           </span>
@@ -101,7 +138,7 @@ function SignedInApps({
             end={<MenuTriggerPlaceholder />}
           />
         ) : (
-          logins.map((login, index) => (
+          signedInApps.map((login, index) => (
             <LoginRow
               key={loginName(login) + login.used}
               login={login}
@@ -141,7 +178,7 @@ export function SignedInAppsPane({
 }) {
   const overlay =
     menuOpen && viewport === "mobile" ? (
-      <MenuSheet {...revokeMenu(loginName(logins[0]))} />
+      <MenuSheet {...revokeMenu(loginName(signedInApps[0]))} />
     ) : (
       modal
     );

@@ -13,6 +13,12 @@ pub enum Operation {
     GetConfiguration,
     #[serde(rename = "getOAuthDiscovery")]
     GetOAuthDiscovery,
+    #[serde(rename = "getMcpResourceMetadata")]
+    GetMcpResourceMetadata,
+    #[serde(rename = "registerOAuthClient")]
+    RegisterOAuthClient,
+    #[serde(rename = "getOAuthClient")]
+    GetOAuthClient,
     #[serde(rename = "issueOAuthAuthorization")]
     IssueOAuthAuthorization,
     #[serde(rename = "exchangeOAuthToken")]
