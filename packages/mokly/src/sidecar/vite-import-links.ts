@@ -19,18 +19,15 @@ import { inside } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { PnpLocations } from "./pnp-locations.js";
 import { namedPackage, packageName, suffixStart } from "./specifier.js";
+import type { ViteRequest } from "./vite-plugin.js";
 import type { CompiledViteGraph } from "./vite-recipe.js";
 import { viteFile } from "./vite-urls.js";
-
-/** The plugins whose lookup Mokly can follow. */
-const knownPlugin =
-  /^(?:vite:|builtin:|native:|mokly|(?:alias|vite-tsconfig-paths)$)/;
 
 /** Source text that makes Vite write further imports into the module. */
 const generatedImports =
   /import\.meta\.glob|import\s*\(\s*(?:\/\*.*?\*\/\s*)?`/s;
 
-/** Each file that Vite tries for an import, in its order. The name comes after each alias. */
+/** Each file that Vite tries for an import, in its order. */
 class ViteCandidates {
   private readonly inputs = new PhysicalInputs();
   private readonly configs: ConfigInputs;
@@ -38,7 +35,8 @@ class ViteCandidates {
   private readonly orders;
   private readonly mainFields: readonly string[];
   private readonly conditions: ReadonlySet<string>;
-  private readonly mapping: "none" | "used" | "unknown";
+  /** What reads the `paths` of a tsconfig: Vite itself, or a plugin before its lookup. */
+  private readonly mapping: { native: boolean; plugin: boolean };
 
   constructor(
     private readonly paths: ModulePaths,
@@ -75,27 +73,39 @@ class ViteCandidates {
           : name,
       ),
     ]);
-    const mapped =
-      ("tsconfigPaths" in resolve && resolve.tsconfigPaths === true) ||
-      plugins.some(({ name }) => name === "vite-tsconfig-paths");
-    // A plugin with a lookup of its own can answer before the mapping.
-    this.mapping = !mapped
-      ? "none"
-      : plugins.some(
-            ({ name, resolveId }) => resolveId && !knownPlugin.test(name),
-          )
-        ? "unknown"
-        : "used";
+    this.mapping = {
+      native: "tsconfigPaths" in resolve && resolve.tsconfigPaths === true,
+      plugin: plugins.some(({ name }) => name === "vite-tsconfig-paths"),
+    };
   }
 
-  *of(name: string, directory: string, selected: string): Generator<string> {
+  /** The files for the name that Vite looked up, and then the other targets of its mapping. */
+  *of(
+    { name, reached }: ViteRequest,
+    directory: string,
+    selected: string,
+  ): Generator<string> {
+    if (reached === undefined) return;
+    const { native, plugin } = this.mapping;
+    yield* this.lookup(reached, native, directory, selected);
+    if (reached !== name && plugin)
+      yield* this.lookup(name, true, directory, selected);
+  }
+
+  private *lookup(
+    name: string,
+    mapped: boolean,
+    directory: string,
+    selected: string,
+  ): Generator<string> {
     for (const request of new Set([name, name.slice(0, suffixStart(name))]))
-      for (const base of this.places(request, directory, selected))
+      for (const base of this.places(request, mapped, directory, selected))
         yield* this.files(base);
   }
 
   private *places(
     name: string,
+    mapped: boolean,
     directory: string,
     selected: string,
   ): Generator<string> {
@@ -105,21 +115,17 @@ class ViteCandidates {
       yield path.join(this.root, name);
       yield name;
     } else {
-      yield* this.mapped(name, directory);
+      if (mapped) yield* this.mapped(name, directory);
       if (name.startsWith("#")) yield* this.imported(name, directory);
       else if (this.installed(name, directory, selected)) yield selected;
     }
   }
 
   private *mapped(name: string, directory: string): Generator<string> {
-    if (this.mapping === "none") return;
     const [config, other] = this.configs.settings(directory) ?? [];
     if (!config || other) throw new Error("unknown path mapping");
-    const targets = [...usedPaths(config, name)];
-    if (config.baseUrl) targets.push(path.resolve(config.baseUrl, name));
-    if (targets.length && this.mapping === "unknown")
-      throw new Error("unknown path mapping");
-    yield* targets;
+    yield* usedPaths(config, name);
+    if (config.baseUrl) yield path.resolve(config.baseUrl, name);
   }
 
   private *imported(name: string, directory: string): Generator<string> {
@@ -184,13 +190,13 @@ class ViteCandidates {
 export function viteImportLinks(
   graphs: readonly CompiledViteGraph[],
 ): string[] {
-  const files = new Set<string>();
+  const links = new Set<string>();
   for (const graph of graphs)
-    for (const file of graphLinks(graph)) files.add(file);
-  return [...files].sort();
+    for (const link of graphLinks(graph)) links.add(link);
+  return [...links].sort();
 }
 
-function graphLinks({ open, compile }: CompiledViteGraph): string[] {
+function* graphLinks({ open, compile }: CompiledViteGraph): Generator<string> {
   const { files, lookup, paths, resolutions } = open.input;
   const { config, environments } = open.setup.server;
   const routes = new LinkRoutes(paths);
@@ -211,24 +217,35 @@ function graphLinks({ open, compile }: CompiledViteGraph): string[] {
         : undefined;
     if (!importer || !module) continue;
     const directory = path.dirname(importer);
-    let text: string | undefined;
-    const written = (source: string) => {
-      text ??= Buffer.from(files.get(importer) ?? []).toString("utf8");
-      return text.includes(source) || generatedImports.test(text);
-    };
-    for (const [source, { name, target }] of imports) {
-      const selected = viteFile(target);
+    const direct = new Set<string>();
+    const linked: Array<{
+      file: string;
+      source: string;
+      links: readonly string[];
+    }> = [];
+    for (const [source, request] of imports) {
+      const selected = viteFile(request.target);
       if (!selected) continue;
-      routes.add(
-        [name, directory],
-        selected,
-        () => candidates.of(name, directory, selected),
-        // A plugin can look up a file that the module does not import.
-        () => imported(module, paths.name(selected)) && written(source),
+      const { name, reached } = request;
+      const links = routes.of([name, reached, directory], selected, () =>
+        candidates.of(request, directory, selected),
       );
+      const file = paths.name(selected);
+      if (links.length) linked.push({ file, source, links });
+      else direct.add(file);
     }
+    if (!linked.length) continue;
+    const text = Buffer.from(files.get(importer) ?? []).toString("utf8");
+    // A plugin can also look up a file. Such a request counts only when the module imports the
+    // file, no other request without a link gives it, and the source has the name.
+    for (const { file, source, links } of linked)
+      if (
+        !direct.has(file) &&
+        imported(module, file) &&
+        (text.includes(source) || generatedImports.test(text))
+      )
+        for (const link of links) yield paths.name(link);
   }
-  return routes.names;
 }
 
 function imported({ imports, valueImports = [] }: Module, file: string) {

@@ -1829,7 +1829,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/import-links.ts`](./import-links.ts) gives the files for each
   import of an esbuild bundle. `viteImportLinks` in
   [`src/sidecar/vite-import-links.ts`](./vite-import-links.ts) gives them for
-  the imports that the Vite compile recorded, and calls no consumer code.
+  the imports that the Vite compile recorded, and calls no consumer code. The
+  plugin `viteReachedNames` in
+  [`src/sidecar/vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) records
+  the name that reaches the lookup of Vite, so an import that a plugin answers
+  itself gives no path.
   `CompiledGeneration` keeps the paths as `importLinks`.
 - [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
   `failedLookups`, the files that a failed request puts into the `lookups` of its

@@ -150,6 +150,7 @@ export function bundleImportLinks(
   graph: { modules: readonly Module[]; physical: ReadonlyMap<string, string> },
 ): { importLinks: string[] } {
   const routes = new LinkRoutes(paths);
+  const links = new Set<string>();
   const candidates = new BundleCandidates(paths);
   const edges = new MetafileEdges(metafile, paths.sourceRoot);
   for (const [importer, { imports }] of Object.entries(metafile.inputs)) {
@@ -165,21 +166,24 @@ export function bundleImportLinks(
       const name = written ?? original;
       if (external || !name) continue;
       const selection = edges.selection(file);
-      if (selection.kind === "physical")
-        routes.add([name, directory, kind], selection.file, () =>
-          candidates.of(name, directory, kind),
-        );
+      if (selection.kind !== "physical") continue;
+      for (const link of routes.of(
+        [name, directory, kind],
+        selection.file,
+        () => candidates.of(name, directory, kind),
+      ))
+        links.add(paths.name(link));
     }
   }
   for (const { path: importer, linkedNames = [] } of graph.modules) {
     const directory = path.dirname(graph.physical.get(importer)!);
     for (const [name, module] of linkedNames) {
       const selected = graph.physical.get(module);
-      if (selected !== undefined)
-        routes.add([name, directory], selected, () => [
-          path.resolve(directory, name),
-        ]);
+      if (selected === undefined) continue;
+      const file = path.resolve(directory, name);
+      for (const link of routes.of([file], selected, () => [file]))
+        links.add(paths.name(link));
     }
   }
-  return { importLinks: routes.names };
+  return { importLinks: [...links].sort() };
 }

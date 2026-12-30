@@ -50,9 +50,11 @@ export interface ViteCompileSettings {
 }
 
 /** The result of one import of a module. */
-interface ViteRequest {
+export interface ViteRequest {
   /** The name after each alias. */
   name: string;
+  /** The name that Vite looked up. A plugin that answered itself gives none. */
+  reached: string | undefined;
   target: string;
 }
 

@@ -13,60 +13,52 @@ const LINK_LIMIT = 40;
  * A compiler gives only the real path of a module, so each import repeats the lookup.
  */
 export class LinkRoutes {
-  private readonly written = new Set<string>();
-  private readonly known = new Set<string>();
+  private readonly routes = new Map<string, readonly string[]>();
   private readonly files = new Map<string, string | undefined>();
+  private readonly folders = new Map<string, ReadonlySet<string>>();
   private readonly chains = new Map<string, readonly string[]>();
 
   constructor(private readonly paths: ModulePaths) {}
 
-  /** The sorted logical names of the paths. */
-  get names(): string[] {
-    return [...this.written].map((file) => this.paths.name(file)).sort();
-  }
-
   /**
-   * Record the way of one import to the module `selected`. `candidates` gives each file that
-   * the compiler tries, in its order. The first file that exists is the way. A way to another
-   * module is not the one that the compiler used, so it records nothing.
+   * The paths of one import to the module `selected`, or none when it needs no link.
+   * `candidates` gives each file that the compiler tries, in its order. The first file that
+   * exists is the way. A way to another module is not the one that the compiler used, so it
+   * has no path.
    *
    * A side without the link takes the next file. When that is the same module, the import
-   * needs no link and records nothing. `used` is asked last, because most imports use no link.
+   * needs no link.
    */
-  add(
+  of(
     request: readonly unknown[],
     selected: string,
     candidates: () => Iterable<string>,
-    used: () => boolean = () => true,
-  ): void {
+  ): readonly string[] {
     const key = JSON.stringify([...request, selected]);
-    if (this.known.has(key)) return;
-    this.known.add(key);
-    try {
-      const links = this.route(selected, candidates());
-      if (!links.length) return;
-      if (used()) for (const file of links) this.written.add(file);
-      else this.known.delete(key);
-    } catch {
-      // A way that Mokly cannot read gives no path.
+    let route = this.routes.get(key);
+    if (!route) {
+      try {
+        route = this.route(selected, candidates());
+      } catch {
+        // A way that Mokly cannot read gives no path.
+        route = [];
+      }
+      this.routes.set(key, route);
     }
+    return route;
   }
 
   private route(
     selected: string,
     candidates: Iterable<string>,
   ): readonly string[] {
-    const tried: string[] = [];
-    for (const candidate of candidates) {
-      // An import that names the real path needs no link, and most imports do.
-      if (candidate === selected) return [];
-      tried.push(candidate);
-    }
-    const module = this.file(selected);
     let route: readonly string[] | undefined;
-    for (const candidate of tried) {
+    for (const candidate of candidates) {
+      // Most imports name the real path of their module.
+      if (candidate === selected) return [];
       const file = this.file(candidate);
       if (file === undefined) continue;
+      const module = this.file(selected);
       const links = this.links(candidate);
       if (route && links.length) continue;
       if (route) return file === module ? [] : route;
@@ -79,8 +71,21 @@ export class LinkRoutes {
   /** The real path of a file, or nothing for a folder and an absent path. */
   private file(candidate: string): string | undefined {
     if (!this.files.has(candidate))
-      this.files.set(candidate, realFile(candidate));
+      this.files.set(
+        candidate,
+        this.listed(candidate) ? realFile(candidate) : undefined,
+      );
     return this.files.get(candidate);
+  }
+
+  /** Whether a folder can have a path. One list is faster than a read of each absent path. */
+  private listed(candidate: string): boolean {
+    const folder = path.dirname(candidate);
+    let names = this.folders.get(folder);
+    if (!names) this.folders.set(folder, (names = entryNames(folder)));
+    const name = path.basename(candidate).toLowerCase();
+    // A filesystem can find another spelling of a name that is not ASCII.
+    return names.has(name) || !/^[ -~]*$/.test(name);
   }
 
   /** The path and each path to which its links lead, until one has no link or is installed. */
@@ -132,6 +137,15 @@ function realFile(file: string): string | undefined {
       : undefined;
   } catch (error) {
     if (missingFile(error)) return undefined;
+    throw error;
+  }
+}
+
+function entryNames(folder: string): ReadonlySet<string> {
+  try {
+    return new Set(fs.readdirSync(folder).map((name) => name.toLowerCase()));
+  } catch (error) {
+    if (missingFile(error)) return new Set();
     throw error;
   }
 }
