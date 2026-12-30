@@ -9,7 +9,11 @@ import { agentBranch } from "../data/agent-fixtures";
 import { build, buildPullRequest } from "./build-fixtures";
 import { publication } from "./fixtures";
 
-const project = { workspaceSlug: "acme", slug: "web" };
+const project = {
+  workspaceSlug: "acme",
+  slug: "web",
+  visibility: "private",
+} as const;
 const sha = "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
 const topic = { kind: "branch", name: "topic" } as const;
 const pull = { kind: "pull-request", number: 4 } as const;
@@ -146,4 +150,20 @@ test("only a reference's own address and a standalone address stand for a refere
   ];
   for (const [name, address, expected] of cases)
     assert.deepEqual(ownReference(address, topic), expected, name);
+});
+
+test("a thread's address gives itself on a private project, and its branch on a public one", () => {
+  const ready = publication({ branch: "topic", headSha: sha });
+  const entry = { kind: "publication", publication: ready } as ViewerEntry;
+  const loading: ViewerEntry = { kind: "loading" };
+  const shared = (visibility: "private" | "public", shown = entry) =>
+    shareTarget({
+      entry: shown,
+      project: { ...project, visibility },
+      thread: "k3v9x2ab",
+      address: { ref: topic },
+    });
+  assert.equal(shared("private"), "/acme/web/threads/k3v9x2ab");
+  assert.equal(shared("public"), "/acme/web/branches/topic");
+  assert.equal(shared("private", loading), undefined);
 });

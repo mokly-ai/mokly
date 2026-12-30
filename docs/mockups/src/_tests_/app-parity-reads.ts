@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { outsideApps } from "../fixtures/api-keys";
 import { guessedThread, pickedPart } from "../fixtures/comment-places";
 import {
   commentPeople,
@@ -16,6 +17,7 @@ import {
   previewPassword,
 } from "../fixtures/product-states";
 import { publication, pullRequest } from "../fixtures/publications";
+import { threads } from "../fixtures/threads";
 import { viewBranch, viewPullRequest } from "../fixtures/view-sandbox";
 import { fullStack } from "../screens/product/viewer/presence-stack";
 
@@ -138,7 +140,8 @@ const commentValues = [
 
 /**
  * Fixture values a label may carry, so the literal around them is compared.
- * The publication pill's control draws the short SHA beside the branch,
+ * The publication pill's control draws the thread's title, its branch and the
+ * short SHA,
  * sign in's password section names the shared account that the
  * configuration answer gives, and the repository step offers the config
  * paths found in the chosen repository.
@@ -155,6 +158,8 @@ const interpolated = [
   "Alex",
   "jordan.mccallister@example.com",
   "calummoore/sydney-v1",
+  // The outside app that the drawings connect and revoke.
+  outsideApps.capy.name,
   // The model that the composer's model menu names, which the reader picks.
   "Opus",
   "sydney-v1",
@@ -172,6 +177,7 @@ const interpolated = [
   viewPullRequest.sha,
   viewBranch.sha,
   viewBranch.name,
+  ...threads.map((thread) => thread.title),
   ...commits.map((commit) => commit.sha),
   olderCommit.sha,
   ...presenceValues,

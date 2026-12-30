@@ -9,10 +9,10 @@ export default defineUseCase({
   steps: [
     { screenPath: "app/viewer/branch", title: "Read the branch" },
     {
-      screenPath: "app/viewer/menus/switcher",
-      title: "Choose another reference",
+      screenPath: "app/viewer/menus/command-palette/threads",
+      title: "Choose another thread",
       description:
-        "Branches come first with the default at the top, then pull requests.",
+        "Threads come first with main at the top, then the branches and pull requests that are no thread.",
     },
     {
       screenPath: "app/viewer/pull-request",

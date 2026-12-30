@@ -13,8 +13,17 @@ import {
 } from "../../viewer/resolution";
 import type { ViewSandboxStage } from "../../viewer/view-sandbox";
 
+/** The thread that the shown reference belongs to, as the pill names it. */
+export interface ShownThread {
+  title: string;
+  /** The thread's branch, or the number of the pull request at its address. */
+  reference: string;
+}
+
 /** What the chrome says about the reference and publication it is showing. */
 export interface ChromeSubject {
+  /** The thread of the reference, which names the page in its place. */
+  thread?: ShownThread;
   /**
    * The reference's name, once the address or a read names it. While nothing
    * names it yet, the trigger draws its placeholder: a wait never names the

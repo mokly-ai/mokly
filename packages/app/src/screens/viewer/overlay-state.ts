@@ -6,11 +6,11 @@ import type { PanelId } from "../../viewer/selection";
 
 import { carrierLookup } from "./carriers";
 import type { SlotRefs } from "./carriers";
-import { useNewBranchDialog } from "./new-branch-host";
+import { useNewThreadBox } from "./new-thread-host";
 
 /**
  * The one overlay over the viewer: the settings dialog or a panel that the
- * address opens, which come before the New branch dialog, or that dialog.
+ * address opens, which come before the New thread box, or that box.
  * Focus returns to the carrier of an overlay that the reader dismisses, and
  * goes to the viewer after a choice that led elsewhere, the menus close
  * under an overlay, and the cloud body gives up its landmark while an
@@ -26,10 +26,10 @@ export function useViewerOverlay(
   refs: SlotRefs,
   placement: BarPlacement,
 ) {
-  const dialog = useNewBranchDialog(pagePath(address.pathname));
+  const box = useNewThreadBox(pagePath(address.pathname));
   const overlay = address.settingsRequested
     ? "settings"
-    : (address.panel ?? (dialog.open ? "new-branch" : undefined));
+    : (address.panel ?? (box.open ? "new-thread" : undefined));
   useOverlayFocus(
     overlay,
     addressPlace(address.pathname, address.search),
@@ -37,7 +37,7 @@ export function useViewerOverlay(
   );
   const menus = useViewerMenus(placement.compact, overlay !== undefined);
   return {
-    dialog,
+    box,
     overlay,
     menus,
     beneath: overlay !== undefined || menus.sheet,

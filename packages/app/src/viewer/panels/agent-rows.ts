@@ -1,14 +1,14 @@
 import type { AgentBranch } from "../../data/agent-branches";
 import type { PublicationRef } from "../../data/publications";
 import { branchPath } from "../../navigation/paths";
-import { sameReference } from "../switcher-row";
+import { sameReference } from "../ref-row";
 
 import type { BranchEntry } from "./branch-entries";
 import type { PanelRow } from "./panel-rows";
 import { followed, refRowId, rowFor } from "./ref-rows";
 
 /**
- * The rows of the switcher's Branches group, as `viewer-chrome-agent.md`
+ * The rows of the palette's branches, as `viewer-chrome-agent.md`
  * gives them: an agent branch's row has no line and opens the branch's own
  * address, and every other row is a branch's row.
  */
@@ -22,7 +22,7 @@ export interface BranchRowPlace {
    * Current: at one commit or a build of a branch, the row leads back to it.
    */
   address: PublicationRef | undefined;
-  /** How a row that leads somewhere is followed: the switcher's own move. */
+  /** How a row that leads somewhere is followed: the palette's own move. */
   follow: (href: string) => void;
   /** Called as the reader follows an agent branch's row, with its name. */
   onFollowAgent?: (branch: string) => void;
@@ -49,7 +49,7 @@ function agentRowFor(branch: AgentBranch, place: BranchRowPlace): PanelRow {
 }
 
 /**
- * The rows of the switcher's Branches group, agent branches among them, each
+ * The rows of the palette's branches, agent branches among them, each
  * row that leads somewhere with the press that follows it.
  */
 export function branchRows(

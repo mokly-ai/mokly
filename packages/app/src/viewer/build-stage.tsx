@@ -21,7 +21,7 @@ export interface BuildStageActions {
 
 /**
  * An unknown build, one on another project or one this reader may not see.
- * The switcher is the way on, exactly as for an unavailable publication.
+ * The command palette is the way on, exactly as for an unavailable publication.
  */
 function BuildUnavailable({
   error,

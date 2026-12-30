@@ -139,14 +139,14 @@ test("Screens follows the stage's state of the catalogue", async () => {
 
 test("a change of the palette's tab keeps the control that opened the palette", () => {
   const cases: [PanelId | undefined, PanelId, string | undefined][] = [
-    [undefined, "switcher", "switcher"],
+    [undefined, "threads", "threads"],
     [undefined, "history", "history"],
     [undefined, "search", undefined],
-    ["switcher", "history", undefined],
-    ["history", "switcher", undefined],
-    ["search", "switcher", undefined],
-    ["switcher", "share", "share"],
-    ["share", "switcher", "switcher"],
+    ["threads", "history", undefined],
+    ["history", "threads", undefined],
+    ["search", "threads", undefined],
+    ["threads", "share", "share"],
+    ["share", "threads", "threads"],
     ["search", "feedback", undefined],
   ];
   for (const [open, next, opener] of cases)
@@ -177,7 +177,7 @@ test("a screen choice replaces the palette's entry with the selection of that sc
       address,
       "Catalogue",
       opened({ status: "open" }),
-      { newBranch: { kind: "hidden" }, shareable: true },
+      { newThread: { kind: "hidden" }, shareable: true },
       {
         account: {
           onSettings: nothing,
@@ -227,7 +227,7 @@ test("the palette offers the projects, Settings and Sign out to a signed-in read
         address,
         "Catalogue",
         opened({ status: "open" }),
-        { newBranch: { kind: "hidden" }, shareable: true, session: reader },
+        { newThread: { kind: "hidden" }, shareable: true, session: reader },
         {
           account: {
             onSettings: does("settings"),

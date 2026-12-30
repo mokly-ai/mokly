@@ -11,6 +11,7 @@ import { BuildCard, ownerReader } from "./build-card";
 import type { BuildReader } from "./build-card";
 import { CancelBuild, TryAgain } from "./build-controls";
 import type { BuildPress } from "./build-controls";
+import { threadsTabPath } from "./reference-trigger";
 import { StageCard, StageWait } from "./stage-card";
 
 /** The width of Upgrade at the card's action size, in px. */
@@ -145,7 +146,7 @@ export function BuildUnreadable() {
 
 /**
  * An unknown build, one on another project or one this reader may not see. The
- * switcher is the way on, exactly as for an unavailable publication.
+ * list of threads is the way on, exactly as for an unavailable publication.
  */
 export function BuildUnavailable() {
   return (
@@ -157,8 +158,8 @@ export function BuildUnavailable() {
         action={
           <Action
             instance="build-choose-publication"
-            label="Choose another branch"
-            to="app/viewer/menus/switcher"
+            label="Choose another thread"
+            to={threadsTabPath}
             tone="primary"
             size="md"
           />

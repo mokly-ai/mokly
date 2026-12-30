@@ -18,7 +18,12 @@ test("each screen of the viewer opens without an account, as its page does", () 
       assert.equal(opensViewerOnly(project + page + "/~", ""), true);
       assert.equal(opensViewerOnly(project + page + screens, ""), true);
     }
-    for (const tail of ["/setup", "/settings", "/settings/access"])
+    for (const tail of [
+      "/setup",
+      "/settings",
+      "/settings/access",
+      "/threads/k3v9x2ab",
+    ])
       assert.equal(opensViewerOnly(project + tail, ""), false);
     assert.equal(
       opensViewerOnly(project + screens, "?settings=project"),
@@ -119,6 +124,7 @@ test("a UUID permalink keeps viewer selection while replacing its prefix", () =>
     publishingAllowed: true,
     automaticBuilds: false,
     repositoryConnected: false,
+    defaultBranch: "main",
     buildsAvailable: false,
     canRequestBuilds: false,
     canStartAgents: true,

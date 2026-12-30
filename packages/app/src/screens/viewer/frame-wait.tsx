@@ -2,10 +2,8 @@ import { useRef } from "react";
 
 import { Pending } from "../../components/page-parts";
 import { StatePlaceholder } from "../../components/placeholders";
-import { useConfiguration } from "../../data/configuration-provider";
 import { useDocumentTitle } from "../../layout/document-title";
 import { AccountMenuWait, SignInControl } from "../../viewer/account-menu";
-import { routeWaitShowsNewBranch } from "../../viewer/agent/new-branch-access";
 import { SlotBar } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
 import { BarAction } from "../../viewer/chrome";
@@ -30,16 +28,13 @@ import { accountLabel } from "./slots";
  * frames, History, Share and More keep their names and draw themselves
  * disabled, and the account names the reader once the session read has said
  * who that is, or offers Sign in in its waiting form where nobody is signed
- * in. `newBranch` says whether the reads still to come decide New
- * branch's +.
+ * in. The Threads panel comes after the project read, which says whether the
+ * reader has it.
  */
-function waitingSlots(
-  identity: WaitingIdentity,
-  newBranch: boolean,
-): ViewerSlots {
+function waitingSlots(identity: WaitingIdentity): ViewerSlots {
   return {
     project: <ProjectTriggerWait />,
-    publication: <PublicationSlotWait newBranch={newBranch} />,
+    publication: <PublicationSlotWait />,
     history: <HistoryControl waiting />,
     share: <BarAction label="Share" tone="secondary" slot="share" waiting />,
     account:
@@ -74,7 +69,6 @@ export function ViewerFrameWait({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const bar = useViewerBarWidth(root);
-  const newBranch = routeWaitShowsNewBranch(useConfiguration(), identity);
   useDocumentTitle(wait);
   return (
     <div
@@ -89,9 +83,7 @@ export function ViewerFrameWait({
             {(name) => (
               <>
                 <h1 className="fo-sr-only">{name}</h1>
-                <ViewerStage
-                  bar={<SlotBar slots={waitingSlots(identity, newBranch)} />}
-                >
+                <ViewerStage bar={<SlotBar slots={waitingSlots(identity)} />}>
                   <StageCard>
                     <StatePlaceholder size="md" />
                   </StageCard>

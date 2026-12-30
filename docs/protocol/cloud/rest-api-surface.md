@@ -7,7 +7,8 @@ This is the operation and response sub-contract of [REST API](./rest-api.md).
 ## Implemented Surface
 
 The API implements magic-link issue/exchange, the OAuth discovery document
-and its authorization, token and revoke routes, session
+and its authorization, token and revoke routes, the routes for
+[outside apps](./oauth-outside-apps.md), session
 read/rotation/sign-out, account name editing, the Signed-in apps list
 `GET /v1/account/logins` and revoke `DELETE /v1/account/logins/{loginId}`,
 personal workspace creation/read/edit/deletion, members and
@@ -143,7 +144,7 @@ case-insensitive first-segment `mokly-generated`. Invalid values return
 `validation-failed`.
 
 `Screen.path`, `catalogueScreen`, `Anchor.screenPath` and the
-`listThreads` `screenPath` filter reference one shared OpenAPI `EntryPath`
+`listCommentThreads` `screenPath` filter reference one shared OpenAPI `EntryPath`
 schema, whose length bounds and pattern are in the
 [OpenAPI document](../../api/openapi.json). Share handlers also check device
 names and the reserved first segment; the pattern does not encode those

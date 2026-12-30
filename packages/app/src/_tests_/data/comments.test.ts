@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  createThread,
+  createCommentThread,
   deleteComment,
   editComment,
-  getThread,
-  listScreenThreads,
-  replyToThread,
-  setThreadState,
+  getCommentThread,
+  listScreenCommentThreads,
+  replyToCommentThread,
+  setCommentThreadState,
 } from "../../data/comments";
 
 import { agentRequests } from "./agent-fixtures";
@@ -31,7 +31,7 @@ test("the threads of a screen are read in every state to the last page", async (
   );
 
   assert.deepEqual(
-    await listScreenThreads(
+    await listScreenCommentThreads(
       "project",
       { kind: "pull-request", number: 7 },
       "app/home",
@@ -44,7 +44,7 @@ test("the threads of a screen are read in every state to the last page", async (
       return [pathname, Object.fromEntries(searchParams)];
     }),
     [{}, { cursor: "next/page" }].map((page) => [
-      "/v1/projects/project/threads",
+      "/v1/projects/project/comment-threads",
       {
         pullRequest: "7",
         screenPath: "app/home",
@@ -70,14 +70,17 @@ test("a new thread and a reply carry the key of their command", async (t) => {
     body: "Could it fill the width?",
   };
 
-  assert.deepEqual(await createThread("project", body, "key-1"), started);
   assert.deepEqual(
-    await replyToThread("thread-1", { body: "Yes" }, "key-2"),
+    await createCommentThread("project", body, "key-1"),
+    started,
+  );
+  assert.deepEqual(
+    await replyToCommentThread("thread-1", { body: "Yes" }, "key-2"),
     reply,
   );
   assert.deepEqual(requests.map(sent), [
-    ["POST", "/v1/projects/project/threads", "test-token", "key-1"],
-    ["POST", "/v1/threads/thread-1/comments", "test-token", "key-2"],
+    ["POST", "/v1/projects/project/comment-threads", "test-token", "key-1"],
+    ["POST", "/v1/comment-threads/thread-1/comments", "test-token", "key-2"],
   ]);
   assert.deepEqual(await requests[0].json(), body);
   assert.deepEqual(await requests[1].json(), { body: "Yes" });
@@ -95,7 +98,7 @@ test("a change of a thread or a comment names the version that the reader sees",
   );
 
   assert.deepEqual(
-    await setThreadState("thread-1", { state: "resolved", version: 3 }),
+    await setCommentThreadState("thread-1", { state: "resolved", version: 3 }),
     resolved,
   );
   assert.deepEqual(
@@ -103,12 +106,12 @@ test("a change of a thread or a comment names the version that the reader sees",
     edited,
   );
   assert.equal(await deleteComment("comment-1", { version: 3 }), undefined);
-  assert.deepEqual(await getThread("thread-1"), resolved);
+  assert.deepEqual(await getCommentThread("thread-1"), resolved);
   assert.deepEqual(requests.map(sent), [
-    ["PATCH", "/v1/threads/thread-1", "test-token", null],
+    ["PATCH", "/v1/comment-threads/thread-1", "test-token", null],
     ["PATCH", "/v1/comments/comment-1", "test-token", null],
     ["DELETE", "/v1/comments/comment-1", "test-token", null],
-    ["GET", "/v1/threads/thread-1", null, null],
+    ["GET", "/v1/comment-threads/thread-1", null, null],
   ]);
   assert.deepEqual(
     await Promise.all(requests.slice(0, 3).map((request) => request.json())),

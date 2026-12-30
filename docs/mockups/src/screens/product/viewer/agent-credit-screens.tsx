@@ -20,7 +20,7 @@ import { CreditLimitPanel, SpentPanel } from "./agent-wait-panels";
 const creditsPath = agentPath + "/credits";
 
 /**
- * A private project on Free starts no branch: the bar has no +, and the
+ * A private project on Free starts no branch: the panel has no +, and the
  * Agent tab shows the Team card, whose owner's Upgrade starts Checkout.
  */
 export function AgentPlanScreen({ viewport }: { viewport: Viewport }) {

@@ -20,8 +20,6 @@ import { HistoryControl } from "../../viewer/history-control";
 import type { ViewerSlots } from "../../viewer/host";
 import type { LatestOffer } from "../../viewer/latest";
 import { LatestInBar, LatestNote } from "../../viewer/latest-commit";
-import { JoinedPill } from "../../viewer/new-branch-trigger";
-import type { NewBranchPlace } from "../../viewer/new-branch-trigger";
 import { PublicationPill, PublicationTrigger } from "../../viewer/pill";
 import type { PillStatus, ReferenceKind } from "../../viewer/pill";
 import type { PresenceSlotInput } from "../../viewer/presence-control";
@@ -29,6 +27,8 @@ import { FollowChip } from "../../viewer/presence-follow";
 import { PresenceSlot } from "../../viewer/presence-stack";
 import { shortSha } from "../../viewer/resolution";
 import type { PanelId } from "../../viewer/selection";
+import { ThreadsPanel } from "../../viewer/threads/threads-panel";
+import type { ThreadsPanelInput } from "../../viewer/threads/threads-panel";
 
 import type { SlotRefs } from "./carriers";
 import { MoreMenu } from "./more-menu";
@@ -69,12 +69,12 @@ export interface SlotInput {
   project: Project;
   workspace?: string;
   subject: ChromeSubject;
-  /** What the bar draws of New branch's +, joined to the pill. */
-  newBranch: NewBranchPlace;
+  /** The Threads panel, for a reader who has it. */
+  threads?: ThreadsPanelInput;
   panel?: PanelId;
   /**
    * Whether an overlay is open over the viewer: a panel, the settings
-   * dialog or the New branch dialog.
+   * dialog or the New thread box.
    */
   overlayOpen: boolean;
   /** Whether the Agent tab is the right panel's current tab. */
@@ -120,21 +120,12 @@ function referenceKind(subject: ChromeSubject): ReferenceKind | undefined {
 }
 
 /**
- * While nothing names the reference, the pill waits, and so does the +: the
- * read that names the reference also names the branch that the dialog starts
- * from.
- */
-function waitingPlace(place: NewBranchPlace): NewBranchPlace {
-  return place.kind === "hidden" ? place : { kind: "waiting" };
-}
-
-/**
  * The publication pill: one control that draws the reference's glyph, the
- * reference and the short SHA that the full bar shows, and opens the
- * switcher. Until the address or a read names the reference, the pill holds
- * no control: the reference's placeholder in its own frame, beside the SHA's. New branch's + is joined to the pill's end
- * for a reader who can start a branch. Beside them, the full bar draws the
- * pull request on GitHub and the offer of a newer commit, when each applies,
+ * reference and the short SHA that the full bar shows, or the thread that the
+ * reference belongs to, and opens the palette's Threads tab. Until the
+ * address or a read names the reference, the pill holds no control: the
+ * reference's placeholder in its own frame, beside the SHA's. Beside it, the
+ * full bar draws the pull request on GitHub and the offer of a newer commit, when each applies,
  * and then whom the reader follows.
  */
 function publicationSlot(input: SlotInput): ReactNode {
@@ -142,24 +133,21 @@ function publicationSlot(input: SlotInput): ReactNode {
   const label = input.subject.label;
   const compact = input.placement.compact;
   return (
-    <Slot name="switcher" slotRef={input.refs.switcher}>
+    <Slot name="threads" slotRef={input.refs.threads}>
       {label === undefined ? (
-        <JoinedPill newBranch={waitingPlace(input.newBranch)}>
-          <PublicationPill waiting>
-            <ReferenceTriggerWait />
-            <PillMetaWait />
-          </PublicationPill>
-        </JoinedPill>
+        <PublicationPill waiting>
+          <ReferenceTriggerWait />
+          <PillMetaWait />
+        </PublicationPill>
       ) : (
-        <JoinedPill newBranch={input.newBranch}>
-          <PublicationTrigger
-            label={label}
-            kind={referenceKind(input.subject)}
-            status={current}
-            open={input.panel === "switcher"}
-            onOpen={() => input.onPanel("switcher")}
-          />
-        </JoinedPill>
+        <PublicationTrigger
+          label={label}
+          kind={referenceKind(input.subject)}
+          thread={input.subject.thread}
+          status={current}
+          open={input.panel === "threads"}
+          onOpen={() => input.onPanel("threads")}
+        />
       )}
       {!compact && input.subject.pullRequestUrl && (
         <span className="fo-canvas-pill-extra">
@@ -186,7 +174,8 @@ function publicationSlot(input: SlotInput): ReactNode {
  * that carries that action when the overlay closes is where focus returns.
  * The avatar and More open menus, whose account rows hold Settings. A reader
  * who is not signed in gets the project's name in place of its trigger, and
- * Sign in in place of the avatar. The shown
+ * Sign in in place of the avatar. A reader with member access gets the Threads
+ * panel, which stands over the package's catalogue. The shown
  * publication's Mokly check, when it has one, goes to the Changes section.
  */
 export function viewerSlots(input: SlotInput): ViewerSlots {
@@ -206,6 +195,7 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
       />
     ),
     publication: publicationSlot(input),
+    threads: input.threads && <ThreadsPanel input={input.threads} />,
     cloud: input.cloud && (
       <CloudControl
         status={input.cloud}

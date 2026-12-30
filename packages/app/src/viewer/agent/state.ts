@@ -4,7 +4,6 @@ import type { AgentFollowState } from "../../data/agent-follow-state";
 import type { AgentSession } from "../../data/agent-sessions";
 import type { Resource } from "../../data/use-resource";
 import type { AgentAccess } from "../agent-access";
-import type { StartFrom } from "../panels/use-start-from";
 
 import type { LoginRequired } from "./no-login";
 import { closeChangesRow, currentTab, draftKey, rowTabs } from "./row-tabs";
@@ -46,18 +45,14 @@ export type SendRefusal =
 export type FootPlace =
   | { kind: "session"; session: AgentSession }
   | { kind: "draft" }
-  | {
-      kind: "branch-draft";
-      branch: string;
-      /** Whether the first message adopts `branch`, rather than starting from it. */
-      adopt?: boolean;
-    };
+  /** A branch with no sessions, on which the first message starts Claude. */
+  | { kind: "branch-draft"; branch: string };
 
 /**
  * What stands under the log. `runs` is another member's session, with the
  * sign-in notice over its line while Mokly cannot use the reader's token. The
  * notices take the composer's place. `composer` is the composer with the
- * lines over it, the line of a draft on a branch that Mokly did not make, and
+ * lines over it, and
  * the refusal at the workspace's limit around it. A pause of agent messages is
  * no part of it: the composer reads that fact itself.
  */
@@ -69,7 +64,6 @@ export type AgentFoot =
   | { kind: "no-login"; data: LoginRequired | undefined; owner: boolean }
   | {
       kind: "composer";
-      startsFrom: string | undefined;
       limit: Extract<SendRefusal, { kind: "limit" }> | undefined;
     };
 
@@ -107,8 +101,6 @@ export function agentFoot(input: {
     return { kind: "no-login", data: refusal.data, owner: access.owner };
   return {
     kind: "composer",
-    startsFrom:
-      place.kind === "branch-draft" && !place.adopt ? place.branch : undefined,
     limit: refusal?.kind === "limit" ? refusal : undefined,
   };
 }
@@ -163,17 +155,12 @@ export interface PlacedRefusal {
 /** What the tab's body shows. */
 export type AgentView =
   | { kind: "wait" }
-  | { kind: "error"; error: ApiError; read: "workspace" | "branch" | "start" }
+  | { kind: "error"; error: ApiError; read: "workspace" | "branch" | "listed" }
   | { kind: "team-card"; owner: boolean }
   | { kind: "no-sessions" }
-  | {
-      kind: "branch-draft";
-      /** The branch that the draft starts from or adopts, or "" when none is known. */
-      start: string;
-      /** Whether the first message adopts `start`: a shown branch that is not the default. */
-      adopt: boolean;
-      foot: AgentFoot;
-    }
+  /** A stage of no thread, such as the default branch's. */
+  | { kind: "new-thread" }
+  | { kind: "branch-draft"; branch: string; foot: AgentFoot }
   | {
       kind: "agent-branch";
       branch: AgentBranch;
@@ -184,28 +171,46 @@ export type AgentView =
       foot: AgentFoot;
     };
 
+/** The branch of the repository whose sessions the tab shows. */
+export type TabBranch =
+  /** A read decides which branch the viewer shows. */
+  | { kind: "reading" }
+  /** The viewer shows none, such as for the pull request of a fork. */
+  | { kind: "none" }
+  | {
+      kind: "branch";
+      name: string;
+      /** Whether it is the project's default branch, which has no thread. */
+      isDefault: boolean;
+      /** Whether Claude can work on it, which decides a branch with no sessions. */
+      listed: Resource<boolean>;
+    };
+
 /**
  * The tab's view: the access rule's own states first, then the followed
- * branch. A branch with no agent branch is a draft for a reader who can
- * start, once the start branch is known, and "No sessions on this branch"
- * for a reviewer. The draft adopts a shown branch other than the default
- * branch, and starts a new branch from the default branch.
+ * branch. A branch with no sessions is a draft for a reader who can start,
+ * whose first message starts Claude on that branch. Where no such branch
+ * shows, that reader gets the way to a new thread. A reviewer reads "No
+ * sessions on this branch" at both.
  */
 export function agentView(input: {
   access: TabAccess;
+  shown: TabBranch;
   follow: AgentFollowState | undefined;
-  /** Where the draft on a branch that Mokly did not make starts. */
-  start: Resource<StartFrom>;
   readerId: string;
   choice: TabChoice;
   refusal: PlacedRefusal | undefined;
 }): AgentView {
-  const { access, follow } = input;
-  if (access.kind === "loading" || !follow) return { kind: "wait" };
+  const { access, follow, shown } = input;
+  if (access.kind === "loading") return { kind: "wait" };
   if (access.kind === "workspace-error")
     return { kind: "error", error: access.error, read: "workspace" };
   if (access.kind === "team-required")
     return { kind: "team-card", owner: access.owner };
+  const canStart = access.kind === "can-start";
+  const outside: AgentView = { kind: canStart ? "new-thread" : "no-sessions" };
+  if (shown.kind === "none") return outside;
+  if (shown.kind === "reading" || !follow) return { kind: "wait" };
   const branch = follow.branch;
   if (branch.status === "loading") return { kind: "wait" };
   if (branch.status === "error")
@@ -221,26 +226,23 @@ export function agentView(input: {
           : undefined,
     });
   if (branch.value === null) {
-    if (access.kind !== "can-start") return { kind: "no-sessions" };
-    const start = input.start;
-    if (start.status === "loading") return { kind: "wait" };
-    if (start.status === "error")
-      return { kind: "error", error: start.error, read: "start" };
-    const { shown, defaultBranch } = start.value;
-    const from = shown ?? defaultBranch ?? "";
-    const adopt = shown !== undefined && shown !== defaultBranch;
-    return {
-      kind: "branch-draft",
-      start: from,
-      adopt,
-      foot: foot({ kind: "branch-draft", branch: from, adopt }),
-    };
+    const { name, listed } = shown;
+    if (!canStart || shown.isDefault) return outside;
+    if (listed.status === "loading") return { kind: "wait" };
+    if (listed.status === "error")
+      return { kind: "error", error: listed.error, read: "listed" };
+    return listed.value
+      ? {
+          kind: "branch-draft",
+          branch: name,
+          foot: foot({ kind: "branch-draft", branch: name }),
+        }
+      : outside;
   }
   const sessions = follow.sessions;
   if (sessions.status === "loading") return { kind: "wait" };
   if (sessions.status === "error")
     return { kind: "error", error: sessions.error, read: "branch" };
-  const canStart = access.kind === "can-start";
   const tabs = rowTabs(sessions.value, input.choice, canStart);
   const current = currentTab(tabs, input.choice.selected);
   return {

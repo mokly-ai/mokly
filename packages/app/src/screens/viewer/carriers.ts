@@ -15,16 +15,16 @@ export type SlotRefs = Record<CarrierSlot, RefObject<HTMLSpanElement | null>>;
  */
 export function useSlotRefs(): SlotRefs {
   const projects = useRef<HTMLSpanElement | null>(null);
-  const switcher = useRef<HTMLSpanElement | null>(null);
-  const newBranch = useRef<HTMLSpanElement | null>(null);
+  const threads = useRef<HTMLSpanElement | null>(null);
+  const newThread = useRef<HTMLSpanElement | null>(null);
   const history = useRef<HTMLSpanElement | null>(null);
   const share = useRef<HTMLSpanElement | null>(null);
   const account = useRef<HTMLSpanElement | null>(null);
   const more = useRef<HTMLSpanElement | null>(null);
   const refs = useRef<SlotRefs>({
     projects,
-    switcher,
-    newBranch,
+    threads,
+    newThread,
     history,
     share,
     account,

@@ -2,7 +2,6 @@ import { CanvasDock } from "@mokly/ui/canvas-dock";
 import type { CanvasDockHostTab } from "@mokly/ui/canvas-dock";
 import { CatalogueNavigation } from "@mokly/ui/catalogue-navigation";
 import { EmbeddedLayout, MarkerLayer } from "@mokly/ui/embedded-layout";
-import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
 import { MainRegion } from "@mokly/ui/shell-layout";
 import { TopBar } from "@mokly/ui/top-bar";
 import "@mokly/ui/styles.css";
@@ -14,6 +13,7 @@ import { turnChange } from "../../../fixtures/agent-session";
 import { commentCopy } from "../../../fixtures/comment-copy";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
+import { threadOf } from "../../../fixtures/threads";
 import { useMockupRenderContext } from "../../../render-context";
 import { AgentGlyph } from "../agent-icons";
 import { CommentGlyph } from "../comment-icons";
@@ -29,6 +29,7 @@ import {
   catalogueStatus,
 } from "./published-navigation";
 import type { CatalogueView } from "./published-navigation";
+import { closedCatalogue, openCatalogue, threadsOf } from "./published-rail";
 import {
   PublishedSlotCenter,
   PublishedSlotEnd,
@@ -39,21 +40,10 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  ThreadsView,
   InspectTab,
 } from "./published-viewer-types";
 import { PublishedWorkspace } from "./published-workspace";
-
-/**
- * The catalogue's sheet of the compact layout, which every drawing leaves
- * closed: a phone shows the canvas with its dock, and a wide canvas shows the
- * floating catalogue whatever its sheet's state is.
- */
-const closedCatalogue: FloatingPanelSheet = {
-  expanded: false,
-  onClose: staticNoop,
-  onExpandedChange: staticNoop,
-  open: false,
-};
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
@@ -100,14 +90,18 @@ const ids = {
  * fills it. A phone keeps the catalogue's and the panel's sheets closed, as every drawing
  * does.
  *
- * `access` says what the reader has of the agents panel: New branch's +
- * joined to the pill, and the cloud's Agent tab after Browse, Inspect and
+ * `access` says what the reader has of the agents panel: the + of the
+ * Threads panel, and the cloud's Agent tab after Browse, Inspect and
  * Comments in the right panel, the panel's last host tab.
  * `agent` opens the panel on that tab: the right panel over the canvas's
  * edge on desktop, at the width that every tab shares, and its sheet on a
  * phone, whose dock then names the Agent tab with its glyph. The stage then
  * shows what the tab's branch gives it. A reader who is not signed in has
- * neither the + nor these two tabs.
+ * neither the Threads panel nor these two tabs.
+ *
+ * A reader with member access, who has the Comments tab, has the Threads
+ * panel over the catalogue, with the shown branch's thread as its current
+ * row. A phone opens the sheet of both only where `threads` says so.
  *
  * `inspect` opens the panel on Inspect with a part selected, its sheet on a
  * phone, whose dock then names Inspect. The newest commit of `subject`
@@ -132,6 +126,7 @@ export function PublishedViewer({
   inspect,
   comments,
   commentsTab = access !== "none",
+  threads = commentsTab ? threadsOf(subject.label, access) : undefined,
   addressedView,
 }: {
   viewport: "mobile" | "desktop";
@@ -153,9 +148,15 @@ export function PublishedViewer({
   comments?: CommentsView;
   /** Whether the reader has the Comments tab: a reader with member access. */
   commentsTab?: boolean;
+  /** The Threads panel above the catalogue, for a reader with member access. */
+  threads?: ThreadsView;
   /** The view that the address names, such as `desktop-light`. */
   addressedView?: string;
 }) {
+  const sheet = threads?.sheet === true;
+  const thread = threads && threadOf(subject.label)?.title;
+  const named: PublishedSubject =
+    thread === undefined ? subject : { thread, ...subject };
   const { colorScheme } = useMockupRenderContext();
   /** The panel that the drawing opens on a tab with its own stage. */
   const opened = agent ?? inspect;
@@ -176,7 +177,7 @@ export function PublishedViewer({
     <div className="fo-published-viewer">
       <EmbeddedLayout
         announcement=""
-        catalogueSheet={closedCatalogue}
+        catalogueSheet={sheet ? openCatalogue : closedCatalogue}
         colorScheme={colorScheme}
         dock={
           <CanvasDock
@@ -187,7 +188,7 @@ export function PublishedViewer({
             tab={hostTab ?? (inspect === undefined ? "browse" : "inspect")}
           />
         }
-        drawerOpen={false}
+        drawerOpen={sheet}
         emptyStateShown={false}
         interactive={false}
         main={
@@ -244,6 +245,7 @@ export function PublishedViewer({
           />
         }
         slots={{
+          ...(threads === undefined ? {} : { railStart: threads.panel }),
           topBarStart: (
             <PublishedSlotStart
               viewport={viewport}
@@ -255,9 +257,8 @@ export function PublishedViewer({
           topBarCenter: (
             <PublishedSlotCenter
               viewport={viewport}
-              subject={subject}
+              subject={named}
               {...(presence === undefined ? {} : { presence })}
-              newBranch={access === "start"}
               {...(comments?.pickCancelTo === undefined
                 ? {}
                 : { pickCancelTo: comments.pickCancelTo })}
@@ -280,7 +281,7 @@ export function PublishedViewer({
         theme={colorScheme}
         topBar={(host) => (
           <TopBar
-            drawerOpen={false}
+            drawerOpen={sheet}
             host={host}
             interactive={false}
             navigationId={ids.navigation}
