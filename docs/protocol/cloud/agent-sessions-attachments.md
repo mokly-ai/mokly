@@ -89,8 +89,8 @@ New thread box. In the box, Create thread takes the place of Send.
   is busy, and the chip of each of these files shows its progress. Reason: an
   upload that no message names expires, as [Retention](#retention) says.
 - Each of these stops a send that waits for a new upload: Remove of any chip, a
-  new upload that fails, Stop of the running turn, and a notice in the
-  message's place. The field then keeps the text and the other chips.
+  new upload that fails, Stop of the running turn, and, in the New thread box,
+  a notice in the message's place. The text and the other chips then stay.
   When a new upload fails before the earlier one expired, the send gives the
   earlier one.
 
