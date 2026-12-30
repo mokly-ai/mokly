@@ -27,10 +27,14 @@ pub trait InputTree: SourceTree {
     /// Stylesheet bytes belong to stylesheet processing, so a reused bundle can
     /// hold an older stylesheet digest. A stylesheet keeps the digest of the
     /// build's own read instead.
+    ///
+    /// `dependency_files` gives the repository paths of each source that `paths`
+    /// lists by its logical name in a dependency root.
     fn capture(
         &self,
         root: &Path,
         paths: &[String],
+        dependency_files: &BTreeMap<String, BTreeSet<String>>,
         module_digests: &BTreeMap<String, Option<String>>,
     ) -> Result<()>;
     /// Return the first recorded content digest without reading the source again.
@@ -113,11 +117,18 @@ impl InputTree for CapturedTree {
         &self,
         root: &Path,
         paths: &[String],
+        dependency_files: &BTreeMap<String, BTreeSet<String>>,
         module_digests: &BTreeMap<String, Option<String>>,
     ) -> Result<()> {
         self.evidence.verify(self, self.live.as_ref())?;
-        for path in paths {
-            let absolute = root.join(path);
+        let files = paths.iter().flat_map(|path| {
+            let files = dependency_files.get(path);
+            let listed = files.is_none().then_some(path);
+            let files = files.into_iter().flatten().chain(listed);
+            files.map(move |file| (path, file))
+        });
+        for (path, file) in files {
+            let absolute = root.join(file);
             if let Some(None) = module_digests.get(path) {
                 return Err(InternalError::MissingModuleDigest { path: absolute }.into());
             }

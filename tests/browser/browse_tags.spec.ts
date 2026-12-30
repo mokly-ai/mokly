@@ -187,6 +187,42 @@ test("Space activates the focused picker chip natively", async ({ page }) => {
   await expect(page.locator(toggle)).toBeFocused();
 });
 
+for (const [width, height] of [
+  [1280, 260],
+  [320, 330],
+] as const)
+  test(`the picker ends in the catalogue and scrolls to its last tag at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height, width });
+    await page.goto("/");
+    await openPicker(page);
+
+    const picker = await page.locator(panel).boundingBox();
+    const column = await page.locator(".mbk-nav").boundingBox();
+    if (!picker || !column)
+      throw new Error("the picker and the catalogue must be laid out");
+    const bottom = picker.y + picker.height;
+    expect(bottom).toBeLessThanOrEqual(
+      Math.min(height, column.y + column.height),
+    );
+
+    // The raw mouse scrolls nothing into view, so the wheel must.
+    const last = page.locator(chip("team"));
+    await page.mouse.move(picker.x + picker.width / 2, bottom - 20);
+    await page.mouse.wheel(0, 1000);
+    await expect
+      .poll(async () => {
+        const box = (await last.boundingBox())!;
+        return box.y + box.height;
+      })
+      .toBeLessThanOrEqual(bottom);
+    const end = (await last.boundingBox())!;
+    await page.mouse.click(end.x + end.width / 2, end.y + end.height / 2);
+    await expect(page.locator(search)).toHaveValue("tag:team");
+    await expectClosed(page);
+  });
+
 for (const width of [1280, 390])
   test(`the picker drops from the search field at the field's width at ${width}px`, async ({
     page,

@@ -30,6 +30,7 @@ fn compiled() -> CompiledGeneration {
     CompiledGeneration {
         vite: None,
         toolchain: "test".into(),
+        content_inputs: None,
         metadata_identity: None,
         reuse_evidence: Arc::new(ReuseEvidence {
             complete: true,
@@ -52,6 +53,8 @@ fn compiled() -> CompiledGeneration {
         metadata_inputs: BTreeMap::new(),
         input_directories: BTreeMap::new(),
         metadata_directories: BTreeMap::new(),
+        template_imports: Vec::new(),
+        template_starts: Default::default(),
     }
 }
 

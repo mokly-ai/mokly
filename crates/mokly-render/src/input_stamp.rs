@@ -10,6 +10,7 @@ use mokly_source_interface::names;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::postcss_scan::{Scan, glob};
+use crate::template_lookups::TemplateLookup;
 
 #[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct InputStamp {
@@ -17,6 +18,9 @@ pub(crate) struct InputStamp {
     pub(crate) previews: BTreeMap<PathBuf, Option<PathBuf>>,
     pub(crate) storybook_setups: BTreeMap<PathBuf, Option<PathBuf>>,
     pub(crate) memberships: BTreeMap<PathBuf, Option<BTreeSet<PathBuf>>>,
+    pub(crate) templates: Vec<TemplateLookup>,
+    /// The physical folder where each template import starts, as it is written, with its real path.
+    pub(crate) template_starts: BTreeMap<PathBuf, PathBuf>,
     pub(crate) files: BTreeMap<PathBuf, Option<String>>,
     /// Module candidates that reach no file, also through a link.
     pub(crate) absent: BTreeSet<PathBuf>,
@@ -29,109 +33,6 @@ pub(crate) struct InputStamp {
 }
 
 impl InputStamp {
-    pub(crate) fn retained_bytes(&self) -> usize {
-        let files: usize = self
-            .files
-            .iter()
-            .chain(self.unretained.iter())
-            .map(|(path, digest)| {
-                path.capacity()
-                    + digest.as_ref().map_or(0, String::capacity)
-                    + size_of_val(path)
-                    + size_of_val(digest)
-            })
-            .sum();
-        let directories: usize = self
-            .directories
-            .iter()
-            .map(|((path, glob), files)| {
-                path.capacity()
-                    + glob.capacity()
-                    + size_of_val(path)
-                    + size_of_val(glob)
-                    + files.as_ref().map_or(0, |files| {
-                        files.capacity() * size_of::<PathBuf>()
-                            + files.iter().map(|path| path.capacity()).sum::<usize>()
-                    })
-            })
-            .sum();
-        let memberships: usize = self
-            .memberships
-            .iter()
-            .map(|(path, names)| {
-                path.capacity()
-                    + names.as_ref().map_or(0, |names| {
-                        names
-                            .iter()
-                            .map(|name| size_of_val(name) + name.capacity())
-                            .sum::<usize>()
-                    })
-            })
-            .sum();
-        let assets: usize = self
-            .assets
-            .iter()
-            .chain(self.identities.iter())
-            .map(|(path, stamp)| {
-                path.capacity()
-                    + size_of_val(stamp)
-                    + stamp
-                        .as_ref()
-                        .map_or(0, |(node, hash)| node.identity.capacity() + hash.capacity())
-            })
-            .sum();
-        let projections: usize = self
-            .projections
-            .iter()
-            .map(|(path, node)| {
-                size_of_val(path)
-                    + path.capacity()
-                    + size_of_val(node)
-                    + node
-                        .as_ref()
-                        .and_then(Option::as_ref)
-                        .map_or(0, |node| node.identity.capacity())
-            })
-            .sum();
-        let vite_env: usize = self
-            .vite_env
-            .iter()
-            .map(|input| {
-                size_of_val(input)
-                    + input.name.capacity()
-                    + input.file.as_ref().map_or(0, String::capacity)
-                    + input.digest.as_ref().map_or(0, String::capacity)
-            })
-            .sum();
-        let previews: usize = self
-            .previews
-            .iter()
-            .chain(&self.storybook_setups)
-            .map(|(path, file)| {
-                size_of_val(path)
-                    + size_of_val(file)
-                    + path.capacity()
-                    + file.as_ref().map_or(0, PathBuf::capacity)
-            })
-            .sum();
-        let physical: usize = self
-            .physical
-            .iter()
-            .map(|(path, file)| {
-                let file_bytes = file.iter().flatten().map(PathBuf::capacity).sum::<usize>();
-                size_of_val(path) + path.capacity() + size_of_val(file) + file_bytes
-            })
-            .sum();
-        let absent: usize = self
-            .absent
-            .iter()
-            .map(|path| size_of_val(path) + path.capacity())
-            .sum();
-        (files + directories + memberships + assets + projections + physical + vite_env + previews)
-            .saturating_add(absent)
-            .saturating_mul(2)
-    }
-
     pub(crate) fn file(&mut self, tree: &dyn SourceTree, path: PathBuf) {
         let hash = file_digest(tree, &path);
         self.files.insert(path, hash);
@@ -164,12 +65,14 @@ impl InputStamp {
 
     /// Whether `tree` still gives the recorded value of every entry. A failed read gives
     /// `None`, so an entry that stays unreadable still matches. The check reads repository
-    /// preview selections first, then repository files, files below `node_modules`, the memberships, the assets, the
-    /// identities, and the directory scans. It stops at the first entry that differs, so the
-    /// order changes only the number of reads.
+    /// preview selections first, then repository files, files below `node_modules`, the
+    /// memberships, the lookups of the template imports, the assets, the identities, and the
+    /// directory scans. It stops at the first entry that differs, so the order changes only the
+    /// number of reads.
     pub(crate) fn matches(&self, tree: &dyn SourceTree) -> bool {
         let Self {
             memberships,
+            templates,
             files,
             absent,
             unretained,
@@ -181,6 +84,7 @@ impl InputStamp {
             previews,
             storybook_setups,
             vite_env: _,
+            template_starts: _,
         } = self;
         let file = |(path, digest): (&PathBuf, &Option<String>)| {
             let selected = previews.get(path).and_then(Option::as_ref).unwrap_or(path);
@@ -207,6 +111,9 @@ impl InputStamp {
             && memberships
                 .iter()
                 .all(|(path, names)| membership(tree, path) == *names)
+            && templates
+                .iter()
+                .all(|lookup| lookup.repeated(tree).as_ref() == Some(lookup))
             && assets
                 .iter()
                 .all(|(path, stamp)| asset_stamp(tree, path) == *stamp)

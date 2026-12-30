@@ -82,4 +82,8 @@ impl Terminal for ServeTerminal {
     fn raw_mode(&self, enabled: bool) {
         self.terminal.raw_mode(enabled);
     }
+
+    fn columns(&self) -> Option<usize> {
+        self.terminal.columns()
+    }
 }

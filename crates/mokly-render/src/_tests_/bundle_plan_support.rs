@@ -71,6 +71,7 @@ pub(super) fn result(
         unmapped_dependency_directories: None,
         compiled: Arc::new(CompiledGeneration {
             toolchain: "fixture".into(),
+            content_inputs: None,
             metadata_identity: None,
             reuse_evidence: evidence,
             identity: "identity".into(),
@@ -88,6 +89,8 @@ pub(super) fn result(
             metadata_inputs: BTreeMap::new(),
             input_directories: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
+            template_imports: Vec::new(),
+            template_starts: Default::default(),
             unmapped_dependency_directories: None,
         }),
     }

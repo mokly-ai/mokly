@@ -77,6 +77,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                         already_described: false,
                         compiled: Arc::new(CompiledGeneration {
                             toolchain: "fixture".into(),
+                            content_inputs: None,
                             metadata_identity: None,
                             reuse_evidence: Arc::new(ReuseEvidence {
                                 uncaptured: None,
@@ -99,6 +100,8 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                             metadata_inputs: BTreeMap::new(),
                             input_directories: BTreeMap::new(),
                             metadata_directories: BTreeMap::new(),
+                            template_imports: Vec::new(),
+                            template_starts: Default::default(),
                             unmapped_dependency_directories: None,
                         }),
                         generation: "bundle".into(),
@@ -111,6 +114,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                                 imports: vec!["main.css".into()],
                                 digest: Some("source".into()),
                                 imported_asset: None,
+                                linked_names: None,
                             },
                             Module {
                                 package_import: None,
@@ -119,6 +123,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                                 imports: vec![],
                                 digest: Some("css".into()),
                                 imported_asset: None,
+                                linked_names: None,
                             },
                         ]
                         .into(),

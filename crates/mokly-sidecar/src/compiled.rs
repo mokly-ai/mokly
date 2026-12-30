@@ -134,6 +134,17 @@ impl ReuseEvidence {
     }
 }
 
+/// Inputs that the compilation identity hashes together with physical folders.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentInputs {
+    /// The Mokly, esbuild, Node, and installed program identity without the package root.
+    pub toolchain: String,
+    /// Digest or absence of each manifest and configuration file that Node or the resolver
+    /// looked up, by its physical lookup path. Two paths can reach one file.
+    pub manifests: BTreeMap<String, Option<String>>,
+}
+
 /// Private compiled code retained for live generations and bounded release reuse.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -144,6 +155,10 @@ pub struct CompiledGeneration {
     pub vite: Option<ViteRecipe>,
     /// The Mokly, esbuild, Node, package-root, and installed program identity.
     pub toolchain: String,
+    /// Identity inputs for a key without physical folders, only with complete evidence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub content_inputs: Option<ContentInputs>,
     /// Stable compilation metadata absent from per-document render keys.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -190,6 +205,31 @@ pub struct CompiledGeneration {
     pub input_directories: BTreeMap<String, Vec<String>>,
     /// Logical directory membership for the core reuse stamp.
     pub metadata_directories: BTreeMap<String, Vec<String>>,
+    /// The lookups of the template imports, with the files that they matched.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<TemplateImport>>")]
+    pub template_imports: Vec<TemplateImport>,
+    /// Physical folder where each template import starts, as the import writes it, with its real
+    /// path. A folder outside the source and dependency roots counts too.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
+    pub template_starts: BTreeMap<String, String>,
+}
+
+/// One lookup of a template import, such as ``import(`./l/${name}.js`)``. esbuild bundles each
+/// file that it matches, so a new match changes the bundle.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+pub struct TemplateImport {
+    /// Physical folder where the lookup starts.
+    pub directory: String,
+    /// Logical name of that folder for the core reuse stamp.
+    pub name: String,
+    /// Regular expression of each matched path below the folder.
+    pub expression: String,
+    /// Whether the lookup also reads the folders below.
+    pub nested: bool,
+    /// The matched paths below the folder, without those in a `.git` or `node_modules` folder.
+    pub files: Vec<String>,
 }
 
 /// Install captured code in a fresh worker without invoking esbuild.
@@ -219,6 +259,8 @@ impl CompiledGeneration {
             && self.reuse_evidence.inputs == other.reuse_evidence.inputs
             && self.inputs == other.inputs
             && self.input_directories == other.input_directories
+            && self.template_imports == other.template_imports
+            && self.template_starts == other.template_starts
             && self.unmapped_dependency_directories == other.unmapped_dependency_directories
     }
 }

@@ -18,6 +18,7 @@ pub(super) struct Report {
     pub(super) lines: Lines,
     now: Arc<AtomicU64>,
     events: Arc<Mutex<Events>>,
+    columns: Arc<Mutex<Option<usize>>>,
 }
 
 impl Report {
@@ -37,7 +38,12 @@ impl Report {
         let events = Arc::new(Mutex::new(Vec::new()));
         let stdout = events.clone();
         let stderr = events.clone();
+        let width = Arc::new(Mutex::new(columns));
+        let current = width.clone();
         let terminal = Unimock::new((
+            TerminalMock::columns
+                .each_call(matching!())
+                .answers_arc(Arc::new(move |_| *current.lock().unwrap())),
             TerminalMock::stdout
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, text| {
@@ -74,7 +80,13 @@ impl Report {
             },
             now,
             events,
+            columns: width,
         }
+    }
+
+    /// Change the width of the terminal, or stop its answer with `None`.
+    pub(super) fn resize(&self, columns: Option<usize>) {
+        *self.columns.lock().unwrap() = columns;
     }
 
     pub(super) fn time(&self, now: u64) {

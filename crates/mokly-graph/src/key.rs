@@ -23,6 +23,8 @@ pub enum NodeKind {
     Fragment,
     /// One entry module's closure, resolution files, bindings, and bundle environment.
     RenderInputs,
+    /// Every module, resolution file, and binding of one side, and its bundle environment.
+    WholeBundle,
     /// Entry, component, stylesheet, axis, resource, and config inputs.
     Document,
 }

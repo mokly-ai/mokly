@@ -71,6 +71,21 @@ pub(crate) fn module_records<'a>(
     })
 }
 
+/// The names that lead a template import through a link join the records of the importing module.
+/// Only a generation with such a name has these records, so each other key stays.
+pub(crate) fn record_linked_names<'a>(
+    records: &mut Records<'a>,
+    generation: &'a JavaScriptGeneration,
+) -> serde_json::Result<()> {
+    for (path, names) in &generation.linked_names {
+        let names = names.iter();
+        let names = names.map(|(name, file)| to_vec(&("linked", path, name, file)));
+        let names = names.collect::<serde_json::Result<_>>()?;
+        records.bindings.insert(path, names);
+    }
+    Ok(())
+}
+
 /// A non-React runtime manifest enters a key only through a consumed module chain.
 pub(crate) fn runtime_manifest(generation: &JavaScriptGeneration, name: &str) -> bool {
     name.strip_suffix("/package.json").is_some_and(|directory| {

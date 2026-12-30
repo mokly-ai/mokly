@@ -5,9 +5,11 @@ use std::io::{self, Read, Write};
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use mokly_model::fixed;
+use mokly_platform::scratch_file::ScratchFile;
 
 use crate::error::{Error, IoResult, Result};
 use crate::file_read;
@@ -53,6 +55,9 @@ pub trait Files: Send + Sync {
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<()>;
     /// Create a file exclusively and return its writer for streaming.
     fn create_file(&self, path: &Path) -> Result<Box<dyn Write>>;
+    /// Create an unnamed scratch file on the file system of `directory`. It ends with its
+    /// value, so no caller removes it and no output can hold it.
+    fn spill_file(&self, directory: &Path) -> Result<Arc<dyn SpillFile>>;
     /// Unlink one file or symlink.
     fn unlink(&self, path: &Path) -> Result<()>;
     /// Remove an empty directory only.
@@ -60,6 +65,15 @@ pub trait Files: Send + Sync {
     /// Remove only a private operation-owned stage, the one recursive removal.
     /// A non-following stat makes a link or a file at that path fail.
     fn remove_stage(&self, path: &Path) -> Result<()>;
+}
+
+/// An unnamed scratch file. Several threads can read it at the same time.
+#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = SpillFileMock))]
+pub trait SpillFile: Send + Sync {
+    /// Write all of `bytes` from the position `offset`.
+    fn write(&self, offset: u64, bytes: &[u8]) -> Result<()>;
+    /// Read exactly `size` bytes from the position `offset`.
+    fn read(&self, offset: u64, size: usize) -> Result<Vec<u8>>;
 }
 
 /// Host adapter. Recursive deletion is exposed only for the private stage.
@@ -148,6 +162,14 @@ impl Files for SystemFiles {
     fn create_file(&self, path: &Path) -> Result<Box<dyn Write>> {
         Ok(Box::new(create_file(path)?))
     }
+    fn spill_file(&self, directory: &Path) -> Result<Arc<dyn SpillFile>> {
+        let file =
+            ScratchFile::create_in(directory).at(fixed!("create scratch file"), directory)?;
+        Ok(Arc::new(SystemSpillFile {
+            file,
+            directory: directory.into(),
+        }))
+    }
     fn unlink(&self, path: &Path) -> Result<()> {
         fs::remove_file(path).at(fixed!("unlink"), path)
     }
@@ -162,6 +184,27 @@ impl Files for SystemFiles {
             }
             Some(_) => Err(Error::Unexpected { path: path.into() }),
         }
+    }
+}
+
+/// The host file, and the directory that names it in a failure.
+struct SystemSpillFile {
+    file: ScratchFile,
+    directory: PathBuf,
+}
+
+impl SpillFile for SystemSpillFile {
+    fn write(&self, offset: u64, bytes: &[u8]) -> Result<()> {
+        self.file
+            .write_all_at(bytes, offset)
+            .at(fixed!("write scratch file"), &self.directory)
+    }
+    fn read(&self, offset: u64, size: usize) -> Result<Vec<u8>> {
+        let mut bytes = vec![0; size];
+        self.file
+            .read_exact_at(&mut bytes, offset)
+            .at(fixed!("read scratch file"), &self.directory)?;
+        Ok(bytes)
     }
 }
 

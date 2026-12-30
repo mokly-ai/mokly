@@ -2,8 +2,10 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use mokly_compare::comparison_types::{ViewKey, ViewSink};
 use mokly_graph::cache::Artifact;
@@ -16,8 +18,8 @@ use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceR
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
 use mokly_platform::rename::SystemRename;
 use mokly_static::assembly_pass::ViewOutput;
-use mokly_static::error::Error;
-use mokly_static::filesystem::SystemFiles;
+use mokly_static::error::{Error, Result};
+use mokly_static::filesystem::{Entry, Files, SpillFile, SystemFiles};
 use mokly_static::location::Boundary;
 use mokly_static::transaction::{Cancellation, OutputTransactions, Transaction, Transactions};
 use unimock::{MockFn, Unimock, matching};
@@ -30,9 +32,60 @@ impl Cancellation for Active {
     }
 }
 
+/// The host files, which count the scratch files that they create.
+#[derive(Default)]
+struct CountedSpills(AtomicUsize);
+
+impl Files for CountedSpills {
+    fn spill_file(&self, directory: &Path) -> Result<Arc<dyn SpillFile>> {
+        self.0.fetch_add(1, Ordering::Relaxed);
+        SystemFiles.spill_file(directory)
+    }
+    fn entry(&self, path: &Path) -> Result<Option<Entry>> {
+        SystemFiles.entry(path)
+    }
+    fn project(&self, path: &Path) -> Result<PathBuf> {
+        SystemFiles.project(path)
+    }
+    fn children(&self, path: &Path) -> Result<Vec<PathBuf>> {
+        SystemFiles.children(path)
+    }
+    fn read(&self, path: &Path, limit: usize) -> Result<Vec<u8>> {
+        SystemFiles.read(path, limit)
+    }
+    fn hash(&self, path: &Path) -> Result<String> {
+        SystemFiles.hash(path)
+    }
+    fn link(&self, path: &Path) -> Result<PathBuf> {
+        SystemFiles.link(path)
+    }
+    fn mkdir(&self, path: &Path) -> Result<()> {
+        SystemFiles.mkdir(path)
+    }
+    fn write(&self, path: &Path, bytes: &[u8]) -> Result<()> {
+        SystemFiles.write(path, bytes)
+    }
+    fn create_file(&self, path: &Path) -> Result<Box<dyn Write>> {
+        SystemFiles.create_file(path)
+    }
+    fn unlink(&self, path: &Path) -> Result<()> {
+        SystemFiles.unlink(path)
+    }
+    fn rmdir(&self, path: &Path) -> Result<()> {
+        SystemFiles.rmdir(path)
+    }
+    fn remove_stage(&self, path: &Path) -> Result<()> {
+        SystemFiles.remove_stage(path)
+    }
+}
+
 fn reserve(root: &Path) -> Box<dyn Transaction> {
+    reserve_with(root, Arc::new(SystemFiles))
+}
+
+fn reserve_with(root: &Path, files: Arc<dyn Files>) -> Box<dyn Transaction> {
     OutputTransactions {
-        files: Arc::new(SystemFiles),
+        files,
         rename: Arc::new(SystemRename),
     }
     .open(
@@ -102,7 +155,8 @@ fn abandon_removes_the_partial_stage_and_pending_comparison() {
 fn failed_view_pass_abandons_spilled_base_usage_with_the_stage() {
     let temporary = tempfile::tempdir().unwrap();
     let root = dunce::canonicalize(temporary.path()).unwrap();
-    let transaction = reserve(&root);
+    let files = Arc::new(CountedSpills::default());
+    let transaction = reserve_with(&root, files.clone());
     let stage = transaction.open_stage(Arc::new(Active)).unwrap();
     let route = "home/index.desktop.html";
     let key = ViewKey {
@@ -155,11 +209,10 @@ fn failed_view_pass_abandons_spilled_base_usage_with_the_stage() {
             links: vec![],
         }),
     };
-    let spill = transaction.recovery_path().join("stage/.before-usage/0");
     {
         let output = ViewOutput::new(stage, Arc::new(Unimock::new(())), before).unwrap();
         output.view(key, Some((route, &artifact)), None).unwrap();
-        assert!(spill.is_file());
+        assert_eq!(files.0.load(Ordering::Relaxed), 1, "the usage spills");
         let error = output
             .view(key, Some(("missing", &artifact)), None)
             .unwrap_err();
@@ -170,8 +223,11 @@ fn failed_view_pass_abandons_spilled_base_usage_with_the_stage() {
             matches!(*source.downcast::<Error>().unwrap(), Error::Invalid { path } if path == "missing")
         );
     }
+    let staged = fs::read_dir(transaction.recovery_path().join("stage")).unwrap();
+    let staged: Vec<_> = staged.map(|entry| entry.unwrap().file_name()).collect();
+    let pending = routes::comparison_generation(".pending");
+    assert_eq!(staged, [pending.split('/').next().unwrap()]);
     transaction.abandon().unwrap();
-    assert!(!spill.exists());
     assert!(!transaction.recovery_path().exists());
     assert!(!transaction.output().exists());
 }

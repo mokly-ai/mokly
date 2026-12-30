@@ -7,9 +7,9 @@ use mokly_catalogue::render_sources::{
 };
 
 use crate::key::{NodeKind, key};
-use crate::render_closure::handle_module;
 
-use super::{RenderInputs, RenderKeys, render_reference};
+use super::render_reference::{self, handle_module};
+use super::{RenderInputs, RenderKeys};
 
 fn generation() -> JavaScriptGeneration {
     let edges: &[(&str, &[&str])] = &[

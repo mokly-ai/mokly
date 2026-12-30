@@ -1,6 +1,6 @@
 //! One root walk per pass, with explicit ownership and protected source membership.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -89,6 +89,9 @@ pub struct Inventory {
     pub files: Vec<SourceFile>,
     /// Sorted private source paths and realpath aliases.
     pub sources: Vec<String>,
+    /// The repository paths of each source that a render graph listed by its logical name in a
+    /// dependency root, by that name. Discovery lists no such source.
+    pub dependency_files: BTreeMap<String, BTreeSet<String>>,
     pub(crate) folders: Vec<FolderInput>,
 }
 
@@ -119,11 +122,7 @@ impl Discovery for Discoverer {
             },
             None => None,
         };
-        let mut inventory = Inventory {
-            files: Vec::new(),
-            sources: Vec::new(),
-            folders: Vec::new(),
-        };
+        let mut inventory = Inventory::default();
         let mut owners = BTreeMap::new();
         let mut non_native_files = BTreeMap::new();
         let mut candidates = BTreeMap::new();

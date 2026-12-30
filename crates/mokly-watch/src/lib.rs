@@ -26,6 +26,13 @@ mod plan_links_tests;
 #[path = "_tests_/plan_moved_tests.rs"]
 mod plan_moved_tests;
 #[cfg(test)]
+#[path = "_tests_/plan_template_ways_tests.rs"]
+mod plan_template_ways_tests;
+
+#[cfg(test)]
+#[path = "_tests_/plan_templates_tests.rs"]
+mod plan_templates_tests;
+#[cfg(test)]
 #[path = "_tests_/plan_tests.rs"]
 mod plan_tests;
 

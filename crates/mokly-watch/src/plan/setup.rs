@@ -41,6 +41,8 @@ impl Plan {
             ancestors: HashMap::new(),
             root_index: HashSet::new(),
             resolution_directories: BTreeMap::new(),
+            template_folders: BTreeMap::new(),
+            template_ways: BTreeMap::new(),
             waypoints: HashSet::new(),
             movable: HashMap::new(),
             links: BTreeMap::new(),

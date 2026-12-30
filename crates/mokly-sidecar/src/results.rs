@@ -54,6 +54,15 @@ pub struct Module {
     )]
     #[ts(optional)]
     pub value_imports: Option<Vec<String>>,
+    /// Each name by which a template import of this module, such as `./l/z.js`, reaches a file
+    /// at another path through a link, with the logical path of the file.
+    #[serde(
+        default,
+        rename = "linkedNames",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[ts(optional)]
+    pub linked_names: Option<Vec<(String, String)>>,
     /// A bundled import reached this module by package name.
     #[serde(
         default,

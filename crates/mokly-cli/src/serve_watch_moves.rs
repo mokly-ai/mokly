@@ -18,6 +18,8 @@ pub(super) enum Way {
     Linked,
     /// Only the recovery of a hidden move gave the watch that tells of the change.
     Recovered,
+    /// A template import matches other files than the last bundle holds.
+    Template,
 }
 
 /// The time of the last good rebuild, and the folders that moved during one since Serve started.
@@ -56,6 +58,11 @@ impl Moves {
             serve_watch_files::earliest(began, time) <= time
                 && self.ended.is_none_or(|ended| time <= ended)
         })
+    }
+
+    /// Whether a change of `path` during a rebuild already counted as an edit in this way.
+    pub(super) fn counted(&self, way: Way, path: &Path) -> bool {
+        self.repeated.contains(&(way, path.into()))
     }
 
     /// Whether no earlier change of `path` during a rebuild counted as an edit in this way.

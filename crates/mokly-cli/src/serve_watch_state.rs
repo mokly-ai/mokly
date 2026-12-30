@@ -11,16 +11,19 @@ use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::build_state::BuildDiagnostic;
+use mokly_server::error::Result;
 use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::observer::Observer;
-use mokly_watch::plan::Plan;
+use mokly_watch::plan::{Plan, TemplateWays};
 
+use crate::serve_main_loads::MainLoads;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
 use crate::serve_watch_reports;
+use crate::serve_watch_ways;
 
 pub(super) struct State {
     /// The inputs of the adopted generation.
@@ -42,11 +45,22 @@ pub(super) struct State {
     pub(super) record: Option<Arc<PlanRecord>>,
     /// The lookups of the last failed stylesheet since the adopted candidate.
     pub(super) repairs: Option<Repairs>,
+    /// The links to the folders of the template imports after the last failed rebuild.
+    pub(super) ways: Option<TemplateWays>,
+    /// The same links when the latest preparation began.
+    pub(super) begun: TemplateWays,
+    /// The inputs that each load of `main.*` changed itself.
+    pub(super) main_loads: Arc<MainLoads>,
 }
 
 impl State {
     /// The state of a watch that `observer` starts for `plan`, before the first good build.
-    pub(super) fn new(plan: Plan, observer: Arc<dyn Observer>, started: SystemTime) -> Self {
+    pub(super) fn new(
+        plan: Plan,
+        observer: Arc<dyn Observer>,
+        started: SystemTime,
+        main_loads: Arc<MainLoads>,
+    ) -> Self {
         Self {
             plan,
             generation: None,
@@ -62,13 +76,16 @@ impl State {
             started,
             record: None,
             repairs: None,
+            ways: None,
+            begun: TemplateWays::new(),
+            main_loads,
         }
     }
 
     /// A preparation begins at `now`.
-    pub(super) fn begin(&mut self, now: SystemTime) {
+    pub(super) fn begin(&mut self, now: SystemTime, files: &dyn Observers) {
         self.started = now;
-        self.attempts.begin(now);
+        self.main_loads.begin(self.attempts.begin(now), files);
         self.moves.begin(now);
     }
 
@@ -77,6 +94,9 @@ impl State {
         let mut plan = self.plan.clone();
         if let Some(repairs) = &self.repairs {
             repairs.extend(&mut plan);
+        }
+        if let Some(ways) = &self.ways {
+            plan.follow_templates(ways);
         }
         plan
     }
@@ -96,6 +116,41 @@ impl State {
             active: self.active_plan(),
         })
     }
+}
+
+/// A preparation begins. No read of the ways holds the state, so a folder that does not answer
+/// keeps no other task.
+pub(super) fn begin(state: &Mutex<State>, files: &dyn Observers) {
+    let now = files.now();
+    let plan = lock(state).active_plan();
+    let begun = serve_watch_ways::present_ways(&plan, files);
+    let mut state = lock(state);
+    state.begin(now, files);
+    state.begun = begun;
+}
+
+/// Attach a new observer for `plan` while the active one still watches. The platform can limit the
+/// watches of both together, so those that only template imports need make room, which the second
+/// value tells. The next drain restores them when the active observer stays.
+pub(super) fn attach(
+    state: &Mutex<State>,
+    files: &dyn Observers,
+    plan: &Plan,
+) -> Result<(Arc<dyn Observer>, bool)> {
+    let attached = files.attach(plan);
+    let (active, observer) = {
+        let state = lock(state);
+        (state.active_plan(), state.observer.clone())
+    };
+    if attached.is_ok() || !active.has_templates() {
+        return Ok((attached?, false));
+    }
+    let attached = match observer.replace(&active.without_templates()) {
+        Ok(()) => files.attach(plan),
+        Err(_) => attached,
+    };
+    lock(state).refresh = true;
+    Ok((attached?, true))
 }
 
 /// The events that start a rebuild only because the last one failed.
@@ -121,6 +176,8 @@ impl Retry {
             && !self.active.denied(&event.path, false)
             && event.path.parent().is_none_or(|directory| {
                 !self.adopted.only_linked(directory)
+                    && !self.adopted.only_template(directory)
+                    && !self.active.only_template(directory)
                     && (self.adopted.attends(directory) || !self.active.covers(directory))
             })
     }
@@ -178,6 +235,7 @@ pub(super) fn failed(
         state.ended = true;
         state.attempts.fail(failure.to_vec(), now);
     }
+    serve_watch_ways::failed(state, files);
     let Some(lookups) = lookups else { return };
     let (plan, observer, started) = {
         let mut state = lock(state);
@@ -215,6 +273,6 @@ pub(super) fn failed(
     }
 }
 
-fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
+pub(super) fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
     state.lock().unwrap_or_else(|error| error.into_inner())
 }

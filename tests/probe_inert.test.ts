@@ -65,6 +65,24 @@ test("before a valid handshake only the bounded message listener exists", () => 
   assert.equal(fixture.facts().trapped, 0);
 });
 
+test("the probe takes its own script element out of the page as it runs", () => {
+  for (const query of ["?mokly-host=https%3A%2F%2Fapp.test", ""])
+    assert.equal(harness(query).removedScripts(), 1);
+});
+
+test("a hello before the parser completes the map starts no session", () => {
+  const fixture = harness("?mokly-host=https%3A%2F%2Fapp.test");
+  fixture.parse("map");
+  fixture.send(envelopeText("b".repeat(32), { type: "hello" }));
+  assert.equal(fixture.messages.length, 0);
+  fixture.parse("body");
+  fixture.send(envelopeText(nonce, { type: "hello" }));
+  assert.deepEqual(
+    fixture.messages.map(({ data }) => JSON.parse(data) as unknown),
+    [envelope(nonce, { type: "ready" })],
+  );
+});
+
 test("the first hello sets the session to version 10, or to version 9 or 8 for an earlier viewer", () => {
   const clear = (requestId: number) =>
     ({ type: "highlight", keys: [], mode: "off", requestId }) as const;

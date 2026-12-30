@@ -5,6 +5,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
+use crate::serve_main_loads::MainLoads;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
@@ -64,7 +65,11 @@ pub struct CandidateWatch {
 }
 
 impl WatchedInputs {
-    pub(super) fn new(tree: Arc<dyn SourceTree>, config: &ResolvedConfig) -> Result<Self> {
+    pub(super) fn new(
+        tree: Arc<dyn SourceTree>,
+        config: &ResolvedConfig,
+        loads: Arc<MainLoads>,
+    ) -> Result<Self> {
         let factory: Arc<dyn Observers> = Arc::new(NativeObservers(tree));
         let mut plan = watch_result(Plan::new(config, &[], &[], &BTreeSet::new()))?;
         plan.link_rules(&serve_watch_rules::links(config, factory.as_ref()));
@@ -72,7 +77,7 @@ impl WatchedInputs {
         let started = factory.now();
         Ok(Self {
             factory,
-            state: Arc::new(Mutex::new(State::new(plan, observer, started))),
+            state: Arc::new(Mutex::new(State::new(plan, observer, started, loads))),
             ready: Arc::new(Notify::new()),
         })
     }
@@ -80,12 +85,12 @@ impl WatchedInputs {
     /// The inputs of the plan of `prepared`.
     fn inputs<'p>(&self, prepared: &'p PreparedServe) -> PlanInputs<'p> {
         let links = serve_watch_rules::links(&prepared.config, self.factory.as_ref());
-        PlanInputs::of(prepared, links)
+        PlanInputs::of(prepared, links, self.factory.as_ref())
     }
 
     /// Replay a change for each unobserved input that changed since the preparation began.
     fn replay(&self, observer: &Arc<dyn Observer>, coverage: &Coverage<'_>) {
-        if coverage.unobserved.is_empty() && coverage.unobserved_directories.is_empty() {
+        if coverage.is_complete() {
             return;
         }
         let started = self.state.lock().unwrap_or_else(|e| e.into_inner()).started;
@@ -99,9 +104,7 @@ impl WatchedInputs {
 #[async_trait]
 impl WatchInputs for WatchedInputs {
     fn begin(&self) {
-        let started = self.factory.now();
-        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        state.begin(started);
+        serve_watch_state::begin(&self.state, self.factory.as_ref());
     }
     fn candidate(&self, prepared: &PreparedServe) -> Result<CandidateWatch> {
         let (recorded, active) = {
@@ -126,9 +129,13 @@ impl WatchInputs for WatchedInputs {
                 current.active_plan(),
             )
         };
-        let coverage = record.coverage(old.as_ref(), prepared);
+        let mut coverage = record.coverage(old.as_ref(), prepared);
         if changed {
-            let observer = self.factory.attach(&record.plan)?;
+            let files = self.factory.as_ref();
+            let (observer, spared) = serve_watch_state::attach(&self.state, files, &record.plan)?;
+            if spared {
+                coverage = record.coverage(old.as_ref(), prepared);
+            }
             let recheck = !old.covers(&record.plan);
             if !recheck {
                 self.replay(&observer, &coverage);
@@ -168,6 +175,7 @@ impl WatchInputs for WatchedInputs {
             state.attempts = Attempts::default();
             state.moves.end(self.factory.now());
             state.repairs = None;
+            state.ways = None;
             state.attach_reported = false;
             state.refresh = true;
             state.ended = true;
@@ -234,11 +242,7 @@ impl WatchInputs for WatchedInputs {
         serve_watch_state::failed(&self.state, lookups, failure, self.factory.as_ref());
     }
     fn plan(&self) -> Plan {
-        self.state
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .plan
-            .clone()
+        serve_watch_state::lock(&self.state).plan.clone()
     }
 }
 
@@ -279,7 +283,7 @@ pub(crate) mod serve_watch_coverage_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_stale_tests.rs"]
-mod serve_watch_stale_tests;
+pub(crate) mod serve_watch_stale_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_states_tests.rs"]

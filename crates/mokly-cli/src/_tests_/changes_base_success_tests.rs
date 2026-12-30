@@ -106,6 +106,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                 already_described: false,
                 compiled: Arc::new(CompiledGeneration {
                     toolchain: "fixture".into(),
+                    content_inputs: None,
                     metadata_identity: None,
                     reuse_evidence: Arc::new(ReuseEvidence { uncaptured: None, durable: true, complete: true, inputs: Default::default() }),
                     identity: "base-bundle".into(),
@@ -123,6 +124,8 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                     metadata_inputs: BTreeMap::new(),
                     input_directories: BTreeMap::new(),
                     metadata_directories: BTreeMap::new(),
+                    template_imports: Vec::new(),
+                    template_starts: Default::default(),
                     unmapped_dependency_directories: None,
                 }),
                 generation: "base-bundle".into(),
@@ -133,6 +136,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
                     imports: Vec::new(),
                     digest: Some("source".into()),
                     imported_asset: None,
+                    linked_names: None,
                 }].into(),
             })))),
         PoolMock::request

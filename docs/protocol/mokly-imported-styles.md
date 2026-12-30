@@ -129,8 +129,8 @@ give the setup of each root.
 
 The sidecar's [`bundle` call](./mokly-sidecar.md#bundling) reports the module
 graph. A preview root uses the graph name from its [selection
-record](./mokly-sidecar-recipes.md#preview-selection), and a renderer root its
-[renderer name](./mokly-renderer-stylesheets.md#renderer-names). The core reads
+record](./mokly-sidecar-recipes.md#preview-selection), a renderer root its renderer name, and an
+entry root the path of its file, under the [module name rules](./mokly-renderer-stylesheets.md#renderer-names). The core reads
 each root's stylesheet imports in first-reachability depth-first order of the
 JavaScript imports, including re-exports and dynamic imports, with modules and
 stylesheets keyed by their resolved logical path, so one root lists a file at

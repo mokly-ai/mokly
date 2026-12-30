@@ -1,5 +1,7 @@
 //! Source-side Storybook configuration discovery over the sidecar protocol.
 
+use std::collections::BTreeMap;
+
 use mokly_model::storybook::StorybookEntry;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -34,11 +36,31 @@ pub enum ReadStorybookReply {
     /// A configuration read with its normalized entries and input evidence.
     Loaded(ReadStorybookResult),
     /// The selected main file could not supply valid stories.
-    Failed {
-        /// The main file path and the reason it failed.
-        #[serde(rename = "mainError")]
-        main_error: String,
-    },
+    Failed(ReadStorybookFailure),
+}
+
+/// A main file without valid stories, and the files whose change can repair it.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadStorybookFailure {
+    /// The main file path and the reason it failed.
+    pub main_error: String,
+    /// The files of the failed read.
+    pub reads: FailedMainReads,
+}
+
+/// The input evidence of a main file without valid stories.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FailedMainReads {
+    /// Distinct whole-file digests under repository-relative paths.
+    pub inputs: Vec<Read>,
+    /// Repository-relative candidate names observed without a file.
+    pub absent_inputs: Vec<String>,
+    /// Repository-relative main candidates that could not be read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub unreadable_inputs: Vec<String>,
 }
 
 /// The selected main file, its stories entries, and the inputs that it used.
@@ -59,6 +81,31 @@ pub struct ReadStorybookResult {
     pub unreadable_inputs: Vec<String>,
     /// Installation directories used by the loader, relative to the dependency root.
     pub dependency_directories: Vec<String>,
+}
+
+/// What one load of `main.*` read and changed, so that Serve can tell its writes from an edit.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct MainLoad {
+    /// Working source root or the base extraction, with its links resolved.
+    pub source_root: String,
+    /// Each file that the load read, relative to the source root, with the digest of each content
+    /// that the load found before it changed the file itself, or null for no file.
+    pub inputs: BTreeMap<String, Vec<Option<String>>>,
+    /// The files that the load changed.
+    pub written: Vec<WrittenFile>,
+}
+
+/// A file as a load of `main.*` left it.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq, TS)]
+pub struct WrittenFile {
+    /// Path relative to the source root.
+    pub path: String,
+    /// Digest of the whole file, or null for no file and for a file that changed again before the
+    /// load ended.
+    pub digest: Option<String>,
+    /// The state of the file as `device:file:length:modified`, or null for no file.
+    pub state: Option<String>,
 }
 
 /// The preview choice made before compiling the stories of one folder.

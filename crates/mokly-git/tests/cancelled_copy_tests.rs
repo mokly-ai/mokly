@@ -36,6 +36,9 @@ impl Runner for CancelledCopy {
     ) -> Result<Output> {
         self.runner.run_cancellable(request, cancellation)
     }
+    fn stream(&self, request: &Request, output: &mut (dyn Write + Send)) -> Result<()> {
+        self.runner.stream(request, output)
+    }
     fn copy(&self, request: &Request, output: &mut (dyn Write + Send), bytes: usize) -> Result<()> {
         self.runner.copy(request, output, bytes)
     }

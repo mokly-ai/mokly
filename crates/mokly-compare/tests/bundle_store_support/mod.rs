@@ -77,6 +77,7 @@ pub fn recipe(params: Bundle, code: &str) -> DurableRecipe {
             Default::default(),
             Arc::new(CompiledGeneration {
                 toolchain: "fixture".into(),
+                content_inputs: None,
                 metadata_identity: None,
                 reuse_evidence: Arc::new(ReuseEvidence {
                     uncaptured: None,
@@ -100,6 +101,8 @@ pub fn recipe(params: Bundle, code: &str) -> DurableRecipe {
                 metadata_inputs: Default::default(),
                 input_directories: Default::default(),
                 metadata_directories: Default::default(),
+                template_imports: Vec::new(),
+                template_starts: Default::default(),
             }),
         )
         .unwrap(),

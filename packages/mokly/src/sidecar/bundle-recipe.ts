@@ -11,7 +11,7 @@ import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { importedAssetPaths } from "./asset-imports.js";
 import { rootModules } from "./bundle-entry.js";
-import { moduleGraph } from "./bundle-graph.js";
+import { compiledGraph } from "./bundle-graph.js";
 import { hasUnresolvedRequire } from "./bundle-runtime-requires.js";
 import type { Bundled } from "./bundle.js";
 import { capturedPlan } from "./captured-plan.js";
@@ -32,14 +32,14 @@ import {
   recordStorybookInputs,
   storybookInputsAgree,
 } from "./storybook-inputs.js";
-import { toolchainIdentity } from "./toolchain.js";
+import { contentInputs, toolchainIdentity } from "./toolchain.js";
 
 /** One finished compile and the state that its plugins recorded. */
 export interface CompiledBundle {
   params: BundleParams;
   paths: ModulePaths;
   require: ConsumerRequire;
-  inputs: Pick<BundleInputs, "files" | "cssModules" | "states">;
+  inputs: Pick<BundleInputs, "files" | "copies" | "cssModules" | "states">;
   compiled: Pick<BuildResult, "metafile" | "outputFiles" | "warnings">;
   inputPaths: Map<string, string>;
   previewProbe: PreviewProbe;
@@ -77,14 +77,10 @@ export async function bundleRecipe(
         return paths.workspaceLookups.marked(evidence);
       })
     : undefined;
-  const resolution = params.moduleResolution;
-  const {
-    modules: graph,
-    physical,
-    entryModules,
-  } = measurements.runSync("sidecar.bundle.graph", () =>
-    moduleGraph(compiled.metafile!, paths),
+  const files = await measurements.run("sidecar.bundle.graph", () =>
+    compiledGraph(compiled, paths, inputs.copies),
   );
+  const { modules: graph, physical, entryModules } = files;
   const previews = namePreviews(params.sourceRoot, previewProbe, entryModules);
   const roots = rootModules(params.sourceRoot, inputPaths, entryModules);
   // The compilation identity: module paths, imports and non-CSS source and
@@ -113,11 +109,9 @@ export async function bundleRecipe(
       const state = inputs.states?.get(absolute);
       if (state) readStates[module.path] = state;
       if (importedAssets.has(module.path)) module.importedAsset = true;
-      if (sourced) {
-        hash.update(
-          JSON.stringify([module.path, module.imports, module.importedAsset]),
-        );
-      }
+      // The digest names the bytes of a stylesheet too, which are no part of it.
+      if (sourced)
+        hash.update(JSON.stringify({ ...module, digest: undefined }));
       if (!module.path.endsWith(".css")) {
         if (sourced) hash.update(text);
         physicalInputs[absolute] = module.digest;
@@ -221,7 +215,7 @@ export async function bundleRecipe(
       params.fileParts,
       params.configurationDirectory,
       params.repositoryRoots,
-      resolution,
+      params.moduleResolution,
       reactVersion,
     ]),
   );
@@ -229,6 +223,7 @@ export async function bundleRecipe(
     toolchain: toolchain ?? "",
     ...(reuseEvidence.complete
       ? {
+          ...(await contentInputs(evidence?.physical.identityInputs)),
           metadataIdentity: createHash("sha256")
             .update(
               JSON.stringify(
@@ -269,6 +264,7 @@ export async function bundleRecipe(
       ]),
     ].sort(),
     ...directories,
+    ...files.templates,
     inputs: physicalInputs,
     metadataInputs,
   };
@@ -288,9 +284,9 @@ export async function bundleRecipe(
   const result = bundleResult(generation, extras, encoding);
   if (reusable && !compilation.reuseEvidence.complete) {
     delete compilation.metadataIdentity;
+    delete compilation.contentInputs;
     compilation.identity = createHash("sha256")
-      .update(compilation.identity)
-      .update(runtimeKey)
+      .update(compilation.identity + runtimeKey)
       .digest("hex");
     generation.id = generationId(compilation.identity, params.evaluation);
     result.generation = generation.id;

@@ -5,8 +5,15 @@ import type { Message, Metafile, Plugin, PluginBuild } from "esbuild";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { Module } from "../generated/sidecar/Module.js";
 
+import type { BaseCopies } from "./base-copies.js";
 import type { ResolutionEvidence } from "./resolution-evidence.js";
 import { bareSpecifier, suffixStart, withoutSuffix } from "./specifier.js";
+
+/** The loaded files, and the paths at which esbuild found a copy of this side. */
+interface LoadedFiles {
+  files: ReadonlyMap<string, Uint8Array>;
+  copies: BaseCopies;
+}
 
 type Input = Metafile["inputs"][string];
 type Import = Input["imports"][number] & {
@@ -36,7 +43,7 @@ export function moduleFile(
 
 /** Lead the modules, the imports, and the messages of a compile to the loaded files. */
 export function moduleFiles(
-  loaded: ReadonlyMap<string, Uint8Array>,
+  inputs: LoadedFiles,
   evidence: ResolutionEvidence | undefined,
   aliases: Readonly<Record<string, string>>,
 ): Plugin {
@@ -46,9 +53,9 @@ export function moduleFiles(
       if (evidence) recordFiles(evidence, aliases).setup(build);
       sharePeers(build);
       build.onEnd(({ metafile, errors, warnings }) => {
-        if (metafile) nameInputs(metafile, loaded);
+        if (metafile) nameInputs(metafile, inputs);
         for (const message of [...errors, ...warnings])
-          nameLocations(message, loaded);
+          nameLocations(message, inputs);
       });
     },
   };
@@ -73,6 +80,11 @@ export function callSiteFiles(
         ),
       )),
     );
+}
+
+/** Any path at which esbuild loaded a file. */
+function loadedPaths({ files, copies }: LoadedFiles) {
+  return { has: (name: string) => files.has(name) || copies.has(name) };
 }
 
 /** Capture the second lookup of a suffixed import, after the capture of its whole name. */
@@ -127,23 +139,27 @@ function sharePeers(build: PluginBuild): void {
   });
 }
 
-function nameLocations(
-  message: Message,
-  loaded: ReadonlyMap<string, Uint8Array>,
-): void {
+function nameLocations(message: Message, inputs: LoadedFiles): void {
+  const loaded = loadedPaths(inputs);
   for (const { location } of [message, ...message.notes])
-    if (location) location.file = moduleFile(location.file, loaded);
+    if (location) {
+      const file = moduleFile(location.file, loaded);
+      location.file = inputs.copies.get(file) ?? file;
+    }
 }
 
-/** Modules of one file become one input, because esbuild compiles each from the same bytes. */
-function nameInputs(
-  metafile: FileMetafile,
-  loaded: ReadonlyMap<string, Uint8Array>,
-): void {
+/**
+ * Modules of one file become one input, because esbuild compiles each from the same bytes.
+ * Without an edge, such as for a template import, only the name of a module gives its file.
+ */
+function nameInputs(metafile: FileMetafile, inputs: LoadedFiles): void {
+  const loaded = loadedPaths(inputs);
   const files = new Map<string, Set<string>>();
   for (const input of Object.values(metafile.inputs))
     input.imports = input.imports.map((edge) => {
-      const named = fileImport(edge, loaded);
+      const found = fileImport(edge, loaded);
+      const copy = inputs.copies.get(found.path);
+      const named = copy === undefined ? found : { ...found, path: copy };
       if (named !== edge)
         files.set(
           edge.path,
@@ -151,24 +167,29 @@ function nameInputs(
         );
       return named;
     });
+  for (const name of Object.keys(metafile.inputs)) {
+    const found = moduleFile(name, loaded);
+    const file = inputs.copies.get(found) ?? found;
+    if (file !== name && !files.has(name)) files.set(name, new Set([file]));
+  }
   if (!files.size) return;
-  const inputs: FileMetafile["inputs"] = {};
+  const merged: FileMetafile["inputs"] = {};
   for (const [name, input] of Object.entries(metafile.inputs))
     for (const file of files.get(name) ?? [name]) {
-      const known = inputs[file]?.imports ?? [];
+      const known = merged[file]?.imports ?? [];
       const texts = new Set(known.map((edge) => JSON.stringify(edge)));
       const added = input.imports.filter(
         (edge) => !texts.has(JSON.stringify(edge)),
       );
-      inputs[file] = { ...input, imports: [...known, ...added] };
+      merged[file] = { ...input, imports: [...known, ...added] };
     }
-  metafile.inputs = inputs;
+  metafile.inputs = merged;
 }
 
 /** Lead an import to its file. The specifier gives the exact suffix that esbuild dropped. */
 function fileImport(
   edge: Import,
-  loaded: ReadonlyMap<string, Uint8Array>,
+  loaded: Pick<ReadonlySet<string>, "has">,
 ): Import {
   if (edge.external || loaded.has(edge.path)) return edge;
   const written = edge.original ?? "";

@@ -9,18 +9,15 @@ use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_compare::comparison_steps::Step;
 use mokly_model::fixed;
-use mokly_model::fixed::Fixed;
 use mokly_server::changes::{ChangeCancellation, ChangeCommit, ChangeRun};
 use tokio::sync::watch;
 use tokio::time;
 
 use crate::diagnostic_lines::DiagnosticLines;
 use crate::phase_format::{frame, stepped};
+use crate::progress_row;
 use crate::serve_diagnostics::ServeDiagnostics;
 use crate::terminal::Terminal;
-
-/// The sequence that erases the progress line.
-const ERASE: Fixed = fixed!("\r\x1b[2K");
 
 #[cfg_attr(test, unimock::unimock(api = ProgressMock))]
 #[async_trait]
@@ -93,7 +90,7 @@ impl ServeProgress {
             return;
         }
         if self.animate && state.label.is_some() {
-            self.terminal.stdout(&SafeText::from(ERASE));
+            progress_row::erase(self.terminal.as_ref());
         }
         if error {
             self.terminal.stderr(text);
@@ -107,17 +104,17 @@ impl ServeProgress {
             return;
         };
         if label.cancel.cancelled() || self.cancellation.requested() {
-            self.terminal.stdout(&SafeText::from(ERASE));
+            progress_row::erase(self.terminal.as_ref());
             state.label = None;
             return;
         }
         label.frame = label.frame.wrapping_add(1);
-        self.terminal.stdout(&frame(
-            &self.style,
-            stepped(&label.text, label.step),
-            label.frame,
-            &self.redactor,
-        ));
+        self.show(label);
+    }
+    fn show(&self, label: &Label) {
+        let line = stepped(&label.text, label.step);
+        let frame = frame(&self.style, line, label.frame, &self.redactor);
+        progress_row::replace(self.terminal.as_ref(), self.style.columns, &frame);
     }
 }
 impl Terminal for ServeProgress {
@@ -140,6 +137,9 @@ impl Terminal for ServeProgress {
     fn raw_mode(&self, enabled: bool) {
         let _state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         self.terminal.raw_mode(enabled);
+    }
+    fn columns(&self) -> Option<usize> {
+        self.terminal.columns()
     }
 }
 
@@ -167,26 +167,30 @@ impl Progress for ServeProgress {
             return Box::new(EmptyRun);
         }
         if self.animate && state.label.is_some() {
-            self.terminal.stdout(&SafeText::from(ERASE));
+            progress_row::erase(self.terminal.as_ref());
         }
         state.next = state.next.wrapping_add(1);
         let id = state.next;
-        state.label = Some(Label {
+        let label = Label {
             id,
-            text: label.clone(),
+            text: label,
             step: None,
             frame: 0,
             cancel,
-        });
-        self.terminal.stdout(&if self.animate {
-            frame(&self.style, label, 0, &self.redactor)
+        };
+        if self.animate {
+            self.show(&label);
         } else {
             let line = Message::new()
                 .fixed(fixed!("  "))
-                .append(label)
+                .append(label.text.clone())
                 .fixed(fixed!("…"));
-            self.redactor.redact(&line).bounded(self.style.columns) + &SafeText::from(fixed!("\n"))
-        });
+            self.terminal.stdout(
+                &(self.redactor.redact(&line).bounded(self.style.columns)
+                    + &SafeText::from(fixed!("\n"))),
+            );
+        }
+        state.label = Some(label);
         Box::new(Run {
             state: self.state.clone(),
             terminal: self.terminal.clone(),
@@ -207,12 +211,7 @@ impl Progress for ServeProgress {
         }
         label.step = Some(step);
         if self.animate {
-            self.terminal.stdout(&frame(
-                &self.style,
-                stepped(&label.text, label.step),
-                label.frame,
-                &self.redactor,
-            ));
+            self.show(label);
         }
     }
     async fn animate(&self, mut stop: watch::Receiver<bool>) {
@@ -232,7 +231,7 @@ impl Progress for ServeProgress {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         state.closed = true;
         if state.label.take().is_some() {
-            self.terminal.stdout(&SafeText::from(ERASE));
+            progress_row::erase(self.terminal.as_ref());
         }
     }
 }
@@ -252,7 +251,7 @@ impl ChangeRun for Run {
             .is_some_and(|label| label.id == self.id)
         {
             if self.animate {
-                self.terminal.stdout(&SafeText::from(ERASE));
+                progress_row::erase(self.terminal.as_ref());
             }
             state.label = None;
         }

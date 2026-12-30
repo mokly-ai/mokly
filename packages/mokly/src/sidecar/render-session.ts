@@ -1,5 +1,6 @@
 import { withAuthoringErrors } from "../authoring/errors.js";
 import { validateDestination } from "../authoring/links.js";
+import { nestedSite } from "../authoring/nested-renders.js";
 import { definitionData } from "../authoring/runtime.js";
 import type { RenderSession } from "../authoring/runtime.js";
 import type { RenderContext } from "../authoring/types.js";
@@ -61,6 +62,40 @@ export async function withRenderSession<T>(
   }
 }
 
+/** What the uses of a session took and recorded so far. */
+export type RenderRecords = Pick<
+  RenderSession,
+  | "inputIds"
+  | "nestedOwner"
+  | "displaced"
+  | "instances"
+  | "slots"
+  | "markers"
+  | "regions"
+>;
+
+/** A copy that later uses of the session do not change. */
+export function copyRecords(session: RenderRecords): RenderRecords {
+  const {
+    inputIds,
+    nestedOwner,
+    displaced,
+    instances,
+    slots,
+    markers,
+    regions,
+  } = session;
+  return structuredClone({
+    inputIds,
+    nestedOwner,
+    displaced,
+    instances,
+    slots,
+    markers,
+    regions,
+  });
+}
+
 export function renderSession(
   generation: Generation,
   context: RenderContext,
@@ -71,7 +106,6 @@ export function renderSession(
     folder: "",
   },
 ): RenderSession {
-  let region = 0;
   const session: RenderSession = {
     context,
     sourceRoot: generation.params.sourceRoot,
@@ -79,6 +113,8 @@ export function renderSession(
     sourcePaths: new Map(),
     location,
     inputIds: new Map(),
+    nestedOwner: { kind: "entry", site: nestedSite, seen: new Set() },
+    displaced: new Map(),
     instances: [],
     slots: [],
     registrations: {
@@ -88,7 +124,8 @@ export function renderSession(
     },
     markers: new Map(),
     placeholders: new Set(),
-    nextRegion: () => `r-${++region}`,
+    regions: 0,
+    nextRegion: () => `r-${++session.regions}`,
     boundaries(start, end) {
       const first = markerToken();
       const last = markerToken();

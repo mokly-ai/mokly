@@ -3,34 +3,80 @@
 use std::collections::BTreeMap;
 
 use mokly_css::syntax;
-use mokly_graph::urls::local_target;
+use mokly_graph::urls::{decode_path, local_target};
 
-pub(crate) fn url(value: &str, source: &str, aliases: &BTreeMap<String, String>) -> String {
-    match local_target(source, value) {
+use crate::embedded_material::Addresses;
+
+/// Ends the route of a URL in a `srcdoc` document. A route can hold a decoded `?`, `#`, or
+/// space, and parsed HTML never holds this character, so no other URL reads the same.
+const ROUTE_END: char = '\0';
+
+/// Where the references of one document resolve.
+#[derive(Clone, Copy)]
+pub(crate) struct Source<'a> {
+    pub(crate) route: &'a str,
+    pub(crate) aliases: &'a BTreeMap<String, String>,
+    /// Present only for a `srcdoc` document.
+    pub(crate) addresses: Option<Addresses>,
+}
+
+pub(crate) fn url(value: &str, source: Source<'_>) -> String {
+    let embedded = match source.addresses {
+        None => false,
+        Some(Addresses::Resolved) => true,
+        Some(Addresses::Written) => return value.into(),
+        Some(Addresses::Omitted) => return String::new(),
+    };
+    match local_target(source.route, value) {
         Ok(Some(route)) => {
-            let suffix = value.find(['?', '#']).map_or("", |index| &value[index..]);
-            format!("{}{suffix}", aliases.get(&route).unwrap_or(&route))
+            let end = value.find(['?', '#']).unwrap_or(value.len());
+            let (path, suffix) = value.split_at(end);
+            let mut address = if embedded && names_directory(path) {
+                format!("{route}/")
+            } else {
+                source.aliases.get(&route).cloned().unwrap_or(route)
+            };
+            if embedded {
+                address.push(ROUTE_END);
+            }
+            address.push_str(suffix);
+            address
         }
         _ => value.into(),
     }
 }
 
-pub(crate) fn css(value: &str, source: &str, aliases: &BTreeMap<String, String>) -> String {
-    let mut result = value.to_owned();
-    for reference in syntax::references(value).into_iter().rev() {
-        let normalized = url(&reference.value, source, aliases);
-        let escaped = normalized.replace('\\', "\\\\").replace('"', "\\\"");
-        if result.get(reference.start..reference.end).is_some() {
-            result.replace_range(
-                reference.start..reference.end,
-                &format!("url(\"{escaped}\")"),
-            );
-        }
+/// Whether a browser asks for a directory, although the route reads like that of a file.
+fn names_directory(path: &str) -> bool {
+    decode_path(path).is_ok_and(|path| matches!(path.rsplit('/').next(), Some("." | "..")))
+}
+
+pub(crate) fn css(value: &str, source: Source<'_>) -> String {
+    if matches!(source.addresses, Some(Addresses::Written)) {
+        return value.into();
     }
+    let mut references = syntax::references(value);
+    references.sort_by_key(|reference| reference.start);
+    let mut result = String::with_capacity(value.len());
+    let mut copied = 0;
+    for reference in references {
+        let Some(before) = value.get(copied..reference.start) else {
+            continue;
+        };
+        let normalized = url(&reference.value, source);
+        let escaped = normalized.replace('\\', "\\\\").replace('"', "\\\"");
+        result.push_str(before);
+        result.push_str(&format!("url(\"{escaped}\")"));
+        copied = reference.end;
+    }
+    result.push_str(value.get(copied..).unwrap_or_default());
     result
 }
 
-pub(crate) fn srcset(value: &str, source: &str, aliases: &BTreeMap<String, String>) -> String {
+pub(crate) fn srcset(value: &str, source: Source<'_>) -> String {
+    if matches!(source.addresses, Some(Addresses::Written)) {
+        return value.into();
+    }
     let mut rest = value;
     let mut candidates = Vec::new();
     while !rest.trim_start().is_empty() {
@@ -46,7 +92,7 @@ pub(crate) fn srcset(value: &str, source: &str, aliases: &BTreeMap<String, Strin
         if target.is_empty() {
             continue;
         }
-        let normalized = url(target, source, aliases);
+        let normalized = url(target, source);
         if value[..value.len() - rest.len()].ends_with(',') {
             candidates.push(normalized);
             continue;

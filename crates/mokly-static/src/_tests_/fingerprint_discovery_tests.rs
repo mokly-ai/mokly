@@ -113,6 +113,7 @@ fn unreadable_excluded_files_pass_while_required_files_keep_catalogue_diagnostic
                 &config.repo_root,
                 &prepared.model.sources,
                 &Default::default(),
+                &Default::default(),
             )
             .unwrap();
             tree.verify().unwrap();

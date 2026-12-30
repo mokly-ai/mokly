@@ -6,6 +6,7 @@ import test from "node:test";
 import { build } from "esbuild";
 import type { OnLoadArgs, PluginBuild } from "esbuild";
 
+import { BaseCopies } from "../packages/mokly/src/sidecar/base-copies.js";
 import { ModulePaths } from "../packages/mokly/src/sidecar/module-paths.js";
 import { consumerRequire } from "../packages/mokly/src/sidecar/paths.js";
 import type { BundleInputs } from "../packages/mokly/src/sidecar/plugins.js";
@@ -17,6 +18,7 @@ test("source loads use synchronous reads and reuse the recorded bytes", async (c
   const params = bundleParams();
   params.moduleResolution.loaders[".raw"] = "binary";
   const inputs: BundleInputs = {
+    copies: new BaseCopies(),
     files: new Map<string, Uint8Array>(),
     cssModules: new Set<string>(),
     edits: new Map(),

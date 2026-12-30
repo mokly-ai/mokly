@@ -67,9 +67,9 @@ Each entry module has one render input key. Its fragment and document keys
 use that key instead of the whole bundle. The key moves when one of these
 inputs changes, and only then:
 
-- the consumed bytes or the ordered imports of a module in its closure: the
-  entry module and every module that it imports, directly or through other
-  modules;
+- the consumed bytes, the ordered imports, or the
+  [linked names](./mokly-sidecar-template-imports.md#linked-names) of a module in
+  its closure: the entry module and each module that it imports, also indirectly;
 - the closure of the renderer module of the entry module's
   [part](./mokly-configuration-parts.md#membership-and-order), for an entry
   module, or the closure of the preview file of the stories file's
@@ -111,27 +111,25 @@ inputs changes, and only then:
 Decision: the key of an entry module holds the closure of the renderer of its
 own part only, so that an edit of one part's renderer moves only the keys of
 that part's views. A key with the closure of every renderer was rejected,
-because an edit of one renderer would then render the views of every part
-again.
+because an edit of one renderer would then render the views of every part again.
 
 With several Vite
 [folder graphs](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
 the closure and the class maps of an entry module or a stories file are those
-of its own graph, and the
-[setup inputs](./mokly-vite-adapter-inputs.md#inputs-and-serve) of that graph
-move its key. A story registration counts in the graph of its stories file
-and in each other graph where a
-[key](./mokly-vite-adapter-graph-values.md#one-entry-for-each-value) of its
-component leads to a value. In each such graph, the modules that define or
+of its own graph, and the [setup
+inputs](./mokly-vite-adapter-inputs.md#inputs-and-serve) of that graph move its
+key. A story registration counts in the graph of its stories file and in each
+other graph where a [key](./mokly-vite-adapter-graph-values.md#one-entry-for-each-value)
+of its component leads to a value. In each such graph, the modules that define or
 export that value decide which keys the registration moves.
 
-When the module graph does not name the renderer of an entry module's part, that
-entry module uses the whole bundle as its key. A stories file also uses the
-whole bundle when its folder has a preview and the [selection
-record](./mokly-sidecar-recipes.md#preview-selection) has no graph name for it.
-The path or title of a definition that an installed package makes through the
-unattributed API moves every key. The sidecar does not report which module
-declares such a definition, so no closure shows which renders read it.
+When the module graph does not name an entry module or the renderer of its part, that entry module uses the
+whole bundle as its key. So does a stories file when its folder has a preview and the [selection
+record](./mokly-sidecar-recipes.md#preview-selection) has no graph name for it. This key holds the side (`head`
+or the base commit) and the content of all inputs of the bundle. The key of a compile without complete evidence
+of its inputs, such as each Vite compile, or of a program that reads its folder holds the generation id, the
+class maps, and the bindings instead. The path or title of a definition that an installed package makes through
+the unattributed API moves every key. The sidecar does not report its module, so no closure shows its readers.
 
 A render reads only its imports, its props and slots, and its render
 context. A module side effect of one entry module that changes another entry
@@ -180,6 +178,8 @@ rebuild. Notifications coalesce by path. A classifier exception is reported
 once, that event is dropped, and later notifications keep flowing. A rescan flag
 or a pathless native event queues a repository-root change and reports one loss
 warning per observer. The action rescans registrations and rebuilds inputs.
+Serve also watches the [folders that a template import
+reads](./mokly-sidecar-template-imports.md#watched-folders).
 
 A preparation can report a watch root that the active watcher lacks, such
 as a PostCSS directory dependency. The candidate then attaches a new watcher

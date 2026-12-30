@@ -10,6 +10,7 @@ use mokly_model::prop_schema::Primitive;
 use serde_json::Number;
 
 use crate::diagnostic::Issue;
+use crate::template_imports::TemplateFolder;
 
 /// Keeps a provider generation alive while catalogue or graph users retain it.
 pub trait GenerationLease: Debug + Send + Sync {}
@@ -23,6 +24,11 @@ pub struct JavaScriptGeneration {
     pub lease: Option<Arc<dyn GenerationLease>>,
     /// Side-specific bundle identity.
     pub id: String,
+    /// The side without a folder: `head`, or the commit of a base.
+    pub side: String,
+    /// Digest of the compiled program without a physical folder, or none when the compile has
+    /// no complete evidence. The bundle fingerprint is then the whole-bundle key.
+    pub program_digest: Option<String>,
     /// Digest of the complete CSS Modules table.
     pub class_maps_digest: String,
     /// Consumer stylesheet context retained for the graph preparation.
@@ -31,8 +37,12 @@ pub struct JavaScriptGeneration {
     pub resolution_files: BTreeSet<String>,
     /// Consumed-module directories whose file membership can change resolution.
     pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
+    /// The folders that the template imports read, for each lookup. Empty outside Serve.
+    pub template_folders: BTreeMap<String, Vec<TemplateFolder>>,
+    /// The physical folder where each template import starts, as it is written, with its real path.
+    pub template_starts: BTreeMap<PathBuf, PathBuf>,
     /// The dependency folder that admits each resolution file or directory of a dependency.
-    /// Empty when the two fields above keep logical names, outside Serve.
+    /// Empty when the fields above keep logical names, outside Serve.
     pub resolution_roots: BTreeMap<String, PathBuf>,
     /// The real path that each resolution file and directory had when Serve mapped it, or none
     /// for an absent one. A path whose projection failed has no entry. Empty outside Serve.
@@ -46,6 +56,9 @@ pub struct JavaScriptGeneration {
     /// The stylesheets that each module imports for a value, such as with `?raw`. Their
     /// bytes are render inputs, and such an import links no stylesheet.
     pub value_imports: BTreeMap<String, BTreeSet<String>>,
+    /// Each name by which a template import of a module reaches a file through a link, with the
+    /// logical path of the file. The names are render inputs, and no other field shows them.
+    pub linked_names: BTreeMap<String, Vec<(String, String)>>,
     /// Files that plugins of a Vite setup loaded or reported while Vite transformed a module.
     /// The list can name a module of the graph too.
     pub plugin_sources: Vec<String>,

@@ -49,7 +49,8 @@ impl Serving {
                 paths: paths.map(Into::into).into(),
             }]),
         });
-        let watch = Arc::new(WatchedInputs::new(Arc::new(WorkingTree), &config).unwrap());
+        let watch =
+            Arc::new(WatchedInputs::new(Arc::new(WorkingTree), &config, Arc::default()).unwrap());
         let mut serving = Self {
             _folder: folder,
             root,

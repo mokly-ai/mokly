@@ -2,23 +2,22 @@
 //!
 //! The incomplete escape sequence after `h` holds the legacy reader inside input
 //! processing before the terminal closes.
-//!
-//! On Linux, a redrawing build reads the terminal at its stdout.
 
 #![cfg(unix)]
 
 #[path = "process_support/cache.rs"]
 mod cache;
+#[path = "process_support/pseudo_terminal.rs"]
+mod pseudo_terminal;
+#[path = "process_support/small_catalogue.rs"]
+mod small_catalogue;
 
 use std::env;
-use std::fs::{self, File};
-#[cfg(target_os = "linux")]
-use std::io::Read;
+use std::fs::File;
 use std::io::Write;
-use std::os::fd::{AsRawFd, FromRawFd};
-use std::path::{Path, PathBuf};
+use std::os::fd::AsRawFd;
+use std::path::PathBuf;
 use std::process::Stdio;
-use std::ptr;
 use std::time::Duration;
 
 use tempfile::TempDir;
@@ -27,55 +26,8 @@ use tokio::net::TcpStream;
 use tokio::process::Command;
 
 use cache::Cache;
-
-fn terminal() -> (File, File) {
-    let mut master = -1;
-    let mut slave = -1;
-    // SAFETY: openpty initializes two descriptor slots. Null options select defaults.
-    let result = unsafe {
-        libc::openpty(
-            &mut master,
-            &mut slave,
-            ptr::null_mut(),
-            ptr::null_mut(),
-            ptr::null_mut(),
-        )
-    };
-    assert_eq!(result, 0);
-    for descriptor in [master, slave] {
-        // SAFETY: both live descriptors belong to this fixture.
-        assert_eq!(
-            unsafe { libc::fcntl(descriptor, libc::F_SETFD, libc::FD_CLOEXEC) },
-            0
-        );
-    }
-    // SAFETY: successful openpty gives two distinct owned descriptors.
-    unsafe { (File::from_raw_fd(master), File::from_raw_fd(slave)) }
-}
-
-fn fixture(root: &Path) {
-    for (path, bytes) in [
-        ("mokly.config.json", "{}"),
-        (
-            "specs/home.screen.html",
-            "---\ntitle: Home\n---\n<h1>Home</h1>",
-        ),
-        (
-            "viewer/browser.manifest.json",
-            r#"{"schemaVersion":1,"modules":["shell.js","frame-probe.js"]}"#,
-        ),
-        ("viewer/browser/shell.js", ""),
-        ("viewer/browser/frame-probe.js", ""),
-        ("viewer/shell.css", ""),
-        ("viewer/assets/fonts/Geist-Variable.woff2", ""),
-        ("viewer/assets/fonts/GeistMono-Variable.woff2", ""),
-        ("viewer/assets/brand.svg", "<svg/>"),
-    ] {
-        let path = root.join(path);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, bytes).unwrap();
-    }
-}
+use pseudo_terminal::terminal;
+use small_catalogue::fixture;
 
 fn available(input: &File) -> libc::c_int {
     let mut count: libc::c_int = 0;
@@ -198,75 +150,4 @@ async fn closed_terminal_keeps_serve_available_and_hangup_exits_zero() {
         assert_eq!(status.code(), Some(0), "{errors}");
         assert!(std::net::TcpListener::bind(&host).is_ok());
     }
-}
-
-/// Run a plain redrawing build whose stdout is `stdout`.
-#[cfg(target_os = "linux")]
-fn redrawing_build(root: &Path, cache: &Cache, stdout: Stdio) -> tokio::process::Child {
-    Command::new(env!("CARGO_BIN_EXE_mokly"))
-        .args(["build", "--no-changes"])
-        .current_dir(root)
-        .envs(cache.environment())
-        .env("MOKLY_OUTPUT", "plain")
-        .env("MOKLY_PROGRESS", "redraw")
-        .env("PATH", "")
-        .env("MOKLY_VIEWER_DIST", root.join("viewer"))
-        .env_remove("MOKLY_SIDECARS")
-        .env_remove("MOKLY_TEST_STATIC_COLUMNS")
-        .stdin(Stdio::null())
-        .stdout(stdout)
-        .stderr(Stdio::null())
-        .kill_on_drop(true)
-        .spawn()
-        .unwrap()
-}
-
-#[cfg(target_os = "linux")]
-#[tokio::test]
-async fn redrawing_build_cuts_and_erases_open_lines_only_on_a_terminal() {
-    let root = TempDir::new().unwrap();
-    fixture(root.path());
-    let cache = Cache::new();
-    let (mut output, slave) = terminal();
-    let size = libc::winsize {
-        ws_row: 24,
-        ws_col: 12,
-        ws_xpixel: 0,
-        ws_ypixel: 0,
-    };
-    // SAFETY: the live terminal descriptor reads one initialized size.
-    assert_eq!(
-        unsafe { libc::ioctl(slave.as_raw_fd(), libc::TIOCSWINSZ, &size) },
-        0
-    );
-    let mut child = redrawing_build(root.path(), &cache, Stdio::from(slave));
-    let read = tokio::task::spawn_blocking(move || {
-        let mut bytes = Vec::new();
-        let closed = output.read_to_end(&mut bytes).unwrap_err();
-        assert_eq!(closed.raw_os_error(), Some(libc::EIO));
-        String::from_utf8(bytes).unwrap()
-    });
-    let status = tokio::time::timeout(Duration::from_secs(15), child.wait())
-        .await
-        .unwrap()
-        .unwrap();
-    let shown = read.await.unwrap();
-    assert!(status.success(), "{shown:?}");
-    assert!(
-        shown.starts_with("Loading con…\r\x1b[2KLoading configuration ("),
-        "{shown:?}"
-    );
-
-    let child = redrawing_build(root.path(), &cache, Stdio::piped());
-    let piped = tokio::time::timeout(Duration::from_secs(15), child.wait_with_output())
-        .await
-        .unwrap()
-        .unwrap();
-    assert!(piped.status.success(), "{piped:?}");
-    let piped = String::from_utf8(piped.stdout).unwrap();
-    assert!(
-        piped.starts_with("Loading configuration…\rLoading configuration ("),
-        "{piped:?}"
-    );
-    assert!(!piped.contains('\x1b'), "{piped:?}");
 }

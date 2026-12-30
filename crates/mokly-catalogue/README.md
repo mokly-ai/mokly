@@ -74,7 +74,9 @@ both the lexical and the physical path of each module.
 each PostCSS request names use that form. `JavaScriptGeneration::root_modules`,
 or the `root_modules` of each folder graph, gives the name of each renderer in
 the module graph, which render input keys and the stylesheet roots and links of
-each renderer use.
+each renderer use. `RootModules` of `root_modules` looks up the same name for an
+entry module, a stories file, or a handle, so an entry behind a symbolic link
+gets its render input key and its imported stylesheets.
 Configured and declared stylesheets keep the form of `repository_path`. Their
 stylesheet roots and links and the declared stylesheet check use it.
 
@@ -377,6 +379,10 @@ The property test of the source maps over the vendored HTML corpus lives in
   effective folder of each part, without `url`, for render and comparison keys.
 - [`src/globs.rs`](./src/globs.rs) compiles shared discovery and watch patterns,
   including Storybook alternatives.
+- [`src/template_imports.rs`](./src/template_imports.rs) defines
+  `TemplatePattern`, the rule of a template import for the paths below its start
+  folder, and `TemplateFolder`, one folder that the import reads with the entries
+  of the last bundle.
 - [`src/discovery.rs`](./src/discovery.rs) defines `Discovery` and
   `Discoverer`, which walk the roots once and return the source `Inventory`.
   [`src/discovery_walk.rs`](./src/discovery_walk.rs) walks one root.

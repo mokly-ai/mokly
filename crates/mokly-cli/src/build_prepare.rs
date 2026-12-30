@@ -59,9 +59,12 @@ impl CatalogueBuild {
                 .generation
                 .as_ref()
                 .map_or(&empty, |generation| &generation.module_digests);
-            if let Err(source) =
-                inputs.capture(&config.repo_root, &catalogue.model.sources, digests)
-            {
+            if let Err(source) = inputs.capture(
+                &config.repo_root,
+                &catalogue.model.sources,
+                &catalogue.inventory.dependency_files,
+                digests,
+            ) {
                 return Err(BuildError::Static { source });
             }
         }

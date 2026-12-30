@@ -8,6 +8,7 @@ import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import type { Bundled } from "./bundle.js";
 import { bundleResult, restore } from "./compiled.js";
+import type { ModulePaths } from "./module-paths.js";
 import { storybookLinks } from "./storybook-links.js";
 import type { StorybookLinks } from "./storybook-links.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
@@ -122,7 +123,7 @@ export class ViteCompiler {
         const main = new Map(
           [...opened.values()].flatMap(({ setup }) => [...setup.main]),
         );
-        await require.loadStorybook(main, params);
+        await require.loadStorybook(main, params, paths);
         const compiledGraphs: CompiledViteGraph[] = [];
         for (const plan of graphs) {
           const open = opened.get(plan.setup.key)!;
@@ -163,7 +164,7 @@ export class ViteCompiler {
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
-      const evidence = await this.failed(started, params, writes);
+      const evidence = await this.failed(started, params, paths, writes);
       throw Object.assign(
         viteFailure(error, paths, undefined, version),
         evidence,
@@ -238,7 +239,7 @@ export class ViteCompiler {
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;
       if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
-      const evidence = await this.failed(started, params, writes);
+      const evidence = await this.failed(started, params, paths, writes);
       throw Object.assign(
         error instanceof ViteSetupError
           ? error
@@ -252,9 +253,10 @@ export class ViteCompiler {
   private async failed(
     started: readonly ViteInputs[],
     params: BundleParams,
+    paths: ModulePaths,
     writes: RequestWrites | undefined,
   ) {
-    const lookups = await viteLookups(started, params);
+    const lookups = await viteLookups(started, params, paths);
     const changedLayouts = await this.contexts.settleFailure(writes);
     await this.dispose();
     return { lookups, changedLayouts };

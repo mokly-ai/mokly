@@ -8,8 +8,10 @@ Mokly starts by name.
 own child processes through it. `mokly-git`, `mokly-sidecar`,
 `mokly-compare`, and `mokly-cli` find each program that they start by name
 through it. `mokly-git` and `mokly-cli` create their private temporary
-directories through it. `mokly-static` moves output with its exclusive rename.
+directories through it. `mokly-static` moves output with its exclusive rename,
+and keeps scratch data in its unnamed files.
 `mokly-sidecar` lists the local volumes for its capture hint through it.
+`mokly-compare` reads the free space of its cache volume through it.
 `mokly-cli` turns off transparent huge pages for its process through it. It
 depends on no other workspace crate.
 
@@ -18,6 +20,7 @@ depends on no other workspace crate.
 - Rename files and directories atomically without replacing a destination.
 - Acquire nonblocking shared and exclusive file locks with handle-scoped release.
 - Create a temporary directory that only the current user can read on Unix.
+- Create a scratch file that the system removes with its last handle.
 - Own child process trees or plain groups for helper-free commands. On Unix,
   reach descendants through parent links, also in a new session. On Windows,
   own a kill-on-close job object in both modes.
@@ -31,6 +34,7 @@ depends on no other workspace crate.
 - Flush cache data with a filesystem barrier or plain file synchronization.
 - List the local APFS and HFS+ volumes of macOS and the fixed NTFS and ReFS
   volumes of Windows, at most 64, without a write.
+- Read the free bytes of the volume that holds a path.
 - Expose typed errors that callers can handle without string matching.
 
 ## What This Crate Does
@@ -170,6 +174,12 @@ keeps each `DRIVE_FIXED` NTFS or ReFS volume, with its serial number and its
 mount roots. On Linux, the list is empty, because the sidecar classifies Linux
 volumes itself. A failed call leaves a volume out and never fails a compile.
 
+`volumes::free_bytes` makes one system call: `statvfs` on Linux, `statfs` on
+macOS, and `GetDiskFreeSpaceExW` on Windows. A write lowers the number by the
+space that the volume allocates. So a compressed, a sparse, or a cloned file
+lowers it by less than its length. APFS, NTFS, ext4, XFS, tmpfs, and overlayfs
+lower it with the write. Btrfs can lower it many seconds later.
+
 The FFI is isolated in the Unix modules, the Windows module, the flush module,
 the huge page module, the descriptor module, and the volume modules. The
 program lookup uses no `unsafe`. Each unsafe call documents its pointer,
@@ -223,6 +233,9 @@ on low numbers of its own process.
 `tests/private_directory_tests.rs` runs on each host. It checks the default
 temporary folder, a checkout that is that folder, and a checkout that is the
 root of the file system and so holds every folder.
+`tests/scratch_file_tests.rs` runs on each host. It reads records in another order
+than their writes, and checks that the directory lists no entry after the drop.
+On Unix, it lists none before the drop too.
 `tests/programs_tests.rs` checks the program lookup against real files in
 temporary folders, with relative and empty entries in the search path.
 Consumers enable the `mock` feature to use every public trait with unimock.
@@ -244,6 +257,10 @@ dev-dependency on the crate itself.
   folder, or on Unix in `/tmp` or `/var/tmp` when that folder is inside the
   checkout. Its `Outside` also gives the temporary folder, for the `TMPDIR` of
   a child program.
+- [`src/scratch_file.rs`](./src/scratch_file.rs) defines `ScratchFile`, one file
+  of `tempfile_in` that is written and read at given positions, so threads can
+  read it at the same time. On Unix, the file has no name. On Windows, it has a
+  random name until the value drops.
 - [`src/processes.rs`](./src/processes.rs) defines `ProcessGroups` and
   `SystemProcessGroups`. They configure a child before spawn and attach it to
   a `ProcessTree` whose `ProcessGroup` guard terminates or kills the whole
@@ -270,9 +287,10 @@ dev-dependency on the crate itself.
   flush a filesystem, a file, or a directory before a cache entry is published.
 - [`src/volumes/mod.rs`](./src/volumes/mod.rs) defines `CaptureVolumes`,
   `SystemCaptureVolumes`, and `LocalVolume`, the bounded list of local volumes
-  for the sidecar capture hint. [`macos.rs`](./src/volumes/macos.rs) calls
-  `getfsstat`, and [`windows.rs`](./src/volumes/windows.rs) enumerates the
-  fixed volumes.
+  for the sidecar capture hint, and `free_bytes`.
+  [`macos.rs`](./src/volumes/macos.rs) calls `getfsstat` and `statfs`, and
+  [`windows.rs`](./src/volumes/windows.rs) enumerates the fixed volumes and
+  reads the free space of one volume.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed failure that
   every trait returns.
 - [`src/unix.rs`](./src/unix.rs) starts a Unix session and Linux subreaper in
