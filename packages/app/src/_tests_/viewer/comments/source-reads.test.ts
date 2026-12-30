@@ -21,7 +21,7 @@ import { index } from "../panels/palette-fixtures";
 
 const pathname = "/acme/shop/branches";
 const id = "0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b";
-const query = `?branch=main&thread=${id}`;
+const query = `?branch=main&commentThread=${id}`;
 const details = "product/browse/details";
 const commit = "a".repeat(40);
 const { anchor } = thread();
@@ -66,7 +66,7 @@ function atLink(t: TestContext, scope: StageSourceScope, screen?: string) {
   const http: Middleware = {
     async onRequest({ request }) {
       const url = new URL(request.url);
-      assert.match(url.pathname, /\/threads$/);
+      assert.match(url.pathname, /\/comment-threads$/);
       const path = url.searchParams.get("screenPath");
       reads.push(path);
       const items = path === null || path === details ? kept : [];

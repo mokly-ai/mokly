@@ -38,6 +38,7 @@ const project: Project = {
   publishingAllowed: true,
   automaticBuilds: true,
   repositoryConnected: true,
+  defaultBranch: "main",
   buildsAvailable: true,
   canRequestBuilds: true,
   canStartAgents: true,

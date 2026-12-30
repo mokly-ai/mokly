@@ -1,90 +1,119 @@
 import { asApiError, unexpectedError } from "../api/errors";
-import type { LiveNotice } from "../api/types";
+import type { ApiError } from "../api/errors";
 
 import type { AgentWatchSchedule } from "./agent-reader";
-import type {
-  Comment,
-  getThread,
-  listScreenThreads,
-  Thread,
-  ThreadReference,
-} from "./comments";
-import { heldThreads } from "./held-threads";
 import type { LiveClient, LiveState } from "./live-client";
-import { entryHolds, listedPath } from "./thread-entry";
-import type { ThreadEntry } from "./thread-entry";
+import type {
+  everyThread,
+  Thread,
+  ThreadChange,
+  updateThread,
+} from "./threads";
 import type { Resource } from "./use-resource";
+
+/** What the app shows of a project's threads. */
+export interface ThreadsShown {
+  /** The active threads, the newest activity first. */
+  threads: Resource<readonly Thread[]>;
+  /** The refusal of the last change of a thread, by the thread's ID. */
+  failures: ReadonlyMap<string, ApiError>;
+}
 
 export interface ThreadWatchInput {
   projectId: string;
-  /** The reference of the shown screens and its branch, also for a pull request. */
-  reference: ThreadReference;
-  branch: string;
-  /** The shown entry, whose threads the watch follows. */
-  entry: ThreadEntry;
   reads: {
-    listScreenThreads: typeof listScreenThreads;
-    getThread: typeof getThread;
+    everyThread: typeof everyThread;
+    updateThread: typeof updateThread;
   };
   schedule: AgentWatchSchedule;
   live: LiveClient;
-  show: (threads: Resource<readonly Thread[]>) => void;
+  show: (shown: ThreadsShown) => void;
 }
 
 export interface ThreadWatch {
   /** Read the list again, such as after a failed read. */
   refresh: () => void;
-  /**
-   * Read one thread again, such as after a delete or a version conflict, and
-   * give the answer, or nothing when the read failed.
-   */
-  refreshThread: (threadId: string) => Promise<Thread | undefined>;
-  /** Show the thread that a write answered. */
+  /** Show the thread that a write answered, and read the list again. */
   put: (thread: Thread) => void;
   /**
-   * Note the start of a post or an edit of a comment. The answer shows the
-   * comment that the write gave, and reads its thread again.
+   * Change one thread. The change shows at once, and a refusal takes it back
+   * and stands in `failures` until the next change of the thread.
    */
-  startComment: (threadId: string) => (comment: Comment) => Promise<unknown>;
+  change: (threadId: string, change: ThreadChange) => Promise<void>;
   stop: () => void;
 }
 
-/**
- * How often a visible tab reads the list while no socket is open, or while the
- * list is behind.
- */
+/** How often a visible tab reads the list while no socket is open. */
 const pollIntervalMs = 15_000;
 
-/** A list read that says that this reader has no comments here any more. */
-const refusals: readonly string[] = ["not-found", "scope-missing"];
+/** A list read that says that this reader has no threads here any more. */
+const refusals: readonly string[] = [
+  "not-found",
+  "permission-denied",
+  "scope-missing",
+];
+
+/** Whether a failed read says that the reader has no member access. */
+export function refusesThreads(error: ApiError): boolean {
+  return refusals.includes(error.reason);
+}
+
+/** The newest activity first, and then by ID, as the API lists. */
+function newestFirst(left: Thread, right: Thread): number {
+  const between = Date.parse(right.activityAt) - Date.parse(left.activityAt);
+  if (between !== 0) return between;
+  return left.id < right.id ? -1 : 1;
+}
+
+/** The thread as it shows while a change of it runs. */
+function changed(thread: Thread, change: ThreadChange | undefined): Thread {
+  if (change === undefined) return thread;
+  const { title = thread.title, branch = thread.branch, archived } = change;
+  const archivedAt =
+    archived === undefined
+      ? thread.archivedAt
+      : archived
+        ? new Date().toISOString()
+        : null;
+  return { ...thread, title, branch, archivedAt };
+}
 
 /**
- * Follow the threads of one entry of a reference: the list, the notices of
- * its project, and the poll while no socket is open. A read that fails for a
- * while leaves the list behind, and the poll then reads it again. The
- * [reads](../../../../docs/protocol/cloud/screen-comments-notices.md#reads)
- * give the rules.
+ * Follow the active threads of a project: the list, the notices of the
+ * project, and the poll while no socket is open. The answer of a write wins
+ * over a list read that started before it, and starts one more, because the
+ * answers of two writes can arrive in the other order. A read that fails after
+ * a good one keeps the list, and the poll reads it again. A reader whom the
+ * first read refuses hears no notice and polls nothing.
  */
 export function watchThreads(input: ThreadWatchInput): ThreadWatch {
-  const { projectId, reference, branch, entry } = input;
-  const pullRequest =
-    reference.kind === "pull-request" ? reference.number : null;
-  const { reads, schedule, live, show } = input;
-  const held = heldThreads();
-  /** The threads outside the scope or on another screen. */
-  const ignored = new Set<string>();
-  /** The threads whose notice asked for the list that reads next. */
-  let sought = new Set<string>();
+  const { projectId, reads, schedule, live, show } = input;
+  let listed: Resource<readonly Thread[]> = { status: "loading" };
+  /** The answers of writes that no later list read covers. */
+  const written = new Map<string, { thread: Thread; at: number }>();
+  /** The change that runs on a thread, the newest one alone. */
+  const running = new Map<string, ThreadChange>();
+  const failures = new Map<string, ApiError>();
+  let clock = 0;
   let stopped = false;
-  let ready = false;
   let reading = false;
   let queued = false;
-  /** Whether a read failed since the start of the last good list read. */
   let behind = false;
   let socket: LiveState = "down";
+  let leaveLive: (() => void) | undefined;
 
-  function showHeld() {
-    if (!stopped && ready) show({ status: "ready", value: held.threads() });
+  function shown(): Resource<readonly Thread[]> {
+    if (listed.status !== "ready") return listed;
+    const held = new Map(listed.value.map((thread) => [thread.id, thread]));
+    for (const { thread } of written.values()) held.set(thread.id, thread);
+    const threads = [...held.values()]
+      .map((thread) => changed(thread, running.get(thread.id)))
+      .filter((thread) => thread.archivedAt === null);
+    return { status: "ready", value: threads.sort(newestFirst) };
+  }
+
+  function update() {
+    if (!stopped) show({ threads: shown(), failures: new Map(failures) });
   }
 
   async function readList(): Promise<void> {
@@ -94,102 +123,85 @@ export function watchThreads(input: ThreadWatchInput): ThreadWatch {
       return;
     }
     reading = true;
-    const wanted = sought;
-    sought = new Set();
     behind = false;
-    const take = held.startList();
+    const started = (clock += 1);
     try {
-      const threads = await reads.listScreenThreads(
-        projectId,
-        reference,
-        listedPath(entry),
-      );
-      take(threads.filter(({ anchor }) => entryHolds(entry, anchor)));
-      ready = true;
-      for (const id of wanted) if (!held.has(id)) ignored.add(id);
-      showHeld();
+      const { items } = await reads.everyThread(projectId);
+      listed = { status: "ready", value: items };
+      for (const [id, { at }] of written) if (at < started) written.delete(id);
+      follow();
     } catch (caught) {
       const error = asApiError(caught) ?? unexpectedError();
-      const refused = refusals.includes(error.reason);
-      if (!refused) {
-        behind = true;
-        for (const id of wanted) sought.add(id);
-      }
-      if (!ready || refused) {
-        ready = false;
-        if (!stopped) show({ status: "error", error });
-      }
+      behind = !refusesThreads(error);
+      if (listed.status !== "ready" || !behind)
+        listed = { status: "error", error };
     }
     reading = false;
+    update();
     if (!queued) return;
     queued = false;
     void readList();
   }
 
-  async function refreshThread(threadId: string): Promise<Thread | undefined> {
-    const take = held.startThread();
+  function put(thread: Thread) {
+    written.set(thread.id, { thread, at: (clock += 1) });
+    update();
+    void readList();
+  }
+
+  async function change(threadId: string, wanted: ThreadChange): Promise<void> {
+    running.set(threadId, wanted);
+    failures.delete(threadId);
+    update();
+    const newest = () => running.get(threadId) === wanted;
     try {
-      const thread = await reads.getThread(threadId);
-      if (thread.branch !== branch || thread.pullRequest !== pullRequest) {
-        ignored.add(threadId);
-      } else if (held.has(threadId)) {
-        take(thread);
-        showHeld();
-      } else if (!ignored.has(threadId)) {
-        sought.add(threadId);
-        void readList();
-      }
-      return thread;
+      const thread = await reads.updateThread(projectId, threadId, wanted);
+      if (newest()) running.delete(threadId);
+      put(thread);
     } catch (caught) {
-      if (asApiError(caught)?.reason === "not-found") {
-        held.remove(threadId);
-        showHeld();
-      } else {
-        behind = true;
-      }
-      return undefined;
+      if (!newest()) return;
+      running.delete(threadId);
+      failures.set(threadId, asApiError(caught) ?? unexpectedError());
+      update();
     }
   }
 
-  function notice({ id }: LiveNotice) {
-    if (!stopped && !ignored.has(id)) void refreshThread(id);
+  /** Hear the project's notices, which only a reader of the list gets. */
+  function follow() {
+    if (stopped) return;
+    leaveLive ??= live.subscribe(projectId, {
+      kinds: ["thread"],
+      onNotice: () => void readList(),
+      onResync: () => void readList(),
+      onState: (next) => {
+        socket = next;
+      },
+    });
   }
 
   function poll() {
-    if ((socket === "down" || behind) && schedule.visible()) void readList();
+    const refused = listed.status === "error" && refusesThreads(listed.error);
+    if (refused || !schedule.visible()) return;
+    if (socket === "down" || behind) void readList();
   }
 
   const cancelTimer = schedule.every(poll, pollIntervalMs);
   const cancelVisibility = schedule.onVisibilityChange(poll);
-  const leaveLive = live.subscribe(projectId, {
-    kinds: ["thread"],
-    onNotice: notice,
-    onResync: () => void readList(),
-    onState: (next) => {
-      socket = next;
-    },
-  });
   void readList();
 
   return {
-    refresh: () => void readList(),
-    refreshThread,
-    put(thread) {
-      held.put(thread);
-      if (ready) showHeld();
-      else void readList();
+    refresh() {
+      if (listed.status === "error") {
+        listed = { status: "loading" };
+        update();
+      }
+      void readList();
     },
-    startComment(threadId) {
-      const take = held.startComment(threadId);
-      return (comment) => {
-        take(comment);
-        showHeld();
-        return refreshThread(threadId);
-      };
-    },
+    put,
+    change,
     stop() {
       stopped = true;
-      leaveLive();
+      leaveLive?.();
       cancelTimer();
       cancelVisibility();
     },

@@ -40,8 +40,8 @@ export const commentCopy = {
   /** What a screen reader hears while the thread's other writes run. */
   savingHeard: "Saving the comment",
   deletingHeard: "Deleting the comment",
-  resolvingHeard: "Resolving the thread",
-  reopeningHeard: "Reopening the thread",
+  resolvingHeard: "Resolving the conversation",
+  reopeningHeard: "Reopening the conversation",
   /** The pick of a part. */
   pick: "Pick a part",
   pickPrompt: {
@@ -67,7 +67,7 @@ export const commentCopy = {
   /** The name of an element whose tag has no word of its own. */
   element: "Element",
   /** A version conflict: the thread reloaded and kept the reader's text. */
-  conflict: "This thread changed. Check your text, then save again.",
+  conflict: "This conversation changed. Check your text, then save again.",
   /** Leaving the screen with a draft that is not sent. */
   discardQuestion: "Discard this draft?",
   discard: "Discard",

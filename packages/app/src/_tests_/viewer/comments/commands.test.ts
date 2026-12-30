@@ -5,7 +5,10 @@ import { test } from "node:test";
 
 import { act, fireEvent, renderHook, screen } from "@testing-library/react";
 
-import type { Thread, ThreadAnchor } from "../../../data/comments";
+import type {
+  CommentThread,
+  CommentThreadAnchor,
+} from "../../../data/comments";
 import type {
   CommentCalls,
   NewThreadInput,
@@ -19,14 +22,14 @@ import { drawContent, field, held, refusal } from "./writes-harness";
  * Idempotency-Key until the server confirms it, also when the stage changes or
  * the viewer goes and comes back.
  */
-const view: ThreadAnchor = {
+const view: CommentThreadAnchor = {
   commit: "a".repeat(40),
   screenPath: "app/home",
   viewport: "desktop",
   colorScheme: "light",
   part: { kind: "screen" },
 };
-const part: ThreadAnchor = {
+const part: CommentThreadAnchor = {
   ...view,
   part: { kind: "instance", key: "key", title: "Button", instanceId: "hero" },
 };
@@ -38,9 +41,9 @@ const composer = (over: Partial<NewThreadInput>): NewThreadInput => ({
 });
 
 async function refusedPost() {
-  const create = held<Thread>();
+  const create = held<CommentThread>();
   const page = await drawContent({
-    createThread: create.call as CommentCalls["createThread"],
+    createCommentThread: create.call as CommentCalls["createCommentThread"],
   });
   fireEvent.change(field("Comment on Home"), { target: { value: "Same" } });
   fireEvent.click(screen.getByRole("button", { name: "Post comment" }));

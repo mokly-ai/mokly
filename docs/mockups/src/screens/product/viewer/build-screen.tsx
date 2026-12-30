@@ -209,7 +209,7 @@ export function ViewerBuildInfrastructureScreen({
 
 /**
  * A build the workspace's plan refused, read by its owner. The project is a
- * private project on Free, which starts no branch, so the bar draws no +.
+ * private project on Free, which starts no branch, so the panel draws no +.
  */
 export function ViewerBuildPlanScreen({ viewport }: { viewport: Viewport }) {
   return (

@@ -220,7 +220,7 @@ Apply this order:
 7. Its `newestPublication` failed: that failed publication's details, read
    with `getPublication`, at the alias address.
 8. Otherwise, and where no reference exists: **Nothing to show yet**, with no
-   line and no action, because the pill opens the switcher.
+   line and no action, because the pill opens the Threads tab.
    `app/viewer/branch/empty` and `app/viewer/pull-request/empty`
    draw it in a deployment without branch sandboxes.
 
@@ -232,13 +232,13 @@ a ready earlier commit follows [The newest commit](./viewer-chrome-live-stage.md
 ## Reference Cards
 
 The closed card names the row's state, **This pull request is closed** or
-**This pull request was merged**, with no line and Choose another branch to
-open the switcher. `app/viewer/pull-request/closed` and its `merged`
+**This pull request was merged**, with no line and Choose another thread to
+open the Threads tab. `app/viewer/pull-request/closed` and its `merged`
 variant draw it. [Closing a pull request](./cloud-builds.md#availability-and-eligibility)
 blocks new builds; a queued or running build can still publish.
 
 The fork card is **This pull request is from a fork**, with one line,
-“Review this pull request’s screens locally.”, and Choose another branch.
+“Review this pull request’s screens locally.”, and Choose another thread.
 It offers no publish action, request to ask a member or CI guide.
 `app/viewer/pull-request/fork` draws it.
 The fact comes from the

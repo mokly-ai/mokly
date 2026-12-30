@@ -130,6 +130,15 @@ export function pullRequestPath(
   return `${projectPath(workspaceSlug, projectSlug)}/pull-requests/${number}`;
 }
 
+/** One thread, by its short ID, which stays when the thread changes. */
+export function threadPath(
+  workspaceSlug: string,
+  projectSlug: string,
+  shortId: string,
+): string {
+  return `${projectPath(workspaceSlug, projectSlug)}/threads/${segment(shortId)}`;
+}
+
 /** One branch alias, whose path holds the branch name wherever one can. */
 export function branchPath(
   workspaceSlug: string,

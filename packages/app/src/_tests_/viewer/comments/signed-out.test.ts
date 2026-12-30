@@ -16,7 +16,7 @@ import { session } from "../../session/fixture";
 import { directReviewer } from "../agent-access-fixtures";
 
 const path = "/acme/shop/branches";
-const named = "?branch=main&thread=0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b";
+const named = "?branch=main&commentThread=0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b";
 
 /** The comments of a public project's screen, and what they read. */
 function comments(t: TestContext, reader: Session | undefined) {

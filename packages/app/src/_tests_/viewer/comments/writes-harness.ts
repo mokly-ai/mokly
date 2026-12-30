@@ -9,7 +9,7 @@ import { createElement, useState } from "react";
 
 import { ApiError } from "../../../api/errors";
 import type { ApiReason } from "../../../api/reasons";
-import type { Thread } from "../../../data/comments";
+import type { CommentThread } from "../../../data/comments";
 import type {
   CommentCalls,
   CommentsContentProps,
@@ -78,7 +78,7 @@ export async function drawContent(
       reference: threadScope.reference,
       list: { status: "ready", value: [] },
       watch: {
-        put: (made: Thread) => did.push("put " + made.id),
+        put: (made: CommentThread) => did.push("put " + made.id),
         startComment: (id) => async () => {
           did.push("put comment " + id);
         },
@@ -110,9 +110,9 @@ export async function drawContent(
         }),
       },
       calls: {
-        createThread: unused,
-        replyToThread: unused,
-        setThreadState: unused,
+        createCommentThread: unused,
+        replyToCommentThread: unused,
+        setCommentThreadState: unused,
         editComment: unused,
         deleteComment: unused,
         ...calls,

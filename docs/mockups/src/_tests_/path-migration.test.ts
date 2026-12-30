@@ -22,8 +22,9 @@ test("every earlier entry has its exact file-derived path and variant slug", () 
   // Set up publishing card and a pull request's first build at its alias left
   // when a member's stage began to start a view sandbox there. The History
   // panel and its three states left when History became the command
-  // palette's tab.
-  assert.equal(new Set(mapping.map(({ oldId }) => oldId)).size, 261);
+  // palette's tab. The switcher, its three states and its drawing with no
+  // branches left when the palette's Threads tab took their place.
+  assert.equal(new Set(mapping.map(({ oldId }) => oldId)).size, 256);
   for (const expected of mapping) {
     assert.ok(isEntryPath(expected.path), expected.path);
     const entry = entries.get(expected.path);

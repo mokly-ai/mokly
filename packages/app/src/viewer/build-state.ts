@@ -91,7 +91,7 @@ export function failedAfter(
   );
 }
 
-/** What a switcher row says, and which attempt it took that from. */
+/** What a reference's row says, and which attempt it took that from. */
 export interface ReferenceRowState {
   state: PublicationState;
   /** The head of whichever attempt the row took its state from. */

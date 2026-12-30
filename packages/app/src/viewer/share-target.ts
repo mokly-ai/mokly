@@ -1,6 +1,6 @@
 import type { Build, Project } from "../api/types";
 import type { PublicationRef } from "../data/publications";
-import { projectPath, referencePath } from "../navigation/paths";
+import { projectPath, referencePath, threadPath } from "../navigation/paths";
 
 import type { ViewerAddress, ViewerEntry } from "./entry";
 import { publicationReference } from "./entry-parts";
@@ -28,13 +28,17 @@ function showsReference(entry: ViewerEntry): boolean {
  * `viewer-address-state.md` gives it: the project for a project address, and
  * else the reference alone, both of which follow what they name as it moves,
  * or the reference at one commit when the address names that commit, a
- * publication or a build. It never names a publication. Nothing while the
+ * publication or a build. A thread's address on a private project gives
+ * itself, and on a public one its branch, because a public reader reads no
+ * thread. It never names a publication. Nothing while the
  * address resolves, and nothing for a build address whose build has not
  * published.
  */
 export function shareTarget(input: {
   entry: ViewerEntry;
-  project: Pick<Project, "workspaceSlug" | "slug">;
+  project: Pick<Project, "workspaceSlug" | "slug" | "visibility">;
+  /** The short ID of the thread that the address names. */
+  thread?: string;
   /** What the address names. */
   address: Pick<ViewerAddress, "ref" | "commit" | "publicationId">;
   /** The build of a build address, once it is read. */
@@ -44,6 +48,11 @@ export function shareTarget(input: {
   const { ref: addressRef, commit } = address;
   const at = (ref: PublicationRef, sha?: string | null) =>
     referencePath(project.workspaceSlug, project.slug, ref, sha);
+  const { thread } = input;
+  if (thread !== undefined && project.visibility === "private")
+    return showsReference(entry)
+      ? threadPath(project.workspaceSlug, project.slug, thread)
+      : undefined;
   const named = address.publicationId !== undefined;
   if (!addressRef && !named && showsReference(entry))
     return projectPath(project.workspaceSlug, project.slug);

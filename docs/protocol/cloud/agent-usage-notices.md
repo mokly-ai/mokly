@@ -119,8 +119,8 @@ and the spent notices.
   time, and only an owner can raise the limit.
 - A reader who can start sees the spent notice before a send, from the
   [spent fact](./agent-usage.md#the-minutes-refusal) of the project read: in
-  the Agent tab, in a draft tab of the tab row's +, and in the New branch
-  dialog. A refused start or message shows the same notice from the
+  the Agent tab, in a draft tab of the tab row's +, and in the New thread
+  box. A refused start or message shows the same notice from the
   refusal's data, until a newer project read says otherwise.
 - While a spent notice shows in a visible tab, the app reads the project
   again when the window gets focus, when the tab shows again, and once a
@@ -136,8 +136,7 @@ and the spent notices.
 
 ## Drafts After A Notice
 
-In the New branch dialog, each action on the
-[no-login notice](./agent-logins.md#login-order) or the spent notice closes
-the dialog. It keeps the message, the model and the start branch that the
+In the New thread box, each action on the
+[no-login notice](./agent-logins.md#login-order) or the spent notice closes the box. It keeps the title, the message, the model and the start branch that the
 reader picked while the viewer stays open under the settings dialog. The next
-opening of the dialog shows them once. The dialog's own close drops them.
+opening of the box shows them once. The box's own close drops them.

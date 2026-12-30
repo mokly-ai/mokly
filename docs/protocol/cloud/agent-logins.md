@@ -225,4 +225,4 @@ cache headers and error envelopes. `{agent}` is `claude`.
   after the dialog closes with no change, the composer shows until the next
   send.
 - [Drafts after a notice](./agent-usage-notices.md#drafts-after-a-notice)
-  describes what the New branch dialog keeps when its notice opens Settings.
+  describes what the New thread box keeps when its notice opens Settings.

@@ -126,8 +126,8 @@ Each item is one row:
   says Current. A linked project always needs this for an older render, because
   its one row of a commit names the newest render. A project without a
   repository link needs it when another reference uploaded the same commit.
-- A reference with no earlier commit offers Choose another branch, which
-  opens Branches.
+- A reference with no earlier commit offers Choose another thread, which
+  opens Threads.
 - The live screens of an agent branch have no commit, so they have no row.
 
 ## Mockups
