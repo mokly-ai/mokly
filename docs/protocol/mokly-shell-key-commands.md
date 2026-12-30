@@ -77,8 +77,7 @@ toggles and their rules.
   axis stays on.
 - **Light and dark:** `l` steps through the scheme states that the filter
   offers, in this order: Light and Dark, Light only, Dark only, and back. A
-  component's variant set offers the three states too. A use case, whose
-  filter chooses one scheme, steps between Light only and Dark only. While the
+  component's variant set and a use case offer the three states too. While the
   entry has no dark view, `l` does nothing.
 - **Highlight components:** on the Browse tab, `h` turns the Highlight
   components switch on or off, while the switch is enabled.

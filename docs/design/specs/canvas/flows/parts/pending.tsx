@@ -40,7 +40,7 @@ export function PendingUseCase({
   viewport: ArtboardViewport;
 }) {
   const entry = CANVAS_ENTRIES.tour;
-  const chosen = { viewport, scheme: "light" } as const;
+  const chosen = { viewports: [viewport], schemes: ["light"] } as const;
   const loading = details.status === "loading";
   return (
     <CanvasShell

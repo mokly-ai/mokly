@@ -244,6 +244,32 @@
   bottom: calc(100% + 26px);
 }
 
+/* The head of a step that shows several views, with the label's look. Its
+   title line keeps 4px around it for the focus glow of its link, which it
+   clips otherwise. */
+.mbk-canvas-step-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin: -4px;
+  padding: 4px;
+  overflow: hidden;
+  color: var(--cv-text-muted);
+  font: 500 11.5px/14px var(--cv-mono);
+  white-space: nowrap;
+}
+
+.mbk-canvas-step-description {
+  height: 16px;
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--cv-text-muted);
+  font: 400 12px/16px var(--cv-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The frame that holds the selection lights its glyph and name; its size
    stays quiet. */
 .mbk-canvas-frame[data-selected] > .mbk-canvas-frame-label {

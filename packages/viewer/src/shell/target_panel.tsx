@@ -2,7 +2,7 @@
  * The right panel of a page, a Markdown document, a use case, or a removed
  * page or document. None of them has anything to inspect, so the panel has
  * no Inspect tab. The Browse tab holds the entry's head. A use case adds its
- * Frames filter, which chooses one viewport and one scheme for every step,
+ * Frames filter, which chooses the viewports and the schemes of every step,
  * with the Highlight components switch of `use_case_inspection.ts`.
  * The Changes section shows only where it has something to say: the changed
  * CSS files of a page, or the changed steps of a use case. It has no compare
@@ -21,12 +21,13 @@ import { WorkspaceIcon } from "@mokly/ui/icons";
 import { InspectPanel } from "@mokly/ui/inspect-panel";
 import { MetadataRow } from "@mokly/ui/metadata-row";
 
-import type { UseCaseFramesChoice } from "./canvas_use_case_frames.js";
+import { useCaseFrames } from "./canvas_use_case_frames.js";
 import type { Catalogue } from "./catalogue.js";
 import { EntryChangesSection } from "./changes_section.js";
 import type { ShellContext } from "./context.js";
+import { shownViewports, type FramesChoice } from "./frames_filter.js";
 import {
-  UseCaseFrames,
+  InspectFrames,
   type FramesHighlightControl,
 } from "./inspect_frames.js";
 import { EntryInspectHead } from "./inspect_head.js";
@@ -36,6 +37,16 @@ import { EntryRightPanel, useShownPanelTab } from "./right_panel.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 import type { RouteTarget } from "./target.js";
 import { useCaseDetails } from "./use_case_evidence.js";
+
+/**
+ * A use case's own Frames choice, how its filter changes it, and its
+ * Highlight components switch.
+ */
+interface UseCaseControl {
+  choice: FramesChoice;
+  choose(name: FramesToggleName, checked: boolean): void;
+  highlight: FramesHighlightControl;
+}
 
 /** An embedded root's Dark preview control of a document's one scheme. */
 function DarkPreview() {
@@ -62,18 +73,52 @@ function DarkPreview() {
   );
 }
 
-/** Whether any step's screen has a dark view of the chosen viewport. */
+/** Whether any step's screen has a dark view of a chosen viewport. */
 function stepsHaveDark(
   catalogue: Catalogue,
   useCase: CatalogueUseCase,
-  viewport: "desktop" | "mobile",
+  choice: FramesChoice,
 ): boolean {
+  const viewports = shownViewports(choice);
   return useCase.steps.some((step) =>
     catalogue.publicModel.screens
       .find((screen) => screen.path === step.screenPath)
       ?.views.some(
-        (view) => view.viewport === viewport && view.colorScheme === "dark",
+        (view) =>
+          viewports.includes(view.viewport) && view.colorScheme === "dark",
       ),
+  );
+}
+
+/** The Frames section of a use case, of its own choice. */
+function StepFrames({
+  browse,
+  catalogue,
+  entry,
+  useCase,
+}: {
+  browse: boolean;
+  catalogue: Catalogue;
+  entry: CatalogueUseCase;
+  useCase: UseCaseControl;
+}) {
+  const { choice, choose, highlight } = useCase;
+  const hasDark = stepsHaveDark(catalogue, entry, choice);
+  return (
+    <InspectFrames
+      browse={browse}
+      highlight={highlight}
+      model={{
+        changed: [],
+        // Without a dark view, every step shows its Light view.
+        choice: { ...choice, light: choice.light || !hasDark },
+        count: useCaseFrames(catalogue.publicModel.screens, entry, choice)
+          .length,
+        hasDark,
+        viewports: true,
+      }}
+      onToggle={choose}
+    />
   );
 }
 
@@ -91,17 +136,7 @@ export function TargetPanel({
   page: PageComparisonEvidence | undefined;
   status: ChangeStatusValue | undefined;
   target: RouteTarget;
-  /**
-   * A use case's own Frames choice, how its filter changes it, and its
-   * Highlight components switch.
-   */
-  useCase?:
-    | {
-        choice: UseCaseFramesChoice;
-        choose(name: FramesToggleName): void;
-        highlight: FramesHighlightControl;
-      }
-    | undefined;
+  useCase?: UseCaseControl | undefined;
 }) {
   const tab = useShownPanelTab(false);
   const entry = target.entry;
@@ -131,13 +166,11 @@ export function TargetPanel({
             />
           ) : null}
           {entry.kind === "use-case" && useCase ? (
-            <UseCaseFrames
+            <StepFrames
               browse={tab === "browse"}
-              choice={useCase.choice}
-              count={entry.steps.length}
-              hasDark={stepsHaveDark(catalogue, entry, useCase.choice.viewport)}
-              highlight={useCase.highlight}
-              onChoose={useCase.choose}
+              catalogue={catalogue}
+              entry={entry}
+              useCase={useCase}
             />
           ) : null}
         </InspectPanel>

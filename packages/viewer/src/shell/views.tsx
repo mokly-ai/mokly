@@ -44,6 +44,9 @@ import { useUseCaseInspection } from "./use_case_inspection.js";
 import { ComponentWorkspace } from "./workspace.js";
 import { workspaceIdentity } from "./workspace_entry.js";
 
+/** The choice that shows every view of a use case's steps. */
+const EVERY_FRAME = { dark: true, desktop: true, light: true, mobile: true };
+
 /** One renderable Mokly shell state. */
 export type ShellView =
   | { kind: "home" }
@@ -89,13 +92,13 @@ function TargetView(props: {
     const entry = target.entry;
     if (removed || entry.kind !== "use-case" || viewport === undefined) return;
     const { screens } = props.catalogue.publicModel;
-    const frame = framePlan(
-      useCaseFrames(screens, entry, { scheme, viewport }),
-      wanted,
-    );
+    const frame = framePlan(useCaseFrames(screens, entry, EVERY_FRAME), wanted);
     if (!frame) return;
-    choose(scheme, viewport);
-    useCase?.picker.onChange(frame.key);
+    if (!framePlan(useCaseFrames(screens, entry, choice), wanted)) {
+      choose(scheme, true);
+      choose(viewport, true);
+    }
+    useCase?.pick(frame);
   });
   const inspection = useUseCaseInspection({
     catalogue: props.catalogue,

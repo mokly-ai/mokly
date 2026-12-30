@@ -5,11 +5,14 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import {
   openingUseCaseChoice,
+  useCaseBlocks,
   useCaseFrames,
   type UseCaseFramePlan,
 } from "../src/shell/canvas_use_case_frames.js";
 
 import { indexFixture, shellModelFixture } from "./catalogue_reader_fixture.js";
+
+const OFF = { dark: false, desktop: false, light: false, mobile: false };
 
 /** Give the Details screen of the fixture a dark render of each view. */
 function withDarkDetails(index: CatalogueReadModel): void {
@@ -51,48 +54,48 @@ function shown(frames: readonly UseCaseFramePlan[]) {
 
 test("a use case opens on Desktop and Light at the layout breakpoint, and on Mobile and Light below it", () => {
   assert.deepEqual(openingUseCaseChoice(true), {
-    scheme: "light",
-    viewport: "desktop",
+    ...OFF,
+    desktop: true,
+    light: true,
   });
   assert.deepEqual(openingUseCaseChoice(false), {
-    scheme: "light",
-    viewport: "mobile",
+    ...OFF,
+    light: true,
+    mobile: true,
   });
 });
 
 test("a use case's steps stand in step order in one row, each named by its number and title", () => {
-  assert.deepEqual(
-    shown(tourFrames({ scheme: "light", viewport: "desktop" })),
-    [
-      {
-        cell: [0, 0],
-        description: "The landing screen.",
-        key: "step-0",
-        label: "1 · Start",
-        lightOnly: false,
-        scheme: "light",
-        screen: "product/browse/home",
-        title: "Start",
-        view: "desktop light",
-      },
-      {
-        cell: [1, 0],
-        description: "Details for one item.",
-        key: "step-1",
-        label: "2 · Details",
-        lightOnly: false,
-        scheme: "light",
-        screen: "product/browse/details",
-        title: "Details",
-        view: "desktop light",
-      },
-    ],
-  );
+  assert.deepEqual(shown(tourFrames({ ...OFF, desktop: true, light: true })), [
+    {
+      cell: [0, 0],
+      description: "The landing screen.",
+      key: "step-0-desktop-light",
+      label: "1 · Start",
+      lightOnly: false,
+      scheme: "light",
+      screen: "product/browse/home",
+      title: "Start",
+      view: "desktop light",
+    },
+    {
+      cell: [1, 0],
+      description: "Details for one item.",
+      key: "step-1-desktop-light",
+      label: "2 · Details",
+      lightOnly: false,
+      scheme: "light",
+      screen: "product/browse/details",
+      title: "Details",
+      view: "desktop light",
+    },
+  ]);
   // The compact layout shows each step's Mobile view.
   assert.deepEqual(
-    tourFrames({ scheme: "light", viewport: "mobile" }).map(
-      ({ kind, view }) => [kind, view?.viewport],
-    ),
+    tourFrames({ ...OFF, light: true, mobile: true }).map(({ kind, view }) => [
+      kind,
+      view?.viewport,
+    ]),
     [
       ["mobile", "mobile"],
       ["mobile", "mobile"],
@@ -102,7 +105,7 @@ test("a use case's steps stand in step order in one row, each named by its numbe
 
 test("under Dark, a step whose screen has no dark view keeps its Light view and says so", () => {
   const frames = tourFrames(
-    { scheme: "dark", viewport: "desktop" },
+    { ...OFF, dark: true, desktop: true },
     withDarkDetails,
   );
   assert.deepEqual(
@@ -129,6 +132,40 @@ test("under Dark, a step whose screen has no dark view keeps its Light view and 
   );
 });
 
+test("with every view chosen, each step is a block of Desktop beside Mobile and Light above Dark, and a step without a dark view shows its Light views once", () => {
+  const frames = tourFrames(
+    { dark: true, desktop: true, light: true, mobile: true },
+    withDarkDetails,
+  );
+  assert.deepEqual(
+    frames.map(({ column, label, row, step }) => [
+      column,
+      row,
+      label,
+      step.lightOnly,
+    ]),
+    [
+      [0, 0, "1 · Start · Desktop · Light", false],
+      [1, 0, "1 · Start · Mobile · Light", false],
+      [2, 0, "2 · Details · Desktop · Light", false],
+      [2, 1, "2 · Details · Desktop · Dark", false],
+      [3, 0, "2 · Details · Mobile · Light", false],
+      [3, 1, "2 · Details · Mobile · Dark", false],
+    ],
+  );
+  assert.deepEqual(
+    useCaseBlocks(frames)?.map(({ column, span, step }) => [
+      column,
+      span,
+      step.title,
+    ]),
+    [
+      [0, 2, "Start"],
+      [2, 2, "Details"],
+    ],
+  );
+});
+
 test("a step whose screen the catalogue does not hold has no frame, and the row closes up", () => {
   const model = shellModelFixture(indexFixture());
   const tour = model.useCases.find((useCase) => useCase.path === "tour");
@@ -136,7 +173,7 @@ test("a step whose screen the catalogue does not hold has no frame, and the row 
   const frames = useCaseFrames(
     model.screens.filter((screen) => screen.path !== "product/browse/home"),
     tour,
-    { scheme: "light", viewport: "desktop" },
+    { ...OFF, desktop: true, light: true },
   );
   assert.deepEqual(
     frames.map(({ column, label, step }) => [column, label, step.index]),

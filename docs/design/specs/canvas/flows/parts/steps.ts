@@ -8,13 +8,25 @@ import {
 import type { CanvasFrameSpec, FrameScheme } from "../../parts/frames.js";
 import { WELCOME_VIEW, welcomeFrames } from "../../parts/sketches.js";
 
-/**
- * The one viewport and the one scheme that a use case's Frames filter
- * chooses, so each step shows one frame.
- */
+/** The viewports and the schemes that a use case's Frames filter shows. */
 export interface StepFrames {
-  viewport: ArtboardViewport;
-  scheme: FrameScheme;
+  viewports: readonly ArtboardViewport[];
+  schemes: readonly FrameScheme[];
+}
+
+/** Whether each step shows several frames, which its head then names. */
+export function severalViews({ schemes, viewports }: StepFrames): boolean {
+  return schemes.length * viewports.length > 1;
+}
+
+/** Whether the Frames filter shows a step's frame. */
+export function showsFrame(
+  { schemes, viewports }: StepFrames,
+  { kind, scheme }: CanvasFrameSpec,
+): boolean {
+  return (
+    schemes.includes(scheme) && viewports.some((viewport) => viewport === kind)
+  );
 }
 
 /** One step of a use case, as its step frame shows it. */
@@ -73,10 +85,11 @@ export const TOUR_STEPS: readonly UseCaseStep[] = [
 /**
  * The zoom in percent that fits the tour's section: its two Desktop frames,
  * or its two Mobile frames, in one row with each frame's label and
- * description. Each is the largest zoom that keeps the section at least 10px
+ * description, or every view of both steps under the steps' heads. Each is the largest zoom that keeps the section at least 10px
  * inside the stage, as Welcome's fitted overview does.
  */
 export const TOUR_FITS = {
   desktop: 29,
   mobile: 78,
-} as const satisfies Record<ArtboardViewport, number>;
+  every: 21,
+} as const satisfies Record<ArtboardViewport | "every", number>;

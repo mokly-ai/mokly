@@ -81,26 +81,6 @@ test("a light-only screen's Dark toggle is disabled and says why", () => {
   assert.equal((dark as HTMLInputElement).disabled, true);
 });
 
-test("a use case's filter chooses one viewport and one scheme with radio buttons", () => {
-  render(
-    <FramesFilter
-      onToggle={() => undefined}
-      single
-      toggles={[
-        { checked: false, name: "mobile" },
-        { checked: true, name: "desktop" },
-        { checked: true, name: "light" },
-        { checked: false, name: "dark" },
-      ]}
-    />,
-  );
-  const radios = screen.getAllByRole("radio") as HTMLInputElement[];
-  const names = radios.map((radio) => radio.name);
-  assert.equal(names[0], names[1]);
-  assert.equal(names[2], names[3]);
-  assert.notEqual(names[0], names[2]);
-});
-
 test("the Highlight components switch reports its changes, and an unavailable one says why", () => {
   let pressed = 0;
   const { rerender } = render(

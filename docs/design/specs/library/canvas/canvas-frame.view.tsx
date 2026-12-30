@@ -29,7 +29,7 @@ const SIDES: Record<NonNullable<CanvasFrameProps["side"]>, string> = {
  * chevron that points on to it; current where that screen's artboard is the
  * rendered one.
  */
-function ScreenLink({
+export function ScreenLink({
   children,
   to,
 }: {

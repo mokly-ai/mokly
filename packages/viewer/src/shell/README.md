@@ -615,21 +615,26 @@ standby with the `standby` prop of `@mokly/ui/preview-frame`.
 A use case stands on the canvas at every width, under the
 [use-case rule](../../../../docs/protocol/mokly-shell-canvas-stage.md#use-case)
 of the canvas stage contract: `stages.tsx` routes it to
-`canvas_use_case.tsx`, which gives `canvas_stage.tsx` one section of step
-frames in one row. `canvas_use_case_frames.ts` holds the step frames, one for
-each step in step order, each labelled `{number} · {title}`, as the compact
-frame picker lists it. Every step frame shows its step screen's view of the
-use case's own Frames choice, apart from a screen's frames and from the
-selection's preview scheme: Desktop and Light at and above the layout
-breakpoint, and Mobile and Light below it. A step whose screen has no dark
-view of that viewport keeps its Light view under Dark, and its label says so.
+`canvas_use_case.tsx`, which gives `canvas_stage.tsx` one section with a block
+of step frames for each step in one row. `canvas_use_case_frames.ts` holds the
+step frames in step order: each step shows its screen's views of the use
+case's own Frames choice, Desktop beside Mobile and Light above Dark.
+`use_case_choice.ts` holds that choice, apart from a screen's frames and from
+the selection's preview scheme. It opens on Desktop and Light at and above the
+layout breakpoint, and on Mobile and Light below it. A step whose screen has no
+dark view of a viewport shows its Light view once, and under Dark alone its
+label says so. The compact frame picker lists a frame as `{number} · {title}`,
+and adds its view while the choice shows several. While a step shows several
+frames, `useCaseBlocks` gives the section one group for each step, whose
+`CanvasStepHead` names the step, and each frame is named by its view.
 `canvas_use_case_frame.tsx` mounts each step frame with the mount hook of
 `stage_frame.tsx` under the step's own frame identity, so instance events and
 markers carry the step's index, and only the first step's frame opens at the
 route's fragment. The step's link, which opens its screen, has the accessible
 name `{step title}, {screen title} screen`. In the compact layout the canvas
 shows one step frame at a time: `canvas_use_case_pick.ts` keeps the pick of
-the target view, the first step's frame when a use case opens, and the entry
+the target view, the first step's frame when a use case opens, and stays on
+the picked step when the filter turns the picked view off. The entry
 bar's picker lists the step frames and names the use case's status. The other
 step frames stay mounted out of the section. A host's element pick offers the
 elements of each step frame, which lists the layers of its own page, so

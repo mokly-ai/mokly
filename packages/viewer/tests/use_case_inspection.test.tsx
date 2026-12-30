@@ -60,7 +60,7 @@ test("in the compact layout the switch follows the picked step, and a step witho
     name: "Frame",
   });
   await act(async () => {
-    fireEvent.change(picker, { target: { value: "step-1" } });
+    fireEvent.change(picker, { target: { value: "step-1-mobile-light" } });
     await flush();
   });
   await act(flush);
@@ -69,6 +69,38 @@ test("in the compact layout the switch follows the picked step, and a step witho
   within(viewer.container).getByText(
     "No registered components are used in this view.",
   );
+});
+
+test("in the compact layout the picked step stays when the Frames filter turns its view off", async (t) => {
+  const viewer = await renderHostedViewer(t, TOUR, "compact");
+  const picker = within(viewer.container).getByRole<HTMLSelectElement>(
+    "combobox",
+    { name: "Frame" },
+  );
+  const toggle = async (name: string) => {
+    await press(
+      viewer.container.querySelector<HTMLInputElement>(
+        `[data-frames-toggle="${name}"]`,
+      )!,
+    );
+    await act(flush);
+  };
+  const names = () => [...picker.options].map(({ text }) => text);
+  await act(async () => {
+    fireEvent.change(picker, { target: { value: "step-1-mobile-light" } });
+    await flush();
+  });
+  await toggle("desktop");
+  assert.deepEqual(names(), [
+    "1 · Start · Mobile · Light",
+    "1 · Start · Desktop · Light",
+    "2 · Details · Mobile · Light",
+    "2 · Details · Desktop · Light",
+  ]);
+  assert.equal(picker.value, "step-1-mobile-light");
+  await toggle("mobile");
+  assert.deepEqual(names(), ["1 · Start", "2 · Details"]);
+  assert.equal(picker.value, "step-1-desktop-light");
 });
 
 test("two steps that show the same screen are both highlighted", async (t) => {

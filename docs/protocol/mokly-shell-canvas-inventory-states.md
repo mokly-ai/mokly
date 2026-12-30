@@ -109,8 +109,8 @@ Change outcomes folder, which the
   as one section of two step frames, Welcome and then Details, under the
   [use case](./mokly-shell-canvas-use-case.md) rules. The branch
   changed both step screens, so Changes lists the tour, and its Changes
-  section links each changed step. Its saved variants choose Mobile and Dark in
-  the Frames filter, and pick the second step in the phone's frame picker. Its
+  section links each changed step. Its saved variants show Mobile, Dark, and every
+  view in the Frames filter, and pick the second step in the phone's frame picker. Its
   `loading` and `failed` variants show the tour while its details load and
   after they failed. While they load, its step frames show from the index.
 - The removed outcomes depict a removed entry's previous version under the

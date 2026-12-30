@@ -213,7 +213,7 @@ test("a use case opens on its first step, and the picker shows each step alone",
   page,
 }) => {
   await page.goto("/view/example/tour/");
-  await expect(picker(page)).toHaveValue("step-0");
+  await expect(picker(page)).toHaveValue("step-0-mobile-light");
   await expect(picker(page).locator("option")).toHaveText([
     "1 · Welcome",
     "2 · Details",
@@ -223,7 +223,7 @@ test("a use case opens on its first step, and the picker shows each step alone",
   await expect(useCaseSteps(page)).toHaveCount(1);
   await expect(useCaseStep(page, 1).getByRole("link")).toHaveText("Welcome");
   await picker(page).selectOption({ label: "2 · Details" });
-  await expect(picker(page)).toHaveValue("step-1");
+  await expect(picker(page)).toHaveValue("step-1-mobile-light");
   await expect(useCaseSteps(page)).toHaveCount(1);
   await expect(useCaseStep(page, 2).getByRole("link")).toHaveText("Details");
   // The step frame stands where the canvas fits it, from the stage's top.

@@ -87,7 +87,7 @@ The selected entry stands on the canvas as one section.
   its own example's row alone.
 - A page or a Markdown document opens as one reading frame. A Markdown
   document is [fixed](#fixed-document).
-- A use case opens as one row of step frames, as [Use Case](#use-case) gives.
+- A use case opens as one row of its steps, as [Use Case](#use-case) gives.
 - A removed screen, page or document opens as the section of its previous
   version, under the
   [removed previews](./mokly-removed-previews.md#behavior) contract.
@@ -140,7 +140,7 @@ meaning, the preview scheme.
   With one viewport turned off, the frames of the other viewport form one
   column.
 - A variant set has no viewport toggles, because its frames have no viewport.
-- A use case's filter chooses one viewport and one scheme, as
+- A use case's filter turns frames on and off in every step, as
   [Use Case](#use-case) gives.
 - A screen without a dark view disables the Dark toggle, which reads
   `Light only`.

@@ -173,6 +173,38 @@ test("a use case's section keeps its step frames in one row, with room above it 
   );
 });
 
+test("a use case's steps stand apart as blocks, whose columns stand closer together, with room above for each step's head", () => {
+  const cells = [0, 1].flatMap((step) => [
+    { column: step * 2, row: 0, width: 1280, height: 800 },
+    { column: step * 2 + 1, row: 0, width: 390, height: 844 },
+  ]);
+  assert.deepEqual(
+    sectionExtent(
+      "use-case",
+      cells,
+      { width: 0, height: 0 },
+      false,
+      false,
+      undefined,
+      [0, 2],
+    ),
+    {
+      columns: [
+        { fixed: 22 },
+        { scaled: 1280 },
+        { fixed: 16 },
+        { scaled: 390 },
+        { fixed: 44 },
+        { scaled: 1280 },
+        { fixed: 16 },
+        { scaled: 390 },
+        { fixed: 22 },
+      ],
+      rows: [{ fixed: 116 }, { scaled: 844 }, { fixed: 22 }],
+    },
+  );
+});
+
 test("Zoom in and Zoom out step by 1.25 and 0.8 between 8% and 400%", () => {
   const view: CanvasView = { placedBy: "fit", x: 0, y: 0, zoom: 0.5 };
   const larger = stepZoom(view, SCREEN, STAGE, "in");

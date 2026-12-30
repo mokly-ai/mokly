@@ -10,8 +10,8 @@
 }
 
 /* The steps stand in one row, in step order. A step holds a frame for each
-   viewport and scheme, and the Frames filter, which chooses one viewport and
-   one scheme, leaves one of them showing. */
+   viewport and scheme, Desktop beside Mobile and Light above Dark, and the
+   Frames filter hides the ones that it turns off. */
 .cv-frames[data-cv-kind="use-case"] {
   align-items: flex-start;
   display: flex;
@@ -19,7 +19,73 @@
 }
 
 .cv-step {
+  align-items: start;
+  column-gap: 16px;
+  display: grid;
   flex: none;
+  position: relative;
+  row-gap: 48px;
+}
+
+.cv-step .cv-frame[data-cv-scheme="light"] {
+  grid-row: 1;
+}
+
+.cv-step .cv-frame[data-cv-scheme="dark"] {
+  grid-row: 2;
+}
+
+.cv:has([data-cv-frames="light"]:not(:checked))
+  .cv-step
+  .cv-frame[data-cv-scheme="dark"] {
+  grid-row: 1;
+}
+
+.cv-step .cv-frame[data-cv-viewport="desktop"] {
+  grid-column: 1;
+}
+
+.cv-step .cv-frame[data-cv-viewport="mobile"] {
+  grid-column: 2;
+}
+
+.cv:has([data-cv-frames="desktop"]:not(:checked))
+  .cv-step
+  .cv-frame[data-cv-viewport="mobile"] {
+  grid-column: 1;
+}
+
+/* A step that shows several frames stands under its head, above the labels
+   of its frames, and the section leaves room for it. */
+.cv-section[data-cv-kind="use-case"]:has(> [data-cv-headed]) {
+  padding-top: 116px;
+}
+
+.cv-step-head {
+  bottom: calc(100% + 30px);
+  display: grid;
+  gap: 4px;
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+.cv-step-title {
+  align-items: center;
+  color: var(--cv-text-muted);
+  display: flex;
+  font: 500 11.5px/18px var(--cv-mono);
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.cv-step-note {
+  color: var(--cv-text-muted);
+  font: 400 12px/16px var(--cv-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The frame picker shows the glyph of the chosen viewport: Mobile, as on a
@@ -37,6 +103,28 @@
   display: inline-flex;
 }
 
+/* Where the picker lists each view of a step, the glyph follows the pick. */
+.cv-entry-bar[data-cv-kind="use-case"]:has(option[value*="-mobile-"]:checked)
+  [data-glyph="mobile"],
+.cv-entry-bar[data-cv-kind="use-case"]:has(option[value*="-desktop-"]:checked)
+  [data-glyph="desktop"] {
+  display: inline-flex;
+}
+
+.cv-entry-bar[data-cv-kind="use-case"]:has(option[value*="-desktop-"]:checked)
+  [data-glyph="mobile"] {
+  display: none;
+}
+
+/* The title gives way to a long name in the picker, as in the product. */
+.cv-entry-bar[data-cv-kind="use-case"] .cv-title-tag {
+  display: block;
+  line-height: 24px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* The compact layout shows the step that the frame picker picks, alone,
    below the entry bar, with room for its label and its description. */
 @container cv (width < 56.25rem) {
@@ -44,7 +132,8 @@
     padding-top: 112px;
   }
 
-  .cv-section[data-cv-kind="use-case"] {
+  .cv-section[data-cv-kind="use-case"],
+  .cv-section[data-cv-kind="use-case"]:has(> [data-cv-headed]) {
     padding-top: 0;
   }
 
@@ -56,8 +145,24 @@
     display: none;
   }
 
-  .cv-work:has(option[value="step-1"]:checked) .cv-step[data-cv-step="1"],
-  .cv-work:has(option[value="step-2"]:checked) .cv-step[data-cv-step="2"] {
+  .cv-work:has(option[value^="step-1"]:checked) .cv-step[data-cv-step="1"],
+  .cv-work:has(option[value^="step-2"]:checked) .cv-step[data-cv-step="2"] {
     display: block;
+  }
+
+  /* Of a step with several views, only the picked one shows. */
+  .cv-work:has(option[value$="-mobile-light"]:checked)
+    .cv-step
+    .cv-frame:not([data-cv-frame="mobile-light"]),
+  .cv-work:has(option[value$="-mobile-dark"]:checked)
+    .cv-step
+    .cv-frame:not([data-cv-frame="mobile-dark"]),
+  .cv-work:has(option[value$="-desktop-light"]:checked)
+    .cv-step
+    .cv-frame:not([data-cv-frame="desktop-light"]),
+  .cv-work:has(option[value$="-desktop-dark"]:checked)
+    .cv-step
+    .cv-frame:not([data-cv-frame="desktop-dark"]) {
+    display: none;
   }
 }

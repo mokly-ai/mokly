@@ -122,12 +122,13 @@ compact height unless the column says expanded.
 | `app/viewer/flows/tour`                                   | Use cases                    | The Example tour: a frame for each step, and its changed steps         | Browse  | None              |
 | `app/viewer/flows/tour/mobile`                            | Use cases (variant)          | The Frames filter chooses Mobile                                       | Browse  | Browse            |
 | `app/viewer/flows/tour/dark`                              | Use cases (variant)          | The Frames filter chooses Dark                                         | Browse  | None              |
+| `app/viewer/flows/tour/every-view`                        | Use cases (variant)          | Every viewport and scheme on: each step is a block under its head      | Browse  | None              |
 | `app/viewer/flows/tour/second-step`                       | Use cases (variant)          | The phone's frame picker on step 2, Details                            | Browse  | None              |
 | `app/viewer/flows/tour/loading`                           | Use cases (variant)          | The tour while its details load: the late steps show, the head waits   | Browse  | Browse            |
 | `app/viewer/flows/tour/failed`                            | Use cases (variant)          | The tour's details failed, with Try again                              | Browse  | Browse            |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 64 screens and 118
+order rather than becoming folder members. The family holds 64 screens and 119
 saved variants. `app/viewer/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 

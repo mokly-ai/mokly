@@ -143,13 +143,11 @@ components. Their key list is the one of the
     the heading `Changes` and then the filled slots in that order. The fold
     starts closed and counts the changed files that it lists.
 12. **Frames filter:** a viewports flag, the Mobile, Desktop, Light and Dark
-    toggles, a light-only flag, a single flag, the Highlight components state,
+    toggles, a light-only flag, the Highlight components state,
     and an optional unavailable reason
     `empty/unavailable/loading/failed/comparison/removed` in the shell's own
     words. Controls: the four toggles and highlight. A set without viewports
-    has no viewport toggles, and a light-only screen disables Dark. With the
-    single flag, as in a use case, each pair of toggles is a pair of native
-    radio buttons, so the filter chooses one viewport and one scheme.
+    has no viewport toggles, and a light-only screen disables Dark.
 13. **Box model:** the padding of each side and the content width and height.
     Controls: each side, the content width and the content height. It is one
     image whose name gives the same numbers in words.

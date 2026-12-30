@@ -64,6 +64,12 @@ export function sectionPadding(kind: CanvasSectionKind): CanvasPadding {
     : SECTION_PADDING;
 }
 
+/**
+ * The top padding of a section whose columns stand in groups: each group's
+ * head stands between the section's head and the labels of its frames.
+ */
+const GROUPS_TOP = 116;
+
 /** The gaps between the columns and the rows of each kind of section. */
 const SECTION_GAPS: Readonly<
   Record<CanvasSectionKind, { column: number; row: number }>
@@ -112,21 +118,45 @@ const COMPACT_GAPS: Readonly<
 const PAIRS_COLUMN_GAP = 14;
 
 /**
- * The padding and the gaps of a section, in its layout's form, and with the
- * narrow column gap while it holds `pairs`.
+ * The gap between the columns of one group, which stand closer together than
+ * the groups, so each group reads as one block.
+ */
+const GROUP_COLUMN_GAP = 16;
+
+/**
+ * The padding and the gaps of a section, in its layout's form, with the
+ * narrow column gap while it holds `pairs`. While its columns stand in
+ * groups, the column gap is the one inside a group, `group` is the length
+ * that a group's start adds to it, and the top padding holds the groups'
+ * heads.
  */
 export function sectionSpacing(
   kind: CanvasSectionKind,
   compact: boolean,
   pairs = false,
+  grouped = false,
 ): {
-  gaps: { column: number; row: number };
+  gaps: { column: number; group: number; row: number };
   padding: CanvasPadding;
 } {
   const gaps = (compact ? COMPACT_GAPS : SECTION_GAPS)[kind];
+  const padding = compact ? compactPadding(kind) : sectionPadding(kind);
+  if (grouped)
+    return {
+      gaps: {
+        column: GROUP_COLUMN_GAP,
+        group: gaps.column - GROUP_COLUMN_GAP,
+        row: gaps.row,
+      },
+      padding: { ...padding, top: GROUPS_TOP },
+    };
   return {
-    gaps: pairs ? { ...gaps, column: PAIRS_COLUMN_GAP } : gaps,
-    padding: compact ? compactPadding(kind) : sectionPadding(kind),
+    gaps: {
+      column: pairs ? PAIRS_COLUMN_GAP : gaps.column,
+      group: 0,
+      row: gaps.row,
+    },
+    padding,
   };
 }
 
@@ -166,16 +196,19 @@ function trackSizes(
   return Array.from(sizes, (size) => size ?? 0);
 }
 
-/** One axis: the padding, the frames' lengths and the gaps between them. */
+/**
+ * One axis: the padding, the frames' lengths and the gap before each of them
+ * but the first.
+ */
 function axis(
   start: number,
   sizes: readonly number[],
-  gap: number,
+  gap: (index: number) => number,
   end: number,
 ): CanvasTrack[] {
   const tracks: CanvasTrack[] = [{ fixed: start }];
   sizes.forEach((size, index) => {
-    if (index > 0) tracks.push({ fixed: gap });
+    if (index > 0) tracks.push({ fixed: gap(index) });
     tracks.push({ scaled: size });
   });
   tracks.push({ fixed: end });
@@ -186,7 +219,8 @@ function axis(
  * A section's tracks: each column as wide as its widest shown frame and each
  * row as tall as its tallest, as the section's grid lays them out, with the
  * padding and the gaps that keep their size at every zoom. A fixed document
- * gives the padding that its layout draws.
+ * gives the padding that its layout draws. `groups` holds the first column of
+ * each group of a section whose columns stand in groups.
  */
 export function sectionExtent(
   kind: CanvasSectionKind,
@@ -195,6 +229,7 @@ export function sectionExtent(
   compact = false,
   pairs = false,
   drawn?: CanvasPadding,
+  groups?: readonly number[],
 ): CanvasExtent {
   const sized = cells
     .filter((cell) => !cell.hidden)
@@ -204,7 +239,7 @@ export function sectionExtent(
       row: cell.row,
       width: kind === "document" ? reading.width : (cell.width ?? 0),
     }));
-  const spacing = sectionSpacing(kind, compact, pairs);
+  const spacing = sectionSpacing(kind, compact, pairs, groups !== undefined);
   const { gaps } = spacing;
   const padding = drawn ?? spacing.padding;
   return {
@@ -213,7 +248,7 @@ export function sectionExtent(
       trackSizes(
         sized.map(({ column, width }) => ({ index: column, size: width })),
       ),
-      gaps.column,
+      (column) => gaps.column + (groups?.includes(column) ? gaps.group : 0),
       padding.right,
     ),
     rows: axis(
@@ -221,7 +256,7 @@ export function sectionExtent(
       trackSizes(
         sized.map(({ height, row }) => ({ index: row, size: height })),
       ),
-      gaps.row,
+      () => gaps.row,
       padding.bottom,
     ),
   };
