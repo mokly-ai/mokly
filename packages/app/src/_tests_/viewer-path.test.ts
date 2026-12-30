@@ -51,6 +51,16 @@ test("a branch and its screen have the address that the server's links give them
   }
 });
 
+test("a thread's address holds the screen in its path, as a pull request's does", () => {
+  const page = "/acme/web/threads/k3v9x2ab";
+  const screen = page + "/~/app/Home_1";
+  assert.equal(viewerPageHref(page + "?catalogueScreen=app%2FHome_1"), screen);
+  assert.equal(pagePath(screen), page);
+  assert.equal(read(screen).state.selection.screen, "app/Home_1");
+  assert.equal(written(screen), screen);
+  assert.equal(validateReturnTo(screen), screen);
+});
+
 test("an address names the same branch and screen after a browser reads it", () => {
   for (const { branch, screen } of cases) {
     const { page, state, corrected, pathname } = read(screen);

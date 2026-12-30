@@ -7,9 +7,9 @@ import { readerInitials } from "./account-trigger";
 /**
  * The sizes of a presence avatar: `bar` in the full bar's stack, `small` in
  * the follow chip, a row of the list of people and the compact control, and
- * `large` in a person's menu.
+ * `large` in a person's menu, and `thread` in a row of the Threads panel.
  */
-export type AvatarSize = "bar" | "small" | "large";
+export type AvatarSize = "bar" | "small" | "large" | "thread";
 
 /** Another person, as an avatar draws them. */
 export interface AvatarPerson {

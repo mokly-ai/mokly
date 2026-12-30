@@ -6,10 +6,8 @@ import type { Locator, Page } from "@playwright/test";
 import { screenFile } from "./catalogue-paths";
 
 /**
- * How the publication pill and New branch's + show a hover and the keyboard's
- * focus: each frame draws both in its own shape, with square corners where the
- * two frames meet. The focus glow shows whole on every side, over the control
- * beside it, and leaves that control its own press area.
+ * How the publication pill shows a hover and the keyboard's focus: its frame
+ * draws both in its own shape, and the focus glow shows whole on every side.
  */
 
 /** The bars that hold the pill: the package's, and the cloud's own. */
@@ -24,9 +22,8 @@ const viewports = {
 } as const;
 
 /* The glow is the Canvas `signalFill` at 35%, mixed by hand in sRGB over the
-   bar's white surface and over the muted surface of the joined control. */
+   bar's white surface. */
 const onBar = [171, 221, 198];
-const onNeighbour = [168, 218, 195];
 /** The Canvas accent ink, `signalDeep`, of the focus line. */
 const line = [6, 122, 69];
 
@@ -76,73 +73,41 @@ function near(color: readonly number[]) {
   return color.map((channel) => expect.closeTo(channel, -0.5));
 }
 
-/** The name of the control that a press 4px inside the frame's start reaches. */
-function pressedAtStart(frame: Locator): Promise<string | null | undefined> {
-  return frame.evaluate((node) => {
-    const box = node.getBoundingClientRect();
-    return document
-      .elementFromPoint(box.left + 4, box.top + box.height / 2)
-      ?.closest("[aria-label]")
-      ?.getAttribute("aria-label");
-  });
-}
-
 for (const [bar, path] of bars)
   for (const viewport of ["desktop", "mobile"] as const)
     test(
-      "the pill and the + draw their hover and their focus in their own frames: " +
+      "the pill draws its hover and its focus in its own frame: " +
         bar +
         " " +
         viewport,
       async ({ page }) => {
         await page.setViewportSize(viewports[viewport]);
         await page.goto(pathToFileURL(screenFile(path, viewport)).href);
-        const join = page.locator(".fo-pill-join").filter({ visible: true });
-        const pill = join.locator(".fo-canvas-pill");
-        const plus = join.locator(".fo-new-branch-frame");
+        const pill = page.locator(".fo-canvas-pill").filter({ visible: true });
         // A drawing's control that leads to another drawing is a link.
-        const control = (frame: Locator) =>
-          frame.getByRole("button").or(frame.getByRole("link"));
+        const control = pill.getByRole("button").or(pill.getByRole("link"));
         await page.keyboard.press("Tab");
 
-        await test.step("the pill's focus glows on every side, and each control keeps its press", async () => {
-          await control(pill).focus();
-          await expect(control(pill)).toHaveCSS("outline-style", "none");
+        await test.step("the focus glows on every side", async () => {
+          await control.focus();
+          await expect(control).toHaveCSS("outline-style", "none");
           expect(await focusMark(page, pill)).toEqual({
-            line,
-            top: near(onBar),
-            right: near(onNeighbour),
-            bottom: near(onBar),
-            left: near(onBar),
-          });
-          expect(await pressedAtStart(pill)).toMatch(
-            /^calummoore\/sydney-v1, /,
-          );
-          expect(await pressedAtStart(plus)).toBe("New branch");
-        });
-
-        await test.step("the +'s focus glows on every side", async () => {
-          await control(plus).focus();
-          await expect(control(plus)).toHaveCSS("outline-style", "none");
-          expect(await focusMark(page, plus)).toEqual({
             line,
             top: near(onBar),
             right: near(onBar),
             bottom: near(onBar),
-            left: near(onNeighbour),
+            left: near(onBar),
           });
-          await control(plus).blur();
+          await control.blur();
         });
 
-        await test.step("a hover fills each whole frame", async () => {
-          for (const frame of [pill, plus]) {
-            await control(frame).hover();
-            // The Canvas ink at 5% over `surfaceMuted`.
-            await expect(frame).toHaveCSS(
-              "background-color",
-              /^color\(srgb 0\.9349\d* 0\.9349\d* 0\.9352\d*\)$/,
-            );
-          }
+        await test.step("a hover fills the whole frame", async () => {
+          await control.hover();
+          // The Canvas ink at 5% over `surfaceMuted`.
+          await expect(pill).toHaveCSS(
+            "background-color",
+            /^color\(srgb 0\.9349\d* 0\.9349\d* 0\.9352\d*\)$/,
+          );
         });
       },
     );

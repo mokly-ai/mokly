@@ -36,24 +36,6 @@ export const agentBranch = {
 } as const;
 
 /**
- * An agent branch as the branch selector lists it. Its row has no detail
- * line, because the branch list gives no head.
- */
-export interface AgentBranchRef {
-  id: string;
-  name: string;
-  agent: true;
-}
-
-/**
- * The project's agent branches, which the branch selector lists among the
- * other branches: Cal's, whose sandbox serves its live screens.
- */
-export const agentBranches = [
-  { id: "hero", name: agentBranch.name, agent: true },
-] as const satisfies readonly AgentBranchRef[];
-
-/**
  * The project of the workspace's public repository, `mokly-ai/mokly`, where
  * a Free workspace runs sessions, because a private project on Free starts
  * none.
@@ -240,34 +222,3 @@ export const runningBranches = [
     session: "Focus ring on cards",
   },
 ] as const;
-
-/** The time since each other branch's newest commit, newest first. */
-const newestCommits = {
-  "calummoore/firna-controls": "40m",
-  "alex/onboarding-copy": "2h",
-  "calummoore/protocol-docs": "5h",
-  "alex/bun-migration": "1d",
-  "alex/token-rotation": "3d",
-} as const;
-
-/** One row of the New branch dialog's Start from list. */
-export interface StartBranch {
-  id: string;
-  name: string;
-  detail: string;
-}
-
-/**
- * The Start from list: the branches that the bar's branch selector lists,
- * the shown branch first, then the default branch, then the rest by their
- * newest commit, each with the time since it.
- */
-export const startBranches: readonly StartBranch[] = [
-  { id: "shown", name: publication.branch, detail: "This branch" },
-  { id: "default", name: defaultBranch.name, detail: "Default" },
-  ...Object.entries(newestCommits).map(([name, since]) => ({
-    id: name,
-    name,
-    detail: since,
-  })),
-];

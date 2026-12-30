@@ -168,12 +168,15 @@ for (const viewport of ["desktop", "mobile"] as const)
         await expect(
           page.getByRole("heading", { level: 1, includeHidden: true }),
         ).toHaveText(sample.project + " · " + publication.branch);
+        // The full pill shows the branch, and both pills name the commit.
         if (viewport === "desktop")
           await expect(
-            page.getByText(publication.sha, { exact: true }),
+            page.getByText(publication.branch, { exact: true }),
           ).toBeVisible();
         await expect(
-          page.getByRole("button", { name: publication.branch }),
+          page.getByRole("button", {
+            name: publication.branch + ", " + publication.sha,
+          }),
         ).toBeVisible();
         // The catalogue's search is closed, and its toggle is a picture of
         // itself, because a static search never opens. At 390px it stands in

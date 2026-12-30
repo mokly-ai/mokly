@@ -60,6 +60,8 @@ const values = [
   "build-already-active",
   "build-already-published",
   "subscription-active",
+  "branch-refused",
+  "thread-branch-taken",
   "upload-unsupported-version",
   "upload-invalid-bundle",
   "upload-unauthorized",

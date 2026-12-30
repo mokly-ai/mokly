@@ -193,10 +193,14 @@ export function FailedTurn() {
  * The first message of a new branch, while its sandbox starts: Working, as in
  * a running turn, with the time since the message.
  */
-export function StartingTurn() {
+export function StartingTurn({ prompt }: { prompt?: string }) {
   return (
     <>
-      <Prompt who="You" />
+      {prompt === undefined ? (
+        <Prompt who="You" />
+      ) : (
+        <AgentPrompt who="You">{prompt}</AgentPrompt>
+      )}
       <TurnWorking time={startingTime} />
     </>
   );

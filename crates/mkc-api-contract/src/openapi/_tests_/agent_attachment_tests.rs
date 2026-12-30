@@ -27,7 +27,7 @@ type ReadAttachments = fn(Value) -> serde_json::Result<Vec<Uuid>>;
 fn message_requests() -> [(Value, ReadAttachments); 3] {
     [
         (
-            json!({"startBranch": "main", "message": "Read this"}),
+            json!({"branch": "feature", "message": "Read this"}),
             |body| {
                 serde_json::from_value::<CreateAgentBranch>(body).map(|request| request.attachments)
             },

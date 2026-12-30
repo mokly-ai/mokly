@@ -34,7 +34,10 @@ const viewerScreens = [
     folder: ["App", "Viewer", "Branch"],
   },
   { path: "app/viewer/pull-request", folder: ["App", "Viewer"] },
-  { path: "app/viewer/menus/switcher", folder: ["App", "Viewer"] },
+  {
+    path: "app/viewer/menus/command-palette/threads",
+    folder: ["App", "Viewer"],
+  },
   { path: "app/viewer/menus/share", folder: ["App", "Viewer"] },
 ] as const;
 

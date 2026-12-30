@@ -105,14 +105,18 @@ test("Copy link names the open thread, and not a thread that only the address na
   written.length = 0;
   const thread = "0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b";
   const before = window.location.href;
-  window.history.replaceState(null, "", "/acme/website?thread=" + thread);
+  window.history.replaceState(
+    null,
+    "",
+    "/acme/website?commentThread=" + thread,
+  );
   try {
     const open = renderHook(() => useShareLinkCopy({ ...input, thread }));
     assert.equal(await open.result.current?.(), true);
     const closed = renderHook(() => useShareLinkCopy(input));
     assert.equal(await closed.result.current?.(), true);
     assert.deepEqual(written, [
-      new URL(target + "&thread=" + thread, appOrigin).href,
+      new URL(target + "&commentThread=" + thread, appOrigin).href,
       new URL(target, appOrigin).href,
     ]);
   } finally {

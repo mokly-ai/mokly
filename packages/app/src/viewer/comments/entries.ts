@@ -1,8 +1,8 @@
 import type { CatalogueReadModel } from "@mokly/viewer";
 
-import type { ThreadAnchor } from "../../data/comments";
-import { entryHolds } from "../../data/thread-entry";
-import type { ThreadEntry } from "../../data/thread-entry";
+import { entryHolds } from "../../data/comment-thread-entry";
+import type { CommentThreadEntry } from "../../data/comment-thread-entry";
+import type { CommentThreadAnchor } from "../../data/comments";
 import type { ViewerSelection } from "../host";
 
 /** What the comments read of one catalogue entry. */
@@ -11,8 +11,8 @@ export interface CommentEntry {
   /** Whether the viewer gives a pick of a part on it. */
   pickable: boolean;
   /** The views that the entry has, or none for an entry without views. */
-  views: readonly Pick<ThreadAnchor, "viewport" | "colorScheme">[];
-  threads: ThreadEntry;
+  views: readonly Pick<CommentThreadAnchor, "viewport" | "colorScheme">[];
+  threads: CommentThreadEntry;
 }
 
 /** The shown catalogue's entries, by their path. */
@@ -37,7 +37,7 @@ export function commentEntries(index: CatalogueReadModel): CommentEntries {
       const known = steps.get(screenPath) ?? new Set();
       steps.set(screenPath, known.add(step));
     });
-  const only = (path: string): ThreadEntry => ({
+  const only = (path: string): CommentThreadEntry => ({
     paths: [path],
     steps: [],
     elsewhere: [...(steps.get(path) ?? [])].sort((a, b) => a - b),
@@ -76,7 +76,7 @@ export function commentEntries(index: CatalogueReadModel): CommentEntries {
  */
 export function threadHome(
   entries: CommentEntries,
-  anchor: ThreadAnchor,
+  anchor: CommentThreadAnchor,
   shown: string | undefined,
 ): string {
   const holds = (path: string) => {
@@ -90,7 +90,7 @@ export function threadHome(
 }
 
 /** One viewport and one scheme. */
-type CommentView = Pick<ThreadAnchor, "viewport" | "colorScheme">;
+type CommentView = Pick<CommentThreadAnchor, "viewport" | "colorScheme">;
 
 /**
  * Whether the viewer draws its compact layout, which shows one frame at a time:
@@ -130,7 +130,7 @@ export function screenAnchor(
   screenPath: string,
   wanted: CommentView,
   views: CommentEntry["views"],
-): ThreadAnchor {
+): CommentThreadAnchor {
   const rank = (view: CommentView) =>
     2 * Number(view.viewport === wanted.viewport) +
     Number(view.colorScheme === wanted.colorScheme);

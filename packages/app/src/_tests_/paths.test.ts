@@ -18,6 +18,7 @@ import {
   pullRequestPath,
   referencePath,
   settingsPath,
+  threadPath,
 } from "../navigation/paths";
 
 test("resource path builders encode each slug and identifier once", () => {
@@ -37,6 +38,10 @@ test("resource path builders encode each slug and identifier once", () => {
   assert.equal(
     branchPath("mokly", "cloud", "feature/addresses"),
     "/mokly/cloud/branches/feature/addresses",
+  );
+  assert.equal(
+    threadPath("mokly", "cloud", "k3v9x2ab"),
+    "/mokly/cloud/threads/k3v9x2ab",
   );
 });
 

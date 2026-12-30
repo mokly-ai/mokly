@@ -28,7 +28,7 @@ import type { MessageContextState } from "./use-message-context";
 /**
  * The files of a message: the chips over a composer's field, the area of the
  * composer that takes a paste and a drop, and the chips under a sent message.
- * The Agent tab and the New branch dialog share the composer's parts.
+ * The Agent tab and the New thread box share the composer's parts.
  */
 
 const kindSize = 16;

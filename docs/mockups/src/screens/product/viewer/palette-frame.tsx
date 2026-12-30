@@ -29,7 +29,7 @@ const title = "Search";
 
 /**
  * The one search field of the palette, in the bar in place of a visible
- * title, as the switcher's search is: the package's plain field with the
+ * title: the package's plain field with the
  * search glyph. Its placeholder names what the open tab finds. It draws no
  * ring of its own, because the active row draws the focus. While the open
  * tab's read runs or after it failed, the field stays enabled, because the
@@ -65,7 +65,7 @@ function PaletteSearch({
 
 /**
  * The tabs under the field, each a link to the palette open on that tab, in
- * the order All, Branches, History, Screens and Actions. The open tab takes
+ * the order All, Threads, History, Screens and Actions. The open tab takes
  * the filled background. The query stays when the reader changes the tab.
  */
 function PaletteTabs({ tab }: { tab: PaletteTab }) {
@@ -110,8 +110,8 @@ const readyViewer: PaletteViewer = {
 };
 
 /**
- * The command palette over the ready viewer: one search over the branches
- * and pull requests, the history of the open branch, the screens of its
+ * The command palette over the ready viewer: one search over the threads,
+ * the branches and the pull requests, the history of the open branch, the screens of its
  * catalogue and the viewer's actions. A desktop draws it as a dialog near the
  * top of the window, over the dimmed viewer, with the key strip at its foot.
  * A phone draws it as the panel's bottom sheet, without keys. The viewer

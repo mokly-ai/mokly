@@ -26,7 +26,7 @@ registerHooks({
 
 /** The card that offers Set up publishing, loaded through the doubles. */
 async function cards() {
-  const { NoBranches } = await import("../../viewer/panels/switcher");
+  const { NoBranches } = await import("../../viewer/panels/palette-threads");
   return { NoBranches };
 }
 
@@ -35,7 +35,7 @@ async function offered() {
   const { NoBranches } = await cards();
   return [
     [
-      "switcher",
+      "threads",
       createElement(NoBranches, { setUpPublishing: site.publishFromCi }),
     ],
   ] as const;
