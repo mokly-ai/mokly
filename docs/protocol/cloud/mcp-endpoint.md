@@ -224,7 +224,11 @@ A thread has these fields:
   the address of the branch or the pull request.
 
 An `author` is null when the API gives
-[no name](./screen-comments-routes.md#shapes).
+[no name](./screen-comments-routes.md#shapes). When the name of a person is
+their account email, `author` holds only the part before the `@`, for every
+credential. Decision by Cal on 2026-12-30, because the approval page does not
+say that an app gets email addresses. Rejected: no author for such a person,
+because most people keep the default name.
 
 When the threads do not fit, the list keeps the first that fit, and
 `nextCursor` continues after them. A thread that does not fit alone gives the
