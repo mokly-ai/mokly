@@ -2,8 +2,9 @@
 
 use mokly_watch::event::{Action, Kind};
 
+use super::Origin;
 use super::serve_main_loads_tests::{COUNT, Lab, count};
-use super::{Origin, REBUILD_LIMIT};
+use crate::serve_main_limits::REBUILD_LIMIT;
 
 #[test]
 fn an_edit_before_the_limit_starts_the_count_again() {

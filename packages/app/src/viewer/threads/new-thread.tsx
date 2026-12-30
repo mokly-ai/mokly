@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import type { Project } from "../../api/types";
 import { sendOnEnter } from "../../components/message-field";
 import { useAgentMessagesPaused } from "../../data/configuration-provider";
@@ -91,6 +93,12 @@ export function NewThreadBox({
     refusal: state.refusal,
   });
   const withMessage = foot.kind === "composer";
+  // A notice in the message's place hides the chips, so a message that waits
+  // for its files stops, and a title alone can still make a thread.
+  const { renewing, stop } = state.files;
+  useEffect(() => {
+    if (renewing && !withMessage) stop();
+  }, [renewing, withMessage, stop]);
   const refused = refusesCreate({ ...state, withMessage, paused });
   const onSend = () => state.send(withMessage);
   const onSubmit = sendOnEnter(refused, create, onSend);

@@ -154,6 +154,53 @@ fn an_ignored_renderer_that_no_module_graph_holds_gets_a_warning() {
 }
 
 #[test]
+fn an_import_link_gets_a_warning_only_when_git_ignores_it() {
+    let javascript: &'static JavaScriptGeneration = Box::leak(Box::new(JavaScriptGeneration {
+        import_links: ["lib/to\tken/b.css", "linked/a.js", "vendor/to\tken/a.css"]
+            .map(str::to_owned)
+            .into(),
+        ..JavaScriptGeneration::default()
+    }));
+    let inputs: &'static BTreeMap<String, ImportKind> = Box::leak(Box::default());
+    let tree: &'static dyn SourceTree = Box::leak(Box::new(Unimock::new(())));
+    let head = Unimock::new(
+        RenderGenerationMock::module_imports
+            .each_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                Some(ModuleImports {
+                    javascript: Some(javascript),
+                    stylesheet_inputs: inputs,
+                    tree,
+                })
+            })),
+    );
+    let repository = Unimock::new(
+        RepositoryMock::working_path_statuses
+            .each_call(matching!(_))
+            .answers(&|_, paths| Ok(paths.iter().map(classified).collect())),
+    );
+    let config = ResolvedConfig {
+        input: Config::default(),
+        repo_root: "/repo".into(),
+        file: "/repo/mokly.config.json".into(),
+        roots: Vec::new(),
+        modules: Default::default(),
+        authored_inputs: Vec::new(),
+    };
+
+    let texts: Vec<String> = warnings(&repository, &config, &head)
+        .unwrap()
+        .iter()
+        .map(|warning| warning.message.joined())
+        .collect();
+
+    assert_eq!(
+        texts,
+        ["module linked/a.js is ignored by Git, so a later base cannot load it"]
+    );
+}
+
+#[test]
 fn two_spellings_of_one_file_give_one_warning() {
     let inputs: &'static BTreeMap<String, ImportKind> = Box::leak(Box::new(
         [

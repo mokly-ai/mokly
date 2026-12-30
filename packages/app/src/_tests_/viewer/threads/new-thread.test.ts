@@ -7,7 +7,13 @@ import { setImmediate } from "node:timers/promises";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { createElement } from "react";
 
 import type { ApiReason } from "../../../api/reasons";
@@ -17,6 +23,7 @@ import type { NewThreadDraft } from "../../../viewer/threads/new-thread-state";
 import { agentRequests, agentStart } from "../../data/agent-fixtures";
 import { ConfiguredPage } from "../../data/configured-page";
 import { thread } from "../../data/thread-fixtures";
+import { heldUploads } from "../../data/upload-double";
 import { noContext } from "../agent/context-fixture";
 import { reduceMotion, refused } from "../agent/own-session";
 import { building } from "../stage-view-fixtures";
@@ -47,7 +54,7 @@ async function box(
   const made: CreatedThread[] = [];
   const kept: NewThreadDraft[] = [];
   const nothing = () => undefined;
-  render(
+  const page = (access: Partial<CanStart> | undefined) =>
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
       children: createElement(
@@ -61,7 +68,7 @@ async function box(
             owner: true,
             signInRequired: false,
             spent: null,
-            ...shown.access,
+            ...access,
           },
           readerId: "reader",
           kept: shown.kept,
@@ -76,13 +83,14 @@ async function box(
           context: noContext,
         }),
       ),
-    }),
-  );
+    });
+  const { rerender } = render(page(shown.access));
   await act(setImmediate);
   const field = (id: string) => screen.queryByTestId(id);
   return {
     made,
     kept,
+    change: (access: Partial<CanStart>) => act(() => rerender(page(access))),
     title: () => field("new-thread-title"),
     message: () => field("new-thread-message"),
     write(id: "title" | "message", value: string) {
@@ -97,6 +105,15 @@ async function box(
         fireEvent.click(screen.getByTestId("new-thread-create"));
         await setImmediate();
       });
+    },
+    /** Pick one file for the message, which uploads under its name. */
+    async attach(uploads: ReturnType<typeof heldUploads>, name: string) {
+      await act(async () => {
+        fireEvent.change(screen.getByTestId("new-thread-files"), {
+          target: { files: [new File(["x"], name)] },
+        });
+      });
+      await act(async () => uploads.at(-1)?.accept(name));
     },
     /** The bodies that Create thread sent. */
     sent: () =>
@@ -135,6 +152,64 @@ test("a message alone goes with its model and effort, and the server names the t
   assert.deepEqual(await page.sent(), [
     { message: "Give the cards one height", model: "opus", effort: "high" },
   ]);
+});
+
+test("a first message with a day-old file uploads the file again and then makes one thread", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const uploads = heldUploads(t);
+  const page = await box(t, {}, created(agentStart()));
+  page.write("message", "Match this");
+  await page.attach(uploads, "old");
+  t.mock.timers.setTime(24 * 60 * 60 * 1_000);
+  await page.attach(uploads, "fresh");
+  await page.create();
+  await page.create();
+  assert.deepEqual([uploads.length, await page.sent()], [3, []]);
+  assert.ok(screen.getByRole("button", { name: "Creating…" }));
+  await act(async () => {
+    uploads[2]?.accept("new");
+    await setImmediate();
+  });
+  assert.deepEqual(await page.sent(), [
+    {
+      message: "Match this",
+      attachments: ["new", "fresh"],
+      model: "opus",
+      effort: "high",
+    },
+  ]);
+  assert.equal(page.made.length, 1);
+});
+
+test("the box closed during the new upload of a day-old file makes no thread", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const uploads = heldUploads(t);
+  const page = await box(t, {}, created(agentStart()));
+  page.write("message", "Match this");
+  await page.attach(uploads, "old");
+  t.mock.timers.setTime(24 * 60 * 60 * 1_000);
+  await page.create();
+  await act(async () => cleanup());
+  assert.equal(uploads[1]?.aborted, true);
+  await act(async () => {
+    uploads[1]?.accept("new");
+    await setImmediate();
+  });
+  assert.deepEqual([await page.sent(), page.made], [[], []]);
+});
+
+test("a notice that comes during the new upload stops the message, and the title then makes the thread", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const uploads = heldUploads(t);
+  const page = await box(t, {}, created());
+  page.write("title", "One height");
+  page.write("message", "Match this");
+  await page.attach(uploads, "old");
+  t.mock.timers.setTime(24 * 60 * 60 * 1_000);
+  await page.create();
+  page.change({ spent });
+  await page.create();
+  assert.deepEqual(await page.sent(), [{ title: "One height" }]);
 });
 
 test("a kept draft fills the box, with the start branch that the reader picked", async (t) => {

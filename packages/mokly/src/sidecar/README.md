@@ -261,8 +261,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   keeps each distinct one, so `loadMain` gives the inputs also when `main.*` ends
   the worker without a reply. For such an end it leaves out the files that the load
   changed itself, which `observeWrites` in
-  [`src/sidecar/storybook-main-writes.ts`](./storybook-main-writes.ts) reports. After each load,
-  `MainReads.load` gives what the load read and these files as the load left them, and
+  [`src/sidecar/storybook-main-writes.ts`](./storybook-main-writes.ts) reports.
+  `MainChanges` in [`src/sidecar/storybook-main-changes.ts`](./storybook-main-changes.ts) takes
+  what each such path held before the first call and directly after each one, with every path
+  below a folder that the load made. A copy into a folder with files counts only for the files
+  that it changed. After each load,
+  `MainReads.load` gives what the load read and these files and folders as the load left them, and
   `src/sidecar.ts` sends both as a `mainLoad` event through `observeMainLoads`. The worker takes
   the digest of each repository file that the load opens for reading, from the descriptor
   before the caller reads, and it returns the resolved name of a read through
@@ -1669,6 +1673,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteCssTransform.exclusive` runs one native transform at a time, so
   `current` names the stylesheet of each lookup, also in the callbacks of the
   lightningcss transformer.
+  The hook of a plugin, such as Tailwind's, looks up stylesheets with the same
+  resolver before that transform, so it has no `current`. The lookup then
+  records no import, because the plugin reports its own files. It keeps Vite's
+  choice for a file outside the allowed roots, for an alias to a missing path,
+  and for a lookup without an importer.
 - [`vite-css-paths.ts`](./vite-css-paths.ts) decides which files are Vite
   stylesheets and CSS Modules. `viteStylesheetValue` finds the queries for
   which Vite gives a value and applies no CSS. Its `ViteCssUrls` keeps each authored relative
@@ -1820,6 +1829,21 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
   [`ignored-module` warning](../../../../docs/protocol/mokly-comparison-packages.md#ignored-modules).
+- [`src/sidecar/link-routes.ts`](./link-routes.ts) holds `LinkRoutes`, which
+  finds the paths through a symbolic link by which imports reach their modules,
+  for the same warning. A compiler gives only the real path of a module, so
+  `LinkRoutes` follows the files that the compiler tries, in its order, to the
+  selected module. An import whose way it cannot tell gives no path.
+  `bundleImportLinks` in
+  [`src/sidecar/import-links.ts`](./import-links.ts) gives the files for each
+  import of an esbuild bundle. `viteImportLinks` in
+  [`src/sidecar/vite-import-links.ts`](./vite-import-links.ts) gives them for
+  the imports that the Vite compile recorded, and calls no consumer code. The
+  plugin `viteReachedNames` in
+  [`src/sidecar/vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) records
+  the name that reaches the lookup of Vite, so an import that a plugin answers
+  itself gives no path.
+  `CompiledGeneration` keeps the paths as `importLinks`.
 - [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
   `failedLookups`, the files that a failed request puts into the `lookups` of its
   error, so that Serve can watch them. `digestStates` gives the state of a file

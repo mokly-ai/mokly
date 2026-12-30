@@ -1,4 +1,4 @@
-// Normalize producer attribution only after checking the workspace identity.
+// Fix the client time only after checking the placeholder version.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
@@ -8,15 +8,15 @@ export const sha256 = (bytes) =>
 const envelopePath = "mokly-upload.json";
 const markerPath = ".mokly-export-artifact";
 
-export function freezeEnvelope(files, workspaceVersion) {
+export function freezeEnvelope(files) {
   const envelope = files.get(envelopePath);
   const marker = files.get(markerPath);
   const manifest = JSON.parse(envelope.toString("utf8"));
   const inventory = JSON.parse(marker.toString("utf8"));
   assert.equal(
     manifest.moklyVersion,
-    workspaceVersion,
-    "Captured Mokly version differs from the workspace",
+    FIXTURE_VERSION,
+    "Captured Mokly version is not the fixture placeholder",
   );
   const declared = inventory.files.filter(({ path }) => path === envelopePath);
   assert.equal(declared.length, 1);
@@ -31,22 +31,11 @@ export function freezeEnvelope(files, workspaceVersion) {
     1,
     "Unexpected exportedAt shape",
   );
-  const versionPattern = /("moklyVersion"\s*:\s*")[^"]+(")/g;
-  assert.equal(
-    [...original.matchAll(versionPattern)].length,
-    1,
-    "Unexpected moklyVersion shape",
-  );
   const fixed = Buffer.from(
-    original
-      .replace(
-        pattern,
-        (_, before, after) => `${before}2000-01-01T00:00:00.000Z${after}`,
-      )
-      .replace(
-        versionPattern,
-        (_, before, after) => `${before}${FIXTURE_VERSION}${after}`,
-      ),
+    original.replace(
+      pattern,
+      (_, before, after) => `${before}2000-01-01T00:00:00.000Z${after}`,
+    ),
   );
   const digestPattern = new RegExp(
     `("path"\\s*:\\s*"mokly-upload\\.json"\\s*,\\s*"sha256"\\s*:\\s*")${declared[0].sha256}("\\s*,\\s*"size"\\s*:\\s*)${envelope.length}(\\s*})`,

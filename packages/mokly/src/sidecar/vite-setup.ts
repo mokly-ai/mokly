@@ -24,6 +24,7 @@ import { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import { loadViteProjectConfig } from "./vite-project-config.js";
 import type { SetupFolders } from "./vite-project-config.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import { viteReachedNames } from "./vite-resolve-dispatch.js";
 import { viteSetupEnvironment } from "./vite-setup-environment.js";
 import { SetupRecord } from "./vite-setup-record.js";
 import {
@@ -170,6 +171,7 @@ async function loadSetup(
       plugins: [
         ...plugins,
         ...(config.plugins ?? []),
+        viteReachedNames(),
         noOptimizer(),
         css.capture(),
       ],

@@ -77,12 +77,22 @@ New thread box. In the box, Create thread takes the place of Send.
   "Larger than 64 MB" in place of the size, with Remove only.
 - Send waits, disabled, while an upload of the message runs, and while a chip
   shows a failed upload or a refused file. Remove ends the wait of its chip.
+  The new upload of an old file, below, keeps Send busy instead.
 - Decision: a refused file holds Send until the member removes it, rather
   than a send without that file, because a send that leaves out a file that
   the member chose, with no word, is worse than one more tap.
 - A send gives the IDs of the chips, in their order. After the send, the
   chips leave the composer with the text. When the API refuses the send, the
   field keeps the text and the chips, and Try again sends both again.
+- A send first uploads again each file whose upload is 23 hours old or older.
+  The message goes out once, after the last of these uploads. Until then, Send
+  is busy, and the chip of each of these files shows its progress. Reason: an
+  upload that no message names expires, as [Retention](#retention) says.
+- Each of these stops a send that waits for a new upload: Remove of any chip, a
+  new upload that fails, Stop of the running turn, and, in the New thread box,
+  a notice in the message's place. The text and the other chips then stay.
+  When a new upload fails before the earlier one expired, the send gives the
+  earlier one.
 
 ## The Upload Route
 
