@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 
 import { loginClient } from "../../api/oauth_clients";
+import { outsideLogin, outsideWords } from "../../api/outside_clients";
 import { accessLines } from "../../api/scopes";
 import type { OAuthLogin } from "../../api/types";
 import { StatusBadge } from "../../components/controls";
@@ -16,9 +17,12 @@ import { usedLine } from "./key-words";
 import { MenuTriggerPlaceholder } from "./row-placeholders";
 import { RevokeLogin } from "./signed-in-apps-revoke";
 
-/** What one signed-in app is called: its client, on the device it named. */
+/**
+ * What one signed-in app is called: a Mokly client on the device it named, or
+ * an outside app by the name it gave.
+ */
 function loginName(login: OAuthLogin): string {
-  const client = loginClient(login.clientId).name;
+  const client = loginClient(login).name;
   return login.deviceLabel ? client + " on " + login.deviceLabel : client;
 }
 
@@ -27,7 +31,8 @@ function loginName(login: OAuthLogin): string {
  * allowed it, and when it was last used, with revoking behind one three-dot
  * trigger. The device label names the row and proves nothing. The sign-in
  * that this app runs on says so beside its client, because two rows can name
- * the same computer.
+ * the same computer. An outside app has the domain that receives its access in
+ * place of the label, and a badge beside a name that Mokly has not checked.
  */
 function LoginRow({
   login,
@@ -41,19 +46,22 @@ function LoginRow({
   const [revoking, setRevoking] = useState(false);
   const close = useCallback(() => setRevoking(false), []);
   const name = loginName(login);
+  const outside = outsideLogin(login);
+  const place = outside
+    ? (outside.host ?? outsideWords.onAComputer)
+    : login.deviceLabel;
   return (
     <div className="fo-note">
       <div className="fo-note-actions">
         <div className="fo-note-facts">
           <div className="fo-note-head">
-            <span className="fo-note-title">
-              {loginClient(login.clientId).name}
-            </span>
+            <span className="fo-note-title">{loginClient(login).name}</span>
             {login.current && <StatusBadge label="This app" tone="neutral" />}
+            {outside && !outside.verified && (
+              <StatusBadge label={outsideWords.notVerified} tone="warning" />
+            )}
           </div>
-          {login.deviceLabel && (
-            <span className="fo-note-detail">{login.deviceLabel}</span>
-          )}
+          {place && <span className="fo-note-detail">{place}</span>}
           <span className="fo-note-detail">
             {accessLines(login.scopes).join(" · ")}
           </span>

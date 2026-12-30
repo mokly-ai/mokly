@@ -36,7 +36,7 @@ pub(super) struct Doc;
     path = "/v1/projects/{projectId}/agent-branches",
     operation_id = "createAgentBranch",
     tag = "Workspace",
-    summary = "Create an agent branch and its first Claude session with a message.",
+    summary = "Adopt an existing branch as an agent branch, with its first Claude session and message.",
     params(("projectId" = String, Path, format = "uuid"), Csrf, Origin),
     request_body(content = CreateAgentBranch, content_type = "application/json"),
     responses(

@@ -17,7 +17,7 @@ push of the branch Cal reads, with its steps, live output and Cancel. Its
 variants are `app/viewer/branch/build/empty` (queued, with every step
 waiting and no output yet), `app/viewer/branch/build/loading`,
 `app/viewer/branch/build/error` (an unknown build, recovered through
-the switcher) and `app/viewer/branch/build/published` (the output with
+the Threads tab) and `app/viewer/branch/build/published` (the output with
 the line where the log dropped bytes, and Open catalogue).
 
 `app/viewer/branch/build/failed` is an install that failed, with the
@@ -65,7 +65,7 @@ is a new project's default branch read by Cal, a member: the live screens of
 the branch's view sandbox. The pill names the
 branch and the short SHA of the head that the sandbox checked out. Its variants
 are `app/viewer/branch/live/starting` (Opening live screens over the
-start's setup steps, where onboarding's Open project and the switcher's rows
+start's setup steps, where onboarding's Open project and the Threads tab's rows
 with nothing ready arrive), `app/viewer/branch/live/minutes` (the
 workspace's session minutes are spent, with Upgrade to Team),
 `app/viewer/branch/live/repository` (Mokly can't reach the repository,
@@ -128,15 +128,15 @@ minutes left: Props shows the saved props, read-only.
 `app/viewer/pull-request/closed`, a screen beside
 `app/viewer/pull-request` in its `pull-request/` folder, is the closed pull
 request card at the alias of Alex's closed pull request, titled This pull
-request is closed, with Choose another branch and no line. Its variant
+request is closed, with Choose another thread and no line. Its variant
 `app/viewer/pull-request/closed/merged` is Sam's pull request from a fork,
 merged with nothing published, titled This pull request was merged.
 
 `app/viewer/pull-request/fork`, a screen beside `app/viewer/pull-request`
 in the same folder, is the fork card at the alias of Sam's pull request from a
 fork, open with nothing published: This pull request is from a fork, with
-“Review this pull request’s screens locally.” and Choose another branch, which
-opens the switcher drawing. Its copy and action are owned by
+“Review this pull request’s screens locally.” and Choose another thread, which
+opens the Threads tab drawing. Its copy and action are owned by
 [Viewer builds](./viewer-builds.md#reference-cards).
 
 Every build drawing's output box is the labelled, focusable Output region of
@@ -146,7 +146,7 @@ from the cause table of [Viewer builds](./viewer-builds.md#build-card).
 
 History's Build failed opens the failed build's details,
 `app/viewer/branch/build/failed`, as [Commits](#commits) lists. No row opens a
-publication address. `app/viewer/menus/switcher` rows name no state: each row opens its reference's
+publication address. `app/viewer/menus/command-palette/threads` rows name no state: each row opens its reference's
 alias. The branch Cal reads opens its ready publication while a newer build
 runs. The pull request, Alex's `alex/bun-migration` and the other branches
 with nothing ready open the view sandbox's start,
@@ -164,7 +164,7 @@ line for everyone but an owner is a declared sentence it writes through
 sentence it writes itself. The closed pull request card's owner is
 `viewer/stage.tsx`, which writes both of its titles. The fork card's owners are
 `viewer/fork-card.tsx`, which writes its title and its line, a declared
-sentence, and `viewer/stage.tsx`, which writes Choose another branch.
+sentence, and `viewer/stage.tsx`, which writes Choose another thread.
 The [body parity rule](./mockup-verification.md#application-parity) extends
 this mapping to reader-dependent build bodies, including bodies with no action.
 
@@ -175,10 +175,10 @@ this mapping to reader-dependent build bodies, including bodies with no action.
 a screen beside `app/viewer/pull-request`, whose `index` screen already has
 four variants. It draws Alex's open pull request in a private project on the
 free plan, with nothing published, read by Cal, an owner: the Team card of
-`app/viewer/branch/plan`, with Upgrade and Choose another branch.
+`app/viewer/branch/plan`, with Upgrade and Choose another thread.
 Its `reader` variant is the same pull request read by Sam, who is not an
 owner: the card of `app/viewer/branch/plan-reader`, with “Ask an owner
-to upgrade to Team.” and Choose another branch. A policy test holds each stage
+to upgrade to Team.” and Choose another thread. A policy test holds each stage
 to the branch drawing of the same card.
 
 The `cancel` variant of `app/viewer/branch/build/refused` draws the
@@ -188,8 +188,8 @@ busy. The write-failure fragment sets “Mokly is busy. Try again in a moment.�
 above the control and Details beneath it. The same request can succeed, so the
 control still leads to the cancelled build, and it still reads Cancel.
 
-The switcher draws the rows of the
-[row rule](./viewer-build-navigation.md#history-and-switcher):
+The Threads tab draws the rows of the
+[row rule](./viewer-build-navigation.md#history-and-threads):
 `calummoore/protocol-docs`, whose newest attempt is a failed publication,
 opens the view sandbox's start, and a branch whose newest attempt failed over
 an earlier ready publication opens that publication, `app/viewer/branch`.

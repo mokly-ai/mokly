@@ -1,5 +1,5 @@
 import type { Project, Session } from "../../api/types";
-import type { Thread } from "../../data/comments";
+import type { CommentThread } from "../../data/comments";
 import type { Resource } from "../../data/use-resource";
 import { needsProbe } from "../agent-access";
 
@@ -18,7 +18,7 @@ const refusals: readonly string[] = ["not-found", "scope-missing"];
  * reads, and while no list read runs.
  */
 export function probeAnswer(
-  list: Resource<readonly Thread[]> | undefined,
+  list: Resource<readonly CommentThread[]> | undefined,
 ): "member" | "none" | undefined {
   if (list?.status === "ready") return "member";
   if (list?.status !== "error") return undefined;

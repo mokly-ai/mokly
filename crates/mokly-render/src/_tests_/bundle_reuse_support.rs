@@ -16,6 +16,7 @@ pub(super) fn definitions() -> Definitions {
         components: vec![],
         stories: vec![],
         story_registrations: None,
+        repository_loads: None,
         diagnostics: vec![],
     }
 }
@@ -48,6 +49,7 @@ pub(super) fn fresh(evidence: ReuseEvidence) -> results::Bundle {
             storybook_react: Default::default(),
             storybook_previews: Default::default(),
             root_modules: Default::default(),
+            import_links: Vec::new(),
             inputs: BTreeMap::new(),
             metadata_inputs: BTreeMap::new(),
             input_directories: BTreeMap::new(),

@@ -59,7 +59,7 @@ export function ViewerPullRequestErrorScreen({
 
 /**
  * Alex's pull request, closed with nothing published. Its alias names the
- * state in the stage and offers the switcher, never a way to publish it.
+ * state in the stage and offers another thread, never a way to publish it.
  */
 export function ViewerPullRequestClosedScreen({
   viewport,
@@ -96,7 +96,7 @@ export function ViewerPullRequestMergedScreen({
 
 /**
  * Sam's pull request from a fork, open with nothing published. Builds never
- * run for a fork, so its alias names that and offers the switcher.
+ * run for a fork, so its alias names that and offers another thread.
  */
 export function ViewerPullRequestForkScreen({
   viewport,
@@ -118,8 +118,8 @@ export function ViewerPullRequestForkScreen({
  * Alex's open pull request in a private project on the free plan, with
  * nothing published, read by Cal, an owner. The plan takes no new
  * publication, so the alias shows the Team card a branch shows: Upgrade,
- * with the switcher beside it. Such a project starts no branch, so the bar
- * draws no New branch's +.
+ * with another thread beside it. Such a project starts no branch, so the
+ * Threads panel draws no +.
  */
 export function ViewerPullRequestPlanScreen({
   viewport,
@@ -139,7 +139,7 @@ export function ViewerPullRequestPlanScreen({
 
 /**
  * The same pull request read by Sam, who is not an owner: the card says what
- * they can do instead and offers the switcher.
+ * they can do instead and offers another thread.
  */
 export function ViewerPullRequestPlanReaderScreen({
   viewport,

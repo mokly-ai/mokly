@@ -257,12 +257,12 @@ test("the search matches a row's words and Build failed, and says when nothing m
   assert.match(none.html, /No commit matches/);
 });
 
-test("a reference with no earlier commit offers Choose another branch", async () => {
+test("a reference with no earlier commit offers Choose another thread", async () => {
   const { html, buttons } = await drawHistory({ items: [] }, {});
   assert.match(html, /No earlier commits/);
   assert.deepEqual(
     buttons.map((button) => [button.label, button.testID]),
-    [["Choose another branch", "history-choose-branch"]],
+    [["Choose another thread", "history-choose-branch"]],
   );
 });
 

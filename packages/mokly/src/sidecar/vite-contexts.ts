@@ -9,6 +9,7 @@ import type { ConsumerRequire } from "./paths.js";
 import type { DirectoryEntries } from "./resolution-lookups.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
+import type { ViteInstallState } from "./vite-install-state.js";
 import { settleLayouts } from "./vite-layout-inputs.js";
 import type { ChangedLayout } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
@@ -55,8 +56,9 @@ export class ViteContexts {
     require: ConsumerRequire,
     params: BundleParams,
     requests: GraphRequest[],
-    react?: string,
-    started: ViteInputs[] = [],
+    react: string | undefined,
+    started: ViteInputs[],
+    install: ViteInstallState,
   ): Promise<Map<string, OpenViteGraph>> {
     const requested = new Map(
       requests.map((request) => [request.setup.key, request]),
@@ -99,6 +101,7 @@ export class ViteContexts {
           changed: changes.get(setup.key)!,
           events,
           started,
+          install,
         },
       );
       const { lookup } = graph.input;

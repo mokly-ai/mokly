@@ -110,7 +110,9 @@ project history.
 The repository access rule says whether Mokly can use a project's repository.
 The rule holds for a linked repository that an installation still selects.
 That installation is connected, not suspended and bound to the project's
-workspace. The project read's `repositoryConnected` reports the rule.
+workspace. The project read's `repositoryConnected` reports the rule. Its
+`defaultBranch` names the linked repository's default branch, also while the
+rule does not hold, and is null without a linked repository.
 
 ## Webhooks
 

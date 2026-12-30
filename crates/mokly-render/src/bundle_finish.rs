@@ -53,6 +53,7 @@ pub(crate) fn finish(
             folder_graphs: bundle.folder_graphs.clone(),
             plugin_sources: bundle.plugin_sources.clone(),
             package_imports: bundle.package_imports.clone(),
+            import_links: bundle.import_links.clone(),
             module_digests: bundle.module_digests.clone(),
             imported_assets: bundle.imported_assets.clone(),
             environment: bundle.render.environment.clone(),
@@ -67,7 +68,11 @@ pub(crate) fn finish(
             resolution_files: watch.files,
             resolution_directories: watch.directories,
             template_folders: watch.templates,
-            template_starts: bundle.stamp.template_starts.clone(),
+            template_ways: bundle
+                .stamp
+                .template_ways()
+                .map(|(path, real)| (path.clone(), real.clone()))
+                .collect(),
             resolution_roots: watch.roots,
             resolution_targets: watch.targets,
             lease: Some(lease),

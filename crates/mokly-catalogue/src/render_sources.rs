@@ -39,8 +39,9 @@ pub struct JavaScriptGeneration {
     pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
     /// The folders that the template imports read, for each lookup. Empty outside Serve.
     pub template_folders: BTreeMap<String, Vec<TemplateFolder>>,
-    /// The physical folder where each template import starts, as it is written, with its real path.
-    pub template_starts: BTreeMap<PathBuf, PathBuf>,
+    /// The physical folder where each template import starts, as it is written, and each link that
+    /// one matches, with its real path.
+    pub template_ways: BTreeMap<PathBuf, PathBuf>,
     /// The dependency folder that admits each resolution file or directory of a dependency.
     /// Empty when the fields above keep logical names, outside Serve.
     pub resolution_roots: BTreeMap<String, PathBuf>,
@@ -54,7 +55,8 @@ pub struct JavaScriptGeneration {
     /// Logical module paths and ordered imports, including dependencies.
     pub modules: BTreeMap<String, Vec<String>>,
     /// The stylesheets that each module imports for a value, such as with `?raw`. Their
-    /// bytes are render inputs, and such an import links no stylesheet.
+    /// bytes are render inputs, and such an import links no stylesheet. For an installed
+    /// module of a base, also the repository files that Node loaded behind it.
     pub value_imports: BTreeMap<String, BTreeSet<String>>,
     /// Each name by which a template import of a module reaches a file through a link, with the
     /// logical path of the file. The names are render inputs, and no other field shows them.
@@ -66,6 +68,9 @@ pub struct JavaScriptGeneration {
     pub folder_graphs: Arc<[JavaScriptFolderGraph]>,
     /// Module targets reached by a bundled package-name import.
     pub package_imports: BTreeSet<String>,
+    /// Paths by which imports reach their modules through a symbolic link. They are no render
+    /// input. The comparison checks whether Git ignores one of the links.
+    pub import_links: Vec<String>,
     /// Digest of the bundle settings without the source root, the selected dependency
     /// directories, and the resolved runtime packages, shared by every render input key.
     pub environment: String,
@@ -121,7 +126,7 @@ pub struct JavaScriptFolderGraph {
     pub root_modules: BTreeMap<String, String>,
     /// Logical modules and their ordered imports in this graph.
     pub modules: BTreeMap<String, Vec<String>>,
-    /// The stylesheets that each module imports for a value in this graph.
+    /// The files that each module imports for a value in this graph.
     pub value_imports: BTreeMap<String, BTreeSet<String>>,
     /// Consumed bytes of those modules.
     pub module_digests: BTreeMap<String, Option<String>>,

@@ -5,7 +5,7 @@ import { ViewerBuildBunScreen } from "../../../../../screens/product/viewer/buil
 export default defineScreen({
   title: "Build · Bun",
   description:
-    "Build — a branch that moved to Bun, with nothing published yet: the checkout ran, the lockfile search found bun.lock, and Install runs bun install --frozen-lockfile, with Cancel. The switcher's row for the branch opens it.",
+    "Build — a branch that moved to Bun, with nothing published yet: the checkout ran, the lockfile search found bun.lock, and Install runs bun install --frozen-lockfile, with Cancel. The thread of the branch opens it.",
   tags: ["product", "canvas", "viewer", "build"],
   render: (_props, { viewport }) => (
     <ViewerBuildBunScreen viewport={viewport} />

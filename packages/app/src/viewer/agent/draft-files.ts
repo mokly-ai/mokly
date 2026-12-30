@@ -4,6 +4,7 @@ import { isPicture } from "../panels/feedback-files";
 import type { FileKind } from "../panels/feedback-files";
 
 import { chipEdge, scaledPicture } from "./picture";
+import type { UploadStart } from "./upload-age";
 
 /**
  * The files of a message that the composer writes, before its send: what
@@ -11,10 +12,20 @@ import { chipEdge, scaledPicture } from "./picture";
  * gives the rules.
  */
 
-/** Where a file stands on its way to Mokly. */
+/** A file that Mokly has, until its upload expires. */
+export interface UploadedFile {
+  kind: "ready";
+  attachmentId: string;
+  started: UploadStart;
+}
+
+/**
+ * Where a file stands on its way to Mokly. `earlier` is the old upload of a
+ * file that uploads again.
+ */
 export type DraftFileState =
-  | { kind: "uploading"; done: number }
-  | { kind: "ready"; attachmentId: string }
+  | { kind: "uploading"; done: number; earlier?: UploadedFile }
+  | UploadedFile
   | { kind: "failed" }
   | { kind: "too-large" };
 

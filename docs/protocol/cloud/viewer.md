@@ -28,14 +28,14 @@ A signed-out reader of a public project reads its publications, its history
 and its share link, opens the [live screens](./view-sandboxes.md#routes) of a
 view sandbox, and the bar offers that reader
 [Sign in](./viewer-chrome-account.md#signed-out-readers). That reader gets no
-presence, no comments, no Agent tab, no New branch + and no build actions. Public
+presence, no comments, no Agent tab, no threads and no build actions. Public
 visibility gives project read access and never member access, as
 [Projects and visibility](./platform-model.md#projects-and-visibility) says.
 The [live channel](./live-channel.md#authentication-and-access),
 [Live presence](./live-presence.md),
 [Screen comments](./screen-comments-viewer.md#who-sees-comments), the
 [Agent tab](./viewer-chrome-agent.md#the-agent-tab),
-[New branch](./viewer-chrome-new-branch.md#the--and-the-dialog) and
+[Threads panel](./viewer-chrome-threads.md#the-panel) and
 [Viewer builds](./viewer-builds.md) give the rule of each part.
 [Navigation](./product-navigation.md#signed-out-readers) gives the routes.
 
@@ -99,7 +99,7 @@ resolution, every selection query key, validation, panels, settings and browser
 history, including that an unavailable current-only screen list means unknown
 membership, never an empty catalogue.
 
-The switcher and Share follow API cursors in returned order through at most
+The Threads tab and Share follow API cursors in returned order through at most
 20 pages of 50 rows: 1,000 rows per list. A row that moves to a later page
 during the read is listed once, at its first place with its later state.
 Decision: the first place, because a project address takes the first branch as

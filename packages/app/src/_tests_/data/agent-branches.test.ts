@@ -16,7 +16,7 @@ test("the branch start sends its body with the CSRF and request headers", async 
   const answer = agentStart();
   const projectId = answer.branch.projectId;
   const body = {
-    startBranch: "feature/start",
+    branch: "feature/start",
     message: "Edit the form",
   };
   const requests = agentRequests(t, Response.json(answer, { status: 201 }));
@@ -119,7 +119,7 @@ test("the branch start keeps the typed sandbox-limit refusal and its request ref
 
   await assert.rejects(
     createAgentBranch(branch.projectId, {
-      startBranch: "main",
+      branch: "main",
       message: "Start",
     }),
     (caught: unknown) => {

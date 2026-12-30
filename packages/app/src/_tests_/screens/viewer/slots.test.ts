@@ -104,36 +104,15 @@ test("on an agent branch the pill names the short SHA of a publication on the st
   }
 });
 
-test("New branch's + joins the pill for a reader who can start a branch, waits with it, and is absent for anyone else", async () => {
-  const plus = (html: string) => ({
-    joined: html.includes('class="fo-pill-join"'),
-    control: html.includes('title="New branch"'),
-    waiting: html.includes("fo-new-branch-waiting"),
+test("the tooltip of a thread's pill gives the title, the reference and the short SHA", async () => {
+  const html = await publicationSlot({
+    pullRequest: null,
+    thread: { title: "Give the cards one height", reference: "jo/lima-1a2b" },
   });
-  const nothing = () => undefined;
-  assert.deepEqual(
-    plus(
-      await publicationSlot({
-        pullRequest: null,
-        newBranch: { kind: "shown", open: false, onOpen: nothing },
-      }),
-    ),
-    { joined: true, control: true, waiting: false },
+  assert.equal(
+    titleOf(html),
+    "Give the cards one height, jo/lima-1a2b, 76d15b6",
   );
-  assert.deepEqual(
-    plus(
-      await publicationSlot({
-        pullRequest: null,
-        newBranch: { kind: "waiting" },
-      }),
-    ),
-    { joined: true, control: false, waiting: true },
-  );
-  assert.deepEqual(plus(await publicationSlot({ pullRequest: null })), {
-    joined: false,
-    control: false,
-    waiting: false,
-  });
 });
 
 test("a reader who is not signed in gets the project's name with no control, and Sign in in the avatar's place", async () => {
@@ -164,7 +143,7 @@ test("a reader who is not signed in gets the project's name with no control, and
   assert.deepEqual(drawnIds, ["viewer-account"]);
 });
 
-test("Share is filled only while no overlay is open, the New branch dialog included, and the Agent tab is not current", async () => {
+test("Share is filled only while no overlay is open, the New thread box included, and the Agent tab is not current", async () => {
   const { viewerSlots } = await slots();
   const { ViewerSlotSourceBoundary } =
     await import("../../../viewer/slot-source");

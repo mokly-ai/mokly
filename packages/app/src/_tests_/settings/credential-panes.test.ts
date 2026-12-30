@@ -86,6 +86,36 @@ test("only the app's own sign-in is marked as this app", async () => {
   assert.equal(count(html, "Not used yet"), 2);
 });
 
+/** One login of an outside app, which gave its own name. */
+const outside = login({
+  id: "01994f10-0000-7000-8000-0000000000b3",
+  clientId: "https://capy.example.test/client.json",
+  scopes: ["projects:read"],
+  deviceLabel: null,
+  name: "Capy",
+  host: "capy.example.test",
+  verified: false,
+});
+
+test("an outside app's row says where its access goes and marks an unchecked name", async () => {
+  const { SignedInAppsPane } =
+    await import("../../settings/panes/signed-in-apps-pane");
+  answers.set("signed-in-apps", [
+    outside,
+    { ...outside, id: "2", name: "Cursor", host: null },
+    { ...outside, id: "3", name: "Claude", host: "claude.ai", verified: true },
+  ]);
+  const { html } = draw({ location: tabAt() }, createElement(SignedInAppsPane));
+  const [capy, cursor, claude] = html.split('class="fo-note"').slice(1);
+  assert.ok(
+    capy.includes("capy.example.test") && capy.includes("Not verified"),
+  );
+  assert.ok(
+    cursor.includes("An app on a computer") && cursor.includes("Not verified"),
+  );
+  assert.ok(claude.includes("claude.ai") && !claude.includes("Not verified"));
+});
+
 test("revoking this app's own sign-in warns that it signs the reader out", async () => {
   const { RevokeLogin } =
     await import("../../settings/panes/signed-in-apps-revoke");
@@ -112,6 +142,14 @@ test("revoking this app's own sign-in warns that it signs the reader out", async
   assert.deepEqual(
     other.buttons.map((button) => button.label),
     ["Revoke Mokly CLI", "Keep signed in"],
+  );
+  const connected = asked(outside);
+  assert.ok(
+    connected.html.includes("It stops working until you connect it again."),
+  );
+  assert.deepEqual(
+    connected.buttons.map((button) => button.label),
+    ["Revoke Capy", "Keep signed in"],
   );
 });
 

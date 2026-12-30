@@ -99,4 +99,5 @@ export const carried: ApiErrorData = {
   "view-sandbox-ineligible": { cause: "closed-pull-request" },
   "build-already-active": { buildId: uuid },
   "build-already-published": { publicationId: uuid },
+  "thread-branch-taken": { shortId: "k3x9q2ab", title: "Retry uploads" },
 };

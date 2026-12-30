@@ -1,6 +1,7 @@
 //! Runtime capabilities for the typed operation inventory.
 
-use crate::operation::{Operation, OptionalConfiguration};
+use crate::operation::Operation;
+use crate::optional_configuration::OptionalConfiguration;
 
 #[expect(missing_docs, reason = "each method name says what it selects")]
 impl Operation {
@@ -9,6 +10,9 @@ impl Operation {
             || matches!(
                 self,
                 Self::GetOAuthDiscovery
+                    | Self::GetMcpResourceMetadata
+                    | Self::RegisterOAuthClient
+                    | Self::GetOAuthClient
                     | Self::IssueOAuthAuthorization
                     | Self::ListOAuthLogins
                     | Self::RevokeOAuthLogin
@@ -56,6 +60,11 @@ impl Operation {
                 | Self::GetViewSandbox
                 | Self::ReportViewSandboxReader
                 | Self::IssueViewSandboxScreenGrant
+                | Self::ListThreads
+                | Self::CreateThread
+                | Self::OpenThread
+                | Self::GetThread
+                | Self::UpdateThread
         )
     }
 
@@ -85,6 +94,7 @@ impl Operation {
             | Self::SetWorkspaceAgentLogin
             | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
             Self::CreateAgentBranch
+            | Self::CreateThread
             | Self::CreateAgentBranchSession
             | Self::SendAgentSessionMessage
             | Self::StartViewSandbox
@@ -118,6 +128,7 @@ impl Operation {
             Self::GetHealth
                 | Self::GetConfiguration
                 | Self::GetOAuthDiscovery
+                | Self::GetMcpResourceMetadata
                 | Self::GetProject
                 | Self::GetProjectBySlug
                 | Self::GetPublication
@@ -189,11 +200,11 @@ impl Operation {
                     | Self::GetPublication
                     | Self::ListScreens
                     | Self::GetShareLink
-                    | Self::ListThreads
-                    | Self::CreateThread
-                    | Self::GetThread
-                    | Self::ResolveThread
-                    | Self::ReplyToThread
+                    | Self::ListCommentThreads
+                    | Self::CreateCommentThread
+                    | Self::GetCommentThread
+                    | Self::ResolveCommentThread
+                    | Self::ReplyToCommentThread
                     | Self::EditComment
                     | Self::DeleteComment
                     | Self::GetProject

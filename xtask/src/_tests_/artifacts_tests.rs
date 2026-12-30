@@ -8,7 +8,7 @@ use mokly_model::typescript;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::artifacts::{Artifacts, CopyMock, DefaultArtifacts, Host, WriteMock};
-use crate::command::CommandRunnerRunMock;
+use crate::command::{CommandRunnerRunMock, CommandSpec};
 use crate::error::Error;
 
 #[test]
@@ -42,6 +42,48 @@ fn build_runs_cargo_before_copying_to_the_host_package() {
         files: mock,
     };
     tasks.build_native().unwrap();
+}
+
+#[test]
+fn fixture_build_never_writes_to_the_path_of_the_normal_binary() {
+    let workspace = Path::new("/workspace");
+    let normal = workspace.join("target/native");
+    let target = normal.join("placeholder-version").display().to_string();
+    let intermediates = format!("build.build-dir={normal:?}");
+    let expected = CommandSpec::new("cargo")
+        .args([
+            "build",
+            "--locked",
+            "--package",
+            "mokly-cli",
+            "--bin",
+            "mokly",
+            "--target",
+            "x86_64-unknown-linux-gnu",
+            "--target-dir",
+            &target,
+            "--features",
+            "placeholder-version",
+            "--config",
+            &intermediates,
+        ])
+        .in_directory(workspace);
+    let mock = Arc::new(Unimock::new(
+        CommandRunnerRunMock
+            .next_call(matching!(_))
+            .answers_arc(Arc::new(move |_, spec| {
+                assert_eq!(*spec, expected);
+                Ok(())
+            })),
+    ));
+    let tasks: &dyn Artifacts = &DefaultArtifacts {
+        workspace: workspace.into(),
+        os: "linux".into(),
+        architecture: "x86_64".into(),
+        commands: mock.clone(),
+        files: mock,
+    };
+    tasks.build_fixture_native(&normal).unwrap();
 }
 
 #[test]

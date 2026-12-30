@@ -30,7 +30,7 @@ export function carriedQuery(search: string): string {
 }
 
 /**
- * The viewer's keys that a start carries to the new branch's address: the
+ * The viewer's keys that New thread carries to the new thread's address: the
  * screen, the view, the viewport, the scheme, the search and the tags. A
  * removed record's snapshot belongs to the publication that it came from, and
  * the reference, the panel and the settings are the old address's own.
@@ -45,8 +45,8 @@ const startedKeys = new Set([
 ]);
 
 /**
- * The new branch's address, `target`, after a start, with what it takes from
- * the address that the start left, so the new branch shows the same screen.
+ * The new thread's address, `target`, with what it takes from
+ * the address that the reader leaves, so the thread shows the same screen.
  */
 export function startedHref(
   target: string,

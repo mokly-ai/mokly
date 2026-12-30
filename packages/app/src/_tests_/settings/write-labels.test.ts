@@ -50,6 +50,7 @@ test("a non-retryable refusal keeps the control's label", () => {
       "last-owner",
       "already-member",
       "invitation-expired",
+      "start-branch-missing",
     ],
   );
   for (const reason of nonRetryable) {

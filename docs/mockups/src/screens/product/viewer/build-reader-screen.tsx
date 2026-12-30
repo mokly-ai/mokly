@@ -3,7 +3,7 @@
  * not let request or cancel builds, and the plan refusal for everyone who is
  * not an owner, before and after the workspace read decides which they are.
  * None of these readers can start a branch: Sam is a reviewer, and the plan
- * refusal is a private project on Free. So no bar here draws New branch's +.
+ * refusal is a private project on Free. So no Threads panel here draws its +.
  */
 
 import type { Viewport } from "@mokly/mokly";

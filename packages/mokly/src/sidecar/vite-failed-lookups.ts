@@ -15,12 +15,14 @@ import { partStorybookFolders } from "./vite-setups.js";
  * The files that a failed Vite request read, looked for, or got as a report of a plugin. `inputs`
  * holds each graph that the request started, also one whose setup failed. The links on the way to
  * each Storybook folder of `params` count too, because another target can select a good setup.
- * `request` holds what the request read outside its graphs.
+ * `request` holds what the request read outside its graphs, and `installed` the digests of the
+ * files that stand for the installation.
  */
 export async function viteLookups(
   inputs: Iterable<ViteInputs>,
   params: BundleParams,
   request: ModulePaths,
+  installed: ReadonlyMap<string, string | null> = new Map(),
 ): Promise<FailedLookups> {
   const root = params.sourceRoot;
   const folders = partStorybookFolders(params);
@@ -40,7 +42,8 @@ export async function viteLookups(
     Object.assign(lookups, failedLookups(paths, await digestStates(digests)));
   }
   // A file that changed after one of the reads keeps `null`.
-  for (const [name, state] of Object.entries(failedLookups(request, new Map())))
+  const read = await digestStates(installed);
+  for (const [name, state] of Object.entries(failedLookups(request, read)))
     if (lookups[name] !== null) lookups[name] = state;
   return lookups;
 }

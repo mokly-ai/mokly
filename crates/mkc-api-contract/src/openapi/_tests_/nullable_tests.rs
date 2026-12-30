@@ -12,7 +12,7 @@ use utoipa::OpenApi;
 use uuid::Uuid;
 
 use crate::comments::anchor::{Anchor, AnchorPart};
-use crate::comments::views::{Comment, Thread, ThreadState};
+use crate::comments::views::{Comment, CommentThread, CommentThreadState};
 use crate::openapi::document::ApiDoc;
 use crate::payload::Page;
 use crate::viewer::views::{Branch, Changes, ChangesState, Publication, PullRequest, PullState};
@@ -126,7 +126,7 @@ fn reference_heads_accept_null_and_reject_omission() {
 #[test]
 fn a_branch_thread_serializes_its_null_pull_request_and_commit() {
     let now = Utc.timestamp_opt(0, 0).unwrap();
-    let thread = Thread {
+    let thread = CommentThread {
         id: Uuid::nil(),
         branch: "main".into(),
         pull_request: None,
@@ -138,7 +138,7 @@ fn a_branch_thread_serializes_its_null_pull_request_and_commit() {
             color_scheme: ColorScheme::Light,
             part: AnchorPart::Screen {},
         },
-        state: ThreadState::Open,
+        state: CommentThreadState::Open,
         read_only: None,
         version: 1,
         author_id: None,
@@ -159,7 +159,7 @@ fn a_branch_thread_serializes_its_null_pull_request_and_commit() {
         can_resolve: false,
     };
     let mut value = to_value(thread).unwrap();
-    let validator = validator::<Thread>();
+    let validator = validator::<CommentThread>();
     assert_eq!(value.get("pullRequest"), Some(&json!(null)));
     assert_eq!(value["anchor"]["commit"], json!("a".repeat(40)));
     assert!(validator.is_valid(&value), "{value}");

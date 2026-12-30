@@ -93,7 +93,7 @@ export function ViewSandboxLiveScreen({ viewport }: { viewport: Viewport }) {
 
 /**
  * Sam, a reviewer without member access, reads the same live screens: every
- * reader of the project gets them, and his bar offers no New branch.
+ * reader of the project gets them, and he has no Threads panel.
  */
 export function ViewSandboxReaderScreen({ viewport }: { viewport: Viewport }) {
   return (

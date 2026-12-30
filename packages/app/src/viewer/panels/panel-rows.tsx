@@ -16,7 +16,7 @@ import { useCompact } from "../../layout/viewport";
 type TitleForm = "plain" | "reference" | "pullRequest";
 
 /**
- * One row of a panel's list: the switcher's references, History's commits,
+ * One row of a panel's list: the palette's references, History's commits,
  * Share's screens and the projects panel's projects.
  * A row that goes somewhere is the link as a whole, and a row that chooses is
  * the button as a whole. The row the reader is on takes the neutral fill,

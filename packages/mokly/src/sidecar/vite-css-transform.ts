@@ -238,6 +238,8 @@ export class ViteCssTransform {
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
         if (input.paths.lookups.vacancies.has(name)) continue;
+        // An install that ends now starts a rebuild. It is no reason to fail.
+        if (input.install.files.has(name)) continue;
         if (nested.replaced.has(name) || nested.rewritten.has(name)) continue;
         if ((await skippedDigest(input.paths, name)) !== digest)
           throw new Error(

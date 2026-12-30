@@ -47,6 +47,7 @@ mod screen_grants;
 mod session_cookie;
 mod start_branches;
 mod tagged;
+mod threads;
 mod uploads;
 mod view_sandboxes;
 mod workspaces;
@@ -83,6 +84,10 @@ mod support;
 #[cfg(test)]
 #[path = "_tests_/document_tests.rs"]
 mod document_tests;
+
+#[cfg(test)]
+#[path = "_tests_/oauth_tests.rs"]
+mod oauth_tests;
 
 #[cfg(test)]
 #[path = "_tests_/validation_tests.rs"]

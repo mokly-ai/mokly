@@ -185,12 +185,14 @@ pub(super) fn warning_fixture() -> TempDir {
         ),
         ("generated/loose.css", ".loose { color: blue }"),
         ("untracked.css", ".untracked { color: green }"),
+        ("shared/text.mjs", "export const text = 'Shared';"),
         (
             "specs/page.mockup.ts",
-            "import {definePage} from '@mokly/mokly'; import {label} from '../packages/theme/esm/index.mjs'; import {other} from 'workspace-theme/js'; import logo from 'workspace-theme/logo.svg'; import '../packages/theme/esm/skin.css'; export default definePage({title:'Page',description:'',render:()=>`<!doctype html><html><head><title>Page</title></head><body>${label} ${other}<img src=\"${logo}\" alt=\"Logo\"></body></html>`});",
+            "import {definePage} from '@mokly/mokly'; import {label} from '../packages/theme/esm/index.mjs'; import {text} from '../generated/linked/text.mjs'; import {other} from 'workspace-theme/js'; import logo from 'workspace-theme/logo.svg'; import '../packages/theme/esm/skin.css'; export default definePage({title:'Page',description:'',render:()=>`<!doctype html><html><head><title>Page</title></head><body>${label} ${other} ${text}<img src=\"${logo}\" alt=\"Logo\"></body></html>`});",
         ),
     ] {
         write(path, file, bytes);
     }
+    link_directory(&path.join("shared"), &path.join("generated/linked"));
     root
 }

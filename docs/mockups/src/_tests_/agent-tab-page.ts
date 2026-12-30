@@ -1,7 +1,7 @@
 /**
  * The readers of the drawings of the agents panel for `agent-tab.test.ts`:
  * one whole drawn document, the package's slots included, its right panel
- * with the tabs of its strip, New branch's + and a session's composer.
+ * with the tabs of its strip, the + of the Threads panel and a session's composer.
  */
 
 import assert from "node:assert/strict";
@@ -38,13 +38,15 @@ export function drawn(id: string, viewport: Viewport): Node {
   return page;
 }
 
-/** The drawn controls named New branch: one in each bar composition. */
-export function newBranchControls(page: Node): Element[] {
-  return elements(
-    page,
-    (element) =>
-      attribute(element, "data-testid")?.startsWith("firna-button-") === true &&
-      attribute(element, "aria-label") === "New branch",
+/** The drawn controls named New thread at the top of the Threads panel. */
+export function newThreadControls(page: Node): Element[] {
+  return byClass(page, "fo-threads-head").flatMap((head) =>
+    elements(
+      head,
+      (element) =>
+        attribute(element, "data-testid")?.startsWith("firna-button-") ===
+          true && attribute(element, "aria-label") === "New thread",
+    ),
   );
 }
 

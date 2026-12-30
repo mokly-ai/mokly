@@ -90,11 +90,13 @@ impl WatchedInputs {
 
     /// Replay a change for each unobserved input that changed since the preparation began.
     fn replay(&self, observer: &Arc<dyn Observer>, coverage: &Coverage<'_>) {
-        if coverage.is_complete() {
-            return;
+        let loads = serve_watch_state::lock(&self.state).main_loads.clone();
+        let started = serve_watch_state::lock(&self.state).started;
+        let mut events = loads.unwatched(coverage);
+        if !coverage.is_complete() {
+            let files = self.factory.as_ref();
+            events.extend(serve_watch_files::changed(coverage, started, files));
         }
-        let started = self.state.lock().unwrap_or_else(|e| e.into_inner()).started;
-        let events = serve_watch_files::changed(coverage, started, self.factory.as_ref());
         if !events.is_empty() {
             observer.replay(events);
         }

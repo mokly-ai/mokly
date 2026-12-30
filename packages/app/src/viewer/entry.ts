@@ -106,7 +106,7 @@ export type ViewerEntry =
    * reference with nothing ready shows while it publishes or after it failed.
    */
   | BuildEntry
-  /** Expired, deleted or on another project: the switcher is the way back. */
+  /** Expired, deleted or on another project: the command palette is the way back. */
   | { kind: "missing" }
   | { kind: "error"; error: ApiError };
 
