@@ -28,6 +28,7 @@ impl GitRepository {
                 .map(|path| path.find(|name| index.status(name)))
                 .collect()
         };
+        self.ignore_index_case(&paths, &mut statuses)?;
 
         for round in 0..2 {
             let checkouts = unknown(&paths, &statuses, round)

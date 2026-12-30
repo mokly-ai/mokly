@@ -1,8 +1,10 @@
-//! Isolated Windows FFI for exclusive rename and kill-on-close jobs.
+//! Isolated Windows FFI for exclusive rename, link kinds, and kill-on-close jobs.
 
+use std::fs::OpenOptions;
 use std::io;
 use std::mem::{size_of, zeroed};
 use std::os::windows::ffi::OsStrExt;
+use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
 use std::os::windows::process::CommandExt;
 use std::path::Path;
@@ -10,7 +12,10 @@ use std::process::{Child, Command};
 use std::ptr::null;
 
 use windows_sys::Win32::Foundation::{INVALID_HANDLE_VALUE, WAIT_OBJECT_0};
-use windows_sys::Win32::Storage::FileSystem::MoveFileExW;
+use windows_sys::Win32::Storage::FileSystem::{
+    FILE_ATTRIBUTE_TAG_INFO, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+    FileAttributeTagInfo, GetFileInformationByHandleEx, MoveFileExW,
+};
 use windows_sys::Win32::System::Console::GenerateConsoleCtrlEvent;
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
@@ -43,6 +48,30 @@ pub(crate) fn exclusive_rename(source: &Path, destination: &Path) -> Result<io::
     } else {
         Err(io::Error::last_os_error())
     })
+}
+
+/// Reads the reparse tag of a path itself, and never of its target. A path that is no link has
+/// the tag 0.
+pub(crate) fn reparse_tag(path: &Path) -> io::Result<u32> {
+    let file = OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(path)?;
+    let mut information = FILE_ATTRIBUTE_TAG_INFO::default();
+    // SAFETY: The owned file handle stays open for this call. The output pointer has the type
+    // that the information class documents, and the length is the size of that type.
+    let result = unsafe {
+        GetFileInformationByHandleEx(
+            file.as_raw_handle(),
+            FileAttributeTagInfo,
+            (&raw mut information).cast(),
+            size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32,
+        )
+    };
+    if result == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(information.ReparseTag)
 }
 
 /// Encodes a path as NUL-terminated UTF-16 for the wide-character API, and
