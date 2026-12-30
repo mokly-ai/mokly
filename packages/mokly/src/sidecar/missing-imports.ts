@@ -34,30 +34,6 @@ export interface PathLookup {
   readonly prefix?: string;
 }
 
-/** The files of a path and of its folder. esbuild also ignores a suffix that starts with `?` or `#`. */
-export function* modulePlaces(
-  written: string,
-  { mainFields, resolveExtensions, prefix = "" }: PathLookup,
-  manifestOf: (folder: string) => PackageJson | undefined,
-): Generator<string> {
-  const suffix = written.search(/[?#]/);
-  for (const base of suffix < 0
-    ? [written]
-    : [written, written.slice(0, suffix)]) {
-    yield* mappedFiles(base, resolveExtensions);
-    yield path.join(base, "package.json");
-    const manifest = manifestOf(base);
-    const mains = manifest
-      ? [...packageMainTargets(base, manifest, mainFields)]
-      : [];
-    for (const main of mains) yield* mappedFiles(main, resolveExtensions);
-    for (const folder of [base, ...mains])
-      for (const extension of resolutionExtensions(resolveExtensions))
-        for (const start of new Set(["", prefix]))
-          yield path.join(folder, start + "index" + extension);
-  }
-}
-
 const requests = new WeakMap<ModulePaths, MissingImports>();
 
 /** The imports of one request that gave no file. A good result never reports them. */
@@ -198,11 +174,28 @@ export class MissingImports {
           yield* this.packages(target, pkg);
   }
 
-  private module(
+  /** The files of a path and of its folder. esbuild also ignores a suffix that starts with `?` or `#`. */
+  private *module(
     written: string,
-    lookup: PathLookup = this.paths.settings,
+    { mainFields, resolveExtensions, prefix = "" }: PathLookup = this.paths
+      .settings,
   ): Generator<string> {
-    return modulePlaces(written, lookup, (folder) => this.manifest(folder));
+    const suffix = written.search(/[?#]/);
+    for (const base of suffix < 0
+      ? [written]
+      : [written, written.slice(0, suffix)]) {
+      yield* mappedFiles(base, resolveExtensions);
+      yield path.join(base, "package.json");
+      const manifest = this.manifest(base);
+      const mains = manifest
+        ? [...packageMainTargets(base, manifest, mainFields)]
+        : [];
+      for (const main of mains) yield* mappedFiles(main, resolveExtensions);
+      for (const folder of [base, ...mains])
+        for (const extension of resolutionExtensions(resolveExtensions))
+          for (const start of new Set(["", prefix]))
+            yield path.join(folder, start + "index" + extension);
+    }
   }
 
   private manifest(directory: string): PackageJson | undefined {

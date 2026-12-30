@@ -1820,14 +1820,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   marks dependencies reached by a bundle, loaded by Node, or reported as
   an exact file by a plugin. The core uses these marks for the
   [`ignored-module` warning](../../../../docs/protocol/mokly-comparison-packages.md#ignored-modules).
-- [`src/sidecar/import-links.ts`](./import-links.ts) holds `ImportLinks`, which
+- [`src/sidecar/link-routes.ts`](./link-routes.ts) holds `LinkRoutes`, which
   finds the paths through a symbolic link by which imports reach their modules,
-  for the same warning. It compares each import with the module that the
-  compiler selected, because a compiler gives only real paths.
-  `bundleImportLinks` reads the imports of an esbuild bundle, and
-  `viteImportLinks` in
-  [`src/sidecar/vite-import-links.ts`](./vite-import-links.ts) reads the imports
-  of each Vite graph. `CompiledGeneration` keeps them as `importLinks`.
+  for the same warning. A compiler gives only the real path of a module, so
+  `LinkRoutes` follows the files that the compiler tries, in its order, to the
+  selected module. An import whose way it cannot tell gives no path.
+  `bundleImportLinks` in
+  [`src/sidecar/import-links.ts`](./import-links.ts) gives the files for each
+  import of an esbuild bundle. `viteImportLinks` in
+  [`src/sidecar/vite-import-links.ts`](./vite-import-links.ts) gives them for
+  the imports that the Vite compile recorded, and calls no consumer code.
+  `CompiledGeneration` keeps the paths as `importLinks`.
 - [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
   `failedLookups`, the files that a failed request puts into the `lookups` of its
   error, so that Serve can watch them. `digestStates` gives the state of a file

@@ -136,7 +136,7 @@ export class ViteCompiler {
           );
           compiledGraphs.push({ plan, open, compile });
         }
-        const importLinks = await viteImportLinks(compiledGraphs);
+        const importLinks = viteImportLinks(compiledGraphs);
         const toolchain = await viteToolchain(version, vite.root);
         const links = await settledLinks(params.sourceRoot, probes);
         if (this.contexts.stalePublicFiles) throw new FreshViteWorker();

@@ -49,6 +49,13 @@ export interface ViteCompileSettings {
   storyUses: boolean;
 }
 
+/** The result of one import of a module. */
+interface ViteRequest {
+  /** The name after each alias. */
+  name: string;
+  target: string;
+}
+
 export interface ViteInputs {
   params: BundleParams;
   compile: ViteCompileSettings;
@@ -71,7 +78,7 @@ export interface ViteInputs {
   styles: ViteStyles;
   lookup: ViteLookup;
   peers: VitePeers;
-  resolutions: Map<string, Map<string, string>>;
+  resolutions: Map<string, Map<string, ViteRequest>>;
   external: (
     source: string,
     importer: string | undefined,

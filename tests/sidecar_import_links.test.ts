@@ -21,6 +21,7 @@ async function importLinks(
   files: Record<string, string>,
   folders: Record<string, string>,
   overrides: Partial<BundleParams> = {},
+  resolution: Partial<BundleParams["moduleResolution"]> = {},
 ): Promise<string[] | undefined> {
   const root = await nativeRoot(context);
   for (const name of ["a", "b"])
@@ -50,7 +51,10 @@ async function importLinks(
   await sidecar.call("hello");
   const { compiled } = await sidecar.call<BundleResult>(
     "bundle",
-    nativeParams(root, overrides, { packageRoots: [root, path.resolve(".")] }),
+    nativeParams(root, overrides, {
+      packageRoots: [root, path.resolve(".")],
+      ...resolution,
+    }),
   );
   return compiled.importLinks;
 }
@@ -132,6 +136,7 @@ test("a Vite bundle names each way of an import through a link", async (context)
           paths: {
             "@lib/*": ["./mapped/*"],
             "@two/*": ["./first/*", "./lib/*"],
+            local: ["./kept/index.mjs"],
           },
         },
         include: ["**/*"],
@@ -140,20 +145,23 @@ test("a Vite bundle names each way of an import through a link", async (context)
         alias: { "@alias": import.meta.dirname + "/aliased" },
         tsconfigPaths: true,
       } };`,
-      "entry.mjs": used([
-        "./relative/a",
-        "./alias.js",
-        "@alias/a.js",
-        "@lib/b.js",
-        "@two/b.js",
-        "/url/a.js",
-        "./raw/skin.css?raw",
-        "./lib/a.js",
-        "local",
-      ]),
+      "entry.mjs": `console.log(import.meta.glob("./globbed/*.js", { eager: true }));
+${used([
+  "./relative/a",
+  "./alias.js",
+  "@alias/a.js",
+  "@lib/b.js",
+  "@two/b.js",
+  "/url/a.js",
+  "./raw/skin.css?raw",
+  "./lib/a.js",
+  "local",
+])}`,
     },
     {
       relative: "lib",
+      kept: "vendor/local",
+      globbed: "lib",
       aliased: "lib",
       mapped: "lib",
       first: "lib",
@@ -165,9 +173,119 @@ test("a Vite bundle names each way of an import through a link", async (context)
   assert.deepEqual(links, [
     "alias.js",
     "aliased/a.js",
+    "globbed/a.js",
+    "globbed/b.js",
     "mapped/b.js",
     "raw/skin.css",
     "relative/a.js",
     "url/a.js",
   ]);
+});
+
+test("only the way that esbuild used names a link", async (context) => {
+  const links = await importLinks(
+    context,
+    {
+      "package.json": JSON.stringify({
+        name: "app",
+        exports: { "./own": "./lib/a.js" },
+        imports: {
+          "#inactive": { never: "./inactive/a.js", default: "./lib/a.js" },
+          "#active": { never: "./lib/a.js", default: "./active/a.js" },
+        },
+      }),
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: {
+          paths: {
+            "app/own": ["./own/a.js"],
+            "closed/*": ["./shut/*"],
+            alias: ["./aliased/index.mjs"],
+            changed: ["./changed/b.js", "./other/b.js"],
+          },
+        },
+      }),
+      "vendor/closed/package.json": '{"name":"closed","exports":"./main.js"}',
+      "vendor/closed/hidden.js": "export default 1;",
+      "other/b.js": "export default 2;",
+      "main/package.json": '{"main":"../lib/b.js","module":"../field/b.js"}',
+      "entry.mjs": used([
+        "#inactive",
+        "#active",
+        "app/own",
+        "closed/hidden.js",
+        "local?text",
+        "changed",
+        "./main",
+      ]),
+    },
+    {
+      active: "lib",
+      aliased: "vendor/local",
+      changed: "lib",
+      field: "lib",
+      inactive: "lib",
+      own: "lib",
+      shut: "vendor/closed",
+      "node_modules/closed": "vendor/closed",
+    },
+    {},
+    { aliases: { local: "alias" } },
+  );
+  assert.deepEqual(links, ["active/a.js", "changed/b.js", "shut/hidden.js"]);
+});
+
+test("only the way that Vite used names a link", async (context) => {
+  const links = await importLinks(
+    context,
+    {
+      "package.json": JSON.stringify({
+        imports: {
+          "#inactive": { never: "./inactive/a.js", default: "./lib/a.js" },
+          "#active": { never: "./lib/a.js", default: "./active/a.js" },
+        },
+      }),
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { paths: { "@plugin": ["./mapped/a.js"] } },
+        include: ["lib/**/*"],
+      }),
+      "vite.config.mjs": `let compiled = false;
+export default {
+  resolve: {
+    alias: [{
+      find: "@alias",
+      replacement: import.meta.dirname + "/lib/a.js",
+      customResolver(file) {
+        if (compiled) throw new Error("a lookup after the compile");
+        return file;
+      },
+    }],
+    tsconfigPaths: true,
+  },
+  plugins: [{
+    name: "consumer",
+    enforce: "pre",
+    resolveId: (id) =>
+      id === "@plugin" ? import.meta.dirname + "/lib/a.js" : undefined,
+    async transform(code, id) {
+      if (id.endsWith("/last.mjs")) compiled = true;
+      if (!id.endsWith("/entry.mjs")) return;
+      await this.resolve("./probed/a.js", id);
+      await this.resolve("./named/b.js", id);
+    },
+  }],
+};`,
+      "last.mjs": "export default 1;",
+      "entry.mjs": `// ./named/b.js
+${used(["#inactive", "#active", "@alias", "@plugin", "./last.mjs"])}`,
+    },
+    {
+      active: "lib",
+      inactive: "lib",
+      mapped: "lib",
+      named: "lib",
+      probed: "lib",
+    },
+    { vite: true },
+  );
+  assert.deepEqual(links, ["active/a.js"]);
 });
