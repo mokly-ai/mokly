@@ -112,6 +112,9 @@ selects, so both compile paths load the same source file. Rejected: the build
 file that the setup selects, because a base that lacks it then fails, and a
 recovery when the setup selects no file, because it copies Vite's export rules.
 
+The [installed package rules](./mokly-vite-adapter-installed-packages.md) define
+how Node loads repository files for an installed package on the base.
+
 ## Layout Order
 
 The working configuration is the `mokly.config.json` of the working tree,

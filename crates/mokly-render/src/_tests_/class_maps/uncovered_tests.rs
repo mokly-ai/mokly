@@ -8,13 +8,17 @@ use mokly_catalogue::config_parts::PartConfig;
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
 use mokly_css::types::{Bundle, StylesheetBundlerMock};
 use mokly_sidecar::methods;
+use mokly_source_interface::read_evidence::ReadBaseline;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::graph_names::GraphNames;
 use crate::postcss_owners::PostcssOwners;
 use crate::render_environment::ClassMaps;
 use crate::renderer_copies::RendererRoots;
+use crate::source_paths::INSTALLED_INPUT_PREFIX;
 use crate::stylesheet_class_maps::ClassMapsMock;
+
+use super::{BundleStyles, InputScope};
 
 /// The names of a generation that selects no preview and has no root module.
 const NAMES: GraphNames<'static> = GraphNames {
@@ -230,6 +234,27 @@ fn params(entry_files: Vec<String>) -> methods::Bundle {
         vite: false,
         vite_inputs: None,
     }
+}
+
+#[test]
+fn both_sides_of_one_installation_have_equal_stylesheet_inputs() {
+    let fingerprint = |prefix: &str| {
+        let mut stylesheet = bundle(ClassMaps::new());
+        for (file, digest) in [
+            ("node_modules/.yarn-integrity", "installed"),
+            (".yarn/install-state.gz", prefix),
+        ] {
+            let digest = ReadBaseline::Late(digest.into());
+            stylesheet
+                .read_evidence
+                .insert(format!("{prefix}{file}"), digest);
+        }
+        let mut styles = BundleStyles::default();
+        styles.add(stylesheet, InputScope::Shared);
+        assert_eq!(styles.inputs.len(), 1);
+        styles.fingerprint()
+    };
+    assert_eq!(fingerprint(""), fingerprint(INSTALLED_INPUT_PREFIX));
 }
 
 /// A compiled stylesheet with only these class maps.

@@ -12,6 +12,7 @@ import { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
 import { unknownLinkDefinition } from "./render-session.js";
 import { describeStoryFile } from "./stories.js";
+import { repositoryLoads } from "./vite-node-loads.js";
 
 /** One bounded cache of parsed export names lasts for the sidecar process. */
 const exportNameCache = new ExportNameCache();
@@ -220,6 +221,8 @@ export async function describe(
       generation.params.storiesFiles,
     );
     if (registrations.length) result.storyRegistrations = registrations;
+    const loads = repositoryLoads(generation);
+    if (loads) result.repositoryLoads = loads;
     if (generation.bindings)
       generation.storyComponents.bind(generation.bindings);
     generation.sources.clear();

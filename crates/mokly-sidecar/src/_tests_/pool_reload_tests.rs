@@ -69,6 +69,7 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
                         components: Vec::new(),
                         stories: Vec::new(),
                         story_registrations: None,
+                        repository_loads: None,
                         diagnostics: Vec::new(),
                     }),
                     Call::RenderPage(_) => MethodResult::Page(results::Page {

@@ -20,6 +20,7 @@ import {
 } from "./vite-css-paths.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
 import { recordViteInput } from "./vite-inputs.js";
+import type { ViteInstallState } from "./vite-install-state.js";
 import type { ViteJsxSources } from "./vite-jsx-sources.js";
 import {
   resolveViteLibrary,
@@ -74,6 +75,7 @@ export interface ViteInputs {
    * absence of each. A request that keeps an earlier setup has none.
    */
   setupReads?: () => Iterable<[string, string | null | undefined]>;
+  install: ViteInstallState;
   diagnostic: (line: string) => void;
   cssModules: Set<string>;
   jsxSources: ViteJsxSources;
