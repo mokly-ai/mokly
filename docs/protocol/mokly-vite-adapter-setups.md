@@ -80,11 +80,13 @@ edit of such a file loads the setup again.
 A config can write a file while it loads, and import that file. A file that
 changed after the setup started to load the config is no input of the setup, and
 a later edit of it does not load the setup again. This is also true for a file
-that an author saved in this short time, until the next load of the setup.
+that an author saved in this short time, until the next load of the setup. A
+write after the end of the load is a change like [each other write of the
+setup](./mokly-vite-adapter-inputs.md).
 
 A config that fails to load fails only the stylesheets that need it. Mokly waits
-at most 10 seconds for a config that does not end. Then the setup goes on with
-the files that the load read until then.
+at most 10 seconds for a config that does not end, and at most 1 second for each
+later one. Then the setup goes on with the files that the load read until then.
 
 Decision: Mokly waits for the load, so equal builds give equal
 [document keys](./mokly-shell-delivery.md#document-keys). Rejected: a setup

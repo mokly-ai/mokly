@@ -1,8 +1,8 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { ModulePaths } from "./module-paths.js";
-import { changedSince } from "./storybook-main-reads.js";
 import { reached, sameProbe, SetupRecord } from "./vite-setup-record.js";
 
 /**
@@ -50,15 +50,27 @@ export class PostcssLoad {
       )
         setup.probes.set(file, probe);
     for (const [file, target] of links)
-      if (!setup.links.has(file)) setup.links.set(file, target);
+      if (!setup.links.has(file) && !this.wrote(file))
+        setup.links.set(file, target);
   }
 
   /** A lookup also tries names below a file, such as its `index.js`. They change with the file. */
   private wrote(file: string, digest: string | null = null): boolean {
     const parent = path.dirname(file);
     return (
-      changedSince(file, this.started, new Set([digest])) ||
+      this.changed(file, digest) ||
       (reached(parent)?.kind === "file" && this.wrote(parent))
     );
+  }
+
+  /** The change time also covers a file whose modification time a program set. */
+  private changed(file: string, digest: string | null): boolean {
+    try {
+      return [fs.lstatSync(file), fs.statSync(file)].some(
+        ({ ctimeMs }) => ctimeMs >= this.started,
+      );
+    } catch {
+      return digest !== null;
+    }
   }
 }

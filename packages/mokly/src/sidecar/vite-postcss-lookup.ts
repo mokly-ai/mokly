@@ -26,8 +26,11 @@ const searchPlaces = [
   ),
   ...scripts.map((suffix) => `postcss.config.${suffix}`),
 ];
-/** The longest wait for a config that never ends, in milliseconds. */
-const loadLimit = 10_000;
+/**
+ * The longest wait for a config that never ends, in milliseconds. Many setups can share such a
+ * config, so each later one waits less.
+ */
+let loadLimit = 10_000;
 const active = new AsyncLocalStorage<VitePostcssLookup>();
 const require = createRequire(import.meta.url);
 let installed = false;
@@ -93,11 +96,13 @@ export class VitePostcssLookup {
     const join = recordPostcssLoad(this.modules);
     try {
       const server = await active.run(this, start);
-      if (this.loaded)
-        await Promise.race([
-          this.loaded,
-          delay(loadLimit, undefined, { ref: false }),
+      if (this.loaded) {
+        const ended = await Promise.race([
+          this.loaded.then(() => true),
+          delay(loadLimit, false, { ref: false }),
         ]);
+        if (!ended) loadLimit = 1000;
+      }
       return server;
     } finally {
       this.stopObserving();
@@ -156,16 +161,21 @@ function observeLoad(
   observe: (load: Promise<unknown>) => void,
 ): () => void {
   const { set } = WeakMap.prototype;
-  const stop = () => {
-    WeakMap.prototype.set = set;
-  };
-  WeakMap.prototype.set = function (key, value: unknown) {
+  const observed = function (
+    this: WeakMap<WeakKey, unknown>,
+    key: WeakKey,
+    value: unknown,
+  ) {
     if (key === config && value instanceof Promise) {
       stop();
       observe(value);
     }
     return set.call(this, key, value);
   };
+  const stop = () => {
+    if (WeakMap.prototype.set === observed) WeakMap.prototype.set = set;
+  };
+  WeakMap.prototype.set = observed;
   return stop;
 }
 

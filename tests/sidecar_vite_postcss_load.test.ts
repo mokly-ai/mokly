@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import test from "node:test";
 
 import { fileDigest } from "../packages/mokly/src/sidecar/file-digests.js";
@@ -38,6 +39,8 @@ test("a file that a PostCSS config writes and imports is no input of the setup",
   const fixture = await reviewFixture(context);
   await fixture.write("src/review.mockup.ts", reviewPage('"entry"'));
   await fixture.write("tools/kept.cjs", "module.exports = [];");
+  const future = Date.now() / 1000 + 3600;
+  await fs.utimes(`${fixture.root}/tools/kept.cjs`, future, future);
   await fixture.write("tools/made.cjs", "module.exports = 'old';");
   await fixture.write(
     "postcss.config.cjs",
