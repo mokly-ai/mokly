@@ -78,7 +78,7 @@ impl<'a> PlanInputs<'a> {
                 .map_or_else(BTreeSet::new, |reads| reads.blocked()),
             rule_links,
             template_ways: generation.map_or_else(TemplateWays::new, |generation| {
-                serve_watch_ways::ways(&generation.template_starts, files)
+                serve_watch_ways::ways(&generation.template_ways, files)
             }),
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(&prepared.config.repo_root).ok(),

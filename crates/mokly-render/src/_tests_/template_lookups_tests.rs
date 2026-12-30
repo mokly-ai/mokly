@@ -74,6 +74,7 @@ fn lookup(nested: bool, files: &[&str]) -> TemplateLookup {
         expression: expression.into(),
         nested,
         files: files.iter().map(|file| (*file).into()).collect(),
+        links: Vec::new(),
     };
     TemplateLookup::new(&import, Path::new("/repo"))
 }
