@@ -221,8 +221,8 @@ impl Repairs {
 
 /// Keep the adopted plan after a failed rebuild. The lookups of a failed stylesheet replace those
 /// of an earlier failure, and another failure keeps them. A lookup file that changed after its
-/// read, in a directory without a watch, replays. So does a change in a reported folder, and the first
-/// folder that took the place of one. A plugin can replace its folder in each run.
+/// read, in a directory without a watch, replays. So does a change in a reported folder, and the
+/// first folder that took the place of one. A plugin can replace its folder in each run.
 pub(super) fn failed(
     state: &Mutex<State>,
     lookups: Option<&CompileLookups>,

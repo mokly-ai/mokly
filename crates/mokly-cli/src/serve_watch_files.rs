@@ -100,10 +100,8 @@ impl Observers for NativeObservers {
         fs::metadata(path.parent()?).ok()?.modified().ok()
     }
     fn placed(&self, path: &Path) -> Option<SystemTime> {
-        if cfg!(unix) {
-            return change_time(&fs::symlink_metadata(path).ok()?);
-        }
-        self.renamed(path)
+        let own = change_time(&fs::symlink_metadata(path).ok()?).filter(|_| cfg!(unix));
+        own.or_else(|| self.renamed(path))
     }
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>> {
         Ok(self.0.project(path)?.map(|node| node.identity))
