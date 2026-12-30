@@ -95,10 +95,12 @@ path below the working repository root by its POSIX path relative to that
 root, and the root itself as `.`. It names each path below the cache namespace
 of a `BaseSide` as `cache:` and the path below that namespace. Two checkouts of
 one commit with equal installations therefore get equal render input keys. Any
-other absolute path stays unchanged, and a `tracing` warning lists it. The
-bundle fingerprint of the
-generation, binding table, and class maps stays the fallback for an unknown
-module and an input of the live generation. Requests add effective entry
+other absolute path stays unchanged, and a `tracing` warning lists it. A module
+that no closure can key uses the whole-bundle key. It holds the side, all module
+and resolution records, and the program digest, without the checkout folder. The
+bundle fingerprint of the generation, binding table, and class maps is an input
+of the live generation. It is also the whole-bundle key of a compile without a
+program digest, such as each Vite compile. Requests add effective entry
 identity, handle, props, saved slots, view axes, and ignore scope. HTML slot content stays in the
 core and enters authenticated placeholders with their reported scope. A private
 adapter-output placement keeps renderer wrappers outside a component's root.
@@ -606,7 +608,9 @@ view after the edit and counts real process starts and hello calls.
   first gets `ViteStylesheetFolder::PrefixedRenderer` with the name of its
   graph and the `ViteRouteSetup` that the name gives: the Storybook folder, or
   the base folder of an app setup, whose name is `./` and that folder.
-  `mokly-css` writes the route that names that setup.
+  `mokly-css` writes the route that names that setup. A `ModuleRoot` holds the
+  path of a root and the graph name where its scan starts, which differ for an
+  entry behind a symbolic link.
 - [`src/renderer_copies.rs`](./src/renderer_copies.rs) selects the renderer
   stylesheets. `RendererRoots` holds the renderer roots of a generation and
   the renderers whose closures the other roots leave out, by their graph names.
@@ -666,6 +670,10 @@ view after the edit and counts real process starts and hello calls.
 - [`src/render_environment.rs`](./src/render_environment.rs) derives the inputs
   that every render input key of one side shares, and names their paths
   without the checkout folder.
+- [`src/program_digest.rs`](./src/program_digest.rs) digests the compiled code
+  and the captured resolver files for the whole-bundle key, with logical names
+  in place of the side's folders. It returns none without complete evidence, and
+  for a program that can read its folder.
 - [`src/transport_values.rs`](./src/transport_values.rs) maps typed sidecar
   props, controls, owners, and source coordinates into catalogue records.
 - [`src/definition_input.rs`](./src/definition_input.rs) maps the sidecar's
@@ -841,8 +849,11 @@ view after the edit and counts real process starts and hello calls.
   [`src/input_stamp_weight.rs`](./src/input_stamp_weight.rs) charges the bytes
   that it keeps.
 - [`src/template_lookups.rs`](./src/template_lookups.rs) defines
+  `linked_names`, which gives the render input keys the names that lead a template
+  import through a link, and
   `TemplateLookup`, the recorded lookup of a template import. A stamp repeats it,
   and `bundle_watch.rs` gives its folders to the watch of Serve.
+  `Runtime::template_starts_current` follows each written start folder again.
 
 ### Related Docs
 

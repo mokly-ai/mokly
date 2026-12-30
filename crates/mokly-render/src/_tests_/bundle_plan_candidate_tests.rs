@@ -139,6 +139,7 @@ fn bundle_stamp_covers_only_the_stylesheets_that_a_module_imports_for_a_value() 
     let module = |path: &str, value_imports: Option<Vec<String>>| Module {
         digest: Some(format!("{path} bytes")),
         imported_asset: None,
+        linked_names: None,
         path: path.into(),
         imports: vec!["src/applied.css".into()],
         value_imports,

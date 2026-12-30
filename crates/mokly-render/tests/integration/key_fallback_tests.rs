@@ -5,7 +5,7 @@ use std::fs;
 use std::sync::Arc;
 
 use mokly_catalogue::discovery::Discoverer;
-use mokly_catalogue::preparation::{Builder, CatalogueBuilder};
+use mokly_catalogue::preparation::{Builder, CatalogueBuilder, PreparedCatalogue};
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_graph::types::{GraphFactory, RenderGeneration};
 use mokly_model::catalogue::EntryContent;
@@ -54,6 +54,54 @@ fn moving_the_re_export_of_an_installed_definition_renders_its_importers_again()
     );
 }
 
+/// The render keys fixture with its root behind a link. The module graph names the real
+/// folder.
+pub(super) fn linked_root() -> Consumer {
+    let consumer = consumer();
+    let root = consumer.root().to_path_buf();
+    fs::create_dir(root.join("real")).unwrap();
+    fs::rename(root.join("specs"), root.join("real/specs")).unwrap();
+    link_directory(&root.join("real/specs"), &root.join("specs"));
+    consumer
+}
+
+/// Drop the names that the module graph gives the entries of a linked root, so every
+/// JavaScript document uses the whole-bundle key.
+pub(super) fn unnamed(mut prepared: PreparedCatalogue) -> PreparedCatalogue {
+    let generation = prepared.javascript.generation.as_mut().unwrap();
+    generation
+        .root_modules
+        .retain(|path, _| !path.starts_with("specs/"));
+    prepared
+}
+
+/// The document keys of a linked root without names.
+fn whole_keys(consumer: &Consumer) -> BTreeMap<String, String> {
+    document_keys(
+        consumer
+            .generation(unnamed(consumer.prepare().unwrap()))
+            .as_ref(),
+    )
+}
+
+fn document_keys(generation: &dyn RenderGeneration) -> BTreeMap<String, String> {
+    generation
+        .plans()
+        .iter()
+        .map(|(route, plan)| (route.clone(), plan.key.0.clone()))
+        .collect()
+}
+
+#[test]
+fn whole_bundle_keys_are_equal_in_two_checkout_folders_and_move_together() {
+    let (first, second) = (linked_root(), linked_root());
+    let before = whole_keys(&first);
+    assert_eq!(before, whole_keys(&second));
+    second.replace("specs/u/u.mockup.tsx", ">U</main>", ">Edited</main>");
+    let edited = moved(&before, &whole_keys(&second));
+    assert!(edited.contains("u/u") && edited.contains("t/t") && edited.contains("label"));
+}
+
 #[test]
 fn an_edit_to_a_linked_preview_moves_only_the_story_keys() {
     let consumer = consumer();
@@ -87,16 +135,29 @@ fn an_edit_to_a_linked_preview_moves_only_the_story_keys() {
 
 #[test]
 fn adding_a_storybook_url_keeps_fallback_keys_for_a_root_with_dir() {
-    storybook_link_keys(Some("stories"));
+    storybook_link_keys(consumer(), Some("stories"), |prepared| prepared);
+}
+
+#[test]
+fn adding_a_storybook_url_keeps_whole_bundle_keys() {
+    let linked = linked_root();
+    let before = whole_keys(&linked);
+    linked.replace("specs/u/u.mockup.tsx", ">U</main>", ">Edited</main>");
+    // The screen `s/s` does not import `u`, so only the whole-bundle key moves with it.
+    assert!(moved(&before, &whole_keys(&linked)).contains("s/s"));
+    storybook_link_keys(linked, Some("stories"), unnamed);
 }
 
 #[test]
 fn storybook_title_edits_keep_fallback_keys_for_a_root_without_dir() {
-    storybook_link_keys(None);
+    storybook_link_keys(consumer(), None, |prepared| prepared);
 }
 
-fn storybook_link_keys(dir: Option<&str>) {
-    let consumer = consumer();
+fn storybook_link_keys(
+    consumer: Consumer,
+    dir: Option<&str>,
+    names: fn(PreparedCatalogue) -> PreparedCatalogue,
+) {
     fs::create_dir(consumer.root().join("stories")).unwrap();
     fs::rename(
         consumer.root().join("specs/label.stories.tsx"),
@@ -144,7 +205,7 @@ fn storybook_link_keys(dir: Option<&str>) {
             }),
             definitions: consumer.runtime.clone(),
         };
-        let prepared = builder.prepare(&config, None).unwrap();
+        let prepared = names(builder.prepare(&config, None).unwrap());
         let bundle = prepared.javascript.generation.as_ref().unwrap();
         assert!(!bundle.modules.contains_key(renderer));
         assert!(
@@ -173,14 +234,6 @@ fn storybook_link_keys(dir: Option<&str>) {
             })
             .collect::<BTreeMap<_, _>>()
     };
-    let document_keys = |generation: &dyn RenderGeneration| {
-        generation
-            .plans()
-            .iter()
-            .map(|(route, plan)| (route.clone(), plan.key.0.clone()))
-            .collect()
-    };
-
     let unlinked = build(None);
     assert_eq!(
         expected(unlinked.as_ref()),

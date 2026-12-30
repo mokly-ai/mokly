@@ -11,7 +11,7 @@ use mokly_sidecar::results;
 
 use super::{ClassMaps, RenderEnvironment};
 
-pub(super) fn physical(path: &str) -> String {
+pub(crate) fn physical(path: &str) -> String {
     if cfg!(windows) && path.starts_with('/') {
         format!("C:{path}")
     } else {
@@ -78,7 +78,7 @@ pub(super) fn params(source_root: &str) -> Bundle {
     }
 }
 
-pub(super) fn params_at(root: &str) -> Bundle {
+pub(crate) fn params_at(root: &str) -> Bundle {
     let root = physical(root);
     Bundle {
         vite: false,
@@ -104,7 +104,7 @@ pub(super) fn params_at(root: &str) -> Bundle {
     }
 }
 
-pub(super) fn result(dependency_root: &str, react: &str) -> results::Bundle {
+pub(crate) fn result(dependency_root: &str, react: &str) -> results::Bundle {
     results::Bundle {
         read_states: None,
         plan: None,
@@ -115,6 +115,7 @@ pub(super) fn result(dependency_root: &str, react: &str) -> results::Bundle {
         reused: false,
         compiled: Arc::new(CompiledGeneration {
             toolchain: "fixture".into(),
+            content_inputs: None,
             metadata_identity: None,
             reuse_evidence: Arc::new(ReuseEvidence {
                 uncaptured: None,
@@ -139,6 +140,7 @@ pub(super) fn result(dependency_root: &str, react: &str) -> results::Bundle {
             input_directories: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
             template_imports: Vec::new(),
+            template_starts: Default::default(),
         }),
         generation: "generation".into(),
         modules: Default::default(),

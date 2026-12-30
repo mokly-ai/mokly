@@ -48,8 +48,10 @@ test("dependency imports need no resolver round trip at one and four times the s
     const params = nativeParams(head);
     const counted = countedCompile();
     const { result } = await bundle(params, counted.compile);
-    const { metadataIdentity, ...capturedCompiled } = result.compiled;
+    const { metadataIdentity, contentInputs, ...capturedCompiled } =
+      result.compiled;
     assert.equal(typeof metadataIdentity, "string");
+    assert.ok(Object.keys(contentInputs?.manifests ?? {}).length);
     await assertFullPathResult(params, result);
     const edited = countedCompile();
     const edit = await bundle(
@@ -60,6 +62,7 @@ test("dependency imports need no resolver round trip at one and four times the s
       "serveEdit",
     );
     assert.equal(edit.result.compiled.metadataIdentity, undefined);
+    assert.equal(edit.result.compiled.contentInputs, undefined);
     assert.deepEqual(
       editFingerprint(edit.result),
       editFingerprint({

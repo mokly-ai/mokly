@@ -57,6 +57,7 @@ fn replayed_at(real: &'static str, names: &'static [&str]) -> Vec<Event> {
         unobserved: BTreeMap::new(),
         unobserved_directories: BTreeMap::new(),
         unobserved_templates: BTreeMap::from([(Path::new("/repo/kit"), &lookups[..])]),
+        unobserved_ways: Vec::new(),
         reads: None,
     };
     let events = serve_watch_files::changed(&coverage, SystemTime::UNIX_EPOCH, &files);

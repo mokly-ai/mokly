@@ -34,6 +34,7 @@ pub(super) fn fresh(evidence: ReuseEvidence) -> results::Bundle {
         unmapped_dependency_directories: None,
         compiled: Arc::new(CompiledGeneration {
             toolchain: "fixture".into(),
+            content_inputs: None,
             metadata_identity: None,
             reuse_evidence: Arc::new(evidence),
             identity: "fresh".into(),
@@ -52,6 +53,7 @@ pub(super) fn fresh(evidence: ReuseEvidence) -> results::Bundle {
             input_directories: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
             template_imports: Vec::new(),
+            template_starts: Default::default(),
             unmapped_dependency_directories: None,
         }),
     }

@@ -31,10 +31,10 @@ export function hookViteFileUrls(
   const origin = `https://mokly-file-${randomBytes(12).toString("hex")}.invalid`;
   const literal = new RegExp(`"${origin}(?:[^"\\\\]|\\\\.)*"`);
   const wrap = (load: Load, write: (path: string) => string): Load =>
-    async function (id, options) {
+    async function (id, ...rest) {
       const urls = await fileUrlPaths(current().paths, this.environment, id);
-      if (!urls) return load.call(this, id, options);
-      const result = await load.call(marked(this, origin), id, options);
+      if (!urls) return load.call(this, id, ...rest);
+      const result = await load.call(marked(this, origin), id, ...rest);
       if (!result || typeof result === "string") return result;
       const code = result.code?.toString();
       const found = code && literal.exec(code)?.[0];

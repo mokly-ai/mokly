@@ -34,8 +34,8 @@ export class ViteNestedTransforms {
     container.load = (...args) => run(args[0], () => load(...args));
     container.transform = (...args) => run(args[1], () => transform(...args));
     container.resolveId = (...args) => run(args[1], () => resolveId(...args));
-    environment.transformRequest = async (url) => {
-      const result = await request(url);
+    environment.transformRequest = async (url, ...rest) => {
+      const result = await request(url, ...rest);
       const callers = hook.getStore();
       if (!callers) return result;
       const module = await environment.moduleGraph.getModuleByUrl(url);

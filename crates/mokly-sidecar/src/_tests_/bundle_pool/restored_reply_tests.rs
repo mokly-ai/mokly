@@ -114,6 +114,7 @@ fn a_short_reply_keeps_the_shared_disk_recipe_graph_and_pool_metadata() {
                 digest: Some("entry-digest".into()),
                 imports: vec!["shared.ts".into()],
                 imported_asset: None,
+                linked_names: None,
             }]
             .into(),
             Arc::new(compiled),

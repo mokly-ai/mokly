@@ -85,6 +85,16 @@ test("bundle recipes carry one module graph and fail with a typed size diagnosti
   });
 });
 
+test("an oversized recipe loses the evidence of its template imports with the other evidence", () => {
+  const params = bundleParams();
+  const recipe = compiled();
+  recipe.templateStarts = { ["/way".repeat(1024)]: "/kit" };
+  const result = bundleResult(restore(params, recipe, []), { reused: false });
+  checkRecipeSize(params, result, 2048);
+  assert.equal(result.compiled.templateStarts, undefined);
+  assert.equal(result.compiled.reuseEvidence.complete, false);
+});
+
 test("recipe size counts shared members once at exact transport limits", () => {
   const edge = '"\\\b\t\n\f\r\u0000\u001f é中😀\ud800x\udfff';
   for (const larger of ["restore", "response"]) {

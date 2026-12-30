@@ -26,17 +26,22 @@ fn lines(mode: Mode) -> (Lines, Arc<Mutex<Vec<String>>>) {
     let clock: Arc<dyn Clock> = Arc::new(Unimock::new(
         ClockMock::now_ms.each_call(matching!()).returns(1_000_u64),
     ));
-    let terminal = Arc::new(Unimock::new(
-        TerminalMock::stdout
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, text| {
-                assert!(
-                    observed.try_lock().is_err(),
-                    "stdout must stay under the phase lock"
-                );
-                capture.lock().unwrap().push(text.to_string());
-            })),
-    ));
+    let stdout = TerminalMock::stdout
+        .each_call(matching!(_))
+        .answers_arc(Arc::new(move |_, text| {
+            assert!(
+                observed.try_lock().is_err(),
+                "stdout must stay under the phase lock"
+            );
+            capture.lock().unwrap().push(text.to_string());
+        }));
+    let terminal = Arc::new(match mode {
+        Mode::Plain => Unimock::new(stdout),
+        Mode::Rich => Unimock::new((
+            TerminalMock::columns.each_call(matching!()).returns(None),
+            stdout,
+        )),
+    });
     let (stop, _) = mpsc::channel();
     (
         Lines {

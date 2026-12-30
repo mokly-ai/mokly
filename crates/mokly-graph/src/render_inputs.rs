@@ -12,6 +12,7 @@ use mokly_catalogue::render_sources::{JavaScriptGeneration, RenderSource, Resolv
 use crate::key::NodeKey;
 use crate::render_calculation::{self, Built, Mode};
 use crate::render_reuse::Facts;
+use crate::render_whole::whole_key;
 use crate::workers::RenderWorkers;
 
 /// Storybook preview candidates of one repository-relative folder in selection order.
@@ -53,58 +54,62 @@ pub struct RenderInputs<'a> {
 pub struct RenderKeys {
     modules: BTreeMap<String, NodeKey>,
     fallback: NodeKey,
+    bundle: NodeKey,
     reuse: Option<Box<OnceLock<Option<Facts>>>>,
 }
 
 impl RenderKeys {
-    /// Keys that give every module the whole-bundle `fallback`.
-    pub fn whole(fallback: NodeKey) -> Self {
+    /// Keys that give every module the fingerprint of the live bundle.
+    pub fn whole(bundle: NodeKey) -> Self {
         Self {
             modules: BTreeMap::new(),
-            fallback,
+            fallback: bundle.clone(),
+            bundle,
             reuse: None,
         }
     }
 
-    /// Key every module that exports a binding. Other modules use `fallback`.
+    /// Key every module that exports a binding. Other modules use one key of the content
+    /// of the whole bundle. `bundle` is the fingerprint of the live bundle, which can hold
+    /// physical paths. Document and fragment keys use it only without a program digest.
     ///
     /// Every key of the side shares the environment, the resolution files on no module
     /// chain, and the bindings of the unattributed definitions, because no closure shows
     /// which modules read them. A preview digest stays only for a preview that the graph
-    /// does not name. Its stories then use `fallback`, which covers the preview, and the
-    /// shared part leaves the digest out.
-    pub fn build(inputs: &RenderInputs<'_>, fallback: NodeKey) -> Self {
-        Self::build_keys(inputs, fallback, None, Mode::Full)
+    /// does not name. Its stories then use the whole-bundle key, which covers the preview,
+    /// and the shared part leaves the digest out.
+    pub fn build(inputs: &RenderInputs<'_>, bundle: NodeKey) -> Self {
+        Self::build_keys(inputs, bundle, None, Mode::Full)
     }
 
     /// Build the same keys on the supplied render workers with caller tracing context.
     /// Only finished keys remain between exporter jobs.
     pub fn build_with_workers(
         inputs: &RenderInputs<'_>,
-        fallback: NodeKey,
+        bundle: NodeKey,
         workers: &dyn RenderWorkers,
     ) -> Self {
-        Self::build_keys(inputs, fallback, Some(workers), Mode::Full)
+        Self::build_keys(inputs, bundle, Some(workers), Mode::Full)
     }
 
     /// Calculate every key and defer Serve-head facts until the generation requests them.
     pub fn build_unseeded_with_workers(
         inputs: &RenderInputs<'_>,
-        fallback: NodeKey,
+        bundle: NodeKey,
         workers: &dyn RenderWorkers,
     ) -> Self {
-        Self::build_keys(inputs, fallback, Some(workers), Mode::Deferred)
+        Self::build_keys(inputs, bundle, Some(workers), Mode::Deferred)
     }
 
     /// Seed Serve-head facts with a full build, or reuse equal preceding entry keys.
     /// The result owns only its current facts; it retains no preceding generation.
     pub fn build_reusing_with_workers(
         inputs: &RenderInputs<'_>,
-        fallback: NodeKey,
+        bundle: NodeKey,
         workers: &dyn RenderWorkers,
         previous: Option<&Self>,
     ) -> Self {
-        Self::build_keys(inputs, fallback, Some(workers), Mode::Reuse(previous))
+        Self::build_keys(inputs, bundle, Some(workers), Mode::Reuse(previous))
     }
 
     #[tracing::instrument(name = "render.inputs", skip_all, fields(
@@ -113,19 +118,22 @@ impl RenderKeys {
     ))]
     fn build_keys(
         inputs: &RenderInputs<'_>,
-        fallback: NodeKey,
+        bundle: NodeKey,
         workers: Option<&dyn RenderWorkers>,
         mode: Mode<'_>,
     ) -> Self {
-        let keys = match render_calculation::build(inputs, workers, mode) {
-            Ok(Built { modules, reuse }) => Self {
+        let built = render_calculation::build(inputs, workers, mode)
+            .and_then(|built| Ok((built, whole_key(inputs, &bundle)?)));
+        let keys = match built {
+            Ok((Built { modules, reuse }, fallback)) => Self {
                 modules,
                 fallback,
+                bundle,
                 reuse,
             },
             Err(error) => {
-                tracing::error!(%error, "render inputs could not serialize; using whole-bundle keys");
-                Self::whole(fallback)
+                tracing::error!(%error, "render inputs could not serialize; using the bundle fingerprint");
+                Self::whole(bundle)
             }
         };
         tracing::Span::current().record("retained_bytes", keys.reuse_facts_bytes());
@@ -142,6 +150,11 @@ impl RenderKeys {
                     .and_then(Option::as_ref)
                     .map_or(0, Facts::heap_bytes)
         })
+    }
+
+    /// The fingerprint of the live bundle, which the live generation always holds.
+    pub fn bundle(&self) -> &NodeKey {
+        &self.bundle
     }
 
     /// The whole-bundle key, which every module without its own key uses.
@@ -255,6 +268,9 @@ mod render_folder_graph_tests;
 #[cfg(test)]
 #[path = "_tests_/render_inputs_tests.rs"]
 mod render_inputs_tests;
+#[cfg(test)]
+#[path = "_tests_/render_linked_names_tests.rs"]
+mod render_linked_names_tests;
 #[cfg(test)]
 #[path = "_tests_/render_opaque_registration_tests.rs"]
 mod render_opaque_registration_tests;

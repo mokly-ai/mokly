@@ -27,6 +27,11 @@ imports: Array<string>,
  */
 valueImports?: Array<string>,
 /**
+ * Each name by which a template import of this module, such as `./l/z.js`, reaches a file
+ * at another path through a link, with the logical path of the file.
+ */
+linkedNames?: Array<[string, string]>,
+/**
  * A bundled import reached this module by package name.
  */
 packageImport?: boolean, };

@@ -86,6 +86,11 @@ fn source_package_map(packages: Option<&ConfigSourcePackages>) -> SourcePackages
         .collect()
 }
 
+/// The folder-independent name of a side: `head`, or the pinned commit of a base.
+pub(crate) fn identity(base: Option<&Arc<BaseSide>>) -> &str {
+    base.map_or("head", |base| &base.identity)
+}
+
 pub(crate) fn inputs(
     config: &ResolvedConfig,
     base: Option<&Arc<BaseSide>>,
@@ -121,21 +126,20 @@ pub(crate) fn inputs(
                 .into_owned()
             })
             .collect();
-    let (source_root, repository_roots, module_resolution, identity) = match base {
+    let (source_root, repository_roots, module_resolution) = match base {
         Some(base) => (
             base.sources.directory.clone(),
             base.dependencies.repository_roots.clone(),
             base.dependencies.module_resolution.clone(),
-            base.identity.as_str(),
         ),
         None => (
             config.repo_root.clone(),
             vec![config.repo_root.clone()],
             resolution,
-            "head",
         ),
     };
     let selected_roots = selected_roots(&source_root, &module_resolution);
+    let identity = identity(base);
     SideInputs {
         dependency_roots: selected_roots,
         dependency_aliases: BTreeMap::new(),

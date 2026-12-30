@@ -46,6 +46,7 @@ fn result(cache: CacheOutcome) -> MethodResult {
         unmapped_dependency_directories: None,
         compiled: Arc::new(CompiledGeneration {
             toolchain: "fixture".into(),
+            content_inputs: None,
             metadata_identity: None,
             reuse_evidence: Arc::new(ReuseEvidence {
                 uncaptured: None,
@@ -70,6 +71,7 @@ fn result(cache: CacheOutcome) -> MethodResult {
             input_directories: Default::default(),
             metadata_directories: Default::default(),
             template_imports: Vec::new(),
+            template_starts: Default::default(),
         }),
     }))
 }

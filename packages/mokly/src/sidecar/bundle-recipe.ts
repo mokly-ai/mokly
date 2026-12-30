@@ -32,7 +32,7 @@ import {
   recordStorybookInputs,
   storybookInputsAgree,
 } from "./storybook-inputs.js";
-import { toolchainIdentity } from "./toolchain.js";
+import { contentInputs, toolchainIdentity } from "./toolchain.js";
 
 /** One finished compile and the state that its plugins recorded. */
 export interface CompiledBundle {
@@ -77,9 +77,8 @@ export async function bundleRecipe(
         return paths.workspaceLookups.marked(evidence);
       })
     : undefined;
-  const resolution = params.moduleResolution;
   const files = await measurements.run("sidecar.bundle.graph", () =>
-    compiledGraph(compiled.metafile!, paths, inputs.copies),
+    compiledGraph(compiled, paths, inputs.copies),
   );
   const { modules: graph, physical, entryModules } = files;
   const previews = namePreviews(params.sourceRoot, previewProbe, entryModules);
@@ -110,11 +109,9 @@ export async function bundleRecipe(
       const state = inputs.states?.get(absolute);
       if (state) readStates[module.path] = state;
       if (importedAssets.has(module.path)) module.importedAsset = true;
-      if (sourced) {
-        hash.update(
-          JSON.stringify([module.path, module.imports, module.importedAsset]),
-        );
-      }
+      // The digest names the bytes of a stylesheet too, which are no part of it.
+      if (sourced)
+        hash.update(JSON.stringify({ ...module, digest: undefined }));
       if (!module.path.endsWith(".css")) {
         if (sourced) hash.update(text);
         physicalInputs[absolute] = module.digest;
@@ -218,7 +215,7 @@ export async function bundleRecipe(
       params.fileParts,
       params.configurationDirectory,
       params.repositoryRoots,
-      resolution,
+      params.moduleResolution,
       reactVersion,
     ]),
   );
@@ -226,6 +223,7 @@ export async function bundleRecipe(
     toolchain: toolchain ?? "",
     ...(reuseEvidence.complete
       ? {
+          ...(await contentInputs(evidence?.physical.identityInputs)),
           metadataIdentity: createHash("sha256")
             .update(
               JSON.stringify(
@@ -286,9 +284,9 @@ export async function bundleRecipe(
   const result = bundleResult(generation, extras, encoding);
   if (reusable && !compilation.reuseEvidence.complete) {
     delete compilation.metadataIdentity;
+    delete compilation.contentInputs;
     compilation.identity = createHash("sha256")
-      .update(compilation.identity)
-      .update(runtimeKey)
+      .update(compilation.identity + runtimeKey)
       .digest("hex");
     generation.id = generationId(compilation.identity, params.evaluation);
     result.generation = generation.id;

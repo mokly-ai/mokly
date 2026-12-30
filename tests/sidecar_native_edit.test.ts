@@ -40,8 +40,10 @@ test("an uncaptured native require.resolve keeps its fresh plan for one complete
     undefined,
     planCapture(root),
   );
-  const { metadataIdentity, ...capturedCompiled } = captured.result.compiled;
+  const { metadataIdentity, contentInputs, ...capturedCompiled } =
+    captured.result.compiled;
   assert.equal(typeof metadataIdentity, "string");
+  assert.ok(Object.keys(contentInputs?.manifests ?? {}).length);
   assert.ok(captured.result.plan);
   assert.equal(captured.result.compiled.reuseEvidence.complete, true);
   assert.equal(captured.result.compiled.reuseEvidence.durable, true);
@@ -56,6 +58,7 @@ test("an uncaptured native require.resolve keeps its fresh plan for one complete
     "serveEdit",
   );
   assert.equal(edited.result.compiled.metadataIdentity, undefined);
+  assert.equal(edited.result.compiled.contentInputs, undefined);
   assert.deepEqual(
     editFingerprint(edited.result),
     editFingerprint({
