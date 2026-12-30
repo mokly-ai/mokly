@@ -217,6 +217,10 @@ export class ViteCssTransform {
         setup,
         new Set([stylesheet, ...Object.keys(dependencies)]),
       );
+      const importLinks = [...input.paths.lookups.links]
+        .filter(([, file]) => dependencyDigests.has(file))
+        .map(([link]) => input.paths.name(link))
+        .sort();
       const nested = await recordNestedInputs(
         setup,
         input,
@@ -264,6 +268,7 @@ export class ViteCssTransform {
           sourceDigest,
           dependencies,
           importedBy,
+          ...(importLinks.length && { importLinks }),
           metadataInputs: metadata.metadataInputs,
           ...(changedLayouts.length && {
             changedLayouts: endStates(changedLayouts),

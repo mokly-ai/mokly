@@ -270,6 +270,7 @@ impl Transform for RootStylesheets<'_> {
             source_digest: result.source_digest,
             dependencies: result.dependencies,
             imported_by: result.imported_by,
+            import_links: result.import_links,
             metadata: result.metadata_inputs,
         });
         let result = Arc::new(Transformed {

@@ -65,6 +65,7 @@ impl Folder {
             source_digest: digest(SOURCE),
             dependencies: BTreeMap::new(),
             imported_by: BTreeMap::new(),
+            import_links: Vec::new(),
             metadata_inputs: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
             storybook_setups: BTreeMap::from([(".storybook".into(), target)]),

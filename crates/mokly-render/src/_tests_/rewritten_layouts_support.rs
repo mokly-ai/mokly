@@ -108,6 +108,7 @@ impl Disk {
             source_digest: digest(SOURCE.as_bytes()),
             dependencies: BTreeMap::new(),
             imported_by: BTreeMap::new(),
+            import_links: Vec::new(),
             metadata_inputs: BTreeMap::from([(LAYOUT.into(), read)]),
             metadata_directories: BTreeMap::new(),
             storybook_setups: BTreeMap::new(),

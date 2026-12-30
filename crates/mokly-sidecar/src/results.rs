@@ -184,6 +184,11 @@ pub struct ViteCss {
     pub dependencies: BTreeMap<String, Option<String>>,
     /// Logical importers of dependencies that the resolver read without a report.
     pub imported_by: BTreeMap<String, String>,
+    /// The paths through a symbolic link by which the imports of this transform reached a
+    /// dependency, and each path to which those links lead.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub import_links: Vec<String>,
     /// Setup and resolution inputs, including missing watch candidates.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
     /// The state at the end of the request of each file that changed while it ran and that Vite

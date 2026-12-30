@@ -21,6 +21,10 @@ import { vitePackageResolver } from "./vite-plugin-lookup.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { reportPublicImports } from "./vite-public-imports.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import {
+  recordNamedLinks,
+  recordPublicLinks,
+} from "./vite-stylesheet-links.js";
 import { resolveViteStylesheet } from "./vite-stylesheet-lookup.js";
 import { viteFile, viteModuleSuffix } from "./vite-urls.js";
 
@@ -85,7 +89,12 @@ export function configureViteCss(
     // Vite's Sass and Less lookups never read the public directory.
     const plain = options.extensions?.join() === ".css";
     return async (source, importer, aliasOnly, ...rest) => {
-      if (aliasOnly) return original(source, importer, aliasOnly, ...rest);
+      if (aliasOnly) {
+        const named = await original(source, importer, aliasOnly, ...rest);
+        // Tailwind reads the file that an alias names without a further lookup.
+        if (named) recordNamedLinks(lookup.paths, viteFile(named));
+        return named;
+      }
       const file = source.startsWith("file:") ? fileURLToPath(source) : source;
       const resolve = () =>
         resolveViteStylesheet(
@@ -153,15 +162,22 @@ export function hookViteCss(
         // The lightningcss transformer hashes this id into each scoped name.
         const compileId = viteCssModule(file) ? viteCssPath(file) : id;
         const watch = this.addWatchFile;
+        const config = this.environment.getTopLevelConfig();
+        const lookups = reports.transformLookups(this.environment, id);
+        const linked = (file: string) =>
+          recordLookups(lookups, () =>
+            recordPublicLinks(input().paths, config.publicDir, file),
+          );
         if (!active)
           return css.runValue(
             id,
-            this.environment.getTopLevelConfig(),
+            config,
             input(),
-            reports.transformLookups(this.environment, id),
+            lookups,
             async ({ urls, reported }) => {
               this.addWatchFile = (file, ...rest) => {
                 if (urls.owns(file)) return;
+                linked(file);
                 if (viteStylesheet(file)) reported.add(path.normalize(file));
                 watch.call(this, file, ...rest);
               };
@@ -184,7 +200,9 @@ export function hookViteCss(
           else warn.call(logger, message, ...rest);
         };
         this.addWatchFile = (file, ...rest) => {
-          if (!active.urls.owns(file)) watch.call(this, file, ...rest);
+          if (active.urls.owns(file)) return;
+          linked(file);
+          watch.call(this, file, ...rest);
         };
         try {
           const result = await css.exclusive(active, () =>

@@ -55,13 +55,17 @@ pub(crate) fn warnings(
             (path, PackagePaths { target, source })
         })
         .collect();
-    let links = imports
+    let links: BTreeSet<_> = imports
         .javascript
-        .map_or(&[][..], |generation| &generation.import_links);
+        .iter()
+        .flat_map(|generation| &generation.import_links)
+        .chain(imports.stylesheet_links)
+        .map(String::as_str)
+        .collect();
     let candidates: BTreeSet<_> = loaded
         .keys()
         .copied()
-        .chain(links.iter().map(String::as_str))
+        .chain(links.iter().copied())
         .chain(packages.values().flat_map(|paths| {
             [paths.target.as_deref(), paths.source.as_deref()]
                 .into_iter()
@@ -129,7 +133,7 @@ pub(crate) fn warnings(
         }
     }
     for link in links {
-        let status = statuses.get(link.as_str()).map(|path| &path.status);
+        let status = statuses.get(link).map(|path| &path.status);
         if status == Some(&WorkingPathStatus::Ignored) {
             add(link, ImportKind::File, link);
         }

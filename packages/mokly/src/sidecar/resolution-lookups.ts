@@ -37,6 +37,8 @@ export class LookupRecord {
   readonly loops = new Set<string>();
   /** The facts that decided the layouts of workspace packages. */
   readonly layouts = new Map<string, LayoutFact>();
+  /** The paths through a link by which stylesheet imports reached a file, and that file. */
+  readonly links = new Map<string, string>();
 
   file(file: string): void {
     for (const { files } of this.targets()) files.add(file);
@@ -56,6 +58,10 @@ export class LookupRecord {
 
   loop(file: string): void {
     for (const { loops } of this.targets()) loops.add(file);
+  }
+
+  link(link: string, file: string): void {
+    for (const { links } of this.targets()) links.set(link, file);
   }
 
   layout(facts: LayoutFacts): void {
@@ -79,6 +85,7 @@ export class LookupRecord {
     for (const file of other.vacancies) this.vacancies.add(file);
     for (const file of other.loops) this.loops.add(file);
     for (const [key, fact] of other.layouts) this.layouts.set(key, fact);
+    for (const [link, file] of other.links) this.links.set(link, file);
     for (const [file, digest] of other.manifests) {
       const prior = this.manifests.get(file);
       if (prior !== undefined && prior !== digest) return file;

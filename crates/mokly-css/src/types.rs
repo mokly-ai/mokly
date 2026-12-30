@@ -147,6 +147,8 @@ pub struct Bundle {
     pub imported_by: BTreeMap<String, InputOrigin>,
     /// Logical aliases whose real source is repository-owned, rather than an installation.
     pub repository_aliases: BTreeSet<String>,
+    /// Paths through a link by which Vite's imports reached a stylesheet.
+    pub import_links: BTreeSet<String>,
     /// Digests of plugin-reported dependencies, without retained file bytes.
     pub dependency_digests: BTreeMap<String, String>,
     /// Plugin provenance for protected inputs.
