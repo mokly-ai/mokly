@@ -95,6 +95,7 @@ In Mokly Cloud, the key sheet adds a Project group:
 | `c`     | Open the Comments tab                | While the right panel offers the Comments tab |
 | `a`     | Open the Agent tab                   | While the right panel offers the Agent tab    |
 | Shift+B | Open Branches in the command palette | While the publication pill names a reference  |
+| Shift+P | Open Projects                        | While you are signed in                       |
 | Shift+H | Open History in the command palette  | Everywhere                                    |
 
 An application that embeds the Mokly viewer can add its own keys to this

@@ -102,6 +102,7 @@ no account to name and no projects to switch between, so the bar changes:
   compact bar does not name the project.
 - The [command palette](./viewer-chrome-palette.md#tabs) has Sign in in place
   of Sign out, and no Switch project, no Settings and no Send feedback. The
+  viewer has no Shift+P key. The
   `panel=feedback` address is corrected away. On the full bar the palette is
   where that reader finds Theme, Docs and Changelog.
 

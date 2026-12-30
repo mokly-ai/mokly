@@ -175,6 +175,17 @@ for (const viewport of ["desktop", "mobile"] as const)
         await expect(
           page.getByRole("link", { name: "Workspace settings" }).first(),
         ).toBeVisible();
+        await expect(
+          page.getByRole("textbox", { name: "Find a project" }),
+        ).toBeEnabled();
+        // The keys start on the reader's own project, and a phone has none.
+        const pointer = viewport === "desktop";
+        await expect(
+          page.getByRole("listitem").filter({ hasText: "Current" }),
+        ).toHaveCSS("outline-style", pointer ? "solid" : "none");
+        await expect(page.locator(".fo-panel-keys")).toHaveCount(
+          pointer ? 1 : 0,
+        );
         await page.getByRole("link", { name: "Close", exact: true }).click();
         await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
           "data-mkc-screen",

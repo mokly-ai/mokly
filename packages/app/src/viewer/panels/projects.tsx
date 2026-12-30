@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { Workspace, Project } from "../../api/types";
@@ -13,6 +13,12 @@ import { MenuTriggerPlaceholder } from "../../settings/panes/row-placeholders";
 import { PanelList } from "./panel-rows";
 import { useProjectList } from "./project-list";
 import type { WorkspaceProjects } from "./project-list";
+import { matching } from "./ref-rows";
+import { SearchList } from "./search-list";
+import type { ListGroup } from "./search-list";
+
+/** What the search finds, which names the field. */
+const searchLabel = "Find a project";
 
 function administers(workspace: Workspace): boolean {
   return workspace.role === "owner" || workspace.role === "admin";
@@ -51,65 +57,46 @@ function WorkspaceGroup({
   );
 }
 
-function Workspaces({
-  groups,
-  currentProjectId,
-  onOpenProject,
-  onWorkspaceSettings,
-}: {
-  groups: readonly WorkspaceProjects[];
-  currentProjectId: string;
-  onOpenProject: (project: Project) => void;
-  onWorkspaceSettings: (workspace: Workspace) => void;
-}) {
-  return (
-    <>
-      {groups.map(({ workspace, projects, accounts }) => (
-        <WorkspaceGroup
-          key={workspace.id}
-          name={workspace.name}
-          accounts={accounts}
-          projects={
-            projects.length === 0 ? (
-              <p className="fo-copy">No projects here yet.</p>
-            ) : (
-              <PanelList
-                label={workspace.name + " projects"}
-                rows={projects.map((project) => ({
-                  id: project.id,
-                  title: project.name,
-                  detail: appAddress(
-                    projectPath(project.workspaceSlug, project.slug),
-                  ),
-                  // The project the reader is in takes the neutral fill
-                  // and says Current; every other project is a link.
-                  ...(project.id === currentProjectId
-                    ? { current: true, mark: "Current" }
-                    : {
-                        href: projectPath(project.workspaceSlug, project.slug),
-                        onFollow: () => onOpenProject(project),
-                      }),
-                }))}
-              />
-            )
-          }
-          settings={
-            administers(workspace) ? (
-              <Action
-                label="Workspace settings"
-                icon="settings"
-                iconOnly
-                tone="quiet"
-                size="sm"
-                onPress={() => onWorkspaceSettings(workspace)}
-                testID={"workspace-settings-" + workspace.id}
-              />
-            ) : undefined
-          }
-        />
-      ))}
-    </>
-  );
+/** One workspace's group of the searched list. */
+interface WorkspaceRows extends ListGroup {
+  id: string;
+  found: WorkspaceProjects;
+}
+
+/**
+ * Each workspace with the rows of its projects whose name holds the search.
+ * The project the reader is in takes the neutral fill and says Current, and
+ * every other project is a link. Without a search, a workspace with no project
+ * keeps its group. A search leaves out each workspace that it finds nothing in.
+ */
+function workspaceRows(
+  items: readonly WorkspaceProjects[],
+  query: string,
+  currentProjectId: string,
+  onOpenProject: (project: Project) => void,
+): WorkspaceRows[] {
+  const groups = items.map((found): WorkspaceRows => ({
+    id: found.workspace.id,
+    label: found.workspace.name,
+    found,
+    rows: matching(
+      found.projects.map((project) => {
+        const path = projectPath(project.workspaceSlug, project.slug);
+        return {
+          id: project.id,
+          title: project.name,
+          detail: appAddress(path),
+          ...(project.id === currentProjectId
+            ? { current: true, mark: "Current" }
+            : { href: path, onFollow: () => onOpenProject(project) }),
+        };
+      }),
+      query,
+    ),
+  }));
+  return query.trim() === ""
+    ? groups
+    : groups.filter((group) => group.rows.length > 0);
 }
 
 /**
@@ -150,6 +137,10 @@ function WaitingWorkspace() {
  * administered from and where the next project and the next workspace are
  * created. The project's pages keep the list current, as `project-list.tsx`
  * says, so the panel opens with it and waits only while the first read runs.
+ *
+ * The search keeps the keyboard, as `SearchList` gives it, and finds projects
+ * by their names. Its active row is the project the reader is in until the
+ * reader moves or edits.
  */
 export function ProjectsPanel({
   workspaceId,
@@ -168,6 +159,14 @@ export function ProjectsPanel({
 }) {
   const { state, refresh, reload } = useProjectList();
   useEffect(() => refresh(), [refresh]);
+  const [query, setQuery] = useState("");
+  const ready = state.status === "ready";
+  const groups = workspaceRows(
+    ready ? state.value : [],
+    query,
+    currentProjectId,
+    onOpenProject,
+  );
   // A failed read removes the footer, so the footer is in the read's region:
   // the wait draws it with both actions disabled, and the loaded panel draws
   // it live.
@@ -193,36 +192,64 @@ export function ProjectsPanel({
     </div>
   );
   return (
-    <div className="fo-panel-stack">
-      <PaneResource
-        resource={state}
-        waiting={
-          // The workspaces are a list too, so one group stands for them. No
-          // text place here is the read's, so it is named for screen readers.
-          <Pending label="Loading projects" labelMode="screen-reader-only">
-            <WaitingWorkspace />
-            {foot(true)}
-          </Pending>
-        }
-        failure="Projects couldn’t load"
-        onRetry={reload}
-      >
-        {(items) => (
-          <>
-            {items.length === 0 ? (
-              <StateMessage title="No workspaces yet" icon="workspace" />
-            ) : (
-              <Workspaces
-                groups={items}
-                currentProjectId={currentProjectId}
-                onOpenProject={onOpenProject}
-                onWorkspaceSettings={onWorkspaceSettings}
+    <SearchList
+      field={{ label: searchLabel, disabled: !ready }}
+      query={query}
+      onQuery={setQuery}
+      groups={groups}
+      start={currentProjectId}
+      listName="Projects"
+      drawGroup={({ found: { workspace, accounts } }, options) => (
+        <WorkspaceGroup
+          name={workspace.name}
+          accounts={accounts}
+          projects={options || <p className="fo-copy">No projects here yet.</p>}
+          settings={
+            administers(workspace) ? (
+              <Action
+                label="Workspace settings"
+                icon="settings"
+                iconOnly
+                tone="quiet"
+                size="sm"
+                onPress={() => onWorkspaceSettings(workspace)}
+                testID={"workspace-settings-" + workspace.id}
               />
-            )}
-            {foot(false)}
-          </>
-        )}
-      </PaneResource>
-    </div>
+            ) : undefined
+          }
+        />
+      )}
+    >
+      {({ listbox }) => (
+        <PaneResource
+          resource={state}
+          waiting={
+            // The workspaces are a list too, so one group stands for them. No
+            // text place here is the read's, so it is named for screen readers.
+            <Pending label="Loading projects" labelMode="screen-reader-only">
+              <WaitingWorkspace />
+              {foot(true)}
+            </Pending>
+          }
+          failure="Projects couldn’t load"
+          onRetry={reload}
+        >
+          {(items) => (
+            <>
+              {items.length === 0 ? (
+                <StateMessage title="No workspaces yet" icon="workspace" />
+              ) : groups.length === 0 ? (
+                <StateMessage title="No project matches">
+                  Clear the search to see every project.
+                </StateMessage>
+              ) : (
+                listbox
+              )}
+              {foot(false)}
+            </>
+          )}
+        </PaneResource>
+      )}
+    </SearchList>
   );
 }

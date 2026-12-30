@@ -12,7 +12,7 @@ import {
 } from "../../components/placeholders";
 import { installGitHubApp } from "../../data/auth";
 import { useResource } from "../../data/use-resource";
-import { listEveryWorkspace } from "../../data/workspaces";
+import { listWorkspaces } from "../../data/workspaces";
 import { useCompact } from "../../layout/viewport";
 import { isDesktopShell } from "../../navigation/desktop-shell";
 import {
@@ -205,7 +205,7 @@ export function ConnectScreen({
   installationId: number;
   workspaceId?: string;
 }) {
-  const workspaces = useResource(listEveryWorkspace, "connect-workspaces");
+  const workspaces = useResource(listWorkspaces, "connect-workspaces");
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const state = workspaces.state;
   const destination =

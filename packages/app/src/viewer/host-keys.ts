@@ -17,6 +17,8 @@ export interface HostKeyActions {
   showAgent: (() => void) | undefined;
   /** Whether the publication pill offers the switcher, once it names a reference. */
   switcher: boolean;
+  /** Whether the reader has projects to switch between: one who is signed in. */
+  projects: boolean;
   /** Opens a panel or palette tab through the bar's action. */
   onPanel: (panel: PanelId) => void;
 }
@@ -24,10 +26,10 @@ export interface HostKeyActions {
 /**
  * The cloud's keys, which the viewer's key sheet lists in its Project group
  * in this order: `c` makes the Comments tab current, `a` makes the Agent tab
- * current, Shift+B opens Branches in the command palette, and Shift+H opens
- * History in the palette. Each key runs the action of the control that offers
- * it. Each only shows a part of the viewer, so each also acts from a canvas
- * frame.
+ * current, Shift+B opens Branches in the command palette, Shift+P opens the
+ * Projects panel, and Shift+H opens History in the palette. Each key runs the
+ * action of the control that offers it. Each only shows a part of the viewer,
+ * so each also acts from a canvas frame.
  */
 export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
   const { showComments, showAgent, onPanel } = actions;
@@ -59,6 +61,15 @@ export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
       label: "Switch branch",
       frames: true,
       run: () => onPanel("switcher"),
+    });
+  }
+  if (actions.projects) {
+    keys.push({
+      id: "projects",
+      key: "Shift+p",
+      label: "Switch project",
+      frames: true,
+      run: () => onPanel("projects"),
     });
   }
   keys.push({

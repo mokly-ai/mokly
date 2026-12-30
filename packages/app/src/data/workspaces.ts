@@ -14,27 +14,20 @@ import type {
 
 import { followPages } from "./publications";
 
-/** Workspaces the reader can open, strongest role first in the API's order. */
-export async function listWorkspaces(): Promise<Workspace[]> {
-  const page = await expectBody((id) =>
-    api.GET("/v1/workspaces", { headers: correlationHeader(id) }),
-  );
-  return page.items;
-}
-
 /**
- * Every workspace the reader can open, across the list's pages. A select
- * offers what this answers, so a workspace past the first page is still one
- * the reader can choose.
+ * Every workspace the reader can open, across the list's pages, strongest role
+ * first in the API's order.
  */
-export async function listEveryWorkspace(): Promise<Workspace[]> {
-  const listed = await followPages((cursor) =>
-    expectBody((id) =>
-      api.GET("/v1/workspaces", {
-        params: { query: { cursor } },
-        headers: correlationHeader(id),
-      }),
-    ),
+export async function listWorkspaces(): Promise<Workspace[]> {
+  const listed = await followPages(
+    (cursor) =>
+      expectBody((id) =>
+        api.GET("/v1/workspaces", {
+          params: { query: { cursor } },
+          headers: correlationHeader(id),
+        }),
+      ),
+    Infinity,
   );
   return listed.items;
 }

@@ -2,14 +2,13 @@
 
 Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one.
 
-This is the package-host sub-contract of [Viewer](./viewer.md). It defines
-what the cloud guarantees to the workspace `@mokly/viewer`
-and what the reader sees when the package reports a version
-failure. The reads that the package cannot authenticate, the web fonts of
-its comparison and previous-version documents, are in the
-[private artifact limit](./viewer.md#private-artifact-limit), and the origin,
-frame and access rules are in
-[Catalogue isolation](./viewer.md#catalogue-isolation).
+This is the package-host sub-contract of [Viewer](./viewer.md). It defines what
+the cloud guarantees to the workspace `@mokly/viewer` and what the reader sees
+when the package reports a version failure. The reads that the package cannot
+authenticate, the web fonts of its comparison and previous-version documents,
+are in the [private artifact limit](./viewer.md#private-artifact-limit), and
+the origin, frame and access rules are in [Catalogue
+isolation](./viewer.md#catalogue-isolation).
 
 ## Package Host
 
@@ -175,7 +174,7 @@ to fill that budget. The app does not deep-import package rendering code.
 
 ### Host Keys
 
-The host passes the package four
+The host passes the package five
 [host keys](../mokly-viewer-api-host-keys.md), which the key sheet lists in
 its Project group:
 
@@ -192,16 +191,18 @@ its Project group:
 - Shift+B, labelled `Switch branch`, opens Branches in the
   [command palette](./viewer-chrome-palette.md#opening), as the publication
   pill does.
+- Shift+P, labelled `Switch project`, opens the
+  [Projects panel](./viewer-chrome-projects.md#search-and-keys), as the project
+  trigger does. The host passes the key only to a signed-in reader.
 - Shift+H, labelled `History`, opens History in the palette, as its control
   in the bar does. That control's
   [key hint](../mokly-shell-key-sheet.md#key-hints) names Shift+H.
 
-Each key follows the package's key rules, the off switch included, so the
-cloud binds no key listener of its own. The host marks all four with
-`frames`, so they act also from a
-[canvas frame](../mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame).
-Decision: all four, because each only shows a part of the viewer and changes
-no data.
+Each key follows the package's key rules, the off switch included, so the cloud
+binds no key listener of its own. The host marks all five with `frames`, so
+they act also from a [canvas
+frame](../mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame). Decision:
+all five, because each only shows a part of the viewer and changes no data.
 
 The host keeps the package's
 [single-key switch](../mokly-viewer-api-host-keys.md#single-key-switch) on
@@ -211,16 +212,15 @@ turns it off, and the choice holds for each viewer on that device.
 
 ### Version Failure
 
-The public readers check the version of the index and every detail.
-They do not validate content. The
-[reader contract](./mokly-artifact-compatibility.md#frame-boundary)
-applies. They accept catalogue index 11 and entry detail 6 only, and reject any other
-version before they use an entry or a path. On a rejected
-version the package draws its own headline, without an action and without
-host slots, and reports `onError({ code: "version", message, details })` with
-that headline as `message` and the typed diagnostic as `details`.
-The diagnostic names the boundary, `catalogue`, `detail` or
-`live`, the version and the supported version.
+The public readers check the version of the index and every detail. They do not
+validate content. The [reader
+contract](./mokly-artifact-compatibility.md#frame-boundary) applies. They
+accept catalogue index 11 and entry detail 6 only, and reject any other version
+before they use an entry or a path. On a rejected version the package draws its
+own headline, without an action and without host slots, and reports `onError({
+code: "version", message, details })` with that headline as `message` and the
+typed diagnostic as `details`. The diagnostic names the boundary, `catalogue`,
+`detail` or `live`, the version and the supported version.
 
 The host latches every `version` error against the current source, whether
 the index or a detail caused it. It stops rendering the package for that
@@ -233,12 +233,11 @@ document at the same complete URL.
 `mokly-viewer-namespace.md` contract gives every host one headline for a
 version failure: **This catalogue needs a compatible viewer**. The card uses
 that headline exactly, with no supporting sentence, and offers one action,
-**Reload**, because a reload loads the app's current viewer.
-This named exception to
-[Product copy](./product-copy.md#upstream-viewer-version-failure) keeps the
-upstream headline unchanged. Put optional `ViewerError.details` as plain text
-in a closed **Details** disclosure; omit that disclosure when details are
-absent. Do not invent an API request reference.
+**Reload**, because a reload loads the app's current viewer. This named
+exception to [Product copy](./product-copy.md#upstream-viewer-version-failure)
+keeps the upstream headline unchanged. Put optional `ViewerError.details` as
+plain text in a closed **Details** disclosure; omit that disclosure when
+details are absent. Do not invent an API request reference.
 
 The sibling `app/viewer/branch/version` depicts this card in both
 viewports and schemes. The `app/viewer/branch/error` screen

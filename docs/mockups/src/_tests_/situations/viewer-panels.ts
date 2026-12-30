@@ -9,6 +9,13 @@ export const viewerPanelSituations = [
     states: ["default"],
   },
   {
+    path: "app/viewer/menus/projects/no-match",
+    family: "viewer",
+    screen: "menus/projects",
+    name: "no-match",
+    states: ["default"],
+  },
+  {
     path: "app/viewer/menus/share/catalogue",
     family: "viewer",
     screen: "menus/share",

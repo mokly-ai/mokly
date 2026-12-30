@@ -34,15 +34,19 @@ export async function listAccountProjects(): Promise<AccountProject[]> {
   return listed.items;
 }
 
-/** Projects in one workspace. */
+/** Every project in one workspace, across the list's pages. */
 export async function listProjects(workspaceId: string): Promise<Project[]> {
-  const page = await expectBody((id) =>
-    api.GET("/v1/workspaces/{workspaceId}/projects", {
-      params: { path: { workspaceId } },
-      headers: correlationHeader(id),
-    }),
+  const listed = await followPages(
+    (cursor) =>
+      expectBody((id) =>
+        api.GET("/v1/workspaces/{workspaceId}/projects", {
+          params: { path: { workspaceId }, query: { cursor } },
+          headers: correlationHeader(id),
+        }),
+      ),
+    Infinity,
   );
-  return page.items;
+  return listed.items;
 }
 
 /**
