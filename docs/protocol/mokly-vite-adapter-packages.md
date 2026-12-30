@@ -50,7 +50,10 @@ Mokly does not see these changes until Serve restarts:
 - an edit by hand of a file inside an installed package that the source does
   not import itself;
 - a change in a `node_modules` folder that is no selected dependency root, such
-  as a committed folder below the root.
+  as a committed folder below the root;
+- with Yarn Berry, the end of an install script that writes other code only
+  because a dependency of its package changed, when Serve rendered the page while
+  the script ran.
 
 A state file outside the source root and the selected dependency roots is no
 input. Vite cannot load a package from there.

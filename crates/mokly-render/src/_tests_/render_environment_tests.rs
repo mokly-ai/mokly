@@ -73,13 +73,18 @@ fn resolution_leaves_out_the_state_files_that_depend_on_the_checkout_folder() {
         "node_modules/.yarn-state.yml",
         ".yarn/install-state.gz",
         "app/.yarn/install-state.gz",
+        "data/.package-lock.json",
         "data/a.package-lock.json",
     ];
     let inputs = names.map(|name| (name.to_owned(), Some("state".to_owned())));
     let keyed = resolution(&BTreeMap::from(inputs), &[], &BTreeMap::new());
     assert_eq!(
         keyed.keys().collect::<Vec<_>>(),
-        ["data/a.package-lock.json", "node_modules/.yarn-state.yml"]
+        [
+            "data/.package-lock.json",
+            "data/a.package-lock.json",
+            "node_modules/.yarn-state.yml"
+        ]
     );
 }
 

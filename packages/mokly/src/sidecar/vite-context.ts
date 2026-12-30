@@ -10,12 +10,12 @@ import { ViteCssTransform } from "./vite-css-transform.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import { viteExternalResolver } from "./vite-external.js";
+import type { ViteInstallState } from "./vite-install-state.js";
 import {
   changedViteInputs,
   invalidateViteModules,
 } from "./vite-invalidation.js";
 import type { ViteSnapshot } from "./vite-invalidation.js";
-import type { ViteInstallState } from "./vite-install-state.js";
 import { ViteJsxSources } from "./vite-jsx-sources.js";
 import {
   keepLoadedInputs,
