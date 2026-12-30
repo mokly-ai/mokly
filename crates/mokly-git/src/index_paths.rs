@@ -21,15 +21,13 @@ pub(crate) struct IndexPaths<'a> {
     requests: BTreeSet<&'a str>,
     tracked: BTreeSet<&'a str>,
     submodules: BTreeMap<&'a str, RepoPath>,
-    /// The records for a request that no exact record names.
-    pub(crate) similar: CaseRecords,
+    similar: Option<CaseRecords>,
     pending: Vec<u8>,
     failure: Option<Error>,
 }
 
 impl<'a> IndexPaths<'a> {
     pub(crate) fn new(requests: impl Iterator<Item = &'a RepoPath> + Clone) -> Self {
-        let similar = CaseRecords::new(requests.clone().flat_map(RepoPath::prefixes));
         Self {
             wanted: requests
                 .clone()
@@ -39,10 +37,24 @@ impl<'a> IndexPaths<'a> {
             requests: requests.map(RepoPath::as_str).collect(),
             tracked: BTreeSet::new(),
             submodules: BTreeMap::new(),
-            similar,
+            similar: None,
             pending: Vec::new(),
             failure: None,
         }
+    }
+
+    /// Keeps only the records that have the name of a request in any case.
+    pub(crate) fn in_any_case(requests: impl Iterator<Item = &'a RepoPath>) -> Self {
+        Self {
+            similar: Some(CaseRecords::new(requests.flat_map(RepoPath::prefixes))),
+            ..Self::new([].iter())
+        }
+    }
+
+    /// The records of `in_any_case`.
+    pub(crate) fn similar(self) -> CaseRecords {
+        self.similar
+            .unwrap_or_else(|| CaseRecords::new([].into_iter()))
     }
 
     /// Requires a complete listing. The failure of a record wins over the
@@ -92,7 +104,10 @@ impl<'a> IndexPaths<'a> {
             return Err(Error::MalformedOutput);
         };
         let submodule = &record[..tab] == b"160000";
-        self.similar.add(&record[tab + 1..], submodule);
+        if let Some(similar) = &mut self.similar {
+            similar.add(&record[tab + 1..], submodule);
+            return Ok(());
+        }
         let Some(&path) = self.wanted.get(&record[tab + 1..]) else {
             return Ok(());
         };

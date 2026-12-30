@@ -92,8 +92,9 @@ path through a symbolic link uses the first link's status. Pass the target
 as a separate path to check it. A Windows junction counts as a folder.
 Empty input starts no Git command. The index
 listing goes through `Runner::stream`, which has no output bound, and the
-reader keeps only the records of the requested paths. A path matches in its
-loaded spelling and in the
+reader keeps only the records of the requested paths. With `core.ignoreCase`
+on, a path without a record costs a second listing, which finds a record in
+another case. A path matches in its loaded spelling and in the
 [spelling of Git](../../docs/protocol/mokly-git.md#file-listings).
 
 Tree queries use literal pathspecs and NUL records. Requested files and their

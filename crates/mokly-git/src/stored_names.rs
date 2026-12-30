@@ -47,11 +47,11 @@ impl<'a> Folders<'a> {
         })
     }
 
-    /// Whether a folder on `path` stores the different names that `path` and
-    /// `other` have there.
-    pub(crate) fn stores_both(&mut self, path: &str, other: &str) -> bool {
-        self.any_folder(path, other, |names, part, other| {
-            names.contains(part) && names.contains(other)
+    /// Whether `path` and `other` name one entry, because no folder on `path`
+    /// stores both names. A folder that gives no names does not tell this.
+    pub(crate) fn one_entry(&mut self, path: &str, other: &str) -> bool {
+        !self.any_folder(path, other, |names, part, other| {
+            names.is_empty() || (names.contains(part) && names.contains(other))
         })
     }
 

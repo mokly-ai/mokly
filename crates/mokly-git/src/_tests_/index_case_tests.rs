@@ -19,6 +19,7 @@ const RECORDS: &str = "100644\ttheme/Skin.css\0\
     100644\ttwo/Skin.css\0\
     100644\tboth/Skin.css\0\
     100644\tgone/Skin.css\0\
+    100644\tunread/Skin.css\0\
     100644\tCAF\u{c9}/a.css\0\
     100644\ttheme/CAF\u{c9}.css\0\
     100644\tfolder\0\
@@ -43,7 +44,7 @@ fn statuses(setting: &'static str, folders: impl Clause, paths: &[&str]) -> Vec<
             .each_call(matching!())
             .answers(&|_| Ok(())),
         RunnerMock::stream
-            .next_call(matching!(_, _))
+            .each_call(matching!(_, _))
             .answers(&|_, _, output| {
                 output.write_all(RECORDS.as_bytes()).unwrap();
                 Ok(())
@@ -97,8 +98,11 @@ fn a_file_takes_the_only_record_in_another_case_that_names_it() {
         DiskMock::names
             .each_call(matching!(_))
             .answers(&|_, folder| {
-                let both = folder == Path::new("/repo/both");
-                let names: &[&str] = if both { &["Skin.css", "skin.css"] } else { &[] };
+                let names: &[&str] = match folder.to_str().unwrap() {
+                    "/repo/both" => &["Skin.css", "skin.css"],
+                    "/repo/unread" => &[],
+                    _ => &["skin.css"],
+                };
                 names.iter().map(ToString::to_string).collect()
             }),
         DiskMock::canonicalize
@@ -123,6 +127,7 @@ fn a_file_takes_the_only_record_in_another_case_that_names_it() {
                 "two/skin.css",
                 "both/skin.css",
                 "gone/skin.css",
+                "unread/skin.css",
                 "Folder/a.css",
             ]
         ),
@@ -131,6 +136,7 @@ fn a_file_takes_the_only_record_in_another_case_that_names_it() {
             WorkingPathStatus::Tracked,
             letters,
             submodule,
+            WorkingPathStatus::Ignored,
             WorkingPathStatus::Ignored,
             WorkingPathStatus::Ignored,
             WorkingPathStatus::Ignored,

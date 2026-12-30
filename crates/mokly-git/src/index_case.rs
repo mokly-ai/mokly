@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use crate::error::Result;
 use crate::identity::RepoPath;
-use crate::index_paths::IndexPaths;
+use crate::index_paths::{INDEX_RECORDS, IndexPaths};
 use crate::path_spellings::PathSpellings;
 use crate::repository::{GitRepository, WorkingPathStatus};
 use crate::stored_names::{Folders, ignore_case};
@@ -90,40 +90,38 @@ fn index_case(name: &str) -> String {
 impl GitRepository {
     /// After a rename that changes only the case, Git keeps the old name in the
     /// index when `core.ignoreCase` is on. Give each path without a status the
-    /// status of such a record.
+    /// status of such a record. Only such a path needs a second index listing.
     pub(crate) fn ignore_index_case(
         &self,
-        index: &IndexPaths<'_>,
         paths: &[PathSpellings],
         statuses: &mut [Option<WorkingPathStatus>],
     ) -> Result<()> {
-        let mut enabled = None;
+        let mut unknown: Vec<_> = paths
+            .iter()
+            .zip(statuses)
+            .filter(|(_, status)| status.is_none())
+            .collect();
+        if unknown.is_empty() || !self.setting("core.ignoreCase")? {
+            return Ok(());
+        }
+        let mut index = IndexPaths::in_any_case(unknown.iter().flat_map(|(path, _)| &path.names));
+        let streamed = self
+            .runner
+            .stream(&self.file_listing_request(&INDEX_RECORDS), &mut index);
+        let records = index.finish(streamed)?.similar();
         let mut folders = Folders::new(self.disk.as_ref(), &self.directory);
-        for (path, status) in paths.iter().zip(statuses) {
-            if status.is_some() {
-                continue;
-            }
-            for (name, record, submodule) in path
+        for (path, status) in &mut unknown {
+            let record = path
                 .names
                 .iter()
-                .flat_map(|name| similar(&index.similar, name))
-            {
-                let enabled = match enabled {
-                    Some(enabled) => enabled,
-                    None => *enabled.insert(self.setting("core.ignoreCase")?),
-                };
-                if !enabled {
-                    return Ok(());
-                }
-                if folders.stores_both(name, record) || !self.opens(record) {
-                    continue;
-                }
-                *status = Some(if submodule {
+                .flat_map(|name| similar(&records, name))
+                .find(|(name, record, _)| folders.one_entry(name, record) && self.opens(record));
+            if let Some((_, record, submodule)) = record {
+                **status = Some(if submodule {
                     WorkingPathStatus::Submodule(RepoPath::parse(record)?)
                 } else {
                     WorkingPathStatus::Tracked
                 });
-                break;
             }
         }
         Ok(())
