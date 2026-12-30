@@ -45,24 +45,32 @@ async function installedPackages(
     `export { default as counter } from "counter";
      export const { default: value } = await import("values/value");`,
   );
+  // Node looks up a private import from the folder of the manifest, not of the importer.
+  await write(
+    path.join(head, "packages/counter/src/node_modules/third/index.js"),
+    'module.exports = "nested";',
+  );
   const sides = { [head]: "head", [fixture.root]: side };
   for (const [root, text] of Object.entries(sides)) {
     await write(
       path.join(root, "packages/counter/package.json"),
       JSON.stringify({
         name: "counter",
-        imports: { "#third": root === fixture.root ? "third" : "absent" },
+        main: "src/index.js",
+        imports: {
+          "#third": ["../invalid", root === fixture.root ? "third" : "absent"],
+        },
       }),
     );
     await write(
-      path.join(root, "packages/counter/index.js"),
+      path.join(root, "packages/counter/src/index.js"),
       `const { inner } = require("./inner");
        let count = 0;
        exports.React = require("react");
        exports.next = () => [inner, require("#third"), ++count].join("-");`,
     );
     await write(
-      path.join(root, "packages/counter/inner.js"),
+      path.join(root, "packages/counter/src/inner.js"),
       `exports.inner = ${JSON.stringify(text)};`,
     );
     await write(
@@ -110,16 +118,16 @@ test("a package that the Vite setup of a base loads first keeps its repository f
   );
   await write(
     path.join(fixture.head, "node_modules/relative/index.js"),
-    'exports.inner = require("../../packages/counter/inner").inner;',
+    'exports.next = require("../../packages/counter").next;',
   );
   const load = 'import relative from "relative";';
   await fixture.write(
     "vite.config.mjs",
-    `${load} export default { define: { SETUP: JSON.stringify(relative.inner) } };`,
+    `${load} export default { define: { SETUP: JSON.stringify(relative.next()) } };`,
   );
   await fixture.write(
     "src/review.mockup.ts",
-    reviewPage("[SETUP, relative.inner].join()", load),
+    reviewPage("[SETUP, relative.next()].join()", load),
   );
   const bundle = await fixture.compile();
   const { repositoryLoads } = await fixture.sidecar.call<Definitions>(
@@ -128,9 +136,12 @@ test("a package that the Vite setup of a base loads first keeps its repository f
   );
   const { html } = await fixture.render(bundle);
   await fixture.sidecar.call("shutdown");
-  assert.match(html, /<body>base,base<\/body>/);
+  assert.match(html, /<body>base-third-1,base-third-2<\/body>/);
   assert.deepEqual(names(repositoryLoads), {
-    "node_modules/relative/index.js": ["packages/counter/inner.js"],
+    "node_modules/relative/index.js": [
+      "packages/counter/src/index.js",
+      "packages/counter/src/inner.js",
+    ],
   });
 });
 
@@ -166,8 +177,8 @@ test("a Vite base maps the package links that Node preserves, in each folder gra
     assert.match(html, new RegExp(`<body>base value${suffix}</body>`));
     assert.deepEqual(names(repositoryLoads), {
       "node_modules/required/index.js": [
-        "packages/counter/index.js",
-        "packages/counter/inner.js",
+        "packages/counter/src/index.js",
+        "packages/counter/src/inner.js",
         "packages/values/dist/value.js",
       ],
     });
@@ -180,6 +191,59 @@ function names(loads: Record<string, Record<string, string>> = {}) {
     Object.entries(loads).map(([name, files]) => [name, Object.keys(files)]),
   );
 }
+
+for (const side of ["head", "base"] as const)
+  test(`a repository file of the Vite ${side} keeps its own lookup options and the selected React`, async (context) => {
+    const fixture = await installedPackages(context, side, {
+      ...process.env,
+      NODE_OPTIONS: "--preserve-symlinks --conditions=require",
+    });
+    const modules = path.join(fixture.head, "node_modules");
+    const other = path.join(fixture.head, "other");
+    await write(
+      path.join(other, "node_modules/third/index.js"),
+      'module.exports = "chosen";',
+    );
+    await write(
+      path.join(modules, "dual/package.json"),
+      '{ "exports": { "import": "./index.mjs", "require": "./index.cjs" } }',
+    );
+    await write(path.join(modules, "dual/index.mjs"), 'export default "esm";');
+    await write(
+      path.join(modules, "dual/index.cjs"),
+      'module.exports = "cjs";',
+    );
+    const react = path.join(modules, "react-copy");
+    await fs.cp(path.resolve("node_modules/react"), react, { recursive: true });
+    const alias = JSON.stringify(path.join(react, "index.js"));
+    await fixture.write(
+      "vite.config.mjs",
+      `export default { resolve: { alias: [{ find: /^react$/, replacement: ${alias} }] } };`,
+    );
+    for (const root of new Set([fixture.head, fixture.root])) {
+      const values = (file: string, text: string) =>
+        fixture.values(root, file, text);
+      await values("dist/value.js", 'module.exports = require("./inner");');
+      await values(
+        "dist/inner.js",
+        `exports.React = require("react");
+         exports.third = require(require.resolve("third", { paths: [${JSON.stringify(other)}] }));
+         exports.dual = import("./dual.mjs");`,
+      );
+      await values("dist/dual.mjs", 'export { default } from "dual";');
+    }
+    await fixture.write(
+      "src/review.mockup.ts",
+      reviewPage(
+        "[value.third, dual, value.React === React].join()",
+        `import React from "react"; import { value } from "required";
+         const { default: dual } = await value.dual;`,
+      ),
+    );
+    const { html } = await fixture.render(await fixture.compile());
+    await fixture.sidecar.call("shutdown");
+    assert.match(html, /<body>chosen,esm,true<\/body>/);
+  });
 
 test("an installed package loads the source of a build that the Vite base lacks", async (context) => {
   const fixture = await installedPackages(context, "base");

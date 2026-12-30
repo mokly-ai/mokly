@@ -2,14 +2,15 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire, isBuiltin, registerHooks } from "node:module";
-import type { ResolveHookSync } from "node:module";
+import type { ResolveFnOutput, ResolveHookSync } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { missingFile } from "./file-digests.js";
 import { bareSpecifier } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
-import { mappedSide, sideModule } from "./vite-node-files.js";
+import { mappedSide, resolveNodeFile, sideModule } from "./vite-node-files.js";
+import type { NodeResolve } from "./vite-node-files.js";
 import { recordNodeImport } from "./vite-node-loads.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import type { SetupRecord } from "./vite-setup-record.js";
@@ -77,13 +78,20 @@ function installHooks(): void {
   if (installed) return;
   registerHooks({
     resolve(specifier, context, nextResolve) {
-      let result = resolveConfigModule(specifier, context, nextResolve);
+      const next: NodeResolve["next"] = (specifier, context) =>
+        resolveConfigModule(specifier, context, nextResolve);
       const paths = viteConfigLookup()?.paths;
-      // Node keeps these modules, so a page gets the instance that the setup loaded.
+      let result: ResolveFnOutput;
       if (paths && mappedSide(paths)) {
-        result = sideModule(paths, specifier, result);
+        // Node keeps these modules, so a page gets the instance that the setup loaded.
+        result = specifier.startsWith("#")
+          ? resolveNodeFile(paths, specifier, context, {
+              next,
+              native: (run) => active.exit(run),
+            })
+          : sideModule(paths, specifier, context, next(specifier, context));
         recordNodeImport(context, result.url);
-      }
+      } else result = next(specifier, context);
       recordLocalModule(result.url);
       return result;
     },

@@ -36,6 +36,8 @@ function activeTarget(
   if (typeof value === "string" || value === null) return value;
   if (Array.isArray(value)) {
     for (const item of value) {
+      // Node skips a target that no `#` import can have.
+      if (typeof item === "string" && /^(?:\.\.)?\//.test(item)) continue;
       const target = activeTarget(item, conditions);
       if (typeof target === "string") return target;
     }

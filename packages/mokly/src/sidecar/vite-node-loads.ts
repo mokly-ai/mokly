@@ -3,12 +3,11 @@ import fs from "node:fs";
 import type { ResolveHookContext } from "node:module";
 import path from "node:path";
 
+import type { Definitions } from "../generated/sidecar/Definitions.js";
+
 import type { Generation } from "./bundle.js";
 import { ModulePaths } from "./module-paths.js";
-import { mappedSide, nodeFile } from "./vite-node-files.js";
-
-/** The repository files that Node loaded behind each installed module, with their digests. */
-export type RepositoryLoads = Record<string, Record<string, string>>;
+import { mappedSide, nodeFile, required } from "./vite-node-files.js";
 
 /**
  * The files that Node selected for each importer, for the life of the process, as Node
@@ -36,8 +35,7 @@ export function recordNodeImport(
   const parent = nodeFile(parentURL);
   const file = nodeFile(url);
   if (parent === undefined || file === undefined) return;
-  const required = Array.from(conditions).includes("require");
-  const importer = required ? path.dirname(parent) : parent;
+  const importer = required(conditions) ? path.dirname(parent) : parent;
   const files = imports.get(importer);
   if (files) files.add(file);
   else imports.set(importer, new Set([file]));
@@ -49,12 +47,12 @@ export function recordNodeImport(
  */
 export function repositoryLoads(
   generation: Generation,
-): RepositoryLoads | undefined {
+): Definitions["repositoryLoads"] {
   const { vite } = generation.compiled;
   const paths = vite && mappedPaths(generation);
   if (!paths) return;
   const { modules, folderGraphs = [] } = vite;
-  const loads: RepositoryLoads = {};
+  const loads: NonNullable<Definitions["repositoryLoads"]> = {};
   const digests = new Map<string, string>();
   const digest = (file: string) => {
     let value = digests.get(file);

@@ -9,6 +9,7 @@ import {
   viteComparisonDocument,
 } from "./fixtures/vite_changes.js";
 import { reportDuration } from "./helpers/durations.js";
+import { completed, consumer, serve } from "./helpers/mokly_serve.js";
 import { link, write } from "./helpers/native_resolution.js";
 import { build, git } from "./helpers/static_changes.js";
 
@@ -108,6 +109,54 @@ test("Vite Changes shows a repository file that only an installed package loads"
     ],
     stderr,
   );
+});
+
+test("Vite Serve follows a moved base for a repository file that only an installed package loads", async (context) => {
+  const root = await consumer(context, {
+    ".gitignore": "node_modules/\n.context/\n",
+    "mokly.config.json":
+      '{ "compiler": "vite", "roots": [{ "dir": "src" }], "review": { "base": "fixture-base" } }',
+    "src/reached.mockup.ts": `import { defineScreen } from "@mokly/mokly"; import { text } from "installed";
+      export const screen = defineScreen({ path: "reached", title: "reached", description: "", render: () => text });`,
+    "src/node_modules/installed/index.js": 'exports.text = require("local");',
+    "local/package.json": '{ "name": "local" }',
+    "local/index.js": 'module.exports = "before";',
+  });
+  await link(
+    path.join(root, "local"),
+    path.join(root, "src/node_modules/local"),
+  );
+  await git(root, "init", "-q");
+  await commit(root, "base");
+  const before = await git(root, "rev-parse", "HEAD");
+  await write(path.join(root, "local/index.js"), 'module.exports = "after";');
+  await commit(root, "change a repository package");
+  const after = await git(root, "rev-parse", "HEAD");
+  await git(root, "branch", "fixture-base", after);
+
+  const running = await serve(context, root, process.env, [], true);
+  const url = await running.ready();
+  let afterRevision = 0;
+  const keys = new Set<string | undefined>();
+  for (const [baseCommit, kind] of [
+    [after, "unmodified"],
+    [before, "changed"],
+  ] as const) {
+    await git(root, "update-ref", "refs/heads/fixture-base", baseCommit);
+    const { index, detail } = await completed(
+      url,
+      running.signal,
+      "reached",
+      fetch,
+      { afterRevision, baseCommit, requireReady: true },
+    );
+    afterRevision = index.revision;
+    const changes = index.screens[0]?.changes;
+    assert.equal(changes?.status === "ready" && changes.kind, kind);
+    keys.add(detail.views[0]?.documentKey);
+  }
+  assert.equal(keys.size, 1);
+  await running.close();
 });
 
 async function commit(root: string, message: string) {

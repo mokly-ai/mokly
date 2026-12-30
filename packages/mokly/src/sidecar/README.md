@@ -1277,8 +1277,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   packages and of the repository files that Node loads. It maps a file of the
   working tree or of the base installation to the base sources, and starts a
   package import of a mapped file at its folder in the installation. The hook of
-  [`vite-config-resolution.ts`](./vite-config-resolution.ts) maps through its
-  `sideModule` too, because a page shares the packages that the setup loaded.
+  [`vite-config-resolution.ts`](./vite-config-resolution.ts) maps through it
+  too, because a page shares the packages that the setup loaded. `linkedFile`
+  tells whether the working tree has a mapped file below `node_modules`, so that
+  the file gets the selected React as it does there.
   [`vite-node-loads.ts`](./vite-node-loads.ts) records what each importer
   selected for the life of the process, because Node resolves an import once. It
   records a `require` under the folder of its importer, because Node shares that

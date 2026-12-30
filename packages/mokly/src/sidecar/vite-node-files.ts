@@ -23,6 +23,23 @@ export function mappedSide(paths: ModulePaths): boolean {
   return paths.repositoryRoots.some((root) => root !== paths.sourceRoot);
 }
 
+/** Whether a `require` asks for the module. Node lists its own conditions before custom ones. */
+export function required(conditions: Iterable<string>): boolean {
+  const [first] = conditions;
+  return first === "require";
+}
+
+/** The files of a side that the working tree loads by a path below `node_modules`. */
+const linked = new Set<string>();
+
+/**
+ * Whether the working tree has this file as part of an installed package, which is
+ * so when Node preserves the package link that leads to it.
+ */
+export function linkedFile(file: string): boolean {
+  return linked.has(file);
+}
+
 /**
  * Resolve an import of an installed package, or of a repository file that Node
  * loads for one, to the file of this side.
@@ -34,25 +51,31 @@ export function resolveNodeFile(
   resolve: NodeResolve,
 ): ResolveFnOutput {
   const result = select(paths, specifier, context, resolve);
-  return sideModule(paths, specifier, result);
+  return sideModule(paths, specifier, context, result);
 }
 
 /** The file of this side for a file that Node selected in another repository root. */
 export function sideModule(
   paths: ModulePaths,
   specifier: string,
+  context: ResolveHookContext,
   result: ResolveFnOutput,
 ): ResolveFnOutput {
   const file = nodeFile(result.url);
   if (file === undefined) return result;
   // Node keeps the path through a package link with `--preserve-symlinks`.
   const real = realpathSync.native(file);
-  if (
-    real.split(path.sep).includes("node_modules") ||
-    inside(paths.sourceRoot, real) ||
-    paths.dependencyDirectory(real)
-  )
+  const installed = (file: string) =>
+    file.split(path.sep).includes("node_modules");
+  if (installed(real) || paths.dependencyDirectory(real)) return result;
+  const parent = nodeFile(context.parentURL);
+  const link =
+    installed(file) ||
+    (/^\.\.?\//.test(specifier) && parent !== undefined && linked.has(parent));
+  if (inside(paths.sourceRoot, real)) {
+    if (link) linked.add(real);
     return result;
+  }
   const root = paths.repositoryRoots.find((root) => inside(root, real));
   if (root === undefined) return result;
   const mapped = paths.resolveSync(real, specifier, undefined, {
@@ -63,6 +86,7 @@ export function sideModule(
     throw new Error(
       `module ${target} has no build in this side, and Node cannot load its source ${source}`,
     );
+  if (link) linked.add(mapped);
   const url = pathToFileURL(mapped);
   ({ search: url.search, hash: url.hash } = new URL(result.url));
   // The package of this side decides the format, not the package that Node selected.
@@ -77,7 +101,6 @@ function select(
   { next, native }: NodeResolve,
 ): ResolveFnOutput {
   const parent = nodeFile(context.parentURL);
-  const conditions = new Set(context.conditions);
   if (
     !paths.dependencyRoot ||
     parent === undefined ||
@@ -86,31 +109,51 @@ function select(
     !(bareSpecifier(specifier) || specifier.startsWith("#"))
   )
     return next(specifier, context);
+  const require = required(context.conditions);
   try {
     const local = next(specifier, context);
     const file = nodeFile(local.url);
     if (file === undefined || inside(paths.sourceRoot, file)) return local;
+    // Another result than the default one comes from the `paths` of `require.resolve`.
+    if (require && native(() => defaultFile(parent, specifier)) !== file)
+      return local;
   } catch (error) {
     if (!viteMissingImport(error)) throw error;
   }
+  let importer = parent;
   if (specifier.startsWith("#")) {
-    // The manifest of this side names the package, not the one of the working tree.
+    // The manifest of this side names the package, and Node looks it up from its folder.
     const own = nearestPackage(new PhysicalInputs(), path.dirname(parent));
+    const conditions = new Set(context.conditions);
     const name = own && packageImport(own.manifest, specifier, conditions);
-    if (!name || !bareSpecifier(name)) return next(specifier, context);
+    if (
+      !name ||
+      !bareSpecifier(name) ||
+      !inside(paths.sourceRoot, own.directory)
+    )
+      return next(specifier, context);
     specifier = name;
+    importer = path.join(own.directory, "package.json");
   }
-  const importer = path.join(
+  importer = path.join(
     paths.dependencyRoot,
-    logical(paths.sourceRoot, parent),
+    logical(paths.sourceRoot, importer),
   );
   // Node ignores another parent URL in the hook of a `require`.
-  if (conditions.has("require")) {
+  if (require) {
     const file = native(() => createRequire(importer).resolve(specifier));
     return { url: pathToFileURL(file).href, shortCircuit: true };
   }
   const parentURL = pathToFileURL(importer).href;
   return next(specifier, { ...context, parentURL });
+}
+
+function defaultFile(parent: string, specifier: string): string | undefined {
+  try {
+    return createRequire(parent).resolve(specifier);
+  } catch {
+    return undefined;
+  }
 }
 
 /** Whether Node loads a source that a compiler normally reads. */
