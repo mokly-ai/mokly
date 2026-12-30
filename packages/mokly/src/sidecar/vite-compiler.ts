@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import type { build } from "esbuild";
 
 import type { BundleCapture } from "../generated/sidecar/BundleCapture.js";
@@ -9,6 +11,8 @@ import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 import type { Bundled } from "./bundle.js";
 import { bundleResult, restore } from "./compiled.js";
 import type { ModulePaths } from "./module-paths.js";
+import { logical } from "./path-scope.js";
+import { storybookFileLinks } from "./storybook-file-links.js";
 import { storybookLinks } from "./storybook-links.js";
 import type { StorybookLinks } from "./storybook-links.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
@@ -152,6 +156,17 @@ export class ViteCompiler {
           toolchain,
           probes,
           links,
+        );
+        const mains = [...main.keys()].map((file) => [
+          logical(params.sourceRoot, path.dirname(file)),
+          file,
+        ]);
+        importLinks.push(
+          ...storybookFileLinks(
+            paths,
+            compiled.storybookPreviews,
+            Object.fromEntries(mains),
+          ),
         );
         if (importLinks.length) compiled.importLinks = importLinks;
         const generation = restore(params, compiled, modules);

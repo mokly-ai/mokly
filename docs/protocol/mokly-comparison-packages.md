@@ -192,6 +192,8 @@ cannot load. These loads count:
 - a stylesheet that a PostCSS plugin reports as an exact file dependency
 - a configured renderer, PostCSS module, or local stylesheet, and a local
   stylesheet that a component declares
+- a link that Git ignores on the path of a configured root, a Storybook folder,
+  a preview file, or a `main.*` file
 
 A reported path through a symbolic link uses the status of its first link.
 When a PostCSS load reports both the written path and its target, Mokly checks
@@ -204,10 +206,19 @@ later target of a `paths` pattern or as an installed package. It also gives none
 when Mokly cannot tell how the compiler found the file, such as when a Vite
 plugin answers the import itself, or when one module imports the file both
 through the link and without it with Vite. A link in a nested checkout or
-submodule gives no such warning. Two
-[spellings of one file](./mokly-git.md#file-listings) give one warning. Changes
-runs in `build` and `publish` without `--no-changes`, and in Serve when it
-classifies Changes.
+submodule gives no such warning.
+
+Mokly checks the path of a root or a Storybook folder as it checks the path of
+an import, also at each link of a chain. The roots include the folders that a
+`main.*` file lists. `{path}` then ends at the folder. When an ignored link to a
+file below that folder already gives a warning, the folder gives none. A default
+`.storybook` gives a warning only for a preview file that a story uses, and for
+a `main.*` file that the Vite compile or the framework lookup reads. A real
+folder that Git ignores gives no warning.
+
+Two [spellings of one file](./mokly-git.md#file-listings) give one warning.
+Changes runs in `build` and `publish` without `--no-changes`, and in Serve when
+it classifies Changes.
 
 | Git status of the file          | Warning                                                                               |
 | ------------------------------- | ------------------------------------------------------------------------------------- |

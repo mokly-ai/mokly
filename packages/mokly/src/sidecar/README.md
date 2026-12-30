@@ -1850,6 +1850,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) records
   the name that reaches the lookup of Vite, so an import that a plugin answers
   itself gives no path.
+  `storybookFileLinks` in
+  [`src/sidecar/storybook-file-links.ts`](./storybook-file-links.ts) gives the
+  paths to the preview files and to the `main.*` files that the compile read.
   `CompiledGeneration` keeps the paths as `importLinks`.
 - [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
   `failedLookups`, the files that a failed request puts into the `lookups` of its
