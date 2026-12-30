@@ -83,7 +83,15 @@ export class ViteInstallState {
         state,
       });
     }
-    if (written.length) reportMainLoad({ sourceRoot, inputs: {}, written });
+    if (written.length)
+      reportMainLoad({
+        sourceRoot,
+        inputs: {},
+        written,
+        links: [],
+        folders: {},
+        found: {},
+      });
   }
 
   /**

@@ -121,7 +121,7 @@ export const commentThreadInput = componentInput({
       className={
         "comment-thread" + (flat === true ? " comment-thread-flat" : "")
       }
-      aria-label="Comment thread"
+      aria-label="Conversation"
     >
       {flat !== true && (
         <div className="comment-thread-head">

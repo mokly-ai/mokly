@@ -66,6 +66,9 @@ pub struct JavaScriptGeneration {
     pub folder_graphs: Arc<[JavaScriptFolderGraph]>,
     /// Module targets reached by a bundled package-name import.
     pub package_imports: BTreeSet<String>,
+    /// Paths by which imports reach their modules through a symbolic link. They are no render
+    /// input. The comparison checks whether Git ignores one of the links.
+    pub import_links: Vec<String>,
     /// Digest of the bundle settings without the source root, the selected dependency
     /// directories, and the resolved runtime packages, shared by every render input key.
     pub environment: String,

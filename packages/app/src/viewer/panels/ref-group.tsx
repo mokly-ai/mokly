@@ -11,7 +11,7 @@ import { rowElementId } from "./active-row";
 import { frameClass, PanelList, RowEnd, RowItem } from "./panel-rows";
 import type { PanelRow, RowSize, WaitingPanelRow } from "./panel-rows";
 
-/** A reference while the switcher's read runs: its name and its line are the read's. */
+/** A reference while the palette's read runs: its name and its line are the read's. */
 const waitingRef: WaitingPanelRow = {
   id: "waiting",
   waiting: true,
@@ -117,7 +117,7 @@ function cssLength(length: unknown): number | string | undefined {
 }
 
 /**
- * A group's rows as options of the switcher's listbox: the same rows at the
+ * A group's rows as options of the palette's listbox: the same rows at the
  * same density as `PanelList`, in a list and list items that `listReset` and
  * the package's item padding draw, because the package's list holds only
  * list items, which a listbox may not hold. The list and its items have no
@@ -167,11 +167,11 @@ function RefOptions({
 }
 
 /**
- * One group of the switcher's references under its label, as the catalogue's
+ * One group of the palette's references under its label, as the catalogue's
  * `RefGroup` draws it. Only a group with references shows, so while the read
  * runs, `waiting` is the label's width in its own type, as a CSS length: the
  * label is a bar, and one placeholder row, `row` or a reference's, stands for
- * the rows. A loaded group is a group of the switcher's listbox, `listId`,
+ * the rows. A loaded group is a group of the palette's listbox, `listId`,
  * named by its label, `before` counts the options of the groups above it, and
  * `active` is the key of the row that the search's keys are on, when it is in
  * the group. A `name` label is a name that a person wrote, such as a branch,

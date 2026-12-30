@@ -10,14 +10,14 @@ import { Action } from "../page-parts";
 /**
  * The notices that stop the next message, in the package's notice frame,
  * with the registered controls in its slot of actions: under the log of the
- * Agent tab in place of the reader's composer, or in the New branch dialog
+ * Agent tab in place of the reader's composer, or in the New thread box
  * in place of its field.
  */
 
 /**
  * A notice of what stops the next message: its title, one line of why
  * where the title does not say it, and the way on. Under the log it keeps
- * the panel's inset, and in the New branch dialog, `plain`, the dialog's.
+ * the panel's inset, and in the New thread box, `plain`, the dialog's.
  */
 function Notice({
   title,
@@ -66,10 +66,12 @@ function NoLoginNotice({
   detail,
   billing = false,
   frame,
+  tone,
 }: {
   detail: string;
   billing?: boolean;
   frame: AgentNoticeFrame;
+  tone: "primary" | "secondary";
 }) {
   return (
     <Notice
@@ -82,7 +84,7 @@ function NoLoginNotice({
             instance="agent-connect"
             label={agentCopy.noLogin.action}
             to="app/settings/agents"
-            tone="primary"
+            tone={tone}
             size="sm"
           />
           {billing && (
@@ -116,7 +118,7 @@ const spentNotices = {
 
 /**
  * The notice that takes the composer's place, or the message field's in the
- * New branch dialog, while the workspace gets no new sandbox time: when
+ * New thread box, while the workspace gets no new sandbox time: when
  * sessions resume and the minutes that the workspace used. An owner gets
  * the one way on, in the primary tone, and every other starter reads the
  * sentence that asks an owner in its place.
@@ -125,11 +127,13 @@ function SpentNotice({
   plan,
   owner = true,
   frame,
+  tone = "primary",
 }: {
   plan: SpentPlan;
   /** Whether the reader is an owner, who can change the plan or the limit. */
   owner?: boolean;
   frame: AgentNoticeFrame;
+  tone?: "primary" | "secondary";
 }) {
   const { copy, to } = spentNotices[plan];
   return owner ? (
@@ -142,7 +146,7 @@ function SpentNotice({
           instance={plan === "free" ? "agent-upgrade" : "agent-open-billing"}
           label={copy.action}
           to={to}
-          tone="primary"
+          tone={tone}
           size="sm"
         />
       }
@@ -185,14 +189,17 @@ function SignInNotice({ frame }: { frame: AgentNoticeFrame }) {
 
 /**
  * One notice that stops the next message, under the log with the panel's
- * inset, or `plain` in the New branch dialog, in place of its field.
+ * inset, or `plain` in the New thread box, in place of its field.
  */
 export function StopNoticeBlock({
   notice,
   frame = "panel",
+  tone = "primary",
 }: {
   notice: StopNotice;
   frame?: AgentNoticeFrame;
+  /** The notice's own action, which a filled action beside it outranks. */
+  tone?: "primary" | "secondary";
 }) {
   switch (notice.kind) {
     case "sign-in":
@@ -202,6 +209,7 @@ export function StopNoticeBlock({
         <SpentNotice
           plan={notice.plan}
           frame={frame}
+          tone={tone}
           {...(notice.owner === undefined ? {} : { owner: notice.owner })}
         />
       );
@@ -210,6 +218,7 @@ export function StopNoticeBlock({
         <NoLoginNotice
           detail={notice.detail}
           frame={frame}
+          tone={tone}
           {...(notice.billing === undefined ? {} : { billing: notice.billing })}
         />
       );

@@ -12,25 +12,28 @@ gets 403 `permission-denied` on these routes when it holds the required scope.
 
 ## Credential-Only And Anonymous Routes
 
-| Method and path                               | Credential                                      |
-| --------------------------------------------- | ----------------------------------------------- |
-| `GET /v1/health`                              | Anonymous                                       |
-| `GET /v1/configuration`                       | Anonymous                                       |
-| `GET /.well-known/oauth-authorization-server` | Anonymous                                       |
-| `POST /v1/oauth/token`                        | Anonymous; a public client with PKCE            |
-| `POST /v1/oauth/revoke`                       | Anonymous; the token in the body                |
-| `POST /v1/oauth/authorizations`               | Credential-only; the session and its CSRF token |
-| `POST /v1/session`                            | Credential-only; the session only               |
-| `DELETE /v1/session`                          | Credential-only; the session only               |
-| `POST /v1/auth/magic-links`                   | Anonymous                                       |
-| `POST /v1/auth/callback`                      | Anonymous; the magic link in the body           |
-| `POST /v1/auth/preview`                       | Anonymous; the preview password in the body     |
-| `POST /v1/auth/github`                        | Anonymous                                       |
-| `POST /v1/auth/github/callback`               | Anonymous; the GitHub flow in the body          |
-| `POST /v1/connect/exchange`                   | Anonymous; the connect code in the body         |
-| `GET /v1/connect/link`                        | Credential-only; the link token                 |
-| `POST /v1/github/webhooks`                    | Anonymous; the signature of the delivery        |
-| `POST /v1/billing/webhooks`                   | Anonymous; the signature of the delivery        |
+| Method and path                                 | Credential                                      |
+| ----------------------------------------------- | ----------------------------------------------- |
+| `GET /v1/health`                                | Anonymous                                       |
+| `GET /v1/configuration`                         | Anonymous                                       |
+| `GET /.well-known/oauth-authorization-server`   | Anonymous                                       |
+| `GET /.well-known/oauth-protected-resource/mcp` | Anonymous                                       |
+| `POST /v1/oauth/register`                       | Anonymous                                       |
+| `GET /v1/oauth/client`                          | Credential-only; the session only               |
+| `POST /v1/oauth/token`                          | Anonymous; a public client with PKCE            |
+| `POST /v1/oauth/revoke`                         | Anonymous; the token in the body                |
+| `POST /v1/oauth/authorizations`                 | Credential-only; the session and its CSRF token |
+| `POST /v1/session`                              | Credential-only; the session only               |
+| `DELETE /v1/session`                            | Credential-only; the session only               |
+| `POST /v1/auth/magic-links`                     | Anonymous                                       |
+| `POST /v1/auth/callback`                        | Anonymous; the magic link in the body           |
+| `POST /v1/auth/preview`                         | Anonymous; the preview password in the body     |
+| `POST /v1/auth/github`                          | Anonymous                                       |
+| `POST /v1/auth/github/callback`                 | Anonymous; the GitHub flow in the body          |
+| `POST /v1/connect/exchange`                     | Anonymous; the connect code in the body         |
+| `GET /v1/connect/link`                          | Credential-only; the link token                 |
+| `POST /v1/github/webhooks`                      | Anonymous; the signature of the delivery        |
+| `POST /v1/billing/webhooks`                     | Anonymous; the signature of the delivery        |
 
 ## Account, API Keys And Logins
 
@@ -124,11 +127,11 @@ results.
 
 | Method and path                                        | Scope           |
 | ------------------------------------------------------ | --------------- |
-| `GET /v1/projects/{projectId}/threads`                 | `reviews:read`  |
-| `POST /v1/projects/{projectId}/threads`                | `reviews:write` |
-| `GET /v1/threads/{threadId}`                           | `reviews:read`  |
-| `PATCH /v1/threads/{threadId}`                         | `reviews:write` |
-| `POST /v1/threads/{threadId}/comments`                 | `reviews:write` |
+| `GET /v1/projects/{projectId}/comment-threads`         | `reviews:read`  |
+| `POST /v1/projects/{projectId}/comment-threads`        | `reviews:write` |
+| `GET /v1/comment-threads/{threadId}`                   | `reviews:read`  |
+| `PATCH /v1/comment-threads/{threadId}`                 | `reviews:write` |
+| `POST /v1/comment-threads/{threadId}/comments`         | `reviews:write` |
 | `PATCH /v1/comments/{commentId}`                       | `reviews:write` |
 | `DELETE /v1/comments/{commentId}`                      | `reviews:write` |
 | `GET /v1/reviews/{reviewId}`                           | `reviews:read`  |
@@ -190,6 +193,11 @@ means a missing or ended credential.
 | `POST /v1/projects/{projectId}/agent-sessions/{sessionId}/stop`                             | `agents:write`      |
 | `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff` | `agents:read`       |
 | `GET /v1/projects/{projectId}/start-branches`                                               | `agents:read`       |
+| `GET /v1/projects/{projectId}/threads`                                                      | `agents:read`       |
+| `POST /v1/projects/{projectId}/threads`                                                     | `agents:write`      |
+| `POST /v1/projects/{projectId}/threads/open`                                                | `agents:write`      |
+| `GET /v1/projects/{projectId}/threads/{threadRef}`                                          | `agents:read`       |
+| `PATCH /v1/projects/{projectId}/threads/{threadRef}`                                        | `agents:write`      |
 | `POST /v1/projects/{projectId}/view-sandboxes`                                              | `publications:read` |
 | `GET /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}`                               | `publications:read` |
 | `POST /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader`                       | `publications:read` |

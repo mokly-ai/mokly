@@ -44,7 +44,7 @@ layout gives the paths that its code may use.
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `cargo xtask check`                                   | Runs the local suites in sequence, in one checkout. Native runs only when selected. `--suite <name>` runs one suite.                                                                                                                                                                                   |
 | `cargo xtask executor`                                | Prints the executor that `check` selects, without warming boxes or running suites.                                                                                                                                                                                                                     |
-| `cargo xtask build-native`                            | Builds the `mokly` binary for the host target.                                                                                                                                                                                                                                                         |
+| `cargo xtask build-native`                            | Builds the `mokly` binary for the host target. `--fixture-output DIRECTORY` builds the contract fixture binary, with the version `0.0.0`, into the Cargo target directory `placeholder-version` under that directory and installs nothing.                                                             |
 | `cargo xtask rust-test-shard --partition INDEX/TOTAL` | Runs the Rust test units of one weighted test shard with nextest. `--no-fail-fast` reports every failure. `--native` leaves out the platform-neutral tests of the [native test scope](../docs/protocol/ci-verification-repository.md#native-test-scope). The repository and native test shards run it. |
 | `cargo xtask generate-types`                          | Writes the TypeScript types that the catalogue, model, and sidecar crates generate.                                                                                                                                                                                                                    |
 | `cargo xtask mokly-fixtures [--check]`                | Builds workspace Mokly and regenerates the cloud contract fixtures, or rejects fixture drift.                                                                                                                                                                                                          |
@@ -378,6 +378,8 @@ code.
   isolates Git identity, cache state, and loopback uploads.
   [`scripts/mokly-fixture-viewer.mjs`](./scripts/mokly-fixture-viewer.mjs)
   unpacks the frozen client for the export captures and refreshes it.
+  [`scripts/mokly-fixture-cli.mjs`](./scripts/mokly-fixture-cli.mjs) builds
+  the CLI of these captures with the placeholder version.
 - [`scripts/strict-command.mjs`](./scripts/strict-command.mjs) streams cloud
   commands and rejects reported test skips. [`scripts/testbox-cloud.mjs`](./scripts/testbox-cloud.mjs)
   exports the cloud worker of a box: it validates the remote source

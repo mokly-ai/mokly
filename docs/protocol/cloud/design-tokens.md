@@ -177,7 +177,7 @@ around rather than one it contains: `surface`, a hairline, a 10px radius and
 `shadow.medium`. **Floating** — a card that floats on the viewer's canvas,
 such as its State card and build card: `surface`, a hairline, `radius.float`
 and `shadow.float`. **Overlay** — the settings dialog and the panels that the
-viewer's switchers, History and Share open: `surface`, a hairline,
+viewer's project switcher, palette and Share open: `surface`, a hairline,
 `radius.float` and `shadow.deep` over a scrim, whose element owns its stacking
 context so no chrome beneath paints through it. The scrim is the shade at 24%
 in light and at 60% in dark, with no blur, so the canvas still reads beneath
@@ -187,11 +187,11 @@ forms of the panel, the dialog and its layer.
 Focus is a 2px solid `focus` outline with a 3px offset. Local links round it
 with `radius.tight`. A row that is one link draws it inside the row's frame,
 with the row's corners, because a panel clips its rows and the rows touch.
-The publication pill and the + joined to it draw the focus of the
+The publication pill draws the focus of the
 [Publication pill](./folio-viewer.md#compositions) instead.
 Forced-colors mode retains a system outline. The outline is never removed,
-except on a search whose keys move an active row, such as the [switcher's
-search](./viewer-chrome-switcher.md#search-and-keys). While a row is
+except on a search whose keys move an active row, such as the [palette's
+search](./viewer-chrome-palette.md#search-and-keys). While a row is
 listed, the active row draws the row's outline in the search's place. While no
 row is listed, the search's text caret is its focus mark. Decision: such a
 search draws no outline also while no row is listed, rather than its own outline

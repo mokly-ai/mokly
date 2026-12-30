@@ -32,6 +32,7 @@ export type ActionIcon =
       | "external"
       | "signOut"
       | "history"
+      | "more"
       | "settings"
       | "close"
       | "back"

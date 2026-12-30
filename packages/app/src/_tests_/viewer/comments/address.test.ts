@@ -19,31 +19,38 @@ const path = "/acme/shop/branches";
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 test("the key names one thread by its UUID, and another value is a correction", () => {
-  assert.deepEqual(readThreadKey("?thread=" + first), {
+  assert.deepEqual(readThreadKey("?commentThread=" + first), {
     thread: first,
     corrected: false,
+    earlier: false,
   });
   assert.deepEqual(readThreadKey("?branch=main"), {
     thread: undefined,
     corrected: false,
+    earlier: false,
   });
-  assert.deepEqual(readThreadKey("?thread=nope"), {
+  assert.deepEqual(readThreadKey("?commentThread=nope"), {
     thread: undefined,
     corrected: true,
+    earlier: false,
   });
-  assert.deepEqual(readThreadKey(`?thread=${first}&thread=${second}`), {
-    thread: undefined,
-    corrected: true,
-  });
+  assert.deepEqual(
+    readThreadKey(`?commentThread=${first}&commentThread=${second}`),
+    {
+      thread: undefined,
+      corrected: true,
+      earlier: false,
+    },
+  );
 });
 
 test("the key changes alone, and every other key stays as it was", () => {
   assert.equal(
     threadHref(path, "?branch=main&catalogueScreen=app%2Fhome", first),
-    `${path}?branch=main&catalogueScreen=app%2Fhome&thread=${first}`,
+    `${path}?branch=main&catalogueScreen=app%2Fhome&commentThread=${first}`,
   );
   assert.equal(
-    threadHref(path, `?thread=${first}&branch=main`, undefined),
+    threadHref(path, `?commentThread=${first}&branch=main`, undefined),
     `${path}?branch=main`,
   );
 });
@@ -61,5 +68,24 @@ test("opening a thread pushes one entry, another thread replaces it, and the way
   act(() => result.current.drop());
   assert.equal(result.current.thread, undefined);
   assert.equal(window.location.search, "?branch=main");
+  unmount();
+});
+
+test("an earlier link opens its thread, and its key becomes the key of today in the same entry", () => {
+  assert.deepEqual(readThreadKey("?thread=" + first), {
+    thread: first,
+    corrected: false,
+    earlier: true,
+  });
+  window.history.replaceState(null, "", `${path}?thread=${first}&view=changes`);
+  const start = window.history.length;
+  const { result, unmount } = renderHook(() => useThreadAddress(path));
+  assert.equal(result.current.thread, first);
+  act(() => result.current.rename());
+  assert.equal(window.history.length, start);
+  assert.equal(window.location.search, `?view=changes&commentThread=${first}`);
+  assert.equal(result.current.earlier, false);
+  act(() => result.current.drop());
+  assert.equal(window.location.search, "?view=changes");
   unmount();
 });

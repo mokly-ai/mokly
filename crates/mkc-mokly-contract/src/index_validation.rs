@@ -67,7 +67,7 @@ fn entry(value: &str, title: &str, paths: &mut BTreeSet<String>, limits: Limits)
     Ok(())
 }
 
-fn path(value: &str, limits: Limits) -> Result<()> {
+pub(crate) fn path(value: &str, limits: Limits) -> Result<()> {
     if value.len() > limits.path() {
         return Err(Error::TooLarge { limit: Limit::Path });
     }

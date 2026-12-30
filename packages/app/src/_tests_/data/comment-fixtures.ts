@@ -1,5 +1,5 @@
-import type { Comment, Thread } from "../../data/comments";
-import { pathEntry } from "../../data/thread-entry";
+import { pathEntry } from "../../data/comment-thread-entry";
+import type { Comment, CommentThread } from "../../data/comments";
 
 export const shownScreen = "app/home";
 export const shownCommit = "a".repeat(40);
@@ -27,7 +27,7 @@ export function comment(over: Partial<Comment> = {}): Comment {
   };
 }
 
-export function thread(over: Partial<Thread> = {}): Thread {
+export function thread(over: Partial<CommentThread> = {}): CommentThread {
   return {
     id: "thread-1",
     branch: threadScope.branch,

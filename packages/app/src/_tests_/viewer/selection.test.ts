@@ -208,11 +208,11 @@ test("a panel that needs a publication is not opened over nothing", () => {
   const share = readViewerState({ panel: "share" }, nothing);
   assert.equal(share.state.panel, undefined);
   assert.equal(share.corrected, true);
-  // The switcher is how a reader finds a reference that has published, so it
+  // Threads is how a reader finds a reference that has published, so it
   // stays open on a project that has not.
-  const switcher = readViewerState({ panel: "switcher" }, nothing);
-  assert.equal(switcher.state.panel, "switcher");
-  assert.equal(switcher.corrected, false);
+  const threads = readViewerState({ panel: "threads" }, nothing);
+  assert.equal(threads.state.panel, "threads");
+  assert.equal(threads.corrected, false);
   // With a publication, sharing is exactly what the panel is for.
   const ready = readViewerState(
     { panel: "share" },

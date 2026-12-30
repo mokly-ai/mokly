@@ -118,7 +118,35 @@ export function PillReference({
   );
 }
 
-/** The chevron at the end of the pill, the switcher's glyph. */
+/**
+ * A thread as the pill draws it: its title in semibold sans, then, in the
+ * full pill, a hairline and its branch, or the number of the pull request that
+ * the address names, in small muted mono. The reference gives way first where
+ * the bar is narrow.
+ */
+export function PillThread({
+  title,
+  reference,
+}: {
+  title: string;
+  reference?: string;
+}) {
+  return (
+    <>
+      <span className="fo-canvas-pill-name fo-canvas-pill-thread" dir="auto">
+        {title}
+      </span>
+      {reference !== undefined && (
+        <span className="fo-canvas-pill-of">
+          <span className="fo-canvas-pill-rule" />
+          <code className="fo-canvas-pill-of-branch">{reference}</code>
+        </span>
+      )}
+    </>
+  );
+}
+
+/** The chevron at the end of the pill, the project control's glyph too. */
 export function PillChevron() {
   return (
     <span className="fo-canvas-pill-chevron">
@@ -131,28 +159,35 @@ export function PillChevron() {
  * The publication pill: the branch or pull request the stage is showing, the
  * short SHA of what the stage shows of it, and the way to another, as one
  * quiet Button that fills the pill and draws its parts as its own content, so
- * a press anywhere on the pill opens the switcher. The full pill draws the
+ * a press anywhere on the pill opens the palette's Threads tab. The full pill draws the
  * reference's glyph, the whole reference and the short SHA, which ends with
  * the chevron. The compact pill draws the glyph, the reference's compact name
  * and the chevron. In both, the whole reference and the short SHA are the
  * Button's name and the pill's tooltip, so a part that the bar drops stays in
- * the name.
+ * the name. A reference that belongs to a thread shows the thread instead, by
+ * its title, and the pill then draws no glyph and no SHA, which its name
+ * keeps.
  */
 export function PublicationTrigger({
   label,
   kind,
+  thread,
   status,
   open,
   onOpen,
 }: {
   label: string;
   kind?: ReferenceKind;
+  /** The thread that the reference belongs to, and what names it in there. */
+  thread?: { title: string; reference: string };
   status: PillStatus;
   open: boolean;
   onOpen: () => void;
 }) {
   const compact = useCompactBar();
-  const name = pillName(label, status);
+  const name = thread
+    ? thread.title + ", " + pillName(thread.reference, status)
+    : pillName(label, status);
   return (
     <PublicationPill title={name}>
       <Action
@@ -166,12 +201,28 @@ export function PublicationTrigger({
         testID="viewer-publication"
         content={
           <span className="fo-canvas-pill-content">
-            {kind && <PillGlyph kind={kind} />}
-            <PillReference
-              reference={compact ? compactName(label) : label}
-              kind={kind}
-            />
-            {compact ? <PillChevron /> : <PublicationMeta status={status} />}
+            {thread ? (
+              <>
+                <PillThread
+                  title={thread.title}
+                  reference={compact ? undefined : thread.reference}
+                />
+                <PillChevron />
+              </>
+            ) : (
+              <>
+                {kind && <PillGlyph kind={kind} />}
+                <PillReference
+                  reference={compact ? compactName(label) : label}
+                  kind={kind}
+                />
+                {compact ? (
+                  <PillChevron />
+                ) : (
+                  <PublicationMeta status={status} />
+                )}
+              </>
+            )}
           </span>
         }
       />

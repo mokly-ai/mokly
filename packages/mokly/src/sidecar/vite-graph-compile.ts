@@ -142,7 +142,7 @@ function resolutions(
   for (const [id, imports] of input.resolutions) {
     const importer = viteFile(id);
     if (!importer || !graphFiles.has(importer)) continue;
-    for (const [specifier, target] of imports) {
+    for (const [specifier, { target }] of imports) {
       const file = viteFile(target);
       if (!file || !graphFiles.has(file) || path.isAbsolute(specifier))
         continue;

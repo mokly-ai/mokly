@@ -62,6 +62,15 @@ the axes of each view in index order. `takes_comment()` says whether a comment
 can start on a view of a current entry, on its whole or on a part. No consumer needs to validate these
 facts again. The reader has no review types or derived snapshot list.
 
+`entries::CatalogueEntries` accepts the same indexes and gives the entries of
+every kind, for a reader that lists or opens them. It keeps variant and move
+paths, responsive views, document schemes and use-case step paths, and it
+includes removed entries of a known kind. An optional field with an unknown
+shape reads as absent. Decision: a reader of its own, because every parse of
+`CatalogueIndex` would otherwise hold these records for the upload and the
+viewer, which never read them. It parses the index twice, one parse after the
+other, so its peak memory is that of one parse.
+
 `error::Error` maps invalid bundles to 400, limits to 413, unsupported
 envelope, marker or index versions to 426, upload-memory exhaustion to 503
 and internal failures to 500. `UnsupportedVersion` carries the `ArtifactKind`
@@ -172,7 +181,7 @@ failing decoder.
 - [limits.rs](./src/limits.rs) — `Quotas` and `Limits::lowered`, the clamped receiver quotas.
 - [error.rs](./src/error.rs) — `Error`, `Rejection`, `Limit` and `ArtifactKind`, the typed rejections and their HTTP statuses.
 - [tests/dogfood.rs](./tests/dogfood.rs), [tests/compatibility](./tests/compatibility) and [tests/memory.rs](./tests/memory.rs) — the frozen-fixture, moves, index corpus and allocation tests.
-- [xtask/scripts/mokly-fixtures.mjs](../../xtask/scripts/mokly-fixtures.mjs) — the fixture generator, the CLI failure probes and the Node side of the index Changes-count corpus check, run by `cargo xtask mokly-fixtures`. [mokly-fixture-viewer.mjs](../../xtask/scripts/mokly-fixture-viewer.mjs) unpacks and refreshes the frozen viewer client.
+- [xtask/scripts/mokly-fixtures.mjs](../../xtask/scripts/mokly-fixtures.mjs) — the fixture generator, the CLI failure probes and the Node side of the index Changes-count corpus check, run by `cargo xtask mokly-fixtures`. [mokly-fixture-viewer.mjs](../../xtask/scripts/mokly-fixture-viewer.mjs) unpacks and refreshes the frozen viewer client. [mokly-fixture-cli.mjs](../../xtask/scripts/mokly-fixture-cli.mjs) builds the CLI of the export captures with the placeholder version.
 
 ### Related Docs
 

@@ -211,6 +211,7 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
                 plugin_sources: Vec::new(),
                 value_imports: Default::default(),
                 package_imports: Default::default(),
+                import_links: Vec::new(),
                 root_modules: BTreeMap::new(),
                 folder_graphs: Default::default(),
                 module_digests: BTreeMap::new(),

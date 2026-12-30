@@ -12,6 +12,8 @@ pub(super) const AGENT_SANDBOX_LOST: &str = "agent-sandbox-lost";
 /// The branch whose diff was requested has a paused sandbox.
 pub(super) const AGENT_SANDBOX_PAUSED: &str = "agent-sandbox-paused";
 pub(super) const ALREADY_MEMBER: &str = "already-member";
+/// GitHub refused the new branch of a thread.
+pub(super) const BRANCH_REFUSED: &str = "branch-refused";
 pub(super) const BUILD_ALREADY_ACTIVE: &str = "build-already-active";
 pub(super) const BUILD_ALREADY_PUBLISHED: &str = "build-already-published";
 pub(super) const BUILD_INELIGIBLE: &str = "build-ineligible";
@@ -50,6 +52,8 @@ pub(super) const SLUG_RESERVED: &str = "slug-reserved";
 pub(super) const SLUG_TAKEN: &str = "slug-taken";
 pub(super) const START_BRANCH_MISSING: &str = "start-branch-missing";
 pub(super) const SUBSCRIPTION_ACTIVE: &str = "subscription-active";
+/// Another thread already has the branch.
+pub(super) const THREAD_BRANCH_TAKEN: &str = "thread-branch-taken";
 pub(super) const UNAUTHENTICATED: &str = "unauthenticated";
 pub(super) const UNAVAILABLE: &str = "unavailable";
 pub(super) const UPLOAD_BLOB_MISMATCH: &str = "upload-blob-mismatch";

@@ -18,7 +18,7 @@ function refusal(reason: string): ApiError {
   });
 }
 
-const onGitHub = agentBranch({ onGitHub: true });
+const onGitHub = agentBranch({ onGitHub: true, commits: 1 });
 const url = "https://github.com/jo/project/pull/5";
 
 test("the branch line offers Open pull request only where a press can pass", () => {
@@ -33,6 +33,11 @@ test("the branch line offers Open pull request only where a press can pass", () 
   assert.deepEqual(offer({ branch: agentBranch({ onGitHub: false }) }), {
     kind: "none",
   });
+  // A new thread's branch is on GitHub before its first commit.
+  assert.deepEqual(
+    offer({ branch: agentBranch({ onGitHub: true, commits: 0 }) }),
+    { kind: "none" },
+  );
   assert.deepEqual(offer({ canAdd: false }), { kind: "none" });
   assert.deepEqual(offer({ signInRequired: true }), { kind: "none" });
   // A closed pull request leaves Open pull request, as after a merge.
@@ -40,6 +45,7 @@ test("the branch line offers Open pull request only where a press can pass", () 
     offer({
       branch: agentBranch({
         onGitHub: true,
+        commits: 1,
         pullRequest: { number: 5, state: "closed", url },
       }),
     }),

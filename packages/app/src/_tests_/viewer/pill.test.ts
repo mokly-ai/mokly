@@ -67,6 +67,23 @@ test("a pull request keeps its number in semibold before its title in sans", asy
   }
 });
 
+test("a thread's pill shows its title and its reference, on a compact bar the title alone, and keeps every word in its name", async () => {
+  const pill = {
+    ...branch,
+    thread: { title: "Give the cards one height", reference: "jo/lima-1a2b" },
+  };
+  const full = control(await drawn(pill, false));
+  assert.equal(full.name, "Give the cards one height, jo/lima-1a2b, 72d6047");
+  const title = "fo-canvas-pill-name fo-canvas-pill-thread";
+  assert.equal(textOf(full.inside, title), "Give the cards one height");
+  assert.equal(textOf(full.inside, "fo-canvas-pill-of-branch"), "jo/lima-1a2b");
+  assert.doesNotMatch(full.inside, /fo-canvas-pill-glyph|mono-value/);
+  const compact = control(await drawn(pill, true));
+  assert.equal(compact.name, full.name);
+  assert.equal(textOf(compact.inside, title), "Give the cards one height");
+  assert.doesNotMatch(compact.inside, /fo-canvas-pill-of/);
+});
+
 test("a pill with no commit on the stage shows no hairline and no SHA", async () => {
   const { name, inside } = control(
     await drawn({ ...branch, status: {} }, false),

@@ -69,6 +69,8 @@ thiserror = "2.0.21"
 [features]
 design-matrix = []
 mock = ["dep:unimock", "mokly-publish/mock"]
+# Only the contract fixture generator enables this feature.
+placeholder-version = []
 
 [target."cfg(unix)".dependencies]
 bytes = "1.12.1"
