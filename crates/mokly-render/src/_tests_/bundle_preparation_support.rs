@@ -32,6 +32,7 @@ pub(super) fn definitions() -> Definitions {
         components: vec![],
         stories: vec![],
         story_registrations: None,
+        repository_loads: None,
         diagnostics: vec![],
     }
 }

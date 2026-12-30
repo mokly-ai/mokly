@@ -830,6 +830,10 @@ view after the edit and counts real process starts and hello calls.
   mapping, it keeps the logical names.
   [`ListedProjections`](./src/listed_projections.rs) answers its projections
   from one listing of each directory.
+- [`src/repository_loads.rs`](./src/repository_loads.rs) adds the repository files
+  that Node loaded behind an installed module of a Vite base to the value imports
+  of that module, in the whole graph and in each folder graph. So they enter the
+  keys of the base documents and link no stylesheet.
 - [`src/bundle_repairs.rs`](./src/bundle_repairs.rs) holds the `describe` that
   callers use. After a failure in a Serve head, it maps the files of the failed
   bundle request, or those of the bundle that a later step rejected, into the
