@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import { fileDigest } from "../packages/mokly/src/sidecar/file-digests.js";
 
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
+import { link, write } from "./helpers/native_resolution.js";
 
 for (const vite of ["vite", "vite-floor"] as const)
   test(`the setup of ${vite} records each import of a PostCSS config that loads slowly`, async (context) => {
@@ -80,4 +82,55 @@ export default {
 };`,
   );
   await assert.rejects(fixture.compile(), /changed during .*tools\/kept\.mjs/);
+});
+
+test("a slow PostCSS config of a base loads the repository files of its installed packages from the base", async (context) => {
+  const fixture = await reviewFixture(context, "base");
+  const [head] = fixture.params.repositoryRoots;
+  assert.ok(head);
+  fixture.params.moduleResolution.packageRoots.unshift(head);
+  const modules = path.join(head, "node_modules");
+  await fs.unlink(modules);
+  for (const name of ["vite", "react", "react-dom"])
+    await link(path.resolve("node_modules", name), path.join(modules, name));
+  await link(path.join(head, "packages/color"), path.join(modules, "color"));
+  await write(
+    path.join(modules, "installed/index.js"),
+    'module.exports = require("color");',
+  );
+  for (const [root, color] of [
+    [head, "blue"],
+    [fixture.root, "red"],
+  ] as const) {
+    const folder = path.join(root, "packages/color");
+    await write(path.join(folder, "package.json"), '{ "name": "color" }');
+    await write(
+      path.join(folder, "index.js"),
+      `module.exports = ${JSON.stringify(color)};`,
+    );
+  }
+  await fixture.write("src/review.css", "body { color: green; }");
+  await fixture.write(
+    "src/review.mockup.ts",
+    reviewPage(
+      "[color, css].join()",
+      'import color from "installed"; import css from "./review.css?inline";',
+    ),
+  );
+  await fixture.write(
+    "postcss.config.mjs",
+    `await new Promise((resolve) => setTimeout(resolve, 1000));
+const { default: color } = await import("installed");
+export default {
+  plugins: [{ postcssPlugin: "color", Declaration(node) { node.value = color; } }],
+};`,
+  );
+  const bundle = await fixture.compile();
+  const { html } = await fixture.render(bundle);
+  assert.match(html, /<body>red,body { color: red; }<\/body>/);
+  assert.equal(
+    bundle.compiled.metadataInputs["packages/color/index.js"],
+    await fileDigest(`${fixture.root}/packages/color/index.js`),
+  );
+  await fixture.sidecar.call("shutdown");
 });
