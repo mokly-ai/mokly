@@ -25,7 +25,7 @@ import { SamplePicture } from "./sample-screen";
 /**
  * The chips of attached files, in the package's parts with the panel's
  * glyphs and words: the chips over the composer's field, which the Agent
- * tab and the New branch dialog share, and the chips under a sent message.
+ * tab and the New thread box share, and the chips under a sent message.
  */
 
 const copy = attachmentCopy;
@@ -176,7 +176,7 @@ const { shot, log, recording, pastedText, pastedImage } = attachedFiles;
 
 /**
  * What the composer holds of its attachments in each drawing of the Agent
- * tab and of the New branch dialog: the screenshot and the console log that
+ * tab and of the New thread box: the screenshot and the console log that
  * the clip picked, the log while it uploads, after its upload failed, and
  * with a recording above the size limit beside them, the two chips under a
  * blank field, the files of a long paste of text and of a pasted

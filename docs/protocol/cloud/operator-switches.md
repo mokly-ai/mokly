@@ -100,8 +100,8 @@ refusal of the API is the only word on a switch that the page could not read.
 - **Agent messages paused.** The quiet warning line over the reader's
   composer says "Agent messages are paused for now", with no action, and
   Send is off, as `app/viewer/branch/agent/messages-paused` draws it. The
-  first message of the New branch dialog shows the same line, and Create is
-  off. Enter sends nothing while its button is off. A send that the API
+  message of the New thread box shows the same line, and Create thread is off
+  while the box has a message. Enter sends nothing while its button is off. A send that the API
   refuses with `agent-messages-paused` keeps the draft and reads the answer
   again. That refusal is newer than the answer that the page holds, so the
   line shows and both buttons are off at once, in both places. They stay so

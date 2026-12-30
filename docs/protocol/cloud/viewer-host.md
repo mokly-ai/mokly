@@ -189,7 +189,7 @@ its Project group:
   panel offers it beside an entry. Its `tab` names the `agent` host tab, so
   that tab's key hint names `a`. The host passes the key only to a reader
   who has that tab.
-- Shift+B, labelled `Switch branch`, opens Branches in the
+- Shift+B, labelled `Switch branch`, opens Threads in the
   [command palette](./viewer-chrome-palette.md#opening), as the publication
   pill does.
 - Shift+H, labelled `History`, opens History in the palette, as its control

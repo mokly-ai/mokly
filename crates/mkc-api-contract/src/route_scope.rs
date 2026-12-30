@@ -27,6 +27,8 @@ impl Operation {
             Self::GetHealth
             | Self::GetConfiguration
             | Self::GetOAuthDiscovery
+            | Self::GetMcpResourceMetadata
+            | Self::RegisterOAuthClient
             | Self::ExchangeOAuthToken
             | Self::RevokeOAuthToken
             | Self::SendMagicLink
@@ -39,6 +41,7 @@ impl Operation {
             | Self::ReceiveBillingWebhook => ScopeRequirement::Anonymous,
             Self::RotateSession
             | Self::SignOut
+            | Self::GetOAuthClient
             | Self::IssueOAuthAuthorization
             | Self::OpenConnectLink => ScopeRequirement::CredentialOnly,
             Self::GetSession => ScopeRequirement::Required(Scope::AccountRead),
@@ -94,12 +97,13 @@ impl Operation {
             Self::RequestBuild | Self::CancelBuild => {
                 ScopeRequirement::Required(Scope::BuildsWrite)
             }
-            Self::ListThreads | Self::GetThread | Self::GetReview | Self::ListReviewAudit => {
-                ScopeRequirement::Required(Scope::ReviewsRead)
-            }
-            Self::CreateThread
-            | Self::ResolveThread
-            | Self::ReplyToThread
+            Self::ListCommentThreads
+            | Self::GetCommentThread
+            | Self::GetReview
+            | Self::ListReviewAudit => ScopeRequirement::Required(Scope::ReviewsRead),
+            Self::CreateCommentThread
+            | Self::ResolveCommentThread
+            | Self::ReplyToCommentThread
             | Self::EditComment
             | Self::DeleteComment
             | Self::ApprovePublication
@@ -135,10 +139,15 @@ impl Operation {
             | Self::ListAgentSessionEvents
             | Self::GetAgentTurnFileDiff
             | Self::ListStartBranches
+            | Self::ListThreads
+            | Self::GetThread
             | Self::ListAccountAgentLogins
             | Self::ListWorkspaceAgentLogins => ScopeRequirement::Required(Scope::AgentsRead),
             Self::UploadAgentAttachment
             | Self::CreateAgentBranch
+            | Self::CreateThread
+            | Self::OpenThread
+            | Self::UpdateThread
             | Self::OpenAgentBranchPullRequest
             | Self::ReportAgentBranchReader
             | Self::IssueScreenGrant

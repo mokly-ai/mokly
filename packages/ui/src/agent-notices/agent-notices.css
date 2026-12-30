@@ -61,6 +61,12 @@
   padding-block: 4px;
 }
 
+.mbk-agent-line[data-frame="plain"] {
+  padding-block: 0;
+  padding-inline: 0;
+  border-top: 0;
+}
+
 .mbk-agent-line + .mbk-agent-line {
   padding-top: 0;
   border-top: 0;

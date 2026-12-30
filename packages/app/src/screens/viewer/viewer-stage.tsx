@@ -59,11 +59,11 @@ export function ViewerStage({
   const { showTab: showAgent } = agent;
   const { showTab: showComments } = comments;
   const { onPanel } = slots;
-  // The pill offers the switcher once it names the reference.
-  const switcher = slots.subject.label !== undefined;
+  // The pill opens Threads once it names the reference.
+  const threads = slots.subject.label !== undefined;
   const hostKeys = useMemo(
-    () => viewerHostKeys({ showComments, showAgent, switcher, onPanel }),
-    [showComments, showAgent, switcher, onPanel],
+    () => viewerHostKeys({ showComments, showAgent, threads, onPanel }),
+    [showComments, showAgent, threads, onPanel],
   );
   const commentsView = comments.onStageView;
   const contextView = agent.context.onStageView;

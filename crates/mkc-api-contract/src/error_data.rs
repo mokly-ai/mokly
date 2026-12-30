@@ -82,6 +82,16 @@ pub struct BusyAgentBranch {
     pub session: BusyAgentSession,
 }
 
+/// The thread that has the branch that another thread asked for.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ThreadBranchTaken {
+    /// The short ID of that thread.
+    pub short_id: String,
+    /// The title of that thread.
+    pub title: String,
+}
+
 /// Recovery context for a current, historical or reserved slug conflict.
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

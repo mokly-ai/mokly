@@ -16,6 +16,7 @@ import { FeedbackDialog } from "../../viewer/panels/feedback";
 import { isPaletteTab } from "../../viewer/panels/palette-tabs";
 import { ProjectsPanel } from "../../viewer/panels/projects";
 import { SharePanel } from "../../viewer/panels/share";
+import type { ThreadPlace } from "../../viewer/panels/threads-read";
 import type { SelectionDefaults, PanelId } from "../../viewer/selection";
 
 import type { PaletteHost } from "./palette-host";
@@ -34,7 +35,7 @@ export interface PanelInput {
   shownCommit?: string;
   publicationRef?: PublicationRef;
   /**
-   * The reference whose own address this is, whose switcher row says Current:
+   * The reference whose own address this is, whose palette row says Current:
    * at one commit, the row leads back to the reference.
    */
   addressRef?: PublicationRef;
@@ -47,8 +48,10 @@ export interface PanelInput {
   /** The ID of the open thread, which Share's link names too. */
   thread?: string;
   onClose: () => void;
+  /** The project's threads, for a reader who has them. */
+  threads?: ThreadPlace;
   onFollow: (href: string) => void;
-  /** Called as the reader follows an agent branch's row in the palette. */
+  /** Called as the reader opens a branch or a thread in the palette. */
   onFollowAgent?: (branch: string) => void;
   onSelectScreen: (screen?: string) => void;
   /** What the command palette reads of the viewer screen. */
@@ -95,6 +98,7 @@ export function ViewerPanelHost(input: PanelInput) {
             projectSlug: project.slug,
             current: input.publicationRef,
             address: input.addressRef,
+            threads: input.threads,
             onFollow: input.onFollow,
             onFollowAgent: input.onFollowAgent,
           },

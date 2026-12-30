@@ -9,7 +9,7 @@ import type {
 
 import { Action } from "../../components/action";
 import { CommentGlyph } from "../../components/comment-icons";
-import type { ThreadAnchor } from "../../data/comments";
+import type { CommentThreadAnchor } from "../../data/comments";
 
 import { commentCopy } from "./copy";
 import { scopedStore } from "./scoped-store";
@@ -19,15 +19,15 @@ export type PickChoice = "screen" | "instance" | "element";
 
 /** The parts of a pick: the element, and the instance that holds it. */
 export interface PickedParts {
-  element: ThreadAnchor;
-  instance?: ThreadAnchor;
+  element: CommentThreadAnchor;
+  instance?: CommentThreadAnchor;
 }
 
 /** The anchor of a picked element at the shown commit. */
 export function elementAnchor(
   commit: string,
   element: ElementRef,
-): ThreadAnchor {
+): CommentThreadAnchor {
   return {
     commit,
     screenPath: element.screenPath,
@@ -84,10 +84,10 @@ function findInstance(
  * detail does not name it.
  */
 export async function instancePart(
-  element: ThreadAnchor,
+  element: CommentThreadAnchor,
   detail: ViewerSourceSnapshot["readDetail"],
   titles: ReadonlyMap<string, string>,
-): Promise<ThreadAnchor | undefined> {
+): Promise<CommentThreadAnchor | undefined> {
   const { part } = element;
   if (part.kind !== "element" || part.owner?.kind !== "instance")
     return undefined;
@@ -126,7 +126,7 @@ export interface CommentPick {
   pending: boolean;
   choose: (next: PickChoice) => void;
   /** The anchor that the choice names, or nothing for the screen. */
-  anchor: ThreadAnchor | undefined;
+  anchor: CommentThreadAnchor | undefined;
   clear: () => void;
 }
 
@@ -204,7 +204,7 @@ export function useCommentPick(input: {
       const pending = detail !== undefined;
       change(() => ({ parts, pending, choice: undefined }));
       if (detail === undefined) return;
-      const settle = (instance: ThreadAnchor | undefined) =>
+      const settle = (instance: CommentThreadAnchor | undefined) =>
         change((current) =>
           current?.parts === parts
             ? {

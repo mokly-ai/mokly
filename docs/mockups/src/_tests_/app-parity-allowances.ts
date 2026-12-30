@@ -89,9 +89,9 @@ export const allowedStates: readonly StateAllowance[] = [
     todo: "viewer-unresolved-project-lacks-mockup.md draws the stage before it has resolved a reference",
   },
   {
-    file: "viewer/panels/switcher.tsx",
+    file: "viewer/panels/palette-threads.tsx",
     title: "More branches and pull requests",
-    todo: "switcher-truncated-list-lacks-mockup.md draws the switcher's list stopping at its cap",
+    todo: "switcher-truncated-list-lacks-mockup.md draws the palette's list of threads and references stopping at its cap",
   },
 ];
 

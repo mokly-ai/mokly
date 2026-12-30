@@ -15,7 +15,7 @@ import { addressPlace, useOverlayFocus } from "../../viewer/focus";
  */
 function Viewer({ open, search }: { open: boolean; search: string }) {
   useOverlayFocus(
-    open ? "switcher" : undefined,
+    open ? "threads" : undefined,
     addressPlace("/acme/shop/branches", search),
     () => null,
   );
@@ -30,22 +30,22 @@ function Viewer({ open, search }: { open: boolean; search: string }) {
   );
 }
 
-/** Open the switcher from the pill, then end it at another address. */
+/** Open Threads from the pill, then end it at another address. */
 function focusedAfter(search: string): string | undefined {
   const at = "?branch=main&commit=a1";
   const view = render(createElement(Viewer, { open: false, search: at }));
   const pill = document.querySelector<HTMLElement>("#pill");
   pill?.focus();
-  const panel = at + "&panel=switcher";
+  const panel = at + "&panel=threads";
   view.rerender(createElement(Viewer, { open: true, search: panel }));
   view.rerender(createElement(Viewer, { open: false, search }));
   return document.activeElement?.id;
 }
 
-test("a dismissed switcher leaves the focus on its control", () => {
+test("dismissed Threads leaves the focus on its control", () => {
   assert.equal(focusedAfter("?commit=a1&branch=main"), "pill");
 });
 
-test("a branch chosen in the switcher moves the focus to the viewer", () => {
+test("a branch chosen in Threads moves the focus to the viewer", () => {
   assert.equal(focusedAfter("?branch=topic"), "viewer");
 });

@@ -40,7 +40,7 @@ const wideWidth = 620;
 
 /**
  * A wide panel's card stands near the top of a pointer surface, as the
- * catalogue's New branch dialog does, rather than in its middle: `top` below
+ * catalogue's New thread box does, rather than in its middle: `top` below
  * the top of the viewer, 18vh unless the panel says otherwise, which the
  * frame's own 24px inset is part of.
  */
@@ -109,7 +109,7 @@ function useClaim(claim: Claim | undefined): void {
 
 /**
  * What leads a panel in its bar, in place of the visible title, as the
- * switcher's search does: the body renders it, so it keeps its own state, and
+ * palette's search does: the body renders it, so it keeps its own state, and
  * the bar shows it up to Close. The title stays the document's heading for
  * assistive technology.
  */
@@ -182,7 +182,7 @@ function PanelKeyFooter({ rowActive }: KeyState) {
  * the shared Canvas panel sheet draws the bar, the body and the rows under. The
  * body can claim the bar's lead, show the key footer, and close the panel.
  *
- * A panel whose bar holds its own row, such as the New branch dialog's top
+ * A panel whose bar holds its own row, such as the New thread box's title
  * row, passes it as `header`: the title then stays the document's heading for
  * assistive technology alone. Such a panel can be `wide`, a card of the
  * dialog's own width near the top of the viewer, and can keep its Close for

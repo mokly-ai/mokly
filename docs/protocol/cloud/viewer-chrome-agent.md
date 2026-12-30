@@ -3,46 +3,9 @@
 Status: In rare cases, a screen reader misses "Working" or hears it twice. The working announcement item (`plans/follow-ups/working-announcement-misses-rare-orders.md`) decides whether and how the tab changes that.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
-the + beside the branch selector, the New branch dialog, the agent branches of the
-branch selector, the Agent tab of the viewer's right panel, and the live stage.
+the
+Agent tab of the viewer's right panel, and the live stage.
 [Agent sessions](./agent-sessions.md) owns what the panel shows and does.
-
-## New Branch
-
-[Viewer chrome: New branch](./viewer-chrome-new-branch.md) defines the +
-beside the branch selector and the New branch dialog.
-
-## The Branch Selector
-
-- The bar's branch selector lists every agent branch of the project, also one
-  that is not on GitHub yet. Reason: other members read its sessions there.
-- Each agent branch is one row of the Branches group, in the group's order by
-  name after the default branch. Its row takes the place of the row that the
-  branch list gives for its name.
-- An agent branch's row has no status dot and no line: no sandbox state and
-  no short SHA, because the list gives no publication of the stage.
-- The row says Current by the
-  [Current row rule](./viewer-chrome-switcher.md#current-row) of every row.
-  Only the branch's own address, or a project address that shows the branch,
-  shows its live screens.
-- A press on the row opens the branch's address. While the Agent tab is
-  current, it stays current there once the branch's viewer shows an entry,
-  with no sheet opened on a phone. Reason: a reader who follows sessions keeps
-  the sessions in view. From any other tab, and on every other row, the new
-  viewer opens on its own first tab.
-- Decision: only the Agent tab carries over, rather than every tab, because
-  Browse and Inspect keep the viewer's own rule for a new viewer.
-- The branch selector reads the agent branches only where the
-  [configuration answer](./rest-api-surface.md#configuration-answer) says
-  `branchSandboxes: true`. Its rows wait for that answer, so no agent branch
-  joins rows that the reader already sees. Where the answer says false, has
-  no such field, or its read failed, the selector lists the branches and the
-  pull requests as it does on a project without agent branches.
-- When the read of the agent branches fails, the branch selector lists the
-  branches and the pull requests as it does on a project without agent
-  branches. Decision: the other rows stay, rather than the failure of the
-  whole selector, because every reader uses the selector, and a reader without
-  member access cannot read the agent branches.
 
 ## The Agent Tab
 
@@ -59,9 +22,10 @@ beside the branch selector and the New branch dialog.
 - The Agent tab keeps the right panel's width and its separator, as every
   tab does. Decision by Cal on 2026-12-16: the reader resizes the panel, not
   the tab, so a tab switch never changes the width.
-- The tab shows the sessions of the shown branch. The
-  [branch selector](#the-branch-selector) lists every agent branch of the
-  project.
+- The tab shows the sessions of the shown branch. While the tab is current, it
+  stays current when the reader opens another [thread](./threads.md), once
+  that viewer shows an entry, with no sheet opened on a phone. Reason: a
+  reader who follows sessions keeps the sessions in view.
 - While the tab reads the shown branch, it shows only its state part in its
   placeholder form, centred in the body, titled "Reading the agent branch".
   The pill and the stage keep the branch's publication until the read answers.
@@ -73,14 +37,11 @@ beside the branch selector and the New branch dialog.
 - A failed read of the branch is an alert, "The agent branch couldn’t load",
   with Try again and Details, centred where the state part stands.
 - When the API cannot use the GitHub token of a reader who can start an agent
-  branch, the tab and the New branch dialog show the sign-in notice, as
+  branch, the tab and the New thread box show the sign-in notice, as
   [Roles](./agent-sessions.md#roles) says. It says "Your GitHub sign-in has
   ended", with **Sign in with GitHub**. In a session that the reader runs, and
-  in a draft tab, it takes the composer's place. On the default branch
-  with no sessions, it takes the place of the composer and of its line
-  "Starts a new branch from {branch}", because that line says what the
-  composer's message does. In the New branch dialog, it stands in place of the field and the
-  foot, as the spent notice does. In a session that another member runs, it
+  in a draft tab, it takes the composer's place. In
+  the New thread box, it stands in place of the fields and the foot. In a session that another member runs, it
   stands over the line "{starter} runs this session.". Reason: that reader
   still adds sessions and opens the pull request with the token.
 - The tab's head is the tab row: one tab for each session that the reader has
@@ -146,7 +107,9 @@ beside the branch selector and the New branch dialog.
   prompt. Reason: a press then can only fail.
 - On a branch with no sessions, the tab shows a draft with the composer, as
   [Agent Branches](./agent-sessions.md#agent-branches) says. On the default
-  branch, the line "Starts a new branch from {branch}" stands above it. A
+  branch, the tab has no composer. It says "Work with Claude in a thread" and
+  offers New thread, which opens the
+  [New thread box](./viewer-chrome-new-thread.md). A
   reviewer's tab there says "No sessions on this branch", with no composer.
 - The log shows the member's message, its
   [context chip](./agent-sessions-context.md#the-log) and its

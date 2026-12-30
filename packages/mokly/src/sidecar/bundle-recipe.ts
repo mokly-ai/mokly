@@ -17,6 +17,7 @@ import type { Bundled } from "./bundle.js";
 import { capturedPlan } from "./captured-plan.js";
 import { bundleResult, generationId, restore } from "./compiled.js";
 import { metadataDigest } from "./file-digests.js";
+import { bundleImportLinks } from "./import-links.js";
 import type { Measurements } from "./measurements.js";
 import type { ModulePaths } from "./module-paths.js";
 import { recordBundlePackages } from "./nearer-packages.js";
@@ -77,10 +78,11 @@ export async function bundleRecipe(
         return paths.workspaceLookups.marked(evidence);
       })
     : undefined;
-  const files = await measurements.run("sidecar.bundle.graph", () =>
-    compiledGraph(compiled, paths, inputs.copies),
-  );
-  const { modules: graph, physical, entryModules } = files;
+  const files = await measurements.run("sidecar.bundle.graph", async () => {
+    const files = await compiledGraph(compiled, paths, inputs.copies);
+    return { ...files, ...bundleImportLinks(compiled.metafile!, paths, files) };
+  });
+  const { modules: graph, physical, entryModules, importLinks } = files;
   const previews = namePreviews(params.sourceRoot, previewProbe, entryModules);
   const roots = rootModules(params.sourceRoot, inputPaths, entryModules);
   // The compilation identity: module paths, imports and non-CSS source and
@@ -265,6 +267,7 @@ export async function bundleRecipe(
     ].sort(),
     ...directories,
     ...files.templates,
+    ...(importLinks.length && { importLinks }),
     inputs: physicalInputs,
     metadataInputs,
   };

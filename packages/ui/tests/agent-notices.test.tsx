@@ -83,6 +83,20 @@ test("a line over the composer is a status with its glyph hidden, its words, its
   assert.equal(line.getAttribute("data-action"), null);
 });
 
+test("a line has the panel's frame by default, or none in a host's own frame", () => {
+  const { rerender } = render(
+    <AgentLine glyph={<svg />}>Agent messages are paused for now</AgentLine>,
+  );
+  const line = screen.getByRole("status");
+  assert.equal(line.getAttribute("data-frame"), "panel");
+  rerender(
+    <AgentLine frame="plain" glyph={<svg />}>
+      Agent messages are paused for now
+    </AgentLine>,
+  );
+  assert.equal(line.getAttribute("data-frame"), "plain");
+});
+
 test("an aside stands in the composer's place by default, or above the composer", () => {
   const { container } = render(
     <>

@@ -59,12 +59,13 @@ only the menu drawings import, where a drawing stands those menus: under the
 control that the drawing draws open.
 `viewer.css`,
 which the application links, imports the stage, panel, settings, menu,
-check, cloud and presence sheets, `viewer-new-branch.css`, New branch's + joined to the pill in
-both bars, `agents-new-branch.css`, the New branch dialog,
+check, cloud and presence sheets, `viewer-threads.css`, the Threads panel, a thread's pill and menu and the
+New thread box, `viewer-message-box.css`, the frame of a dialog that sends a
+message, which Send feedback takes,
 `agents-refusals.css`, the refusals that the cloud places in the Agent tab
 under its own classes, `agents-stage.css`, what the live stage adds: the cover
 over the start branch's dimmed screens, and
-`agents-waits.css`, the waits of the Agent tab and of the New branch dialog, so
+`agents-waits.css`, the waits of the Agent tab, so
 every product drawing and the application draw those surfaces from the same
 rules. A Canvas sheet that only the drawings need loads only in the drawings
 whose modules import it. The package draws the Agent tab itself.
@@ -130,7 +131,11 @@ the web. The approval page, `app/account/oauth-authorize`, is a standard
 screen with no done state for the CLI, because the CLI's loopback listener
 answers after **Allow** or **Cancel** with a page of its own. Its session wait
 and its drawing for the desktop app, `desktop`, with its `done` variant, are
-screens beside it. The code page, `app/account/oauth-code`, repeats its
+screens beside it, and so are the drawing for an app outside Mokly, `outside`,
+with Allow at work and refused as its states and a checked app as its
+variant, that page's session wait and its failed read of the app. `outside`
+owns its folder, where the drawing for an app on the reader's computer,
+`local`, with its `done` variant, is a screen beside it. The code page, `app/account/oauth-code`, repeats its
 canonical drawing for Loading, because the code arrives in its address.
 `app/viewer/pull-request` owns its folder the same way, with the closed,
 fork, live and Team pull request cards beside it. The build card composes one
@@ -197,7 +202,9 @@ header names the reader.
 `src/_tests_/desktop-sign-in.test.ts` those of the desktop app's sign-in: the
 window's entry, the approval page for the desktop app and where the window's
 landing leads. `src/_tests_/oauth-authorize.test.ts` holds those of the
-approval page for the CLI and of the code page, and
+approval page for the CLI and of the code page,
+`src/_tests_/oauth-outside.test.ts` those of the approval page for an outside
+app, and
 `src/_tests_/api-keys.test.ts` those of the two API key panes and the
 Signed-in apps pane.
 

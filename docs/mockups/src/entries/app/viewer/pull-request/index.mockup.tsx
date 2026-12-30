@@ -56,7 +56,7 @@ export default defineScreen({
       slug: "error",
       title: "Pull request · Error",
       description:
-        "Pull request — the publication is unavailable and the switcher recovers it.",
+        "Pull request — the publication is unavailable and the list of threads recovers it.",
       tags: ["product", "canvas", "viewer", "error"],
       props: { state: "error" },
     },

@@ -86,16 +86,17 @@ gets CSS that the product's own build does not apply.
 
 ## Imports Inside Stylesheets
 
-The setup resolves and inlines every import inside a stylesheet. The
-stylesheets of a renderer are the files of its closure. Under the adapter,
-that closure holds the renderer's top-level stylesheets and each file that
-their transform reports as a dependency. Mokly removes each renderer
-stylesheet only from the stylesheets that JavaScript imports. A CSS Module is
-a stylesheet of a renderer only when that renderer's bundle has a class map
-for its path. A CSS Module that Vite inlines into a renderer stylesheet as plain CSS
-does not supply its scoped selectors. A renderer stylesheet that a preview or
-entry stylesheet imports comes back after the renderer's CSS, as in the
-project's own Vite build. The
+The setup resolves and inlines every import inside a stylesheet. An import that
+a plugin such as Tailwind's looks up resolves by the same rules on both
+comparison sides. The stylesheets of a renderer are the files of its closure.
+Under the adapter, that closure holds the renderer's top-level stylesheets and
+each file that their transform reports as a dependency. Mokly removes each
+renderer stylesheet only from the stylesheets that JavaScript imports. A CSS
+Module is a stylesheet of a renderer only when that renderer's bundle has a
+class map for its path. A CSS Module that Vite inlines into a renderer
+stylesheet as plain CSS does not supply its scoped selectors. A renderer
+stylesheet that a preview or entry stylesheet imports comes back after the
+renderer's CSS, as in the project's own Vite build. The
 [nested-import diagnostic](./mokly-imported-styles-postcss.md#transform) does
 not apply under the adapter.
 

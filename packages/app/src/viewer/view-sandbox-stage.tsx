@@ -145,7 +145,7 @@ export function ViewSandboxCard({
 
 /**
  * A reader without member access, at a reference with no ready publication:
- * one line, with no action, because the pill opens the switcher.
+ * one line, with no action, because the pill opens the command palette.
  */
 export function NothingToShow({ pullRequest }: { pullRequest: boolean }) {
   return (

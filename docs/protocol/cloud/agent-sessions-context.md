@@ -76,7 +76,7 @@ interface ContextComponent {
 ## The Composer
 
 These rules hold for the composer of the Agent tab and for the field of the
-[New branch dialog](./viewer-chrome-new-branch.md).
+[New thread box](./viewer-chrome-new-thread.md).
 
 - While the stage shows a frame, the composer shows the chip of the context
   first in its row of chips, before the attachments. The row is the list
@@ -106,7 +106,7 @@ These rules hold for the composer of the Agent tab and for the field of the
 - A send gives the context of the chip that the composer shows. After the
   send, the chip stays, because the stage still shows the same context. When
   the API refuses the send, Try again sends the same context again.
-- The New branch dialog sends the context of the stage under it, also when
+- The New thread box sends the context of the stage under it, also when
   its Start from list names another branch. Reason: the first message names
   the screen that the member read.
 - A message that steers a running turn takes a context too.

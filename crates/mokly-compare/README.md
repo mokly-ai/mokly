@@ -696,7 +696,8 @@ dependencies, and no test uses the internet.
   runs the side scheduler with rules from [`src/pass_read_state.rs`](./src/pass_read_state.rs)
   and packed inputs from [`src/pass_lead_buffer.rs`](./src/pass_lead_buffer.rs).
 - The private [`src/ignored_modules.rs`](./src/ignored_modules.rs) builds the
-  `ignored-module` warnings from exact path statuses in `mokly-git`. It uses
+  `ignored-module` warnings from exact path statuses in `mokly-git`. It adds
+  each path of `JavaScriptGeneration::import_links` that Git ignores. It uses
   the workspace layout rule in `mokly-css` to check source recovery and
   select the override hint for ignored files.
 - [`src/base_reader.rs`](./src/base_reader.rs) defines `BaseReader`, the

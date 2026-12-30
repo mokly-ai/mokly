@@ -93,6 +93,8 @@ const parsers: {
     isText(buildId) ? { buildId } : undefined,
   "build-already-published": ({ publicationId }) =>
     isText(publicationId) ? { publicationId } : undefined,
+  "thread-branch-taken": ({ shortId, title }) =>
+    isText(shortId) && isText(title) ? { shortId, title } : undefined,
 };
 
 /** Every reason that carries data, as the parsers name them. */

@@ -1,4 +1,4 @@
-import type { DevEnvironment, Rollup } from "vite";
+import type { DevEnvironment, Plugin, Rollup } from "vite";
 
 type ResolveOptions = Parameters<Rollup.PluginContext["resolve"]>[2];
 type CustomOptions = NonNullable<ResolveOptions>["custom"];
@@ -18,12 +18,17 @@ export interface ViteResolution {
   resolved: Rollup.PartialResolvedId;
   importer: string;
   source: string;
+  reached?: string | undefined;
 }
 
 interface DelegatedRequest extends ResolveRequest {
+  origin: ResolveRequest;
+  /** The request whose plugin asked for this one. */
+  outer: DelegatedRequest | undefined;
   kind: NonNullable<ResolveOptions>["kind"];
 }
 
+const reached = new WeakMap<ResolveRequest, string>();
 const delegated = new WeakMap<object, DelegatedRequest>();
 const kindForwarding = new WeakSet<DevEnvironment["pluginContainer"]>();
 
@@ -39,6 +44,27 @@ function delegatedRequest(
     (source === request.source || source === request.target)
   )
     return request;
+}
+
+/** Record the names that reach the lookup of Vite. It runs after each other `pre` plugin. */
+export function viteReachedNames(): Plugin {
+  return {
+    name: "mokly-reached",
+    enforce: "pre",
+    resolveId(source, _importer, { custom }) {
+      let request = custom && delegated.get(custom);
+      for (; request; request = request.outer)
+        reached.set(request.origin, source);
+    },
+  };
+}
+
+/**
+ * The last name of a request that reached the lookup of Vite. A plugin or an alias before it
+ * can replace the name, or answer without the lookup.
+ */
+export function reachedName(request: ResolveRequest): string | undefined {
+  return reached.get(request);
 }
 
 /** An alias can forward the same request with its replacement as the id. */
@@ -58,7 +84,12 @@ function resolveOptions(request: ResolveRequest, incoming?: ResolveOptions) {
       ? mokly.importer
       : request.importer;
   const custom = { ...incoming?.custom, mokly: { ...mokly, importer } };
-  delegated.set(custom, { ...request, kind: incoming?.kind });
+  delegated.set(custom, {
+    ...request,
+    kind: incoming?.kind,
+    origin: request,
+    outer: incoming?.custom && delegated.get(incoming.custom),
+  });
   return { ...incoming, custom };
 }
 

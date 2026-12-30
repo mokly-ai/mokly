@@ -19,6 +19,7 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  ThreadsView,
   InspectTab,
 } from "./published-viewer-types";
 import { StageCard } from "./stage-card";
@@ -56,9 +57,12 @@ type ViewerChromeProps = {
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
+      /** The Threads panel above the catalogue. */
+      threads?: ThreadsView;
       /** The view that the address names, such as `desktop-light`. */
       addressedView?: string;
       publication?: never;
+      rail?: never;
       cloud?: never;
       waiting?: never;
     }
@@ -71,8 +75,11 @@ type ViewerChromeProps = {
       inspect?: never;
       comments?: never;
       commentsTab?: never;
+      threads?: never;
       addressedView?: never;
       publication: ReactNode;
+      /** The Threads panel beside a stage with no catalogue. */
+      rail?: ReactNode;
       /** What the cloud machine behind the reference does, where it has one. */
       cloud?: CloudState;
       /** The project read the route still runs, which the frame waits for. */
@@ -99,6 +106,7 @@ export function ViewerChrome({
   viewport,
   heading,
   publication,
+  rail,
   cloud,
   account = defaultReader,
   workspace = sample.workspace,
@@ -115,6 +123,7 @@ export function ViewerChrome({
   inspect,
   comments,
   commentsTab,
+  threads,
   addressedView,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
@@ -161,10 +170,14 @@ export function ViewerChrome({
           {...(inspect === undefined ? {} : { inspect })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
+          {...(threads === undefined ? {} : { threads })}
           {...(addressedView === undefined ? {} : { addressedView })}
         />
       ) : (
         <ViewerStage
+          // A phone has no room beside the card, so there the pill opens the
+          // threads.
+          rail={viewport === "mobile" ? undefined : rail}
           bar={
             <ViewerBar
               viewport={viewport}

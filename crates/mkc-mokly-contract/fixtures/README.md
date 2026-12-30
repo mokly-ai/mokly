@@ -54,9 +54,10 @@ service receives an upload.
 
 The Plan marker must declare the build's entire inventory unchanged, plus
 `mokly-upload.json`. This check proves that `publish` declares the files that
-`build` writes, with the same digests and sizes. The generator verifies the
-captured workspace version.
-It replaces the client time and release number with fixed values, then updates
+`build` writes, with the same digests and sizes. The generator requires the
+[placeholder version](../../../docs/protocol/cloud/mokly-fixture-regeneration.md#placeholder-version)
+in the captured envelope.
+It replaces the client time with a fixed value, then updates
 the envelope's marker digest and size. It preserves all other
 producer JSON bytes. CLI processes use private cache and temporary directories.
 The generator checks the printed locations and removes retained publish builds.
@@ -68,11 +69,12 @@ It removes its whole temporary root on exit.
 `browser.manifest.json`, the modules under `browser/`, `shell.css`, and
 `assets/` with the brand mark, the two font faces, and their licence. The
 generator unpacks it into its private temporary root. For each `build` and
-`publish` capture, it runs the native binary of the workspace build directly,
-with the
+`publish` capture, it runs its own native binary directly, with the
 [native runtime inputs](../../../docs/protocol/mokly-package.md#native-runtime-inputs).
-`MOKLY_PACKAGE_ROOT` names `packages/mokly`, and `MOKLY_VIEWER_DIST` names the
-unpacked client. The `mokly` shim always sets that variable to the viewer that
+`cargo xtask build-native --fixture-output` builds that binary from the
+workspace with the placeholder version. `MOKLY_PACKAGE_ROOT` names a private
+copy of `packages/mokly` with the same version, and `MOKLY_VIEWER_DIST` names
+the unpacked client. The `mokly` shim always sets that variable to the viewer that
 it resolves, so these captures do not use the shim. The version check and the
 CLI failure probes still run the shim.
 

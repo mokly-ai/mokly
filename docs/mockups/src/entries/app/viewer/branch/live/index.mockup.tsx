@@ -42,7 +42,7 @@ export default defineScreen({
       slug: "starting",
       title: "Branch · Live · Starting",
       description:
-        "Standalone — the view sandbox starts as Cal opens the branch: Opening live screens over its setup steps, with the clone done and the install running. Onboarding's Open project and the switcher's branches with nothing ready arrive here.",
+        "Standalone — the view sandbox starts as Cal opens the branch: Opening live screens over its setup steps, with the clone done and the install running. Onboarding's Open project and a branch with nothing ready arrive here.",
       tags: ["product", "canvas", "viewer", "live", "loading"],
       useCasePaths: ["app/flows/onboarding", "app/flows/private-project"],
       props: { state: "starting" },

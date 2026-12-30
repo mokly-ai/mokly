@@ -26,7 +26,7 @@ test("the active row scrolls into view again when rows arrive above it", async (
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
       children: createElement(ViewerPanel, {
-        id: "switcher",
+        id: "threads",
         title: "Search",
         onClose: () => undefined,
         children: createElement(SearchList, {

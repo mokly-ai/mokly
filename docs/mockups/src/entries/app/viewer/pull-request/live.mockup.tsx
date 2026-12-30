@@ -32,7 +32,7 @@ export default defineScreen({
       slug: "starting",
       title: "Pull request · Live · Starting",
       description:
-        "Pull request — the pull request's view sandbox starts: Opening live screens over its setup steps, with the install running. The switcher's pull requests with nothing ready arrive here.",
+        "Pull request — the pull request's view sandbox starts: Opening live screens over its setup steps, with the install running. A pull request with nothing ready arrives here from the palette.",
       tags: ["product", "canvas", "viewer", "live", "loading"],
       props: { state: "starting" },
     },

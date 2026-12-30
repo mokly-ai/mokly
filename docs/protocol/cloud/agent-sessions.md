@@ -1,10 +1,10 @@
 # Agent Sessions
 
 An agent branch lets a member change a project's mockups from the viewer. The
-member writes a message in the New branch dialog, or in the Agent tab of a
-branch with no sessions. A message in the dialog makes a new branch from the
-branch that the member picks. A message in the Agent tab of a branch other
-than the default branch makes that branch an agent branch. The message then
+member writes a message in the New thread box, or in the Agent tab of a
+branch with no sessions. A message in the box makes a new branch from the
+branch that the member picks. A message in the Agent tab makes the shown
+branch an agent branch. Each such branch belongs to a [thread](./threads.md). The message then
 starts a Mokly sandbox for the branch, and starts a Claude session there. Claude edits the mockup source in the
 sandbox, the stage shows the branch's live screens, and Claude commits and
 pushes with `git` and `gh`. **Open pull request** opens the branch's pull
@@ -47,8 +47,9 @@ author and the pull request. GitHub App requests: server
 owns the GitHub token of a turn.
 Agent sessions: runtime (`docs/protocol/cloud/agent-sessions-runtime.md`)
 owns what Claude may use in a session.
-[Viewer chrome: agents panel](./viewer-chrome-agent.md) owns the + beside the
-branch selector, the New branch dialog, the Agent tab and the live stage.
+[Viewer chrome: agents panel](./viewer-chrome-agent.md) owns the Agent tab
+and the live stage, and
+[Viewer chrome: New thread](./viewer-chrome-new-thread.md) the New thread box.
 
 ## Agent Branches
 
@@ -57,27 +58,25 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
   and it has a start branch and the member who made or adopted it.
 - Each agent branch has one Mokly sandbox, and any number of sessions run on
   the branch in that sandbox.
-- The first message of the New branch dialog makes the agent branch, its
-  first session and its sandbox.
-- The Agent tab's draft on a branch with no sessions has two forms. On the
-  default branch, its first message makes a new agent branch, with the
-  default branch as the start branch. On every other branch of the
-  repository, its first message adopts the shown branch: the branch becomes
-  an agent branch with its own name, and the default branch is its start
-  branch. Claude then works on that branch.
-- When the shown branch is no branch of the repository, such as a pull
-  request from a fork, "This build" or "This project", the draft makes a new
-  agent branch from the default branch.
+- A message of the New thread box makes the agent branch, its first session
+  and its sandbox, as [Create](./threads.md#create) says.
+- The Agent tab's draft on a branch with no sessions adopts the shown branch
+  with its first message: the branch becomes an agent branch with its own
+  name, and Claude works on that branch. Its start branch is the branch that
+  Mokly made it from [for a thread](./threads.md#the-first-message), and else
+  the default branch.
+- On the default branch, and when the shown reference is no branch of the
+  repository, such as a pull request from a fork, "This build" or "This
+  project", the Agent tab has no draft and offers New thread.
 - Decision by Cal on 2026-12-21: the Agent tab works on the branch that it
   shows, rather than on a new branch, because the reader asks for a change
-  to that branch. The default branch keeps a new agent branch, so that a
-  change reaches it only through a pull request (decision 1 A of
-  2026-12-22). The + beside the branch selector still makes a new branch.
+  to that branch. The default branch takes no message, so that a
+  change reaches it only through a pull request.
 - Decision by Cal on 2026-12-22: the draft on an adopted branch shows no
   line over the composer, rather than "Claude works on {branch}" or "Claude
   commits and pushes to {branch}" (decision 3 B).
 - Decision: the first message makes the records, rather than the opening of
-  the dialog, because the first message starts the work and an empty record
+  the draft, because the first message starts the work and an empty record
   would need a cleanup of its own. A draft lives in the app only.
 - A new agent branch starts at the newest commit of its start branch. An
   adopted branch keeps its own commits. A start needs no publication of the
@@ -85,12 +84,11 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
 - Decision: Claude commits and pushes with `git` and `gh`, rather than
   through Publish by the GitHub App, and a change reaches the start branch
   only through a pull request.
-- The start branch of an adopted branch is the default branch, so Open pull
-  request targets the default branch. When the adopted branch already has an
+- Open pull request of an adopted branch targets its start branch. When the adopted branch already has an
   open pull request, the branch line links that pull request (decision 2 A of
   2026-12-22).
-- [Branch names](./agent-sessions-names-and-tabs.md#branch-names) owns the
-  name of an agent branch.
+- [Branch names](./threads.md#branch-names) owns the name of a new
+  branch.
 - No agent branch and no session ends. A branch's sandbox pauses when it is
   idle, as [Pause and resume](./agent-sessions-sandbox.md#pause-and-resume)
   says.
@@ -131,23 +129,23 @@ of any role. Public visibility alone never grants it.
 - A start needs a connected GitHub account, because Claude pushes with a
   GitHub token that Mokly makes from the user token of each turn's starter,
   as GitHub App requests (`docs/protocol/cloud/github-app-requests-server.md#the-github-token-of-a-turn`)
-  says. A reader without a connected GitHub account sees no + and no Agent
-  tab. A start from such a reader gets `permission-denied`, as a
+  says. A reader without a connected GitHub account has no New thread and
+  no Agent tab. A start from such a reader gets `permission-denied`, as a
   reviewer's start does, because the panel never offers that start.
-- An owner, admin or member with a connected GitHub account sees the + and
+- An owner, admin or member with a connected GitHub account has New thread and
   the Agent tab also when Mokly does not hold the account's token, or can no
   longer refresh it. The `githubTokenUsable` field of the `user` of
   [`GET /v1/session`](./auth-sessions.md#sessions) tells the app whether the
   API can use the reader's token. When it cannot, the Agent tab and the New
-  branch dialog ask the reader to sign in with GitHub again. Reason: such a
+  thread box ask the reader to sign in with GitHub again. Reason: such a
   reader then finds the way back to the panel.
 - The project read's `repositoryConnected` reports the
   [repository access rule](./github-app.md#repository-access). A project whose
-  `repositoryConnected` is false shows no + and no Agent tab, as for a reader
+  `repositoryConnected` is false shows no New thread and no Agent tab, as for a reader
   without GitHub. Decision: the same as for a reader without GitHub, rather than a dialog
   that names what is missing, or a refusal with a code of its own.
-- In a deployment without the key that seals agent logins, the app shows no +
-  and no Agent tab. The
+- In a deployment without the key that seals agent logins, the app shows no New
+  thread and no Agent tab. The
   [configuration answer](./rest-api-surface.md#configuration-answer) of such a
   deployment says `agentLogins: false`. Reason: no turn can run there, and a
   sign-in keeps no token, so the sign-in notice would never clear.
@@ -160,7 +158,7 @@ of any role. Public visibility alone never grants it.
   [The limit of two](./agent-sessions-sandbox.md#the-limit-of-two).
 - A private project of a Free workspace starts no agent branch and no
   session, as [Billing plan gates](./billing-plan-gates.md#plan-gated-writes)
-  defines. It shows no +, and its Agent tab shows the Team card of
+  defines. It shows no New thread, and its Agent tab shows the Team card of
   [Billing](./billing.md#copy).
 - The pools of [Agent usage](./agent-usage.md) bound the sandbox time and the
   Mokly credits that agent branches use.

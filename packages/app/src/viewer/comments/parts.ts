@@ -1,13 +1,13 @@
 import type { MarkerState } from "@mokly/viewer";
 
-import type { Thread, ThreadAnchor } from "../../data/comments";
+import type { CommentThread, CommentThreadAnchor } from "../../data/comments";
 import { personColor, personColors } from "../../presence/colors";
 import { readerInitials } from "../account-trigger";
 
 import { commentCopy, elementWords, pinWords } from "./copy";
 
 /** What a thread is on: the whole screen, an instance or an element. */
-export type ThreadPart = ThreadAnchor["part"];
+export type ThreadPart = CommentThreadAnchor["part"];
 
 /**
  * What a thread is on, as its row, its heading and its pin name it: an
@@ -28,7 +28,7 @@ const viewWords = {
 } as const;
 
 /** The view where a part's thread started, such as Mobile · Light. */
-export function viewName(anchor: ThreadAnchor): string | undefined {
+export function viewName(anchor: CommentThreadAnchor): string | undefined {
   if (anchor.part.kind === "screen") return undefined;
   return viewWords[anchor.viewport] + " · " + viewWords[anchor.colorScheme];
 }
@@ -69,7 +69,7 @@ export function commentPerson(
 export type ThreadPlace = "exact" | "guess" | "away" | "hidden" | "unknown";
 
 export function threadPlace(
-  thread: Thread,
+  thread: CommentThread,
   state: MarkerState | undefined,
 ): ThreadPlace {
   if (thread.anchor.part.kind === "screen") return "exact";
@@ -90,7 +90,7 @@ export function partAway(place: ThreadPlace): boolean {
  * place, that the part may have moved. A thread that names no author gives
  * only the part.
  */
-export function pinName(thread: Thread, place: ThreadPlace): string {
+export function pinName(thread: CommentThread, place: ThreadPlace): string {
   return pinWords(
     thread.authorName,
     partName(thread.anchor.part),

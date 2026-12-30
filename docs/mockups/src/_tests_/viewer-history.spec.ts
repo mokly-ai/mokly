@@ -11,6 +11,7 @@ import {
   historyDays,
   newestCommit,
 } from "../fixtures/commit-history";
+import { sydneyThread } from "../fixtures/threads";
 
 import { screenFile } from "./catalogue-paths";
 
@@ -97,7 +98,10 @@ for (const viewport of ["desktop", "mobile"] as const)
           await expect(
             page.locator(".fo-canvas-pill").filter({ visible: true }),
             to ?? "",
-          ).toHaveAttribute("title", historyBranch.reference + ", " + sha);
+          ).toHaveAttribute(
+            "title",
+            [sydneyThread.title, historyBranch.reference, sha].join(", "),
+          );
         }
       },
     );

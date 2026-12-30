@@ -3,7 +3,7 @@
 use crate::index::{CatalogueIndex, EntryViews};
 use crate::index_document::{Changes, Document};
 use crate::index_records::{ChangesCount, CountedRecord, Screen};
-use crate::index_values::ChangeKind;
+use crate::index_values::ChangeBucket;
 
 pub(crate) fn project(document: Document) -> CatalogueIndex {
     let mut records = Vec::new();
@@ -68,10 +68,10 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
     }
     let mut counts = ChangesCount::default();
     for record in &records {
-        match record.kind {
-            ChangeKind::Added => counts.added += 1,
-            ChangeKind::Removed => counts.removed += 1,
-            ChangeKind::Changed | ChangeKind::Unmodified => counts.changed += 1,
+        match record.kind.bucket() {
+            ChangeBucket::Added => counts.added += 1,
+            ChangeBucket::Removed => counts.removed += 1,
+            ChangeBucket::Changed => counts.changed += 1,
         }
         counts.moved += u64::from(record.previous_path.is_some());
     }
