@@ -270,8 +270,9 @@ Current service records follow these specific boundaries:
   original payloads, become eligible after 30 days and are removed by daily
   cleanup. Deliveries still waiting or being processed remain until processing
   reaches a terminal state.
-- A private catalogue access cookie lasts five minutes. The one-use access
-  grant that creates it expires with the same short access flow.
+- A private catalogue access cookie lasts up to 30 days, and it stops working
+  when you sign out or your session ends. The one-use access grant that creates
+  it expires after 60 seconds.
 - Successful publications remain until their project or workspace is deleted,
   whatever their age, branch or pull request state. Records of failed
   publication attempts become eligible for removal 30 days after the attempt
@@ -355,8 +356,9 @@ two preferences:
   absolute and seven-day idle lifetime;
 - the desktop app's sign-in, kept in encrypted storage when your computer
   offers it or in memory until the app quits;
-- a Secure, HttpOnly, host-only catalogue cookie lasting five minutes for a
-  private publication;
+- a Secure, HttpOnly, host-only catalogue cookie for a private publication. It
+  lasts up to 30 days, and it stops working when you sign out or your session
+  ends;
 - where Mokly offers agent sessions, a Secure, HttpOnly, host-only,
   partitioned cookie lasting five minutes on the host of an agent branch's
   live screens, so that a member can view them;

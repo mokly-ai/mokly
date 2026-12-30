@@ -57,6 +57,9 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   of the session cookie. It says that the desktop app keeps its sign-in in
   encrypted storage when the computer offers it or in memory until the app
   quits.
+- The Privacy Policy and the Security page say that the
+  [catalogue cookie](./catalogue-access.md#private-access) of a private
+  publication lasts up to 30 days and stops working when the sign-in ends.
 - For each item that the site keeps and for each preference, the Privacy Policy
   gives the purpose, says that the item stays in the browser, and says how to
   remove it.

@@ -113,7 +113,8 @@ origins. The application adds an iframe sandbox when it embeds a catalogue.
 
 Public projects can be read without a credential. Private publications require
 a one-use access grant exchanged on the publication host for a signed,
-host-only, Secure, HttpOnly cookie lasting five minutes. The application
+host-only, Secure, HttpOnly cookie. The cookie lasts up to 30 days and stops
+working when the sign-in that opened the publication ends. The application
 session is never sent to a publication host. Stored publication objects remain
 private in Google Cloud Storage; object hashes are not access credentials.
 
