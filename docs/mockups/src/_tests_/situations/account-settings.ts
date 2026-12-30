@@ -88,4 +88,14 @@ export const accountSettingsSituations = [
     states: ["default"],
     overlay: true,
   },
+  // Revoking a connected outside app, which the reader connects again.
+  {
+    path: "app/settings/signed-in-apps/revoke/outside",
+    family: "settings",
+    screen: "signed-in-apps",
+    name: "outside",
+    parent: "app/settings/signed-in-apps/revoke",
+    states: ["default"],
+    overlay: true,
+  },
 ] as const satisfies readonly ProductSituation[];

@@ -3,7 +3,12 @@ import type { KnownClient } from "../api/oauth_clients";
 import { everyScope, isScope } from "../api/scopes";
 import type { AuthorizationInput, Scope } from "../api/types";
 
+import { readOutsideRequest } from "./outside-request";
+import type { OutsideRequest } from "./outside-request";
+import { PromptAnswer } from "./prompt-answer";
 import { one } from "./provider-query";
+import { atMostOnce, protocolError, requestState } from "./request-rules";
+import type { RequestError } from "./request-rules";
 
 /**
  * The authorization request of `/oauth/authorize`, read from its address
@@ -11,11 +16,7 @@ import { one } from "./provider-query";
  * known clients. The page reads it before any request.
  */
 
-/** A refusal that the page sends back to the client's redirect. */
-export type RequestError =
-  "invalid_request" | "unsupported_response_type" | "invalid_scope";
-
-/** A request that the reader can allow. */
+/** A request of a known client that the reader can allow. */
 export interface AuthorizationRequest {
   client: KnownClient;
   /** What Allow sends, as the address gave it. */
@@ -27,24 +28,15 @@ export interface AuthorizationRequest {
 /** What the page makes of its address. */
 export type AuthorizationReading =
   /**
-   * No known client, or a redirect that the client does not own: the request
-   * has nowhere to send its error, so the page shows the invalid state.
+   * No client, or a redirect that the client may not use: the request has
+   * nowhere to send its error, so the page shows the invalid state.
    */
   | { kind: "invalid" }
   /** A refused request, answered at the client's own redirect. */
-  | { kind: "refused"; error: RequestError; answer: URL }
-  | { kind: "valid"; request: AuthorizationRequest };
-
-/** A PKCE `S256` challenge: 43 characters of unpadded base64url. */
-const challengeShape = /^[A-Za-z0-9_-]{43}$/;
-
-/** A `state` the server accepts: printable ASCII, one character at least. */
-const stateShape = /^[\x20-\x7e]+$/;
-
-/** Whether one optional parameter is absent or given exactly once. */
-function atMostOnce(params: URLSearchParams, name: string): boolean {
-  return params.getAll(name).length <= 1;
-}
+  | { kind: "refused"; error: RequestError; answer: PromptAnswer }
+  | { kind: "valid"; request: AuthorizationRequest }
+  /** A client that only the server can name, whatever its request holds. */
+  | { kind: "outside"; request: OutsideRequest };
 
 /** The scopes of a `scope` value, or nothing when one is not the client's. */
 function requestedScopes(
@@ -61,51 +53,39 @@ function requestedScopes(
   return everyScope.filter((scope) => requested.includes(scope));
 }
 
-/**
- * The first rule that the request breaks, in the order of the error table:
- * a missing, repeated or malformed parameter other than `scope`, then a
- * response type other than `code`, then the scope.
- */
+/** The first rule that the request breaks, in the order of the error table. */
 function requestError(
   params: URLSearchParams,
   client: KnownClient,
 ): RequestError | undefined {
-  const states = params.getAll("state");
-  if (
-    one(params, "response_type") === undefined ||
-    !challengeShape.test(one(params, "code_challenge") ?? "") ||
-    one(params, "code_challenge_method") !== "S256" ||
-    states.length > 1 ||
-    (states.length === 1 && !stateShape.test(states[0])) ||
-    !atMostOnce(params, "device_label")
-  )
-    return "invalid_request";
-  if (one(params, "response_type") !== "code")
-    return "unsupported_response_type";
-  return requestedScopes(params, client) === undefined
-    ? "invalid_scope"
-    : undefined;
+  const error = protocolError(params, ["device_label", "resource"]);
+  if (error !== undefined) return error;
+  if (requestedScopes(params, client) === undefined) return "invalid_scope";
+  return params.has("resource") ? "invalid_target" : undefined;
 }
 
 /** Read the request of one approval page address. */
 export function readAuthorizationRequest(
   search: string,
   appOrigin: string,
+  apiOrigin: string,
 ): AuthorizationReading {
   const params = new URLSearchParams(search);
   const clientId = one(params, "client_id");
   const client = clientId === undefined ? undefined : knownClient(clientId);
-  if (client === undefined || !atMostOnce(params, "redirect_uri"))
-    return { kind: "invalid" };
+  if (client === undefined) {
+    const request = readOutsideRequest(params, apiOrigin);
+    return request ? { kind: "outside", request } : { kind: "invalid" };
+  }
+  if (!atMostOnce(params, "redirect_uri")) return { kind: "invalid" };
   const redirectUri = params.get("redirect_uri") ?? undefined;
-  const states = params.getAll("state");
   const back = {
     client_id: client.id,
     redirect_uri: redirectUri,
-    state: states.length === 1 ? states[0] : undefined,
+    state: requestState(params),
   };
   const error = requestError(params, client);
-  const answer = oauthAuthorizationReturn(back, appOrigin, {
+  const answer = PromptAnswer.ofKnownClient(back, appOrigin, {
     error: error ?? "access_denied",
   });
   if (answer === undefined) return { kind: "invalid" };
