@@ -84,8 +84,8 @@ export function recordPostcssLoad(configs: ReadonlySet<string>): () => void {
   const load = new PostcssLoad(configs, scope.lookup.paths);
   scope.postcss = load;
   return () => {
+    if (scope.postcss === load) load.join(record);
     delete scope.postcss;
-    load.join(record);
   };
 }
 

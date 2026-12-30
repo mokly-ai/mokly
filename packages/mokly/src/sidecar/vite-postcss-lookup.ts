@@ -26,11 +26,10 @@ const searchPlaces = [
   ),
   ...scripts.map((suffix) => `postcss.config.${suffix}`),
 ];
-/**
- * The longest wait for a config that never ends, in milliseconds. Many setups can share such a
- * config, so each later one waits less.
- */
-let loadLimit = 10_000;
+/** The longest wait for a config that never ends, in milliseconds. */
+const loadLimit = 10_000;
+/** The configs that reached the limit. Many setups can share one, so each later one waits less. */
+const endless = new Set<string>();
 const active = new AsyncLocalStorage<VitePostcssLookup>();
 const require = createRequire(import.meta.url);
 let installed = false;
@@ -56,8 +55,9 @@ export class VitePostcssLookup {
   private readonly reported = new Set<string>();
   initial: Promise<SetupInput[]> = Promise.resolve([]);
   /** The end of the config load that Vite starts itself. */
-  private loaded: Promise<unknown> | undefined;
+  private loaded: Promise<boolean> | undefined;
   private stopObserving = () => {};
+  private join = () => {};
 
   constructor(
     private readonly paths: ModulePaths,
@@ -82,7 +82,11 @@ export class VitePostcssLookup {
       this.candidates.add(file);
     this.initial = this.snapshot();
     this.stopObserving = observeLoad(config, (load) => {
-      this.loaded = load.catch(() => undefined);
+      const ended = () => {
+        this.join();
+        return true;
+      };
+      this.loaded = load.then(ended, ended);
     });
   }
 
@@ -93,20 +97,21 @@ export class VitePostcssLookup {
    */
   async run<T>(start: () => Promise<T>): Promise<T> {
     installHooks();
-    const join = recordPostcssLoad(this.modules);
+    this.join = recordPostcssLoad(this.modules);
     try {
       const server = await active.run(this, start);
       if (this.loaded) {
+        const config = [...this.modules].join("\n");
         const ended = await Promise.race([
-          this.loaded.then(() => true),
-          delay(loadLimit, false, { ref: false }),
+          this.loaded,
+          delay(endless.has(config) ? 1000 : loadLimit, false, { ref: false }),
         ]);
-        if (!ended) loadLimit = 1000;
+        if (!ended) endless.add(config);
       }
       return server;
     } finally {
       this.stopObserving();
-      join();
+      this.join();
     }
   }
 
@@ -173,9 +178,11 @@ function observeLoad(
     return set.call(this, key, value);
   };
   const stop = () => {
-    if (WeakMap.prototype.set === observed) WeakMap.prototype.set = set;
+    if (WeakMap.prototype.set === observed)
+      Reflect.set(WeakMap.prototype, "set", set);
   };
-  WeakMap.prototype.set = observed;
+  // Node can freeze the prototype. The setup then does not wait for the load.
+  Reflect.set(WeakMap.prototype, "set", observed);
   return stop;
 }
 

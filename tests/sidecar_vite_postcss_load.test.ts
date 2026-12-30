@@ -57,3 +57,27 @@ module.exports = { plugins: require("./tools/kept.cjs") };`,
   assert.ok(!("tools/made.cjs" in compiled.metadataInputs));
   await fixture.sidecar.call("shutdown");
 });
+
+test("an edit after the load of a PostCSS config, while the server still starts, fails the compile", async (context) => {
+  const fixture = await reviewFixture(context);
+  await fixture.write("src/review.mockup.ts", reviewPage('"entry"'));
+  await fixture.write("tools/kept.mjs", "export default [];");
+  await fixture.write(
+    "postcss.config.mjs",
+    'export { default as plugins } from "./tools/kept.mjs";',
+  );
+  await fixture.write(
+    "vite.config.ts",
+    `import fs from "node:fs";
+export default {
+  plugins: [{
+    name: "slow-start",
+    async configureServer() {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      fs.writeFileSync(${JSON.stringify(`${fixture.root}/tools/kept.mjs`)}, "export default [ ];");
+    },
+  }],
+};`,
+  );
+  await assert.rejects(fixture.compile(), /changed during .*tools\/kept\.mjs/);
+});
