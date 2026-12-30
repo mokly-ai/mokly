@@ -1358,6 +1358,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that reuses the transform takes these lookups from `lookups`, so it reports
   them without a new lookup. Reports outside the selected roots or for existing
   non-file paths emit a diagnostic.
+  A module of this folder that replaces a function of Vite passes each argument on,
+  also one that it does not know, because a later Vite 8 release can add one.
 - [`vite-nested-transforms.ts`](./vite-nested-transforms.ts) notes each module that
   a load, transform, or resolve hook transforms with `transformRequest`. A cached
   module can hold the text of such a module, and Vite knows no import between them.

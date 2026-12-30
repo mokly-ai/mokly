@@ -58,15 +58,15 @@ export function configureViteCss(
   }
   const setupPaths = lookup.paths;
   const createResolver = config.createResolver.bind(config);
-  const resolver: ResolvedConfig["createResolver"] = (options) => {
-    const original = createResolver(options);
+  const resolver: ResolvedConfig["createResolver"] = (options, ...rest) => {
+    const original = createResolver(options, ...rest);
     if (!options?.preferRelative) return original;
     if (options.tryIndex === false && options.extensions?.length === 0)
-      return async (source, importer, aliasOnly, ssr) => {
+      return async (source, importer, aliasOnly, ...rest) => {
         const { active, current } = css;
         if (current && current === active)
           return current.urls.resolve(source, importer);
-        const resolved = await original(source, importer, aliasOnly, ssr);
+        const resolved = await original(source, importer, aliasOnly, ...rest);
         const file = resolved && viteFile(resolved);
         if (!file || !current) return resolved;
         return current.urls.locate(
@@ -75,13 +75,16 @@ export function configureViteCss(
         );
       };
     if (!options.mainFields?.includes("style")) return original;
-    const packages = createResolver({ ...options, preferRelative: false });
+    const packages = createResolver(
+      { ...options, preferRelative: false },
+      ...rest,
+    );
     // Vite's Sass and Less lookups never read the public directory.
     const plain = options.extensions?.join() === ".css";
-    return async (source, importer, aliasOnly, ssr) => {
+    return async (source, importer, aliasOnly, ...rest) => {
       const { current } = css;
       if (!current || aliasOnly)
-        return original(source, importer, aliasOnly, ssr);
+        return original(source, importer, aliasOnly, ...rest);
       const file = source.startsWith("file:") ? fileURLToPath(source) : source;
       const resolved = await recordLookups(current.lookups, async () => {
         // Vite lists the public files once, so a kept setup misses a new one.
@@ -95,8 +98,8 @@ export function configureViteCss(
           lookup,
           file,
           importer,
-          (target, from) => original(target, from, aliasOnly, ssr),
-          (target, from) => packages(target, from, aliasOnly, ssr),
+          (target, from) => original(target, from, aliasOnly, ...rest),
+          (target, from) => packages(target, from, aliasOnly, ...rest),
           options,
         );
       });
@@ -119,12 +122,12 @@ export function hookViteCss(
     plugins,
     "vite:css",
     (transform) =>
-      async function (code, id, options) {
+      async function (code, id, ...rest) {
         const active = css.forId(id);
         const value = !active && viteStylesheetValue(id);
         if (!active && !value)
           return css.exclusive(undefined, async () =>
-            transform.call(this, code, id, options),
+            transform.call(this, code, id, ...rest),
           );
         const file = viteFile(id)!;
         // The lightningcss transformer hashes this id into each scoped name.
@@ -137,14 +140,14 @@ export function hookViteCss(
             input(),
             reports.transformLookups(this.environment, id),
             async ({ urls, reported }) => {
-              this.addWatchFile = (file) => {
+              this.addWatchFile = (file, ...rest) => {
                 if (urls.owns(file)) return;
                 if (viteStylesheet(file)) reported.add(path.normalize(file));
-                watch.call(this, file);
+                watch.call(this, file, ...rest);
               };
               try {
                 return restored(
-                  await transform.call(this, code, compileId, options),
+                  await transform.call(this, code, compileId, ...rest),
                   (css) => urls.restoreValue(css),
                 );
               } finally {
@@ -155,18 +158,18 @@ export function hookViteCss(
         const logger = this.environment.logger;
         const warn = logger.warn;
         let droppedImport: string | undefined;
-        logger.warn = (message, options) => {
+        logger.warn = (message, ...rest) => {
           const warning = droppedImportWarning(message);
           if (warning) droppedImport ??= warning;
-          else warn.call(logger, message, options);
+          else warn.call(logger, message, ...rest);
         };
-        this.addWatchFile = (file) => {
-          if (!active.urls.owns(file)) watch.call(this, file);
+        this.addWatchFile = (file, ...rest) => {
+          if (!active.urls.owns(file)) watch.call(this, file, ...rest);
         };
         try {
           const result = await css.exclusive(active, () =>
             active.urls.preserve(async () =>
-              transform.call(this, code, compileId, options),
+              transform.call(this, code, compileId, ...rest),
             ),
           );
           if (droppedImport) this.error(droppedImport);
@@ -181,15 +184,15 @@ export function hookViteCss(
     plugins,
     "vite:css-post",
     (transform) =>
-      async function (code, id, options) {
+      async function (code, id, ...rest) {
         const active = css.forId(id);
         if (active && viteCssModule(active.file)) {
-          const result = await transform.call(this, code, active.file, options);
+          const result = await transform.call(this, code, active.file, ...rest);
           const exports = typeof result === "string" ? result : result?.code;
           if (exports)
             active.bindings = await nativeBindings(exports.toString());
         }
-        return transform.call(this, code, id, options);
+        return transform.call(this, code, id, ...rest);
       },
   );
 }

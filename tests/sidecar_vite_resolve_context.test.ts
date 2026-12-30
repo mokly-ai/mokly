@@ -37,6 +37,45 @@ test("Vite preserves the active resolveId kind", async (context) => {
   );
 });
 
+test("Vite functions get each argument that a newer Vite adds to their calls", async (context) => {
+  await assertSelected(
+    context,
+    'export { value } from "./selected.ts";',
+    `(() => {
+      const added = { added: true };
+      const names = ["load", "transform", "resolveId", "transformRequest"];
+      const replace = (environment, change) => {
+        for (const name of names) {
+          const owner = name === "transformRequest" ? environment : environment.pluginContainer;
+          owner[name] = change(name, owner[name].bind(owner));
+        }
+      };
+      return {
+        name: "newer-vite",
+        config: () => ({ environments: { ssr: { dev: {
+          async createEnvironment(name, config) {
+            const environment = createRunnableDevEnvironment(name, config, { hot: false });
+            const init = environment.init.bind(environment);
+            environment.init = async (options) => {
+              await init(options);
+              replace(environment, (name, call) => (...args) => {
+                if (args[3] !== added) throw new Error(name + " lost an argument");
+                return call(...args.slice(0, 3));
+              });
+            };
+            return environment;
+          },
+        } } } }),
+        configureServer(server) {
+          replace(server.environments.ssr, (_name, call) => (first, second, third) =>
+            call(first, second, third, added));
+        },
+      };
+    })()`,
+    'import { createRunnableDevEnvironment } from "vite";',
+  );
+});
+
 for (const order of ["ordered", "ordinary"] as const) {
   const pre = order === "ordered" ? 'order: "pre",' : "";
 
@@ -112,6 +151,7 @@ async function assertSelected(
   context: TestContext,
   contents: string,
   plugins: string,
+  imports = "",
 ): Promise<void> {
   const fixture = await reviewFixture(context);
   await fixture.write(entry, contents);
@@ -120,6 +160,7 @@ async function assertSelected(
   await fixture.write(
     "vite.config.mjs",
     `import { resolve } from "node:path";
+     ${imports}
      export default {
        resolve: { alias: { "@selected": resolve(import.meta.dirname, "src") } },
        plugins: [${plugins}],
