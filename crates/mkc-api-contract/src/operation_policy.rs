@@ -10,6 +10,9 @@ impl Operation {
             || matches!(
                 self,
                 Self::GetOAuthDiscovery
+                    | Self::GetMcpResourceMetadata
+                    | Self::RegisterOAuthClient
+                    | Self::GetOAuthClient
                     | Self::IssueOAuthAuthorization
                     | Self::ListOAuthLogins
                     | Self::RevokeOAuthLogin
@@ -125,6 +128,7 @@ impl Operation {
             Self::GetHealth
                 | Self::GetConfiguration
                 | Self::GetOAuthDiscovery
+                | Self::GetMcpResourceMetadata
                 | Self::GetProject
                 | Self::GetProjectBySlug
                 | Self::GetPublication

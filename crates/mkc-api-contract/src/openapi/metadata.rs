@@ -56,7 +56,9 @@ impl Modify for Metadata {
             SecurityScheme::Http(
                 HttpBuilder::new()
                     .scheme(HttpAuthScheme::Bearer)
-                    .description(Some("OAuth access token with the operation's scope."))
+                    .description(Some(
+                        "OAuth access token with the operation's scope and no MCP resource.",
+                    ))
                     .build(),
             ),
         );
@@ -64,7 +66,7 @@ impl Modify for Metadata {
             "liveBearer",
             SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::with_description(
                 "Sec-WebSocket-Protocol",
-                "Offer mokly.bearer.{token} beside mokly.live.v1. Use an OAuth access token or API key with projects:read.",
+                "Offer mokly.bearer.{token} beside mokly.live.v1. Use an API key or an OAuth access token with no MCP resource, with projects:read.",
             ))),
         );
         components.add_security_scheme(
