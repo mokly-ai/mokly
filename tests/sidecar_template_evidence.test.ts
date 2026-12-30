@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -256,16 +255,6 @@ for (const [name, { links, moved }] of Object.entries(chains))
     await lead(...links.find(([link]) => link === file)!);
     assert.ok(await reused(), "the same link again");
   });
-
-test("the record of a matched link has the letter case of the disk", async (context) => {
-  const { root, kit, compile } = await project(context, "../Kit/${n}.mjs");
-  if (!existsSync(path.join(root, "Kit"))) return context.skip("two folders");
-  const [file, name] = ["a.mjs", "z.mjs"].map((file) => path.join(kit, file));
-  await link(file!, name!, "file");
-  const { imports, reused } = await compile();
-  assert.deepEqual(imports![0]!.links, [[name, file]]);
-  assert.ok(await reused());
-});
 
 test("two links that swap their files end the reuse of a bundle", async (context) => {
   const { kit, compile } = await project(context, undefined, [

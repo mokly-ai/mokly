@@ -175,6 +175,8 @@ a later release.
   [`src/plan/setup.rs`](./src/plan/setup.rs) holds `Plan::new`, which
   compiles the source roots, the exact configuration inputs, and the watch
   rules of one resolved configuration.
+  [`src/plan/authored.rs`](./src/plan/authored.rs) holds the actions that the
+  source roots and the rules give by themselves.
   [`src/plan/moves.rs`](./src/plan/moves.rs) holds the rules for moved folders
   and blocking files, and [`src/plan/links.rs`](./src/plan/links.rs) holds
   those for rule folders behind a link.

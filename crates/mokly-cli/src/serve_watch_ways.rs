@@ -126,6 +126,7 @@ impl MovedWays {
     /// The place that counts `event` when only a link that a template import matches moved there. The
     /// names of the folder are then the same as in the last bundle. A module can make the link beside
     /// its place first. In a folder whose names are an input, that name is new, and it is gone again.
+    /// A name that a rule or a source root takes counts by itself.
     pub(super) fn relinked(
         &self,
         plan: &Plan,
@@ -139,12 +140,11 @@ impl MovedWays {
         let links = |path: &Path| files.link(path).is_some() && files.entry(path).file;
         if let Some(way) = plan.template_ways().get(path) {
             let still = way.places.get(path)?.is_some() && links(path);
-            let target = files.identity(path).ok()??;
-            return still.then(|| place(path, &target, plan));
+            return self.place(path, (way, plan), files).filter(|_| still);
         }
         let (folder, name) = (path.parent()?, path.file_name()?.to_str()?);
         let known = plan.resolution_directories.get(folder)?.contains(name);
-        if known || event.kind == Kind::Directory {
+        if known || event.kind == Kind::Directory || plan.authored(event).is_some() {
             return None;
         }
         let ways = plan.template_ways().iter();

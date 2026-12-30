@@ -242,6 +242,20 @@ test("a link to another bundled file during a compile ends the reuse of a bundle
   assert.ok(await next.reused());
 });
 
+test("a link in place of a matched file during a compile ends the reuse of a bundle", async (context) => {
+  const { at, compile } = await project(context);
+  for (const file of ["one.mjs", "other.mjs"]) await write(at(file), text);
+  await link(at("one.mjs"), at("kit/z.mjs"), "file");
+  const { reused } = await compile(
+    undefined,
+    then(async () => {
+      await fs.rm(at("one.mjs"));
+      await link(at("other.mjs"), at("one.mjs"), "file");
+    }),
+  );
+  assert.ok(!(await reused()));
+});
+
 test("a start folder that moves during a compile ends the reuse of a bundle", async (context) => {
   const { at, compile } = await project(
     context,

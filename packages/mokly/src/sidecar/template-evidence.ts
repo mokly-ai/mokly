@@ -38,7 +38,7 @@ export function templateEvidence(
         .filter(([file]) => recorded(file))
         .map(([file, at]): [string, string] => [
           path.join(folder, file),
-          real(at),
+          loaded(at),
         ]);
       const value = { directory, name, expression, nested };
       imports.set(key, {
@@ -66,6 +66,15 @@ export async function currentTemplates({
       ([written, directory]) => real(written) === directory,
     ) && (await everyInput(templateImports ?? [], currentTemplate))
   );
+}
+
+/** The path that the core gives a file that esbuild loaded, unless a link took its place since. */
+function loaded(file: string): string {
+  try {
+    return fs.realpathSync(file) === file ? real(file) : file;
+  } catch {
+    return file;
+  }
 }
 
 /** The path that the core also gives an entry. An entry that is gone keeps its written path. */

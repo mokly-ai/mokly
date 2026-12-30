@@ -110,13 +110,29 @@ fn a_reload_rule_leaves_a_moved_link_its_rebuild() {
 
 #[test]
 fn a_removed_file_of_a_rule_beside_a_moved_link_counts_each_time() {
-    let project = linked(false, rule("kit/*.txt", WatchAction::Rebuild));
-    for _ in 0..2 {
-        during(&project, "v2");
-        project.state.lock().unwrap().ended = true;
-        let action = project.action("kit/notes.txt", Kind::Membership);
-        assert_eq!(action, Some(Action::Rebuild));
+    for beside in [true, false] {
+        let project = linked(beside, rule("kit/*.txt", WatchAction::Rebuild));
+        for _ in 0..2 {
+            during(&project, "v2");
+            project.state.lock().unwrap().ended = true;
+            let action = project.action("kit/notes.txt", Kind::Membership);
+            assert_eq!(action, Some(Action::Rebuild), "{beside}");
+        }
     }
+}
+
+#[test]
+fn the_same_link_again_leaves_a_later_move_its_rebuild() {
+    let project = linked(true, None);
+    // The names of the folder are an input, so an event there starts a rebuild also without a move.
+    for _ in 0..2 {
+        assert_eq!(during(&project, "v1"), [true, true]);
+    }
+    during(&project, "v2");
+    let links = BTreeMap::from([(project.at("kit/z.js"), project.at("v2/a.js"))]);
+    let ways = ways(&links, &project.files);
+    project.state.lock().unwrap().plan.follow_templates(&ways);
+    assert_eq!(during(&project, "v1"), [true, false]);
 }
 
 #[test]
