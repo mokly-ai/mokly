@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { createAgentBranch } from "../../data/agent-branches";
@@ -16,7 +16,7 @@ import { withAttachments, withContext } from "./message-context";
 import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
-import { forgetSettled, sendRefusal } from "./refusals";
+import { forgetSettled } from "./refusals";
 import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
@@ -91,7 +91,11 @@ export function useAgentTab(input: {
   const shownScope = useRef(scope);
   const filesOf = useDraftFiles(projectId, scope);
   const [model, setModel] = useState(defaultModelChoice);
-  const { send, write, writeLater, pressed } = useTabWrite(input.onSpent);
+  const { send, sentKey, refusal, write, writeLater } = useTabWrite(
+    scope,
+    input.onSpent,
+  );
+  const { clearError } = send;
 
   useEffect(() => {
     shownScope.current = scope;
@@ -167,10 +171,9 @@ export function useAgentTab(input: {
       const message = texts[key] ?? "";
       const files = filesOf(key);
       if (message.trim().length === 0 || files.held) return;
-      pressed();
+      clearError();
       const { model: chosen, effort } = model;
       const sendWith = async (ids: readonly string[]) => {
-        change(scope, () => ({ sentKey: key }));
         const given = { ...withContext(shown), ...withAttachments(ids) };
         if (place.kind === "session") {
           const attachments = ids.map((attachmentId) => ({ attachmentId }));
@@ -205,7 +208,7 @@ export function useAgentTab(input: {
         contextSent();
       };
       files.send((ids, later) =>
-        (later ? writeLater : write)(() => sendWith(ids)),
+        (later ? writeLater : write)(key, () => sendWith(ids)),
       );
     },
     [
@@ -216,7 +219,7 @@ export function useAgentTab(input: {
       model,
       write,
       writeLater,
-      pressed,
+      clearError,
       toSession,
       projectId,
       branchId,
@@ -235,27 +238,19 @@ export function useAgentTab(input: {
     (session: AgentSession, messages: readonly SentMessage[]) => {
       // The log's Try again does not wait on the one send, so a press while
       // another send works sends nothing and leaves that send's state alone.
-      if (messages.length === 0 || send.pending) return;
       const key = placeKey({ kind: "session", session });
-      change(scope, () => ({ sentKey: key }));
+      const works = send.pending || filesOf(key).renewing;
+      if (messages.length === 0 || works) return;
       setRest(key, messages);
-      write(() =>
+      write(key, () =>
         forgetSettled(
           toSession(session.id, messages, (rest) => setRest(key, rest)),
           () => setRest(key),
         ),
       );
     },
-    [change, setRest, scope, send.pending, write, toSession],
+    [setRest, filesOf, send.pending, write, toSession],
   );
-
-  const sentKey = held.sentKey;
-  const refusal = useMemo(() => {
-    const refused = send.error && sendRefusal(send.error);
-    return refused && sentKey !== undefined
-      ? { key: sentKey, refusal: refused }
-      : undefined;
-  }, [send.error, sentKey]);
 
   return {
     choice: held.choice,

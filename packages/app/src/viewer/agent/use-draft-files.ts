@@ -26,6 +26,8 @@ export interface ComposerFiles {
    * and the end of the place each stop the send, and `go` never runs.
    */
   send: (go: SendFiles) => void;
+  /** Stop a send that waits here. Its files upload on. */
+  stop: () => void;
   add: (files: readonly File[]) => void;
   remove: (key: string) => void;
   /** Upload a file again after its upload failed. */
@@ -162,6 +164,10 @@ export function useDraftFiles(
     }
   }, [places, projectId]);
 
+  const stopSend = useCallback((place: string) => {
+    sends.current.delete(place);
+    setRenewing(({ [place]: _, ...others }) => others);
+  }, []);
   useEffect(() => {
     for (const [place, keys] of Object.entries(renewing)) {
       const files = places[place] ?? [];
@@ -171,11 +177,10 @@ export function useDraftFiles(
       if (whole && files.some((file) => file.state.kind === "uploading"))
         continue;
       const go = sends.current.get(place);
-      sends.current.delete(place);
-      setRenewing(({ [place]: _, ...others }) => others);
+      stopSend(place);
       if (whole) go?.(idsOf(files), true);
     }
-  }, [places, renewing]);
+  }, [places, renewing, stopSend]);
 
   useEffect(() => {
     const running = uploads.current;
@@ -236,6 +241,7 @@ export function useDraftFiles(
             [place]: renewed(current[place] ?? [], old),
           }));
         },
+        stop: () => stopSend(place),
         add: (sources) => add(place, sources),
         remove: (key) => drop(place, [key]),
         retry: (key) =>
@@ -252,6 +258,6 @@ export function useDraftFiles(
           ),
       };
     },
-    [places, renewing, scope, add, drop],
+    [places, renewing, scope, stopSend, add, drop],
   );
 }

@@ -95,12 +95,16 @@ export function composerChips(
 ): ReactNode {
   const given = context?.context;
   if (given === undefined && files.files.length === 0) return undefined;
+  const removeContext = () => {
+    files.stop();
+    context?.remove();
+  };
   return (
     <AgentComposerAttachments
       attachments={files.files.map(draftChip)}
       disabled={disabled && !files.renewing}
       label={attachmentCopy.list}
-      lead={given && <ContextChip context={given} onRemove={context?.remove} />}
+      lead={given && <ContextChip context={given} onRemove={removeContext} />}
       removeGlyph={<AgentIcon name="remove" size={controlSize} />}
       retryGlyph={<AgentIcon name="retry" size={controlSize} />}
       onRemove={files.remove}

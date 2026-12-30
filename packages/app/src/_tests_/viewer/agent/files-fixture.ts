@@ -6,6 +6,7 @@ export const noFiles: ComposerFiles = {
   held: false,
   renewing: false,
   send: (go) => go([], false),
+  stop: () => undefined,
   add: () => undefined,
   remove: () => undefined,
   retry: () => undefined,
