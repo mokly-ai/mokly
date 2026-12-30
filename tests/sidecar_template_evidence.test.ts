@@ -35,8 +35,15 @@ async function project(
   const params = nativeParams(root, { entryFiles: ["src/entry.mjs"] });
   const compile = async () => {
     const { generation, result } = await bundle(params, build);
-    const reused = async () =>
-      (await reuse([generation], params)) !== undefined;
+    const reused = async (compiled: Partial<typeof generation.compiled> = {}) =>
+      (await reuse(
+        [
+          Object.assign(Object.create(generation), {
+            compiled: { ...generation.compiled, ...compiled },
+          }),
+        ],
+        params,
+      )) !== undefined;
     const { templateImports: imports, templateStarts: starts } =
       result.compiled;
     return { imports, starts, reused };
@@ -191,4 +198,86 @@ test("a real folder and a link in its place are two folders for a template impor
   await fs.rename(kit, path.join(root, "moved"));
   await link(path.join(root, "moved"), kit);
   assert.ok(!(await reused()));
+});
+
+/** The links that lead `kit/z.mjs` to `kit/a.mjs`, and the one that moves with its other target. */
+const chains: Record<
+  string,
+  { links: Array<[file: string, target: string]>; moved: [string, string] }
+> = {
+  "a matched link": {
+    links: [["kit/z.mjs", "kit/a.mjs"]],
+    moved: ["kit/z.mjs", "kit/b.mjs"],
+  },
+  "a link behind a matched link": {
+    links: [
+      ["mid.mjs", "kit/a.mjs"],
+      ["kit/z.mjs", "mid.mjs"],
+    ],
+    moved: ["mid.mjs", "kit/b.mjs"],
+  },
+  "a folder on the way": {
+    links: [
+      ["cur", "kit"],
+      ["kit/z.mjs", "cur/a.mjs"],
+    ],
+    moved: ["cur", "other"],
+  },
+  "a matched link to a new file": {
+    links: [["kit/z.mjs", "kit/a.mjs"]],
+    moved: ["kit/z.mjs", "other/a.mjs"],
+  },
+};
+
+for (const [name, { links, moved }] of Object.entries(chains))
+  test(`another target of ${name} ends the reuse of a bundle`, async (context) => {
+    const { root, kit, compile } = await project(context, undefined, [
+      "a.mjs",
+      "b.mjs",
+    ]);
+    const place = (file: string) => path.join(root, file);
+    const lead = async (file: string, target: string) => {
+      await fs.rm(place(file), { force: true });
+      const kind = path.extname(file) ? "file" : undefined;
+      await link(place(target), place(file), kind);
+    };
+    await write(place("other/a.mjs"), text);
+    for (const [file, target] of links) await lead(file, target);
+    const { imports, reused } = await compile();
+    assert.deepEqual(imports![0]!.links, [
+      ["z.mjs", "a.mjs"].map((file) => path.join(kit, file)),
+    ]);
+    assert.ok(await reused());
+    const [file, target] = moved;
+    await lead(file, target);
+    assert.ok(!(await reused()), "another file with equal bytes");
+    assert.ok(await (await compile()).reused());
+    await lead(...links.find(([link]) => link === file)!);
+    assert.ok(await reused(), "the same link again");
+  });
+
+test("two links that swap their files end the reuse of a bundle", async (context) => {
+  const { kit, compile } = await project(context, undefined, [
+    "a.mjs",
+    "b.mjs",
+  ]);
+  const place = (file: string) => path.join(kit, file);
+  await link(place("a.mjs"), place("x.mjs"), "file");
+  await link(place("b.mjs"), place("y.mjs"), "file");
+  const { reused } = await compile();
+  assert.ok(await reused());
+  await fs.rename(place("x.mjs"), place("swap"));
+  await fs.rename(place("y.mjs"), place("x.mjs"));
+  await fs.rename(place("swap"), place("y.mjs"));
+  assert.ok(!(await reused()));
+});
+
+test("a recipe without the target of a matched link is not reused", async (context) => {
+  const { kit, compile } = await project(context);
+  await link(path.join(kit, "a.mjs"), path.join(kit, "z.mjs"), "file");
+  const { imports, reused } = await compile();
+  const { links, ...older } = imports![0]!;
+  assert.equal(links!.length, 1);
+  assert.ok(await reused({ templateImports: [{ ...older, links: links! }] }));
+  assert.ok(!(await reused({ templateImports: [older] })));
 });

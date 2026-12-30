@@ -25,17 +25,27 @@ export function templateEvidence(
   const starts: Record<string, string> = {};
   const imports = new Map<string, TemplateImport>();
   for (const lookup of lookups) {
-    const { written, directory, expression, nested, files } = lookup;
+    const { written, directory, expression, nested, files, links } = lookup;
     starts[written] = real(directory);
     const key = JSON.stringify([directory, expression]);
     if (imports.has(key)) continue;
     try {
       const name = paths.metadataName(directory);
-      const recorded = files.filter(
-        (file) => !file.split("/").slice(0, -1).some(skipped),
-      );
+      const recorded = (file: string) =>
+        !file.split("/").slice(0, -1).some(skipped);
+      const folder = real(directory);
+      const targets = links
+        .filter(([file]) => recorded(file))
+        .map(([file, at]): [string, string] => [
+          path.join(folder, file),
+          loaded(at),
+        ]);
       const value = { directory, name, expression, nested };
-      imports.set(key, { ...value, files: recorded.sort() });
+      imports.set(key, {
+        ...value,
+        files: files.filter(recorded).sort(),
+        ...(targets.length ? { links: targets.sort(byName) } : {}),
+      });
     } catch (error) {
       if (!(error instanceof OutsideRootsError)) throw error;
     }
@@ -58,30 +68,53 @@ export async function currentTemplates({
   );
 }
 
-/** The path that the core also gives a folder. A folder that is gone keeps its written path. */
-function real(folder: string): string {
+/** The path that the core gives a file that esbuild loaded, unless a link took its place since. */
+function loaded(file: string): string {
   try {
-    return fs.realpathSync.native(folder);
+    return fs.realpathSync(file) === file ? real(file) : file;
   } catch {
-    return folder;
+    return file;
   }
 }
 
-/** A file that appeared during the compile is not among the recorded files. */
+/** The path that the core also gives an entry. An entry that is gone keeps its written path. */
+function real(entry: string): string {
+  try {
+    return fs.realpathSync.native(entry);
+  } catch {
+    return entry;
+  }
+}
+
+function byName([one]: [string, string], [other]: [string, string]): number {
+  return one < other ? -1 : one > other ? 1 : 0;
+}
+
+/**
+ * A file that appeared during the compile is not among the recorded files. A link leads to the
+ * recorded file, and a file that is no link has no record of one.
+ */
 async function currentTemplate({
   directory,
   files,
+  links = [],
   ...pattern
 }: TemplateImport): Promise<boolean> {
   const names: string[] = [];
+  const targets = new Map(links);
+  if (links.some(([link, target]) => real(link) !== target)) return false;
+  const folder = real(directory);
   for (const [name, entry] of await matchedEntries(
     directory,
     pattern,
     undefined,
     skipped,
   ))
-    if (!entry.isSymbolicLink() || reachesFile(path.join(directory, name)))
+    if (!entry.isSymbolicLink()) names.push(name);
+    else if (reachesFile(path.join(directory, name))) {
+      if (!targets.has(path.join(folder, name))) return false;
       names.push(name);
+    }
   return JSON.stringify(names.sort()) === JSON.stringify(files);
 }
 

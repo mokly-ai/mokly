@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -33,5 +34,32 @@ test("Serve publishes the new name of a file that a template import already find
     await reach(page, /<p>firstfirst<\/p>/u);
     await remove("kit/a.js");
     await reach(page, /<p>first<\/p>/u);
+  });
+});
+
+test("Serve follows each link among the files of a template import", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": stylesheetConfig([], { compiler: "mokly" }),
+    "src/card.mockup.tsx": `import "../files/one.js"; import "../files/two.js"; ${card}`,
+    "files/one.js": text("one"),
+    "files/two.js": text("two"),
+    "files/new.js": text("new"),
+  });
+  const place = (file: string) => path.join(root, file);
+  const lead = async (file: string, target: string) => {
+    await fs.rm(place(file), { force: true });
+    await link(place(target), place(file), "file");
+  };
+  await lead("kit/a.js", "files/one.js");
+  await lead("hops/mid.js", "files/two.js");
+  await lead("kit/c/d.js", "hops/mid.js");
+  await withSetupWatch(context, root, async ({ reach }) => {
+    await reach(page, /<p>onetwo<\/p>/u);
+    await lead("kit/a.js", "files/two.js");
+    await reach(page, /<p>twotwo<\/p>/u);
+    await lead("hops/mid.js", "files/one.js");
+    await reach(page, /<p>twoone<\/p>/u);
+    await lead("kit/a.js", "files/new.js");
+    await reach(page, /<p>newone<\/p>/u);
   });
 });
