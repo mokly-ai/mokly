@@ -1,10 +1,6 @@
-import { realpathSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
-
 import {
   closingTag,
+  memberTags,
   pathCharacter,
   pathEnd,
   pathJoin,
@@ -14,6 +10,8 @@ import {
   urlAuthority,
   urlStart,
 } from "./diagnostic-paths.js";
+import { rootPattern } from "./known-roots.js";
+import type { KnownRoot, KnownRoots } from "./known-roots.js";
 
 const absolutePath = new RegExp(`^${pathStart.source}`, "iu");
 const absolutePrefix = new RegExp(`^${pathPrefix.source}`, "iu");
@@ -41,60 +39,6 @@ export function thrownText(
   }
 }
 
-export interface KnownRoot {
-  file: string;
-  real: string;
-  windows: boolean;
-  /** Whether the root is the home folder or the temporary folder. */
-  personal: boolean;
-}
-
-/**
- * The folders whose paths a diagnostic can hold, by each spelling: `folders`,
- * the home folder, and the temporary folder. A known root shows how far a path
- * goes, also when the name of a folder holds a space.
- */
-export class KnownRoots {
-  private readonly roots = new Map<string, KnownRoot>();
-
-  constructor(folders: Iterable<string | undefined>) {
-    for (const folder of new Set(folders))
-      if (folder !== undefined) this.add(folder, false);
-    for (const folder of [homeFolder(), os.tmpdir()])
-      if (folder !== undefined) this.add(folder, true);
-  }
-
-  get spellings(): string[] {
-    return [...this.roots.keys()];
-  }
-
-  find(spelling: string): KnownRoot | undefined {
-    const key = spelling.replace(/^file:/iu, "file:");
-    const exact = this.roots.get(key);
-    if (exact) return exact;
-    const lower = key.toLowerCase();
-    return [...this.roots].find(
-      ([alias, root]) => root.windows && alias.toLowerCase() === lower,
-    )?.[1];
-  }
-
-  private add(folder: string, personal: boolean): void {
-    const windows = path.sep === "\\" || /^(?:[a-z]:[\\/]|\\\\)/iu.test(folder);
-    const platform = windows ? path.win32 : path.posix;
-    if (!platform.isAbsolute(folder)) return;
-    const plain = platform.resolve(folder);
-    const real = path.isAbsolute(plain) ? realPath(plain) : plain;
-    for (const file of new Set([plain, real])) {
-      if (file === platform.parse(file).root) continue;
-      const spellings = [file, pathToFileURL(file, { windows }).href];
-      if (windows) spellings.push(file.replaceAll("\\", "/"));
-      for (const spelling of spellings)
-        if (!this.roots.has(spelling))
-          this.roots.set(spelling, { file, real, windows, personal });
-    }
-  }
-}
-
 /** One path of a diagnostic, as its text spells it. */
 export interface DiagnosticPath {
   /** The path, with its position when it is quoted. */
@@ -106,7 +50,11 @@ export interface DiagnosticPath {
   prefix: string;
 }
 
-/** What one producer of diagnostics calls a path, and what it writes for one. */
+/**
+ * What one producer of diagnostics calls a path, and what it writes for one.
+ * The start of a path ignores letter case. `quoted.before` and `other.start`
+ * keep their own.
+ */
 export interface PathRules {
   /** The start of a path outside a URL. */
   start: RegExp;
@@ -116,6 +64,8 @@ export interface PathRules {
   url: RegExp;
   /** Whether a known root of two or more folders also follows a URL host. */
   hosts: boolean;
+  /** What must follow a known root for the path to go on after it. */
+  afterRoot: RegExp;
   /** The text for a path, its prefix included. */
   name(path: DiagnosticPath): string;
   /** The text for a URL that is not a path. */
@@ -143,6 +93,10 @@ export function replacePaths(
   const route = `(?:${urlStart.source}${urlAuthority.source}|(?=${rules.start.source}))\\/@fs\\/`;
   const leadingRoute = new RegExp(`^${route}`, "iu");
   const matcher = pathMatcher(roots.spellings, route, rules);
+  const isMemberTag = memberTags(text);
+  const isQuoted = matchAt(rules.quoted.before);
+  const isOther = matchAt(rules.other?.start ?? /(?!)/);
+  const goesOn = matchAt(rules.afterRoot);
   return replace(text);
 
   function replace(text: string): string {
@@ -159,12 +113,19 @@ export function replacePaths(
       output += text.slice(index, match.index);
       index = match.index + value.length;
       if (other && match.groups!.other !== undefined) {
-        const found = other(match.index, index);
+        const found = isOther(text, match.index)
+          ? other(match.index, index)
+          : undefined;
         output += found ? found.text : value;
         index = found?.end ?? index;
         continue;
       }
       if (quote && quoted) {
+        if (!isQuoted(text, match.index)) {
+          output += quote;
+          index = match.index + 1;
+          continue;
+        }
         output += quote + replaceQuoted(quoted) + quote;
         continue;
       }
@@ -178,7 +139,11 @@ export function replacePaths(
       if (drive) index = match.index + drive.length;
       const { routeRoot, authorityRoot, bareRoot } = match.groups!;
       const known = routeRoot ?? authorityRoot ?? bareRoot;
-      if (known === undefined || /[\\/]/u.test(text[index] ?? ""))
+      if (known === undefined && isMemberTag(text, match.index)) {
+        output += value;
+        continue;
+      }
+      if (known === undefined || goesOn(text, index))
         index = pathEnd(text, index);
       join = /[:=|([]/u.test(text[index] ?? "") ? index + 1 : -1;
       const start = match.index + (prefix ?? authority ?? "").length;
@@ -232,28 +197,13 @@ export function pathPosition(value: string): [file: string, position: string] {
   return [value.slice(0, value.length - position.length), position];
 }
 
-function homeFolder(): string | undefined {
-  try {
-    return os.homedir();
-  } catch {
-    // A process without HOME can run as a user without an account entry.
-    return;
-  }
-}
-
-function realPath(file: string): string {
-  try {
-    return realpathSync(file);
-  } catch {
-    return file;
-  }
-}
-
-function rootPattern(roots: string[]): string {
-  const spellings = roots
-    .toSorted((a, b) => b.length - a.length)
-    .map((root) => root.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
-  return `(?:${spellings.join("|") || "(?!)"})`;
+/** Whether a pattern matches at an offset, with its own letter case. */
+function matchAt(pattern: RegExp): (text: string, index: number) => boolean {
+  const sticky = new RegExp(pattern.source, "uy");
+  return (text, index) => {
+    sticky.lastIndex = index;
+    return sticky.test(text);
+  };
 }
 
 /**

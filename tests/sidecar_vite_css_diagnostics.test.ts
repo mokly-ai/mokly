@@ -91,10 +91,18 @@ test("Vite diagnostics keep closing tags and web links, and name the paths of a 
   const outside = path.resolve("My Tools", "x.json");
   const cases = [
     [
-      "Expected </div> but found </motion.div>",
-      "Expected </div> but found </motion.div>",
+      "Expected </div> but found </motion.div> for <motion.div>",
+      "Expected </div> but found </motion.div> for <motion.div>",
     ],
-    ["Could not open </index.js>", "Could not open <index.js>"],
+    ["Could not open </key.pem>", "Could not open <key.pem>"],
+    ["Invalid token \\U0000A0A0", "Invalid token \\U0000A0A0"],
+    [`${home}[draft]/src/b.ts`, "b.ts"],
+    [`${home}:draft/src/b.ts`, "b.ts"],
+    ["See http:///opt/private/key.json", "See http:key.json"],
+    [
+      `See https://user:secret@vite.dev/config/ and http://user:secret@localhost${route}`,
+      "See https://vite.dev/config/ and http://localhost/@fs/src/a.ts",
+    ],
     [`Transform failed in ${source}:3:7`, "Transform failed in src/a.ts:3:7"],
     [`"${source}" from ${home}${path.sep}x.json`, '"src/a.ts" from x.json'],
     [`Transform failed in ${route}`, "Transform failed in src/a.ts"],

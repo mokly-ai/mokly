@@ -128,6 +128,7 @@ test("story reasons remove absolute paths and retain their delimiters", async (c
     "secret.json",
   );
   const vite = "http://localhost:6006/@fs/";
+  const longScheme = "a".repeat(70);
   const cases = [
     [`Could not open <${source}>`, "Could not open <src/data.json>"],
     [`Could not open <${outside}>`, "Could not open <…>"],
@@ -163,8 +164,9 @@ test("story reasons remove absolute paths and retain their delimiters", async (c
       "Could not open @…",
     ],
     ["Found </div>", "Found </div>"],
-    ["Found </motion.div>", "Found </motion.div>"],
-    ["Could not open </index.js>", "Could not open <…>"],
+    ["<motion.div> needs </motion.div>", "<motion.div> needs </motion.div>"],
+    ["Could not open </key.pem>", "Could not open <…>"],
+    [`${longScheme}://host/a/b`, `${longScheme}://host/a/b`],
     [
       `Could not open ${inside("src", "[slug]", "page.ts")}:3:7`,
       "Could not open src/[slug]/page.ts:3:7",

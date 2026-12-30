@@ -7,8 +7,9 @@ import {
   printedName,
   urlStart,
 } from "./diagnostic-paths.js";
-import { KnownRoots, pathPosition, replacePaths } from "./diagnostic-text.js";
+import { pathPosition, replacePaths } from "./diagnostic-text.js";
 import type { PathRules } from "./diagnostic-text.js";
+import { KnownRoots } from "./known-roots.js";
 import type { ModulePaths } from "./module-paths.js";
 import {
   viteEntry,
@@ -48,9 +49,11 @@ const viteRules = {
     rest: /[^'\r\n\u2028\u2029?#]*/,
   },
   url: new RegExp(
-    `\\bhttps?://(?:(?![:=|([](?:${absoluteStart.source}|${urlStart.source}))[^\\s"'\x60<>«»,;])*`,
+    `\\bhttps?://(?=[^\\s/?#"'\x60<>«»,;])(?:(?![:=|([](?:${absoluteStart.source}|${urlStart.source}))[^\\s"'\x60<>«»,;])*`,
   ),
   hosts: true,
+  // Punctuation can follow the name of a folder in a sentence.
+  afterRoot: /(?![:?#](?:\s|$))/,
 } satisfies Partial<PathRules>;
 
 /** The names of the files of a side, and the folders that its messages can hold. */
@@ -86,8 +89,10 @@ export function viteDetail(
     ...viteRules,
     // An `@fs` route outside a URL is Vite's own spelling of the path.
     name: ({ prefix, file, position }) =>
-      (prefix.startsWith("/") ? "" : prefix) + name(file + position),
-    nameUrl(url) {
+      (prefix.startsWith("/") ? "" : withoutUser(prefix)) +
+      name(file + position),
+    nameUrl(value) {
+      const url = withoutUser(value);
       if (!/%(?:2f|5c)/iu.test(url)) return url;
       // An encoded path stays hidden with the folders of its URL.
       const start = url.indexOf("//");
@@ -96,6 +101,11 @@ export function viteDetail(
     },
     other: { start: escapedNul, read: (text) => escapedIds(text, label) },
   });
+}
+
+/** A URL without its user name and its password. */
+function withoutUser(url: string): string {
+  return url.replace(/^([^:/]*:\/\/)[^/?#]*@/u, "$1");
 }
 
 /** Read the ids after the escaped NUL characters of `text`, in order. */

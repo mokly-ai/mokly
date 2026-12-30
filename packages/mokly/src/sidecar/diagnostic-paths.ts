@@ -6,12 +6,19 @@ export const pathStart = /(?:file:(?=\/|[a-z]:[\\/])|[a-z]:[\\/]|\\\\|\/)/;
 export const pathPrefix = new RegExp(
   `${pathStart.source}(?:[\\\\/]*[a-z]:(?=[\\\\/]))?`,
 );
-/** The scheme of a URL. Its limit keeps a search in a long text linear. */
-export const urlStart = /\b(?!file:)[a-z][a-z\d+.-]{0,63}:\/\//;
+/**
+ * The scheme of a URL. It starts at the first letter that can start it, so a
+ * search reads each run of scheme characters once.
+ */
+export const urlStart =
+  /\b(?<!\b[a-z][a-z\d+.-]*?)(?!file:)[a-z][a-z\d+.-]*:\/\//;
 export const urlAuthority = /[^/?#\s"'`<>«»),;]*/;
-/** A closing tag of quoted markup, from its slash, but no file such as `</index.js>`. */
-export const closingTag =
-  /(?<=<\\?)\/(?![^\s<>]*\.(?:[cm]?[jt]sx?|json|s?css|html|mdx?|vue)>)[\p{L}_$][\p{L}\p{N}_$:.-]*\s*>/u;
+/** A closing tag of quoted markup, from its slash. */
+export const closingTag = /(?<=<\\?)\/[\p{L}_$][\p{L}\p{N}_$:-]*\s*>/u;
+const memberTag =
+  /(?<=<\\?)\/([\p{L}_$][\p{L}\p{N}_$:-]*(?:\.[\p{L}\p{N}_$:-]+)+)\s*>/uy;
+const openingTag =
+  /(?:<(?:\p{Cc}\[[\d;]*m)*|\btag (?:for )?["'`])([\p{L}_$][\p{L}\p{N}_$:.-]*)/gu;
 /** A character that can start the rest of a path. */
 export const pathCharacter = /[^\s"'`<>\]«»),;]/;
 
@@ -22,6 +29,24 @@ export const pathJoin = new RegExp(`[:=|([]${joinedStart}`);
 const joined = new RegExp(pathJoin.source, "iuy");
 const quotedJoin = new RegExp(pathJoin.source, "giu");
 const partners: Record<string, string> = { ")": "(", "]": "[" };
+
+/**
+ * Gives a check for a closing tag such as `</motion.div>` from its slash. The
+ * same text can be a file, such as `</key.pem>`, so `text` must name the
+ * opening tag.
+ */
+export function memberTags(text: string) {
+  let opened: Set<string> | undefined;
+  return (part: string, index: number): boolean => {
+    memberTag.lastIndex = index;
+    const name = memberTag.exec(part)?.[1];
+    if (name === undefined) return false;
+    opened ??= new Set(
+      Array.from(text.matchAll(openingTag), ([, name]) => name!),
+    );
+    return opened.has(name);
+  };
+}
 
 /**
  * Where the unquoted path of a diagnostic ends, from an offset after its start.

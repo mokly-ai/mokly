@@ -144,7 +144,7 @@ of these places:
 The path after an `@fs` route follows the rules above, so
 `http://localhost:6006/@fs/opt/tooling/input.json` reads
 `http://localhost:6006/@fs/…`. Every other URL and each closing tag, such as
-`</div>`, keeps its text. Mokly changes each path of the original reason once,
+`</div>`, keeps its text. A dotted tag, such as `</motion.div>`, does so when the reason names its opening tag. Mokly changes each path of the original reason once,
 and it never changes text that it already shortened. These rules keep the text
 of a relative path, such as `src/tmp/input.json` or `./tmp/cache.json`.
 

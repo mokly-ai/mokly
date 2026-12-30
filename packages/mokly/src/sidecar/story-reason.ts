@@ -4,8 +4,9 @@ import { types } from "node:util";
 
 import type { Generation } from "./bundle.js";
 import { pathPrefix, printedName, urlStart } from "./diagnostic-paths.js";
-import { KnownRoots, replacePaths, thrownText } from "./diagnostic-text.js";
+import { replacePaths, thrownText } from "./diagnostic-text.js";
 import type { DiagnosticPath, PathRules } from "./diagnostic-text.js";
+import { KnownRoots } from "./known-roots.js";
 import { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import { resolutionOptions } from "./resolution.js";
@@ -15,6 +16,7 @@ const reasonRules = {
   quoted: { before: /(?:)/, rest: /[^"'`\r\n]*/ },
   url: new RegExp(`${urlStart.source}[^\\s"'\x60<>«»),;]*`),
   hosts: false,
+  afterRoot: /[\\/]/,
   nameUrl: (url) => url,
 } satisfies Omit<PathRules, "name">;
 const names = new WeakMap<Generation, ModulePaths>();
