@@ -13,17 +13,28 @@ const heading = /^\/\/ (?:import|require)\((".*")\) in (.+)\n/gm;
  */
 const table =
   /(?:var \S+ = __glob\d*|var \S+;\nvar \S+ = __esm\d*\(\{\n {2}.+\(\) \{\n {4}\S+ = __glob\d*)\(\{(?:\n([^]*?)\n *)?\}\);\n/y;
-const row = /^ +("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'): \(\) => /;
+const row = /^ +("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'): \(\) => (.*)/;
+/** The function that runs a module, and the name of that module. A row of a table calls it. */
+const runner =
+  /^var (\S+) = __(?:esm|commonJS)\d*\(\{\n {2}(?:async )?("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\(/gm;
+const call = /[\w$]+(?=\(\))/g;
 
 /** The names of one pattern of a module, or none when the code gives no clear answer. */
 type Names = readonly string[] | undefined;
+
+/** What the tables of one pattern of a module say. */
+interface Table {
+  names: Names;
+  /** The path at which esbuild found the module of each name, as far as the code gives it. */
+  modules: ReadonlyMap<string, string>;
+}
 
 /**
  * The names that each template import can reach, from the tables in the compiled code.
  * The metafile holds only the pattern, and the disk can change after esbuild read it.
  */
 export class TemplateTables {
-  #tables: ReadonlyMap<string, Names> | undefined;
+  #tables: ReadonlyMap<string, Table> | undefined;
 
   /** The code names each module by its path from `directory`. */
   constructor(
@@ -39,13 +50,12 @@ export class TemplateTables {
     importer: string,
     pattern: string,
     loaded: Pick<ReadonlySet<string>, "has">,
-  ): { names: Names } | undefined {
+  ): Table | undefined {
     this.#tables ??= readTables(
       this.compiled.outputFiles?.[0]?.text ?? "",
       (name) => this.#file(name, loaded),
     );
-    const key = tableKey(pattern, importer);
-    return this.#tables.has(key) ? { names: this.#tables.get(key) } : undefined;
+    return this.#tables.get(tableKey(pattern, importer));
   }
 
   /** The suffix of an import can hold a path, so only the name before it becomes a path. */
@@ -64,7 +74,8 @@ function tableKey(pattern: string, file: string): string {
  * file, and a text of the author can look like a table. All tables of a pattern must agree.
  */
 function readTables(code: string, file: (module: string) => string) {
-  const tables = new Map<string, Names>();
+  const tables = new Map<string, Table>();
+  let runs: ReadonlyMap<string, string> | undefined;
   for (const { 0: line, 1: pattern, 2: module, index } of code.matchAll(
     heading,
   )) {
@@ -72,24 +83,53 @@ function readTables(code: string, file: (module: string) => string) {
     if (text === undefined) continue;
     table.lastIndex = index + line.length;
     const found = table.exec(code);
-    const names = found ? rows(found[1]) : undefined;
+    runs ??= runners(code, file);
+    const next = found ? rows(found[1], runs) : unclear;
     const key = tableKey(text, file(module!));
-    const agrees =
-      !tables.has(key) ||
-      JSON.stringify(tables.get(key)) === JSON.stringify(names);
-    tables.set(key, agrees ? names : undefined);
+    const known = tables.get(key);
+    tables.set(key, !known || sameTable(known, next) ? next : unclear);
   }
   return tables;
 }
 
-function rows(body: string | undefined): Names {
-  const names: string[] = [];
-  for (const line of body?.split("\n") ?? []) {
-    const name = quoted(row.exec(line)?.[1] ?? "");
-    if (name === undefined) return undefined;
-    names.push(name);
+const unclear: Table = { names: undefined, modules: new Map() };
+
+function sameTable(one: Table, other: Table): boolean {
+  const text = ({ names, modules }: Table) =>
+    JSON.stringify([names, [...modules]]);
+  return text(one) === text(other);
+}
+
+/** The path of the module that each function runs. A text of the author can name one again. */
+function runners(code: string, file: (module: string) => string) {
+  const runs = new Map<string, string>();
+  const twice = new Set<string>();
+  for (const [, name, module] of code.matchAll(runner)) {
+    if (runs.has(name!)) twice.add(name!);
+    const text = quoted(module!);
+    if (text !== undefined) runs.set(name!, file(text));
   }
-  return names;
+  for (const name of twice) runs.delete(name);
+  return runs;
+}
+
+function rows(
+  body: string | undefined,
+  runs: ReadonlyMap<string, string>,
+): Table {
+  const names: string[] = [];
+  const modules = new Map<string, string>();
+  for (const line of body?.split("\n") ?? []) {
+    const [, text = "", loads = ""] = row.exec(line) ?? [];
+    const name = quoted(text);
+    if (name === undefined) return unclear;
+    names.push(name);
+    const [module, ...others] = (loads.match(call) ?? []).flatMap(
+      (called) => runs.get(called) ?? [],
+    );
+    if (module !== undefined && !others.length) modules.set(name, module);
+  }
+  return { names, modules };
 }
 
 /** The value of a string literal. */

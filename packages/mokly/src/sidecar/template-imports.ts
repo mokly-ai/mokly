@@ -34,6 +34,8 @@ export interface TemplateLookup extends TemplatePattern {
   /** Its real path. */
   directory: string;
   files: string[];
+  /** Each of the files that is a link, with the path that esbuild loaded for it. */
+  links: Array<[name: string, at: string]>;
 }
 
 /**
@@ -77,7 +79,7 @@ export async function matchedFiles(
         const written = path.resolve(path.dirname(at), prefix);
         const directory = await real(written);
         const names = await match(directory, pattern, found, read);
-        for (const [name, file] of names) files.set(name, file);
+        for (const [name, at] of names) files.set(name, found.get(at)!);
         // esbuild found the importer of a copy in the other folder.
         if (!copied || at !== importer)
           lookups.push({
@@ -85,6 +87,7 @@ export async function matchedFiles(
             directory,
             ...pattern,
             files: [...names.keys()],
+            links: linksBelow(directory, names),
           });
       }
       matched.set(edge, inOrder(files));
@@ -101,7 +104,8 @@ function inOrder(files: ReadonlyMap<string, string>): string[] {
 /**
  * The files of the names that esbuild lists for a pattern, or none without a clear table. The disk
  * can change after esbuild read it, so that a name leads to no module. Such a name gets an empty
- * path, and the lookup records a name that no file can have. So no reuse check accepts it.
+ * path, and the lookup records a name that no file can have. So no reuse check accepts it. A name
+ * that the table leads to another module than the disk does gets the same record.
  */
 async function listedFiles(
   text: string,
@@ -128,20 +132,38 @@ async function listedFiles(
     const written = path.resolve(path.dirname(place), prefix);
     const directory = await real(written);
     const recorded: string[] = [];
+    const reached = new Map<string, string>();
     for (const name of below) {
       const named = path.join(directory, name);
       const at = found.has(named) ? named : await real(named);
-      const file = found.get(at);
+      const loaded = table.modules.get(prefix + name) ?? at;
+      const file = at === loaded ? found.get(at) : undefined;
       recorded.push(file === undefined ? `${name}/` : name);
-      if (file !== undefined) files.set(name, file);
+      if (file !== undefined) {
+        files.set(name, file);
+        reached.set(name, at);
+      }
       if (file === undefined) linked.push([prefix + name, ""]);
       else if (path.join(written, name) !== at || copies.linked.has(at))
         linked.push([prefix + name, file]);
     }
-    const lookup = { written, directory, ...pattern, files: recorded };
-    lookups.push(lookup);
+    lookups.push({
+      written,
+      directory,
+      ...pattern,
+      files: recorded,
+      links: linksBelow(directory, reached),
+    });
   }
   return lookups.length ? { files, linked, lookups } : undefined;
+}
+
+/** The names that lead to a file at another path. */
+function linksBelow(
+  directory: string,
+  names: ReadonlyMap<string, string>,
+): Array<[name: string, at: string]> {
+  return [...names].filter(([name, at]) => path.join(directory, name) !== at);
 }
 
 /** The module of each path at which esbuild found a file. */
@@ -221,7 +243,10 @@ export async function matchedEntries(
   return matched;
 }
 
-/** A file below the folder has its own path. A linked file has the path of its target. */
+/**
+ * The path of each file that a pattern matches. A file below the folder has its own path. A linked
+ * file has the path of its target.
+ */
 async function match(
   directory: string,
   pattern: TemplatePattern,
@@ -231,8 +256,7 @@ async function match(
   const files = new Map<string, string>();
   const matches = new RegExp(pattern.expression);
   const add = (name: string, at: string) => {
-    const file = found.get(at);
-    if (file !== undefined) files.set(name, file);
+    if (found.has(at)) files.set(name, at);
   };
   for (const at of found.keys()) {
     if (!inside(directory, at)) continue;

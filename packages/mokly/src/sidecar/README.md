@@ -735,8 +735,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the other imports of the module.
   [`src/sidecar/template-tables.ts`](./template-tables.ts) reads the names that
   the import can reach from the compiled code, where esbuild writes one table for
-  each pattern of a module, inside a function for a module that loads later. A later
-  read of the disk can see other files.
+  each pattern of a module, inside a function for a module that loads later. It also
+  reads the module of each name there. A later read of the disk can see other files.
   `matchedFiles` leads each name to its module, and keeps the names that go
   through a link for `linkedNames` of the graph. `compiledGraph` replaces the edge
   in the graph only, so the metafile keeps the pattern for the reuse evidence.
@@ -748,7 +748,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   changes the form of a table.
   `matchedFiles` also gives each lookup to
   [`src/sidecar/template-evidence.ts`](./template-evidence.ts), which records its
-  folder, its pattern, and its bundled files as `templateImports`. Its
+  folder, its pattern, its bundled files, and the target of each linked one as
+  `templateImports`. Its
   `templateStarts` hold the real path of each written start folder, also of one
   outside the roots. A reuse check calls `currentTemplates`, which follows each
   written folder again and repeats each lookup on the disk. The

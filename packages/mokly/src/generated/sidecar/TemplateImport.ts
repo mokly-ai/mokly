@@ -21,4 +21,8 @@ nested: boolean,
 /**
  * The matched paths below the folder, without those in a `.git` or `node_modules` folder.
  */
-files: Array<string>, };
+files: Array<string>,
+/**
+ * Each of these paths that is a link, with the real path of the file that esbuild loaded.
+ */
+links?: Array<[string, string]>, };

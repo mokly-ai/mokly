@@ -21,16 +21,16 @@ use crate::serve_watch_files::{NativeObservers, Observers};
 use crate::serve_watch_state::{self, State};
 
 /// A repository whose template import writes `links/cur`, which leads to `v1`.
-struct Project {
+pub(super) struct Project {
     folder: TempDir,
-    root: PathBuf,
-    files: NativeObservers,
-    state: Arc<Mutex<State>>,
+    pub(super) root: PathBuf,
+    pub(super) files: NativeObservers,
+    pub(super) state: Arc<Mutex<State>>,
     events: Arc<Mutex<Vec<Event>>>,
 }
 
 /// The observer watches each folder, apart from those that `gap` names.
-fn project(gap: &'static str) -> Project {
+pub(super) fn project(gap: &'static str) -> Project {
     let folder = tempfile::tempdir().unwrap();
     let root = folder.path().canonicalize().unwrap().join("repo");
     for name in ["links", "v1", "v2", "specs"] {
@@ -86,7 +86,7 @@ fn project(gap: &'static str) -> Project {
 }
 
 impl Project {
-    fn at(&self, path: &str) -> PathBuf {
+    pub(super) fn at(&self, path: &str) -> PathBuf {
         self.root.join(path)
     }
 
@@ -96,7 +96,7 @@ impl Project {
     }
 
     /// The action that a change of `path` starts.
-    fn action(&self, path: &str, kind: Kind) -> Option<Action> {
+    pub(super) fn action(&self, path: &str, kind: Kind) -> Option<Action> {
         let event = Event::new(self.at(path), kind);
         self.events.lock().unwrap().push(event);
         self.drained()

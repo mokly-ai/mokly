@@ -19,7 +19,8 @@ also reads each folder below it. A compiled recipe records each lookup:
 
 - the real path of the start folder, and its name in the source tree;
 - the pattern, as a rule for a path below the start folder;
-- each file that esbuild bundled for the pattern.
+- each file that esbuild bundled for the pattern;
+- the real path of the file behind each of these names that is a link.
 
 The recipe also records the start folder as the import writes it, with its real
 path. A link can lead to the start folder, or to a folder above it. A start
@@ -29,7 +30,9 @@ Reuse repeats each lookup, for a captured and for a marked compilation. The
 compilation is reused only while each written start folder has its recorded real
 path, and while the lookup matches the recorded files. A file that appears after
 esbuild read its folder is not among the bundled files, so the next check finds
-it. A matched link counts while it reaches a file. As for esbuild, a folder that
+it. A matched link counts while it leads to its recorded file, also through other
+links. The record holds the file that esbuild bundled, so a link that moves
+during the compile ends the reuse too. As for esbuild, a folder that
 cannot be read has no files. A lookup that starts outside the source and
 dependency roots has no record of its files. The sidecar drops the records with
 the other reuse evidence when they do not fit the frame limit.
@@ -78,7 +81,8 @@ also after a failed one.
   same. The platform can limit the number of watches. At the limit, Serve gives
   up the watches of these folders for each other watch.
 
-Serve also watches each link in the repository on the way to a start folder. A
+Serve also watches each link in the repository on the way to a start folder and
+on the way to the file of a matched name. A
 rebuild starts when such a link gets another target, disappears, or appears in
 place of a folder, also through a change of a folder above it. The same link that
 comes again starts no rebuild by this rule. A link outside the repository gets no
@@ -90,7 +94,10 @@ limit of the platform apply to these watches too.
 A module or a plugin can write a matching file under a new name in each compile,
 or give a link another target. So of the changes during a rebuild that only these
 rules see, the first one for each start folder starts another rebuild. Each later
-one waits for the next rebuild.
+one waits for the next rebuild. A matched link that moves to another file during a
+rebuild also starts another one only the first time. Each file that the bundle
+holds counts by itself here, and all other files count as one. This limit applies
+to a matched link in each watched folder.
 
 ## Related Docs
 

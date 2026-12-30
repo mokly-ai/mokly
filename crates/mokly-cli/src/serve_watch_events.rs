@@ -41,6 +41,7 @@ pub(super) fn drain(
         retry: retry.as_ref(),
         files,
         ended,
+        moved: Default::default(),
     };
     let mut errors = Vec::new();
     let mut accepted = Vec::new();
@@ -101,6 +102,7 @@ struct Look<'a> {
     files: &'a dyn Observers,
     /// A rebuild ended just before, so the events came while it ran.
     ended: bool,
+    moved: serve_watch_ways::MovedWays,
 }
 
 impl Look<'_> {
@@ -158,8 +160,8 @@ impl Look<'_> {
             starts |= self.once(Way::Template, start, event);
         }
         for (written, way) in self.plan.ways_through(&event.path) {
-            let moved = !serve_watch_ways::current(written, way, self.files);
-            starts |= moved && self.once(Way::Template, written, event);
+            let place = self.moved.place(written, (way, self.plan), self.files);
+            starts |= place.is_some_and(|place| self.once(Way::Template, &place, event));
         }
         starts.then_some((Action::Rebuild, None)).or(found)
     }
@@ -174,6 +176,14 @@ impl Look<'_> {
         if action.is_some()
             && event.source == Source::Recovered
             && !self.once(Way::Recovered, self.plan.root_of(&event.path), event)
+        {
+            return None;
+        }
+        // A module can give a link another target in each run.
+        if action.is_some()
+            && self.retry.is_none()
+            && let Some(place) = self.moved.relinked(self.plan, &event.path, self.files)
+            && !self.once(Way::Template, &place, event)
         {
             return None;
         }

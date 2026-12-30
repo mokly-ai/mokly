@@ -182,7 +182,7 @@ a later release.
   template imports read. `Plan::matched_anew` finds an event after which a
   lookup matches other files. A failed watch of such a folder only warns.
   [`src/plan/template_ways.rs`](./src/plan/template_ways.rs) holds the links that
-  lead to these folders, with the same kind of watch.
+  lead to these folders and to the files in them, with the same kind of watch.
 - [`src/observer.rs`](./src/observer.rs) defines `Observer`, the boundary that
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`

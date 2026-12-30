@@ -1,5 +1,6 @@
-//! The links on the way to a folder, and what the platform finds behind them.
+//! The links on the way to a folder or a file, and what the platform finds behind them.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -95,10 +96,77 @@ pub(super) fn ways(starts: &BTreeMap<PathBuf, PathBuf>, files: &dyn Observers) -
     starts.iter().map(way).collect()
 }
 
-/// Whether the folder that a template import writes as `written` still has the way of the last
+/// The place that counts the changes of the way of `written`, when it is no longer the way of the last
 /// bundle. A module can make the same link again in each run, which changes nothing.
-pub(super) fn current(written: &Path, way: &TemplateWay, files: &dyn Observers) -> bool {
-    present(written, files) == *way
+fn moved(written: &Path, way: &TemplateWay, plan: &Plan, files: &dyn Observers) -> Option<PathBuf> {
+    let now = present(written, files);
+    (now != *way).then(|| place(written, &now.directory, plan))
+}
+
+/// The ways of one drain that differ from the last bundle, each with its place. Each event came
+/// before the first look at its way, so one look is enough for all of them.
+#[derive(Default)]
+pub(super) struct MovedWays(RefCell<BTreeMap<PathBuf, Option<PathBuf>>>);
+
+impl MovedWays {
+    /// The place that counts the changes of the way of `written`, when it differs.
+    pub(super) fn place(
+        &self,
+        written: &Path,
+        (way, plan): (&TemplateWay, &Plan),
+        files: &dyn Observers,
+    ) -> Option<PathBuf> {
+        let mut looked = self.0.borrow_mut();
+        let looked = looked.entry(written.into());
+        looked
+            .or_insert_with(|| moved(written, way, plan, files))
+            .clone()
+    }
+
+    /// The place that counts a change of `path` when only a link that a template import matches moved
+    /// there. The names of the folder are then the same as in the last bundle. A module can make the
+    /// link beside its place first, and that name is gone again.
+    pub(super) fn relinked(
+        &self,
+        plan: &Plan,
+        path: &Path,
+        files: &dyn Observers,
+    ) -> Option<PathBuf> {
+        if plan.requires(path) {
+            return None;
+        }
+        let links = |path: &Path| files.link(path).is_some() && files.entry(path).file;
+        if let Some(way) = plan.template_ways().get(path) {
+            let still = way.places.get(path)?.is_some() && links(path);
+            let target = files.identity(path).ok()??;
+            return still.then(|| place(path, &target, plan));
+        }
+        let (folder, name) = (path.parent()?, path.file_name()?.to_str()?);
+        let ways = plan.template_ways().iter();
+        let mut beside = ways
+            .filter(|(link, _)| link.parent() == Some(folder))
+            .peekable();
+        beside.peek()?;
+        let names = plan.resolution_directories.get(folder);
+        let known = names.is_some_and(|names| names.contains(name));
+        if known || files.link(path).is_some() || files.identity(path).ok()?.is_some() {
+            return None;
+        }
+        beside
+            .filter(|(link, _)| links(link))
+            .find_map(|(link, way)| self.place(link, (way, plan), files))
+    }
+}
+
+/// The place that counts a change after which `written` leads to `target`. Each file that the bundle
+/// holds counts by itself. A module can make new files without end, so all of these count as one.
+fn place(written: &Path, target: &Path, plan: &Plan) -> PathBuf {
+    let mut place = written.as_os_str().to_owned();
+    if plan.exact.contains_key(target) {
+        place.push("\n");
+        place.push(target);
+    }
+    place.into()
 }
 
 /// A way with a place whose change gives no event.
@@ -128,7 +196,7 @@ pub(super) fn changed<'p>(
     ways: &'p [Unobserved<'p>],
     files: &'p dyn Observers,
 ) -> impl Iterator<Item = Event> + 'p {
-    let moved = |way: &&Unobserved<'_>| !current(way.written, way.way, files);
+    let moved = |way: &&Unobserved<'_>| present(way.written, files) != *way.way;
     let moved = ways.iter().filter(moved);
     moved.map(|way| Event::new(way.place.into(), Kind::Membership))
 }
@@ -154,7 +222,8 @@ pub(super) fn failed(state: &Mutex<State>, files: &dyn Observers) {
             let Some(way) = ways.get_mut(&written).filter(|way| **way != before) else {
                 continue;
             };
-            if !state.moves.counted(Way::Template, &written) {
+            let place = place(&written, &way.directory, &active);
+            if !state.moves.counted(Way::Template, &place) {
                 let now = std::mem::replace(way, before);
                 for (place, target) in now.places {
                     way.places.entry(place).or_insert(target);
@@ -194,3 +263,7 @@ fn present(written: &Path, files: &dyn Observers) -> TemplateWay {
 #[cfg(all(test, unix))]
 #[path = "_tests_/serve_watch_ways_tests.rs"]
 mod serve_watch_ways_tests;
+
+#[cfg(all(test, unix))]
+#[path = "_tests_/serve_watch_file_links_tests.rs"]
+mod serve_watch_file_links_tests;

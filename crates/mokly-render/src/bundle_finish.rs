@@ -67,7 +67,11 @@ pub(crate) fn finish(
             resolution_files: watch.files,
             resolution_directories: watch.directories,
             template_folders: watch.templates,
-            template_starts: bundle.stamp.template_starts.clone(),
+            template_ways: bundle
+                .stamp
+                .template_ways()
+                .map(|(path, real)| (path.clone(), real.clone()))
+                .collect(),
             resolution_roots: watch.roots,
             resolution_targets: watch.targets,
             lease: Some(lease),
