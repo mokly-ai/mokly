@@ -98,9 +98,9 @@ fn a_file_takes_the_only_record_in_another_case_that_names_it() {
         DiskMock::names
             .each_call(matching!(_))
             .answers(&|_, folder| {
-                let names: &[&str] = match folder.to_str().unwrap() {
-                    "/repo/both" => &["Skin.css", "skin.css"],
-                    "/repo/unread" => &[],
+                let names: &[&str] = match folder.file_name().unwrap().to_str().unwrap() {
+                    "both" => &["Skin.css", "skin.css"],
+                    "unread" => &[],
                     _ => &["skin.css"],
                 };
                 names.iter().map(ToString::to_string).collect()
