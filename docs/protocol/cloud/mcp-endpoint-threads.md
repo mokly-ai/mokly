@@ -1,8 +1,5 @@
 # MCP Endpoint: Threads
 
-Status: Milestone 2 of the MCP threads plan
-(`plans/mcp-create-thread.md#milestone-2-the-tool`) builds the tool.
-
 An agent starts a [thread](./threads.md), a named piece of work on one branch,
 with the tool `create_thread` of the [MCP endpoint](./mcp-endpoint.md). The
 thread belongs to the person of the credential, and every member of the project

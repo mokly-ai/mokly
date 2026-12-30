@@ -38,6 +38,8 @@ makes one. A conversation of comments is a
   makes a thread for its branch, as [Open](#open) says.
 - A message to Claude on a branch that has no thread makes one, together with
   the message. A message on the branch of an archived thread restores it.
+- The tool `create_thread` of the [MCP endpoint](./mcp-endpoint-threads.md) makes
+  a thread for an outside agent.
 - A direct link to a branch or a pull request makes no thread. A reviewer's
   open makes none.
 - The branch of a fork's pull request is not in the project's repository, so
