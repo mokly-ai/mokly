@@ -8,7 +8,6 @@ export interface BranchTab {
   scope: string;
   choice: TabChoice;
   texts: Readonly<Record<string, string>>;
-  sentKey: string | undefined;
   /** The unsent rest of the last retry of each session, by the session's ID. */
   rests: Readonly<Record<string, readonly SentMessage[] | undefined>>;
 }
@@ -18,7 +17,6 @@ export function cleanTab(scope: string): BranchTab {
     scope,
     choice: noChoice,
     texts: {},
-    sentKey: undefined,
     rests: {},
   };
 }

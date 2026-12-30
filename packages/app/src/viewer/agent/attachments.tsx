@@ -85,7 +85,8 @@ function draftChip(file: DraftFile): AgentDraftAttachment {
 /**
  * The chips over the field: the message's context first, then its files, or
  * nothing while the message has neither. `disabled` holds the files while
- * their message goes out.
+ * their message goes out, but not while old files upload again for it: Remove
+ * then stops the send, so an upload that stalls cannot hold the message.
  */
 export function composerChips(
   context: MessageContextState | undefined,
@@ -94,12 +95,16 @@ export function composerChips(
 ): ReactNode {
   const given = context?.context;
   if (given === undefined && files.files.length === 0) return undefined;
+  const removeContext = () => {
+    files.stop();
+    context?.remove();
+  };
   return (
     <AgentComposerAttachments
       attachments={files.files.map(draftChip)}
-      disabled={disabled}
+      disabled={disabled && !files.renewing}
       label={attachmentCopy.list}
-      lead={given && <ContextChip context={given} onRemove={context?.remove} />}
+      lead={given && <ContextChip context={given} onRemove={removeContext} />}
       removeGlyph={<AgentIcon name="remove" size={controlSize} />}
       retryGlyph={<AgentIcon name="retry" size={controlSize} />}
       onRemove={files.remove}

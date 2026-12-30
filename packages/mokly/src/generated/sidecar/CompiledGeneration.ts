@@ -91,6 +91,11 @@ inputDirectories: { [key in string]: Array<string> },
  */
 metadataDirectories: { [key in string]: Array<string> },
 /**
+ * Each repository-relative path by which an import reaches its module through a symbolic
+ * link. The module graph holds only the target of the link.
+ */
+importLinks?: Array<string>,
+/**
  * The lookups of the template imports, with the files that they matched.
  */
 templateImports?: Array<TemplateImport>,

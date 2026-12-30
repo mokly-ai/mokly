@@ -24,7 +24,7 @@ import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
-import { viteContainerResolver } from "./vite-resolve-dispatch.js";
+import { reachedName, viteContainerResolver } from "./vite-resolve-dispatch.js";
 import type { ViteResolution, ViteResolve } from "./vite-resolve-dispatch.js";
 import { viteFile, viteId } from "./vite-urls.js";
 
@@ -143,7 +143,8 @@ export class ViteLookup {
         if (resolved.external && this.mockFiles.has(confined))
           resolved = { ...resolved, external: false };
       }
-      return { resolved, importer: candidate, source: target };
+      const reached = reachedName(request);
+      return { resolved, importer: candidate, source: target, reached };
     }
     recordMissingVitePath(this, target, from!, this.pathOptions);
     return null;

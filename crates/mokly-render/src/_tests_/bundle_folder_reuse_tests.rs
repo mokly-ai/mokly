@@ -75,6 +75,7 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
             plugin_sources: Vec::new(),
             value_imports: Default::default(),
             package_imports: Default::default(),
+            import_links: Vec::new(),
             persistence_identity: None,
             repository: "/repo".into(),
             settings,

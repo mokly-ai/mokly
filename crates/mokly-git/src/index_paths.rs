@@ -7,6 +7,7 @@ use std::mem;
 use crate::command::DEFAULT_OUTPUT_LIMIT;
 use crate::error::{Error, Result};
 use crate::identity::RepoPath;
+use crate::index_case::CaseRecords;
 use crate::repository::WorkingPathStatus;
 
 /// The `ls-files` flags that print the records of this filter.
@@ -20,6 +21,7 @@ pub(crate) struct IndexPaths<'a> {
     requests: BTreeSet<&'a str>,
     tracked: BTreeSet<&'a str>,
     submodules: BTreeMap<&'a str, RepoPath>,
+    similar: Option<CaseRecords>,
     pending: Vec<u8>,
     failure: Option<Error>,
 }
@@ -35,9 +37,24 @@ impl<'a> IndexPaths<'a> {
             requests: requests.map(RepoPath::as_str).collect(),
             tracked: BTreeSet::new(),
             submodules: BTreeMap::new(),
+            similar: None,
             pending: Vec::new(),
             failure: None,
         }
+    }
+
+    /// Keeps only the records that have the name of a request in any case.
+    pub(crate) fn in_any_case(requests: impl Iterator<Item = &'a RepoPath>) -> Self {
+        Self {
+            similar: Some(CaseRecords::new(requests.flat_map(RepoPath::prefixes))),
+            ..Self::new([].iter())
+        }
+    }
+
+    /// The records of `in_any_case`.
+    pub(crate) fn similar(self) -> CaseRecords {
+        self.similar
+            .unwrap_or_else(|| CaseRecords::new([].into_iter()))
     }
 
     /// Requires a complete listing. The failure of a record wins over the
@@ -86,10 +103,15 @@ impl<'a> IndexPaths<'a> {
         let Some(tab) = record.iter().position(|byte| *byte == b'\t') else {
             return Err(Error::MalformedOutput);
         };
+        let submodule = &record[..tab] == b"160000";
+        if let Some(similar) = &mut self.similar {
+            similar.add(&record[tab + 1..], submodule);
+            return Ok(());
+        }
         let Some(&path) = self.wanted.get(&record[tab + 1..]) else {
             return Ok(());
         };
-        if &record[..tab] == b"160000" {
+        if submodule {
             self.submodules.insert(path, RepoPath::parse(path)?);
         } else if self.requests.contains(path) {
             self.tracked.insert(path);

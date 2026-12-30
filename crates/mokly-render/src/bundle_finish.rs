@@ -53,6 +53,7 @@ pub(crate) fn finish(
             folder_graphs: bundle.folder_graphs.clone(),
             plugin_sources: bundle.plugin_sources.clone(),
             package_imports: bundle.package_imports.clone(),
+            import_links: bundle.import_links.clone(),
             module_digests: bundle.module_digests.clone(),
             imported_assets: bundle.imported_assets.clone(),
             environment: bundle.render.environment.clone(),

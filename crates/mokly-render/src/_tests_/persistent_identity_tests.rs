@@ -29,6 +29,7 @@ fn persistent_compilation_identity_requires_stable_metadata_and_toolchain_only()
         storybook_react: Default::default(),
         storybook_previews: Default::default(),
         root_modules: Default::default(),
+        import_links: Vec::new(),
         inputs: Default::default(),
         metadata_inputs: Default::default(),
         input_directories: Default::default(),

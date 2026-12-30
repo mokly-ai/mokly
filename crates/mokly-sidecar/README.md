@@ -799,6 +799,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `CompiledGeneration::root_modules` gives the graph name of each entry module,
   stories file, and renderer by its repository-relative path. With several
   folder graphs, `ViteFolderGraph::root_modules` gives the names of each graph.
+  `CompiledGeneration::import_links` gives each path by which an import reaches
+  its module through a symbolic link outside `node_modules`.
   [`src/request_timeout.rs`](./src/request_timeout.rs) gives
   `Call::timeout_ms`, the default deadline of each request.
 - [`src/definitions.rs`](./src/definitions.rs) defines `Definitions`, the
