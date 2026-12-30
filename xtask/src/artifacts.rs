@@ -17,14 +17,20 @@ use crate::error::{Error, FilesystemResult, Result};
 pub(crate) trait Artifacts: Send + Sync {
     /// Build the host binary and copy it into the host npm package.
     fn build_native(&self) -> Result<()>;
-    /// Build the host binary with the fixture placeholder version into another
-    /// target directory. It reuses the compiled dependencies of `build_native`.
+    /// Build the host binary with the fixture placeholder version into a Cargo
+    /// target directory of its own, [`FIXTURE_TARGET`], under a directory. It
+    /// reuses the compiled dependencies of `build_native`.
     fn build_fixture_native(&self, directory: &Path) -> Result<()>;
     /// Write the model declarations imported by the viewer.
     fn generate_types(&self) -> Result<()>;
     /// Compare generated sources with disk without writing any file.
     fn check_generated_types(&self) -> Result<()>;
 }
+
+/// The Cargo target directory of the fixture binary, under the directory of the
+/// caller. No other build writes to a directory of this name, so the fixture
+/// binary never takes the path of a normal one, also under `target/native`.
+const FIXTURE_TARGET: &str = "placeholder-version";
 
 /// Filesystem boundary for artifact assembly.
 #[cfg_attr(test, unimock::unimock(api = [CopyMock, WriteMock, ReadMock, EntriesMock]))]
@@ -193,16 +199,19 @@ impl Artifacts for DefaultArtifacts {
 
     fn build_fixture_native(&self, directory: &Path) -> Result<()> {
         let host = Host::resolve(&self.os, &self.architecture)?;
-        self.commands
-            .run(&self.native_command(&host, directory).args([
-                "--features".to_owned(),
-                "placeholder-version".to_owned(),
-                "--config".to_owned(),
-                format!(
-                    "build.build-dir={:?}",
-                    self.native_target().display().to_string()
-                ),
-            ]))
+        self.commands.run(
+            &self
+                .native_command(&host, &directory.join(FIXTURE_TARGET))
+                .args([
+                    "--features".to_owned(),
+                    "placeholder-version".to_owned(),
+                    "--config".to_owned(),
+                    format!(
+                        "build.build-dir={:?}",
+                        self.native_target().display().to_string()
+                    ),
+                ]),
+        )
     }
 
     fn generate_types(&self) -> Result<()> {

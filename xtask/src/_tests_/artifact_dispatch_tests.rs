@@ -41,12 +41,12 @@ fn application_dispatches_native_build_and_type_generation() {
     };
     application
         .run(Command::BuildNative {
-            fixture_target: None,
+            fixture_output: None,
         })
         .unwrap();
     application
         .run(Command::BuildNative {
-            fixture_target: Some("/private".into()),
+            fixture_output: Some("/private".into()),
         })
         .unwrap();
     application.run(Command::GenerateTypes).unwrap();

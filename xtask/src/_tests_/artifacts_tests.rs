@@ -45,12 +45,12 @@ fn build_runs_cargo_before_copying_to_the_host_package() {
 }
 
 #[test]
-fn fixture_build_stays_in_its_own_directory_and_installs_nothing() {
+fn fixture_build_never_writes_to_the_path_of_the_normal_binary() {
     let mock = Arc::new(Unimock::new(
         CommandRunnerRunMock
             .next_call(matching!((spec) if spec.display() == concat!(
             "cargo build --locked --package mokly-cli --bin mokly",
-            " --target x86_64-unknown-linux-gnu --target-dir /private/target",
+            " --target x86_64-unknown-linux-gnu --target-dir /workspace/target/native/placeholder-version",
             " --features placeholder-version",
             r#" --config "build.build-dir=\"/workspace/target/native\"""#,
         ) && spec.working_directory() == Some(Path::new("/workspace"))))
@@ -64,7 +64,7 @@ fn fixture_build_stays_in_its_own_directory_and_installs_nothing() {
         files: mock,
     };
     tasks
-        .build_fixture_native(Path::new("/private/target"))
+        .build_fixture_native(Path::new("/workspace/target/native"))
         .unwrap();
 }
 

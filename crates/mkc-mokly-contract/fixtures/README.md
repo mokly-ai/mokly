@@ -71,7 +71,7 @@ It removes its whole temporary root on exit.
 generator unpacks it into its private temporary root. For each `build` and
 `publish` capture, it runs its own native binary directly, with the
 [native runtime inputs](../../../docs/protocol/mokly-package.md#native-runtime-inputs).
-`cargo xtask build-native --fixture-target` builds that binary from the
+`cargo xtask build-native --fixture-output` builds that binary from the
 workspace with the placeholder version. `MOKLY_PACKAGE_ROOT` names a private
 copy of `packages/mokly` with the same version, and `MOKLY_VIEWER_DIST` names
 the unpacked client. The `mokly` shim always sets that variable to the viewer that

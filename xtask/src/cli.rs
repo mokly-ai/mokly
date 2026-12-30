@@ -53,10 +53,11 @@ pub(crate) enum Command {
     },
     /// Build and install the host native binary.
     BuildNative {
-        /// Build the contract fixture binary, with the version 0.0.0, into this
-        /// Cargo target directory instead, and install nothing.
+        /// Build the contract fixture binary, with the version 0.0.0, into the
+        /// Cargo target directory `placeholder-version` under this directory
+        /// instead, and install nothing.
         #[arg(long, value_name = "DIRECTORY")]
-        fixture_target: Option<PathBuf>,
+        fixture_output: Option<PathBuf>,
     },
     /// Write TypeScript declarations from mokly-model.
     GenerateTypes,

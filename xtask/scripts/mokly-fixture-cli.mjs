@@ -19,19 +19,20 @@ export async function fixtureCli(packageRoot, directory) {
   const installed = realpathSync(packageRoot);
   const workspace = dirname(dirname(installed));
   return {
-    binary: await fixtureBinary(workspace, join(directory, "target")),
+    binary: await fixtureBinary(workspace, directory),
     packageRoot: await fixturePackage(workspace, installed, directory),
   };
 }
 
-async function fixtureBinary(workspace, target) {
+async function fixtureBinary(workspace, directory) {
   const { error, status } = spawnSync(
     "cargo",
-    ["xtask", "build-native", "--fixture-target", target],
+    ["xtask", "build-native", "--fixture-output", directory],
     { cwd: workspace, stdio: "inherit" },
   );
   if (error) throw error;
   assert.equal(status, 0, "The build of the fixture Mokly binary failed.");
+  const target = join(directory, "placeholder-version");
   const name = process.platform === "win32" ? "mokly.exe" : "mokly";
   const built = (await readdir(target))
     .map((triple) => join(target, triple, "debug", name))
@@ -54,13 +55,14 @@ async function fixturePackage(workspace, installed, directory) {
     join(copy, "package.json"),
     encode({ ...manifest, version: FIXTURE_VERSION }),
   );
-  for (const [from, to] of [
-    [workspace, directory],
-    [installed, copy],
-  ]) {
-    const dependencies = join(from, "node_modules");
+  for (const folder of ["", "packages", "packages/mokly"]) {
+    const dependencies = join(workspace, folder, "node_modules");
     if (existsSync(dependencies))
-      await symlink(dependencies, join(to, "node_modules"), "junction");
+      await symlink(
+        dependencies,
+        join(directory, folder, "node_modules"),
+        "junction",
+      );
   }
   return copy;
 }

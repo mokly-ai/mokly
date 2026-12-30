@@ -48,8 +48,9 @@ font licence. One committed archive beside the frozen source trees holds the
 client. It is an authored input, not a golden file, in the format of the
 golden archives.
 
-The generator gives the unpacked client to the workspace CLI as its viewer
-build. The CLI computes every digest, the inventory and the deployment ID over
+The generator gives the unpacked client to its
+[placeholder build](#placeholder-version) of the CLI as the viewer build. The
+CLI computes every digest, the inventory and the deployment ID over
 the frozen bytes, and the generator changes no more than [Reproducible Output](#reproducible-output)
 allows. So a change to the viewer client alone changes no fixture.
 
