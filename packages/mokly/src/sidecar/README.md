@@ -1685,6 +1685,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   records no import, because the plugin reports its own files. It keeps Vite's
   choice for a file outside the allowed roots, for an alias to a missing path,
   and for a lookup without an importer.
+- [`vite-plugin-lookup.ts`](./vite-plugin-lookup.ts) gives the package lookups
+  that a plugin makes with its own resolver, such as Tailwind's for `@plugin`
+  and `@config`, the selected installation and the package roots after Vite's
+  lookup. A repository file comes from the side that compiles. The workspace
+  source step does not apply to these names. `viteRenamed` finds an alias to a
+  package that Vite's own lookup misses. Each other result without a file, such
+  as an excluded module, stays.
 - [`vite-css-paths.ts`](./vite-css-paths.ts) decides which files are Vite
   stylesheets and CSS Modules. `viteStylesheetValue` finds the queries for
   which Vite gives a value and applies no CSS. Its `ViteCssUrls` keeps each authored relative

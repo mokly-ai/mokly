@@ -35,6 +35,7 @@ depends on no other workspace crate.
 - List the local APFS and HFS+ volumes of macOS and the fixed NTFS and ReFS
   volumes of Windows, at most 64, without a write.
 - Read the free bytes of the volume that holds a path.
+- Tell a Windows junction from a symbolic link.
 - Expose typed errors that callers can handle without string matching.
 
 ## What This Crate Does
@@ -180,6 +181,10 @@ space that the volume allocates. So a compressed, a sparse, or a cloned file
 lowers it by less than its length. APFS, NTFS, ext4, XFS, tmpfs, and overlayfs
 lower it with the write. Btrfs can lower it many seconds later.
 
+`links::is_junction` reads the reparse tag of a path. The standard library calls
+a junction a symbolic link, but Git for Windows reads it as a folder. The result
+is always false on other platforms.
+
 The FFI is isolated in the Unix modules, the Windows module, the flush module,
 the huge page module, the descriptor module, and the volume modules. The
 program lookup uses no `unsafe`. Each unsafe call documents its pointer,
@@ -279,6 +284,7 @@ dev-dependency on the crate itself.
   whether its call set the flag. Its `keep_host_setting` adds the child reset
   to a command, and the crate-private `reset_in_child` clears that flag in a
   child before `exec`.
+- [`src/links.rs`](./src/links.rs) defines `is_junction`.
 - [`src/descriptors.rs`](./src/descriptors.rs) defines `pass_descriptors`,
   which moves each source above every target and adds the hook that duplicates
   it onto its target in the child. Its two FFI calls are `fcntl` with
