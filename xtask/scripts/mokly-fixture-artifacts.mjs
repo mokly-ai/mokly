@@ -123,12 +123,7 @@ export async function pack(tar, cwd, file, paths) {
   return readFile(file);
 }
 
-export async function captureArtifacts(
-  tar,
-  runtime,
-  checkout,
-  workspaceVersion,
-) {
+export async function captureArtifacts(tar, runtime, checkout) {
   const exported = join(checkout, ".context/export");
   runtime.run(
     runtime.cli,
@@ -150,7 +145,7 @@ export async function captureArtifacts(
   } finally {
     await receiver.close();
   }
-  freezeEnvelope(plan, workspaceVersion);
+  freezeEnvelope(plan);
   const inventory = await verifyExport(exported, plan);
   const manifest = JSON.parse(plan.get(envelopePath).toString("utf8"));
   const index = JSON.parse(plan.get(indexPath).toString("utf8"));

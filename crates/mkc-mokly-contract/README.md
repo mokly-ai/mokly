@@ -181,7 +181,7 @@ failing decoder.
 - [limits.rs](./src/limits.rs) — `Quotas` and `Limits::lowered`, the clamped receiver quotas.
 - [error.rs](./src/error.rs) — `Error`, `Rejection`, `Limit` and `ArtifactKind`, the typed rejections and their HTTP statuses.
 - [tests/dogfood.rs](./tests/dogfood.rs), [tests/compatibility](./tests/compatibility) and [tests/memory.rs](./tests/memory.rs) — the frozen-fixture, moves, index corpus and allocation tests.
-- [xtask/scripts/mokly-fixtures.mjs](../../xtask/scripts/mokly-fixtures.mjs) — the fixture generator, the CLI failure probes and the Node side of the index Changes-count corpus check, run by `cargo xtask mokly-fixtures`. [mokly-fixture-viewer.mjs](../../xtask/scripts/mokly-fixture-viewer.mjs) unpacks and refreshes the frozen viewer client.
+- [xtask/scripts/mokly-fixtures.mjs](../../xtask/scripts/mokly-fixtures.mjs) — the fixture generator, the CLI failure probes and the Node side of the index Changes-count corpus check, run by `cargo xtask mokly-fixtures`. [mokly-fixture-viewer.mjs](../../xtask/scripts/mokly-fixture-viewer.mjs) unpacks and refreshes the frozen viewer client. [mokly-fixture-cli.mjs](../../xtask/scripts/mokly-fixture-cli.mjs) builds the CLI of the export captures with the placeholder version.
 
 ### Related Docs
 
