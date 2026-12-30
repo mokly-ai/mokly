@@ -17,6 +17,8 @@ fn working_path_status_finds_an_index_name_in_another_case() {
     source.commit();
     let fixture = Fixture::new();
     fixture.write("theme/Skin.css", b"tracked");
+    fixture.write("theme/CAF\u{c9}.css", b"tracked");
+    fixture.write("CAF\u{c9}/skin.css", b"tracked");
     fixture.git(&[
         "-c",
         "protocol.file.allow=always",
@@ -26,21 +28,46 @@ fn working_path_status_finds_an_index_name_in_another_case() {
         "vendor/Theme",
     ]);
     fixture.commit();
-    fixture.write(".gitignore", b"/theme/skin.css\n/theme/fresh.css\n");
+    fixture.write(
+        ".gitignore",
+        "/theme/skin.css\n/theme/caf\u{e9}.css\n/caf\u{e9}/\n/theme/fresh.css\n".as_bytes(),
+    );
     fixture.write("theme/fresh.css", b"ignored");
     let root = fixture.root();
     fs::rename(root.join("theme/Skin.css"), root.join("theme/skin.css")).unwrap();
+    fs::rename(
+        root.join("theme/CAF\u{c9}.css"),
+        root.join("theme/caf\u{e9}.css"),
+    )
+    .unwrap();
+    fs::rename(root.join("CAF\u{c9}"), root.join("caf\u{e9}")).unwrap();
     fs::rename(root.join("vendor/Theme"), root.join("vendor/theme")).unwrap();
-    let paths = ["theme/skin.css", "vendor/theme/skin.css", "theme/fresh.css"];
+    let paths = [
+        "theme/skin.css",
+        "theme/caf\u{e9}.css",
+        "caf\u{e9}/skin.css",
+        "vendor/theme/skin.css",
+        "theme/fresh.css",
+    ];
+    // Git for Windows tells the two file names apart, but not the two folders.
+    let letters = if cfg!(windows) {
+        WorkingPathStatus::Ignored
+    } else {
+        WorkingPathStatus::Tracked
+    };
 
     let expected = if root.join("THEME").exists() {
         [
+            WorkingPathStatus::Tracked,
+            letters,
             WorkingPathStatus::Tracked,
             WorkingPathStatus::Submodule(path("vendor/Theme")),
             WorkingPathStatus::Ignored,
         ]
     } else {
         [
+            WorkingPathStatus::Ignored,
+            WorkingPathStatus::Ignored,
             WorkingPathStatus::Ignored,
             WorkingPathStatus::NestedRepository(path("vendor/theme")),
             WorkingPathStatus::Ignored,

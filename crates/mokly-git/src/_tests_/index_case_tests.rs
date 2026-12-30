@@ -20,6 +20,7 @@ const RECORDS: &str = "100644\ttheme/Skin.css\0\
     100644\tboth/Skin.css\0\
     100644\tgone/Skin.css\0\
     100644\tCAF\u{c9}/a.css\0\
+    100644\ttheme/CAF\u{c9}.css\0\
     100644\tfolder\0\
     160000\tvendor/Theme\0";
 
@@ -86,6 +87,12 @@ fn statuses(setting: &'static str, folders: impl Clause, paths: &[&str]) -> Vec<
 #[test]
 fn a_file_takes_the_only_record_in_another_case_that_names_it() {
     let submodule = WorkingPathStatus::Submodule(RepoPath::parse("vendor/Theme").unwrap());
+    // Git for Windows compares the last part without the case of ASCII letters only.
+    let letters = if cfg!(windows) {
+        WorkingPathStatus::Ignored
+    } else {
+        WorkingPathStatus::Tracked
+    };
     let folders = (
         DiskMock::names
             .each_call(matching!(_))
@@ -111,6 +118,7 @@ fn a_file_takes_the_only_record_in_another_case_that_names_it() {
             &[
                 "theme/skin.css",
                 "caf\u{e9}/a.css",
+                "theme/caf\u{e9}.css",
                 "vendor/theme/a.css",
                 "two/skin.css",
                 "both/skin.css",
@@ -121,6 +129,7 @@ fn a_file_takes_the_only_record_in_another_case_that_names_it() {
         [
             WorkingPathStatus::Tracked,
             WorkingPathStatus::Tracked,
+            letters,
             submodule,
             WorkingPathStatus::Ignored,
             WorkingPathStatus::Ignored,

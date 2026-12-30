@@ -89,7 +89,8 @@ nested checkout, or the directory of a tracked submodule. It checks the
 index for exact entries and gitlinks. It uses bounded `ls-files` queries to
 check Git's standard excludes and nested checkout boundaries. A written
 path through a symbolic link uses the first link's status. Pass the target
-as a separate path to check it. A Windows junction counts as a folder. Empty input starts no Git command. The index
+as a separate path to check it. A Windows junction counts as a folder.
+Empty input starts no Git command. The index
 listing goes through `Runner::stream`, which has no output bound, and the
 reader keeps only the records of the requested paths. A path matches in its
 loaded spelling and in the

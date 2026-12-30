@@ -33,7 +33,7 @@ impl CaseRecords {
             } else {
                 letters = true;
             }
-            records.insert(ignore_case(path).into_bytes(), BTreeMap::new());
+            records.insert(index_case(path).into_bytes(), BTreeMap::new());
         }
         Self {
             records,
@@ -53,7 +53,7 @@ impl CaseRecords {
         } else if self.letters
             && let Ok(path) = std::str::from_utf8(path)
         {
-            self.name.extend(ignore_case(path).into_bytes());
+            self.name.extend(index_case(path).into_bytes());
         } else {
             return;
         }
@@ -66,11 +66,25 @@ impl CaseRecords {
 
     /// The only record of `path`, and whether it is a submodule.
     fn only(&self, path: &str) -> Option<(&str, bool)> {
-        let records = self.records.get(ignore_case(path).as_bytes())?;
+        let records = self.records.get(index_case(path).as_bytes())?;
         let mut records = records.iter();
         let (record, submodule) = records.next()?;
         records.next().is_none().then_some((record, *submodule))
     }
+}
+
+/// The name for a comparison in the way of Git. Windows ignores the case of each
+/// letter in the folders that it opens. Git for Windows then compares the last
+/// part itself, and ignores only the case of ASCII letters.
+fn index_case(name: &str) -> String {
+    let split = name.rfind('/').filter(|_| cfg!(windows));
+    let (folder, file) = name.split_at(split.unwrap_or(0));
+    let file = if cfg!(windows) {
+        file.to_ascii_uppercase()
+    } else {
+        ignore_case(file)
+    };
+    ignore_case(folder) + &file
 }
 
 impl GitRepository {
