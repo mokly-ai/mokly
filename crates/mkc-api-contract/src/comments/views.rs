@@ -10,7 +10,7 @@ use super::anchor::Anchor;
 /// A thread with its original anchor, comments and action permissions.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Thread {
+pub struct CommentThread {
     /// Thread ID.
     pub id: Uuid,
     /// Branch of the thread's scope.
@@ -25,10 +25,10 @@ pub struct Thread {
         reason = "the inline thread state schema describes this field"
     )]
     #[schema(inline)]
-    pub state: ThreadState,
+    pub state: CommentThreadState,
     /// The stored pull request state when it makes the thread read-only. Null otherwise.
     #[schema(required, inline)]
-    pub read_only: Option<ThreadReadOnly>,
+    pub read_only: Option<CommentThreadReadOnly>,
     /// Version of the thread. Each write to it or a comment in it raises this value.
     #[schema(minimum = 1, maximum = 9007199254740991.0)]
     pub version: i64,
@@ -50,7 +50,7 @@ pub struct Thread {
 /// The current state of a thread.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum ThreadState {
+pub enum CommentThreadState {
     /// Open conversation.
     Open,
     /// Resolved conversation.
@@ -60,7 +60,7 @@ pub enum ThreadState {
 /// The stored pull request state that prevents writes to a thread.
 #[derive(Clone, Copy, Debug, Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum ThreadReadOnly {
+pub enum CommentThreadReadOnly {
     /// The pull request was merged.
     Merged,
     /// The pull request was closed without a merge.

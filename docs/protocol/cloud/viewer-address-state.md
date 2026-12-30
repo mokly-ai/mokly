@@ -3,16 +3,16 @@
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
 reference addresses, the address of a reference at one commit, alias
-resolution, URL round trips, panels and browser history. See
-[Viewer](./viewer.md) for package loading, slots and isolation.
+resolution, URL round trips, panels and browser history. [Viewer](./viewer.md) gives package loading, slots and isolation.
 
 ## Entry And Resolution
 
-Every address and link of the app names a project, a branch, a pull request, or
-one of the last two at one commit, never a publication (Cal, 2026-12-21). An
-address without a commit resolves afresh on open. The project address stays.
-Pushes do not change [pinned screens](./view-sandboxes.md). History, build links, GitHub checks,
-[Go to and Follow](./live-presence.md#go-to-and-follow), and
+Every address and link of the app names a project, a
+[thread](./viewer-chrome-threads.md#the-address-and-the-pill), a branch, a pull request,
+or one of the last two at one commit, never a publication (Cal, 2026-12-21). A thread's
+address acts as its branch's alias. An address without a commit resolves afresh on open.
+The project address stays. Pushes do not change [pinned screens](./view-sandboxes.md).
+History, build links, GitHub checks, [Go to and Follow](./live-presence.md#go-to-and-follow), and
 [View original](./screen-comments.md#places-in-other-publications) can pin a commit.
 
 | Entry               | Resolution                                                                 |
@@ -27,9 +27,8 @@ Aliases are `/:workspaceSlug/:projectSlug/branches/<name>` and
 paths](./viewer-paths.md) defines. An alias at one commit adds `commit=<SHA>`,
 a full lowercase SHA of 40 or 64 hexadecimal characters. Any other `commit`
 value is corrected away, and the alias remains. An alias or a standalone
-address that has a ready target stays and shows the target in place. A
-standalone address acts as the branch that it shows, whose switcher row says
-Current. A switcher row opens a reference's own address.
+address that has a ready target stays and shows the target in place. A standalone
+address acts as the branch that it shows, whose row in the Threads tab says Current.
 
 An address at one commit reads the project's publications with
 `listPublications` and its `commit` filter, and shows the newest ready one
@@ -82,13 +81,13 @@ selection keys: the route corrects any it carries away, while `panel` and
 supplies the build state without a read per row.
 
 Reference rows carry `newestPublication` with the newest attempt's state,
-admission time and head SHA. The switcher follows each paginated list that it
-reads, the agent branches included, through `nextCursor`, at most 20 pages of 50
+admission time and head SHA. The Threads tab
+follows each paginated list that it reads through `nextCursor`, at most 20 pages of 50
 rows. A capped list says how many rows it read and offers both ways on.
 Without a default ready target, standalone entry scans the branch list and
 chooses its newest ready target in publication admission order. If branches
 share it, the first branch row wins. History reads one page, as
-[History And Switcher](./viewer-build-navigation.md#history-and-switcher) says.
+[History And Threads](./viewer-build-navigation.md#history-and-threads) says.
 
 ## Selection Mapping
 
@@ -188,7 +187,7 @@ included. Neither is a value the host silently resets.
 
 ## Panels, Settings And History
 
-`panel` is `projects`, `share`, `feedback`, which opens [Send feedback](./feedback.md#the-dialog), or a [command palette](./viewer-chrome-palette.md#opening) tab: `search`, `switcher`, `history`, `screens` or `actions`. Absent means closed.
+`panel` is `projects`, `share`, `feedback`, which opens [Send feedback](./feedback.md#the-dialog), or a [command palette](./viewer-chrome-palette.md#opening) tab: `search`, `threads`, `history`, `screens` or `actions`. Absent means closed.
 `settings` is owned by the settings dialog, which sends a [signed-out reader](./product-navigation.md#signed-out-readers) to sign-in. Opening a panel or settings pushes
 one entry. Moving between overlays replaces that entry. Close undoes it, so one
 Back press restores the underlying viewer with its full screen, snapshot, view,
@@ -199,8 +198,8 @@ owned by another surface.
 Package selection proposals replace the current entry so typing search does not
 create one history entry per keystroke. Opening and closing cloud overlays does
 not reset package state. Alias resolution and settings query writes carry every
-selection key unchanged. `thread` names the
-[open thread](./screen-comments-notices.md#the-thread-address).
+selection key unchanged. `commentThread` names the [open
+comment thread](./screen-comments-notices.md#the-thread-address).
 
 When the shown reference has a newer head, the commit and the selection stay,
 and the bar offers the head. [The newest commit](./viewer-chrome-live-stage.md#the-newest-commit)
@@ -214,7 +213,9 @@ tokens. Sharing changes no visibility and grants no access. Private sharing
 says “Project members can open this link.” Public sharing says “Anyone with the
 link can view.” That includes a [signed-out reader](./product-navigation.md#signed-out-readers).
 
-Share copies the project or the reference that the address names, with the
+Share copies the project, the reference or the
+[thread](./viewer-chrome-threads.md#the-address-and-the-pill) that the address
+names, with the
 workspace and project slugs current at that moment. The link names a commit
 only when the address names a commit, a publication or a build. Renaming
 either subject retains its old claim, so an already-copied link still resolves
@@ -223,7 +224,7 @@ reference, the commit or the selection. Share does not call `getShareLink`,
 whose link names a publication.
 
 The link carries only the entry path, `viewport=desktop|mobile`, `scheme` and
-an open `thread`. Search, tags, view, snapshot, panels and settings are working
+an open `commentThread`. Search, tags, view, snapshot, panels and settings are working
 state and are not carried. For a comparison-backed publication, Share may offer
 a screen that `listScreens` lists and its single viewport/scheme view. A view
 sandbox has no screen list, so its link carries the selected screen and view as
@@ -243,6 +244,5 @@ carry and, for a light fallback, `scheme=light` in place of the sender's dark
 scheme.
 
 For a current-only publication, `listScreens` returns `operation-unavailable`.
-Share must therefore omit the package-selected screen and copy the link of the
-whole catalogue; it must not fail the whole panel, claim that the publication
-has no screens, or erase the package selection.
+Share must therefore omit the screen and copy the link of the whole catalogue; it must
+not fail the panel, claim that there are no screens, or erase the package selection.

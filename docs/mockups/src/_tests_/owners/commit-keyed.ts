@@ -1,15 +1,6 @@
 import type { Owner } from "../app-regions";
 
 /**
- * History as the branch's commits: the tab draws its states, and every failed
- * read's Try again is the shared resource state's.
- */
-const commitHistory = {
-  region: "panel",
-  files: ["viewer/panels/history.tsx", "components/resource-state.tsx"],
-} as const;
-
-/**
  * History's rows alone, the pinned commit and a project's uploads: the rows
  * say their mark and their status.
  */
@@ -50,7 +41,6 @@ const propEdit = latestBar;
  * package where the Props tab is its own.
  */
 export const commitKeyedOwners = {
-  "app/viewer/menus/command-palette/history": commitHistory,
   "app/viewer/menus/command-palette/history/older": historyRows,
   "app/viewer/menus/command-palette/history/uploads": historyRows,
   "app/viewer/branch/latest/waiting": latestBar,

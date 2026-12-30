@@ -51,6 +51,10 @@ const copy: Partial<Record<ApiReason, string>> = {
   "github-identity-conflict": "Use the GitHub account linked to your email.",
   "github-installation-conflict":
     "This GitHub account is connected to another workspace.",
+  "branch-refused": "The branch couldn’t be created on GitHub.",
+  "start-branch-missing":
+    "The start branch is no longer on GitHub. Pick another branch.",
+  "thread-branch-taken": "That branch belongs to another thread.",
 };
 
 /**
@@ -76,6 +80,7 @@ export const nonRetryable: ReadonlySet<ApiReason> = new Set([
   "last-owner",
   "already-member",
   "invitation-expired",
+  "start-branch-missing",
 ]);
 
 /** Whether the same request could go through on another try. */

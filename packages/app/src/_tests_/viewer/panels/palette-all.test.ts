@@ -4,11 +4,15 @@ import { test } from "node:test";
 import type { AllInput } from "../../../viewer/panels/palette-all";
 import type { PanelRow } from "../../../viewer/panels/panel-rows";
 import type { Refs } from "../../../viewer/panels/ref-rows";
+import type { ThreadPlace } from "../../../viewer/panels/threads-read";
+import type { ProjectThreads } from "../../../viewer/threads/scope";
+import { thread } from "../../data/thread-fixtures";
 
 import {
   actionInput,
   branch,
   index,
+  noOpening,
   palette,
   titles,
 } from "./palette-fixtures";
@@ -25,7 +29,8 @@ const history: PanelRow[] = [6, 5, 4, 3, 2, 1].map((day) => ({
 async function allInput(refs: Refs | undefined): Promise<AllInput> {
   const { paletteActions } = await palette();
   return {
-    refs,
+    work: refs && { refs, active: [], archived: [] },
+    opening: noOpening,
     place: {
       workspaceSlug: "acme",
       projectSlug: "catalogue",
@@ -48,7 +53,7 @@ const refs: Refs = {
   truncated: false,
 };
 
-test("All lists recent branches, changed screens and the first actions with an empty search", async () => {
+test("for a reader without threads, All lists recent branches, changed screens and the first actions with an empty search", async () => {
   const { allGroups } = await palette();
   const empty = titles(allGroups(await allInput(refs), ""));
   assert.deepEqual(
@@ -62,7 +67,7 @@ test("All lists recent branches, changed screens and the first actions with an e
   assert.equal((empty[1]?.[1] as string[]).length, 3);
   assert.deepEqual(empty[2], [
     "Actions",
-    ["New branch", "Share", "Copy link", "Show changes only"],
+    ["New thread", "Share", "Copy link", "Show changes only"],
   ]);
   // Before the references answer, All lists no branch.
   assert.deepEqual(titles(allGroups(await allInput(undefined), ""))[0], [
@@ -71,20 +76,46 @@ test("All lists recent branches, changed screens and the first actions with an e
   ]);
 });
 
-test("All's search lists at most five matching branches, history entries, screens and actions", async () => {
+test("for a reader without threads, All's search lists at most five matching branches, history entries, screens and actions", async () => {
   const { allGroups } = await palette();
   const searched = titles(allGroups(await allInput(refs), "o"));
   assert.deepEqual(
     searched.map(([label]) => label),
-    ["Branches", "History", "Screens", "Actions"],
+    ["Branches", "Pull requests", "History", "Screens", "Actions"],
   );
   assert.deepEqual(searched[0], ["Branches", ["one", "two", "four"]]);
   // History matches each row's title, author and short SHA, as its tab does.
-  assert.deepEqual(searched[1], [
+  assert.deepEqual(searched[2], [
     "History",
     ["Oct 6", "Oct 5", "Oct 4", "Oct 3", "Oct 2"],
   ]);
-  assert.ok((searched[3]?.[1] as string[]).length <= 5);
+  assert.ok((searched[4]?.[1] as string[]).length <= 5);
   const bySha = titles(allGroups(await allInput(refs), "abc124"));
-  assert.deepEqual(bySha[1], ["History", ["Oct 4"]]);
+  assert.deepEqual(bySha[2], ["History", ["Oct 4"]]);
+});
+
+test("for a reader with threads, All lists the five newest threads in the place of the branches", async () => {
+  const { allGroups } = await palette();
+  const input = await allInput(refs);
+  const active = [1, 2, 3, 4, 5, 6].map((at) =>
+    thread({ id: "thread-" + at, title: "Thread " + at }),
+  );
+  const threads: ThreadPlace = {
+    threads: {} as ProjectThreads,
+    defaultBranch: "main",
+    shown: undefined,
+    canOpen: true,
+  };
+  const groups = allGroups(
+    {
+      ...input,
+      work: { refs, active, archived: [] },
+      place: { ...input.place, threads },
+    },
+    "",
+  );
+  assert.deepEqual(titles(groups)[0], [
+    "Threads",
+    ["Thread 1", "Thread 2", "Thread 3", "Thread 4", "Thread 5"],
+  ]);
 });

@@ -143,7 +143,7 @@ case-insensitive first-segment `mokly-generated`. Invalid values return
 `validation-failed`.
 
 `Screen.path`, `catalogueScreen`, `Anchor.screenPath` and the
-`listThreads` `screenPath` filter reference one shared OpenAPI `EntryPath`
+`listCommentThreads` `screenPath` filter reference one shared OpenAPI `EntryPath`
 schema, whose length bounds and pattern are in the
 [OpenAPI document](../../api/openapi.json). Share handlers also check device
 names and the reserved first segment; the pattern does not encode those

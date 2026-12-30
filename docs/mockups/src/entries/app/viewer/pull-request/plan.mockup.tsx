@@ -14,7 +14,7 @@ const screens = {
 export default defineScreen({
   title: "Pull request · Private on the free plan",
   description:
-    "Pull request — an open pull request in a private project on the free plan, with nothing published. The plan takes no new publication, so the alias shows the Team card a branch shows: an owner is offered Upgrade, which leads to the Checkout landing over this page, with the switcher beside it.",
+    "Pull request — an open pull request in a private project on the free plan, with nothing published. The plan takes no new publication, so the alias shows the Team card a branch shows: an owner is offered Upgrade, which leads to the Checkout landing over this page, with another thread beside it.",
   tags: ["product", "canvas", "viewer", "plan"],
   propSchema: {
     type: "object",
@@ -32,7 +32,7 @@ export default defineScreen({
       slug: "reader",
       title: "Pull request · Private on the free plan · Reader",
       description:
-        "Pull request — the same pull request read by someone who cannot upgrade: the card says what they can do instead and offers the switcher.",
+        "Pull request — the same pull request read by someone who cannot upgrade: the card says what they can do instead and offers another thread.",
       tags: ["product", "canvas", "viewer", "plan-reader"],
       props: { state: "reader" },
     },

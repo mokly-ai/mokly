@@ -54,14 +54,15 @@ export function personName(
  * of the bar's surface, so that the stack's avatars stay apart. It is a
  * picture, so assistive technology skips it; whatever it stands beside names
  * the person. `small` is the size inside a chip, a menu row and the compact
- * control, and `large` the size of a menu's identity.
+ * control, `large` the size of a menu's identity, and `thread` the size of a
+ * row of the Threads panel.
  */
 export function PersonAvatar({
   person,
   size = "bar",
 }: {
-  person: PresencePerson;
-  size?: "bar" | "small" | "large";
+  person: Pick<PresencePerson, "color" | "initials">;
+  size?: "bar" | "small" | "large" | "thread";
 }) {
   return (
     <span

@@ -7,13 +7,13 @@ import type {
   StageViewEvent,
 } from "@mokly/viewer";
 
-import type { Thread, ThreadAnchor } from "../../data/comments";
+import type { CommentThread, CommentThreadAnchor } from "../../data/comments";
 
 import { threadPlace } from "./parts";
 import type { ThreadPlace } from "./parts";
 
 /** The frame of the view where a thread started. */
-function threadFrame(thread: Thread): StageView["frame"] {
+function threadFrame(thread: CommentThread): StageView["frame"] {
   const { anchor } = thread;
   return {
     screenPath: anchor.screenPath,
@@ -25,16 +25,16 @@ function threadFrame(thread: Thread): StageView["frame"] {
 
 /** What the comments read of the stage, and how they move it. */
 export interface CommentStage {
-  place: (thread: Thread) => ThreadPlace;
+  place: (thread: CommentThread) => ThreadPlace;
   onMarkerChange: (states: readonly MarkerState[]) => void;
   onStageView: (event: StageViewEvent) => void;
   /** The view of the frame at the stage's centre, once the stage shows one. */
-  view: () => Pick<ThreadAnchor, "viewport" | "colorScheme"> | undefined;
+  view: () => Pick<CommentThreadAnchor, "viewport" | "colorScheme"> | undefined;
   /**
    * Show the view of a thread whose view the stage hides: Show it. The stage
    * then moves to the part, as at the open, once the viewer places it.
    */
-  showView: (thread: Thread) => void;
+  showView: (thread: CommentThread) => void;
 }
 
 /**
@@ -45,7 +45,7 @@ export interface CommentStage {
  */
 export function useCommentStage(input: {
   handle: () => MoklyViewerHandle | null;
-  open: Thread | undefined;
+  open: CommentThread | undefined;
 }): CommentStage {
   const { handle, open } = input;
   const [states, setStates] = useState<ReadonlyMap<string, MarkerState>>(
@@ -62,7 +62,7 @@ export function useCommentStage(input: {
     last.current = event.view;
   }, []);
   const place = useCallback(
-    (thread: Thread) => threadPlace(thread, states.get(thread.id)),
+    (thread: CommentThread) => threadPlace(thread, states.get(thread.id)),
     [states],
   );
 
@@ -79,7 +79,7 @@ export function useCommentStage(input: {
   }, [open, placed, handle]);
 
   const showView = useCallback(
-    (thread: Thread) => {
+    (thread: CommentThread) => {
       moved.current = undefined;
       handle()?.showFrame(threadFrame(thread));
     },

@@ -5,9 +5,9 @@ import { PanelKeys, usePanelClose } from "../panel";
 
 import { rowElementId, useActiveRow } from "./active-row";
 import type { RowTab } from "./active-row";
+import { PaletteSearch } from "./palette-search";
 import type { PanelRow } from "./panel-rows";
 import { RefGroup } from "./ref-group";
-import { SwitcherSearch } from "./switcher-search";
 
 /** One group of a searched list: its label over its rows. */
 export interface ListGroup {
@@ -55,7 +55,7 @@ function openRow(
 
 /**
  * A panel body whose search leads it and keeps the keyboard, as the
- * switcher's does: the search in the panel's bar, the shown groups' rows as
+ * palette's does: the search in the panel's bar, the shown groups' rows as
  * the options of one listbox that the search controls, and the key strip.
  * The active row is `start` until the reader moves or edits, also when that
  * row arrives after the panel opened. Each edit of the search makes the first
@@ -131,7 +131,7 @@ export function SearchList({
   return (
     <div className="fo-panel-stack">
       <PanelKeys rowActive={shownActive !== undefined} />
-      <SwitcherSearch
+      <PaletteSearch
         label={field.label}
         placeholder={field.placeholder}
         value={query}

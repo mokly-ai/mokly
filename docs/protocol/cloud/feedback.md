@@ -17,7 +17,7 @@ Postmark template synchronization
   [signed-out reader](./viewer-chrome-account.md#signed-out-readers) has
   neither.
 - The dialog has the width and the place of the
-  [New branch dialog](./viewer-chrome-new-branch.md), and the bottom sheet of
+  [New thread box](./viewer-chrome-new-thread.md), and the bottom sheet of
   every viewer panel on a phone. Its bar holds its title and Close.
 - The body holds the chips of the files over the message field, and the foot
   with the clip, the line "Images, .txt, .md or .zip, up to 7 MB in total" and

@@ -1,0 +1,68 @@
+/* The frame of a dialog that sends a message, which the Send feedback dialog
+   takes: the viewer's panel frame over the viewer, wider than the viewer's
+   other panels and placed near the top of the viewer. The New thread box
+   takes the body and the Send control from here, and `viewer-threads.css`
+   gives it its own frame. `viewer.css` imports this sheet, so the application
+   and the drawings draw both from the same rules. The drawings' panel frame
+   is the registered panel in a layer of its own, and the application's is the
+   package modal, which takes the dialog's width and its place near the top
+   through its public surface style. Every rule is scoped to the element that
+   carries `data-color-scheme` and styles cloud elements, never a registered
+   control or a package part. */
+@media (min-width: 768px) {
+  [data-color-scheme] .fo-viewer-surface.fo-message-box {
+    align-items: flex-start;
+    padding-top: 18vh;
+  }
+}
+[data-color-scheme] .fo-message-box .fo-viewer-modal {
+  max-width: 620px;
+  max-height: none;
+}
+[data-color-scheme] .fo-message-box .fo-viewer-panel-bar {
+  min-height: 0;
+  padding: 10px var(--mk-space-3);
+}
+[data-color-scheme] .fo-message-box .fo-viewer-panel-heading {
+  flex: 1 1 auto;
+}
+/* The field over the foot, with Send and its Enter glyph at the foot's
+   end. */
+[data-color-scheme] .fo-message-box .fo-viewer-panel-body {
+  padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-3);
+}
+/* The body holds the package's composer frame, or its notice in place of
+   the field and the foot, in the package's refusal frame. The dialog stands
+   outside the viewer's root, which declares the Canvas roles that the
+   package's parts read, so the body declares those roles itself, from the
+   same roles of the Canvas palette, as the package asks of a host that
+   renders its parts outside a viewer root. The edge and the ink of a failed
+   attachment come from the palette's danger colour. */
+[data-color-scheme] .fo-message-box-body {
+  --cv-border: var(--mk-color-border);
+  --cv-border-strong: var(--mk-color-border-strong);
+  --cv-surface: var(--mk-color-surface);
+  --cv-surface-muted: var(--mk-color-surface-muted);
+  --cv-signal: var(--mk-color-signal);
+  --cv-signal-soft: var(--mk-color-signal-soft);
+  --cv-signal-deep: var(--mk-color-signal-deep);
+  --cv-text: var(--mk-color-text);
+  --cv-text-secondary: var(--mk-color-text-secondary);
+  --cv-text-muted: var(--mk-color-text-muted);
+  --cv-sans: var(--mk-font-sans);
+  --cv-mono: var(--mk-font-mono);
+  --mbk-danger-edge: color-mix(
+    in srgb,
+    var(--mk-color-danger) 35%,
+    var(--mk-color-surface)
+  );
+  --mbk-danger-ink: var(--mk-color-danger);
+  display: grid;
+  gap: var(--mk-space-3);
+}
+[data-color-scheme] .fo-message-box-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mk-color-on-accent);
+}

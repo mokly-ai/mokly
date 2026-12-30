@@ -1,13 +1,12 @@
 /**
  * The readers of the drawn waits and failed reads of the agents panel for
  * `agent-waits.test.ts`: a situation's path, the alerts of a part, the
- * Agent tab's body, the New branch dialog's message field and its Create.
+ * Agent tab's body, the New thread box's message field and its Create thread.
  */
 
 import assert from "node:assert/strict";
 
-import { newBranchCopy } from "../fixtures/agent-copy";
-import { turn } from "../fixtures/agent-session";
+import { pricingPrompt, threadCopy } from "../fixtures/threads";
 
 import {
   attribute,
@@ -45,23 +44,24 @@ export function bareBody(page: DrawnPage, where: string): Element {
   return only(tab, "mbk-agent-tab-body");
 }
 
-/** The dialog's message field, with the text that it holds and its state. */
+/** The box's message field, with the text that it holds and its state. */
 export function messageField(page: DrawnPage, where: string): Element {
   const [field, ...more] = elements(
     page.main,
     (element) =>
-      attribute(element, "aria-labelledby") === "mkc-new-branch-message-label",
+      attribute(element, "aria-labelledby") === "mkc-new-thread-message-label",
   );
   assert.ok(field, where);
   assert.equal(more.length, 0, where);
-  assert.equal(textContent(field), turn.prompt, where);
+  assert.equal(textContent(field), pricingPrompt, where);
   assert.notEqual(attribute(field, "aria-disabled"), "true", where);
   return field;
 }
 
-/** Create, by its name, and whether it is disabled. */
+/** Create thread, by its name, and whether it is disabled. */
 export function create(page: DrawnPage): [string, boolean][] {
-  return controlStates(only(page.main, "fo-new-branch-body")).filter(
-    ([name]) => name === newBranchCopy.create,
+  const { create, createShort } = threadCopy.box;
+  return controlStates(only(page.main, "fo-message-box-body")).filter(
+    ([name]) => name === create || name === createShort,
   );
 }

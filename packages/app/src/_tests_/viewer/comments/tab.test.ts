@@ -11,7 +11,7 @@ import { createElement } from "react";
 
 import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
 import { ApiError } from "../../../api/errors";
-import type { Thread } from "../../../data/comments";
+import type { CommentThread } from "../../../data/comments";
 import type { CommentsTabProps } from "../../../viewer/comments/tab";
 import { comment, thread } from "../../data/comment-fixtures";
 
@@ -139,7 +139,7 @@ test("the list's wait, its empty states and its failed read", async () => {
 });
 
 test("an open thread stands in the list's place, oldest comment first, with the way back", async () => {
-  const shown: Thread = {
+  const shown: CommentThread = {
     ...open,
     comments: [
       comment({ id: "first", deleted: true, body: "" }),

@@ -120,20 +120,9 @@
 }
 /* As the full bar narrows, it gives up the pill's short SHA with its rule.
    The presence sheet adjusts the width when people show. The SHA's width holds the pill of `calummoore/sydney-v1` with its SHA
-   in a drawing's room, so the SHA shows at 1180px, as in the prototype. While
-   the bar draws New branch's + joined to the pill, this width
-   and the switch width count the +'s 1.9375rem too, so the pill
-   keeps the same room beside it. A bar without the + keeps the widths without
-   it. */
+   in a drawing's room, so the SHA shows at 1180px, as in the prototype. */
 @container fo-viewer-bar (width < 73.4375rem) {
   .fo-viewer-screen .fo-canvas-pill :is(.mono-value, .fo-canvas-pill-rule) {
-    display: none;
-  }
-}
-@container fo-viewer-bar (width < 75.375rem) {
-  .fo-viewer-screen:has(.fo-pill-join)
-    .fo-canvas-pill
-    :is(.mono-value, .fo-canvas-pill-rule) {
     display: none;
   }
 }
@@ -227,23 +216,19 @@
    like the bar's type and spacing, so it grows with the reader's text size. A
    narrower bar keeps the compact composition that the rules before this one
    draw. The cloud's own bar keeps only the room of its last group, History,
-   Share and the avatar. A bar that
-   draws New branch's + joined to the pill switches 1.9375rem later, at
-   65.8125rem, where the widest centre holds the + too. */
+   Share and the avatar. */
 @container fo-viewer-bar (min-width: 63.875rem) {
-  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-full-bar-only,
-  .fo-viewer-screen:where(:not(:has(.fo-pill-join)))
-    .fo-full-bar-state
-    .fo-top-state {
+  .fo-viewer-screen .fo-full-bar-only,
+  .fo-viewer-screen .fo-full-bar-state .fo-top-state {
     display: flex;
   }
-  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-compact-bar-only {
+  .fo-viewer-screen .fo-compact-bar-only {
     display: none;
   }
-  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-top-bar {
+  .fo-viewer-screen .fo-top-bar {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
-  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-top-grow {
+  .fo-viewer-screen .fo-top-grow {
     --fo-centre-room: var(--fo-viewer-trail-room, 8.5625rem);
     justify-content: center;
     max-width: calc(
@@ -253,56 +238,13 @@
         var(--fo-bar-focus-glow)
     );
   }
-  .fo-viewer-screen:where(:not(:has(.fo-pill-join)))
-    .fo-top-grow
-    .fo-top-reference {
+  .fo-viewer-screen .fo-top-grow .fo-top-reference {
     min-width: 3rem;
   }
-  .fo-viewer-screen:where(:not(:has(.fo-pill-join)))
-    .fo-top-grow
-    .fo-canvas-pill {
+  .fo-viewer-screen .fo-top-grow .fo-canvas-pill {
     min-width: 4.625rem;
   }
-  .fo-viewer-screen:where(:not(:has(.fo-pill-join)))
-    .fo-top-grow
-    .fo-canvas-pill
-    .fo-top-state {
-    flex-shrink: 1000;
-  }
-}
-@container fo-viewer-bar (min-width: 65.8125rem) {
-  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-full-bar-only,
-  .fo-viewer-screen:where(:has(.fo-pill-join))
-    .fo-full-bar-state
-    .fo-top-state {
-    display: flex;
-  }
-  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-compact-bar-only {
-    display: none;
-  }
-  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-bar {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  }
-  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-grow {
-    --fo-centre-room: var(--fo-viewer-trail-room, 8.5625rem);
-    justify-content: center;
-    max-width: calc(
-      100cqw - 2 * var(--fo-centre-room) -
-        max(12px, var(--fo-window-inset, 0px)) -
-        max(12px, var(--fo-window-inset-end, 0px)) - 24px + 2 *
-        var(--fo-bar-focus-glow)
-    );
-  }
-  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-grow .fo-top-reference {
-    min-width: 3rem;
-  }
-  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-grow .fo-canvas-pill {
-    min-width: 4.625rem;
-  }
-  .fo-viewer-screen:where(:has(.fo-pill-join))
-    .fo-top-grow
-    .fo-canvas-pill
-    .fo-top-state {
+  .fo-viewer-screen .fo-top-grow .fo-canvas-pill .fo-top-state {
     flex-shrink: 1000;
   }
 }

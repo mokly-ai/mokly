@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TextInput } from "react-native";
 
@@ -10,34 +9,26 @@ import type { AgentBranchCreated } from "../../data/agent-branches";
 import { useAgentMessagesPaused } from "../../data/configuration-provider";
 import type { PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
-import { currentSearch, useAddressSearch } from "../../navigation/address";
-import { useLateMove } from "../../navigation/late-move";
-import { branchPath } from "../../navigation/paths";
+import { useAddressSearch } from "../../navigation/address";
 import { readQuery } from "../../navigation/query";
 import type { ProjectRead } from "../../screens/app/project-route";
 import type { SurfaceId } from "../../settings/panes";
 import type { SettingsSection } from "../../settings/routes";
 import type { AgentAccess } from "../agent-access";
 import { AgentPanel } from "../agent-panel";
-import { startedHref } from "../carried-address";
 import type { PanelOwner } from "../panel-owner";
-import { useDraftStart } from "../panels/use-start-from";
 
 import { agentCopy } from "./copy";
-import { newBranchShows } from "./new-branch-access";
-import type { NewBranchShows } from "./new-branch-access";
+import { useListedBranch } from "./listed-branch";
+import { newThreadShows } from "./new-thread-access";
+import type { NewThreadShows } from "./new-thread-access";
 import { useNoLoginReturn } from "./no-login-return";
-import { shownBranch, stageBranch } from "./shown-branch";
+import { stageBranch } from "./shown-branch";
 import { agentsPaneOpen, ownFailedTurn } from "./skipped-login";
-import {
-  carryAgentTab,
-  handOffStart,
-  takeAgentTab,
-  takeStart,
-} from "./start-handoff";
+import { carryAgentTab, takeAgentTab, takeStart } from "./start-handoff";
 import { MountSignal, useStartOpen } from "./start-open";
 import { agentView, sheetHeight } from "./state";
-import type { AgentView, Spent } from "./state";
+import type { AgentView, Spent, TabBranch } from "./state";
 import { agentTabId } from "./tab-id";
 import { useAgentFollow } from "./use-agent-follow";
 import { useAgentTab } from "./use-agent-tab";
@@ -49,10 +40,8 @@ import { useWorkingStarts } from "./use-working-status";
 /** What the viewer screen passes on of the agents panel. */
 export interface ViewerAgent {
   access: AgentAccess;
-  /** What the bar draws of New branch's +. */
-  newBranch: NewBranchShows;
-  /** Show a branch that a start made, for a reader who is still on its page. */
-  onStarted: (created: AgentBranchCreated) => void;
+  /** What the Threads panel draws of its +. */
+  newThread: NewThreadShows;
   /** Write a spent refusal's fact into the viewer's project read. */
   onSpent: (spent: Spent) => void;
   /** Read the project again while a spent notice shows. */
@@ -71,8 +60,8 @@ export interface ViewerAgent {
   /** Whether the Agent tab is the right panel's current tab. */
   current: boolean;
   /**
-   * Called as the reader follows an agent branch's row in the branch
-   * selector, which carries the Agent tab while it is current.
+   * Called as the reader opens another thread or branch, which carries the
+   * Agent tab while it is current.
    */
   onFollowAgent: ((branch: string) => void) | undefined;
   /** The tab that a start's request names to the package for one render. */
@@ -83,10 +72,9 @@ export interface ViewerAgent {
 
 /**
  * The agents panel of the viewer: the access rule, the one follow of the
- * shown branch, and the Agent tab in the right panel. After a
- * start from a draft or from the New branch dialog, the viewer of the new
- * branch shows the reader's screen, and once it shows an entry, it names the
- * Agent tab and opens the right panel's sheet on a phone.
+ * shown branch, and the Agent tab in the right panel. After the New thread
+ * box sent a message, the viewer of the new thread names the Agent tab once it
+ * shows an entry, and opens the right panel's sheet on a phone.
  */
 export function useViewerAgent(input: {
   session: Session | undefined;
@@ -94,9 +82,17 @@ export function useViewerAgent(input: {
   /** The viewer's project read, the one answer of the spent fact. */
   projectRead: ProjectRead;
   workspace: Resource<Workspace>;
-  /** The reference that the viewer shows, whose branch the tab follows. */
+  /** The branch of the repository that the viewer shows, which the tab follows. */
+  branch: string | undefined;
+  /** Whether a read still decides that branch. */
+  branchReading: boolean;
+  /** Whether that branch has a thread, so Claude can work on it. */
+  threaded: boolean;
+  /** Open the New thread box. */
+  onNewThread: () => void;
+  /** The reference on the stage, which the context of a message names. */
   publicationRef: PublicationRef | undefined;
-  /** The publication that the viewer shows, for an address that names it. */
+  /** The publication on the stage, for an address that names it. */
   publication: Publication | undefined;
   onRetryWorkspace: () => void;
   /** The right panel's owner, whose tab the Agent tab reads and names. */
@@ -107,11 +103,8 @@ export function useViewerAgent(input: {
     section?: SettingsSection,
   ) => void;
 }): ViewerAgent {
-  const { session, project, projectRead, openSettings } = input;
+  const { session, project, projectRead, openSettings, branch } = input;
   const readerId = session?.user.id;
-  const branch = shownBranch(input.publicationRef, input.publication);
-  const router = useRouter();
-  const follow = useLateMove();
   const [started, setStarted] = useState<AgentBranchCreated>();
   const [watched, setWatched] = useState<string>();
   const opening = useStartOpen({
@@ -121,10 +114,10 @@ export function useViewerAgent(input: {
   });
   const { request } = opening;
 
-  // The viewer of a branch that a start made takes the start's answer once,
-  // and asks to show the Agent tab. The viewer of an agent branch that the
-  // reader chose in the branch selector while the Agent tab was current asks
-  // to show it again, with no sheet.
+  // The viewer of a thread that a message started takes the answer once, and
+  // asks to show the Agent tab. The viewer of a thread or a branch that the
+  // reader opened while the Agent tab was current asks to show it again, with
+  // no sheet.
   useEffect(() => {
     const taken = takeStart(project.id, branch);
     if (taken) {
@@ -156,40 +149,39 @@ export function useViewerAgent(input: {
   const branchId = watch.state?.branchId;
   const notMade =
     watch.state?.branch.status === "ready" && watch.state.branch.value === null;
-  const start = useDraftStart({
+  const isDefault = branch === project.defaultBranch;
+  const listed = useListedBranch({
     projectId: project.id,
-    named: branch,
-    enabled: tabAccess?.kind === "can-start" && notMade,
+    name: branch,
+    enabled:
+      tabAccess?.kind === "can-start" &&
+      notMade &&
+      !isDefault &&
+      !input.threaded,
   });
+  const shown: TabBranch =
+    branch !== undefined
+      ? {
+          kind: "branch",
+          name: branch,
+          isDefault,
+          listed: input.threaded
+            ? { status: "ready", value: true }
+            : listed.state,
+        }
+      : { kind: input.branchReading ? "reading" : "none" };
   const onSpent = projectRead.writeSpent;
   const viewed = stageBranch(input.publicationRef, input.publication);
   const context = useMessageContext(viewed);
 
-  const onStarted = useCallback(
-    (created: AgentBranchCreated) => {
-      // An adopted branch is the shown branch, so the viewer stays on it.
-      if (created.branch.name === branch) {
-        setStarted(created);
-        return;
-      }
-      const { name } = created.branch;
-      const address = branchPath(project.workspaceSlug, project.slug, name);
-      follow(() => {
-        handOffStart(created);
-        // The new branch shows the screen that the reader was on.
-        const { pathname } = window.location;
-        router.push(startedHref(address, pathname, currentSearch()));
-      });
-    },
-    [router, follow, project.workspaceSlug, project.slug, branch],
-  );
   const { starts, apply } = useWorkingStarts(watch.apply, started);
   const tab = useAgentTab({
     projectId: project.id,
     branchName: branch,
     branchId,
     apply,
-    onStarted,
+    // A first message works on the shown branch, so the viewer stays on it.
+    onStarted: setStarted,
     onSpent,
     context,
   });
@@ -200,12 +192,12 @@ export function useViewerAgent(input: {
 
   const paused = useAgentMessagesPaused();
   const view: AgentView | undefined =
-    tabAccess === undefined || branch === undefined || readerId === undefined
+    tabAccess === undefined || readerId === undefined
       ? undefined
       : agentView({
           access: tabAccess,
+          shown,
           follow: watch.state,
-          start: start.state,
           readerId,
           choice: tab.choice,
           refusal: tab.refusal,
@@ -238,7 +230,7 @@ export function useViewerAgent(input: {
   });
 
   const hostTab: ViewerHostTab | undefined =
-    view && tabAccess && branch !== undefined && readerId !== undefined
+    view && tabAccess && readerId !== undefined
       ? {
           id: agentTabId,
           label: agentCopy.tab,
@@ -252,7 +244,7 @@ export function useViewerAgent(input: {
             <MountSignal onMounted={opening.onContentMounted}>
               <AgentPanel
                 // A branch change starts the tab's own writes from rest too.
-                key={branch}
+                key={branch ?? ""}
                 project={project}
                 readerId={readerId}
                 access={tabAccess}
@@ -263,7 +255,8 @@ export function useViewerAgent(input: {
                 starts={starts}
                 skipped={skipped}
                 onRetryWorkspace={input.onRetryWorkspace}
-                onRetryStart={start.reload}
+                onRetryListed={listed.reload}
+                onNewThread={input.onNewThread}
                 tab={tab}
                 field={field}
                 exits={{
@@ -281,8 +274,7 @@ export function useViewerAgent(input: {
 
   return {
     access,
-    newBranch: newBranchShows({ access, configuration, session, project }),
-    onStarted,
+    newThread: newThreadShows({ access, configuration, session, project }),
     onSpent,
     recheckSpent: projectRead.recheck,
     paused,

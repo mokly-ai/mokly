@@ -1,5 +1,5 @@
 /**
- * The reads of the Agent tab and of the New branch dialog, while they run
+ * The reads of the Agent tab and of the New thread box, while they run
  * and after they failed. Each read draws the layout that it waits for, as
  * the Wait composition in `folio-chrome.md` defines: the waiting region sets
  * `aria-busy`, the read is named once, in the part that takes the name as
@@ -12,10 +12,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { agentCopy, newBranchCopy } from "../fixtures/agent-copy";
-import { agentBranch, startBranches } from "../fixtures/agent-session";
-import { sample } from "../fixtures/product";
+import { agentCopy } from "../fixtures/agent-copy";
+import { agentBranch } from "../fixtures/agent-session";
 import { failureReference } from "../fixtures/product-states";
+import { branches } from "../fixtures/publications";
+import { heroThread, threadCopy } from "../fixtures/threads";
 
 import {
   alerts,
@@ -40,24 +41,24 @@ import {
   pendingLabels,
   waitRegion,
 } from "./drawn-page";
-import {
-  agentBarSituations,
-  agentPanelSituations,
-} from "./situations/agent-panel";
+import { agentPanelSituations } from "./situations/agent-panel";
+import { viewerThreadsSituations } from "./situations/viewer-threads";
 
-const viewports: readonly Viewport[] = ["desktop", "mobile"];
+const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
 const agentPath = "app/viewer/branch/agent";
 
 const tabReading = pathOf(agentPanelSituations, "reading", agentPath);
 const tabFailed = pathOf(agentPanelSituations, "unreadable", agentPath);
-const dialogReading = pathOf(
-  agentBarSituations,
-  "reading",
-  agentPath + "/new-branch",
-);
-const listSearch = pathOf(agentBarSituations, "search", dialogReading);
-const listFailed = pathOf(agentBarSituations, "failed", dialogReading);
+const boxPath = "app/viewer/threads/new";
+const listSearch = pathOf(viewerThreadsSituations, "branches", boxPath);
+const listFailed = pathOf(viewerThreadsSituations, "failed", listSearch);
+
+/** What Create thread reads on each viewport. */
+const createLabels = {
+  desktop: threadCopy.box.create,
+  mobile: threadCopy.box.createShort,
+} as const;
 
 // Catches a tab that guesses an agent branch's tab row, branch line or
 // composer while it reads, a second name of the read for screen readers,
@@ -136,7 +137,7 @@ test("while the Agent tab reads the branch and after the read failed, the stage 
       assert.ok(pills.length > 0, where);
       for (const pill of pills)
         assert.ok(
-          pill.startsWith(agentBranch.name + ", ") &&
+          pill.startsWith(heroThread.title + ", " + agentBranch.name + ", ") &&
             pill.endsWith(", " + agentBranch.publication.sha),
           where + " " + pill,
         );
@@ -154,37 +155,6 @@ test("while the Agent tab reads the branch and after the read failed, the stage 
     }
 });
 
-// Catches a top row that names a guessed branch while its reads run, a read
-// named twice or not at all, a field pulled into the wait, which would drop
-// what the reader typed, and a Create that sends before the start branch is
-// known.
-test("while the New branch dialog reads, its top row is the waiting region and Create waits disabled", () => {
-  for (const viewport of viewports) {
-    const where = dialogReading + " " + viewport;
-    const page = drawnPage(dialogReading, viewport);
-    const region = waitRegion(page, where);
-    const row = only(region, "fo-new-branch-top");
-    assert.deepEqual(
-      pendingLabels(page),
-      [[newBranchCopy.reading + "…", "screen-reader-only"]],
-      where,
-    );
-    assert.equal(byClass(row, "fo-wait-control").length, 1, where);
-    assert.equal(byClass(row, "fo-wait-text").length, 0, where);
-    assert.deepEqual(buttonsIn(row), [], where);
-    assert.ok(label(row).includes(sample.project), where);
-    for (const value of [agentBranch.name, agentBranch.from])
-      assert.ok(!label(row).includes(value), where + " shows " + value);
-    const field = messageField(page, where);
-    assert.deepEqual(
-      elements(region, (element) => element === field),
-      [],
-      where,
-    );
-    assert.deepEqual(create(page), [[newBranchCopy.create, true]], where);
-  }
-});
-
 // Catches a search pulled into the wait, which would drop its text and its
 // focus, a list that keeps the rows of an earlier answer while the search
 // reads, and a read named twice.
@@ -195,7 +165,7 @@ test("while a search of the Start from list reads, one placeholder row stands un
     const region = waitRegion(page, where);
     assert.deepEqual(
       pendingLabels(page),
-      [[newBranchCopy.reading + "…", "screen-reader-only"]],
+      [[threadCopy.readingBranches + "…", "screen-reader-only"]],
       where,
     );
     // The region holds the placeholder row alone, beside the read's name.
@@ -207,7 +177,7 @@ test("while a search of the Start from list reads, one placeholder row stands un
       [placeholder],
       where,
     );
-    const list = only(page.main, "fo-new-branch-list");
+    const list = only(page.main, "fo-new-thread-list");
     const [search, ...more] = elements(
       list,
       (element) => element.tagName === "input",
@@ -226,39 +196,32 @@ test("while a search of the Start from list reads, one placeholder row stands un
       [],
       where,
     );
-    for (const branch of startBranches)
+    for (const branch of branches)
       assert.ok(!label(list).includes(branch.name), where + " " + branch.name);
     messageField(page, where);
-    assert.deepEqual(create(page), [[newBranchCopy.create, false]], where);
+    assert.deepEqual(create(page), [[createLabels[viewport], false]], where);
   }
 });
 
 // Catches a cause that only the active row would announce, a Try again
 // drawn as a footer or checked as a chosen branch, a search that does not
 // name its active row to a screen reader, a Details disclosure in a list of
-// options, and a branch control that names a branch no read gave.
+// options, and a Create thread that waits although main is known.
 test("after the Start from list's read failed, the cause leads the list and Try again is its one active row", () => {
   for (const viewport of viewports) {
     const where = listFailed + " " + viewport;
     const page = drawnPage(listFailed, viewport);
     assert.deepEqual(byClass(page.main, "fo-wait"), [], where);
-    assert.deepEqual(
-      buttonsIn(only(page.main, "fo-new-branch-start")).map(
-        (button) => attribute(button, "aria-label") ?? label(button),
-      ),
-      [newBranchCopy.startFrom],
-      where,
-    );
-    const list = only(page.main, "fo-new-branch-list");
+    const list = only(page.main, "fo-new-thread-list");
     const [cause, ...more] = alerts(list);
     assert.ok(cause, where);
     assert.equal(more.length, 0, where);
-    assert.equal(label(cause), newBranchCopy.readFailed, where);
+    assert.equal(label(cause), threadCopy.branchesFailed, where);
     const options = elements(
       list,
       (element) => attribute(element, "role") === "option",
     );
-    assert.deepEqual(options.map(label), [newBranchCopy.retry], where);
+    assert.deepEqual(options.map(label), [threadCopy.retry], where);
     const [retry] = options;
     // The search is the list's combobox: it names the listbox and the
     // active row, so a screen reader on the search hears Try again.
@@ -295,6 +258,6 @@ test("after the Start from list's read failed, the cause leads the list and Try 
     );
     assert.deepEqual(byClass(page.main, "fo-error-details"), [], where);
     messageField(page, where);
-    assert.deepEqual(create(page), [[newBranchCopy.create, true]], where);
+    assert.deepEqual(create(page), [[createLabels[viewport], false]], where);
   }
 });

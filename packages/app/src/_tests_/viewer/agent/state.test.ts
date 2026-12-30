@@ -9,6 +9,7 @@ import type {
   AgentFoot,
   SendRefusal,
   TabAccess,
+  TabBranch,
 } from "../../../viewer/agent/state";
 import { agentBranch, agentSession } from "../../data/agent-fixtures";
 
@@ -51,14 +52,24 @@ function follow(
   };
 }
 
+/** The shown branch, which Claude can work on unless a case says. */
+function onBranch(
+  over: Partial<Extract<TabBranch, { kind: "branch" }>> = {},
+): TabBranch {
+  return {
+    kind: "branch",
+    name: "feature/hero",
+    isDefault: false,
+    listed: { status: "ready", value: true },
+    ...over,
+  };
+}
+
 function view(over: Partial<Parameters<typeof agentView>[0]> = {}) {
   return agentView({
     access: canStart(),
     follow: follow(),
-    start: {
-      status: "ready",
-      value: { shown: "feature/hero", defaultBranch: "main" },
-    },
+    shown: onBranch(),
     readerId: reader,
     choice: { selected: undefined, draft: false },
     refusal: undefined,
@@ -137,32 +148,38 @@ test("the body follows the access rule, then the branch read", () => {
   assert.deepEqual(view({ follow: none, access: { kind: "read-only" } }), {
     kind: "no-sessions",
   });
-  // A shown branch other than the default branch is adopted, with no line.
+  // A branch that Claude can work on is a draft on that branch.
   assert.deepEqual(view({ follow: none }), {
     kind: "branch-draft",
-    start: "feature/hero",
-    adopt: true,
-    foot: { kind: "composer", startsFrom: undefined, limit: undefined },
+    branch: "feature/hero",
+    foot: { kind: "composer", limit: undefined },
   });
-  // The default branch, and a shown branch that the start branches route
-  // does not list, such as an agent branch that is not on GitHub, start a new
-  // branch from the default branch, with its line.
-  for (const shown of ["main", undefined]) {
-    const value = { shown, defaultBranch: "main" };
-    assert.deepEqual(
-      view({ follow: none, start: { status: "ready", value } }),
-      {
-        kind: "branch-draft",
-        start: "main",
-        adopt: false,
-        foot: { kind: "composer", startsFrom: "main", limit: undefined },
-      },
-    );
+  // The default branch, a branch that Claude cannot work on, such as one that
+  // GitHub deleted, and a stage of no branch, such as the pull request of a
+  // fork, give a new thread, and a reviewer has no sessions there.
+  const outside: [TabBranch, AgentFollowState | undefined][] = [
+    [onBranch({ name: "main", isDefault: true }), none],
+    [onBranch({ listed: { status: "ready", value: false } }), none],
+    [{ kind: "none" }, undefined],
+  ];
+  for (const [shown, follow] of outside) {
+    assert.deepEqual(view({ follow, shown }), { kind: "new-thread" });
+    assert.deepEqual(view({ follow, shown, access: { kind: "read-only" } }), {
+      kind: "no-sessions",
+    });
   }
-  // The draft waits for the start branch.
-  assert.deepEqual(view({ follow: none, start: { status: "loading" } }), {
-    kind: "wait",
-  });
+  // The draft waits for the read of whether Claude can work on the branch.
+  const loading = onBranch({ listed: { status: "loading" } });
+  assert.deepEqual(view({ follow: none, shown: loading }), { kind: "wait" });
+  const { error } = limitRefusal();
+  assert.deepEqual(
+    view({
+      follow: none,
+      shown: onBranch({ listed: { status: "error", error } }),
+    }),
+    { kind: "error", error, read: "listed" },
+  );
+  assert.deepEqual(view({ shown: { kind: "reading" } }), { kind: "wait" });
   const reading: AgentFollowState = {
     ...follow(),
     sessions: { status: "loading" },
@@ -220,7 +237,7 @@ test("which notice stands under the log of each place", () => {
     [
       "a stored spent refusal yields to a project read that finds time again",
       foot(canStart(), { kind: "draft" }, { kind: "spent", spent }),
-      { kind: "composer", startsFrom: undefined, limit: undefined },
+      { kind: "composer", limit: undefined },
     ],
     [
       "no login takes the composer's place, with the refusal's facts and the owner",
@@ -230,7 +247,7 @@ test("which notice stands under the log of each place", () => {
     [
       "the own composer",
       foot(canStart(), session),
-      { kind: "composer", startsFrom: undefined, limit: undefined },
+      { kind: "composer", limit: undefined },
     ],
   ];
   for (const [name, actual, expected] of cases)
@@ -255,7 +272,6 @@ test("a send's refusal stands only in the place that sent it", () => {
   });
   assert.deepEqual(theirsShown.foot, {
     kind: "composer",
-    startsFrom: undefined,
     limit: undefined,
   });
 });
@@ -263,7 +279,6 @@ test("a send's refusal stands only in the place that sent it", () => {
 test("the phone sheet expands only where a notice or a refusal replaces or surrounds the reader's composer", () => {
   const composer: AgentFoot = {
     kind: "composer",
-    startsFrom: undefined,
     limit: undefined,
   };
   const cases: [AgentFoot, "compact" | "expanded"][] = [

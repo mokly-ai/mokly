@@ -39,9 +39,9 @@ export default defineScreen({
   variants: [
     {
       slug: "empty",
-      title: "Agent · Draft on main",
+      title: "Agent · main",
       description:
-        "Agent — main is a branch that Mokly did not make, so the Agent tab has no sessions: a draft, with the line that the first message starts a new branch from main.",
+        "Agent — main is no thread and holds no session, so the Agent tab offers New thread.",
       tags: ["product", "canvas", "viewer", "agent", "empty"],
       props: { state: "empty" },
     },
@@ -49,7 +49,7 @@ export default defineScreen({
       slug: "loading",
       title: "Agent · Sandbox starting",
       description:
-        "Agent — Create made the branch, and its sandbox starts: the log shows the message and Working, and the stage keeps the start branch's screens, dimmed, under their note. The composer stays ready.",
+        "Agent — the first message made the branch, and its sandbox starts: the log shows the message and Working, and the stage keeps the start branch's screens, dimmed, under their note. The composer stays ready.",
       tags: ["product", "canvas", "viewer", "agent", "loading"],
       useCasePaths: ["app/flows/agent"],
       props: { state: "loading" },
