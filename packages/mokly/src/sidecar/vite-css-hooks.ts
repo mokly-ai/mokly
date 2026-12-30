@@ -17,6 +17,7 @@ import {
 import type { ViteCssTransform } from "./vite-css-transform.js";
 import { recordVitePublicFile } from "./vite-lookup-paths.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
+import { vitePackageResolver } from "./vite-plugin-lookup.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { reportPublicImports } from "./vite-public-imports.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -62,7 +63,7 @@ export function configureViteCss(
   const createResolver = config.createResolver.bind(config);
   const resolver: ResolvedConfig["createResolver"] = (options, ...rest) => {
     const original = createResolver(options, ...rest);
-    if (!options?.preferRelative) return original;
+    if (!options?.preferRelative) return vitePackageResolver(lookup, original);
     if (options.tryIndex === false && options.extensions?.length === 0)
       return async (source, importer, aliasOnly, ...rest) => {
         const { active, current } = css;
