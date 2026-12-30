@@ -12,7 +12,7 @@ use mokly_watch::plan::Plan;
 use crate::serve_watch::failure;
 use crate::serve_watch_attempts::{Attempts, Change, Seen};
 use crate::serve_watch_files::Observers;
-use crate::serve_watch_moves::Way;
+use crate::serve_watch_moves::{Way, classify, moves};
 use crate::serve_watch_state::{Retry, State};
 use crate::serve_watch_ways;
 
@@ -179,8 +179,7 @@ impl Look<'_> {
         {
             return None;
         }
-        // A module can give a link another target in each run. A weaker action leaves the count to
-        // `template`.
+        // A module can move a link in each run. `template` counts the move for a weaker action.
         if action == Some(Action::Rebuild)
             && self.retry.is_none()
             && let Some(place) = self.moved.relinked(self.plan, event, self.files)
@@ -271,24 +270,6 @@ impl Look<'_> {
             time,
         })
     }
-}
-
-/// Whether the move of a folder at a root or above one starts the next rebuild after a success.
-fn moves(state: &Mutex<State>, event: &Event, files: &dyn Observers) -> bool {
-    let time = files.renamed(&event.path);
-    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
-    state.moves.starts(&event.path, time)
-}
-
-/// The action of an event by itself. A file that blocks the way to a folder needs a look at the
-/// disk, because a new file there repairs nothing.
-fn classify(plan: &Plan, event: &Event, files: &dyn Observers) -> Option<Action> {
-    let action = plan.classify(event);
-    let mut replaced = plan.replaced(event);
-    if action < Some(Action::Rebuild) && replaced.any(|file| files.leads_on(file)) {
-        return Some(Action::Rebuild);
-    }
-    action
 }
 
 #[cfg(test)]
