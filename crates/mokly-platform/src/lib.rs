@@ -7,6 +7,7 @@ pub mod descriptors;
 pub mod error;
 pub mod flush;
 pub mod huge_pages;
+pub mod links;
 pub mod locks;
 pub mod private_directory;
 pub mod processes;

@@ -9,7 +9,7 @@ export type PublicationState = "ready" | "publishing" | "failed" | "none";
 /**
  * What one publication's lifecycle state means to a reader. A reference row's
  * newest attempt carries the same lifecycle field as the publication itself, so
- * one reading serves the chrome and the switcher alike.
+ * one reading serves the chrome and the command palette alike.
  */
 export function publicationState(publication: {
   state: Publication["state"];

@@ -32,7 +32,7 @@ import type { FeedbackState } from "./feedback-state";
  * viewer: the message, the chips of its files over it, and the foot with the
  * clip, the files that it takes and Send. A pick, a paste and a drop
  * anywhere in the window attach files. It is the viewer's panel frame at the
- * New branch dialog's width and place, as the catalogue's
+ * New thread box's width and place, as the catalogue's
  * `feedback-screens.tsx` draws it.
  */
 
@@ -138,7 +138,7 @@ function Message({ state }: { state: FeedbackState }) {
               onPress={state.send}
               testID="feedback-send"
               content={
-                <span className="fo-new-branch-create">
+                <span className="fo-message-box-send">
                   <ToneLabel label={label} tone="primary" size="sm" />
                   <AgentIcon name="enter" size={14} />
                 </span>
@@ -169,10 +169,10 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
       id="feedback"
       title={feedbackCopy.title}
       wide
-      className="fo-new-branch fo-feedback"
+      className="fo-message-box fo-feedback"
       onClose={close}
     >
-      <div className="fo-new-branch-body" onPaste={paste}>
+      <div className="fo-message-box-body" onPaste={paste}>
         <Message state={state} />
         <Refusals files={state.files} />
         {over && (

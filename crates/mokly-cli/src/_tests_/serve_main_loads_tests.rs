@@ -10,7 +10,8 @@ use mokly_watch::event::{Action, Event, Kind};
 use mokly_watch::plan::Plan;
 use unimock::{MockFn, Unimock, matching};
 
-use super::{MainLoads, Origin, REBUILD_LIMIT};
+use super::{MainLoads, Origin};
+use crate::serve_main_limits::REBUILD_LIMIT;
 use crate::serve_watch::serve_watch_tests::config;
 use crate::serve_watch_files::ObserversMock;
 
@@ -87,6 +88,7 @@ impl Lab {
             source_root: self.root.to_str().unwrap().into(),
             inputs: INPUTS.map(|input| (input.into(), read(input))).into(),
             written,
+            ..MainLoad::default()
         });
     }
 
@@ -218,6 +220,7 @@ fn a_load_of_the_base_keeps_the_counts_of_the_head() {
                 digest: Some(digest.into()),
                 state: None,
             }],
+            ..MainLoad::default()
         });
     }
     assert_eq!(lab.rebuilds(count(u32::MAX)), 1);

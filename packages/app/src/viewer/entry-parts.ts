@@ -36,7 +36,7 @@ export function publicationReference(
 
 /**
  * A publication the reader cannot open is the same answer as one that never
- * existed, so the address ends at the switcher rather than disclosing which.
+ * existed, so the address ends at the command palette rather than disclosing which.
  */
 export function missingOrError(caught: unknown): ViewerEntry {
   const error = asApiError(caught);

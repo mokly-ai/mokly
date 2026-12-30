@@ -69,7 +69,7 @@ export function ViewerPublicationLoadingScreen({
  * while the workspace read decides whether the reader can open Billing. The
  * project trigger names the workspace by its address until that read answers,
  * and the stage's waiting card names the read. The project read already
- * answered that the project starts no branch, so the bar draws no +.
+ * answered that the project starts no branch, so the panel draws no +.
  */
 export function ViewerPlanLoadingScreen({ viewport }: { viewport: Viewport }) {
   return (

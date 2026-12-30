@@ -19,7 +19,7 @@ describes the public components and their boundaries.
   check. Its upload exchange commits a ready publication with the build
   association. In the viewer, members publish a branch or pull request with
   one press, watch its build's steps and live output, cancel or retry it, and
-  see builds in history and the switcher; administrators turn Automatic builds
+  see builds in history; administrators turn Automatic builds
   on or off in the project pane. The contract is
   [Cloud builds](../protocol/cloud/cloud-builds.md). Builds require the Mokly
   version that the

@@ -205,6 +205,11 @@ pub struct CompiledGeneration {
     pub input_directories: BTreeMap<String, Vec<String>>,
     /// Logical directory membership for the core reuse stamp.
     pub metadata_directories: BTreeMap<String, Vec<String>>,
+    /// Each repository-relative path by which an import reaches its module through a symbolic
+    /// link. The module graph holds only the target of the link.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub import_links: Vec<String>,
     /// The lookups of the template imports, with the files that they matched.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<TemplateImport>>")]
@@ -230,6 +235,11 @@ pub struct TemplateImport {
     pub nested: bool,
     /// The matched paths below the folder, without those in a `.git` or `node_modules` folder.
     pub files: Vec<String>,
+    /// The physical path of each of these files that is a link, with the real path of the file that
+    /// esbuild loaded.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<(String, String)>>")]
+    pub links: Vec<(String, String)>,
 }
 
 /// Install captured code in a fresh worker without invoking esbuild.
@@ -254,6 +264,7 @@ impl CompiledGeneration {
             && self.metadata_identity == other.metadata_identity
             && self.storybook_previews == other.storybook_previews
             && self.root_modules == other.root_modules
+            && self.import_links == other.import_links
             && self.reuse_evidence.complete == other.reuse_evidence.complete
             && self.reuse_evidence.uncaptured == other.reuse_evidence.uncaptured
             && self.reuse_evidence.inputs == other.reuse_evidence.inputs

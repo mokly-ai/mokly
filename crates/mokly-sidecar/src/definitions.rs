@@ -225,6 +225,11 @@ pub struct Definitions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub story_registrations: Option<Vec<StoryRegistration>>,
+    /// For each installed module of a base, the repository files that Node loaded behind it
+    /// during evaluation, with their digests. Absent when Node loaded none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub repository_loads: Option<BTreeMap<String, BTreeMap<String, String>>>,
     /// Source-attributed authoring diagnostics; these do not invalidate framing.
     #[serde(default)]
     pub diagnostics: Vec<DefinitionDiagnostic>,

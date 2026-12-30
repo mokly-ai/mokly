@@ -6,13 +6,13 @@ use std::time::Duration;
 
 use globset::GlobSet;
 use mokly_catalogue::config_types::WatchAction;
-use mokly_catalogue::discovery::SourceKind;
 use mokly_catalogue::template_imports::TemplateFolder;
 
 use crate::event::{Action, Event, Kind};
 use crate::pattern;
 use crate::resolution_inputs::Admission;
 
+mod authored;
 mod links;
 mod moves;
 mod own_writes;
@@ -204,31 +204,7 @@ impl Plan {
         {
             return Some(Action::Rebuild);
         }
-        if self.denied(&event.path, event.kind == Kind::Directory) {
-            return None;
-        }
-        for (root, globs, stories_only) in &self.source_roots {
-            if let Ok(suffix) = event.path.strip_prefix(root)
-                && (event.kind == Kind::Directory
-                    || suffix
-                        .file_name()
-                        .is_some_and(|name| name == "_folder.json")
-                    || ((!stories_only
-                        || SourceKind::from_path(&suffix.to_string_lossy())
-                            == SourceKind::Stories)
-                        && globs.is_match(suffix)))
-            {
-                return Some(Action::Rebuild);
-            }
-        }
-        for (root, globs) in &self.directories {
-            if let Ok(suffix) = event.path.strip_prefix(root)
-                && (event.kind == Kind::Directory || globs.is_match(suffix))
-            {
-                return Some(Action::Rebuild);
-            }
-        }
-        self.rule(&event.path)
+        self.authored(event)
     }
 
     /// Whether `root` can have its real directory at `identity`. A PostCSS directory can lie in a

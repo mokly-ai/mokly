@@ -99,6 +99,76 @@
   },
   {
     "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config-plugins",
+      "node_modules/@expo/config-plugins/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/config-plugins in Expo 56 uses glob 13 to find native Android and iOS project files. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config",
+      "node_modules/@expo/config/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/config in Expo 56 uses glob 13 to detect native Xcode and Gradle projects. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/fingerprint",
+      "node_modules/@expo/fingerprint/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/fingerprint in Expo 56 uses glob 13 to find .gitignore files. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/metro-config",
+      "node_modules/@expo/metro-config/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "@expo/metro-config in Expo 56 uses glob 13 to find workspace package.json files. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/expo/node_modules/@expo/cli",
+      "node_modules/expo/node_modules/glob"
+    ],
+    "until": "2027-01-12",
+    "reason": "Expo CLI 56 uses glob 13 to find project, template, and native build files. The defect needs includeChildMatches: false, which it never sets, so the affected code does not run. It runs only in build tools, on repository files that cloud users cannot supply. Accept this risk until the other Expo 56 exceptions end, pending Expo SDK 58, which needs React Native 0.88 while @firna/ui 5.5.0 accepts only React Native below 0.86. No glob 13 or 14 release fixes it; the fix is glob 15.0.5.",
+    "tracking": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+  },
+  {
+    "kind": "private-app",
     "advisory": "GHSA-g3hv-75wg-m249",
     "package": "minimatch",
     "path": [
@@ -454,6 +524,160 @@
     "until": "2027-01-12",
     "reason": "The root pins tar 7.5.24 as the contract fixture packer, and desktop packaging reaches it through app-builder-lib and node-gyp. These tools read archives that the repository builds, checksum-verified downloads, and Electron and Node.js release downloads. Cloud users cannot supply these archives. Accept this archive-parsing risk for 31 days. No tar 7 release fixes it; tar 8.0.0 does, but app-builder-lib 26.18.0 accepts only tar 7, and @electron/rebuild 4.2.1 holds node-gyp on 12, which accepts only tar 7. Only the app-builder-lib 27 prerelease accepts tar 8.",
     "tracking": "https://github.com/advisories/GHSA-343g-5v7x-x325"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-hjrx-998g-jwmr",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "tar 7.5.24 reads an old GNU sparse entry without its continuation blocks, so a crafted archive can show an extra entry. Release checks and contract fixtures read only archives that this repository builds, and packaging tools read cargo-audit, Electron builder, and Node.js or Electron header downloads. Cloud users cannot supply any of them. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.1.1 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-hjrx-998g-jwmr"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-9pfw-68pj-348w",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "tar 7.5.24 ignores a PAX key with a leading space that GNU tar applies, so a crafted archive can show another entry name. Release checks and contract fixtures read only archives that this repository builds, and packaging tools read cargo-audit, Electron builder, and Node.js or Electron header downloads. Cloud users cannot supply any of them. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.1.3 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-9pfw-68pj-348w"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-2h56-6pjq-xv8m",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "tar 7.5.24 refuses a header with an 8-digit checksum and reads the entry body as headers, so a crafted archive can show a hidden entry. Release checks and contract fixtures read only archives that this repository builds, and packaging tools read cargo-audit, Electron builder, and Node.js or Electron header downloads. Cloud users cannot supply any of them. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.1.6 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-2h56-6pjq-xv8m"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-5vw7-xqq4-x9hg",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "tar 7.5.24 needs quadratic time to encode the header of an entry with a very deep path. An attacker reaches this only when a caller packs the entries of an untrusted archive again. The repository scripts and app-builder-lib pack only files and directories from disk and never pass an archive operand. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.1.4 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-5vw7-xqq4-x9hg"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-5mp5-f8vr-fwgg",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "tar 7.5.24 skips a PAX header above 1 MiB without an error, so a crafted archive can show entries that GNU tar reads as file content. Release checks and contract fixtures read only archives that this repository builds, and packaging tools read cargo-audit, Electron builder, and Node.js or Electron header downloads. Cloud users cannot supply any of them. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.0.4 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-5mp5-f8vr-fwgg"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-qm2x-gh7j-rqqf",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "After tar 7.5.24 refuses a header, it reads the entry body as headers and applies the pending PAX fields to the next entry, so a crafted archive can show other entries. Release checks and contract fixtures read only archives that this repository builds, and packaging tools read cargo-audit, Electron builder, and Node.js or Electron header downloads. Cloud users cannot supply any of them. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.0.3 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-qm2x-gh7j-rqqf"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-8282-h5g3-523j",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "tar 7.5.24 drops the ustar path prefix when the version field is not 00, so a crafted archive can show a shorter path than GNU tar writes. Release checks and contract fixtures read only archives that this repository builds, and packaging tools read cargo-audit, Electron builder, and Node.js or Electron header downloads. Cloud users cannot supply any of them. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.0.5 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-8282-h5g3-523j"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-844h-fxvq-x544",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "tar 7.5.24 and GNU tar prefer a PAX path over an earlier GNU long name, but Python tarfile does not, so a crafted archive can show another name or link target to Python. Release checks and contract fixtures read only archives that this repository builds, and packaging tools read cargo-audit, Electron builder, and Node.js or Electron header downloads. Cloud users cannot supply any of them. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.0.5 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-844h-fxvq-x544"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-p4w4-63wp-74wq",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "tar 7.5.24 reads a regular file whose name ends in a slash as an empty directory and its body as headers, so a crafted archive can show extra entries. Release checks and contract fixtures read only archives that this repository builds, and packaging tools read cargo-audit, Electron builder, and Node.js or Electron header downloads. Cloud users cannot supply any of them. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.0.5 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-p4w4-63wp-74wq"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-fv35-hr65-fh5c",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "tar 7.5.24 needs quadratic time to extract an entry whose path repeats a drive root, so a small crafted archive can block the process. Only build and test tools extract archives with it: the checksum-pinned cargo-audit source, archives that this repository builds, and Electron builder and Node.js or Electron header downloads. Cloud users cannot supply any of them, and a blocked run stops only that build. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.0.0 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-fv35-hr65-fh5c"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-q375-c72j-q2hj",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-12",
+    "reason": "On Windows, tar 7.5.24 can write a drive path into an archive when a packed file name has a drive letter and then the character U+F03A. The repository scripts and app-builder-lib pack only repository-authored files and build output, and no repository file name has this character. Accept this risk until the other tar records end. No tar 7 release fixes it; tar 8.2.1 does, but app-builder-lib 26.18.0 and node-gyp 12 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-q375-c72j-q2hj"
   },
   {
     "kind": "private-app",

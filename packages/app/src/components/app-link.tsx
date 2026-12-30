@@ -16,6 +16,7 @@ export function AppLink({
   linkRef,
   onPress,
   option,
+  title,
 }: {
   href: string;
   className?: string;
@@ -31,6 +32,8 @@ export function AppLink({
    * the elements that do. The link keeps its address and its presses.
    */
   option?: { id: string; selected: boolean; labelledBy?: string };
+  /** The link's tooltip. */
+  title?: string;
 }) {
   const router = useRouter();
   const press = useCallback(
@@ -59,6 +62,7 @@ export function AppLink({
       ref={linkRef}
       href={href}
       className={className}
+      title={title}
       aria-current={current ? "page" : undefined}
       aria-label={label}
       aria-labelledby={option?.labelledBy}

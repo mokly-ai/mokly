@@ -20,6 +20,7 @@ import {
 } from "./vite-css-paths.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
 import { recordViteInput } from "./vite-inputs.js";
+import type { ViteInstallState } from "./vite-install-state.js";
 import type { ViteJsxSources } from "./vite-jsx-sources.js";
 import {
   resolveViteLibrary,
@@ -49,6 +50,15 @@ export interface ViteCompileSettings {
   storyUses: boolean;
 }
 
+/** The result of one import of a module. */
+export interface ViteRequest {
+  /** The name after each alias. */
+  name: string;
+  /** The name that Vite looked up. A plugin that answered itself gives none. */
+  reached: string | undefined;
+  target: string;
+}
+
 export interface ViteInputs {
   params: BundleParams;
   compile: ViteCompileSettings;
@@ -65,13 +75,14 @@ export interface ViteInputs {
    * absence of each. A request that keeps an earlier setup has none.
    */
   setupReads?: () => Iterable<[string, string | null | undefined]>;
+  install: ViteInstallState;
   diagnostic: (line: string) => void;
   cssModules: Set<string>;
   jsxSources: ViteJsxSources;
   styles: ViteStyles;
   lookup: ViteLookup;
   peers: VitePeers;
-  resolutions: Map<string, Map<string, string>>;
+  resolutions: Map<string, Map<string, ViteRequest>>;
   external: (
     source: string,
     importer: string | undefined,

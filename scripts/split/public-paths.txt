@@ -159,6 +159,7 @@ docs/protocol/cloud/github-sign-in.md
 docs/protocol/cloud/live-channel.md
 docs/protocol/cloud/live-presence.md
 docs/protocol/cloud/marketing-site.md
+docs/protocol/cloud/mcp-endpoint.md
 docs/protocol/cloud/mockup-baselines.md
 docs/protocol/cloud/mockup-links-and-flows.md
 docs/protocol/cloud/mockups.md
@@ -167,6 +168,7 @@ docs/protocol/cloud/mockup-tooling.md
 docs/protocol/cloud/mockup-verification.md
 docs/protocol/cloud/mokly-artifact-compatibility.md
 docs/protocol/cloud/mokly-fixture-regeneration.md
+docs/protocol/cloud/oauth-outside-apps.md
 docs/protocol/cloud/oauth-pages.md
 docs/protocol/cloud/oauth-server.md
 docs/protocol/cloud/open-source-protocol-boundary.md
@@ -191,6 +193,7 @@ docs/protocol/cloud/product-mockups-viewer-builds.md
 docs/protocol/cloud/product-mockups-viewer-comments.md
 docs/protocol/cloud/product-mockups-viewer.md
 docs/protocol/cloud/product-mockups-viewer-presence.md
+docs/protocol/cloud/product-mockups-viewer-threads.md
 docs/protocol/cloud/product-navigation.md
 docs/protocol/cloud/publication-index-changes.md
 docs/protocol/cloud/publication-plan-validation.md
@@ -236,6 +239,7 @@ docs/protocol/cloud/site-legal.md
 docs/protocol/cloud/site.md
 docs/protocol/cloud/site-mockups.md
 docs/protocol/cloud/site-pricing.md
+docs/protocol/cloud/threads.md
 docs/protocol/cloud/view-sandboxes.md
 docs/protocol/cloud/viewer-address-state.md
 docs/protocol/cloud/viewer-build-navigation.md
@@ -249,10 +253,10 @@ docs/protocol/cloud/viewer-chrome-check.md
 docs/protocol/cloud/viewer-chrome-cloud.md
 docs/protocol/cloud/viewer-chrome-live-stage.md
 docs/protocol/cloud/viewer-chrome.md
-docs/protocol/cloud/viewer-chrome-new-branch.md
+docs/protocol/cloud/viewer-chrome-new-thread.md
 docs/protocol/cloud/viewer-chrome-palette.md
 docs/protocol/cloud/viewer-chrome-projects.md
-docs/protocol/cloud/viewer-chrome-switcher.md
+docs/protocol/cloud/viewer-chrome-threads.md
 docs/protocol/cloud/viewer-history.md
 docs/protocol/cloud/viewer-host.md
 docs/protocol/cloud/viewer.md

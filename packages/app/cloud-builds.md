@@ -41,8 +41,8 @@ only when the route read no list or that read failed. A project address reads ev
 chooses one and shows it in the same way, and its entry names that branch. An alias whose build
 publishes resolves again. `closedState` and `fromFork` in `resolution.ts`
 read a pull request row's state and its fork fact, and the fork card is
-`fork-card.tsx`. Switcher rows take their state from the newer of their newest
-publication and newest build. `switcher-row.ts` chooses where a row leads:
+`fork-card.tsx`. A palette row of a reference names the short SHA of the newer of its newest
+publication and newest build. `ref-rows.ts` chooses where a row leads:
 every row opens its reference's own address. History reads `readHistory` in
 `data/history.ts`, which pins the row of the commit on the stage when the page
 of `listHistory` does not hold it, and `viewer/panels/history-rows.ts` makes
@@ -117,7 +117,7 @@ a reviewer, who may neither request nor cancel one.
 browser tests read: every build state, card action and request
 control's refusal and wait, the answers that open an active build or a published
 publication, a commit's failed build in History, and builds in the
-switcher. Its records are keyed by `BuildState`, `BuildAction` and
+command palette. Its records are keyed by `BuildState`, `BuildAction` and
 `RequestControl`, so a new state, action or request control fails to compile
 until a row shows it. The rows are in `build-state-cards.ts`,
 `build-state-readers.ts`, `build-state-refusals.ts`, `build-state-busy.ts` and

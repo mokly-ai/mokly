@@ -62,6 +62,61 @@ export const accountEntrySituations = [
     parent: "app/account/oauth-authorize/desktop",
     states: ["default"],
   },
+  // The approval page for an app outside Mokly, with Allow at work and
+  // refused as its states, and the checked app as its variant. The app on
+  // this computer has a done state, so it is a screen beside the page.
+  {
+    path: "app/account/oauth-authorize/outside",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "outside",
+    states: ["default", "loading", "error"],
+  },
+  {
+    path: "app/account/oauth-authorize/outside/verified",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "verified",
+    parent: "app/account/oauth-authorize/outside",
+    states: ["default"],
+  },
+  {
+    path: "app/account/oauth-authorize/outside/local",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "local",
+    parent: "app/account/oauth-authorize/outside",
+    states: ["default"],
+  },
+  // The page that the browser keeps once Allow has opened an app through its
+  // custom scheme, so the drawing of that app is a screen beside the page.
+  {
+    path: "app/account/oauth-authorize/outside/local/done",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "done",
+    parent: "app/account/oauth-authorize/outside/local",
+    states: ["default"],
+  },
+  // The outside approval while the session read runs, before the server
+  // names the app, and the failed read of the app: screens beside the page.
+  {
+    path: "app/account/oauth-authorize/outside-session-loading",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "outside-session-loading",
+    sibling: true,
+    states: ["default"],
+    pending: true,
+  },
+  {
+    path: "app/account/oauth-authorize/outside-unreadable",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "outside-unreadable",
+    sibling: true,
+    states: ["default"],
+  },
   // Continue with GitHub's write on each entry screen, a screen beside it
   // like the other GitHub situations.
   {

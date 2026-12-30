@@ -122,39 +122,30 @@ test("a branch change starts the Agent tab clean: no open draft, no draft text a
   assert.equal(result.current.sentKey, undefined);
 });
 
-test("each send carries the composer's model and effort and its own files: a message, a session from the draft tab, a start from the default branch and an adopted branch", async (t) => {
+test("each send carries the composer's model and effort and its own files: a message, a session from the draft tab and a start on a branch", async (t) => {
   const created = (body: unknown) => Response.json(body, { status: 201 });
   const { result, requests } = agentTab(
     t,
     created(agentMessage(2)),
     created(agentSession({ id: "new" })),
     created(agentStart()),
-    created(agentStart()),
   );
   const session: FootPlace = {
     kind: "session",
     session: agentSession({ id: "own" }),
   };
-  const branchDraft: FootPlace = { kind: "branch-draft", branch: "main" };
-  const adopted: FootPlace = {
-    kind: "branch-draft",
-    branch: "jo/topic",
-    adopt: true,
-  };
+  const branchDraft: FootPlace = { kind: "branch-draft", branch: "jo/topic" };
   const uploads = heldUploads(t);
   act(() => result.current.setModel({ model: "sonnet", effort: "max" }));
   await attach(result, uploads, session, "for-session");
   await attach(result, uploads, draft, "for-draft");
   await attach(result, uploads, branchDraft, "for-branch");
-  await attach(result, uploads, adopted, "for-adopted");
   act(() => result.current.setText(session, "Make it wider"));
   await sendFrom(result, session);
   act(() => result.current.setText(draft, "Check the footer"));
   await sendFrom(result, draft);
-  act(() => result.current.setText(branchDraft, "Start a branch"));
+  act(() => result.current.setText(branchDraft, "Work here"));
   await sendFrom(result, branchDraft);
-  act(() => result.current.setText(adopted, "Work here"));
-  await sendFrom(result, adopted);
   const bodies = await Promise.all(
     requests.map((request): Promise<unknown> => request.clone().json()),
   );
@@ -172,16 +163,9 @@ test("each send carries the composer's model and effort and its own files: a mes
       effort: "max",
     },
     {
-      startBranch: "main",
-      message: "Start a branch",
-      attachments: ["for-branch"],
-      model: "sonnet",
-      effort: "max",
-    },
-    {
       branch: "jo/topic",
       message: "Work here",
-      attachments: ["for-adopted"],
+      attachments: ["for-branch"],
       model: "sonnet",
       effort: "max",
     },
@@ -200,12 +184,11 @@ test("a send that the spent pool refuses writes the spent fact into the project 
 });
 
 // Catches a start that keeps its pause to itself, so the line never shows.
-test("a pause that refuses a message, a session from the draft tab, a start or an adopted branch pauses the page and keeps the text", async (t) => {
+test("a pause that refuses a message, a session from the draft tab or a start on a branch pauses the page and keeps the text", async (t) => {
   const places: FootPlace[] = [
     { kind: "session", session: agentSession({ id: "own" }) },
     draft,
-    { kind: "branch-draft", branch: "main" },
-    { kind: "branch-draft", branch: "jo/topic", adopt: true },
+    { kind: "branch-draft", branch: "jo/topic" },
   ];
   agentRequests(
     t,

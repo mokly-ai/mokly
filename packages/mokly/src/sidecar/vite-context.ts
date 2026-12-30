@@ -10,6 +10,7 @@ import { ViteCssTransform } from "./vite-css-transform.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import { viteExternalResolver } from "./vite-external.js";
+import type { ViteInstallState } from "./vite-install-state.js";
 import {
   changedViteInputs,
   invalidateViteModules,
@@ -96,6 +97,7 @@ export class ViteContext {
       changed: ViteChanges;
       events: ReadonlyMap<string, ViteWatchEvent>;
       started: ViteInputs[];
+      install: ViteInstallState;
     },
   ) {
     const { entry, changed, events } = options;
@@ -127,6 +129,7 @@ export class ViteContext {
       lookup: new ViteLookup(paths, directory),
       peers: {},
       resolutions: new Map(),
+      install: options.install,
     };
     this.input = input;
     options.started.push(input);

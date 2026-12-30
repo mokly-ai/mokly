@@ -4,8 +4,8 @@
  * out. The Team spent notice names the day on which the billing period
  * renews: an owner gets Open billing, which opens Billing at the pool at its
  * limit, and every other starter reads the sentence that asks an owner. The
- * notice stands before any send in the draft tab and in the New branch
- * dialog, where no message field is drawn. A stopped turn's log says why
+ * notice stands before any send in the draft tab and in the New thread
+ * box, where no message field is drawn. A stopped turn's log says why
  * Mokly stopped it. After spent minutes the composer's place holds the spent
  * notice. After spent credits the composer stays under the credit line of
  * used-up credits, as it does under a finished turn.
@@ -20,7 +20,13 @@ import {
   elements,
   label,
 } from "./design-site-test-helpers";
-import { buttonsIn, destination, drawnPage, only } from "./drawn-page";
+import {
+  buttonsIn,
+  destination,
+  drawnLayer,
+  drawnPage,
+  only,
+} from "./drawn-page";
 import { agentLimitSituations } from "./situations/agent-limits";
 import { agentLoginSituations } from "./situations/agent-logins";
 
@@ -50,7 +56,7 @@ const spentDetail = "This workspace used its 3,600 session minutes.";
  * its tone and the drawing it leads to, with the drawing's message fields and log notes.
  */
 function notice(path: string) {
-  const page = drawnPage(path);
+  const page = drawnLayer(path);
   const block = only(page.main, "mbk-agent-notice");
   const text = (name: string) => byClass(block, name).map(label);
   return {
@@ -86,15 +92,19 @@ test("on spent Team minutes, an owner opens Billing at the pool, and a member re
   });
 });
 
-test("the spent notice stands in place of the message field in a draft tab and in the New branch dialog", () => {
+test("the spent notice stands in place of the message field in a draft tab and in the New thread box", () => {
   assert.ok(billingAtLimit !== undefined);
-  for (const path of [agent + "/draft/spent", agent + "/new-branch/spent"])
+  // The box's filled action is Create thread, which a title alone allows.
+  for (const [path, tone] of [
+    [agent + "/draft/spent", "primary"],
+    ["app/viewer/threads/new/failed/spent", "secondary"],
+  ] as const)
     assert.deepEqual(
       notice(path),
       {
         title: [spentTitle],
         detail: [spentDetail],
-        actions: [["primary", "Open billing", billingAtLimit]],
+        actions: [[tone, "Open billing", billingAtLimit]],
         fields: 0,
         notes: [],
       },

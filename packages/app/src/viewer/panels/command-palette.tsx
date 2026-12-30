@@ -10,6 +10,7 @@ import type { ShareLinkInput } from "../share-link";
 import { HistoryPanel } from "./history";
 import { useHistoryRead } from "./history-read";
 import type { HistoryInput } from "./history-read";
+import { useThreadOpening } from "./open-thread";
 import { ActionsTab, paletteActions } from "./palette-actions";
 import type { PaletteActionInput } from "./palette-actions";
 import { AllTab } from "./palette-all";
@@ -22,9 +23,9 @@ import {
   paletteTitle,
 } from "./palette-tabs";
 import type { PaletteTab } from "./palette-tabs";
-import { useRefsRead } from "./refs-read";
+import { ThreadsTab } from "./palette-threads";
 import type { RefPlace } from "./refs-read";
-import { SwitcherPanel } from "./switcher";
+import { usePaletteWork } from "./threads-read";
 
 /** Everything the palette lists, and what each of its rows does. */
 export interface PaletteInput {
@@ -63,7 +64,7 @@ const height = { pointer: "min(480px, 76vh)", compact: "78vh" };
 
 /**
  * The tabs under the field, each a link to the palette open on that tab, in
- * the order All, Branches, History, Screens and Actions. The open tab is the
+ * the order All, Threads, History, Screens and Actions. The open tab is the
  * current page.
  */
 function PaletteTabs({ input }: { input: PaletteInput }) {
@@ -85,8 +86,8 @@ function PaletteTabs({ input }: { input: PaletteInput }) {
 }
 
 /**
- * The command palette over the viewer: one search over the branches and pull
- * requests, the history of the open branch, the screens of its catalogue and
+ * The command palette over the viewer: one search over the threads, the branches
+ * and pull requests, the history of the open branch, the screens of its catalogue and
  * the viewer's actions, in tabs. It is one viewer panel, named Search, a card
  * of a fixed height near the top of a pointer surface and the bottom sheet of
  * a compact one. The search's text is the palette's, so it stays as the
@@ -98,23 +99,29 @@ export function CommandPalette({ input }: { input: PaletteInput }) {
   const compact = useCompact();
   const [query, setQuery] = useState("");
   // Each read starts once a tab lists it, and stays for the palette's life:
-  // the references for All and Branches, the history for All and History.
+  // the threads and the references for All and Threads, the history for All and History.
   const [reads, setReads] = useState({ refs: false, history: false });
-  const listsRefs = input.tab === "search" || input.tab === "switcher";
+  const listsRefs = input.tab === "search" || input.tab === "threads";
   const listsHistory = input.tab === "search" || input.tab === "history";
   if ((listsRefs && !reads.refs) || (listsHistory && !reads.history))
     setReads({
       refs: reads.refs || listsRefs,
       history: reads.history || listsHistory,
     });
-  const refs = useRefsRead(input.projectId, listsRefs || reads.refs);
+  const { place } = input;
+  const work = usePaletteWork(
+    input.projectId,
+    place.threads,
+    listsRefs || reads.refs,
+  );
+  const opening = useThreadOpening(input.projectId, place);
   const history = useHistoryRead(
     {
       ...input.history,
       projectId: input.projectId,
-      workspaceSlug: input.place.workspaceSlug,
-      projectSlug: input.place.projectSlug,
-      onFollow: input.place.onFollow,
+      workspaceSlug: place.workspaceSlug,
+      projectSlug: place.projectSlug,
+      onFollow: place.onFollow,
     },
     listsHistory || reads.history,
   );
@@ -156,9 +163,11 @@ export function CommandPalette({ input }: { input: PaletteInput }) {
         {input.tab === "search" && (
           <AllTab
             {...shared}
-            refs={refs}
+            work={work.state}
+            reload={work.reload}
+            opening={opening}
             input={{
-              place: input.place,
+              place,
               history: history.state.status === "ready" ? history.rows : [],
               screens: input.screens,
               selected: input.selected,
@@ -167,11 +176,13 @@ export function CommandPalette({ input }: { input: PaletteInput }) {
             }}
           />
         )}
-        {input.tab === "switcher" && (
-          <SwitcherPanel
+        {input.tab === "threads" && (
+          <ThreadsTab
             {...shared}
-            refs={refs}
-            place={input.place}
+            work={work.state}
+            reload={work.reload}
+            opening={opening}
+            place={place}
             setUpPublishing={input.setUpPublishing}
           />
         )}
@@ -180,7 +191,7 @@ export function CommandPalette({ input }: { input: PaletteInput }) {
             {...shared}
             refLabel={input.history.refLabel}
             history={history}
-            onChoose={() => input.onTab("switcher")}
+            onChoose={() => input.onTab("threads")}
           />
         )}
         {input.tab === "screens" && (

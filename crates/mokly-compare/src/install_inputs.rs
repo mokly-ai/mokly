@@ -48,6 +48,7 @@ impl InstallInputs for SystemInstallInputs {
                 }
             }
         }
+        // `install-state-files.ts` in the sidecar lists the state files of a Vite compile.
         for record in [
             root.join(".package-lock.json"),
             root.join(".modules.yaml"),

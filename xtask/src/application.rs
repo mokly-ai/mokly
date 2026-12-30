@@ -60,7 +60,10 @@ impl Xtask for Application {
                 self.check_runner
                     .rust_test_shard(partition, no_fail_fast, scope)
             }
-            Command::BuildNative => self.artifacts.build_native(),
+            Command::BuildNative { fixture_output } => match fixture_output {
+                Some(directory) => self.artifacts.build_fixture_native(&directory),
+                None => self.artifacts.build_native(),
+            },
             Command::GenerateTypes => self.artifacts.generate_types(),
             Command::CheckGeneratedTypes => self.artifacts.check_generated_types(),
             Command::Check {

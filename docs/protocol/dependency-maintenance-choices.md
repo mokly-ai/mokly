@@ -13,8 +13,9 @@ needed and how to write it.
   `undici` 7.30.1 and `ws` 8.21.0. `@cloudflare/vitest-plugin` 1.8.4 pins the
   same Wrangler. Update the pin in a reviewed tooling change after static URL,
   header, preview cleanup, origin-router tests, and live dependency-audit
-  checks pass. A `ws` 8.23.1 override scoped to `miniflare` fixes
-  GHSA-37g9-w4hg-h9qr until Miniflare accepts `ws` 8.23.0 or newer.
+  checks pass. A `ws` 8.23.4 override scoped to `miniflare` fixes
+  GHSA-37g9-w4hg-h9qr, GHSA-rx28-c24h-x234, and GHSA-w7p6-25gg-jppr until
+  Miniflare accepts `ws` 8.23.2 or newer.
 
 - `semver` 7.8.6 is an override scoped to the `~7.7.3` edges of
   `app-builder-lib` and `electron-updater`. Both declare `semver` `~7.7.3`, in
@@ -24,13 +25,20 @@ needed and how to write it.
   installs under `app-builder-lib` on their declared lines. Remove the
   override when both parents accept `semver` 7.8.6 or newer.
 
-- `glob` 14.0.6 is an override scoped to
+- `glob` 15.0.20 is an override scoped to
   `@joshwooding/vite-plugin-react-docgen-typescript`. `@storybook/react-vite`
   brings that package into the Storybook test fixtures as a development
   dependency. The package declares `glob` `^13.0.1`, which
-  GHSA-3g3m-2fjr-6pw4 and GHSA-qxr8-q827-836c affect. Release 14.0.6 is the
-  first release that fixes both. Remove the override when the package accepts
-  a fixed `glob` release.
+  GHSA-qxr8-q827-836c and GHSA-ph72-6qx5-m2gq affect. No `glob` 13 or 14
+  release fixes the second one, and 15.0.5 is the first release that fixes
+  both. The package calls only `globSync`, which `glob` 15 keeps. Remove the
+  override when the package accepts a fixed `glob` release.
+
+- `glob` 13.0.7 serves `@expo/config-plugins`, `@expo/config`,
+  `@expo/fingerprint`, `@expo/metro-config`, and `@expo/cli` in Expo SDK 56.
+  All of them declare `glob` `^13.0.0`. Private-app exceptions through
+  `packages/app` cover GHSA-qxr8-q827-836c and GHSA-ph72-6qx5-m2gq at the five
+  locations. Remove the records with the move to Expo SDK 58.
 
 - Hoisted `glob` 7.2.3 serves `rimraf`, `code-suggester`, and `@electron/asar`
   under `app-builder-lib`. All three use the `glob` 7 callback API, which

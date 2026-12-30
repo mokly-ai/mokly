@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { act, renderHook } from "@testing-library/react";
 import type { ReactElement } from "react";
 
-import type { ThreadAnchor } from "../../../data/comments";
+import type { CommentThreadAnchor } from "../../../data/comments";
 import { thread } from "../../data/comment-fixtures";
 
 import { recorder } from "./viewer-harness";
@@ -20,7 +20,7 @@ const scope = {
   viewport: "mobile" as const,
   colorScheme: "light" as const,
 };
-const onInstance: ThreadAnchor = {
+const onInstance: CommentThreadAnchor = {
   ...scope,
   part: { kind: "instance", key, title: "Button", instanceId: "hero" },
 };

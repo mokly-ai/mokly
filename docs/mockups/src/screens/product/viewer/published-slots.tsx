@@ -9,7 +9,6 @@ import type { BarCloud } from "./cloud-trigger";
 import { PickPrompt } from "./comments-pick";
 import { LatestInBar } from "./latest-offer";
 import type { LatestCommit } from "./latest-offer";
-import { JoinedPill } from "./new-branch-trigger";
 import type { PillMeta, ReferenceKind } from "./pill";
 import { FollowChip } from "./presence-follow";
 import type { BarPresence } from "./presence-person";
@@ -22,6 +21,8 @@ import { ReferenceTrigger } from "./reference-trigger";
 /** The publication facts the cloud-owned package slots render. */
 export interface PublishedSubject {
   label: string;
+  /** The title of the thread that the branch belongs to, before the branch. */
+  thread?: string;
   /**
    * What the pill says after the reference: the short SHA of the commit
    * that the stage shows, or none over live screens.
@@ -109,8 +110,7 @@ export function PublishedSlotStart({
 
 /**
  * The `topBarCenter` slot: the publication pill, in the middle of the full bar
- * and right after the mark on the compact bar, with New branch's + joined to
- * its end where the reader can start a branch. The published viewer shows a
+ * and right after the mark on the compact bar. The published viewer shows a
  * ready publication, or an agent branch's live screens. The full bar draws
  * the publication's GitHub and the offer of the newest commit beside the
  * pill, and then whom the reader follows; the compact bar's offer is a note
@@ -122,15 +122,12 @@ export function PublishedSlotCenter({
   viewport,
   subject,
   presence,
-  newBranch,
   pickCancelTo,
 }: {
   viewport: "mobile" | "desktop";
   subject: PublishedSubject;
   /** The people who have the project open, where the drawing shows them. */
   presence?: BarPresence;
-  /** Whether the reader can start a branch, which draws New branch's +. */
-  newBranch: boolean;
   /** Where the running pick's Cancel leads, while a pick runs. */
   pickCancelTo?: string;
 }) {
@@ -143,14 +140,15 @@ export function PublishedSlotCenter({
         <PickPrompt viewport={viewport} bar={bar} cancelTo={pickCancelTo} />
       ) : (
         <span className="fo-package-publication">
-          <JoinedPill bar={bar} newBranch={newBranch}>
-            <ReferenceTrigger
-              bar={bar}
-              kind={subject.kind}
-              reference={subject.label}
-              meta={subject.meta}
-            />
-          </JoinedPill>
+          <ReferenceTrigger
+            bar={bar}
+            kind={subject.kind}
+            reference={subject.label}
+            meta={subject.meta}
+            {...(subject.thread === undefined
+              ? {}
+              : { thread: subject.thread })}
+          />
           {!bar.compact && subject.github && (
             <SlotButton instance="viewer-github" label="GitHub" />
           )}

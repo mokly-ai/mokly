@@ -14,9 +14,10 @@ use crate::error::ApiError;
 use crate::error_data::{
     ActiveBuild, AgentLoginRequired, AgentMinutesSpent, AgentSandboxLimit, BuildIneligible,
     DuplicateProject, IneligibleCause, PlanRequired, PublishedBuild, SlugConflict, SlugField,
-    VersionConflict,
+    ThreadBranchTaken, VersionConflict,
 };
 use crate::sign_in_error::SignInError;
+use crate::thread_error::ThreadError;
 use crate::upload_error::UploadError;
 
 /// An error, and the component name of the data type its variant carries.
@@ -139,6 +140,14 @@ pub fn samples() -> Vec<Sample> {
             |data| ApiError::AgentSession(AgentSessionError::ViewSandboxIneligible(data)),
             BuildIneligible {
                 cause: IneligibleCause::ClosedPullRequest,
+            },
+        ),
+        plain(ApiError::Thread(ThreadError::BranchRefused)),
+        carrying(
+            |data| ApiError::Thread(ThreadError::BranchTaken(data)),
+            ThreadBranchTaken {
+                short_id: "k3x9q2ab".into(),
+                title: "Pricing table on mobile".into(),
             },
         ),
         plain(ApiError::CsrfRejected),

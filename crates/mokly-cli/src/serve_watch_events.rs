@@ -12,7 +12,7 @@ use mokly_watch::plan::Plan;
 use crate::serve_watch::failure;
 use crate::serve_watch_attempts::{Attempts, Change, Seen};
 use crate::serve_watch_files::Observers;
-use crate::serve_watch_moves::Way;
+use crate::serve_watch_moves::{Way, classify, moves};
 use crate::serve_watch_state::{Retry, State};
 use crate::serve_watch_ways;
 
@@ -41,25 +41,35 @@ pub(super) fn drain(
         retry: retry.as_ref(),
         files,
         ended,
+        moved: Default::default(),
     };
     let mut errors = Vec::new();
     let mut accepted = Vec::new();
     let mut rescan = false;
     let mut scan = None;
+    let mut accept = |event: Event, (action, written): Found| -> Option<(Event, Found)> {
+        let origin = loads.origin(&event, &plan, files);
+        let Some(origin) = origin.or_else(|| loads.retry(&event, retry.is_some())) else {
+            return Some((event, (action, written)));
+        };
+        if retry
+            .as_ref()
+            .is_none_or(|retry| look.starts(retry, &event))
+        {
+            loads.starts(&event.path, action, origin);
+            // One save has one name, also when another path of the file reports it.
+            let path = written.unwrap_or(event.path);
+            accepted.push((Event { path, ..event }, action));
+        }
+        None
+    };
+    let mut own = Vec::new();
     for event in observer.take() {
         match event {
             Ok(mut event) => {
                 scan = scan.max(look.scan(&event));
-                if let Some((action, written)) = look.action(&mut event)
-                    && let Some(origin) = loads.origin(&event, &plan, files)
-                    && retry
-                        .as_ref()
-                        .is_none_or(|retry| look.starts(retry, &event))
-                {
-                    loads.starts(&event.path, action, origin);
-                    // One save has one name, also when another path of the file reports it.
-                    event.path = written.unwrap_or(event.path);
-                    accepted.push((event, action));
+                if let Some(found) = look.action(&mut event) {
+                    own.extend(accept(event, found));
                 }
             }
             Err(Error::Rescan) => rescan = true,
@@ -78,6 +88,11 @@ pub(super) fn drain(
             errors.push(failure(error));
             state.attach_reported = true;
         }
+    }
+    // The watch of a folder that `main.*` made again starts above, after the first look at it. A
+    // later change of the folder, such as a new mode, can hide the folder in its event.
+    for (event, found) in own {
+        accept(event, found);
     }
     (accepted, errors, rescan)
 }
@@ -101,6 +116,7 @@ struct Look<'a> {
     files: &'a dyn Observers,
     /// A rebuild ended just before, so the events came while it ran.
     ended: bool,
+    moved: serve_watch_ways::MovedWays,
 }
 
 impl Look<'_> {
@@ -158,8 +174,8 @@ impl Look<'_> {
             starts |= self.once(Way::Template, start, event);
         }
         for (written, way) in self.plan.ways_through(&event.path) {
-            let moved = !serve_watch_ways::current(written, way, self.files);
-            starts |= moved && self.once(Way::Template, written, event);
+            let place = self.moved.place(written, (way, self.plan), self.files);
+            starts |= place.is_some_and(|place| self.once(Way::Template, &place, event));
         }
         starts.then_some((Action::Rebuild, None)).or(found)
     }
@@ -174,6 +190,14 @@ impl Look<'_> {
         if action.is_some()
             && event.source == Source::Recovered
             && !self.once(Way::Recovered, self.plan.root_of(&event.path), event)
+        {
+            return None;
+        }
+        // A module can move a link in each run. `template` counts the move for a weaker action.
+        if action == Some(Action::Rebuild)
+            && self.retry.is_none()
+            && let Some(place) = self.moved.relinked(self.plan, event, self.files)
+            && !self.once(Way::Template, &place, event)
         {
             return None;
         }
@@ -260,24 +284,6 @@ impl Look<'_> {
             time,
         })
     }
-}
-
-/// Whether the move of a folder at a root or above one starts the next rebuild after a success.
-fn moves(state: &Mutex<State>, event: &Event, files: &dyn Observers) -> bool {
-    let time = files.renamed(&event.path);
-    let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
-    state.moves.starts(&event.path, time)
-}
-
-/// The action of an event by itself. A file that blocks the way to a folder needs a look at the
-/// disk, because a new file there repairs nothing.
-fn classify(plan: &Plan, event: &Event, files: &dyn Observers) -> Option<Action> {
-    let action = plan.classify(event);
-    let mut replaced = plan.replaced(event);
-    if action < Some(Action::Rebuild) && replaced.any(|file| files.leads_on(file)) {
-        return Some(Action::Rebuild);
-    }
-    action
 }
 
 #[cfg(test)]

@@ -97,7 +97,7 @@ test("the authored catalogue contains the product, site and registered component
   const records = catalogueEntries();
   assert.deepEqual(catalogueViolations(entries), []);
   assert.deepEqual(folioInventoryViolations(records, drawnPalette), []);
-  assert.equal(entries.filter((entry) => entry.kind === "useCase").length, 8);
+  assert.equal(entries.filter((entry) => entry.kind === "useCase").length, 9);
   const components = entries.filter(
     (entry) => entry.kind === "component" && variantParent(entry) === undefined,
   );

@@ -24,11 +24,17 @@ pub(crate) struct TemplateLookup {
     pub(crate) directory: PathBuf,
     pattern: Arc<TemplatePattern>,
     files: BTreeSet<String>,
+    /// The physical path of each of the files that is a link, with the real path that it leads to.
+    links: BTreeMap<PathBuf, PathBuf>,
 }
 
 impl TemplateLookup {
     pub(crate) fn new(import: &TemplateImport, repository: &Path) -> Self {
+        let links = import.links.iter();
         Self {
+            links: links
+                .map(|(link, target)| (link.into(), target.into()))
+                .collect(),
             name: import.name.clone(),
             directory: repository.join(&import.name),
             pattern: Arc::new(TemplatePattern::new(&import.expression, import.nested)),
@@ -36,7 +42,8 @@ impl TemplateLookup {
         }
     }
 
-    /// The same lookup with the files that it matches in `tree`, or none for a stopped read.
+    /// The same lookup with the files that it matches in `tree`, or none for a stopped read. The
+    /// links stay, because only the disk gives their real paths.
     pub(crate) fn repeated(&self, tree: &dyn SourceTree) -> Option<Self> {
         let mut files = BTreeSet::new();
         let read = |below: &str, children: &[Child]| {
@@ -99,6 +106,11 @@ impl TemplateLookup {
                 .iter()
                 .map(|file| size_of_val(file) + file.capacity())
                 .sum::<usize>()
+            + self
+                .links
+                .iter()
+                .map(|(path, real)| 2 * size_of_val(path) + path.capacity() + real.capacity())
+                .sum::<usize>()
     }
 
     /// Give each folder that the lookup reads and its children to `read`. A folder that is gone has
@@ -130,11 +142,20 @@ impl TemplateLookup {
 }
 
 impl Runtime {
-    /// Whether each template import of a stamp still starts in the recorded folder.
-    pub(crate) fn template_starts_current(&self, stamp: &InputStamp) -> bool {
+    /// Whether each template import of a stamp still starts in the recorded folder, and whether each
+    /// link that it matches still leads to the recorded file.
+    pub(crate) fn templates_lead_current(&self, stamp: &InputStamp) -> bool {
         let reader = self.physical_inputs.as_ref();
-        let mut starts = stamp.template_starts.iter();
-        starts.all(|(path, real)| reader.leads_to(path, real).unwrap_or(false))
+        let mut ways = stamp.template_ways();
+        ways.all(|(path, real)| reader.leads_to(path, real).unwrap_or(false))
+    }
+}
+
+impl InputStamp {
+    /// Each written start folder, and each link that a template import matches, with its real path.
+    pub(crate) fn template_ways(&self) -> impl Iterator<Item = (&PathBuf, &PathBuf)> {
+        let links = self.templates.iter().flat_map(|lookup| &lookup.links);
+        self.template_starts.iter().chain(links)
     }
 }
 

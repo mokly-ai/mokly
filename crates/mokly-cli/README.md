@@ -742,6 +742,9 @@ changed.
   [`src/serve_main_loads.rs`](./src/serve_main_loads.rs) defines `MainLoads`,
   which records the `mainLoad` events of the sidecars and applies the rules
   for [files that a load of `main.*` changes](../../docs/protocol/mokly-storybook-main.md#files-that-a-load-changes).
+  Its `Records` in [`src/serve_main_records.rs`](./src/serve_main_records.rs)
+  hold what the last load left at each path. `Count` and `FolderCounts` in
+  [`src/serve_main_limits.rs`](./src/serve_main_limits.rs) count the rebuilds that changed it.
   [`src/serve_watch_moves.rs`](./src/serve_watch_moves.rs) defines `Moves`, which
   does the same after a good rebuild for a folder that moved at a watch root or
   above one, for a change behind the link of a rule folder, for a write that only
@@ -751,8 +754,9 @@ changed.
   so Serve sees when that folder appears.
   [`src/serve_watch_ways.rs`](./src/serve_watch_ways.rs) follows the links on the
   way to a folder, with each `..` in the order of the platform. It also compares
-  the present way to the folder of a template import with the one of the last
-  bundle, and follows these ways again after a failed rebuild.
+  the present way to the folder of a template import, or to a linked file of one,
+  with the one of the last bundle, and follows these ways again after a failed
+  rebuild. Its `MovedWays` stops a module that moves such a link in each run.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the

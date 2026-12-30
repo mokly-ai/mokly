@@ -48,10 +48,6 @@ export const viewerPanelOwners = {
       "viewer/panels/palette-actions.tsx",
     ],
   },
-  "app/viewer/menus/command-palette/branches": {
-    region: "panel",
-    files: ["viewer/panels/switcher.tsx", "components/resource-state.tsx"],
-  },
   "app/viewer/menus/command-palette/screens": {
     region: "panel",
     files: [
@@ -73,12 +69,6 @@ export const viewerPanelOwners = {
   "app/viewer/menus/send-feedback/sending": feedback,
   "app/viewer/menus/send-feedback/limit": feedback,
   "app/viewer/menus/send-feedback/drop": feedback,
-  // A project with nothing observed yet draws no rows and offers no retry, so
-  // the panel alone answers for it.
-  "app/viewer/menus/switcher/no-branches": {
-    region: "panel",
-    files: ["viewer/panels/switcher.tsx"],
-  },
   // What the bar calls the reader is the slot bar's, which no screen owns; the
   // stage this page answers for holds the catalogue, so its region is blank.
   // The bar is this page's whole subject: what the cloud calls a reader who
@@ -227,7 +217,7 @@ export const viewerPanelOwners = {
     ],
   },
   // The card a closed or merged pull request's alias shows: a title that names
-  // how it closed, and the switcher.
+  // how it closed, and the way to another thread.
   "app/viewer/pull-request/closed": {
     region: "stage",
     files: ["viewer/stage.tsx"],
@@ -237,8 +227,8 @@ export const viewerPanelOwners = {
     files: ["viewer/stage.tsx"],
   },
   // The card a fork's alias shows: the fact as its title and what the reader
-  // can do as its line, which `fork-card.tsx` writes, and the switcher
-  // `stage.tsx` already writes.
+  // can do as its line, which `fork-card.tsx` writes, and the way to
+  // another thread, which `stage.tsx` already writes.
   "app/viewer/pull-request/fork": {
     region: "stage",
     files: ["viewer/fork-card.tsx", "viewer/stage.tsx"],
@@ -260,10 +250,6 @@ export const viewerPanelOwners = {
   "app/viewer/menus/projects": {
     region: "panel",
     files: ["viewer/panels/projects.tsx", "components/resource-state.tsx"],
-  },
-  "app/viewer/menus/switcher": {
-    region: "panel",
-    files: ["viewer/panels/switcher.tsx", "components/resource-state.tsx"],
   },
   "app/viewer/menus/share": {
     region: "panel",

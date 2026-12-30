@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { Project, PullRequest, Session } from "../../api/types";
-import { listScreenThreads } from "../../data/comments";
-import type { Thread, ThreadReference } from "../../data/comments";
+import { everyEntry, pathEntry } from "../../data/comment-thread-entry";
+import { listScreenCommentThreads } from "../../data/comments";
+import type {
+  CommentThread,
+  CommentThreadReference,
+} from "../../data/comments";
 import { everyPullRequest } from "../../data/publications";
-import { everyEntry, pathEntry } from "../../data/thread-entry";
-import { useResource } from "../../data/use-resource";
-import { useThreadWatch } from "../../data/use-thread-watch";
+import { useCommentThreadWatch } from "../../data/use-comment-thread-watch";
 import type {
   ThreadWatchRead,
   ThreadWatchScope,
-} from "../../data/use-thread-watch";
+} from "../../data/use-comment-thread-watch";
+import { useResource } from "../../data/use-resource";
 import type { ShownCommit } from "../shown-commit";
 
 import { commentsAccess, probeAnswer } from "./access";
@@ -28,7 +31,7 @@ export interface CommentsReads {
   /** The one watch of the shown screen's threads. */
   watch: ThreadWatchRead;
   /** The open thread of the address. */
-  thread: Thread | undefined;
+  thread: CommentThread | undefined;
   /** The project and reference of the address, whose threads the list holds. */
   scope: Omit<ThreadWatchScope, "entry"> | undefined;
 }
@@ -92,7 +95,7 @@ export function useCommentsReads(input: {
           : { kind: "pull-request", number },
     };
   }, [project.id, branch, number]);
-  const watch = useThreadWatch(
+  const watch = useCommentThreadWatch(
     !pending && following && scope !== undefined
       ? {
           ...scope,
@@ -121,7 +124,7 @@ export function useCommentsReads(input: {
     home: ({ anchor }) => threadHome(entries, anchor, screen),
     selectScreen: input.selectScreen,
     refresh: watch.refresh,
-    read: listScreenThreads,
+    read: listScreenCommentThreads,
   });
   return { shown, address, watch, thread, scope };
 }
@@ -133,7 +136,7 @@ export function useCommentsReads(input: {
  */
 export function useCommentPullState(input: {
   project: Project;
-  reference: ThreadReference | undefined;
+  reference: CommentThreadReference | undefined;
   /** The pull request that the address names. */
   pullRequest: Pick<PullRequest, "number" | "state"> | undefined;
   shown: boolean;

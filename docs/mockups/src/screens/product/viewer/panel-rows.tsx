@@ -19,7 +19,7 @@ import type { RowFlag } from "./panel-row-end";
 type TitleForm = "plain" | "reference" | "pullRequest";
 
 /**
- * One row of a panel's list: the switcher's references, History's
+ * One row of a panel's list: the palette's references, History's
  * publications and builds, Share's screens and the projects panel's
  * projects. A row that leads somewhere is the link as a whole, and a row
  * that chooses is the button as a whole. The row the reader is on takes the

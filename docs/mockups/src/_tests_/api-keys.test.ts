@@ -20,7 +20,7 @@ import type { Area, Scope } from "../fixtures/scopes";
 import { accessLines, areas, levelChoices } from "../fixtures/scopes";
 
 import type { Viewport } from "./catalogue-paths";
-import { label } from "./design-site-test-helpers";
+import { byClass, label } from "./design-site-test-helpers";
 import { actions, drawnPage } from "./drawn-page";
 
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
@@ -28,9 +28,9 @@ const viewports: readonly Viewport[] = ["desktop", "mobile"];
 /** The row menu's trigger, which only a reader who manages the keys draws. */
 const menuTrigger = 'data-testid="firna-responsive-menu-trigger"';
 
-/** How many registered badges one drawn page holds. */
-function badges(html: string): number {
-  return html.split('data-testid="firna-badge-').length - 1;
+/** How many registered badges of one tone one drawn page holds. */
+function badges(html: string, tone: string): number {
+  return html.split('data-testid="firna-badge-' + tone + '"').length - 1;
 }
 
 /** The one area that holds a scope, or a failure naming the scope. */
@@ -160,9 +160,9 @@ test("the desktop app marks its own sign-in, and revoking it warns that this app
   for (const viewport of viewports) {
     // A browser runs on its session, which is no row of the list.
     const browser = drawnPage("app/settings/signed-in-apps", viewport);
-    assert.equal(badges(browser.html), 0, viewport);
+    assert.equal(badges(browser.html, "neutral"), 0, viewport);
     const inWindow = drawnPage("app/settings/signed-in-apps/desktop", viewport);
-    assert.equal(badges(inWindow.html), 1, viewport);
+    assert.equal(badges(inWindow.html, "neutral"), 1, viewport);
     assert.ok(label(inWindow.main).includes("This app"), viewport);
     const own = drawnPage(
       "app/settings/signed-in-apps/revoke/current",
@@ -177,6 +177,72 @@ test("the desktop app marks its own sign-in, and revoking it warns that this app
       label(other.main).includes(
         "It stops working until you sign it in again.",
       ),
+      viewport,
+    );
+  }
+});
+
+test("an outside app's row names the app, where its access goes and whether Mokly checked it", () => {
+  for (const viewport of viewports) {
+    const page = drawnPage("app/settings/signed-in-apps", viewport);
+    // Each row as its name with its badges, then its lines.
+    const rows = byClass(page.main, "fo-note").map((row) => [
+      ...byClass(row, "fo-note-head").map(label),
+      ...byClass(row, "fo-note-detail").map(label),
+    ]);
+    // One list, the most recently used first, with the outside apps among
+    // the Mokly clients.
+    assert.deepEqual(
+      rows.map(([head, , , used]) => [head, used]),
+      [
+        ["Mokly CLI", "Last used today"],
+        ["Mokly app", "Last used today"],
+        ["Claude", "Last used today"],
+        ["Capy" + "Not verified", "Last used 14 Sep"],
+        ["Mokly CLI", "Last used 12 Sep"],
+        ["Cursor" + "Not verified", "Last used 3 Sep"],
+      ],
+      viewport,
+    );
+    for (const [name, line, head] of [
+      ["Claude", "claude.ai", "Claude"],
+      ["Capy", "capy.ai", "Capy" + "Not verified"],
+      // The list can be read on another computer, so a local app is an app
+      // on a computer, not on this one.
+      ["Cursor", "An app on a computer", "Cursor" + "Not verified"],
+    ] as const) {
+      assert.deepEqual(
+        rows.find(([text]) => text === head)?.slice(0, 3),
+        [head, line, "Projects: read · Publications: read · Reviews: read"],
+        viewport + " " + name,
+      );
+      assert.ok(
+        page.html.includes('aria-label="Actions for ' + name + '"'),
+        viewport + " " + name,
+      );
+    }
+    assert.equal(badges(page.html, "warning"), 2, viewport);
+  }
+});
+
+test("revoking an outside app names the app alone and says it comes back when connected again", () => {
+  for (const viewport of viewports) {
+    const page = drawnPage(
+      "app/settings/signed-in-apps/revoke/outside",
+      viewport,
+    );
+    const text = label(page.main);
+    assert.ok(text.includes("Revoke Capy?"), viewport);
+    assert.ok(
+      text.includes("It stops working until you connect it again."),
+      viewport,
+    );
+    assert.deepEqual(
+      actions(page).filter(([, name]) => name !== "Close"),
+      [
+        ["danger", "Revoke Capy"],
+        ["quiet", "Keep signed in"],
+      ],
       viewport,
     );
   }

@@ -10,11 +10,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { agentBranches } from "../fixtures/agent-session";
 import { commits } from "../fixtures/commit-history";
 import { sample } from "../fixtures/product";
 import { publicationScreens } from "../fixtures/publication-screens";
 import { branches, pullRequests, workspaces } from "../fixtures/publications";
+import { threads } from "../fixtures/threads";
 
 import type { Viewport } from "./catalogue-paths";
 import {
@@ -34,9 +34,10 @@ import {
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
 
 /** The answer's own values that no panel wait may show. */
-const refs = [...branches, ...agentBranches, ...pullRequests].map(
-  (ref) => ref.name,
-);
+const refs = [
+  ...[...branches, ...pullRequests].map((ref) => ref.name),
+  ...threads.map((thread) => thread.title),
+];
 const projects = workspaces.flatMap((group) => [
   group.name,
   ...group.projects.map((project) => project.name),
@@ -50,8 +51,8 @@ const projects = workspaces.flatMap((group) => [
  */
 const panelWaits = [
   {
-    wait: "app/viewer/menus/switcher/loading",
-    heard: [["Loading branches…", "screen-reader-only"]],
+    wait: "app/viewer/menus/command-palette/threads/loading",
+    heard: [["Loading threads…", "screen-reader-only"]],
     regions: 1,
     rows: 2,
     groups: ["", ""],
@@ -152,16 +153,19 @@ test("a panel's read draws the panel's own groups with one placeholder row in ea
     }
 });
 
-test("the switcher keeps its search, disabled, and the share link names its read", () => {
+test("the palette keeps its search, enabled, and the share link names its read", () => {
   for (const viewport of viewports) {
-    const switcher = drawnPage("app/viewer/menus/switcher/loading", viewport);
+    const palette = drawnPage(
+      "app/viewer/menus/command-palette/threads/loading",
+      viewport,
+    );
     const search = elements(
-      switcher.main,
-      (node) => attribute(node, "id") === "publication-search",
+      palette.main,
+      (node) => attribute(node, "id") === "palette-search",
     );
     assert.deepEqual(
-      search.map((field) => attribute(field, "aria-disabled")),
-      ["true"],
+      search.map((field) => attribute(field, "aria-disabled") === "true"),
+      [false],
       viewport,
     );
     // The link's field is the place that names its read, in its own frame.
