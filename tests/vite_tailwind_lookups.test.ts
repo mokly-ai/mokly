@@ -19,6 +19,9 @@ const tailwind =
   'import tailwindcss from "@tailwindcss/vite"; export default { plugins: [tailwindcss()] };';
 const stylesheet = "src/site.css";
 
+const utility = (name: string) =>
+  `export default ({ addUtilities }) => addUtilities({ ".${name}": { color: "teal" } });`;
+
 const screen = (columns: number) => `
   import { defineScreen } from "@mokly/mokly";
   import "./site.css";
@@ -156,3 +159,47 @@ test("a plugin keeps Vite's choice outside the roots, for a missing path, and wi
     [],
   );
 });
+
+for (const side of sides)
+  test(`Tailwind on the ${side} reads the stylesheet, the plugin, and the config of a package`, async (context) => {
+    const fixture = await workspace(context, probe);
+    await fixture.write(
+      side,
+      "vite.config.mjs",
+      tailwind.replace(
+        "{ plugins",
+        '{ resolve: { alias: { "~tools": "tools" } }, plugins',
+      ),
+    );
+    for (const [file, text] of [
+      ["package.json", '{"name":"tools","type":"module"}'],
+      ["theme.css", ".aliased { color: teal }"],
+      ["plugin.js", utility("installed")],
+      [
+        "config.js",
+        'export default { prefix: "", theme: { colors: { ink: "#123456" } } };',
+      ],
+    ] as const)
+      await fixture.write("head", `node_modules/tools/${file}`, text);
+    for (const own of sides) {
+      await fixture.write(own, `${pkg}/plugin.js`, utility(`own-${own}`));
+      await fixture.write(
+        own,
+        `${pkg}/package.json`,
+        '{"name":"local","type":"module","exports":{"./*":"./*"}}',
+      );
+    }
+    await fixture.write(
+      side,
+      stylesheet,
+      `@import "tailwindcss" source(none);
+       @import "~tools/theme.css";
+       @plugin "~tools/plugin.js";
+       @plugin "local/plugin.js";
+       @config "tools/config.js";
+       @source inline("installed own-${side} text-ink");`,
+    );
+    const { text } = await transform(context, fixture, side);
+    for (const name of ["aliased", "installed", `own-${side}`, "text-ink"])
+      assert.match(text, new RegExp(`\\.${name} \\{`, "u"));
+  });
