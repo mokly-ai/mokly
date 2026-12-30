@@ -104,12 +104,11 @@ export async function compileViteGraph(
     .filter(([file, mock]) => graphFiles.has(file) && !mock.redirect)
     .map(([file, { spy }]) => [paths.name(file), spy])
     .sort();
-  const setupDigest =
-    mockModes.length === 0
-      ? setup.state.digest
-      : createHash("sha256")
-          .update(JSON.stringify([setup.state.digest, mockModes]))
-          .digest("hex");
+  const setupDigest = createHash("sha256")
+    .update(
+      JSON.stringify([setup.state.digest, input.install.digest(), mockModes]),
+    )
+    .digest("hex");
   return {
     recipe,
     renderers,

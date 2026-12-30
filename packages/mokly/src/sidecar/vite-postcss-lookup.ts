@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { createRequire, registerHooks } from "node:module";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import type { ResolvedConfig } from "vite";
@@ -10,6 +11,7 @@ import type { ResolvedConfig } from "vite";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import { filename } from "./postcss-read-options.js";
+import { recordPostcssLoad } from "./vite-config-resolution.js";
 import type { loadVite } from "./vite-peers.js";
 import { candidateLocation, setupCandidate } from "./vite-setup-input.js";
 import type { SetupInput } from "./vite-setup-input.js";
@@ -24,6 +26,10 @@ const searchPlaces = [
   ),
   ...scripts.map((suffix) => `postcss.config.${suffix}`),
 ];
+/** The longest wait for a config that never ends, in milliseconds. */
+const loadLimit = 10_000;
+/** The configs that reached the limit. Many setups can share one, so each later one waits less. */
+const endless = new Set<string>();
 const active = new AsyncLocalStorage<VitePostcssLookup>();
 const require = createRequire(import.meta.url);
 let installed = false;
@@ -48,6 +54,10 @@ export class VitePostcssLookup {
   readonly candidates = new Set<string>();
   private readonly reported = new Set<string>();
   initial: Promise<SetupInput[]> = Promise.resolve([]);
+  /** The end of the config load that Vite starts itself. */
+  private loaded: Promise<boolean> | undefined;
+  private stopObserving = () => {};
+  private join = () => {};
 
   constructor(
     private readonly paths: ModulePaths,
@@ -71,11 +81,38 @@ export class VitePostcssLookup {
     for (const file of postcssCandidates(directory, stop))
       this.candidates.add(file);
     this.initial = this.snapshot();
+    this.stopObserving = observeLoad(config, (load) => {
+      const ended = () => {
+        this.join();
+        return true;
+      };
+      this.loaded = load.then(ended, ended);
+    });
   }
 
-  run<T>(run: () => T): T {
+  /**
+   * Start a server, and wait for the end of the config load that Vite started with it. Vite
+   * itself does not wait, and the setup record must hold the lookups of the load in each build.
+   * The first stylesheet gives the error of a failed load.
+   */
+  async run<T>(start: () => Promise<T>): Promise<T> {
     installHooks();
-    return active.run(this, run);
+    this.join = recordPostcssLoad(this.modules);
+    try {
+      const server = await active.run(this, start);
+      if (this.loaded) {
+        const config = [...this.modules].join("\n");
+        const ended = await Promise.race([
+          this.loaded,
+          delay(endless.has(config) ? 1000 : loadLimit, false, { ref: false }),
+        ]);
+        if (!ended) endless.add(config);
+      }
+      return server;
+    } finally {
+      this.stopObserving();
+      this.join();
+    }
   }
 
   location(file: string): string | undefined {
@@ -117,6 +154,36 @@ export class VitePostcssLookup {
     }
     return inputs;
   }
+}
+
+/**
+ * Give the promise of the PostCSS config load to `observe`, and return a function that ends the
+ * observation. The CSS plugin of Vite starts the load, and Vite keeps the promise only in a
+ * private `WeakMap` with the config as the key. No other promise gets this key before it.
+ */
+function observeLoad(
+  config: ResolvedConfig,
+  observe: (load: Promise<unknown>) => void,
+): () => void {
+  const { set } = WeakMap.prototype;
+  const observed = function (
+    this: WeakMap<WeakKey, unknown>,
+    key: WeakKey,
+    value: unknown,
+  ) {
+    if (key === config && value instanceof Promise) {
+      stop();
+      observe(value);
+    }
+    return set.call(this, key, value);
+  };
+  const stop = () => {
+    if (WeakMap.prototype.set === observed)
+      Reflect.set(WeakMap.prototype, "set", set);
+  };
+  // Node can freeze the prototype. The setup then does not wait for the load.
+  Reflect.set(WeakMap.prototype, "set", observed);
+  return stop;
 }
 
 function installHooks(): void {

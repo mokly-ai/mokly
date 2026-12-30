@@ -65,6 +65,30 @@ fn class_map_digests_change_only_for_the_changed_stylesheet() {
 }
 
 #[test]
+fn resolution_leaves_out_the_state_files_that_depend_on_the_checkout_folder() {
+    let names = [
+        "node_modules/.package-lock.json",
+        "node_modules/.mokly-roots/1/.package-lock.json",
+        "node_modules/.mokly-roots/installed/node_modules/.package-lock.json",
+        "node_modules/.yarn-state.yml",
+        ".yarn/install-state.gz",
+        "app/.yarn/install-state.gz",
+        "data/.package-lock.json",
+        "data/a.package-lock.json",
+    ];
+    let inputs = names.map(|name| (name.to_owned(), Some("state".to_owned())));
+    let keyed = resolution(&BTreeMap::from(inputs), &[], &BTreeMap::new());
+    assert_eq!(
+        keyed.keys().collect::<Vec<_>>(),
+        [
+            "data/.package-lock.json",
+            "data/a.package-lock.json",
+            "node_modules/.yarn-state.yml"
+        ]
+    );
+}
+
+#[test]
 fn resolution_names_drop_the_installed_prefix_previews_and_absent_files() {
     let inputs = BTreeMap::from([
         (
