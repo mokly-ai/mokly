@@ -11,7 +11,7 @@ use crate::bundle::BundleState;
 use crate::error::Result;
 use crate::leases::{ContextLease, PreparedLease};
 use crate::runtime::Runtime;
-use crate::side::SideInputs;
+use crate::side::{self, SideInputs};
 use crate::stylesheet_compiler::StylesheetPreparation;
 use crate::{bundle_repairs, bundle_watch};
 
@@ -43,10 +43,13 @@ pub(crate) fn finish(
         JavaScriptGeneration {
             persistence_identity: bundle.persistence_identity.clone(),
             id: bundle.lease.id().to_owned(),
+            program_digest: bundle.render.program_digest.clone(),
+            side: side::identity(runtime.base.as_ref()).to_owned(),
             class_maps_digest: bundle.lease.class_maps_digest.clone(),
             css_context: lease.side.context.clone(),
             modules: bundle.modules.clone(),
             value_imports: bundle.value_imports.clone(),
+            linked_names: bundle.linked_names.clone(),
             folder_graphs: bundle.folder_graphs.clone(),
             plugin_sources: bundle.plugin_sources.clone(),
             package_imports: bundle.package_imports.clone(),
@@ -64,6 +67,7 @@ pub(crate) fn finish(
             resolution_files: watch.files,
             resolution_directories: watch.directories,
             template_folders: watch.templates,
+            template_starts: bundle.stamp.template_starts.clone(),
             resolution_roots: watch.roots,
             resolution_targets: watch.targets,
             lease: Some(lease),

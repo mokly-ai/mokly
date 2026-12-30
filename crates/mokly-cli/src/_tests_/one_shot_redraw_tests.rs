@@ -153,6 +153,62 @@ fn redraw_on_a_terminal_erases_each_replaced_row_and_keeps_an_open_line_on_one_r
 }
 
 #[test]
+fn each_progress_row_follows_the_width_that_the_terminal_has_at_its_write() {
+    for (mode, rows) in [
+        (
+            ProgressMode::Redraw,
+            [
+                "Rendering catalogue…\r",
+                "\x1b[2K\x1b[JRendering catalogue · r…\r",
+                "\x1b[2K\x1b[J…\r",
+                "\x1b[2KRendering catalogue · finding changes\r",
+                "\x1b[2KRendering catalogue · reading base catalogue\r",
+            ],
+        ),
+        (
+            ProgressMode::Spinner,
+            [
+                "\r\x1b[2K  ⠋ Rendering catalogue",
+                "\r\x1b[2K  ⠋ Rendering catalogue…",
+                "\r\x1b[2K…",
+                "\r\x1b[2K  ⠋ Rendering catalogue · finding changes",
+                "\r\x1b[2K  ⠋ Rendering catalogue · reading base catalogue",
+            ],
+        ),
+    ] {
+        let report = Report::on_stdout(mode, Some(80));
+        report.lines.start(Phase::Rendering);
+        for (columns, step) in [
+            (Some(24), Step::Reading),
+            (Some(1), Step::Comparing),
+            (Some(100), Step::Comparing),
+            (None, Step::Reading),
+        ] {
+            report.resize(columns);
+            report.lines.step(step);
+        }
+        let events = report.events();
+        let written: Vec<_> = events
+            .iter()
+            .map(|(_, text)| text.as_str())
+            .filter(|text| *text != "\r\x1b[2K")
+            .collect();
+        assert_eq!(written, rows, "{mode:?}");
+    }
+}
+
+#[test]
+fn a_diagnostic_starts_below_an_open_row_that_a_narrower_terminal_wrapped() {
+    let report = Report::on_stdout(ProgressMode::Redraw, Some(80));
+    report.lines.start(Phase::Rendering);
+    report.resize(Some(10));
+    report.lines.diagnostic(&Message::new().input("detail"));
+    let events = report.events();
+    let written: Vec<_> = events.iter().map(|(_, text)| text.as_str()).collect();
+    assert_eq!(written, ["Rendering catalogue…\r", "\n\x1b[J", "detail\n"]);
+}
+
+#[test]
 fn redraw_selection_requires_the_exact_value_in_plain_mode() {
     for (mode, tty, setting, expected) in [
         (Mode::Plain, true, None, ProgressMode::Plain),

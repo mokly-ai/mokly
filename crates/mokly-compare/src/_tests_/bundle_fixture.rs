@@ -31,6 +31,7 @@ pub(crate) fn restore() -> RestoreGeneration {
         modules: Default::default(),
         compiled: Arc::new(CompiledGeneration {
             toolchain: "toolchain".into(),
+            content_inputs: None,
             metadata_identity: None,
             reuse_evidence: Arc::new(ReuseEvidence {
                 uncaptured: None,
@@ -55,6 +56,7 @@ pub(crate) fn restore() -> RestoreGeneration {
             input_directories: Default::default(),
             metadata_directories: Default::default(),
             template_imports: Vec::new(),
+            template_starts: Default::default(),
         }),
     }
 }

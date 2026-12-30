@@ -10,6 +10,7 @@ use mokly_publish::accounting::Progress;
 use mokly_sidecar::workers::Clock;
 
 use crate::phase_format::{frame, stepped};
+use crate::progress_row;
 use crate::terminal::Terminal;
 
 use super::{Count, ProgressMode, State};
@@ -26,7 +27,8 @@ impl State {
                 Some(count) => count.label(label, self.step),
                 None => stepped(label, self.step),
             };
-            terminal.stdout(&frame(style, label, self.frame, redactor));
+            let frame = frame(style, label, self.frame, redactor);
+            progress_row::replace(terminal, style.columns, &frame);
         }
     }
 

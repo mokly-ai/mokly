@@ -3,6 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::thread;
 
+use crate::bundle_style_roots::ModuleRoot;
+
 #[test]
 fn exports_from_one_module_share_one_stylesheet_root() {
     let modules = [
@@ -10,7 +12,12 @@ fn exports_from_one_module_share_one_stylesheet_root() {
         ("two".into(), vec!["other.css".into()]),
     ]
     .into();
-    let roots = super::scan_roots(&modules, ["one", "one", "two"], &BTreeMap::new(), false);
+    let roots = super::scan_roots(
+        &modules,
+        ["one", "one", "two"].map(ModuleRoot::named),
+        &BTreeMap::new(),
+        false,
+    );
     assert_eq!(
         roots
             .iter()

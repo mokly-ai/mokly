@@ -8,7 +8,7 @@ use mokly_model::material::digest;
 use serde_json::{Value, json};
 
 use crate::key::{NodeKey, NodeKind, data_key};
-use crate::render_closure::{chain, handle_module};
+use crate::render_closure::chain;
 
 use super::{RenderInputs, RenderKeys, preview_candidates};
 
@@ -123,9 +123,22 @@ pub(super) fn build(inputs: &RenderInputs<'_>, fallback: NodeKey) -> RenderKeys 
     }
     RenderKeys {
         modules,
-        fallback,
+        fallback: fallback.clone(),
+        bundle: fallback,
         reuse: None,
     }
+}
+
+/// The entry module of a handle, by its own name in the graph.
+pub(super) fn handle_module<'a>(
+    modules: &BTreeMap<String, Vec<String>>,
+    handle: &'a str,
+) -> Option<&'a str> {
+    handle
+        .match_indices('#')
+        .rev()
+        .map(|(index, _)| &handle[..index])
+        .find(|module| modules.contains_key(*module))
 }
 
 /// Whether a name is the manifest of a runtime package other than React.

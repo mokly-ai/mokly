@@ -8,6 +8,7 @@ use crate::compiled::{CompiledGeneration, ReuseEvidence};
 pub(crate) fn compiled(identity: &str) -> CompiledGeneration {
     CompiledGeneration {
         toolchain: "fixture".into(),
+        content_inputs: None,
         metadata_identity: None,
         reuse_evidence: Arc::new(ReuseEvidence {
             uncaptured: None,
@@ -31,6 +32,7 @@ pub(crate) fn compiled(identity: &str) -> CompiledGeneration {
         input_directories: BTreeMap::new(),
         metadata_directories: BTreeMap::new(),
         template_imports: Vec::new(),
+        template_starts: Default::default(),
         unmapped_dependency_directories: None,
     }
 }

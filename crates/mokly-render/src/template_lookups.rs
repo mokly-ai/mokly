@@ -8,9 +8,12 @@ use mokly_catalogue::template_imports::{
     TemplateFolder, TemplatePattern, skipped_folder, unwatched_folder,
 };
 use mokly_sidecar::compiled::TemplateImport;
+use mokly_sidecar::results;
 use mokly_source_interface::error::{Result, SourceError};
 use mokly_source_interface::tree::{Child, FileKind, SourceTree};
 
+use crate::input_stamp::InputStamp;
+use crate::runtime::Runtime;
 use crate::watch_candidate::optional;
 
 /// One recorded lookup, with the files that the bundle holds.
@@ -126,6 +129,15 @@ impl TemplateLookup {
     }
 }
 
+impl Runtime {
+    /// Whether each template import of a stamp still starts in the recorded folder.
+    pub(crate) fn template_starts_current(&self, stamp: &InputStamp) -> bool {
+        let reader = self.physical_inputs.as_ref();
+        let mut starts = stamp.template_starts.iter();
+        starts.all(|(path, real)| reader.leads_to(path, real).unwrap_or(false))
+    }
+}
+
 /// A checkout holds a submodule as a folder.
 fn folder(child: &Child) -> bool {
     matches!(child.kind, FileKind::Directory | FileKind::Submodule)
@@ -139,6 +151,14 @@ fn unwatched(child: &Child) -> bool {
 fn reaches_file(tree: &dyn SourceTree, link: &Path) -> Result<bool> {
     let node = optional(tree.project(link))?.flatten();
     Ok(node.is_some_and(|node| node.kind != FileKind::Directory))
+}
+
+/// The names by which the template imports of each module reach a file through a link.
+pub(crate) fn linked_names(modules: &[results::Module]) -> BTreeMap<String, Vec<(String, String)>> {
+    let linked = modules
+        .iter()
+        .filter_map(|module| Some((module.path.clone(), module.linked_names.clone()?)));
+    linked.collect()
 }
 
 #[cfg(test)]

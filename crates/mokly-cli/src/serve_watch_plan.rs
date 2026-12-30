@@ -16,10 +16,12 @@ use mokly_css::watch_inputs::WatchInputs;
 use mokly_server::error::Result;
 use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::observer::Observer;
-use mokly_watch::plan::Plan;
+use mokly_watch::plan::{Plan, TemplateWays};
 
 use crate::serve_watch::{CandidateWatch, watch_result};
+use crate::serve_watch_files::Observers;
 use crate::serve_watch_rules::RuleLinks;
+use crate::serve_watch_ways::{self, Unobserved};
 
 /// The module resolution inputs of a prepared generation.
 #[derive(PartialEq)]
@@ -49,14 +51,21 @@ pub(super) struct PlanInputs<'a> {
     blocked: BTreeSet<PathBuf>,
     /// The real folder of each rule folder behind a link.
     rule_links: RuleLinks,
+    /// The links to each folder where a template import starts.
+    template_ways: TemplateWays,
     cache_root: Option<PathBuf>,
     cache_namespace: Option<PathBuf>,
 }
 
 impl<'a> PlanInputs<'a> {
     /// Borrow the plan inputs of `prepared`, with one read of each generation value.
-    pub(super) fn of(prepared: &'a PreparedServe, rule_links: RuleLinks) -> Self {
+    pub(super) fn of(
+        prepared: &'a PreparedServe,
+        rule_links: RuleLinks,
+        files: &dyn Observers,
+    ) -> Self {
         let catalogue = prepared.generation.catalogue();
+        let generation = catalogue.javascript.generation.as_ref();
         Self {
             config: Cow::Borrowed(&prepared.config),
             sources: Cow::Borrowed(&catalogue.model.sources),
@@ -68,19 +77,18 @@ impl<'a> PlanInputs<'a> {
                 .as_ref()
                 .map_or_else(BTreeSet::new, |reads| reads.blocked()),
             rule_links,
+            template_ways: generation.map_or_else(TemplateWays::new, |generation| {
+                serve_watch_ways::ways(&generation.template_starts, files)
+            }),
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(&prepared.config.repo_root).ok(),
-            resolution: catalogue
-                .javascript
-                .generation
-                .as_ref()
-                .map(|generation| Resolution {
-                    files: Cow::Borrowed(&generation.resolution_files),
-                    directories: Cow::Borrowed(&generation.resolution_directories),
-                    roots: Cow::Borrowed(&generation.resolution_roots),
-                    templates: Cow::Borrowed(&generation.template_folders),
-                    targets: Cow::Borrowed(&generation.resolution_targets),
-                }),
+            resolution: generation.map(|generation| Resolution {
+                files: Cow::Borrowed(&generation.resolution_files),
+                directories: Cow::Borrowed(&generation.resolution_directories),
+                roots: Cow::Borrowed(&generation.resolution_roots),
+                templates: Cow::Borrowed(&generation.template_folders),
+                targets: Cow::Borrowed(&generation.resolution_targets),
+            }),
         }
     }
 
@@ -95,6 +103,7 @@ impl<'a> PlanInputs<'a> {
             stylesheet_resolution,
             blocked,
             rule_links,
+            template_ways,
             cache_root,
             cache_namespace,
         } = self;
@@ -106,6 +115,7 @@ impl<'a> PlanInputs<'a> {
             stylesheet_resolution,
             blocked,
             rule_links,
+            template_ways,
             cache_root,
             cache_namespace,
             resolution: resolution.map(|resolution| Resolution {
@@ -131,6 +141,8 @@ pub(super) struct Coverage<'a> {
     pub(super) unobserved_directories: BTreeMap<&'a Path, Directory<'a>>,
     /// Folders of template imports whose entries give no event.
     pub(super) unobserved_templates: BTreeMap<&'a Path, &'a [TemplateFolder]>,
+    /// The ways to folders of template imports with a link whose change gives no event.
+    pub(super) unobserved_ways: Vec<Unobserved<'a>>,
     /// The file states that the preparation of the candidate read. A record keeps none, because
     /// a later preparation with equal inputs reads other states.
     pub(super) reads: Option<&'a ReadStates>,
@@ -145,11 +157,13 @@ impl Coverage<'_> {
             unobserved,
             unobserved_directories,
             unobserved_templates,
+            unobserved_ways,
             reads: _,
         } = self;
         unobserved.is_empty()
             && unobserved_directories.is_empty()
             && unobserved_templates.is_empty()
+            && unobserved_ways.is_empty()
     }
 }
 
@@ -198,6 +212,7 @@ impl PlanRecord {
         );
         plan.block(&inputs.blocked);
         plan.link_rules(&inputs.rule_links);
+        plan.follow_templates(&inputs.template_ways);
         let targets = plan.targets();
         Ok(Self {
             inputs: inputs.into_owned(),
@@ -266,6 +281,7 @@ impl PlanRecord {
                 .filter(|(directory, _)| !active.observes(directory))
                 .map(|(directory, lookups)| (directory.as_path(), lookups.as_slice()))
                 .collect(),
+            unobserved_ways: serve_watch_ways::unobserved(&self.plan, active),
             reads: prepared.read_states.as_deref(),
         }
     }

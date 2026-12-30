@@ -748,8 +748,11 @@ changed.
   the recovery of a hidden move shows, and for a new match of a template import.
   [`src/serve_watch_rules.rs`](./src/serve_watch_rules.rs) finds the real folder
   of each such rule folder. A link can lead to a folder that does not exist yet,
-  so Serve sees when that folder appears. It follows a `..` in the order of the
-  platform.
+  so Serve sees when that folder appears.
+  [`src/serve_watch_ways.rs`](./src/serve_watch_ways.rs) follows the links on the
+  way to a folder, with each `..` in the order of the platform. It also compares
+  the present way to the folder of a template import with the one of the last
+  bundle, and follows these ways again after a failed rebuild.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the
@@ -861,10 +864,17 @@ changed.
   [`src/one_shot/counts.rs`](./src/one_shot/counts.rs) formats counts for the
   spinner and schedules plain updates. [`src/one_shot/mode.rs`](./src/one_shot/mode.rs)
   selects the mode. [`src/one_shot/redraw.rs`](./src/one_shot/redraw.rs)
-  ends an open redraw line before each stderr write. On a terminal, it also
-  erases each row that it replaces and cuts each open line to the width.
+  ends an open redraw line before each stderr write.
   [`src/one_shot/output.rs`](./src/one_shot/output.rs) writes the durable
   results and the recovery paths.
+- [`src/progress_row.rs`](./src/progress_row.rs) writes the progress row of the
+  one-shot spinner, of redraw mode on a terminal, and of Serve. Each write reads
+  the width from `Terminal::columns`, erases the row, and cuts the new line.
+  `Screen` in [`src/terminal.rs`](./src/terminal.rs) says at the start of a
+  command whether stdout and stderr act on ANSI sequences. It only reads the
+  output mode of a Windows console. `SystemTerminal` removes each sequence from a
+  text for a console that would print it, so a new writer needs no check. A new
+  redraw asks `Screen` first, because such a console cannot replace a row.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the
   `StaticOutput` adapter and the publish orchestration.
 - [`src/output.rs`](./src/output.rs), [`src/codes.rs`](./src/codes.rs), and

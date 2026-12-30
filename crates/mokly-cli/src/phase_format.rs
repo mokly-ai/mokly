@@ -19,8 +19,8 @@ pub(super) fn phase_label(phase: &Phase) -> Message {
     }
 }
 
-/// Format one bounded terminal progress frame: the glyph and the label are
-/// one message, redacted once, then bounded after the erase sequence.
+/// Format one terminal progress frame: the glyph and the label are one message,
+/// redacted once. The writer of the progress row bounds it.
 pub(super) fn frame(style: &Style, label: Message, index: usize, redactor: &Redactor) -> SafeText {
     let frames = if style.ascii {
         &[fixed!("|"), fixed!("/"), fixed!("-"), fixed!("\\")][..]
@@ -43,7 +43,7 @@ pub(super) fn frame(style: &Style, label: Message, index: usize, redactor: &Reda
         .fixed(frames[index % frames.len()])
         .fixed(fixed!(" "))
         .append(label);
-    SafeText::from(fixed!("\r\x1b[2K")) + &redactor.redact(&line).bounded(style.columns)
+    redactor.redact(&line)
 }
 
 /// Join a phase label and the words of its current comparison step.
