@@ -158,6 +158,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
             plugin_sources: Vec::new(),
             value_imports: Default::default(),
             package_imports: Default::default(),
+            import_links: Vec::new(),
             persistence_identity: None,
             repository: config.repo_root.clone(),
             settings: bundle_inputs::cache_key(

@@ -55,9 +55,13 @@ pub(crate) fn warnings(
             (path, PackagePaths { target, source })
         })
         .collect();
+    let links = imports
+        .javascript
+        .map_or(&[][..], |generation| &generation.import_links);
     let candidates: BTreeSet<_> = loaded
         .keys()
         .copied()
+        .chain(links.iter().map(String::as_str))
         .chain(packages.values().flat_map(|paths| {
             [paths.target.as_deref(), paths.source.as_deref()]
                 .into_iter()
@@ -90,6 +94,22 @@ pub(crate) fn warnings(
             .replace('\\', "/"),
     );
     let mut warnings = BTreeMap::new();
+    let mut add = |path, kind, named| {
+        let Some(classified) = statuses.get(path) else {
+            return;
+        };
+        warnings
+            .entry(&classified.name)
+            .and_modify(|(shown, present, by): &mut (&str, ImportKind, &str)| {
+                if path == classified.name.as_str() {
+                    *shown = path;
+                }
+                if kind > *present {
+                    (*present, *by) = (kind, named);
+                }
+            })
+            .or_insert((path, kind, named));
+    };
     for (named, kind) in loaded {
         let package = packages.get(named);
         if let Some(source) = package.and_then(|paths| paths.source.as_deref())
@@ -105,20 +125,13 @@ pub(crate) fn warnings(
         }
         let target = package.and_then(|paths| paths.target.as_deref());
         for path in std::iter::once(named).chain(target) {
-            let Some(classified) = statuses.get(path) else {
-                continue;
-            };
-            warnings
-                .entry(&classified.name)
-                .and_modify(|(shown, present, by): &mut (&str, ImportKind, &str)| {
-                    if path == classified.name.as_str() {
-                        *shown = path;
-                    }
-                    if kind > *present {
-                        (*present, *by) = (kind, named);
-                    }
-                })
-                .or_insert((path, kind, named));
+            add(path, kind, named);
+        }
+    }
+    for link in links {
+        let status = statuses.get(link.as_str()).map(|path| &path.status);
+        if status == Some(&WorkingPathStatus::Ignored) {
+            add(link, ImportKind::File, link);
         }
     }
     Ok(warnings

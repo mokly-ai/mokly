@@ -70,13 +70,43 @@ export function selectedExport(
   )
     return;
   const key = selectedKey(exports.entries, subpath);
-  if (key === undefined) return;
+  return key === undefined
+    ? undefined
+    : keyTarget(directory, exports, key, subpath, conditions);
+}
+
+/**
+ * The one target inside the package that its `imports` select for a name such as `#text`.
+ * A target that names another package has no file here.
+ */
+export function selectedImport(
+  directory: string,
+  manifest: PackageJson,
+  name: string,
+  conditions: ReadonlySet<string>,
+): FolderTarget | undefined {
+  const imports = manifest.values("imports")[0];
+  if (!(imports instanceof PackageJson) || name.includes("*")) return;
+  const key = selectedKey(imports.entries, name);
+  return key === undefined
+    ? undefined
+    : keyTarget(directory, imports, key, name, conditions);
+}
+
+/** The file that the selected key of an `exports` or `imports` map gives a request. */
+function keyTarget(
+  directory: string,
+  map: PackageJson,
+  key: string,
+  requested: string,
+  conditions: ReadonlySet<string>,
+): FolderTarget | undefined {
   const folder = packageFolderKey(key);
-  const target = activeTarget(exports.values(key)[0], conditions, folder);
+  const target = activeTarget(map.values(key)[0], conditions, folder);
   if (!target) return;
   const file = folder
-    ? target + subpath.slice(key.length)
-    : substituteTarget(key, target, subpath, "all");
+    ? target + requested.slice(key.length)
+    : substituteTarget(key, target, requested, "all");
   return file === undefined ? undefined : targetFile(directory, file, folder);
 }
 

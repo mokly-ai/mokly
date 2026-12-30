@@ -196,9 +196,18 @@ cannot load. These loads count:
 A reported path through a symbolic link uses the status of its first link.
 When a PostCSS load reports both the written path and its target, Mokly checks
 both paths separately. It also checks both paths of a configured renderer or
-PostCSS module. Two [spellings of one file](./mokly-git.md#file-listings) give
-one warning. Changes runs in `build` and `publish` without `--no-changes`, and
-in Serve when it classifies Changes.
+PostCSS module. A bundled import that reaches its file through a symbolic link
+outside `node_modules` gives a warning with the written path when Git ignores
+the link. In a chain of links, Mokly checks the path at each link. The import
+gives no warning when it also finds the file without the link, such as by a
+later target of a `paths` pattern or as an installed package. It also gives none
+when Mokly cannot tell how the compiler found the file, such as when a Vite
+plugin answers the import itself, or when one module imports the file both
+through the link and without it with Vite. A link in a nested checkout or
+submodule gives no such warning. Two
+[spellings of one file](./mokly-git.md#file-listings) give one warning. Changes
+runs in `build` and `publish` without `--no-changes`, and in Serve when it
+classifies Changes.
 
 | Git status of the file          | Warning                                                                               |
 | ------------------------------- | ------------------------------------------------------------------------------------- |
