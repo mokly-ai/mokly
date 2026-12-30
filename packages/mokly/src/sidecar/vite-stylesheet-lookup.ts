@@ -11,6 +11,7 @@ import {
 } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
+import { viteRenamed } from "./vite-plugin-lookup.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -37,6 +38,8 @@ export async function resolveViteStylesheet(
   // A bare name also selects a local file, which wins over the package.
   const chosen = preferred && viteFile(preferred);
   await recordVitePath(lookup, local, chosen);
+  const renamed = !chosen && viteRenamed(source, target, preferred);
+  if (preferred && !chosen && !renamed) return preferred;
   if (chosen) {
     const packageId = await resolvePackage(source, from).catch(() => undefined);
     if (!packageId || viteFile(packageId) !== chosen)
@@ -49,22 +52,27 @@ export async function resolveViteStylesheet(
   }
   recordVitePackage(lookup, target, from, chosen, true);
   const candidates = lookup.importers(target, importer, false);
-  for (const [index, candidate] of candidates.importers.entries()) {
-    if (index === 1) recordPackageRoots(paths, target);
+  const select = async (index: number, candidate: string) => {
     const resolved =
       index === 0 ? preferred : await resolvePackage(source, candidate);
     const file = resolved && viteFile(resolved);
-    if (!file) continue;
+    if (!file) return resolved === target ? undefined : resolved;
     const selected = await canonicalCandidate(file);
-    if (!viteKeepsResult(paths, candidates, index, () => selected.file))
-      continue;
+    if (!viteKeepsResult(paths, candidates, index, () => selected.file)) return;
     const confined = await lookup
       .resolveFile(file, target, selected)
       .catch(missingTarget(lookup, file, from, options));
     await paths.dependencyUsage.resolved(source, path.dirname(from), confined);
     return confined + resolved.slice(file.length);
+  };
+  for (const [index, candidate] of candidates.importers.entries()) {
+    if (index === 1) recordPackageRoots(paths, target);
+    const selected = await select(index, candidate).catch((error: unknown) => {
+      // A plugin can handle the name that Vite gave back.
+      if (!renamed) throw error;
+    });
+    if (selected) return selected;
   }
   recordMissingVitePath(lookup, target, from, options, true);
-  // An alias to a missing package or to a virtual module comes back as its name.
-  return chosen ? undefined : preferred;
+  return renamed ? preferred : undefined;
 }

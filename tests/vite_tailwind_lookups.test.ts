@@ -203,3 +203,63 @@ for (const side of sides)
     for (const name of ["aliased", "installed", `own-${side}`, "text-ink"])
       assert.match(text, new RegExp(`\\.${name} \\{`, "u"));
   });
+
+test("a plugin on the base keeps each result of Vite that the installation cannot replace", async (context) => {
+  const fixture = await workspace(context, probe);
+  const { head } = fixture.roots;
+  for (const [file, text] of [
+    ["node_modules/excluded/package.json", '{"name":"excluded"}'],
+    ["node_modules/excluded/index.js", "export default 1;"],
+    [
+      "node_modules/optional/package.json",
+      '{"name":"optional","exports":{".":"./index.css"}}',
+    ],
+    ["node_modules/optional/index.css", ".optional { color: teal }"],
+    ["../outside/package.json", '{"name":"outside"}'],
+    ["../outside/index.js", "export default 1;"],
+  ] as const)
+    await fixture.write("head", file, text);
+  await fs.symlink(
+    path.join(head, "../outside"),
+    path.join(head, "node_modules/outside"),
+    "junction",
+  );
+  await fixture.write(
+    "base",
+    "package.json",
+    '{"type":"module","browser":{"excluded":false}}',
+  );
+  await fixture.write(
+    "base",
+    "vite.config.mjs",
+    `let packages, styles;
+     export default {
+       resolve: { alias: { "~outside": "outside", "~optional": "optional" } },
+       plugins: [{
+         name: "results",
+         enforce: "pre",
+         configResolved(config) {
+           packages = config.createResolver({ mainFields: ["browser", "module"] });
+           styles = config.createResolver({
+             extensions: [".css"], mainFields: ["style"], tryIndex: false, preferRelative: true,
+           });
+         },
+         async transform(code, id) {
+           const results = [
+             await packages("excluded", id),
+             await packages("~outside", id),
+             await styles("~optional/missing.css", id),
+             await packages("absent", id),
+           ];
+           return ".results { --results: '" + results.join("|") + "' }";
+         },
+       }],
+     };`,
+  );
+  await fixture.write("base", stylesheet, "");
+  const { text } = await transform(context, fixture, "base");
+  assert.match(
+    text,
+    /'__vite-browser-external\|outside\|optional\/missing\.css\|'/u,
+  );
+});
