@@ -11,6 +11,7 @@ use mokly_sidecar::results;
 use serde::Serialize;
 
 use crate::bundle_attempt::selected_previews;
+use crate::source_paths::folder_bound;
 
 /// The reserved logical prefix of installation metadata outside a side's source root.
 const INSTALLED: &str = "node_modules/.mokly-roots/installed/";
@@ -258,7 +259,7 @@ pub(crate) fn resolution(
     }
     inputs
         .iter()
-        .filter(|(name, _)| !named.contains(*name))
+        .filter(|(name, _)| !named.contains(*name) && !folder_bound(name))
         .filter_map(|(name, value)| {
             let name = name.strip_prefix(INSTALLED).unwrap_or(name);
             value.as_ref().map(|value| (name.to_owned(), value.clone()))

@@ -55,6 +55,11 @@ export function observeMainLoads(listener: (load: MainLoad) => void): void {
   onLoad = listener;
 }
 
+/** Give the files that a Vite request changed to the same listener. */
+export function reportMainLoad(load: MainLoad): void {
+  onLoad?.(load);
+}
+
 /** Load main.* for one field. `file` names it until Storybook selects it. */
 export async function loadMain<Field extends MainField>(
   file: string,

@@ -18,6 +18,7 @@ use crate::graph_names::GraphNames;
 use crate::postcss_owners::PostcssOwners;
 use crate::render_environment::ClassMaps;
 use crate::renderer_copies::RendererRoots;
+use crate::source_paths::folder_bound;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheets;
 
@@ -129,8 +130,9 @@ impl BundleStyles {
             .inputs
             .into_iter()
             .filter(|(path, _)| {
-                !matches!(scope, InputScope::FolderSetup)
-                    || !bundle.dependency_digests.contains_key(path)
+                !folder_bound(path)
+                    && (!matches!(scope, InputScope::FolderSetup)
+                        || !bundle.dependency_digests.contains_key(path))
             })
             .map(|(path, versions)| {
                 let hash = digest(format!("{versions:?}").as_bytes());

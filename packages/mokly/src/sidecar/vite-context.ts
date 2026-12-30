@@ -15,6 +15,7 @@ import {
   invalidateViteModules,
 } from "./vite-invalidation.js";
 import type { ViteSnapshot } from "./vite-invalidation.js";
+import type { ViteInstallState } from "./vite-install-state.js";
 import { ViteJsxSources } from "./vite-jsx-sources.js";
 import {
   keepLoadedInputs,
@@ -96,6 +97,7 @@ export class ViteContext {
       changed: ViteChanges;
       events: ReadonlyMap<string, ViteWatchEvent>;
       started: ViteInputs[];
+      install: ViteInstallState;
     },
   ) {
     const { entry, changed, events } = options;
@@ -127,6 +129,7 @@ export class ViteContext {
       lookup: new ViteLookup(paths, directory),
       peers: {},
       resolutions: new Map(),
+      install: options.install,
     };
     this.input = input;
     options.started.push(input);

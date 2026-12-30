@@ -79,6 +79,7 @@ export async function viteMetadata(
     a.localeCompare(b),
   ))
     metadataInputs[paths.metadataName(file)] = inputs[file] = digest;
+  input.install.record(inputs, metadataInputs);
   const layouts = layoutInputs(input, setup);
   return {
     inputs,
