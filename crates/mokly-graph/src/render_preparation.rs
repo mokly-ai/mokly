@@ -8,7 +8,8 @@ use mokly_model::material::digest;
 use serde_json::to_vec;
 
 use crate::key::{NodeKind, key};
-use crate::render_closure::{Parts, Records, closure, handle_module};
+use crate::render_closure::{Parts, Records, closure};
+use crate::render_exporters::Exporter;
 use crate::render_inputs::{RenderInputs, preview_candidates};
 use crate::render_module_records::{module_records, record_linked_names, runtime_manifest};
 
@@ -32,7 +33,8 @@ enum Preview {
 pub(crate) struct Prepared<'a> {
     pub(crate) records: Records<'a>,
     pub(crate) shared: String,
-    exporters: BTreeSet<&'a str>,
+    /// The graph name of each module that exports a binding, by its path.
+    exporters: BTreeMap<&'a str, &'a str>,
     /// The Storybook folder of each story module, from the part of its file.
     stories: BTreeMap<&'a str, Option<&'a str>>,
     previews: BTreeMap<&'a str, Preview>,
@@ -45,12 +47,13 @@ impl<'a> Prepared<'a> {
     pub(crate) fn new(inputs: &RenderInputs<'a>, folder: &str) -> serde_json::Result<Self> {
         let generation = inputs.generation;
         let graph = &generation.modules;
+        let roots = generation.root_names();
         let stories: BTreeMap<_, _> = inputs
             .entries
             .values()
             .filter(|source| source.method == RenderMethod::Story)
-            .filter_map(|source| handle_module(graph, &source.handle))
-            .map(|module| {
+            .filter_map(|source| roots.handle(&source.handle))
+            .map(|(module, _)| {
                 let folder = inputs.storybook_folders.get(module).map(String::as_str);
                 (module, folder)
             })
@@ -117,10 +120,11 @@ impl<'a> Prepared<'a> {
                 (module.as_str(), named)
             })
             .collect();
-        let mut exporters = BTreeSet::new();
+        let mut exporters = BTreeMap::new();
         for (handle, binding) in inputs.bindings {
-            let exporter = handle_module(graph, handle);
+            let exporter = roots.handle(handle);
             exporters.extend(exporter);
+            let exporter = exporter.map(|(_, name)| name);
             let declarer = inputs
                 .declarations
                 .get(handle)
@@ -162,20 +166,20 @@ impl<'a> Prepared<'a> {
     }
 
     /// Current eligible exporters, selected directly into a caller's job vector.
-    pub(crate) fn exporters(&self) -> impl Iterator<Item = (&'a str, Common<'_>)> + '_ {
-        self.exporters.iter().copied().filter_map(|module| {
-            let common = match self.stories.get(module) {
+    pub(crate) fn exporters(&self) -> impl Iterator<Item = Exporter<'_>> + '_ {
+        self.exporters.iter().filter_map(|(&path, &name)| {
+            let common = match self.stories.get(path) {
                 Some(folder) => match folder.map(|folder| &self.previews[folder]) {
                     None | Some(Preview::Absent) => Common::Preview(None),
                     Some(Preview::Named(path)) => Common::Preview(Some(path)),
                     Some(Preview::Unnamed) => return None,
                 },
-                None => match self.renderers.get(module) {
+                None => match self.renderers.get(path) {
                     Some(None) => return None,
                     renderer => Common::Renderer(renderer.copied().flatten()),
                 },
             };
-            Some((module, common))
+            Some(Exporter { path, name, common })
         })
     }
 }
@@ -192,7 +196,8 @@ fn story_bindings<'a>(
         .filter(|story| story.identity == OPAQUE)
         .map(|story| {
             let graph = &generation.modules;
-            let module = handle_module(graph, &story.handle);
+            let module = generation.root_names().handle(&story.handle);
+            let module = module.map(|(_, name)| name);
             (
                 &story.handle,
                 story_identity(records, graph, module, &story.handle),
@@ -249,11 +254,8 @@ pub(crate) fn folder_story_registrations(
         let owned: Vec<_> = opaque
             .iter()
             .filter_map(|&(index, story)| {
-                let module = handle_module(&graph.modules, &story.handle)?;
-                graph
-                    .roots
-                    .contains(module)
-                    .then_some((index, story, module))
+                let (path, name) = graph.root_names().handle(&story.handle)?;
+                graph.roots.contains(path).then_some((index, story, name))
             })
             .collect();
         if owned.is_empty() {

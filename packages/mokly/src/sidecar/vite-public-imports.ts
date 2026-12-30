@@ -23,10 +23,10 @@ let installed = false;
  * transformer keep no async context, but one native transform runs at a time.
  */
 export function reportPublicImports(transform: Transform): Transform {
-  return async function (code, id, options) {
+  return async function (...args) {
     const { css, publicDir } = this.environment.getTopLevelConfig();
     if (css.transformer !== "lightningcss" || !publicDir)
-      return transform.call(this, code, id, options);
+      return transform.call(this, ...args);
     observeReads();
     const reported = new Set<string>();
     observer = (file) => {
@@ -35,7 +35,7 @@ export function reportPublicImports(transform: Transform): Transform {
       this.addWatchFile(file);
     };
     try {
-      return await transform.call(this, code, id, options);
+      return await transform.call(this, ...args);
     } finally {
       observer = undefined;
     }
