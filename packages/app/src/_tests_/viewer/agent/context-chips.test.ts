@@ -77,14 +77,15 @@ function draw(children: ReactNode) {
   );
 }
 
-test("the composer's chip stands first in the Attachments list, names the element in its screen, and ends with Remove", async (t) => {
+test("the composer's chip stands first in the Attachments list, names the element in its screen, and ends with Remove, which also stops a send that waits", async (t) => {
   t.after(cleanup);
   const { composerChips } = await import("../../../viewer/agent/attachments");
   let removed = 0;
+  let stopped = 0;
   draw(
     composerChips(
       { ...noContext, context: element, remove: () => (removed += 1) },
-      noFiles,
+      { ...noFiles, stop: () => (stopped += 1) },
       false,
     ),
   );
@@ -95,7 +96,7 @@ test("the composer's chip stands first in the Attachments list, names the elemen
   fireEvent.click(
     within(chip).getByRole("button", { name: "Remove button.hero-action" }),
   );
-  assert.equal(removed, 1);
+  assert.deepEqual([removed, stopped], [1, 1]);
 });
 
 test("under a sent message the log shows the chip of its context with no Remove, and Try again sends each message with its own context", async (t) => {
