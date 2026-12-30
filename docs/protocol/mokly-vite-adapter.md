@@ -136,8 +136,9 @@ CSS reaches no document. A plugin's virtual module is not a
 module of the graph. The files that it imports count as imports of its importer.
 
 A dependency that the setup externalizes is a module of the graph with the
-digest of its resolved file and no imports. Node then loads it and its own
-imports at evaluation. A package that a preview
+digest of its resolved file and no imports. On a base, its key record holds the
+[repository files](./mokly-vite-adapter-installed-packages.md) behind it. Node
+then loads it and its own imports at evaluation. A package that a preview
 [mocks](./mokly-vite-adapter-storybook.md#mocks) compiles in Vite instead. Files
 outside the source root and the selected dependency roots fail closed under the
 [confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files). The

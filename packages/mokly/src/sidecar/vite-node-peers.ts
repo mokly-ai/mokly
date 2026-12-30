@@ -1,12 +1,19 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { registerHooks } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 
 import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { installStateFiles } from "./install-state-files.js";
 import { inside, repositoryOwned } from "./path-scope.js";
 import { FreshViteWorker } from "./vite-errors.js";
+import {
+  linkedFile,
+  nativeRequire,
+  nodeFile,
+  resolveNodeFile,
+} from "./vite-node-files.js";
+import { mappedPaths, recordNodeImport } from "./vite-node-loads.js";
 
 const active = new AsyncLocalStorage<Generation | undefined>();
 const loadedFiles = new Map<string, string | null>();
@@ -68,7 +75,7 @@ function conflicts(
   return prior !== undefined && prior !== current;
 }
 
-/** Native dependency imports and lazy requires share this generation's peers. */
+/** Native dependency imports and lazy requires share this generation's peers and source files. */
 export function withViteNodePeers<T>(
   generation: Generation | undefined,
   run: () => T,
@@ -78,12 +85,22 @@ export function withViteNodePeers<T>(
     registerHooks({
       resolve(specifier, context, nextResolve) {
         const generation = active.getStore();
-        if (
-          !generation ||
-          !/^(react|react-dom)(?:\/|$)/.test(specifier) ||
-          !dependencyParent(generation, context.parentURL)
-        )
-          return nextResolve(specifier, context);
+        const react = /^(react|react-dom)(?:\/|$)/.test(specifier);
+        const paths = generation && mappedPaths(generation);
+        const parent = (react || paths) && nodeFile(context.parentURL);
+        if (!generation || !parent) return nextResolve(specifier, context);
+        const installed =
+          dependencyParent(generation, parent) || linkedFile(parent);
+        if (!installed || !react) {
+          if (!paths || !(installed || paths.repositoryOwned(parent)))
+            return nextResolve(specifier, context);
+          const result = resolveNodeFile(paths, specifier, context, {
+            next: nextResolve,
+            native: (run) => active.exit(run),
+          });
+          recordNodeImport(context, result.url);
+          return result;
+        }
         const peer = generation.compiled.peers[specifier];
         if (typeof peer !== "string")
           throw Object.assign(
@@ -92,7 +109,16 @@ export function withViteNodePeers<T>(
             ),
             { code: "MODULE_NOT_FOUND" },
           );
-        return { url: pathToFileURL(peer).href, shortCircuit: true };
+        const { href } = pathToFileURL(peer);
+        if (paths) recordNodeImport(context, href);
+        return { url: href, shortCircuit: true };
+      },
+      load(url, context, nextLoad) {
+        const generation = active.getStore();
+        const loaded = nextLoad(url, context);
+        return generation && mappedPaths(generation)
+          ? nativeRequire(context, loaded)
+          : loaded;
       },
     });
     installed = true;
@@ -100,12 +126,7 @@ export function withViteNodePeers<T>(
   return active.run(generation, run);
 }
 
-function dependencyParent(
-  generation: Generation,
-  parent: string | undefined,
-): boolean {
-  if (!parent?.startsWith("file:")) return false;
-  const file = fileURLToPath(parent);
+function dependencyParent(generation: Generation, file: string): boolean {
   return (
     generation.dependencyRoots.some((root) => inside(root, file)) ||
     dependencyDirectory(generation.params.sourceRoot, file) !== undefined ||
