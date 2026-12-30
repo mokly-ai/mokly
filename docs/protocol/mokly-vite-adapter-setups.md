@@ -69,6 +69,29 @@ Decision: one command and one mode give one render behaviour for Serve,
 `build`, and both sides. The development JSX runtime also gives invocation
 source. A Vite command and mode that follow the Mokly command were rejected.
 
+## The Load Of The PostCSS Config
+
+Vite starts to load the PostCSS config when it makes its server, and it does not
+wait for the end. Mokly waits for the end of that load before it uses the setup.
+So the evidence of the setup holds the same files in each load: each repository
+file that the config imports while it loads, and each lookup of its plugins. An
+edit of such a file loads the setup again.
+
+A config can write a file while it loads, and import that file. A file that
+changed after the setup started to load the config is no input of the setup, and
+a later edit of it does not load the setup again. This is also true for a file
+that an author saved in this short time, until the next load of the setup.
+
+A config that fails to load fails only the stylesheets that need it. Mokly waits
+at most 10 seconds for a config that does not end. Then the setup goes on with
+the files that the load read until then.
+
+Decision: Mokly waits for the load, so equal builds give equal
+[document keys](./mokly-shell-delivery.md#document-keys). Rejected: a setup
+without the files of this load, because Serve then misses an edit of a file that
+the config imports. Rejected: a second load by Mokly, because a config can have
+effects.
+
 ## File URLs
 
 Vite gives some imports the development URL of a file. Examples are

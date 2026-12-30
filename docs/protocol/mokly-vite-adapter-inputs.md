@@ -163,7 +163,9 @@ Vite looks up a PostCSS config unless `css.postcss` is an inline object or
 `css.transformer` is `lightningcss`. Only a candidate inside the source root
 or a selected dependency root is an input. Vite does not load a PostCSS config
 file outside these roots, and the sidecar reports such a file with a
-[`diagnostic` event](./mokly-sidecar.md#transport).
+[`diagnostic` event](./mokly-sidecar.md#transport). The files that a config
+[imports while it loads](./mokly-vite-adapter-setups.md#the-load-of-the-postcss-config)
+are inputs too.
 
 Decision: the PostCSS config candidates are inputs without a watch rule, and a
 `rebuild` rule makes each other file that the setup reads an input. Rejected:
@@ -240,10 +242,8 @@ sides, because Serve then ignores values that `vite dev` uses.
 
 ## Related Docs
 
-- [Vite adapter](./mokly-vite-adapter.md) and
-  [Vite adapter stylesheets](./mokly-vite-adapter-styles.md)
-- [Vite adapter setups](./mokly-vite-adapter-setups.md) and
-  [Storybook setup](./mokly-vite-adapter-storybook.md)
+- [Vite adapter](./mokly-vite-adapter.md) with its [stylesheets](./mokly-vite-adapter-styles.md),
+  [setups](./mokly-vite-adapter-setups.md), and [Storybook setup](./mokly-vite-adapter-storybook.md)
 - [Watched catalogue development](./mokly-watch.md)
 - [Render sidecar](./mokly-sidecar.md)
 - [Tree comparison and changes](./mokly-comparison.md)

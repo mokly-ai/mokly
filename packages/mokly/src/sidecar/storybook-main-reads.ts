@@ -151,7 +151,7 @@ export class MainReads {
 }
 
 /** Whether a file changed after `time`, or is gone although a read found it. */
-function changedSince(
+export function changedSince(
   file: string,
   time: number,
   versions: ReadonlySet<string | null>,

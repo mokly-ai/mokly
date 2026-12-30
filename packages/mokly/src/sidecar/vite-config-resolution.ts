@@ -9,6 +9,7 @@ import { missingFile } from "./file-digests.js";
 import { bareSpecifier } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
+import { PostcssLoad } from "./vite-postcss-load.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import type { SetupRecord } from "./vite-setup-record.js";
 
@@ -16,6 +17,7 @@ interface Scope {
   lookup: ViteLookup;
   record?: SetupRecord;
   storybook?: boolean;
+  postcss?: PostcssLoad;
 }
 
 /** Include installed preset modules in a Storybook setup's input record. */
@@ -71,13 +73,39 @@ export async function recordViteConfigResolution<T>(
   }
 }
 
+/**
+ * Give the imports of the PostCSS `configs` a record of their own until the returned function
+ * joins it to the record of the setup.
+ */
+export function recordPostcssLoad(configs: ReadonlySet<string>): () => void {
+  const scope = active.getStore();
+  const { record } = scope ?? {};
+  if (!scope || !record) return () => {};
+  const load = new PostcssLoad(configs, scope.lookup.paths);
+  scope.postcss = load;
+  return () => {
+    delete scope.postcss;
+    load.join(record);
+  };
+}
+
 function installHooks(): void {
   if (installed) return;
   registerHooks({
     resolve(specifier, context, nextResolve) {
-      const result = resolveConfigModule(specifier, context, nextResolve);
-      recordLocalModule(result.url);
-      return result;
+      const scope = active.getStore();
+      const imported =
+        scope?.record && scope.postcss?.imports(specifier, context.parentURL);
+      const setup = scope?.record;
+      if (scope && imported) scope.record = scope.postcss!.record;
+      try {
+        const result = resolveConfigModule(specifier, context, nextResolve);
+        recordLocalModule(result.url);
+        if (imported) scope?.postcss?.add(result.url);
+        return result;
+      } finally {
+        if (scope && setup) scope.record = setup;
+      }
     },
   });
   installed = true;
