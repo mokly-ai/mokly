@@ -36,10 +36,10 @@ export const buildSteps = [
 
 /**
  * One build per card state, on the fixture's own branches and pull requests.
- * Each build has one head, so a SHA that a history row, a switcher row or a
+ * Each build has one head, so a SHA that a history row, a palette row or a
  * publication shows is the same build's everywhere: the published build's is
  * the branch's current publication, and the running builds' are the heads
- * their switcher rows show.
+ * their palette rows show.
  */
 export const builds = {
   /** A newer push on the branch Cal reads, installing now. */

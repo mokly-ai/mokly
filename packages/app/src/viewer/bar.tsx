@@ -16,10 +16,10 @@ export type CarrierSlot = Exclude<ViewerSlotName, "cloud">;
 export type ViewerAction = Exclude<CarrierSlot, "more">;
 
 /**
- * An action More can carry: every one but the publication and New branch's +
- * joined to it, which stay.
+ * An action More can carry: every one but the publication pill and the + of
+ * the Threads panel, which stay.
  */
-export type MoreAction = Exclude<ViewerAction, "switcher" | "newBranch">;
+export type MoreAction = Exclude<ViewerAction, "threads" | "newThread">;
 
 /**
  * Where one composition of the bar puts the five cloud actions. More carries
@@ -159,7 +159,7 @@ function PackageSlotEnd({ slots }: { slots: ViewerSlots }) {
 
 /**
  * Compose the cloud actions into the package's three documented top-bar
- * slots, the Mokly check, when the publication has one, into the Changes
+ * slots, the Threads panel into the start of its left panel, the Mokly check, when the publication has one, into the Changes
  * section's `changesStart`, and the Comments tab and the Agent tab, for a reader
  * who has each, in that order, as the tabs of `hostTabs`. The stage overlay
  * holds the cover of an agent branch's start, or the compact bar's note of a
@@ -173,6 +173,15 @@ export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
     topBarStart: <PackageSlotStart slots={slots} />,
     topBarCenter: <PackageSlotCenter slots={slots} />,
     topBarEnd: <PackageSlotEnd slots={slots} />,
+    ...(slots.threads === undefined
+      ? {}
+      : {
+          railStart: (
+            <ViewerSlotSourceBoundary source="package">
+              {slots.threads}
+            </ViewerSlotSourceBoundary>
+          ),
+        }),
     ...(slots.check === undefined ? {} : { changesStart: slots.check }),
     ...(tabs.length === 0 ? {} : { hostTabs: tabs }),
     // The overlay is passive, so the reader still pans and picks the screens;

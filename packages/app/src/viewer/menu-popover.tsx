@@ -1,7 +1,13 @@
 import type { DropdownPlacement } from "@firna/ui/dropdown";
 import { Popover } from "@firna/ui/popover";
 import { useCallback, useLayoutEffect, useRef } from "react";
-import type { CSSProperties, ReactNode, RefCallback, RefObject } from "react";
+import type {
+  ComponentProps,
+  CSSProperties,
+  ReactNode,
+  RefCallback,
+  RefObject,
+} from "react";
 import type { View } from "react-native";
 
 import { giveFocus, inFrame, showsRing } from "./focus";
@@ -17,6 +23,12 @@ export const menuPopover = {
   maxWidth: 260,
   maxHeight: 560,
 } as const;
+
+/** Where a menu opens under its trigger, and how wide it is. */
+export type MenuPlace = Pick<
+  ComponentProps<typeof Popover>,
+  "align" | "minWidth" | "maxWidth" | "maxHeight"
+>;
 
 /** The popover surface's padding and border, above and below, in px. */
 const surfaceInset = 14;
@@ -59,8 +71,9 @@ function OpenFocus({
 }
 
 /**
- * One menu of the viewer's bar: the account menu, More, the cloud machine's
- * status, or a menu of the people, as a non-modal popover under its trigger. Firna places it and
+ * One menu of the viewer: the account menu, More, the cloud machine's
+ * status, a menu of the people, or a thread's, as a non-modal popover under
+ * its trigger. Firna places it and
  * dismisses it on Escape and on a press outside; the bar's one open menu
  * decides `open`. The menu owns its focus in place of Firna's, which would
  * record whatever has focus when its surface mounts, also a row that the
@@ -77,6 +90,7 @@ export function MenuPopover({
   another,
   focusKey = "",
   onOpenChange,
+  place = menuPopover,
   trigger,
   children,
 }: {
@@ -88,6 +102,8 @@ export function MenuPopover({
   /** What the menu shows; a change while it is open focuses its first row. */
   focusKey?: string;
   onOpenChange: (open: boolean) => void;
+  /** Where the menu opens; the place of the bar's menus without it. */
+  place?: MenuPlace;
   /** Draws the trigger; `control` takes the control that focus returns to. */
   trigger: (control: RefCallback<View>) => ReactNode;
   children: (surface: MenuSurface) => ReactNode;
@@ -111,7 +127,7 @@ export function MenuPopover({
   }, [open, another]);
   return (
     <Popover
-      {...menuPopover}
+      {...place}
       label={label}
       open={open}
       onOpenChange={onOpenChange}

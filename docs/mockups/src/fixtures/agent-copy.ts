@@ -4,8 +4,7 @@ import { agentName } from "./agent-session";
 import { billing } from "./product-states";
 
 /**
- * The words of the agents panel and of the New branch dialog, in Mokly's
- * sentence case. The protocol pages state the same words.
+ * The words of the agents panel, in Mokly's sentence case. The protocol pages state the same words.
  */
 
 /** A count with its noun, such as `1 commit` or `7 tool calls`. */
@@ -64,7 +63,6 @@ export const agentCopy = {
       branch +
       ", in the same sandbox as the other sessions of this branch.",
   },
-  startsFrom: (branch: string) => "Starts a new branch from " + branch,
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     "Screens of " + branch + " until the live screens start",
@@ -202,29 +200,5 @@ export const agentCopy = {
    */
   reading: "Reading the agent branch",
   readFailed: "The agent branch couldn’t load",
-  retry: "Try again",
-} as const;
-
-/** The words of the New branch dialog and its Start from list. */
-export const newBranchCopy = {
-  /** The bar's +, and the dialog's name. */
-  title: "New branch",
-  control: (branch: string) => "Start from " + branch,
-  to: "new branch",
-  /** The dialog's message field reads as the composer's. */
-  field: agentCopy.composer.field,
-  create: "Create",
-  /**
-   * Create's working word while its write runs, and the operation that a
-   * screen reader hears.
-   */
-  creating: "Creating…",
-  creatingHeard: "Creating the branch",
-  close: "Close",
-  startFrom: "Start from",
-  search: "Search branches",
-  /** The reads of the top row and the Start from list, and a failed one. */
-  reading: "Reading the branches",
-  readFailed: "The branches couldn’t load",
   retry: "Try again",
 } as const;

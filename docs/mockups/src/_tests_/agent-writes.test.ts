@@ -1,20 +1,19 @@
 /**
- * How the Agent tab and the New branch dialog draw a write while it runs
- * and where they report a refusal. Open pull request and Create keep their
- * place, busy, while their request runs. A message or a start that the
- * workspace's limit refuses stands inside the write-failure fragment, around
- * the composer that sent it. The sign-in
- * notice of a GitHub token that Mokly cannot use stands in place of the New
- * branch dialog's field and of each draft's composer, and over the line
- * that names the starter in another member's session.
+ * How the Agent tab and the New thread box draw a write while it runs
+ * and where they report a refusal. Open pull request and Create thread keep
+ * their place, busy, while their request runs. A refusal at the workspace's
+ * limit stands in the write-failure fragment, around the composer that sent
+ * the message. The sign-in notice stands in place of the box's fields and of
+ * a draft's composer, and over the line that names another starter.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { agentCopy, newBranchCopy } from "../fixtures/agent-copy";
-import { keptMessage, sessions, turn } from "../fixtures/agent-session";
+import { agentCopy } from "../fixtures/agent-copy";
+import { keptMessage, sessions } from "../fixtures/agent-session";
 import { failureReference } from "../fixtures/product-states";
+import { pricingPrompt, threadCopy } from "../fixtures/threads";
 
 import {
   attribute,
@@ -30,14 +29,13 @@ import {
   buttonsIn,
   controlStates,
   destination,
+  drawnLayer,
   drawnPage,
   only,
   pendingLabels,
 } from "./drawn-page";
-import {
-  agentBarSituations,
-  agentPanelSituations,
-} from "./situations/agent-panel";
+import { agentPanelSituations } from "./situations/agent-panel";
+import { viewerThreadsSituations } from "./situations/viewer-threads";
 
 /** The path of one situation of the agents panel, found by its parent and name. */
 function pathOf(
@@ -53,6 +51,7 @@ function pathOf(
 }
 
 const agentPath = "app/viewer/branch/agent";
+const boxPath = "app/viewer/threads/new";
 
 /** Every element with the role of an alert. */
 function alerts(node: Element | ReturnType<typeof drawnPage>["main"]) {
@@ -65,7 +64,7 @@ function alerts(node: Element | ReturnType<typeof drawnPage>["main"]) {
  * one as `busy`, its working word, the operation that a
  * screen reader hears, and the field of its form with the text that it
  * keeps and whether a running write disables it. Open pull request leaves
- * the composer's field alone, and Create keeps the dialog's message,
+ * the composer's field alone, and Create thread keeps the box's message,
  * disabled, while it sends it.
  */
 const busyWrites = [
@@ -80,13 +79,18 @@ const busyWrites = [
     disabled: false,
   },
   {
-    path: pathOf(agentBarSituations, "creating", agentPath + "/new-branch"),
+    path: pathOf(viewerThreadsSituations, "creating", boxPath),
     place: "mbk-agent-composer-foot",
-    controls: [agentCopy.composer.attach, agentCopy.composer.modelName, "busy"],
-    working: newBranchCopy.creating,
-    heard: newBranchCopy.creatingHeard,
-    field: "mkc-new-branch-message-label",
-    kept: turn.prompt,
+    controls: [
+      agentCopy.composer.attach,
+      agentCopy.composer.modelName,
+      threadCopy.box.start("main"),
+      "busy",
+    ],
+    working: threadCopy.box.creating,
+    heard: threadCopy.box.creatingHeard,
+    field: "mkc-new-thread-message-label",
+    kept: pricingPrompt,
     disabled: true,
   },
 ] as const;
@@ -94,9 +98,9 @@ const busyWrites = [
 // Catches a busy control drawn as a new block or a status line beside it,
 // one that still leads to the drawing of its answer, or a running write
 // that empties the field that it sends.
-test("Open pull request and Create keep their place with their working word while their write runs", () => {
+test("Open pull request and Create thread keep their place with their working word while their write runs", () => {
   for (const write of busyWrites) {
-    const page = drawnPage(write.path);
+    const page = drawnLayer(write.path);
     const place = only(page.main, write.place);
     const busy = busyControl(page, write.path);
     assert.deepEqual(
@@ -130,8 +134,8 @@ test("Open pull request and Create keep their place with their working word whil
 /**
  * Each composer that a start or a message refused at the workspace's limit
  * stands in: the Agent tab's, which keeps Cal's next message and whose Send
- * reads Try again, and the New branch dialog's field and foot, which keep
- * his first message and whose Create reads Try again.
+ * reads Try again, and the New thread box's message and foot, which keep
+ * his first message and whose Create thread reads Try again.
  */
 const limitRefusals = [
   {
@@ -141,10 +145,10 @@ const limitRefusals = [
     send: [agentCopy.composer.send, agentCopy.composer.retry],
   },
   {
-    path: pathOf(agentBarSituations, "limit", agentPath + "/new-branch"),
+    path: pathOf(viewerThreadsSituations, "limit", boxPath + "/failed"),
     composer: "mbk-agent-composer-plain",
-    kept: turn.prompt,
-    send: [newBranchCopy.create, newBranchCopy.retry],
+    kept: pricingPrompt,
+    send: [threadCopy.box.create, threadCopy.retry],
   },
 ] as const;
 
@@ -154,7 +158,7 @@ const limitRefusals = [
 test("a message or a start refused at the workspace's limit draws its cause above the composer and Details beneath it", () => {
   for (const refused of limitRefusals) {
     const where = refused.path;
-    const page = drawnPage(where);
+    const page = drawnLayer(where);
     const fragment = only(page.main, "fo-write-failure");
     const [cause, ...more] = alerts(page.main);
     assert.ok(cause, where);
@@ -202,12 +206,12 @@ test("a message or a start refused at the workspace's limit draws its cause abov
 
 /**
  * Each drawing whose composer's Send follows its field, with what Send reads
- * and whether it waits disabled: the draft on the default branch, the start
+ * and whether it waits disabled: a thread with no message yet, the start
  * and a diff's read beside a blank field, and the limit refusal, whose Try
  * again sends the kept message.
  */
 const sendStates = [
-  [agentPath + "/empty", agentCopy.composer.send, true],
+  ["app/viewer/threads/started", agentCopy.composer.send, true],
   [agentPath + "/loading", agentCopy.composer.send, true],
   [agentPath + "/diff/reading", agentCopy.composer.send, true],
   [limitRefusals[0].path, agentCopy.composer.retry, false],
@@ -250,10 +254,9 @@ test("in another member's session, the sign-in notice stands over the line that 
   );
 });
 
-test("each draft draws the sign-in notice in place of its composer, with no Open pull request", () => {
+test("a draft draws the sign-in notice in place of its composer, with no Open pull request", () => {
   for (const path of [
     pathOf(agentPanelSituations, "sign-in", agentPath + "/draft"),
-    pathOf(agentPanelSituations, "default-branch", agentPath + "/sign-in"),
   ]) {
     const page = drawnPage(path);
     assert.deepEqual(signInOffers(page), ["app/account/sign-in"], path);
@@ -267,13 +270,13 @@ test("each draft draws the sign-in notice in place of its composer, with no Open
   }
 });
 
-test("the New branch dialog draws the sign-in notice in place of its field and its foot", () => {
-  const path = pathOf(agentBarSituations, "sign-in", agentPath + "/new-branch");
-  const page = drawnPage(path);
+test("the New thread box draws the sign-in notice in place of its fields and its foot", () => {
+  const path = pathOf(viewerThreadsSituations, "sign-in", boxPath + "/failed");
+  const page = drawnLayer(path);
   assert.deepEqual(signInOffers(page), ["app/account/sign-in"]);
-  assert.deepEqual(byLabel(page, "mkc-new-branch-message-label"), []);
+  assert.deepEqual(byLabel(page, "mkc-new-thread-message-label"), []);
   assert.deepEqual(
-    actions(page).filter(([, name]) => name === "Create"),
+    actions(page).filter(([, name]) => name === threadCopy.box.create),
     [],
   );
 });

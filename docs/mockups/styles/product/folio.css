@@ -90,6 +90,13 @@
 .fo-stage-slot-trail {
   width: 160px;
 }
+.fo-stage-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
 .fo-stage-canvas {
   display: flex;
   flex-direction: column;

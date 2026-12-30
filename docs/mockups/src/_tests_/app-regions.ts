@@ -26,10 +26,12 @@
  * `cloud` is the status of the cloud machine, in its popover and at the start
  * of More, to the hairline over More's own rows.
  *
+ * `threads` is the Threads panel over the catalogue, or beside a stage with no
+ * catalogue, from its start to the end of its section.
+ *
  * `dialog` is a panel whose bar holds its own row in place of its title, the
- * New branch dialog, from the start of that bar to the end of the page: its
- * top row, the Start from list that the row opens and the waits of both name
- * their reads there, which `panel` would leave out.
+ * New thread box, from the start of that bar to the end of the page: its
+ * title stands there, which `panel` would leave out.
  */
 export const regions = {
   bar: "fo-top-bar",
@@ -43,13 +45,15 @@ export const regions = {
   notice: "fo-operator-notice",
   comments: "fo-comments-tab",
   cloud: "fo-cloud-status",
+  threads: "fo-threads",
 } as const;
 
 /** Where a region stops, for each region that is not the last on its page. */
 export const regionEnds: Partial<Record<keyof typeof regions, string>> = {
-  bar: "fo-stage-canvas",
+  bar: "fo-stage-body",
   cloud: "fo-canvas-menu-rule",
   notice: "fo-viewer-screen",
+  threads: "</section>",
 };
 
 /**

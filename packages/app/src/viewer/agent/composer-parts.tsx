@@ -12,8 +12,8 @@ import { modelMenuEntries, modelMenuLabel } from "./model";
 import type { ModelChoice } from "./model";
 
 /**
- * The controls of a composer's foot that the Agent tab and the New branch
- * dialog share: the attach clip and the model menu.
+ * The controls of a composer's foot that the Agent tab and the New thread
+ * box share: the attach clip and the model menu.
  */
 
 /**

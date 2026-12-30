@@ -11,6 +11,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { serializeOuter } from "parse5";
+
 import { sample } from "../fixtures/product";
 import { publication } from "../fixtures/publications";
 
@@ -82,6 +84,19 @@ test("a publication's address waits for its reference in the trigger's own frame
       [sample.project],
       where,
     );
-    assert.equal(page.html.includes(publication.branch), false, where);
+    // The Threads panel lists the branch's thread, but marks no row as current.
+    for (const part of [bar, only(page.main, "fo-stage-canvas")])
+      assert.equal(
+        serializeOuter(part).includes(publication.branch),
+        false,
+        where,
+      );
+    assert.deepEqual(
+      byClass(page.main, "fo-thread-row").filter((row) =>
+        attribute(row, "aria-current"),
+      ),
+      [],
+      where,
+    );
   }
 });

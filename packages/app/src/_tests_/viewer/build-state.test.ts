@@ -110,7 +110,7 @@ test("a failed build is newer than the newest attempt only when it began later",
   assert.equal(failedAfter(null, null), false);
 });
 
-test("a switcher row reads the newer of its publication and its build", () => {
+test("a reference's row reads the newer of its publication and its build", () => {
   const running = summary();
   assert.deepEqual(referenceRowState(attempt(), running), {
     state: "publishing",

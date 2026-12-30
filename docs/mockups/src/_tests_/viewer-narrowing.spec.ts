@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url";
 
 import { expect, test } from "@playwright/test";
 
-import { manyPath } from "../screens/product/viewer/presence-destinations";
+import { followingPath } from "../screens/product/viewer/presence-destinations";
 
 import { screenFile } from "./catalogue-paths";
 
@@ -18,7 +18,7 @@ test("with people the full bar drops the SHA on a wider bar", async ({
   page,
 }) => {
   await page.setViewportSize(size);
-  await page.goto(pathToFileURL(screenFile(manyPath, "desktop")).href);
+  await page.goto(pathToFileURL(screenFile(followingPath, "desktop")).href);
   const viewer = page.locator(".mokly-viewer");
   const history = viewer
     .getByRole("button", { name: "History", exact: true })
@@ -44,10 +44,10 @@ for (const scheme of ["light", "dark"] as const) {
   const label = `desktop ${scheme}` as const;
 
   test(
-    "the full bar with New branch's + keeps the SHA at 1210px, then drops it with its divider, and draws History's clock alone: " +
+    "the full bar keeps the SHA of a pull request at 1180px, then drops it with its divider, and draws History's clock alone: " +
       label,
     async ({ page }) => {
-      await page.goto(url("branch"));
+      await page.goto(url("pull-request"));
       const viewer = page.locator(".mokly-viewer");
       const pill = viewer.locator(
         ".fo-package-slot-center:not(.fo-package-slot-compact) .fo-canvas-pill",
@@ -59,11 +59,10 @@ for (const scheme of ["light", "dark"] as const) {
         name: "More",
         exact: true,
       });
-      // Each width sits between two of the bar's rules, widest first. The
-      // drawing's reader can start a branch, so each rule counts the +.
+      // Each width sits between two of the bar's rules, widest first.
       for (const [width, shown] of [
-        [1210, { sha: true }],
-        [1204, { sha: false }],
+        [1180, { sha: true }],
+        [1170, { sha: false }],
         [1100, { sha: false }],
       ] as const) {
         await page.setViewportSize({ width, height: size.height });
@@ -82,10 +81,30 @@ for (const scheme of ["light", "dark"] as const) {
         );
         await expect(more, "More" + at).toBeHidden();
       }
-      await page.goto(url("branch"));
-      await page.setViewportSize({ width: 1052, height: size.height });
+      await page.goto(url("pull-request"));
+      await page.setViewportSize({ width: 1016, height: size.height });
       await expect(more).toBeVisible();
       await expect(history).toHaveCount(0);
+    },
+  );
+
+  test(
+    "a thread's pill keeps its title, its divider and its branch at each width of the full bar: " +
+      label,
+    async ({ page }) => {
+      await page.goto(url("branch"));
+      const pill = page.locator(
+        ".mokly-viewer .fo-package-slot-center:not(.fo-package-slot-compact) .fo-canvas-pill",
+      );
+      for (const width of [1440, 1170, 1030]) {
+        await page.setViewportSize({ width, height: size.height });
+        for (const part of [
+          ".fo-canvas-pill-thread",
+          ".fo-canvas-pill-rule",
+          ".fo-canvas-pill-of-branch",
+        ])
+          await expect(pill.locator(part), part + " " + width).toBeVisible();
+      }
     },
   );
 }

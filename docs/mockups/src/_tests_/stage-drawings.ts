@@ -14,7 +14,7 @@ export const unresolved = [
   {
     path: "app/viewer/branch/build/error",
     stage: "This build is unavailable",
-    actions: [["Choose another branch", "firna-button-primary"]],
+    actions: [["Choose another thread", "firna-button-primary"]],
   },
   {
     path: "app/viewer/branch/build/unreadable",

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { renderHook } from "@testing-library/react";
 
 import type { PullRequest } from "../../../api/types";
-import type { ThreadReference } from "../../../data/comments";
+import type { CommentThreadReference } from "../../../data/comments";
 import { useCommentPullState } from "../../../viewer/comments/use-comments-reads";
 import { project } from "../stage-view-fixtures";
 
@@ -17,7 +17,7 @@ import { project } from "../stage-view-fixtures";
 type Addressed = Pick<PullRequest, "number" | "state">;
 const merged: Addressed = { number: 7, state: "merged" };
 
-function stateOf(reference: ThreadReference, pullRequest?: Addressed) {
+function stateOf(reference: CommentThreadReference, pullRequest?: Addressed) {
   return renderHook(() =>
     useCommentPullState({
       project,

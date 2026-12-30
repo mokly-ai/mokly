@@ -115,7 +115,7 @@ export function StageViewMinutes() {
 /**
  * A reference with no ready publication where no view sandbox can run, such
  * as in a deployment without branch sandboxes: one line. The pill still
- * opens the switcher.
+ * opens the list of threads.
  */
 export function StageNothingToShow({
   reference,

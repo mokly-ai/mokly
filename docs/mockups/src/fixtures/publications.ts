@@ -2,7 +2,7 @@ import { compareBytewise } from "./api-order";
 import type { BuildName } from "./builds";
 import { githubAccounts, members, workspace, sample } from "./product";
 
-/** How a publication reads in a switcher row and the chrome. */
+/** How a publication reads in a palette row and the chrome. */
 export type PublicationState = "ready" | "publishing" | "failed" | "none";
 
 /** The status tone each publication state takes in a row's decorative dot. */
@@ -17,7 +17,7 @@ export const publicationTones = {
 >;
 
 /**
- * One reference the viewer can select, as a switcher row shows it.
+ * One reference the viewer can select, as a palette row shows it.
  *
  * `listBranches` and `listPullRequests` carry a name, the newest ready
  * publication, the newest publication attempt and the newest build. A row
@@ -43,7 +43,7 @@ export interface PublicationRef {
 
 /**
  * The branch the standalone viewer is reading and its current publication,
- * whose SHA the chrome, history and Share show. Its switcher row shows the
+ * whose SHA the chrome, history and Share show. Its palette row shows the
  * head of the build publishing a newer push instead.
  */
 export const publication = {

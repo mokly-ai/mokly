@@ -10,7 +10,7 @@ import { componentInput, componentMetadata } from "./metadata";
  * semantics for the catalogue only; the live app uses the package modal. The
  * screen supplies the `main` landmark and the heading through the `header`
  * slot, so the frame owns neither. The optional `footer` slot ends the panel
- * after its body, outside the part that scrolls, as the switcher's key strip
+ * after its body, outside the part that scrolls, as the palette's key strip
  * does.
  */
 export const panelInput = componentInput({

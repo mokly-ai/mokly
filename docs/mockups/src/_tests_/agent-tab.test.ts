@@ -8,7 +8,7 @@
  * sheet, and its dock names the Agent tab. The sheet opens at its expanded
  * height only while a notice or a refusal takes the place of the reader's
  * own composer or stands around it. A ready viewer lists the Comments and
- * Agent tabs while Browse shows. New branch's + and the Agent tab show only
+ * Agent tabs while Browse shows. The + of the Threads panel and the Agent tab show only
  * to a reader who has them, the Comments tab to every member, and a
  * session's composer only to its starter.
  */
@@ -24,7 +24,7 @@ import {
   composers,
   currentTabs,
   drawn,
-  newBranchControls,
+  newThreadControls,
   only,
   rightPanel,
   stripTabs,
@@ -177,10 +177,10 @@ test("a ready viewer lists the Comments tab and then the Agent tab after Browse 
 });
 
 /**
- * Who sees what of the agents panel, by drawing: whether the bar draws New
- * branch's +, whether the strip lists the Agent tab, and whether the tab
+ * Who sees what of the agents panel, by drawing: whether the Threads
+ * panel draws its +, whether the strip lists the Agent tab, and whether the tab
  * holds a session's composer. Each of these readers is a member, so each
- * strip also lists the Comments tab. Cal can start a branch and runs his session,
+ * strip also lists the Comments tab. Cal can add a thread and runs his session,
  * whose composer stays after each refusal of Open pull request; a reviewer
  * and the readers of a private project on Free read the tab without the +;
  * another member's session has no composer for Cal, also while Mokly cannot
@@ -211,18 +211,12 @@ const readers = [
   ["app/viewer/branch/agent/no-github", false, false, false],
 ] as const;
 
-test("New branch, the Agent tab and the composer show only to a reader who has them, and the Comments tab to every member", () => {
+test("New thread, the Agent tab and the composer show only to a reader who has them, and the Comments tab to every member", () => {
   for (const [path, plus, tab, composer] of readers)
     for (const viewport of viewports) {
       const at = path + " " + viewport;
       const page = drawn(path, viewport);
-      // A desktop drawing draws the full bar and the compact bar, each with
-      // its own +, and a phone the compact bar alone.
-      assert.equal(
-        newBranchControls(page).length,
-        plus ? (viewport === "desktop" ? 2 : 1) : 0,
-        at,
-      );
+      assert.equal(newThreadControls(page).length, plus ? 1 : 0, at);
       const labels = stripTabs(rightPanel(page, at)).map((item) => item.label);
       assert.equal(labels.includes("Agent"), tab, at);
       assert.ok(labels.includes("Comments"), at);

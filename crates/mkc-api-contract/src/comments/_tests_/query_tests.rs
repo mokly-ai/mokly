@@ -1,7 +1,7 @@
 //! Page size and reference validation on the thread list.
 
 use crate::agent_sessions::view_sandbox::ViewSandboxReference;
-use crate::comments::query::ThreadQuery;
+use crate::comments::query::CommentThreadQuery;
 use crate::error::ApiError;
 
 #[test]
@@ -13,10 +13,10 @@ fn thread_list_accepts_an_omitted_limit_or_a_limit_from_one_to_100() {
         (Some(100), true),
         (Some(101), false),
     ] {
-        let result = ThreadQuery {
+        let result = CommentThreadQuery {
             branch: Some("main".into()),
             limit,
-            ..ThreadQuery::default()
+            ..CommentThreadQuery::default()
         }
         .validate();
         let actual = result
@@ -35,16 +35,16 @@ fn thread_list_requires_one_well_formed_reference() {
         (Some("bad\nbranch"), None),
         (None, Some(0)),
     ] {
-        let query = ThreadQuery {
+        let query = CommentThreadQuery {
             branch: branch.map(str::to_owned),
             pull_request,
-            ..ThreadQuery::default()
+            ..CommentThreadQuery::default()
         };
         assert!(matches!(query.validate(), Err(ApiError::ValidationFailed)));
     }
-    let query = ThreadQuery {
+    let query = CommentThreadQuery {
         pull_request: Some(1),
-        ..ThreadQuery::default()
+        ..CommentThreadQuery::default()
     };
     assert!(matches!(
         query.validate(),

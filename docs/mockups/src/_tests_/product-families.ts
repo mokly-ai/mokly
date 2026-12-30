@@ -10,9 +10,9 @@ export const productFamilies = {
     "branch",
     "pull-request",
     "menus/projects",
-    "menus/switcher",
     "menus/share",
     "menus/command-palette",
+    "threads",
   ],
   account: [
     "sign-up",

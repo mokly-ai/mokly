@@ -31,6 +31,7 @@ export const project: Project = {
   publishingAllowed: true,
   automaticBuilds: false,
   repositoryConnected: true,
+  defaultBranch: "main",
   buildsAvailable: false,
   canRequestBuilds: false,
   canStartAgents: true,

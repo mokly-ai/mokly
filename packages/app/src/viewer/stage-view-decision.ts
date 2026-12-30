@@ -11,12 +11,12 @@ export type UnpublishedStage =
   /**
    * A pull request that is closed or merged, with no build still running. It
    * gets no new build, so the card names how it closed and offers the
-   * switcher.
+   * command palette.
    */
   | { kind: "closed-pull-request"; state: ClosedPullRequestState }
   /**
    * An open pull request from a fork. No build runs for it, so the card names
-   * the fact, says what the reader can do instead and offers the switcher.
+   * the fact, says what the reader can do instead and offers the command palette.
    */
   | { kind: "fork-pull-request" }
   | { kind: "pending-workspace" }
@@ -25,7 +25,7 @@ export type UnpublishedStage =
   /**
    * Nothing to show: a reader without member access, a deployment without
    * view sandboxes, or a project with no reference. The pill opens the
-   * switcher, so the card has no action.
+   * command palette, so the card has no action.
    */
   | { kind: "nothing" };
 

@@ -1,7 +1,6 @@
 import { ControlPlaceholder, TextBar } from "../components/placeholders";
 
 import { Slot } from "./chrome";
-import { JoinedPill } from "./new-branch-trigger";
 import { PillChevron, PublicationPill } from "./pill";
 
 /**
@@ -74,20 +73,15 @@ export function PillMetaWait() {
  * The publication slot. The reference and its SHA are the project's to tell,
  * so the pill holds no control: the reference is a placeholder in its own
  * frame beside the SHA's placeholder. The pill keeps its frame and its
- * hairline around them. Where a read that the route waits for decides whether
- * the reader can start a branch, `newBranch` joins New branch's + to the pill
- * in its waiting form, its most common place, as the catalogue's project read
- * draws it.
+ * hairline around them.
  */
-export function PublicationSlotWait({ newBranch }: { newBranch: boolean }) {
+export function PublicationSlotWait() {
   return (
-    <Slot name="switcher">
-      <JoinedPill newBranch={{ kind: newBranch ? "waiting" : "hidden" }}>
-        <PublicationPill waiting>
-          <ReferenceTriggerWait />
-          <PillMetaWait />
-        </PublicationPill>
-      </JoinedPill>
+    <Slot name="threads">
+      <PublicationPill waiting>
+        <ReferenceTriggerWait />
+        <PillMetaWait />
+      </PublicationPill>
     </Slot>
   );
 }

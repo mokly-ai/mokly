@@ -8,7 +8,7 @@ import { Action } from "../../components/action";
 import { ErrorDetails } from "../../components/error-details";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { TextBar } from "../../components/placeholders";
-import type { Thread } from "../../data/comments";
+import type { CommentThread } from "../../data/comments";
 
 import { commentCopy, replyCount } from "./copy";
 import { CommentAvatar, PartLine, Replies } from "./part-line";
@@ -27,9 +27,9 @@ const choices = [
 
 /** The threads of one choice of the filter, in the order of the read. */
 export function filtered(
-  threads: readonly Thread[],
+  threads: readonly CommentThread[],
   filter: ThreadFilter,
-): readonly Thread[] {
+): readonly CommentThread[] {
   return filter === "all"
     ? threads
     : threads.filter((thread) => thread.state === filter);
@@ -48,7 +48,7 @@ export function ThreadFilterControl({
   onChange,
 }: {
   value: ThreadFilter;
-  threads: readonly Thread[] | "waiting" | undefined;
+  threads: readonly CommentThread[] | "waiting" | undefined;
   onChange: (next: ThreadFilter) => void;
 }) {
   return (
@@ -102,7 +102,7 @@ function ThreadRow({
   row,
   now,
 }: {
-  thread: Thread;
+  thread: CommentThread;
   place: ThreadPlace;
   row: RowOpen;
   now: number;
@@ -166,8 +166,8 @@ export function ThreadList({
   row,
   now,
 }: {
-  threads: readonly Thread[];
-  places: (thread: Thread) => ThreadPlace;
+  threads: readonly CommentThread[];
+  places: (thread: CommentThread) => ThreadPlace;
   row: RowOpen;
   now: number;
 }) {
