@@ -231,10 +231,10 @@ define deadlines, process replacement, and shutdown grace.
 | `render-timeout`      | a deadline passed twice                                                                         | `build-invalid` with the entry and the deadline                                |
 
 The error document of a [failed story view](./mokly-storybook-failures.md#failed-views)
-is the only fallback render or partial output. When `readStorybook` gives
-`mainError`, the configuration fails under the
+is the only fallback render or partial output. When `readStorybook` gives `mainError`, the configuration fails under the
 [`main.*` failure rules](./mokly-storybook-main.md#failures). Every other
-`readStorybook` failure keeps its code and presentation from the table.
+`readStorybook` failure keeps its code and presentation from the table. In each diagnostic, a
+thrown value reads as the [reason rules](./mokly-storybook-failures.md#the-reason) give its text, before their path rules.
 
 Commands that need neither JavaScript, PostCSS, nor a
 [Vite stylesheet transform](./mokly-vite-adapter-styles.md#catalogues-without-javascript)

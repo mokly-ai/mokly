@@ -67,7 +67,7 @@ async function replay(
     const runnerPath = generation.require.resolve("vite/module-runner");
     runner = await import(pathToFileURL(runnerPath).href);
   } catch (error) {
-    throw evaluationFailure(error, generation, names);
+    throw viteEvaluationFailure(error, generation, names);
   }
   let react: typeof React | undefined;
   try {
@@ -278,24 +278,13 @@ async function replayGraph(
     return { ...exports, renderers };
   } catch (error) {
     const origin = errorObject(error) ? origins.get(error) : undefined;
-    throw evaluationFailure(
+    throw viteEvaluationFailure(
       error,
       generation,
       names,
       origin && viteName(names, origin.id, origin.importer),
     );
   }
-}
-
-function evaluationFailure(
-  error: unknown,
-  { compiled, dependencyRoots, params }: Generation,
-  names: { name(file: string): string },
-  module?: string,
-): SidecarError {
-  const { sourceRoot, repositoryRoots } = params;
-  const paths = { ...names, sourceRoot, dependencyRoots, repositoryRoots };
-  return viteEvaluationFailure(error, paths, compiled.vite!.version, module);
 }
 
 function errorObject(error: unknown): error is object {

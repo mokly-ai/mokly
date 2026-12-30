@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import type { Generation } from "./bundle.js";
 import { printedName } from "./diagnostic-paths.js";
 import { detail, SidecarError } from "./errors.js";
 import { testedViteRange } from "./load-storybook-main.js";
@@ -88,16 +89,18 @@ function located(
 
 export function viteEvaluationFailure(
   error: unknown,
-  paths: VitePaths,
-  version: string,
+  { compiled, dependencyRoots, params }: Generation,
+  names: { name(file: string): string },
   module?: string,
 ): SidecarError {
   if (error instanceof SidecarError) return error;
+  const { sourceRoot, repositoryRoots } = params;
+  const paths = { ...names, sourceRoot, dependencyRoots, repositoryRoots };
   const message = viteDetail(paths, detail(error));
   return new SidecarError(
     "bundle-failed",
     module === undefined
-      ? `Vite evaluation: ${message}${viteVersion(version)}`
+      ? `Vite evaluation: ${message}${viteVersion(compiled.vite!.version)}`
       : `${module}: ${message}`,
   );
 }
