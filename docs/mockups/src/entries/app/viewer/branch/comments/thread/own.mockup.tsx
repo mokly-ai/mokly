@@ -40,7 +40,7 @@ export default defineScreen({
       slug: "delete",
       title: "Branch · Comments · Delete",
       description:
-        "Comments — Cal chose Delete in his own reply's menu. The reply's text stays, and under it the tab asks Delete this comment? with Cancel and Delete, because a deleted comment does not come back. An author deletes their own comments, also on a read-only thread, and a project admin deletes any comment.",
+        "Comments — Cal chose Delete in his own reply's menu. The reply's text stays, and under it the tab asks Delete this comment? with Cancel and Delete, because a deleted comment does not come back. An author deletes their own comments, also on a read-only conversation, and a project admin deletes any comment.",
       tags,
       props: { state: "delete" },
     },
@@ -48,7 +48,7 @@ export default defineScreen({
       slug: "conflict",
       title: "Branch · Comments · Version conflict",
       description:
-        "Comments — the thread changed after Cal opened his edit, so Mokly refused the save. The app read the thread again and kept Cal's text in the field; above Save, the tab says This thread changed. Check your text, then save again., with Details and Mokly's reference under Save.",
+        "Comments — the conversation changed after Cal opened his edit, so Mokly refused the save. The app read the conversation again and kept Cal's text in the field; above Save, the tab says This conversation changed. Check your text, then save again., with Details and Mokly's reference under Save.",
       tags: [...tags, "refused"],
       props: { state: "conflict" },
     },

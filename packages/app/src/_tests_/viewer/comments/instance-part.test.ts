@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 import type { EntryDetailV6 } from "@mokly/viewer";
 
-import type { ThreadAnchor } from "../../../data/comments";
+import type { CommentThreadAnchor } from "../../../data/comments";
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -33,7 +33,7 @@ const family = JSON.parse(
 const innerKey =
   "ce104703a9377d67fc4d0f77b09cd80d2b54b51c433441eed266133081c1b94e";
 
-function picked(key: string): ThreadAnchor {
+function picked(key: string): CommentThreadAnchor {
   return {
     commit: "a".repeat(40),
     screenPath: "order",

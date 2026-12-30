@@ -8,17 +8,17 @@ Its paths match the current source and generated catalogue.
 ## Viewer
 
 Six screens on the [package host](./viewer-host.md#package-host): two
-entries into the stage, and the four panels its slots open. Every one
+entries into the stage, the Threads panel, and the panels its slots open. Every one
 renders the same chrome, so the family reads as one application. Every viewer
 drawing draws the cloud's own chrome, panels and cards in the Canvas palette
 with Geist, and its `@mokly/ui` parts with the package's own stylesheet.
 
 | Path                        | Canonical content and action                                                     | Empty / missing data                     | Error recovery                                 |
 | --------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------- |
-| `app/viewer/branch`         | A branch's ready publication on the stage                                        | No branch sandboxes: Nothing to show yet | Publication unavailable; choose another branch |
-| `app/viewer/pull-request`   | A pull request entry with Changes preselected                                    | No branch sandboxes: Nothing to show yet | Publication unavailable; choose another branch |
+| `app/viewer/branch`         | A branch's ready publication on the stage                                        | No branch sandboxes: Nothing to show yet | Publication unavailable; choose another thread |
+| `app/viewer/pull-request`   | A pull request entry with Changes preselected                                    | No branch sandboxes: Nothing to show yet | Publication unavailable; choose another thread |
 | `app/viewer/menus/projects` | Workspaces, their projects, Create project, Create workspace, Workspace settings | No projects in this workspace; create    | Projects couldn't load; retry                  |
-| `app/viewer/menus/switcher` | Branches then pull requests, each with the short SHA the stage shows             | No ref matches the search; clear it      | Branches couldn't load; retry                  |
+| `app/viewer/threads`        | The project's threads over the catalogue                                         | No threads: main alone                   | Threads couldn't load; retry                   |
 | `app/viewer/menus/share`    | The branch's own link, its access sentence, the screen and Copy link             | A view sandbox: no screens to choose     | Screens couldn't load; retry                   |
 
 `app/viewer/branch` and `app/viewer/pull-request` carry the chrome and the stage,
@@ -28,15 +28,15 @@ viewer beneath the open panel and give the panel the document's `main` and
 `h1`, exactly as the settings dialog does. The next paragraph defines the
 drawing of the ready state. Empty, loading and error each hold one centered
 cloud card. The empty stage is a reference with nothing ready in a deployment without
-branch sandboxes: Nothing to show yet, with no action, because the pill opens
-the switcher. Every project reader reads the same reference through its
+branch sandboxes: Nothing to show yet, with no action, because the pill opens the
+Threads tab. Every project reader reads the same reference through its
 [view sandbox](./view-sandboxes.md), which `app/viewer/branch/live`
 and `app/viewer/pull-request/live` draw, as
 [Product mockups: viewer builds](./product-mockups-viewer-builds.md#view-sandboxes)
 lists.
 
 The [command palette](./viewer-chrome-palette.md) has its own entries:
-`app/viewer/menus/command-palette` draws All, and its `branches`, `history`,
+`app/viewer/menus/command-palette` draws All, and its `threads`, `history`,
 `screens` and `actions` entries draw the other tabs. Each tab draws its rows,
 a search that matches nothing, its loading rows and its failure. All and
 Screens also draw a search. History's empty drawing has no earlier commit,
@@ -57,11 +57,8 @@ head of the catalogue, with the search closed. The cloud controls take the looks
 compositions](./folio-viewer.md#compositions), in the ready drawing and in the
 cloud's own bar alike: the project switcher led by its workspace in muted ink,
 the publication pill, History as its history glyph alone, Share, the avatar, and
-More with its chevron. For a reader who can start a branch, the ready
-drawing's bar and the cloud's own bar both join New branch's + to the right
-of the pill, as
-[Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch) says.
-The layout also holds the catalogue navigation and the
+More with its chevron. [Product mockups: threads](./product-mockups-viewer-threads.md) lists
+the Threads panel and the New thread box. The layout also holds the catalogue navigation and the
 workspace on the canvas. A desktop drawing's canvas shows the current screen's
 section with its frames, Desktop beside Mobile and Light above Dark, the zoom
 pill, and the right panel with Browse, Inspect and, for a reader who
@@ -85,10 +82,10 @@ the viewer itself draws, so the drawing follows the package.
 A project Mokly has not observed a repository for has no branches and no pull
 requests, which is where every reader starts and is not the empty search beside
 it: only one of the two has a search to clear.
-`app/viewer/menus/switcher/no-branches` draws it as a variant of `app/viewer/menus/switcher`, with
-the administrator-only Set up publishing.
+`app/viewer/menus/command-palette/threads/no-branches` draws it, with the
+administrator-only Set up publishing.
 
-Set up publishing carries the external glyph on the switcher, because it
+Set up publishing carries the external glyph on the Threads tab, because it
 leaves the app for the site's CI setup guide.
 
 Every account is created by an email address, so a reader who has not set a
@@ -103,7 +100,7 @@ whole address as its accessible name and tooltip.
 `app/viewer/branch/signed-out`, another screen beside `app/viewer/branch`,
 draws the bar of a [reader who is not signed
 in](./viewer-chrome-account.md#signed-out-readers): the project as text, Sign
-in in the avatar's place, and neither New branch's + nor the Agent tab. A
+in in the avatar's place, and neither the Threads panel nor the Agent tab. A
 desktop drawing whose bar is too narrow for the full composition opens **More**
 under its trigger, and a phone opens it as the bottom sheet: History, Share,
 Theme, Sign in, Docs and Changelog.
@@ -161,7 +158,7 @@ still uploads.
 A failed attempt opens as its own details rather than an absent catalogue: the
 branch that could not be published and the one sentence of recovery its kept
 classification chose. `app/viewer/branch/failed` draws it as a screen beside
-`app/viewer/branch`. A switcher row opens its reference's alias, so a row
+`app/viewer/branch`. A row of the Threads tab opens its reference's alias, so a row
 with nothing ready opens the reference's view sandbox, and a failed attempt
 over an earlier ready publication opens that publication, because a
 catalogue the reader can read beats an old failure.
@@ -226,7 +223,7 @@ The drawing and the app use the same version-failure card.
 
 ## Keyboard Shortcuts
 
-`app/viewer/branch/keys` draws the [key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready viewer, as a screen beside `app/viewer/branch`. The sheet lists every key of the embedded viewer by group, with the Single-key shortcuts switch on, as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end the sheet in the Project group: Comments (`c`), Agent (`a`), Switch branch (Shift+B) and History (Shift+H). Shift+B and Shift+H open the Branches and History tabs of the [command palette](./viewer-chrome-palette.md#opening). The account menu sets the theme, so the sheet omits the Appearance row. A phone draws the sheet as a bottom sheet with one column. `app/viewer/branch/history-hint`, another screen beside `app/viewer/branch`, draws the pointer on History, whose key tooltip names History and Shift+H. A phone has no hover, so its drawing is the bar at rest.
+`app/viewer/branch/keys` draws the [key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready viewer, as a screen beside `app/viewer/branch`. The sheet lists every key of the embedded viewer by group, with the Single-key shortcuts switch on, as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end the sheet in the Project group: Comments (`c`), Agent (`a`), Switch branch (Shift+B) and History (Shift+H). Shift+B and Shift+H open the Threads and History tabs of the [command palette](./viewer-chrome-palette.md#opening). The account menu sets the theme, so the sheet omits the Appearance row. A phone draws the sheet as a bottom sheet with one column. `app/viewer/branch/history-hint`, another screen beside `app/viewer/branch`, draws the pointer on History, whose key tooltip names History and Shift+H. A phone has no hover, so its drawing is the bar at rest.
 
 ## Builds
 

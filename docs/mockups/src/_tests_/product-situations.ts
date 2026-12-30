@@ -24,6 +24,7 @@ import {
 import { viewerPanelSituations } from "./situations/viewer-panels";
 import { viewerPresenceSituations } from "./situations/viewer-presence";
 import { viewerStageSituations } from "./situations/viewer-stage";
+import { viewerThreadsSituations } from "./situations/viewer-threads";
 import { workspaceSettingsSituations } from "./situations/workspace-settings";
 
 export const productSituations = [
@@ -43,6 +44,7 @@ export const productSituations = [
   ...pullRequestSituations,
   ...pullRequestCommentsSituations,
   ...viewerPanelSituations,
+  ...viewerThreadsSituations,
   ...agentPanelSituations,
   ...agentBarSituations,
   ...agentDialogSituations,
@@ -124,7 +126,7 @@ export const pendingSituationPaths = productSituations
 export const gatedControls: ReadonlyMap<string, readonly string[]> = new Map(
   productSituations.flatMap((situation) => {
     const labels = [
-      ...("gated" in situation ? [situation.gated] : []),
+      ...("gated" in situation ? [situation.gated].flat() : []),
       ...("unavailable" in situation ? [situation.unavailable] : []),
     ];
     return labels.length === 0

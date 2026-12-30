@@ -59,8 +59,6 @@ export const agentCopy = {
     detail: (branch: string) =>
       `Claude works on ${branch}, in the same sandbox as the other sessions of this branch.`,
   },
-  /** The line over the composer of a draft on a branch that Mokly did not make. */
-  startsFrom: (branch: string) => `Starts a new branch from ${branch}`,
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     `Screens of ${branch} until the live screens start`,
@@ -115,7 +113,7 @@ export const agentCopy = {
   },
   /** In the composer's place, for a reader who is not the starter. */
   runs: (starter: string) => `${starter} runs this session.`,
-  /** A reviewer's tab on a branch that Mokly did not make. */
+  /** A reviewer's tab on a branch with no sessions. */
   noSessions: "No sessions on this branch",
 } as const;
 

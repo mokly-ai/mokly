@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react";
 
 import { asApiError } from "../../api/errors";
-import type { listScreenThreads, Thread } from "../../data/comments";
+import type {
+  listScreenCommentThreads,
+  CommentThread,
+} from "../../data/comments";
+import type { ThreadWatchScope } from "../../data/use-comment-thread-watch";
 import type { Resource } from "../../data/use-resource";
-import type { ThreadWatchScope } from "../../data/use-thread-watch";
 
 import type { ThreadAddress } from "./address";
 
@@ -16,7 +19,7 @@ export interface OpenThreadInput {
    * The threads of the shown screen, or, while the stage shows no screen,
    * every thread of the reference; nothing while no watch runs.
    */
-  list: Resource<readonly Thread[]> | undefined;
+  list: Resource<readonly CommentThread[]> | undefined;
   /** The first catalogue index has not answered. Keep the address as it is. */
   pending?: boolean;
   /** The first catalogue index failed, so a thread opens under its screen. */
@@ -26,13 +29,13 @@ export interface OpenThreadInput {
   /** The screen that the stage shows. */
   screen: string | undefined;
   /** The screen that shows a thread. */
-  home: (thread: Thread) => string;
+  home: (thread: CommentThread) => string;
   /** Show another screen, and keep the `thread` key. */
   selectScreen: (screen: string) => void;
   /** Read the list of the shown screen again. */
   refresh: () => void;
   /** The read of a reference's threads, which a test replaces. */
-  read: typeof listScreenThreads;
+  read: typeof listScreenCommentThreads;
 }
 
 /** The answers that say that the reader has no such threads. */
@@ -40,7 +43,7 @@ const gone: readonly string[] = ["not-found", "scope-missing"];
 
 /** The thread that showed open, and where. */
 interface Opened {
-  thread: Thread;
+  thread: CommentThread;
   screen: string | undefined;
   /**
    * No index said which entry holds the thread, and the reader is still on
@@ -64,7 +67,7 @@ interface Search {
  * The thread that the address opens, from the list of the shown screen. A
  * thread that it does not hold can be on another screen, so the list of the
  * whole reference then says whether the reference has it. That list alone
- * selects a screen, so an address outside the scope moves nothing. The `thread`
+ * selects a screen, so an address outside the scope moves nothing. The thread's
  * key goes with a correction when no list holds the thread, or when the reader
  * has no comments here. A read that fails for another reason runs again with
  * the next list. Once the thread showed open, a change of the screen or a
@@ -72,7 +75,9 @@ interface Search {
  * A thread that opened without an index is searched for again when an index
  * gives it another entry, unless the reader left that screen since then.
  */
-export function useOpenThread(input: OpenThreadInput): Thread | undefined {
+export function useOpenThread(
+  input: OpenThreadInput,
+): CommentThread | undefined {
   const { address, refused, list, pending, scope, screen } = input;
   const failed = input.failed === true;
   const scopeKey = scope === undefined ? "" : JSON.stringify(scope);
@@ -88,11 +93,13 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
   latest.current = input;
   const opened = useRef<Opened>(undefined);
   const search = useRef<Search>(undefined);
-  const { drop } = address;
+  const { drop, rename } = address;
 
   useEffect(() => {
-    if (!pending && address.corrected) drop();
-  }, [address.corrected, drop, pending]);
+    if (pending) return;
+    if (address.corrected) drop();
+    else if (address.earlier) rename();
+  }, [address.corrected, address.earlier, drop, pending, rename]);
 
   // A search ends with its viewer, whose address its answer would correct.
   useEffect(
@@ -126,7 +133,7 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
     }
     if (!ready || scope === undefined) return;
     const { projectId, reference } = scope;
-    const show = (thread: Thread | undefined) => {
+    const show = (thread: CommentThread | undefined) => {
       const now = latest.current;
       if (thread === undefined) {
         now.address.drop();

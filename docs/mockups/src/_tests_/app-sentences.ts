@@ -28,10 +28,9 @@ export type SentenceDeclaration =
  * refused login. A reviewer reads an agent branch's session with no control
  * of the Agent tab's own that carries words, also after hiding every tab and
  * with the session history open, so those drawings are compared by the name
- * of the tab row's session history, which the reviewer keeps. The waits and the failed reads of the Agent tab
- * and of the New branch dialog say their messages where the label reader
- * does not look, in a failure title, in the dialog's top row and in its
- * Start from list, or in a refusal's cause, so each drawing declares them.
+ * of the tab row's session history, which the reviewer keeps. The failed read of the Agent tab says its
+ * message in a failure title, where the label reader does not look, so that
+ * drawing declares it.
  * The open model menu draws its groups and its choices as menu rows, which
  * the label comparison does not read, so that drawing names each of them.
  * The key sheet over the viewer draws only the package's controls, so it is
@@ -104,15 +103,6 @@ export const sentences: Partial<
   ],
   "app/viewer/branch/agent/lost/branch-deleted": [
     "The branch was deleted on GitHub, so its sandbox was removed. Edits that were not pushed are lost.",
-  ],
-  "app/viewer/branch/agent/new-branch/reading": ["Reading the branches"],
-  "app/viewer/branch/agent/new-branch/reading/search": ["Reading the branches"],
-  "app/viewer/branch/agent/new-branch/reading/failed": [
-    "The branches couldn’t load",
-    "Start from",
-  ],
-  "app/viewer/branch/agent/new-branch/limit": [
-    "Two branches are running turns in this workspace. Try again when a turn ends.",
   ],
   "app/settings/sections/mac-app": ["Your name, email and GitHub connection"],
   "app/settings/project/no-builds": [
@@ -199,7 +189,7 @@ export const sentences: Partial<
   "app/viewer/menus/command-palette/history/older": ["Current"],
   "app/viewer/menus/command-palette/history/uploads": ["Upload failed"],
   // The key sheet over the viewer draws only the package's controls, so the
-  // labels of the cloud's keys for the Branches and History tabs are its
+  // labels of the cloud's keys for the Threads and History tabs are its
   // subject. They match the labels that the app gives the viewer.
   "app/viewer/branch/keys": ["Switch branch", "History"],
   // The command palette's search drawings draw only rows, and no control:
@@ -222,6 +212,18 @@ export const sentences: Partial<
   "app/viewer/branch/notice/blue": ["Close notice"],
   "app/viewer/branch/notice/green": ["Close notice"],
   "app/viewer/branch/notice/amber": ["Close notice"],
+  // The Threads panel draws names, links and glyphs, so its drawings are
+  // compared by its heading, and its row's menu, field and list by their own
+  // words.
+  "app/viewer/threads/many": ["Threads"],
+  "app/viewer/threads/reader": ["Threads"],
+  "app/viewer/threads/started": ["Threads"],
+  "app/viewer/threads/starting": ["Threads"],
+  "app/viewer/threads/unpublished": ["Threads"],
+  "app/viewer/threads/menu": ["Rename", "Change branch", "Archive"],
+  "app/viewer/threads/menu/rename": ["Thread title"],
+  "app/viewer/threads/menu/branch": ["Search branches"],
+  "app/viewer/menus/command-palette/threads/search": ["Threads", "Archived"],
 };
 
 /** What a free workspace's projects were said to be before the choice. */

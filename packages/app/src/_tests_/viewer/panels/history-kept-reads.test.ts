@@ -159,6 +159,7 @@ test("a kept row with no render gives way to its commit's row in a later page", 
     refs: new Map(),
     history: new Map(),
     pinned: new Map(),
+    archived: new Map(),
   };
   const newer = [historyEntry({ sha: sha("b"), publicationId: "p-b" })];
   const failed = historyEntry({ sha: sha("a"), failedBuildId: "b-1" });

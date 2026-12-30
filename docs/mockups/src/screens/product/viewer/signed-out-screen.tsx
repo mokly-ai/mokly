@@ -17,7 +17,7 @@ const signedOutPath = "app/viewer/branch/signed-out";
 /**
  * A public project's ready viewer for a reader who is not signed in. The full
  * bar names the project in text and offers Sign in in the avatar's place, and
- * New branch's + and the Agent tab are absent. The compact bar's one place
+ * the Threads panel and the Agent tab are absent. The compact bar's one place
  * for Sign in is More, so a narrow desktop window draws More open under its
  * trigger, and a phone draws More as its bottom sheet over the inert viewer.
  * No drawing shows this reader's closed phone viewer, History or Share, so

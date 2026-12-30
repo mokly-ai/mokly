@@ -173,10 +173,10 @@ The private repository holds the other cloud protocol pages and their index
   [cloud machine](./viewer-chrome-cloud.md) owns the cloud in the bar, the status
   that it opens and the setup steps of a start, [check
   slot](./viewer-chrome-check.md) owns the check in the Changes section,
-  [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
-  of the publication switcher, and [agents panel](./viewer-chrome-agent.md) the
-  [+ beside the branch selector and the New branch dialog](./viewer-chrome-new-branch.md),
-  the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md), its [replies](./viewer-chrome-agent-replies.md) and the [live stage](./viewer-chrome-live-stage.md).
+  [command palette](./viewer-chrome-palette.md) owns the search, its tabs and its
+  keys, [threads](./viewer-chrome-threads.md) the Threads panel, a thread's menu,
+  address and pill, with the [New thread box](./viewer-chrome-new-thread.md), and
+  [agents panel](./viewer-chrome-agent.md) the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md), its [replies](./viewer-chrome-agent-replies.md) and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
   [Viewer paths](./viewer-paths.md) gives the branch and the screen in the path.
@@ -184,7 +184,9 @@ The private repository holds the other cloud protocol pages and their index
   comparison-backed screen projection and canonical sharing.
   [Viewer history](./viewer-history.md) gives the commit list of each
   reference, `listHistory` and the History tab.
-- [Screen comments](./screen-comments.md) — threads on a screen or a part: anchors, places, scope, read-only threads, access, deletes and retention.
+- [Threads](./threads.md) — the named pieces of work of a project: their
+  branches, titles, routes and notices.
+- [Screen comments](./screen-comments.md) — comment threads on a screen or a part: anchors, places, scope, read-only threads, access, deletes and retention.
   Its [routes](./screen-comments-routes.md) give the API contract, its
   [notices](./screen-comments-notices.md) the live notices and the reads that
   follow them, and its [viewer](./screen-comments-viewer.md) page what the app

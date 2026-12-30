@@ -38,9 +38,9 @@ const planCards = [
         "app/settings/billing/viewer/pull-request",
       ],
       [
-        "Choose another branch",
+        "Choose another thread",
         "firna-button-secondary",
-        "app/viewer/menus/switcher",
+        "app/viewer/menus/command-palette/threads",
       ],
     ],
   },
@@ -51,9 +51,9 @@ const planCards = [
     line: billing.copy.askOwner,
     buttons: [
       [
-        "Choose another branch",
+        "Choose another thread",
         "firna-button-primary",
-        "app/viewer/menus/switcher",
+        "app/viewer/menus/command-palette/threads",
       ],
     ],
   },
@@ -98,8 +98,8 @@ test("a plan-refused pull request shows the branch's Team card by the reader's r
       );
       if (view.startsWith("desktop"))
         assert.ok(named(card.reader), where + " names " + card.reader);
-      // An owner is offered Upgrade beside the switcher; everyone else is
-      // told who can upgrade and offered the switcher. Nothing says that a
+      // An owner is offered Upgrade beside another thread; everyone else is
+      // told who can upgrade and offered another thread. Nothing says that a
       // check will publish it, and nothing is announced as a failure.
       const canvas = byClass(page, "fo-stage-canvas")[0];
       assert.deepEqual(byClass(canvas, "fo-state-title").map(label), [

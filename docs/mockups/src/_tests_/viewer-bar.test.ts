@@ -1,14 +1,9 @@
 /**
  * The Canvas bar of the viewer drawings and its open account menu. The full
  * bar holds the project switcher, the publication pill, History, Share and
- * the account's avatar, and the compact bar the pill and More. The project
- * switcher is one control that leads with the workspace and keeps the whole
- * name; each pill is one control that draws the reference in its face and
- * the SHA, named by both, and no state; the avatar's control keeps the
- * reader's whole
- * name, with the initials outside it; History's clock and More's chevron are
- * their controls' own. Share is filled only where it is the screen's one
- * primary action. The menus that the avatar and More open are checked in
+ * the account's avatar, and the compact bar the pill and More. Each control
+ * keeps its whole name, and no pill names a state. Share is filled only where
+ * it is the screen's one primary action. The menus that the avatar and More open are checked in
  * `viewer-account-menu.test.ts`, and the waits of the bar in
  * `viewer-waits.test.ts` and `viewer-reference-wait.test.ts`.
  */
@@ -23,6 +18,7 @@ import type { DefaultTreeAdapterMap } from "parse5";
 import { sample } from "../fixtures/product";
 import { denseViewerChrome } from "../fixtures/product-states";
 import { publication, pullRequest } from "../fixtures/publications";
+import { sydneyThread } from "../fixtures/threads";
 import { viewBranch } from "../fixtures/view-sandbox";
 
 import { screenFile } from "./catalogue-paths";
@@ -101,9 +97,11 @@ test("each composition's pill is one control, named by every word it can show", 
   const full = one(fullCentre, "fo-canvas-pill");
   const compact = one(compactCentre, "fo-canvas-pill");
   // Each pill is one Button, which the pill's frame titles, named by the
-  // whole branch and the short SHA, so a part that the compact pill leaves
+  // thread, the whole branch and the short SHA, so a part that a pill leaves
   // out stays in the name. No state is named.
-  const whole = [publication.branch, publication.sha].join(", ");
+  const whole = [sydneyThread.title, publication.branch, publication.sha].join(
+    ", ",
+  );
   for (const [pill, where] of [
     [full, "full"],
     [compact, "compact"],
@@ -113,25 +111,38 @@ test("each composition's pill is one control, named by every word it can show", 
     assert.equal(attribute(pill, "title"), whole, where);
     assert.equal(byClass(control, "fo-canvas-pill-chevron").length, 1, where);
   }
-  // The full pill draws the whole branch in mono, a hairline and the short
-  // SHA inside its control, and no state's mark or phrase.
+  // Only the full pill draws the branch, and no pill draws the commit.
   const control = pillControl(full, "full");
   assert.equal(
-    label(one(control, "fo-canvas-pill-branch")),
-    publication.branch,
+    label(one(control, "fo-canvas-pill-thread")),
+    sydneyThread.title,
   );
-  const state = one(control, "fo-top-state");
-  assert.equal(byClass(state, "fo-top-state-detail").length, 0);
-  assert.equal(byClass(state, "fo-state-mark").length, 0);
-  assert.equal(byClass(state, "fo-canvas-pill-rule").length, 1);
-  assert.equal(label(one(state, "mono-value")), publication.sha);
-  // The compact pill draws the branch's last segment in mono, and leaves the
-  // SHA out. It draws no mark.
+  const of = one(control, "fo-canvas-pill-of");
+  assert.equal(byClass(of, "fo-canvas-pill-rule").length, 1);
+  assert.equal(label(one(of, "fo-canvas-pill-of-branch")), publication.branch);
   const short = pillControl(compact, "compact");
-  assert.equal(byClass(short, "fo-canvas-pill-mark").length, 0);
-  assert.equal(byClass(short, "fo-state-mark").length, 0);
-  assert.equal(label(one(short, "fo-canvas-pill-branch")), "sydney-v1");
+  assert.equal(label(one(short, "fo-canvas-pill-thread")), sydneyThread.title);
+  assert.equal(byClass(short, "fo-canvas-pill-of").length, 0);
+  for (const drawnPill of [control, short]) {
+    assert.equal(byClass(drawnPill, "fo-top-state").length, 0);
+    assert.equal(byClass(drawnPill, "fo-state-mark").length, 0);
+  }
+});
+
+test("a reference that is no thread keeps its own name and the commit in the full pill", () => {
+  const centres = byClass(
+    page("app/viewer/pull-request"),
+    "fo-package-slot-center",
+  );
+  const [full, compact] = centres.map((slot) => one(slot, "fo-canvas-pill"));
+  assert.ok(full && compact);
+  const whole = pullRequest.number + " " + pullRequest.title;
+  assert.equal(attribute(full, "title"), whole + ", " + pullRequest.sha);
+  const state = one(full, "fo-top-state");
+  assert.equal(byClass(state, "fo-canvas-pill-rule").length, 1);
+  assert.equal(label(one(state, "mono-value")), pullRequest.sha);
   assert.equal(byClass(compact, "fo-top-state").length, 0);
+  assert.equal(label(one(compact, "fo-canvas-pill-name")), pullRequest.number);
 });
 
 test("a pull request's pill keeps its number in semibold before its title in sans", () => {
@@ -238,22 +249,16 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
   assert.ok(project);
   assert.equal(attribute(project, "aria-label"), named);
   // History draws its glyph alone, named by its label, as a link,
-  // and the glyph's holder around the link gives the name as its tooltip,
-  // as it does for New branch's +.
-  for (const name of ["History", "New branch"]) {
-    const glyph = linksIn(bar).find(
-      (link) => label(link) === "" && attribute(link, "aria-label") === name,
-    );
-    assert.ok(glyph && glyph.parentNode && "tagName" in glyph.parentNode);
-    assert.equal(attribute(glyph.parentNode, "title"), name);
-  }
+  // and the glyph's holder around the link gives the name as its tooltip.
+  const glyph = linksIn(bar).find(
+    (link) => label(link) === "" && attribute(link, "aria-label") === "History",
+  );
+  assert.ok(glyph && glyph.parentNode && "tagName" in glyph.parentNode);
+  assert.equal(attribute(glyph.parentNode, "title"), "History");
   // The cloud is named by its machine's state, and opens that state's status.
   // Each pill is one link, named by the branch and the short SHA of the head
-  // that the view sandbox checked out. For a reader who can start a branch,
-  // New branch's + follows each pill and opens the dialog's drawing, because
-  // a start needs no publication.
+  // that the view sandbox checked out, and opens the palette's Threads tab.
   const pill = viewBranch.name + ", " + viewBranch.sha;
-  const plus = ["New branch", "app/viewer/branch/agent/new-branch"];
   assert.deepEqual(
     linksIn(bar).map((link) => [
       attribute(link, "aria-label") ?? label(link),
@@ -261,10 +266,8 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
     ]),
     [
       [named, "app/viewer/menus/projects"],
-      [pill, "app/viewer/menus/switcher"],
-      plus,
-      [pill, "app/viewer/menus/switcher"],
-      plus,
+      [pill, "app/viewer/menus/command-palette/threads"],
+      [pill, "app/viewer/menus/command-palette/threads"],
       ["Cloud machine, Starting", "app/viewer/menus/cloud-machine/starting"],
       ["History", "app/viewer/menus/command-palette/history"],
       ["Share", "app/viewer/menus/share"],

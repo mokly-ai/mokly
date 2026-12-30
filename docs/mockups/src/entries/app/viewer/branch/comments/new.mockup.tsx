@@ -20,9 +20,9 @@ const screens = {
 const tags = ["product", "canvas", "viewer", "comments"];
 
 export default defineScreen({
-  title: "Branch · Comments · New thread",
+  title: "Branch · Comments · New conversation",
   description:
-    "Comments — Cal writes a new thread in the composer at the Comments tab's foot. Without a pick, the field says Comment on Home, and the arrow, Post comment, starts a thread on the whole screen. Pick a part starts the pick of a part on the stage. Every member who sees comments can start a thread.",
+    "Comments — Cal writes a new conversation in the composer at the Comments tab's foot. Without a pick, the field says Comment on Home, and the arrow, Post comment, starts a conversation on the whole screen. Pick a part starts the pick of a part on the stage. Every member who sees comments can start a conversation.",
   tags,
   propSchema: {
     type: "object",
@@ -50,7 +50,7 @@ export default defineScreen({
       slug: "part",
       title: "Branch · Comments · Picked part",
       description:
-        "Comments — Cal picked the heading of the first card, which lies in the card's component instance. Comment on offers Screen, Card · feature and Heading, with the card chosen, because a thread on an instance follows its part best. The draft's pin in Cal's colour marks the card, and the field says Add a comment.",
+        "Comments — Cal picked the heading of the first card, which lies in the card's component instance. Comment on offers Screen, Card · feature and Heading, with the card chosen, because a conversation on an instance follows its part best. The draft's pin in Cal's colour marks the card, and the field says Add a comment.",
       tags,
       props: { state: "part" },
     },
@@ -58,7 +58,7 @@ export default defineScreen({
       slug: "posting",
       title: "Branch · Comments · Posting",
       description:
-        "Comments — Post comment posts: the field keeps the text, disabled, and the arrow widens to its working word, Posting…, with the busy spinner, so the thread cannot post twice. A screen reader hears Posting the comment. The thread joins the list when Mokly confirms it; a refused post keeps the text, as a refused reply does.",
+        "Comments — Post comment posts: the field keeps the text, disabled, and the arrow widens to its working word, Posting…, with the busy spinner, so the conversation cannot post twice. A screen reader hears Posting the comment. The conversation joins the list when Mokly confirms it; a refused post keeps the text, as a refused reply does.",
       tags: [...tags, "pending"],
       props: { state: "posting" },
     },

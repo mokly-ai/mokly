@@ -14,7 +14,7 @@ const screens = {
 export default defineScreen({
   title: "Agent · Private project on Free",
   description:
-    "Agent — a private project of a Free workspace starts no branch: the bar has no +, and the Agent tab shows the Team card, whose Upgrade starts Stripe's Checkout for an owner in one press and leads to the Checkout landing over this page.",
+    "Agent — a private project of a Free workspace starts no branch: the Threads panel has no +, and the Agent tab shows the Team card, whose Upgrade starts Stripe's Checkout for an owner in one press and leads to the Checkout landing over this page.",
   tags: ["product", "canvas", "viewer", "agent", "plan"],
   propSchema: {
     type: "object",

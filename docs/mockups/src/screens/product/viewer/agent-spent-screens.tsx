@@ -14,7 +14,7 @@ import { SpentPanel } from "./agent-wait-panels";
  * Team spent notice in the Agent tab, for an owner and for a member who is
  * not an owner, and in a draft tab of the row's +. Beside them, the turns
  * that Mokly stopped when the session minutes ran out and when the Mokly
- * credits ran out. The New branch dialog on a spent pool is drawn in
+ * credits ran out. The New thread box on a spent pool is drawn in
  * `agent-new-branch.tsx`. Each is one screen component that renders in both
  * viewports.
  */

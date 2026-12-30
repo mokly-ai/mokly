@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { HistoryEntry } from "../../api/types";
 import { rowPublication } from "../../data/history";
 import type { HistoryPage } from "../../data/history";
+import type { Thread } from "../../data/threads";
 import type { KeptAnswers } from "../../data/use-resource";
 
 import type { Refs } from "./ref-rows";
@@ -11,6 +12,8 @@ import type { Refs } from "./ref-rows";
 /** The last answers of each of the command palette's reads, by what they are of. */
 export interface KeptPaletteReads {
   refs: Map<string, Refs>;
+  /** The archived threads of each project. */
+  archived: Map<string, readonly Thread[]>;
   /** History's page of each reference, whatever the stage shows. */
   history: Map<string, HistoryPage["items"]>;
   /** The row that each stage's last read pins, or none, by the whole stage. */
@@ -19,6 +22,7 @@ export interface KeptPaletteReads {
 
 const noReads = (): KeptPaletteReads => ({
   refs: new Map(),
+  archived: new Map(),
   history: new Map(),
   pinned: new Map(),
 });

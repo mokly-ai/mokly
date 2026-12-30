@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 
 import "../../../mockups/styles/product/viewer-bar.css";
 import "../../../mockups/styles/product/viewer-controls.css";
-import "../../../mockups/styles/product/viewer-new-branch.css";
 import "../../../mockups/styles/product/viewer-canvas-presence.css";
 import type { Viewport } from "@mokly/mokly";
 
@@ -65,9 +64,9 @@ export interface CloudBarSlots {
 /**
  * The cloud's controls in the package top bar, as a reader of a published
  * branch sees them: the workspace and project switcher in the start slot,
- * the publication pill with New branch's + joined to it in the centre slot,
+ * the publication pill in the centre slot,
  * and History, Share and the reader's avatar in the end slot. The compact
- * bar keeps the pill with its + and holds the rest under More. `people`
+ * bar keeps the pill and holds the rest under More. `people`
  * adds the others who have the project open before History or More. Each
  * control is the part that the cloud's own drawings render, from
  * `docs/mockups`, so both draw one bar.
@@ -95,7 +94,6 @@ export function cloudBarSlots({
       <PublishedSlotCenter
         viewport={viewport}
         subject={subject}
-        newBranch
         {...(presence === undefined ? {} : { presence })}
       />
     ),

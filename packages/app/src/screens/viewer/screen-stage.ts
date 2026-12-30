@@ -10,7 +10,7 @@ import type { ViewerCatalogue } from "./viewer-catalogue";
 
 /**
  * What the viewer route's stage shows for its resolved address, with the
- * actions of each card: the switcher, the retries, a reload and Billing.
+ * actions of each card: the Threads tab, the retries, a reload and Billing.
  */
 export function screenStageView(input: {
   entry: ViewerEntry;
@@ -24,7 +24,7 @@ export function screenStageView(input: {
   build: ViewerBuild;
   reload: () => void;
   onRetryWorkspace: () => void;
-  openSwitcher: () => void;
+  openThreads: () => void;
   openBilling: () => void;
 }): StageView {
   const { catalogue, build } = input;
@@ -40,7 +40,7 @@ export function screenStageView(input: {
     member: input.member,
     build: build.watch,
     actions: {
-      onChoose: input.openSwitcher,
+      onChoose: input.openThreads,
       onRetryEntry: input.reload,
       onRetryWorkspace: input.onRetryWorkspace,
       onRetryAccess: catalogue.access.retry,

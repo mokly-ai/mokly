@@ -948,7 +948,7 @@ export interface paths {
         /** List a project's agent branches, newest first. */
         get: operations["listAgentBranches"];
         put?: never;
-        /** Create an agent branch and its first Claude session with a message. */
+        /** Adopt an existing branch as an agent branch, with its first Claude session and message. */
         post: operations["createAgentBranch"];
         delete?: never;
         options?: never;
@@ -1208,7 +1208,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the branches from which a member starts an agent branch. */
+        /** List the branches from which a member starts a thread, with the thread of each branch. */
         get: operations["listStartBranches"];
         put?: never;
         post?: never;
@@ -1216,6 +1216,71 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a project's threads, newest activity first.
+         * @description Requires project member access. The thread ID breaks ties.
+         */
+        get: operations["listThreads"];
+        put?: never;
+        /**
+         * Make a thread and its branch on GitHub, with a first message to Claude or without one.
+         * @description Supply `title`, `message` or both. Supply `model`, `effort`, `attachments` and `context` only with a message.
+         */
+        post: operations["createThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/threads/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer the thread of an existing branch, and make or restore it when needed.
+         * @description Supply exactly one of `branch` and `pullRequest`.
+         */
+        post: operations["openThread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/threads/{threadRef}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a thread by its UUID or its short ID. */
+        get: operations["getThread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a thread, change its branch, archive it or restore it.
+         * @description Supply one or more fields. The last write wins.
+         */
+        patch: operations["updateThread"];
         trace?: never;
     };
     "/v1/projects/{projectId}/view-sandboxes": {
@@ -1572,7 +1637,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/projects/{projectId}/threads": {
+    "/v1/projects/{projectId}/comment-threads": {
         parameters: {
             query?: never;
             header?: never;
@@ -1583,20 +1648,20 @@ export interface paths {
          * List the threads in the scope of a branch or pull request.
          * @description Supply exactly one of `branch` and `pullRequest`. Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.
          */
-        get: operations["listThreads"];
+        get: operations["listCommentThreads"];
         put?: never;
         /**
          * Start a thread on a screen or part of a screen.
          * @description Requires project member access. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current thread, even with a different body. This includes a thread whose first comment is a tombstone. Deleting the thread releases its key. A later request with that key creates a thread.
          */
-        post: operations["createThread"];
+        post: operations["createCommentThread"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/threads/{threadId}": {
+    "/v1/comment-threads/{threadId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1607,7 +1672,7 @@ export interface paths {
          * Read a thread with its original anchor and comments.
          * @description Requires project member access. A bearer also needs `reviews:read`.
          */
-        get: operations["getThread"];
+        get: operations["getCommentThread"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1617,10 +1682,10 @@ export interface paths {
          * Resolve or reopen a thread.
          * @description Requires project member access and a writable thread. The thread author or a project administrator can resolve or reopen it. A bearer also needs `reviews:write`. Send the latest thread version. Sending the current state and version returns the current thread.
          */
-        patch: operations["resolveThread"];
+        patch: operations["resolveCommentThread"];
         trace?: never;
     };
-    "/v1/threads/{threadId}/comments": {
+    "/v1/comment-threads/{threadId}/comments": {
         parameters: {
             query?: never;
             header?: never;
@@ -1633,7 +1698,7 @@ export interface paths {
          * Add a reply to a thread.
          * @description Requires project member access and a writable thread. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current reply, even with a different body. Deleting the reply releases its key. A later request with that key creates a reply.
          */
-        post: operations["replyToThread"];
+        post: operations["replyToCommentThread"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2399,6 +2464,16 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description The thread that a listed branch has. */
+        BranchThread: {
+            /**
+             * Format: uuid
+             * @description The thread's UUID.
+             */
+            id: string;
+            /** @description The thread's title. */
+            title: string;
+        };
         Build: {
             /**
              * Format: uuid
@@ -2599,6 +2674,48 @@ export interface components {
             /** @description True for the author and for a project administrator of a comment with text, also on a read-only thread. A bearer also needs `reviews:write`. */
             canDelete: boolean;
         };
+        /** @description A thread with its original anchor, comments and action permissions. */
+        CommentThread: {
+            /**
+             * Format: uuid
+             * @description Thread ID.
+             */
+            id: string;
+            /** @description Branch of the thread's scope. */
+            branch: string;
+            /**
+             * Format: int64
+             * @description Pull request of the thread's scope, or null for a branch thread.
+             */
+            pullRequest: number | null;
+            /** @description Original anchor. */
+            anchor: components["schemas"]["Anchor"];
+            /**
+             * @description The current state of a thread.
+             * @enum {string}
+             */
+            state: "open" | "resolved";
+            /** @description The stored pull request state when it makes the thread read-only. Null otherwise. */
+            readOnly: ("merged" | "closed") | null;
+            /**
+             * Format: int64
+             * @description Version of the thread. Each write to it or a comment in it raises this value.
+             */
+            version: number;
+            /**
+             * Format: uuid
+             * @description ID of the member who started the thread. Null when the account is gone.
+             */
+            authorId: string | null;
+            /** @description Name of the member who started the thread. Null when the account is gone. */
+            authorName: string | null;
+            /** @description Comments in creation order, oldest first, with tombstones in place. */
+            comments: components["schemas"]["Comment"][];
+            /** @description True when the caller can write comments and the thread is writable. */
+            canReply: boolean;
+            /** @description True when the caller can reply and either is the thread author or has project administration. */
+            canResolve: boolean;
+        };
         /** @description The Mokly configurations on the head commit of a repository's default branch. */
         ConfigPaths: {
             /** @description Repository-relative config paths, fewest segments first, then in byte order. */
@@ -2751,16 +2868,10 @@ export interface components {
         };
         CreateAgentBranch: {
             /**
-             * @description The branch from which Mokly makes a new agent branch: a valid Git branch name of at most
-             *     255 UTF-8 bytes. Give exactly one of `startBranch` and `branch`.
-             */
-            startBranch?: string;
-            /**
              * @description An existing branch of the linked repository, other than its default branch, that becomes
-             *     the agent branch: a valid Git branch name of at most 255 UTF-8 bytes. Its start branch is
-             *     the default branch. Give exactly one of `startBranch` and `branch`.
+             *     the agent branch: a valid Git branch name of at most 255 UTF-8 bytes.
              */
-            branch?: string;
+            branch: string;
             /** @description Non-empty after trimming whitespace. */
             message: string;
             /** @description IDs of attachments in message order. Defaults to an empty list. */
@@ -2783,6 +2894,15 @@ export interface components {
             effort?: components["schemas"]["AgentEffort"];
             /** @description What the stage showed at the send. A message without it has no context. */
             context?: components["schemas"]["AgentMessageContext"];
+        };
+        /** @description Start a thread with its first comment. */
+        CreateCommentThread: {
+            /** @description The branch or pull request where the thread starts. */
+            reference: components["schemas"]["ViewSandboxReference"];
+            /** @description The screen, view and part where the thread starts. */
+            anchor: components["schemas"]["Anchor"];
+            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
+            body: string;
         };
         CreateGrant: {
             /**
@@ -2808,18 +2928,36 @@ export interface components {
             /** @default 90-days */
             expiresIn: components["schemas"]["KeyEnd"];
         };
-        /** @description Start a thread with its first comment. */
+        /** @description Make a thread and its branch. Give `title`, `message` or both. */
         CreateThread: {
-            /** @description The branch or pull request where the thread starts. */
-            reference: components["schemas"]["ViewSandboxReference"];
-            /** @description The screen, view and part where the thread starts. */
-            anchor: components["schemas"]["Anchor"];
-            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
-            body: string;
+            /** @description 1 to 120 characters after a trim. Each run of white space becomes one space. */
+            title?: string;
+            /** @description The first message to Claude. Non-empty after trimming whitespace. */
+            message?: string;
+            /**
+             * @description The branch from which Mokly makes the thread's branch: a valid Git branch name of at most
+             *     255 UTF-8 bytes. Defaults to the default branch.
+             */
+            startBranch?: string;
+            /** @description IDs of attachments in message order. Only with a message. */
+            attachments?: string[];
+            /** @description Model of the message. Defaults to opus. Only with a message. */
+            model?: components["schemas"]["AgentModel"];
+            /** @description Effort of the message. Defaults to high. Only with a message. */
+            effort?: components["schemas"]["AgentEffort"];
+            /** @description What the stage showed at the send. Only with a message. */
+            context?: components["schemas"]["AgentMessageContext"];
         };
         CreateWorkspace: {
             name: string;
             slug: components["schemas"]["WorkspaceSlug"];
+        };
+        /** @description A new thread, with what its first message made. */
+        CreatedThread: {
+            /** @description The new thread. */
+            thread: components["schemas"]["Thread"];
+            branch: components["schemas"]["AgentBranch"] | null;
+            session: components["schemas"]["AgentSession"] | null;
         };
         /** @description Delete an existing comment. */
         DeleteComment: {
@@ -3005,7 +3143,19 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "agent-messages-paused" | "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "sign-ups-closed" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
+                reason: "thread-branch-taken";
+                message: string;
+                /** @description Incoming x-request-id text, otherwise a generated UUID. */
+                request_id: string;
+                data: components["schemas"]["ThreadBranchTaken"];
+            } | {
+                /** @enum {string} */
+                code: "bad-request" | "invalid-argument" | "failed-precondition" | "out-of-range" | "unauthenticated" | "permission-denied" | "not-found" | "aborted" | "already-exists" | "resource-exhausted" | "cancelled" | "payload-too-large" | "unavailable" | "internal" | "deadline-exceeded";
+                /**
+                 * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
+                 * @enum {string}
+                 */
+                reason: "agent-messages-paused" | "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "branch-refused" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "sign-ups-closed" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -3221,6 +3371,16 @@ export interface components {
             /** Format: date-time */
             login_expires_at: string;
         };
+        /** @description Open the thread of an existing branch. Give exactly one of `branch` and `pullRequest`. */
+        OpenThread: {
+            /** @description A branch that the project lists, other than its default branch. */
+            branch?: string;
+            /**
+             * Format: int64
+             * @description The number of a pull request that the project lists and that no fork sent.
+             */
+            pullRequest?: number;
+        };
         /** @description A short notice of the operator to every signed-in person. */
         OperatorNotice: {
             /** @description Changes with each new notice. The app keeps the closed notice closed until it changes. */
@@ -3273,6 +3433,10 @@ export interface components {
         };
         Page_Branch: {
             items: components["schemas"]["Branch"][];
+            nextCursor: string | null;
+        };
+        Page_CommentThread: {
+            items: components["schemas"]["CommentThread"][];
             nextCursor: string | null;
         };
         Page_HistoryEntry: {
@@ -3554,6 +3718,8 @@ export interface components {
              *     and that installation is connected, not suspended and bound to this workspace.
              */
             repositoryConnected: boolean;
+            /** @description The default branch of the linked repository. Null for a project with no linked repository. */
+            defaultBranch: string | null;
             /** @description Builds are configured and the repository is connected. */
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
@@ -3621,6 +3787,8 @@ export interface components {
              *     and that installation is connected, not suspended and bound to this workspace.
              */
             repositoryConnected: boolean;
+            /** @description The default branch of the linked repository. Null for a project with no linked repository. */
+            defaultBranch: string | null;
             /** @description Builds are configured and the repository is connected. */
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
@@ -3827,7 +3995,7 @@ export interface components {
             pullRequest: number;
         };
         /** @description Resolve or reopen an existing thread. */
-        ResolveThread: {
+        ResolveCommentThread: {
             /**
              * @description The current state of a thread.
              * @enum {string}
@@ -4002,7 +4170,7 @@ export interface components {
         Start: {
             returnTo?: string;
         };
-        /** @description One branch from which a member can start an agent branch. */
+        /** @description One branch from which a member can start a thread. */
         StartBranch: {
             /** @description The branch name. */
             name: string;
@@ -4014,6 +4182,7 @@ export interface components {
              *     holds no date for it.
              */
             committedAt: string | null;
+            thread: components["schemas"]["BranchThread"] | null;
         };
         /** @description The body of the view sandbox start. */
         StartViewSandbox: {
@@ -4058,47 +4227,55 @@ export interface components {
             /** Format: uri */
             url: string | null;
         };
-        /** @description A thread with its original anchor, comments and action permissions. */
+        /** @description A named piece of active work, which stands for one branch. */
         Thread: {
             /**
              * Format: uuid
-             * @description Thread ID.
+             * @description The thread's UUID.
              */
             id: string;
-            /** @description Branch of the thread's scope. */
+            /** @description Eight characters from `a` to `z` and `0` to `9`, unique in the project. It never changes. */
+            shortId: string;
+            /** @description The title, which can differ from the branch name. */
+            title: string;
+            /** @description The branch of the project's linked repository. */
             branch: string;
             /**
-             * Format: int64
-             * @description Pull request of the thread's scope, or null for a branch thread.
+             * @description The branch that Mokly made the thread's branch from. Null for a thread of an existing
+             *     branch, and after a change of the branch.
              */
-            pullRequest: number | null;
-            /** @description Original anchor. */
-            anchor: components["schemas"]["Anchor"];
-            /**
-             * @description The current state of a thread.
-             * @enum {string}
-             */
-            state: "open" | "resolved";
-            /** @description The stored pull request state when it makes the thread read-only. Null otherwise. */
-            readOnly: ("merged" | "closed") | null;
-            /**
-             * Format: int64
-             * @description Version of the thread. Each write to it or a comment in it raises this value.
-             */
-            version: number;
+            startBranch: string | null;
             /**
              * Format: uuid
-             * @description ID of the member who started the thread. Null when the account is gone.
+             * @description The person who made the thread, or null when that account is gone.
              */
-            authorId: string | null;
-            /** @description Name of the member who started the thread. Null when the account is gone. */
-            authorName: string | null;
-            /** @description Comments in creation order, oldest first, with tombstones in place. */
-            comments: components["schemas"]["Comment"][];
-            /** @description True when the caller can write comments and the thread is writable. */
-            canReply: boolean;
-            /** @description True when the caller can reply and either is the thread author or has project administration. */
-            canResolve: boolean;
+            createdById: string | null;
+            /** @description The name of that person, or null when that account is gone. */
+            createdByName: string | null;
+            /**
+             * Format: date-time
+             * @description When the thread was made.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description The newest of the thread's creation, pushes, messages to Claude and comments.
+             */
+            activityAt: string;
+            /**
+             * Format: date-time
+             * @description When a person archived the thread, or null.
+             */
+            archivedAt: string | null;
+            /** @description Whether a turn runs in a session of the branch. */
+            working: boolean;
+        };
+        /** @description The thread that has the branch that another thread asked for. */
+        ThreadBranchTaken: {
+            /** @description The short ID of that thread. */
+            shortId: string;
+            /** @description The title of that thread. */
+            title: string;
         };
         /** @description A supported form grant on the token endpoint. */
         TokenInput: components["schemas"]["CodeGrantInput"] | components["schemas"]["RefreshGrantInput"];
@@ -4145,6 +4322,15 @@ export interface components {
             requireApproval: boolean;
             /** Format: int64 */
             version: number;
+        };
+        /** @description Change a thread. Give one or more fields. */
+        UpdateThread: {
+            /** @description 1 to 120 characters after a trim. Each run of white space becomes one space. */
+            title?: string;
+            /** @description A branch that the project lists, other than its default branch. */
+            branch?: string;
+            /** @description True to archive the thread, false to restore it. */
+            archived?: boolean;
         };
         UpdateWorkspace: {
             name: string;
@@ -7195,6 +7381,172 @@ export interface operations {
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
+    listThreads: {
+        parameters: {
+            query?: {
+                /** @description Filter by the archive. Defaults to the active threads. */
+                state?: "active" | "archived" | "all";
+                /** @description Pass the previous page's next cursor unchanged. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thread page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Thread"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    createThread: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateThread"];
+            };
+        };
+        responses: {
+            /** @description New thread. The branch and the session are null without a message. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedThread"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    openThread: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenThread"];
+            };
+        };
+        responses: {
+            /** @description The active thread of the branch. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getThread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                /** @description The thread's UUID or its short ID. */
+                threadRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current thread. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    updateThread: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+                /** @description The thread's UUID or its short ID. */
+                threadRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateThread"];
+            };
+        };
+        responses: {
+            /** @description Changed thread. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
     startViewSandbox: {
         parameters: {
             query?: {
@@ -7531,8 +7883,8 @@ export interface operations {
                 catalogueScreen?: components["schemas"]["EntryPath"];
                 viewport?: "desktop" | "mobile";
                 scheme?: "light" | "dark";
-                /** @description A thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`. */
-                thread?: string;
+                /** @description A comment thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`. */
+                commentThread?: string;
             };
             header?: never;
             path: {
@@ -7815,7 +8167,7 @@ export interface operations {
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    listThreads: {
+    listCommentThreads: {
         parameters: {
             query?: {
                 /**
@@ -7851,14 +8203,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_Thread"];
+                    "application/json": components["schemas"]["Page_CommentThread"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    createThread: {
+    createCommentThread: {
         parameters: {
             query?: never;
             header: {
@@ -7879,7 +8231,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateThread"];
+                "application/json": components["schemas"]["CreateCommentThread"];
             };
         };
         responses: {
@@ -7889,14 +8241,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Thread"];
+                    "application/json": components["schemas"]["CommentThread"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    getThread: {
+    getCommentThread: {
         parameters: {
             query?: never;
             header?: never;
@@ -7913,14 +8265,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Thread"];
+                    "application/json": components["schemas"]["CommentThread"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    resolveThread: {
+    resolveCommentThread: {
         parameters: {
             query?: never;
             header?: {
@@ -7939,7 +8291,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ResolveThread"];
+                "application/json": components["schemas"]["ResolveCommentThread"];
             };
         };
         responses: {
@@ -7949,14 +8301,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Thread"];
+                    "application/json": components["schemas"]["CommentThread"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    replyToThread: {
+    replyToCommentThread: {
         parameters: {
             query?: never;
             header: {

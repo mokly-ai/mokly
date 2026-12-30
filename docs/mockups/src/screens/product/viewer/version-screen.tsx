@@ -7,6 +7,7 @@ import { Action, StateMessage } from "../page-parts";
 import { ViewerScreen } from "./screen";
 import { BranchSlot } from "./slots";
 import { StageCard } from "./stage-card";
+import { ThreadsPanel } from "./threads-panel";
 
 /**
  * The pinned viewer's version error, drawn as mockup-only evidence: its one
@@ -27,12 +28,12 @@ export function ViewerVersionScreen({ viewport }: { viewport: Viewport }) {
       state="default"
       viewport={viewport}
       heading={sample.project + " · " + publication.branch}
+      rail={<ThreadsPanel reference={publication.branch} split={false} />}
       publication={
         <BranchSlot
           viewport={viewport}
           name={publication.branch}
           meta={{ sha: publication.sha }}
-          newBranch
         />
       }
     >
