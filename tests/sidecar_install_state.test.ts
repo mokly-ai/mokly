@@ -59,11 +59,17 @@ test("the digest of an installation does not depend on the folder of the checkou
     digest(".package-lock.json", JSON.stringify({ name, packages }));
   assert.equal(npm("first", {}), npm("second", {}));
   assert.notEqual(npm("first", {}), npm("first", { inner: {} }));
-  const berry = (builds: [string, string][]) =>
+  const berry = (builds: [string, string][], version = "1") =>
     digest(
       "install-state.gz",
-      gzipSync(serialize({ storedBuildState: new Map(builds) })),
+      gzipSync(
+        serialize({
+          storedResolutions: new Map([["inner", version]]),
+          storedBuildState: new Map(builds),
+        }),
+      ),
     );
+  assert.notEqual(berry([], "1"), berry([], "2"));
   assert.equal(berry([["inner", "first"]]), berry([["inner", "second"]]));
   assert.notEqual(berry([["inner", "first"]]), berry([]));
   assert.notEqual(

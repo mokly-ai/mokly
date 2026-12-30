@@ -20,7 +20,8 @@ compile, present or absent. For each selected dependency root, these files are:
 | Yarn Berry      | `.yarn-state.yml`, and `.yarn/install-state.gz` beside the root |
 
 Yarn Berry writes the first of its two files before it runs the install scripts,
-and the second one again after the last script.
+and the second one again after the last script. With `nodeLinker: pnpm`, it
+writes only the second one.
 
 A state file has its state from the start of the request, before the request
 loads a package. When an install ends during the request, the file has another
@@ -47,6 +48,8 @@ files, and a key exists before a render loads its last file.
 Mokly does not see these changes until Serve restarts:
 
 - an install with a package manager that writes none of these files, such as Bun;
+- the end of an install script of Yarn Berry when the project sets another
+  `installStatePath`, and each install when it also sets `nodeLinker: pnpm`;
 - an edit by hand of a file inside an installed package that the source does
   not import itself;
 - a change in a `node_modules` folder that is no selected dependency root, such

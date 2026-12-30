@@ -11,10 +11,7 @@ use mokly_sidecar::results;
 use serde::Serialize;
 
 use crate::bundle_attempt::selected_previews;
-use crate::source_paths::folder_bound;
-
-/// The reserved logical prefix of installation metadata outside a side's source root.
-const INSTALLED: &str = "node_modules/.mokly-roots/installed/";
+use crate::source_paths::{INSTALLED_INPUT_PREFIX, keyed_name};
 
 /// Stylesheet path to its local-to-scoped CSS Modules class names.
 pub(crate) type ClassMaps = BTreeMap<String, BTreeMap<String, String>>;
@@ -132,7 +129,10 @@ pub(crate) fn derive(
         .and_then(|vite| vite.env_inputs.as_ref())
     {
         resolution_digests.extend(env.iter().filter(|input| input.render).filter_map(|input| {
-            let name = input.name.strip_prefix(INSTALLED).unwrap_or(&input.name);
+            let name = input
+                .name
+                .strip_prefix(INSTALLED_INPUT_PREFIX)
+                .unwrap_or(&input.name);
             input
                 .digest
                 .as_ref()
@@ -259,11 +259,8 @@ pub(crate) fn resolution(
     }
     inputs
         .iter()
-        .filter(|(name, _)| !named.contains(*name) && !folder_bound(name))
-        .filter_map(|(name, value)| {
-            let name = name.strip_prefix(INSTALLED).unwrap_or(name);
-            value.as_ref().map(|value| (name.to_owned(), value.clone()))
-        })
+        .filter(|(name, _)| !named.contains(*name))
+        .filter_map(|(name, value)| Some((keyed_name(name)?.to_owned(), value.clone()?)))
         .collect()
 }
 

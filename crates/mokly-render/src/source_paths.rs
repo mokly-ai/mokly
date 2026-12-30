@@ -19,10 +19,16 @@ pub(crate) const SOURCE_INPUT_PREFIX: &str = "node_modules/.mokly-roots/source/"
 /// installation. The index of the repository root and the path below it follow.
 const LINKED_INPUT_PREFIX: &str = "node_modules/.mokly-roots/linked";
 
+/// The name of a read file in a render key, which is equal on both sides that share an
+/// installation, or none for a file that no key holds.
+pub(crate) fn keyed_name(name: &str) -> Option<&str> {
+    (!folder_bound(name)).then(|| name.strip_prefix(INSTALLED_INPUT_PREFIX).unwrap_or(name))
+}
+
 /// Whether the bytes of an installation file depend on the folder of the checkout. The setup digest
 /// of a Vite compile then holds what the file says, and no key holds its bytes. The sidecar lists
 /// the state files in `install-state-files.ts`.
-pub(crate) fn folder_bound(name: &str) -> bool {
+fn folder_bound(name: &str) -> bool {
     let npm = name.strip_suffix("/.package-lock.json");
     let berry = name.strip_suffix(".yarn/install-state.gz");
     npm.is_some_and(|root| root.split('/').any(|folder| folder == "node_modules"))

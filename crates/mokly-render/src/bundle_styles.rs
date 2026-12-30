@@ -18,6 +18,7 @@ use crate::graph_names::GraphNames;
 use crate::postcss_owners::PostcssOwners;
 use crate::render_environment::ClassMaps;
 use crate::renderer_copies::RendererRoots;
+use crate::source_paths::keyed_name;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheets;
 
@@ -129,11 +130,11 @@ impl BundleStyles {
             .read_evidence
             .inputs
             .into_iter()
-            .filter(|(path, _)| {
-                !crate::source_paths::folder_bound(path)
-                    && !(setup && bundle.dependency_digests.contains_key(path))
-            })
-            .map(|(path, versions)| (path, digest(format!("{versions:?}").as_bytes())));
+            .filter(|(path, _)| !(setup && bundle.dependency_digests.contains_key(path)))
+            .filter_map(|(path, versions)| {
+                let hash = digest(format!("{versions:?}").as_bytes());
+                Some((keyed_name(&path)?.to_owned(), hash))
+            });
         match scope {
             InputScope::Ignore => {}
             InputScope::Shared | InputScope::FolderSetup => self.inputs.extend(inputs),

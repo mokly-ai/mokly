@@ -26,7 +26,7 @@ export function installStateFiles(root: string): InstallStateFile[] {
     { file: path.join(root, ".yarn-state.yml") },
     {
       file: path.join(path.dirname(root), ".yarn", "install-state.gz"),
-      content: finishedBuilds,
+      content: resolvedBuilds,
     },
   ];
   const store = virtualStore(root);
@@ -56,14 +56,18 @@ function unnamedLock(bytes: Buffer): unknown {
 }
 
 /**
- * The packages whose install scripts ended. Yarn Berry writes its other state file before it
- * runs these scripts. The value of each entry names the folder of the checkout.
+ * The resolved packages, and those whose install scripts ended. Yarn Berry writes its other state
+ * file before it runs these scripts, and only with the `node-modules` linker. The value of each
+ * build names the folder of the checkout.
  */
-function finishedBuilds(bytes: Buffer): unknown {
-  const { storedBuildState } = deserialize(gunzipSync(bytes)) as {
-    storedBuildState: Map<string, string>;
-  };
-  return [...storedBuildState.keys()].sort();
+function resolvedBuilds(bytes: Buffer): unknown {
+  const { storedResolutions, storedBuildState } = deserialize(
+    gunzipSync(bytes),
+  ) as Record<"storedResolutions" | "storedBuildState", Map<string, string>>;
+  return [
+    [...storedResolutions].map(String).sort(),
+    [...storedBuildState.keys()].sort(),
+  ];
 }
 
 /** The virtual store of pnpm, which holds its state file. A project can choose the folder. */
