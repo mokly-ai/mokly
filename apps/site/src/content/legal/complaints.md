@@ -1,6 +1,6 @@
 ---
 title: Complaints
-effective: 2026-12-23
+effective: 2026-12-30
 ---
 
 This page explains how to make a complaint about Mokly.
