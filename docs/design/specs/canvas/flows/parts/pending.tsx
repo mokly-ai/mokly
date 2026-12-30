@@ -57,7 +57,12 @@ export function PendingUseCase({
     >
       {details.status === "failed" ? (
         <>
-          <UseCaseEntryBar entry={entry} picked={1} steps={TOUR_STEPS} />
+          <UseCaseEntryBar
+            chosen={chosen}
+            entry={entry}
+            picked={1}
+            steps={TOUR_STEPS}
+          />
           <StageState state={details.status}>
             <DetailsCard details={details} kind={entry.kind} />
           </StageState>

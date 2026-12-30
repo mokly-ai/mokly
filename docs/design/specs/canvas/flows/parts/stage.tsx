@@ -27,15 +27,13 @@ import {
  * The frame picker's options of a step: its number and its title, and, where
  * each step shows several frames, one option for each with the frame's name.
  */
-function stepOptions(step: UseCaseStep, chosen: ShownFrames | undefined) {
-  const id = `step-${step.number}`;
+function stepOptions(step: UseCaseStep, chosen: ShownFrames) {
   const label = `${step.number} · ${step.title}`;
-  if (chosen === undefined || !severalViews(chosen)) return [{ id, label }];
   return pickerFrames(step.frames())
     .filter((frame) => showsFrame(chosen, frame))
     .map((frame) => ({
-      id: `${id}-${frame.id}`,
-      label: `${label} · ${frame.label}`,
+      id: `step-${step.number}-${frame.id}`,
+      label: severalViews(chosen) ? `${label} · ${frame.label}` : label,
     }));
 }
 
@@ -94,8 +92,8 @@ export function UseCaseEntryBar({
   picked,
   steps,
 }: {
-  /** The views that each step shows: one by default. */
-  chosen?: ShownFrames | undefined;
+  /** The views that each step shows. */
+  chosen: ShownFrames;
   entry: CanvasEntry;
   /** The step that the picker shows, by its number. */
   picked: number;
@@ -111,7 +109,7 @@ export function UseCaseEntryBar({
       <FramePicker
         frames={options.flat()}
         kind={entry.kind}
-        picked={options[picked - 1]?.[0]?.id ?? `step-${picked}`}
+        picked={options[picked - 1]?.[0]?.id ?? ""}
       />
     </div>
   );

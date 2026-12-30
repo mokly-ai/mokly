@@ -45,29 +45,9 @@
   right: 0;
 }
 
-/* The frame picker shows the glyph of the chosen viewport: Mobile, as on a
-   phone, unless the Frames filter chooses Desktop. */
-.cv-entry-bar[data-cv-kind="use-case"] [data-glyph="desktop"],
-.cv:has([data-cv-frames="desktop"]:checked)
-  .cv-entry-bar[data-cv-kind="use-case"]
-  [data-glyph="mobile"] {
-  display: none;
-}
-
-.cv:has([data-cv-frames="desktop"]:checked)
-  .cv-entry-bar[data-cv-kind="use-case"]
-  [data-glyph="desktop"] {
-  display: inline-flex;
-}
-
-/* Where the picker lists each view of a step, the glyph follows the pick. */
+/* The frame picker shows the glyph of the picked frame's viewport. */
 .cv-entry-bar[data-cv-kind="use-case"]:has(option[value*="-mobile-"]:checked)
-  [data-glyph="mobile"],
-.cv-entry-bar[data-cv-kind="use-case"]:has(option[value*="-desktop-"]:checked)
-  [data-glyph="desktop"] {
-  display: inline-flex;
-}
-
+  [data-glyph="desktop"],
 .cv-entry-bar[data-cv-kind="use-case"]:has(option[value*="-desktop-"]:checked)
   [data-glyph="mobile"] {
   display: none;

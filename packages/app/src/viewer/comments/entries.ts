@@ -101,9 +101,10 @@ function compactViewer(): boolean {
 }
 
 /**
- * The view that a comment on the whole shown entry is about. Where the stage
- * shows one view, as in the compact layout and on a use case, it is that view.
- * A stage with several views gives the selected one, and Desktop for Both.
+ * The view that a comment on the whole shown entry is about: the view of the
+ * stage in the compact layout, which shows one, and on a use case, whose own
+ * filter the selection does not name, so the frame nearest the stage's centre
+ * gives it. Elsewhere it is the selected view, and Desktop for Both.
  */
 export function shownView(
   selection: Pick<ViewerSelection, "viewport" | "scheme">,
@@ -111,8 +112,8 @@ export function shownView(
   entry: CommentEntry | undefined,
   compact: boolean = compactViewer(),
 ): CommentView {
-  const one = compact || (entry?.threads.steps.length ?? 0) > 0;
-  if (one && stage !== undefined) return stage;
+  const staged = compact || (entry?.threads.steps.length ?? 0) > 0;
+  if (staged && stage !== undefined) return stage;
   const both = compact ? "mobile" : "desktop";
   return {
     viewport: selection.viewport === "both" ? both : selection.viewport,

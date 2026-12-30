@@ -47,18 +47,18 @@
   grid-column: 2;
 }
 
-.cv-ff:has(> input:checked) {
+.cv-ff:has(> [data-cv-frames]:checked) {
   background: var(--cv-surface-muted);
   border-color: var(--cv-border-strong);
   border-style: solid;
   color: var(--cv-text);
 }
 
-.cv-ff:has(> input:checked) > .cv-glyph {
+.cv-ff:has(> [data-cv-frames]:checked) > .cv-glyph {
   color: var(--cv-signal-deep);
 }
 
-.cv-ff:has(> input:checked) > .cv-ff-name {
+.cv-ff:has(> [data-cv-frames]:checked) > .cv-ff-name {
   text-decoration: none;
 }
 
@@ -86,11 +86,16 @@
   cursor: default;
 }
 
-.cv-ff:has(> input:disabled) > .cv-ff-name {
+.cv-ff:has(> [data-cv-frames]:disabled) > .cv-ff-name {
   text-decoration: none;
 }
 
-/* The last checked toggle of an axis takes no press, so the axis keeps one. */
+/* An axis keeps one toggle on, so its last checked toggle gives way to a
+   disabled copy, which no press and no key changes. */
+.cv-ff > .cv-ff-held {
+  display: none;
+}
+
 .cv-ff-grid:has([data-cv-frames="mobile"]:not(:checked))
   .cv-ff:has([data-cv-frames="desktop"]),
 .cv-ff-grid:has([data-cv-frames="desktop"]:not(:checked))
@@ -100,4 +105,12 @@
 .cv-ff-grid:has([data-cv-frames="dark"]:not(:checked))
   .cv-ff:has([data-cv-frames="light"]) {
   pointer-events: none;
+
+  > [data-cv-frames]:checked {
+    display: none;
+
+    + .cv-ff-held {
+      display: block;
+    }
+  }
 }

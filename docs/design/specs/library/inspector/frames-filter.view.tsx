@@ -58,7 +58,8 @@ const SCHEME_TOGGLES: readonly FrameToggle[] = [
  * Highlight components switch. A static artboard runs no script, so
  * each toggle and the switch are native checkboxes that start in the shown
  * state; the Canvas stylesheet reads them to hide frames and to reveal the
- * shipped highlight in place. The switch starts in the state that the shell
+ * shipped highlight in place. The last toggle that is on in its axis gives
+ * way to a disabled copy, so the axis keeps it. The switch starts in the state that the shell
  * shows for the depicted view, and a reason disables it with the shell's own
  * sentence. A component set's frames are its variants in each scheme, so it
  * has no viewport toggles, and a light-only screen's Dark toggle is disabled.
@@ -83,6 +84,13 @@ export function FramesFilterView(props: FramesFilterProps) {
                 data-cv-frames={toggle.id}
                 defaultChecked={props[toggle.id] && !absent}
                 disabled={absent}
+                type="checkbox"
+              />
+              <input
+                aria-label={toggle.label}
+                className="cv-ff-held"
+                defaultChecked
+                disabled
                 type="checkbox"
               />
               <CanvasGlyph name={toggle.glyph} size={14} />
