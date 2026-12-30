@@ -34,7 +34,7 @@ form's title.
 
 `app/viewer/branch/plan` draws, as a screen beside
 `app/viewer/branch`, the private project on the free plan whose stage
-card offers an owner **Upgrade** beside the switcher;
+card offers an owner **Upgrade** beside **Choose another thread**;
 `app/viewer/branch/plan-reader` is the same card read by everyone
 else, with one sentence to ask an owner in place of the action. Values and
 copy come from [Billing](./billing.md). The owner's **Upgrade** leads to

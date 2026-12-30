@@ -196,8 +196,8 @@ export function disconnectInstallation(workspaceId: string): void {
  * Record one pull request on the repository the project is linked to.
  *
  * Pull requests reach Mokly as provider observations — webhooks and
- * reconciliation — so no endpoint creates one and the switcher's pull-request
- * half is untestable without writing the row those would. It attaches to the
+ * reconciliation — so no endpoint creates one and the command palette's
+ * pull requests are untestable without writing the row those would. It attaches to the
  * project's own installed repository rather than inventing a second one,
  * because a project reads the pull requests of the repository it publishes
  * from. The publication that names this number is published through the real
@@ -228,7 +228,7 @@ export function fillPullRequest(
 
 /**
  * Give a project one admitted publication on each of `count` numbered branches,
- * so its branch list runs past one page and the switcher has a cursor to follow.
+ * so its branch list runs past one page and the command palette has a cursor to follow.
  *
  * Branches reach Mokly as provider observations or as the branch a publication
  * named, and these rows are the second, which is what a repository with more

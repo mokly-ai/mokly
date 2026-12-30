@@ -24,7 +24,7 @@ type Element = DefaultTreeAdapterMap["element"];
 /** One drawn page: the whole document, and its `main` landmark parsed. */
 export interface DrawnPage {
   html: string;
-  main: DefaultTreeAdapterMap["documentFragment"];
+  main: DefaultTreeAdapterMap["documentFragment"] | Element;
 }
 
 export function drawnPage(
@@ -34,6 +34,19 @@ export function drawnPage(
 ): DrawnPage {
   const html = readFileSync(screenFile(id, viewport, scheme), "utf8");
   return { html, main: parseFragment(html.slice(html.indexOf("<main"))) };
+}
+
+/**
+ * One drawn page as its open layer: what a dialog or a panel over the viewer
+ * draws, without the inert viewer beneath it. A page with no layer is itself.
+ */
+export function drawnLayer(
+  id: string,
+  viewport: Viewport = "desktop",
+): DrawnPage {
+  const page = drawnPage(id, viewport);
+  const [layer] = byClass(page.main, "fo-viewer-surface");
+  return layer === undefined ? page : { html: page.html, main: layer };
 }
 
 /** Every drawn action, as its tone and its label, in document order. */

@@ -12,6 +12,7 @@ address shows and the keys that stay in the query.
 | `/:workspace/:project`                               | The project                      |
 | `/:workspace/:project/branches/<branch>`             | A branch                         |
 | `/:workspace/:project/pull-requests/:number`         | A pull request                   |
+| `/:workspace/:project/threads/<short ID>`            | A [thread](./threads.md)         |
 | Each address above with `/~/<entry path>` at the end | One catalogue entry on that page |
 
 An example is

@@ -19,6 +19,7 @@ import type {
  */
 
 const app = "https://app.example.test";
+const api = "https://api.example.test";
 const loopback = "http://127.0.0.1:41926/callback";
 const challenge = "_-BU_nrgy23GXDr5th1SCfQ5hR20PQulmXM33xVGaOs";
 
@@ -48,7 +49,7 @@ function cliRequest(
 
 /** The request of an address that the reader can allow. */
 function allowable(search: string): AuthorizationRequest {
-  const reading = readAuthorizationRequest(search, app);
+  const reading = readAuthorizationRequest(search, app, api);
   assert.ok(reading.kind === "valid", "the request reads as " + reading.kind);
   return reading.request;
 }
@@ -115,10 +116,17 @@ test("the desktop app's one redirect may go unnamed", () => {
 test("an unknown client or redirect has nowhere to answer, so it is invalid", () => {
   const cases: Record<string, string> = {
     "no client": cliRequest({ client_id: undefined }),
-    "an unknown client": cliRequest({ client_id: "other-cli" }),
+    "an outside app with no redirect": cliRequest({
+      client_id: "other-cli",
+      redirect_uri: undefined,
+    }),
     "a repeated client": cliRequest({ client_id: ["mokly-cli", "mokly-cli"] }),
     "no redirect for a client with two": cliRequest({
       redirect_uri: undefined,
+    }),
+    "a redirect that no outside app may use": cliRequest({
+      client_id: "other-cli",
+      redirect_uri: "javascript://host/%0Aalert(1)",
     }),
     "a repeated redirect": cliRequest({ redirect_uri: [loopback, loopback] }),
     "another loopback host": cliRequest({
@@ -136,7 +144,11 @@ test("an unknown client or redirect has nowhere to answer, so it is invalid", ()
     }),
   };
   for (const [name, search] of Object.entries(cases))
-    assert.equal(readAuthorizationRequest(search, app).kind, "invalid", name);
+    assert.equal(
+      readAuthorizationRequest(search, app, api).kind,
+      "invalid",
+      name,
+    );
 });
 
 test("every other request error goes back to the redirect with the state", () => {
@@ -199,7 +211,16 @@ test("every other request error goes back to the redirect with the state", () =>
       cliRequest({ scope: "publish  builds:read" }),
       back("invalid_scope"),
     ],
+    [
+      "the resource of an outside app",
+      cliRequest({ resource: api + "/mcp" }),
+      back("invalid_target"),
+    ],
   ];
   for (const [name, search, answer] of cases)
-    assert.equal(refusal(readAuthorizationRequest(search, app)), answer, name);
+    assert.equal(
+      refusal(readAuthorizationRequest(search, app, api)),
+      answer,
+      name,
+    );
 });

@@ -50,6 +50,10 @@ export type CreateProjectApiKey = Schemas["CreateProjectApiKey"];
 export type CreatePersonalApiKey = Schemas["CreatePersonalApiKey"];
 /** One signed-in app: an OAuth login of the reader. */
 export type OAuthLogin = Schemas["OAuthLoginView"];
+/** What the server says about one outside app: a name that the app gave. */
+export type OutsideApp = Schemas["OAuthClientView"];
+/** A one-use code for a client, and the server that issued it. */
+export type AuthorizationCode = Schemas["AuthorizationCodeView"];
 /** The authorization request that the approval page sends after Allow. */
 export type AuthorizationInput = Schemas["AuthorizationInput"];
 /** An installed repository the GitHub App can read. */

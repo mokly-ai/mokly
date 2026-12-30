@@ -26,7 +26,7 @@ import type { Spent } from "./state";
 /**
  * The sign-in notice of a member whose GitHub token Mokly cannot use, with
  * its one way on, Sign in with GitHub. `frame` is `plain` in a dialog's body,
- * such as the New branch dialog's.
+ * such as the New thread box's.
  */
 export function SignInNotice({ frame }: { frame?: AgentNoticeFrame }) {
   const signIn = useGitHubSignIn();
@@ -65,14 +65,17 @@ export function SpentNotice({
   onOpenBilling,
   onRecheck,
   frame,
+  tone = "primary",
 }: {
   spent: Spent;
   owner: boolean;
   onOpenBilling: () => void;
   /** Read the project again, which removes the notice once time is back. */
   onRecheck: () => void;
-  /** `plain` in a dialog's body, such as the New branch dialog's. */
+  /** `plain` in a dialog's body, such as the New thread box's. */
   frame?: AgentNoticeFrame;
+  /** `secondary` where the frame has a filled action of its own. */
+  tone?: "primary" | "secondary";
 }) {
   useSpentRecheck(onRecheck);
   const words = spentWords(spent, owner);
@@ -85,7 +88,7 @@ export function SpentNotice({
         words.action && (
           <Action
             label={words.action}
-            tone="primary"
+            tone={tone}
             size="sm"
             onPress={onOpenBilling}
             testID="agent-spent-billing"
@@ -108,13 +111,16 @@ export function NoLoginNotice({
   onConnect,
   onOpenBilling,
   frame,
+  tone = "primary",
 }: {
   data: LoginRequired | undefined;
   owner: boolean;
   onConnect: () => void;
   onOpenBilling: () => void;
-  /** `plain` in a dialog's body, such as the New branch dialog's. */
+  /** `plain` in a dialog's body, such as the New thread box's. */
   frame?: AgentNoticeFrame;
+  /** `secondary` where the frame has a filled action of its own. */
+  tone?: "primary" | "secondary";
 }) {
   const words = noLoginWords(data, owner);
   return (
@@ -126,7 +132,7 @@ export function NoLoginNotice({
         <>
           <Action
             label={noticeCopy.noLogin.action}
-            tone="primary"
+            tone={tone}
             size="sm"
             onPress={onConnect}
             testID="agent-connect"
@@ -189,9 +195,13 @@ export function SkippedLoginLine({
  * The line over the reader's composer while the operator pauses agent
  * messages, with no action. A turn that runs still finishes.
  */
-export function PausedLine() {
+export function PausedLine({ frame }: { frame?: AgentNoticeFrame }) {
   return (
-    <AgentLine glyph={<Icon name="problem" size={14} />} tone="warning">
+    <AgentLine
+      frame={frame}
+      glyph={<Icon name="problem" size={14} />}
+      tone="warning"
+    >
       {noticeCopy.paused}
     </AgentLine>
   );

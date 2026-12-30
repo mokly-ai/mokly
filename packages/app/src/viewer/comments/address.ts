@@ -13,27 +13,37 @@ import {
 } from "../../navigation/query";
 
 /** The address key that names the open thread by its UUID. */
-export const threadKey = "thread";
+export const threadKey = "commentThread";
+
+/** The key that links gave the open thread before a project had threads. */
+const earlierKey = "thread";
+
+const threadKeys: ReadonlySet<string> = new Set([threadKey, earlierKey]);
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The open thread that a query names: one UUID, or nothing. `corrected` says
  * that the query carries the key with another value, which the viewer removes
- * with a correction.
+ * with a correction. `earlier` says that the query still has the earlier key,
+ * which the viewer replaces.
  */
 export function readThreadKey(search: string): {
   thread: string | undefined;
   corrected: boolean;
+  earlier: boolean;
 } {
-  const raw = readQuery(search)[threadKey];
-  if (raw === undefined) return { thread: undefined, corrected: false };
+  const query = readQuery(search);
+  const raw = query[threadKey] ?? query[earlierKey];
+  const earlier = query[earlierKey] !== undefined;
+  if (raw === undefined)
+    return { thread: undefined, corrected: false, earlier };
   if (typeof raw === "string" && uuid.test(raw))
-    return { thread: raw, corrected: false };
-  return { thread: undefined, corrected: true };
+    return { thread: raw, corrected: false, earlier };
+  return { thread: undefined, corrected: true, earlier };
 }
 
-/** The address of `search` on the path the reader is on, with `thread` set. */
+/** The address of `search` on the path the reader is on, with the thread set. */
 export function threadHref(
   pathname: string,
   search: string,
@@ -41,17 +51,23 @@ export function threadHref(
 ): string {
   const query =
     thread === undefined
-      ? removeQueryKeys(search, new Set([threadKey]))
-      : setQueryValue(search, threadKey, thread);
+      ? removeQueryKeys(search, threadKeys)
+      : setQueryValue(
+          removeQueryKeys(search, new Set([earlierKey])),
+          threadKey,
+          thread,
+        );
   return query.length > 0 ? pathname + "?" + query : pathname;
 }
 
-/** The writes of the `thread` key, and the thread that the address names. */
+/** The writes of the open thread's key, and the thread that the address names. */
 export interface ThreadAddress {
   /** The open thread, or nothing for the list. */
   thread: string | undefined;
   /** Whether the address carries a value of the key that is no UUID. */
   corrected: boolean;
+  /** Whether the address names the thread by the earlier key. */
+  earlier: boolean;
   /**
    * Open a thread: from the list, one new entry; from another thread, the
    * entry of that thread, replaced.
@@ -61,6 +77,8 @@ export interface ThreadAddress {
   toList: () => void;
   /** Remove the key with a correction that keeps every other key. */
   drop: () => void;
+  /** Give the thread its key of today in the same entry. */
+  rename: () => void;
 }
 
 /**
@@ -70,7 +88,7 @@ export interface ThreadAddress {
  */
 export function useThreadAddress(pathname: string): ThreadAddress {
   const search = useAddressSearch();
-  const { thread, corrected } = readThreadKey(search);
+  const { thread, corrected, earlier } = readThreadKey(search);
   const write = useCallback(
     (next: string | undefined, replace: boolean) =>
       writeAddress(threadHref(pathname, currentSearch(), next), replace),
@@ -90,5 +108,9 @@ export function useThreadAddress(pathname: string): ThreadAddress {
     write(undefined, true);
   }, [write]);
   const drop = useCallback(() => write(undefined, true), [write]);
-  return { thread, corrected, open, toList, drop };
+  const rename = useCallback(
+    () => write(readThreadKey(currentSearch()).thread, true),
+    [write],
+  );
+  return { thread, corrected, earlier, open, toList, drop, rename };
 }

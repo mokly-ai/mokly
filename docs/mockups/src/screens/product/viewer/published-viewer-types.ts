@@ -33,6 +33,16 @@ export interface AgentTab {
 }
 
 /**
+ * The Threads panel that a drawing shows above the catalogue, in the same
+ * floating panel. On a phone the two share one sheet, which `sheet` draws
+ * open.
+ */
+export interface ThreadsView {
+  panel: ReactNode;
+  sheet?: boolean;
+}
+
+/**
  * The right panel open on Inspect with a part of the first frame selected,
  * and what the stage shows under it: frames that draw a rendered `change`,
  * and `status` over the preview, such as the status of a prop edit's render.

@@ -18,22 +18,22 @@ directory beside the screens of its folder. The
 screen root owns the document's single `main` landmark and `h1`; the page
 beneath is rendered inert with `aria-hidden` and keeps no landmark of its own.
 
-| Path                            | Canonical content and action                                                                      | Empty / missing data                             | Error recovery                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
-| `app/settings/sections`         | Section list, linking every pane                                                                  | No workspace; create one                         | Settings couldn't load; retry        |
-| `app/settings/account`          | Name, email, GitHub connection, sign out                                                          | No name set; GitHub not connected                | Save refused beside its control      |
-| `app/settings/personal-keys`    | The reader's keys: what each may do, the project that limits it, its end and last use; Create key | Create a personal API key                        | API keys couldn't load; retry        |
-| `app/settings/signed-in-apps`   | Each sign-in: client, device label, what it may do, last use, and the row menu's Revoke           | No signed-in apps                                | Signed-in apps couldn't load; retry  |
-| `app/settings/agents`           | The member's login for Claude, with its kind and row menu                                         | Not connected; Connect                           | Logins couldn't load; retry          |
-| `app/settings/workspace-agents` | The workspace's login for Claude, with its kind and row menu                                      | Not connected; Connect                           | Logins couldn't load; retry          |
-| `app/settings/workspace`        | Name, plan, slug/address, GitHub accounts fact and projects overview                              | No projects; the next setup step                 | Projects couldn't load; retry        |
-| `app/settings/github`           | Connected GitHub accounts, each row's three-dot menu, Add GitHub account                          | No GitHub accounts yet; add one                  | GitHub accounts couldn't load; retry |
-| `app/settings/members`          | People and pending invitations in one list, Invite, each row's three-dot menu                     | The reader alone; Invite                         | Members couldn't load; retry         |
-| `app/settings/billing`          | Plan, Editors and Collaborators in use, monthly total, Manage billing, the agent pool             | Free plan; Upgrade to Team with prices and trial | Billing couldn't load; retry         |
-| `app/settings/project`          | Name, slug/address, repository/config, visibility, Automatic builds switch                        | No editable changes                              | Save failed; retain values           |
-| `app/settings/project-keys`     | The project's keys: what each may do, its end and last use; Create key and each row's menu        | Create a project API key                         | API keys couldn't load; retry        |
-| `app/settings/access`           | Inherited workspace access and project grants                                                     | No additional project grants                     | Access couldn't load; retry          |
-| `app/settings/danger`           | Consequences, name confirmation and Delete project                                                | Empty confirmation; disabled delete              | Deletion failed; retain name         |
+| Path                            | Canonical content and action                                                                                 | Empty / missing data                             | Error recovery                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------ |
+| `app/settings/sections`         | Section list, linking every pane                                                                             | No workspace; create one                         | Settings couldn't load; retry        |
+| `app/settings/account`          | Name, email, GitHub connection, sign out                                                                     | No name set; GitHub not connected                | Save refused beside its control      |
+| `app/settings/personal-keys`    | The reader's keys: what each may do, the project that limits it, its end and last use; Create key            | Create a personal API key                        | API keys couldn't load; retry        |
+| `app/settings/signed-in-apps`   | Each sign-in, newest first: client and device label, or outside app and its domain; access, last use, Revoke | No signed-in apps                                | Signed-in apps couldn't load; retry  |
+| `app/settings/agents`           | The member's login for Claude, with its kind and row menu                                                    | Not connected; Connect                           | Logins couldn't load; retry          |
+| `app/settings/workspace-agents` | The workspace's login for Claude, with its kind and row menu                                                 | Not connected; Connect                           | Logins couldn't load; retry          |
+| `app/settings/workspace`        | Name, plan, slug/address, GitHub accounts fact and projects overview                                         | No projects; the next setup step                 | Projects couldn't load; retry        |
+| `app/settings/github`           | Connected GitHub accounts, each row's three-dot menu, Add GitHub account                                     | No GitHub accounts yet; add one                  | GitHub accounts couldn't load; retry |
+| `app/settings/members`          | People and pending invitations in one list, Invite, each row's three-dot menu                                | The reader alone; Invite                         | Members couldn't load; retry         |
+| `app/settings/billing`          | Plan, Editors and Collaborators in use, monthly total, Manage billing, the agent pool                        | Free plan; Upgrade to Team with prices and trial | Billing couldn't load; retry         |
+| `app/settings/project`          | Name, slug/address, repository/config, visibility, Automatic builds switch                                   | No editable changes                              | Save failed; retain values           |
+| `app/settings/project-keys`     | The project's keys: what each may do, its end and last use; Create key and each row's menu                   | Create a project API key                         | API keys couldn't load; retry        |
+| `app/settings/access`           | Inherited workspace access and project grants                                                                | No additional project grants                     | Access couldn't load; retry          |
+| `app/settings/danger`           | Consequences, name confirmation and Delete project                                                           | Empty confirmation; disabled delete              | Deletion failed; retain name         |
 
 `app/settings/sections` is the settings index. Mobile presents it at the
 `/settings` route, and the desktop dialog shows it when no pane is named.
@@ -89,6 +89,7 @@ five drawings:
 | `app/settings/signed-in-apps/revoke`             | `app/settings/signed-in-apps`           | Screen   | The revoke confirmation naming the app and its device label, with its working state                |
 | `app/settings/signed-in-apps/revoke/menu`        | `app/settings/signed-in-apps/revoke`    | Variant  | The row's three-dot menu open                                                                      |
 | `app/settings/signed-in-apps/revoke/current`     | `app/settings/signed-in-apps/revoke`    | Variant  | The window revoking its own sign-in, which warns that it signs out                                 |
+| `app/settings/signed-in-apps/revoke/outside`     | `app/settings/signed-in-apps/revoke`    | Variant  | Revoking a connected outside app, named by the app alone, which comes back when connected again    |
 | `app/settings/members/scope-loading`             | `app/settings/members`                  | Screen   | The pane asked for by address while the scope loads: its wait, with the heading People as it is    |
 | `app/settings/members/menu`                      | `app/settings/members`                  | Screen   | A person's row menu open: Change role… and Remove from workspace…                                  |
 | `app/settings/members/invite`                    | `app/settings/members`                  | Screen   | The invite modal: Email, Role with what it can do, the seat it adds on Team                        |

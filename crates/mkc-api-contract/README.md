@@ -135,7 +135,7 @@ response rendering or its server values.
 - [openapi/tagged.rs](./src/openapi/tagged.rs) — `ClosedTaggedVariants`, which closes each object variant without a rule for other fields, and names the live messages that stay open.
 - [openapi/account.rs](./src/openapi/account.rs) — the browser session, sign-in and account contracts.
 - [openapi/api_keys.rs](./src/openapi/api_keys.rs) and [openapi/publish_targets.rs](./src/openapi/publish_targets.rs) — key creation, listing, revocation and publish-target lookup.
-- [openapi/oauth.rs](./src/openapi/oauth.rs) — OAuth discovery, browser approval, form exchange and revocation, and Signed-in apps.
+- [openapi/oauth.rs](./src/openapi/oauth.rs) — OAuth discovery, MCP resource metadata, outside app registration and lookup, browser approval, token exchange, and Signed-in apps.
 - [openapi/builds.rs](./src/openapi/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
 - [openapi/comments.rs](./src/openapi/comments.rs) — the seven screen comment operations and their declared reasons.
 - [openapi/live.rs](./src/openapi/live.rs) — the project WebSocket operation and message components.
@@ -149,8 +149,9 @@ response rendering or its server values.
 - [openapi/deferred/](./src/openapi/deferred/) — request and answer types for deferred approval operations.
 - [openapi/error.rs](./src/openapi/error.rs), [openapi/reason_data.rs](./src/openapi/reason_data.rs) and [openapi/reasons.rs](./src/openapi/reasons.rs) — the error envelope as one closed variant per data type, keyed by `reason`, the pairs of each data type with its reasons, and the reason spellings of the operation contracts.
 - [operation.rs](./src/operation.rs) and [operation_policy.rs](./src/operation_policy.rs) — `Operation`, the typed operation IDs, and their classification; `anonymous_read()` names the reads that need no session.
+- [optional_configuration.rs](./src/optional_configuration.rs) — `OptionalConfiguration`, the runtime configurations that groups of operations need.
 - [route_scope.rs](./src/route_scope.rs) — `Operation::require_scope` applies the exhaustive route scope mapping to a verified credential; `accepts_api_key` and `accepts_oauth_access` give the bearer credentials of each operation.
-- [error.rs](./src/error.rs) — `ApiError` and `Result`, with the delegated [agent_session_error.rs](./src/agent_session_error.rs), [build_error.rs](./src/build_error.rs), [connect_error.rs](./src/connect_error.rs), [github_error.rs](./src/github_error.rs), [sign_in_error.rs](./src/sign_in_error.rs) and [upload_error.rs](./src/upload_error.rs) reason catalogues; `UploadError::UnsupportedVersion` carries the fixed 426 message.
+- [error.rs](./src/error.rs) — `ApiError` and `Result`, with the delegated [agent_session_error.rs](./src/agent_session_error.rs), [build_error.rs](./src/build_error.rs), [connect_error.rs](./src/connect_error.rs), [github_error.rs](./src/github_error.rs), [sign_in_error.rs](./src/sign_in_error.rs), [thread_error.rs](./src/thread_error.rs) and [upload_error.rs](./src/upload_error.rs) reason catalogues; `UploadError::UnsupportedVersion` carries the fixed 426 message.
 - [error_data.rs](./src/error_data.rs) — the typed `data` of the conflict and precondition reasons.
 - [value_error.rs](./src/value_error.rs) — a refused domain value as the `validation-failed` reason.
 - [payload.rs](./src/payload.rs) — `Page`, the envelope for common cursor-paged lists with its required, nullable `nextCursor`.
@@ -158,6 +159,7 @@ response rendering or its server values.
 - [builds/](./src/builds/) — the build answers and enums, the `HistoryEntry` row of [Viewer history](../../docs/protocol/cloud/viewer-history.md#listhistory), the build reference and the log window query.
 - [viewer/](./src/viewer/) — viewer response types and publication failure codes. Viewer responses use the shared `PublicationState` from `mkc-domain`.
 - [comments/](./src/comments/) — screen comment requests, responses and filters. Its validators check the request form before the server checks the anchor against a publication.
+- [threads/](./src/threads/) — the [thread](../../docs/protocol/cloud/threads.md) inputs, their checks, the list filter and the answers.
 - [agent_sessions/](./src/agent_sessions/) — the agent branch, session, event, credit, screen grant and file diff answers, and the session inputs.
 - [agent_logins/](./src/agent_logins/), [billing/](./src/billing/) and [github/](./src/github/) — the login, billing and GitHub inputs and answers.
 - [test_support/](./src/test_support/) — the helpers of the `test-support` feature.

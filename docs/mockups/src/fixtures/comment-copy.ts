@@ -59,7 +59,7 @@ export const commentCopy = {
   showView: "Show it",
   hiddenMark: "Hidden view",
   /** A version conflict: the thread reloaded and kept the reader's text. */
-  conflict: "This thread changed. Check your text, then save again.",
+  conflict: "This conversation changed. Check your text, then save again.",
   /** Leaving the screen with a draft that is not sent. */
   discardQuestion: "Discard this draft?",
   discard: "Discard",

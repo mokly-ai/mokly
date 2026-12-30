@@ -9,6 +9,7 @@ import { useKeptPaletteReads } from "./kept-reads";
 import type { PanelRow } from "./panel-rows";
 import { followed, readRefs, rowFor } from "./ref-rows";
 import type { Refs } from "./ref-rows";
+import type { ThreadPlace } from "./threads-read";
 
 /** Where the reference rows lead from, and what the reader is on. */
 export interface RefPlace {
@@ -21,13 +22,15 @@ export interface RefPlace {
    * Current: at one commit or a build, the row leads back to the reference.
    */
   address?: PublicationRef;
+  /** The project's threads, for a reader who has them. */
+  threads?: ThreadPlace;
   onFollow: (href: string) => void;
-  /** Called as the reader follows an agent branch's row, with its name. */
+  /** Called as the reader opens a branch or a thread, with the branch. */
   onFollowAgent?: (branch: string) => void;
 }
 
 /**
- * The read of every reference of the project, which the palette's Branches
+ * The read of every reference of the project, which the palette's Threads
  * and All share. The rows wait for the page's configuration answer, so that
  * agent branches never join a list that the reader already sees. Nothing is
  * read until `enabled`. A palette that opens again lists the project's kept

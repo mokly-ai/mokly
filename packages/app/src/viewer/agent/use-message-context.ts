@@ -8,7 +8,7 @@ import type { MessageContext, StagePlace } from "./message-context";
 /**
  * The context that the next message of the reader gives: the stage's view
  * and selection on the branch that it shows, which the Agent tab's composer
- * and the New branch dialog share. Remove leaves it out of one message.
+ * and the New thread box share. Remove leaves it out of one message.
  */
 export interface MessageContextState {
   /** The context of the chip, or nothing: no frame, or Remove. */

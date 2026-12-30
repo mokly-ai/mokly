@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import type { Ref } from "react";
 import type { TextInput } from "react-native";
 
-import { AgentAside, AgentRefusal } from "@mokly/ui/agent-notices";
+import { AgentRefusal } from "@mokly/ui/agent-notices";
 
 import { canRetry, formError } from "../../api/form-error";
 import { writeFailure } from "../../components/write-failure";
@@ -18,7 +18,7 @@ import {
 } from "../../settings/write";
 
 import { Composer } from "./composer";
-import { agentCopy, composerCopy, noticeCopy } from "./copy";
+import { composerCopy, noticeCopy } from "./copy";
 import { creditLine } from "./credit-line";
 import {
   CreditLine,
@@ -45,7 +45,7 @@ export interface FootExits {
 
 /**
  * The reader's own composer, in its refusal frame: the lines over it, the
- * line of a draft on a branch that Mokly did not make, the rows of a refusal
+ * rows of a refusal
  * at the workspace's limit, and the send's cause above the composer's box
  * with Details beneath it.
  */
@@ -113,11 +113,6 @@ function OwnComposer({
   return (
     <>
       {lines}
-      {foot.startsFrom !== undefined && (
-        <AgentAside place="above">
-          {agentCopy.startsFrom(foot.startsFrom)}
-        </AgentAside>
-      )}
       <AgentRefusal
         rows={foot.limit && <LimitRows branches={foot.limit.branches} />}
       >
@@ -137,11 +132,8 @@ function OwnComposer({
                   session && again
                     ? tab.sendAgain(session, again)
                     : tab.sendFrom(place),
-                // A draft that no start branch is known for sends nothing,
-                // and nothing goes while agent messages are paused.
-                held:
-                  (place.kind === "branch-draft" && place.branch === "") ||
-                  paused,
+                // Nothing goes while agent messages are paused.
+                held: paused,
                 repeats: again !== undefined,
               }}
               stop={{ write: stop, onStop }}

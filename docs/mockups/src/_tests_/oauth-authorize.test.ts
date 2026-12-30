@@ -95,7 +95,7 @@ test("the approval page names the account and the request, and offers Allow only
       // A request the page cannot answer sends nothing, so its line says where
       // to start again and no reference is disclosed.
       assert.equal(
-        drawing.html.includes("Start again from the Mokly CLI or app."),
+        drawing.html.includes("Start again from the app that sent you here."),
         state === "/empty",
         where,
       );

@@ -11,12 +11,12 @@ import { isScreenPath } from "./screen-path";
 
 /**
  * The overlays over the viewer; an absent value means every one is shut. The
- * command palette's tabs are panels too: All is `search`, Branches is
- * `switcher`, History is `history`, and Screens and Actions are their own.
+ * command palette's tabs are panels too: All is `search`, and Threads, History,
+ * Screens and Actions are their own.
  */
 const panels = [
   "projects",
-  "switcher",
+  "threads",
   "history",
   "share",
   "search",

@@ -21,15 +21,15 @@ import {
   titles,
 } from "./palette-fixtures";
 
-test("the tabs are All, Branches, History, Screens and Actions, and the old panel addresses open Branches and History", () => {
+test("the tabs are All, Threads, History, Screens and Actions, and each tab's panel address opens it", () => {
   assert.deepEqual(paletteTabs, [
     "search",
-    "switcher",
+    "threads",
     "history",
     "screens",
     "actions",
   ]);
-  for (const panel of ["switcher", "history", "search", "screens", "actions"])
+  for (const panel of ["threads", "history", "search", "screens", "actions"])
     assert.equal(
       readViewerState({ panel }, { scheme: "light" }).state.panel,
       panel,
@@ -40,17 +40,17 @@ test("the tabs are All, Branches, History, Screens and Actions, and the old pane
 
 test("focus returns to the pill and History from their tabs, and to no control from All, Screens and Actions", () => {
   assert.deepEqual(
-    ["switcher", "history", "search", "screens", "actions", "share"].map(
+    ["threads", "history", "search", "screens", "actions", "share"].map(
       (panel) => panelOpener(panel as Parameters<typeof panelOpener>[0]),
     ),
-    ["switcher", "history", undefined, undefined, undefined, "share"],
+    ["threads", "history", undefined, undefined, undefined, "share"],
   );
 });
 
-test("All's placeholder names every tab on a pointer surface and says Search on a compact one", () => {
+test("All's placeholder names what it finds on a pointer surface and says Search on a compact one", () => {
   assert.equal(
     palettePlaceholder("search", false),
-    "Search branches, history, screens and actions",
+    "Search threads, branches, screens and actions",
   );
   assert.equal(palettePlaceholder("search", true), "Search");
   assert.equal(palettePlaceholder("screens", true), "Search screens");
@@ -106,7 +106,7 @@ test("History's search matches a row's time, state and short SHA", () => {
 test("the actions show only the controls that the viewer offers", async () => {
   const { matchingActions, paletteActions } = await palette();
   assert.deepEqual(titles(paletteActions(actionInput())), [
-    ["This branch", ["New branch", "Share", "Copy link", "Show changes only"]],
+    ["This thread", ["New thread", "Share", "Copy link", "Show changes only"]],
     ["Project", ["Switch project", "Settings"]],
     [
       "Account",
@@ -121,7 +121,7 @@ test("the actions show only the controls that the viewer offers", async () => {
   ]);
   const offered = paletteActions(
     actionInput({
-      newBranch: undefined,
+      newThread: undefined,
       share: undefined,
       copyLink: undefined,
       comparable: false,
@@ -130,7 +130,7 @@ test("the actions show only the controls that the viewer offers", async () => {
   );
   const signedOut = paletteActions(
     actionInput({
-      newBranch: undefined,
+      newThread: undefined,
       projects: undefined,
       settings: undefined,
       feedback: undefined,
@@ -143,7 +143,7 @@ test("the actions show only the controls that the viewer offers", async () => {
     ["Account", ["Switch to dark theme", "Docs", "Changelog", "Sign in"]],
   ]);
   // Copy link copies Share's link, so it shows only where Share does.
-  assert.deepEqual(titles(offered).slice(0, 1), [["This branch", []]]);
+  assert.deepEqual(titles(offered).slice(0, 1), [["This thread", []]]);
   assert.equal(offered[2]?.rows[0]?.title, "Switch to light theme");
   const changes = paletteActions(
     actionInput({ view: "changes", comparable: false }),

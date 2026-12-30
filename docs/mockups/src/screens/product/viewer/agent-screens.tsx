@@ -11,7 +11,7 @@ import {
   StartingPanel,
   WorkingPanel,
 } from "./agent-session-panels";
-import { BranchDraftPanel } from "./agent-start-panels";
+import { BranchDraftPanel, MainBranchPanel } from "./agent-start-panels";
 import { agentPath } from "./agent-tabs";
 
 /**
@@ -100,16 +100,14 @@ export function AgentDiffScreen({ viewport }: { viewport: Viewport }) {
   );
 }
 
-/** The draft on the default branch, whose first message starts a branch. */
+/** The default branch, where the tab offers New thread. */
 export function AgentEmptyScreen({ viewport }: { viewport: Viewport }) {
   return (
     <AgentPage
       viewport={viewport}
       screen={agentPath + "/empty"}
       stage={{ kind: "published", branch: mainBranch }}
-      panel={
-        <BranchDraftPanel viewport={viewport} branch={defaultBranch.name} />
-      }
+      panel={<MainBranchPanel viewport={viewport} />}
     />
   );
 }
@@ -128,8 +126,6 @@ export function AgentOnBranchScreen({ viewport }: { viewport: Viewport }) {
       panel={
         <BranchDraftPanel
           viewport={viewport}
-          branch={readBranch.name}
-          onBranch
           message="Make the hero button larger"
         />
       }

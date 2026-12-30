@@ -73,7 +73,7 @@ test("a signed-out reader's bar names the project in text and offers Sign in in 
     ["Share", "Sign in"],
   );
   assert.equal(byClass(drawn, "fo-canvas-avatar").length, 0);
-  assert.equal(byClass(drawn, "fo-pill-join").length, 0);
+  assert.equal(byClass(drawn, "fo-threads").length, 0);
   assert.equal(
     role(drawn, "tab").some((tab) => label(tab) === "Agent"),
     false,

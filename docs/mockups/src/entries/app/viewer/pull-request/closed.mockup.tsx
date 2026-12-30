@@ -14,7 +14,7 @@ const screens = {
 export default defineScreen({
   title: "Pull request · Closed",
   description:
-    "Pull request — a closed pull request with nothing published. A closed pull request gets no new build, so the stage names its state and offers the switcher, never a way to publish it.",
+    "Pull request — a closed pull request with nothing published. A closed pull request gets no new build, so the stage names its state and offers another thread, never a way to publish it.",
   tags: ["product", "canvas", "viewer", "closed"],
   propSchema: {
     type: "object",
@@ -32,7 +32,7 @@ export default defineScreen({
       slug: "merged",
       title: "Pull request · Closed · Merged",
       description:
-        "Pull request — a pull request from a fork, merged with nothing published; the stage says it was merged and offers the switcher.",
+        "Pull request — a pull request from a fork, merged with nothing published; the stage says it was merged and offers another thread.",
       tags: ["product", "canvas", "viewer", "merged"],
       props: { state: "merged" },
     },

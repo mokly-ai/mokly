@@ -1,13 +1,13 @@
 import { Action } from "../../components/action";
 import { Choice } from "../../components/controls";
 import {
-  createThread,
+  createCommentThread,
   deleteComment,
   editComment,
-  replyToThread,
-  setThreadState,
+  replyToCommentThread,
+  setCommentThreadState,
 } from "../../data/comments";
-import type { ThreadAnchor } from "../../data/comments";
+import type { CommentThreadAnchor } from "../../data/comments";
 
 import type { CommentCalls, NewThreadInput } from "./content";
 import { commentCopy, screenField } from "./copy";
@@ -16,9 +16,9 @@ import type { CommentPick, PickChoice } from "./pick";
 
 /** The writes of the Comments tab against the API. */
 export const apiCalls: CommentCalls = {
-  createThread,
-  replyToThread,
-  setThreadState,
+  createCommentThread,
+  replyToCommentThread,
+  setCommentThreadState,
   editComment,
   deleteComment,
 };
@@ -34,7 +34,7 @@ export function newThreadParts(input: {
   pick: CommentPick;
   pickable: boolean;
   screenTitle: string;
-  screenAnchor: () => ThreadAnchor;
+  screenAnchor: () => CommentThreadAnchor;
 }): NewThreadInput {
   const { pick } = input;
   const { picked } = pick;
