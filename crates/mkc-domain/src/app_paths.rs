@@ -64,6 +64,11 @@ pub fn pull_request(workspace: &WorkspaceSlug, project: &ProjectSlug, number: i6
     )
 }
 
+/// Canonical application path for one thread, by its short ID.
+pub fn thread(workspace: &WorkspaceSlug, project: &ProjectSlug, short_id: &str) -> String {
+    format!("{}/threads/{short_id}", self::project(workspace, project))
+}
+
 /// The part that ends a page's own path and starts the path of one screen. Git
 /// allows it in no branch name.
 const SCREEN_MARKER: &str = "~";

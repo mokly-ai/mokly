@@ -5,8 +5,9 @@ An AI agent outside Mokly reads the published catalogues of a person, and the
 `/mcp` on the API origin. MCP is the
 [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28/),
 by which an agent calls the tools of another program. Any app can connect,
-such as Claude, ChatGPT, Codex, Cursor or Capy. The endpoint reads only. It
-makes no picture, starts no agent session or build, and writes no comment.
+such as Claude, ChatGPT, Codex, Cursor or Capy. The endpoint reads,
+and it [creates threads](./mcp-endpoint-threads.md). It makes no picture, starts
+no agent session or build, and writes no comment.
 
 Decision: one endpoint in the API, with OAuth sign-in and personal API keys.
 Rejected: personal API keys only, because each person then pastes a lasting
@@ -104,11 +105,12 @@ request, then the entries of its publication and its comments.
 | `read_entry`          | `publications:read` | The HTML of one view of an entry, and its address in the viewer |
 | `list_comments`       | `reviews:read`      | The comment threads of a branch or a pull request               |
 | `read_comment_thread` | `reviews:read`      | The comments of one comment thread                              |
+| `create_thread`       | `agents:write`      | Nothing. It [creates a thread](./mcp-endpoint-threads.md)       |
 
 `tools/list` gives the tools whose scope the credential holds, in this order.
-Each tool is marked as read only.
+Each tool that reads is marked as read only.
 
-Each tool reads what the matching [viewer read](./viewer-read-model.md),
+Each of these reads what the matching [viewer read](./viewer-read-model.md),
 [project list](./rest-api-surface.md#implemented-surface) or
 [comment read](./screen-comments-routes.md#operations) gives the same person,
 under the same visibility and retention rules. The HTML of an entry follows the
