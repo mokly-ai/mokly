@@ -67,6 +67,7 @@ test("esbuild names each file of a template import in a table", async (context) 
     "src/kit/c.cjs",
     "src/kit/data.json",
     "src/own.mjs",
+    "Bare",
   ])
     await write(
       path.join(root, file),
@@ -80,9 +81,10 @@ test("esbuild names each file of a template import in a table", async (context) 
     ],
     ["./kit/../ow*.mjs", ["./kit/../own.mjs"]],
     ["./kit/none*.mjs", []],
+    ["../Bar*", ["../Bare"]],
   ];
   const uses = `const n = "a"; import(\`./kit/\${n}\`); require(\`./kit/\${n}\`);
-import(\`./kit/../ow\${n}.mjs\`); import(\`./kit/none\${n}.mjs\`).catch(() => {});`;
+import(\`./kit/../ow\${n}.mjs\`); import(\`./kit/none\${n}.mjs\`).catch(() => {}); import(\`../Bar\${n}\`);`;
   // Each kind of module gives its tables another form in the code.
   const importers = ["src/entry.mjs", "src/lazy.mjs", "src/common.cjs"];
   await write(path.join(root, "src/lazy.mjs"), uses);
@@ -93,6 +95,7 @@ import(\`./kit/../ow\${n}.mjs\`); import(\`./kit/none\${n}.mjs\`).catch(() => {}
     bundle: true,
     entryPoints: [entry],
     format: "cjs",
+    loader: { "": "js" },
     logLevel: "silent",
     metafile: true,
     platform: "node",
@@ -111,6 +114,14 @@ import(\`./kit/../ow\${n}.mjs\`); import(\`./kit/none\${n}.mjs\`).catch(() => {}
         `${pattern} in ${file}`,
       );
   assert.equal(tables.names(entry, "./*", loaded), undefined);
+  assert.deepEqual(
+    new Map(tables.names(entry, "./kit/**/*", loaded)!.modules),
+    new Map(names[0]![1].map((name) => [name, path.join(root, "src", name)])),
+  );
+  assert.deepEqual(
+    [...tables.names(entry, "../Bar*", loaded)!.modules],
+    [["../Bare", path.join(root, "Bare")]],
+  );
 });
 
 test("a link to a bundled file gives the module of a template import another name", async (context) => {
@@ -210,6 +221,39 @@ test("a match that changes during a compile ends the reuse of a bundle", async (
     }),
   );
   assert.ok(!(await moved.reused()), "a link to a file without a module");
+  assert.deepEqual(moved.linked, whole.linked);
+  assert.deepEqual(moved.imports, whole.imports);
+});
+
+test("a link to another bundled file during a compile ends the reuse of a bundle", async (context) => {
+  const { at, compile } = await project(context);
+  await link(at("kit/a.mjs"), at("kit/z.mjs"), "file");
+  const { linked, reused } = await compile(
+    undefined,
+    then(async () => {
+      await fs.rm(at("kit/z.mjs"));
+      await link(at("kit/b.mjs"), at("kit/z.mjs"), "file");
+    }),
+  );
+  assert.deepEqual(linked, [["../kit/z.mjs", "kit/a.mjs"]]);
+  assert.ok(!(await reused()));
+  const next = await compile();
+  assert.deepEqual(next.linked, [["../kit/z.mjs", "kit/b.mjs"]]);
+  assert.ok(await next.reused());
+});
+
+test("a link in place of a matched file during a compile ends the reuse of a bundle", async (context) => {
+  const { at, compile } = await project(context);
+  for (const file of ["one.mjs", "other.mjs"]) await write(at(file), text);
+  await link(at("one.mjs"), at("kit/z.mjs"), "file");
+  const { reused } = await compile(
+    undefined,
+    then(async () => {
+      await fs.rm(at("one.mjs"));
+      await link(at("other.mjs"), at("one.mjs"), "file");
+    }),
+  );
+  assert.ok(!(await reused()));
 });
 
 test("a start folder that moves during a compile ends the reuse of a bundle", async (context) => {

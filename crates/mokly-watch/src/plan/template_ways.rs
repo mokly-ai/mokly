@@ -1,20 +1,21 @@
-//! The links that lead to the folders of template imports. Another target gives other files.
+//! The links that lead to the folders of template imports and to the files in them. Another target
+//! gives other files.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use super::Plan;
 
-/// The way from the written folder of a template import to its real one.
+/// The way from the written folder of a template import, or from a link that it matches.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TemplateWay {
-    /// The real path of the folder in the last bundle.
+    /// The real path of the folder or of the file in the last bundle.
     pub directory: PathBuf,
     /// Each link on the way with its written target, and the first missing entry without one.
     pub places: BTreeMap<PathBuf, Option<PathBuf>>,
 }
 
-/// The way of each folder where a template import starts, by its written path.
+/// The way of each folder where a template import starts and of each matched link, by its written path.
 pub type TemplateWays = BTreeMap<PathBuf, TemplateWay>;
 
 impl Plan {
@@ -23,7 +24,7 @@ impl Plan {
         self.template_ways.clone_from(ways);
     }
 
-    /// The way of each folder where a template import starts.
+    /// The way of each folder where a template import starts, and of each link that one matches.
     pub fn template_ways(&self) -> &TemplateWays {
         &self.template_ways
     }

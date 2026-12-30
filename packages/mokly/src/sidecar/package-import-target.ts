@@ -9,14 +9,24 @@ export function packageImportTarget(
   specifier: string,
   conditions: ReadonlySet<string>,
 ): string | undefined {
+  const target = packageImport(manifest, specifier, conditions);
+  return target?.startsWith("./")
+    ? packageTarget(directory, target)
+    : undefined;
+}
+
+/** The relative path or the package name that a `#` import selects. */
+export function packageImport(
+  manifest: PackageJson,
+  specifier: string,
+  conditions: ReadonlySet<string>,
+): string | undefined {
   const imports = manifest.values("imports").at(-1);
   if (!(imports instanceof PackageJson)) return;
   const key = selectedKey(imports.entries, specifier);
   if (key === undefined) return;
   const target = activeTarget(imports.values(key).at(-1), conditions);
-  if (!target?.startsWith("./")) return;
-  const file = substituteTarget(key, target, specifier, "all");
-  return file === undefined ? undefined : packageTarget(directory, file);
+  return target ? substituteTarget(key, target, specifier, "all") : undefined;
 }
 
 function activeTarget(
@@ -26,6 +36,8 @@ function activeTarget(
   if (typeof value === "string" || value === null) return value;
   if (Array.isArray(value)) {
     for (const item of value) {
+      // Node skips a target that no `#` import can have.
+      if (typeof item === "string" && /^(?:\.\.)?\//.test(item)) continue;
       const target = activeTarget(item, conditions);
       if (typeof target === "string") return target;
     }
