@@ -54,7 +54,8 @@ pub struct JavaScriptGeneration {
     /// Logical module paths and ordered imports, including dependencies.
     pub modules: BTreeMap<String, Vec<String>>,
     /// The stylesheets that each module imports for a value, such as with `?raw`. Their
-    /// bytes are render inputs, and such an import links no stylesheet.
+    /// bytes are render inputs, and such an import links no stylesheet. For an installed
+    /// module of a base, also the repository files that Node loaded behind it.
     pub value_imports: BTreeMap<String, BTreeSet<String>>,
     /// Each name by which a template import of a module reaches a file through a link, with the
     /// logical path of the file. The names are render inputs, and no other field shows them.
@@ -124,7 +125,7 @@ pub struct JavaScriptFolderGraph {
     pub root_modules: BTreeMap<String, String>,
     /// Logical modules and their ordered imports in this graph.
     pub modules: BTreeMap<String, Vec<String>>,
-    /// The stylesheets that each module imports for a value in this graph.
+    /// The files that each module imports for a value in this graph.
     pub value_imports: BTreeMap<String, BTreeSet<String>>,
     /// Consumed bytes of those modules.
     pub module_digests: BTreeMap<String, Option<String>>,

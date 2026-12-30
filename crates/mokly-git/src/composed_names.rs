@@ -14,9 +14,14 @@ impl GitRepository {
         if !cfg!(target_os = "macos") {
             return Ok(false);
         }
+        self.setting("core.precomposeUnicode")
+    }
+
+    /// The value of a true or false setting. A setting that is not set is off.
+    pub(crate) fn setting(&self, name: &str) -> Result<bool> {
         match self.command_with_mode(
             ProcessMode::PlainGroup,
-            &["config", "--type=bool", "--get", "core.precomposeUnicode"],
+            &["config", "--type=bool", "--get", name],
             Vec::new(),
             DEFAULT_OUTPUT_LIMIT,
         ) {

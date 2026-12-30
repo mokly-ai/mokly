@@ -4,6 +4,7 @@ import path from "node:path";
 import { missingFile, skippedMetadata } from "./file-digests.js";
 import {
   listLookupDirectory,
+  lookupPlace,
   recordLookupDirectory,
   recordLookupPlace,
 } from "./lookup-places.js";
@@ -72,12 +73,13 @@ export function viteLookupImporters(
   };
 }
 
-/** Record the place of a package in each package root. */
+/** Record the place of a package in each package root, when a request can report it. */
 export function recordPackageRoots(paths: ModulePaths, source: string): void {
   if (!bareSpecifier(source) || source.includes("\0")) return;
   for (const root of paths.dependencyRoots) {
     const pkg = path.join(root, packageName(source));
     recordLookupDirectory(paths, root);
+    if (!lookupPlace(paths, pkg)) continue;
     recordLookupDirectory(paths, pkg);
     paths.lookups.file(path.join(pkg, "package.json"));
   }

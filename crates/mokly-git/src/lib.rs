@@ -24,6 +24,7 @@ pub mod tree;
 pub mod access;
 
 mod composed_names;
+mod index_case;
 mod index_paths;
 mod lookup;
 mod nonce;

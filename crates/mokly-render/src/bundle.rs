@@ -30,7 +30,7 @@ use crate::runtime::Runtime;
 use crate::stylesheet_compiler::StylesheetPreparation;
 use crate::{
     bundle_attempt, bundle_finish, bundle_inputs, bundle_styles, persistent_identity,
-    render_environment,
+    render_environment, repository_loads,
 };
 use crate::{physical_inputs, sources, stylesheets, template_lookups, vite_folder_graphs};
 
@@ -191,7 +191,6 @@ pub(crate) fn describe(
         folder_graphs = vite_folder_graphs::graphs(result);
     }
     vite_folder_graphs::include_styles(&mut folder_graphs, &maps);
-    let folder_graphs = Arc::from(folder_graphs);
     let folder_maps = maps.folder_maps();
     let mut render = render_environment::derive(
         &params,
@@ -211,7 +210,7 @@ pub(crate) fn describe(
     render.preview_stylesheet_digests = maps.preview_inputs;
     render.program_digest = program_digest(&params, &result.compiled);
     let stamp = bundle_attempt::stamp(result, &config.repo_root);
-    let module_digests = result
+    let mut module_digests = result
         .modules
         .iter()
         .map(|module| (module.path.clone(), module.digest.clone()))
@@ -242,6 +241,10 @@ pub(crate) fn describe(
         Some(state) if state.storybook_entries == storybook_entries => state.definitions.clone(),
         _ => bundle_attempt::describe_generation(runtime, lease.id(), &storybook_entries)?,
     };
+    let mut values = bundle_attempt::value_imports(&result.modules);
+    if let Some(loads) = &definitions.repository_loads {
+        repository_loads::include(loads, &mut values, &mut module_digests, &mut folder_graphs);
+    }
     let state = Arc::new(BundleState {
         persistence_identity: persistent_identity::compilation(&result.compiled),
         repository: config.repo_root.clone(),
@@ -250,10 +253,10 @@ pub(crate) fn describe(
         lease,
         definitions,
         modules,
-        value_imports: bundle_attempt::value_imports(&result.modules),
+        value_imports: values,
         linked_names: template_lookups::linked_names(&result.modules),
         root_modules: result.compiled.root_modules.clone(),
-        folder_graphs,
+        folder_graphs: Arc::from(folder_graphs),
         plugin_sources: bundle_attempt::plugin_sources(result),
         package_imports,
         import_links: result.compiled.import_links.clone(),
