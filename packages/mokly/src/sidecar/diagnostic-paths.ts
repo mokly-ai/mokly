@@ -6,7 +6,12 @@ export const pathStart = /(?:file:(?=\/|[a-z]:[\\/])|[a-z]:[\\/]|\\\\|\/)/;
 export const pathPrefix = new RegExp(
   `${pathStart.source}(?:[\\\\/]*[a-z]:(?=[\\\\/]))?`,
 );
-export const urlStart = /\b(?!file:)[a-z][a-z\d+.-]*:\/\//;
+/** The scheme of a URL. Its limit keeps a search in a long text linear. */
+export const urlStart = /\b(?!file:)[a-z][a-z\d+.-]{0,63}:\/\//;
+export const urlAuthority = /[^/?#\s"'`<>«»),;]*/;
+/** A closing tag of quoted markup, from its slash, but no file such as `</index.js>`. */
+export const closingTag =
+  /(?<=<\\?)\/(?![^\s<>]*\.(?:[cm]?[jt]sx?|json|s?css|html|mdx?|vue)>)[\p{L}_$][\p{L}\p{N}_$:.-]*\s*>/u;
 /** A character that can start the rest of a path. */
 export const pathCharacter = /[^\s"'`<>\]«»),;]/;
 

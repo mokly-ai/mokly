@@ -74,6 +74,49 @@ test("Vite diagnostics keep each path whole and name a joined path apart", () =>
     );
 });
 
+test("Vite diagnostics keep closing tags and web links, and name the paths of a folder with a space", () => {
+  const home = path.resolve("alice smith");
+  const sourceRoot = path.join(home, "project");
+  const paths = {
+    sourceRoot,
+    repositoryRoots: [home],
+    name(file: string) {
+      const name = path.relative(sourceRoot, file).split(path.sep).join("/");
+      if (name.startsWith("..")) throw new Error("outside sourceRoot");
+      return name;
+    },
+  };
+  const source = path.join(sourceRoot, "src", "a.ts");
+  const route = `/@fs/${source.replaceAll("\\", "/").replace(/^\//, "")}`;
+  const outside = path.resolve("My Tools", "x.json");
+  const cases = [
+    [
+      "Expected </div> but found </motion.div>",
+      "Expected </div> but found </motion.div>",
+    ],
+    ["Could not open </index.js>", "Could not open <index.js>"],
+    [`Transform failed in ${source}:3:7`, "Transform failed in src/a.ts:3:7"],
+    [`"${source}" from ${home}${path.sep}x.json`, '"src/a.ts" from x.json'],
+    [`Transform failed in ${route}`, "Transform failed in src/a.ts"],
+    [
+      `See http://localhost:5173${route} and https://vite.dev/config/#base`,
+      "See http://localhost:5173/@fs/src/a.ts and https://vite.dev/config/#base",
+    ],
+    [
+      `ENOENT: no such file or directory, open '${outside}'`,
+      "ENOENT: no such file or directory, open 'x.json'",
+    ],
+    ["Failed: '/usr/bin/node src/index.js'", "Failed: 'node src/index.js'"],
+    ["Received file:///opt/a%ZZ.ts", "Received a%ZZ.ts"],
+    ["import '@/components/x'", "import '@/components/x'"],
+  ] as const;
+  for (const [input, expected] of cases)
+    assert.equal(
+      viteStylesheetFailure(new Error(input), paths, "src/site.scss").message,
+      `Vite plugin vite failed for src/site.scss: ${expected}; fix the Vite setup or the stylesheet`,
+    );
+});
+
 test("a failure of a setup from the repository root, such as a Storybook folder there, names the root", () => {
   const root = path.resolve("repository");
   assert.equal(

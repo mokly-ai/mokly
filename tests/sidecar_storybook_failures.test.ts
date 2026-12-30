@@ -163,6 +163,8 @@ test("story reasons remove absolute paths and retain their delimiters", async (c
       "Could not open @…",
     ],
     ["Found </div>", "Found </div>"],
+    ["Found </motion.div>", "Found </motion.div>"],
+    ["Could not open </index.js>", "Could not open <…>"],
     [
       `Could not open ${inside("src", "[slug]", "page.ts")}:3:7`,
       "Could not open src/[slug]/page.ts:3:7",
