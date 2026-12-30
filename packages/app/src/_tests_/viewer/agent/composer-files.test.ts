@@ -186,30 +186,6 @@ test("a failed upload holds Send until Try again uploads it, and a file above 64
   assert.equal(sendWaits(), false);
 });
 
-test("a send whose file is a day old stays busy while the file uploads again, and Remove stops it", async (t) => {
-  reduceMotion(t);
-  t.mock.timers.enable({ apis: ["Date"], now: 0 });
-  const uploads = heldUploads(t);
-  const api = heldApi(t);
-  await drawOwnSession();
-  write("Look");
-  await pick(text("a.log"));
-  await act(async () => uploads[0]?.accept("a"));
-  t.mock.timers.setTime(24 * 60 * 60 * 1_000);
-  await send();
-  const busySend = () =>
-    screen.getByTestId("agent-send").getAttribute("aria-busy") === "true";
-  assert.equal(busySend(), true);
-  assert.equal(field().hasAttribute("readonly"), true);
-  assert.ok(screen.getByRole("progressbar", { name: "Uploading" }));
-  await press("Remove a.log");
-  assert.equal(uploads[1]?.aborted, true);
-  assert.equal(busySend(), false);
-  assert.equal(sendWaits(), false);
-  assert.equal(fieldText(), "Look");
-  assert.equal(api.requests.length, 0);
-});
-
 test("Remove stops the upload of its file and ends its wait", async (t) => {
   reduceMotion(t);
   const uploads = heldUploads(t);

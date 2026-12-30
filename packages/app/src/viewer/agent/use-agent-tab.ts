@@ -91,10 +91,7 @@ export function useAgentTab(input: {
   const shownScope = useRef(scope);
   const filesOf = useDraftFiles(projectId, scope);
   const [model, setModel] = useState(defaultModelChoice);
-  const { send, sentKey, refusal, write, writeLater } = useTabWrite(
-    scope,
-    input.onSpent,
-  );
+  const { send, sentKey, refusal, write } = useTabWrite(scope, input.onSpent);
   const { clearError } = send;
 
   useEffect(() => {
@@ -207,9 +204,7 @@ export function useAgentTab(input: {
         files.sent();
         contextSent();
       };
-      files.send((ids, later) =>
-        (later ? writeLater : write)(key, () => sendWith(ids)),
-      );
+      files.send((ids, later) => write(key, () => sendWith(ids), later));
     },
     [
       texts,
@@ -218,7 +213,6 @@ export function useAgentTab(input: {
       scope,
       model,
       write,
-      writeLater,
       clearError,
       toSession,
       projectId,

@@ -5,7 +5,7 @@ export const noFiles: ComposerFiles = {
   files: [],
   held: false,
   renewing: false,
-  send: (go) => go([], false),
+  send: (go) => void go([], false),
   stop: () => undefined,
   add: () => undefined,
   remove: () => undefined,

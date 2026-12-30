@@ -98,7 +98,7 @@ export function useNewThread(input: {
   const send = useCallback(
     (withMessage: boolean) => {
       const says = withMessage && message.trim() !== "";
-      const make = (ids: readonly string[]) =>
+      const make = (ids: readonly string[]) => {
         void create.run(async () => {
           const created = await noted(
             createThread(projectId, {
@@ -118,6 +118,8 @@ export function useNewThread(input: {
           if (says) sent();
           onCreated(created);
         });
+        return true;
+      };
       create.clearError();
       if (says) files.send(make);
       else make([]);

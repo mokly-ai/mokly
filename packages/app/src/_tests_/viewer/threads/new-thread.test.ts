@@ -54,7 +54,7 @@ async function box(
   const made: CreatedThread[] = [];
   const kept: NewThreadDraft[] = [];
   const nothing = () => undefined;
-  render(
+  const page = (access: Partial<CanStart> | undefined) =>
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
       children: createElement(
@@ -68,7 +68,7 @@ async function box(
             owner: true,
             signInRequired: false,
             spent: null,
-            ...shown.access,
+            ...access,
           },
           readerId: "reader",
           kept: shown.kept,
@@ -83,13 +83,14 @@ async function box(
           context: noContext,
         }),
       ),
-    }),
-  );
+    });
+  const { rerender } = render(page(shown.access));
   await act(setImmediate);
   const field = (id: string) => screen.queryByTestId(id);
   return {
     made,
     kept,
+    change: (access: Partial<CanStart>) => act(() => rerender(page(access))),
     title: () => field("new-thread-title"),
     message: () => field("new-thread-message"),
     write(id: "title" | "message", value: string) {
@@ -195,6 +196,20 @@ test("the box closed during the new upload of a day-old file makes no thread", a
     await setImmediate();
   });
   assert.deepEqual([await page.sent(), page.made], [[], []]);
+});
+
+test("a notice that comes during the new upload stops the message, and the title then makes the thread", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const uploads = heldUploads(t);
+  const page = await box(t, {}, created());
+  page.write("title", "One height");
+  page.write("message", "Match this");
+  await page.attach(uploads, "old");
+  t.mock.timers.setTime(24 * 60 * 60 * 1_000);
+  await page.create();
+  page.change({ spent });
+  await page.create();
+  assert.deepEqual(await page.sent(), [{ title: "One height" }]);
 });
 
 test("a kept draft fills the box, with the start branch that the reader picked", async (t) => {

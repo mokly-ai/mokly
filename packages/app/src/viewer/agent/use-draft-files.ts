@@ -8,22 +8,23 @@ import type { DraftFile, DraftFileState, UploadedFile } from "./draft-files";
 import { isExpiredUpload, isOldUpload, uploadStart } from "./upload-age";
 
 /**
- * Sends a message with the IDs of its files, in their order. `later` says
- * that old files uploaded again first, so the reader's press is over.
+ * Sends a message with the IDs of its files, in their order, and answers
+ * whether the send began. `later` says that old files uploaded again first,
+ * so the reader's press is over.
  */
-export type SendFiles = (ids: readonly string[], later: boolean) => void;
+export type SendFiles = (ids: readonly string[], later: boolean) => boolean;
 
 /** The files of one composer's message, and what its controls do to them. */
 export interface ComposerFiles {
   files: readonly DraftFile[];
   /** Whether a file holds the send: one that uploads, failed or is too large. */
   held: boolean;
-  /** Whether a send waits here while its old files upload again. */
+  /** Whether a send waits here, for new uploads of its old files. */
   renewing: boolean;
   /**
    * Send with the files: at once, or after each file whose upload is old
-   * uploaded again. A new upload that fails, a removal of any of the files
-   * and the end of the place each stop the send, and `go` never runs.
+   * uploaded again and `go` could begin. A new upload that fails, a removal
+   * of any of the files and the end of the place each stop a send that waits.
    */
   send: (go: SendFiles) => void;
   /** Stop a send that waits here. Its files upload on. */
@@ -168,19 +169,20 @@ export function useDraftFiles(
     sends.current.delete(place);
     setRenewing(({ [place]: _, ...others }) => others);
   }, []);
+  // This runs after every render, because the end of another send, for which
+  // `go` could not begin, changes nothing here.
   useEffect(() => {
     for (const [place, keys] of Object.entries(renewing)) {
-      const files = places[place] ?? [];
+      const files = place.startsWith(scope + "\n") ? (places[place] ?? []) : [];
+      const go = sends.current.get(place);
       const whole =
         files.map((file) => file.key).join() === keys.join() &&
         files.every((file) => file.state.kind !== "failed");
-      if (whole && files.some((file) => file.state.kind === "uploading"))
-        continue;
-      const go = sends.current.get(place);
+      const uploads = files.some((file) => file.state.kind === "uploading");
+      if (go && whole && (uploads || !go(idsOf(files), true))) continue;
       stopSend(place);
-      if (whole) go?.(idsOf(files), true);
     }
-  }, [places, renewing, stopSend]);
+  });
 
   useEffect(() => {
     const running = uploads.current;
