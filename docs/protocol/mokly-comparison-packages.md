@@ -1,6 +1,6 @@
 # Comparison Package Selection
 
-Status: Package imports can still select a source for a configured stylesheet. The configured stylesheet follow-up (`plans/follow-ups/configured-stylesheet-package-imports.md`) covers exact paths for these imports. The `ignored-module` warning misses Git-ignored files that only a page-render `require` loads. See the page-render require follow-up (`plans/follow-ups/ignored-module-page-render-requires.md`). A repository file that an installed package first loads during a render is not yet an input of the base key, so an equal key can still reuse the head document. See the late load follow-up (`plans/follow-ups/vite-late-repository-loads-reuse-head-document.md`).
+Status: Package imports can still select a source for a configured stylesheet. The configured stylesheet follow-up (`plans/follow-ups/configured-stylesheet-package-imports.md`) covers exact paths for these imports. The `ignored-module` warning misses Git-ignored files that only a page-render `require` loads. See the page-render require follow-up (`plans/follow-ups/ignored-module-page-render-requires.md`).
 
 This page defines where the [comparison sides](./mokly-comparison.md#sides)
 resolve JavaScript and CSS packages. The [dependency contract](./mokly-base-dependencies.md)
@@ -112,29 +112,8 @@ selects, so both compile paths load the same source file. Rejected: the build
 file that the setup selects, because a base that lacks it then fails, and a
 recovery when the setup selects no file, because it copies Vite's export rules.
 
-## Repository Files Of Installed Packages
-
-Under the Vite adapter, Node loads each
-[external dependency](./mokly-vite-adapter.md#module-graph) and its imports.
-On the base, the repository mapping also applies to these imports. When Node
-selects a file of another repository root, it loads the file with the same
-relative path in the base sources. This covers `import`, `import()`, `require`,
-and a computed name, also when the Vite setup loads the package first.
-
-- A package import of a file in the base sources uses a result inside these
-  sources first. Otherwise, it starts at the matching folder of the selected
-  installation. The base manifest gives the target of a `#` import.
-- Step 4 above gives the file. When the base lacks the build, Node loads the
-  source as it is. A `.tsx` or `.jsx` source, or a TypeScript source in a Node
-  release without type stripping, fails with
-  `module {path} has no build in this side, and Node cannot load its source {source}`.
-- The base never loads the file of the working tree in place of a missing one.
-
-The bytes of the repository files that Node selects during evaluation are inputs
-of the base [document keys](./mokly-shell-delivery.md#document-keys) that hold
-their installed module. The files are no imports of the module graph, so a
-stylesheet among them links to no document. The head keys do not hold them, and
-the comparison renders both sides of such a document.
+The [installed package rules](./mokly-vite-adapter-installed-packages.md) define
+how Node loads repository files for an installed package on the base.
 
 ## Layout Order
 

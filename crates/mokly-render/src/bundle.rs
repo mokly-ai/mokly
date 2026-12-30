@@ -30,11 +30,9 @@ use crate::runtime::Runtime;
 use crate::stylesheet_compiler::StylesheetPreparation;
 use crate::{
     bundle_attempt, bundle_finish, bundle_inputs, bundle_styles, persistent_identity,
-    render_environment,
+    render_environment, repository_loads,
 };
-use crate::{
-    physical_inputs, repository_loads, sources, stylesheets, template_lookups, vite_folder_graphs,
-};
+use crate::{physical_inputs, sources, stylesheets, template_lookups, vite_folder_graphs};
 
 #[derive(Clone)]
 pub(crate) struct BundleState {

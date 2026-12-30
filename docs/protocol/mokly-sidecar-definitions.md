@@ -131,7 +131,7 @@ graph.
 ## Repository Loads
 
 `repositoryLoads` maps the graph name of each installed module that Node loaded
-to the [repository files](./mokly-comparison-packages.md#repository-files-of-installed-packages)
+to the [repository files](./mokly-vite-adapter-installed-packages.md)
 behind it, each with the SHA-256 digest of its bytes. Only a base under the Vite
 adapter has the field, and only when Node loaded such a file. The core adds the
 names and digests to the key record of the installed module. The list can also
