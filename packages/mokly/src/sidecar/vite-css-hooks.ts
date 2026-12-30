@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
@@ -96,12 +97,21 @@ export function configureViteCss(
         );
       const { current } = css;
       // The hook of a plugin, such as Tailwind's, reports its own files. It can
-      // read a file outside the roots, which is then no input.
-      if (!current)
+      // read a file outside the roots, which is then no input. It also gets a
+      // path without a file back from Vite, and then looks further itself.
+      if (!current) {
+        const chosen = await original(source, importer, aliasOnly, ...rest);
+        if (!importer) return chosen;
         return resolve().catch((error: unknown) => {
-          if (!(error instanceof OutsideRootsError)) throw error;
-          return original(source, importer, aliasOnly, ...rest);
+          const missing = chosen && viteFile(chosen);
+          if (
+            error instanceof OutsideRootsError ||
+            (missing && !existsSync(missing))
+          )
+            return chosen;
+          throw error;
         });
+      }
       const resolved = await recordLookups(current.lookups, () => {
         // Vite lists the public files once, so a kept setup misses a new one.
         if (

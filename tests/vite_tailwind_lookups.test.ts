@@ -105,18 +105,54 @@ for (const side of sides)
     assert.ok(Object.hasOwn(dependencies, `${pkg}/src/theme.css`));
   });
 
-test("Tailwind keeps its import of a stylesheet outside the roots", async (context) => {
+test("a plugin keeps Vite's choice outside the roots, for a missing path, and without an importer", async (context) => {
   const fixture = await workspace(context, probe);
-  await fixture.write("head", "vite.config.mjs", tailwind);
-  await fs.writeFile(
-    path.join(fixture.roots.head, "../outside.css"),
-    ".outside { color: teal }",
+  const { head } = fixture.roots;
+  for (const [file, name] of [
+    ["../outside.css", "outside"],
+    ["src/fallback.css", "fallback"],
+    ["site/root.css", "root"],
+    ["root.css", "directory"],
+  ] as const)
+    await fixture.write("head", file, `.${name} { color: teal }`);
+  await fixture.write(
+    "head",
+    "vite.config.mjs",
+    `import path from "node:path";
+     import tailwindcss from "@tailwindcss/vite";
+     let resolve;
+     export default {
+       root: "site",
+       resolve: { alias: {
+         "@outside": path.resolve(import.meta.dirname, "../outside"),
+         "./fallback.css": path.resolve(import.meta.dirname, "missing"),
+       } },
+       plugins: [tailwindcss(), {
+         name: "without-importer",
+         enforce: "pre",
+         configResolved(config) {
+           resolve = config.createResolver({
+             extensions: [".css"], mainFields: ["style"], tryIndex: false, preferRelative: true,
+           });
+         },
+         async transform(code, id) {
+           if (id.includes("site.css"))
+             return code + ".file { --file: '" + (await resolve("./root.css")) + "' }";
+         },
+       }],
+     };`,
   );
   await fixture.write(
     "head",
     stylesheet,
-    '@import "../../outside.css";\n@import "tailwindcss" source(none);',
+    '@import "@outside";\n@import "./fallback.css";\n@import "tailwindcss" source(none);',
   );
-  const { text } = await transform(context, fixture, "head");
+  const { text, dependencies } = await transform(context, fixture, "head");
   assert.match(text, /\.outside /u);
+  assert.match(text, /\.fallback /u);
+  assert.ok(text.includes(path.join(head, "site/root.css")), text);
+  assert.deepEqual(
+    Object.keys(dependencies).filter((name) => name.includes("outside")),
+    [],
+  );
 });

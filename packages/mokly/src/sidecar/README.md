@@ -1671,8 +1671,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   lightningcss transformer.
   The hook of a plugin, such as Tailwind's, looks up stylesheets with the same
   resolver before that transform, so it has no `current`. The lookup then
-  records no import, because the plugin reports its own files. For a file
-  outside the allowed roots it keeps Vite's choice.
+  records no import, because the plugin reports its own files. It keeps Vite's
+  choice for a file outside the allowed roots, for an alias to a missing path,
+  and for a lookup without an importer.
 - [`vite-css-paths.ts`](./vite-css-paths.ts) decides which files are Vite
   stylesheets and CSS Modules. `viteStylesheetValue` finds the queries for
   which Vite gives a value and applies no CSS. Its `ViteCssUrls` keeps each authored relative
