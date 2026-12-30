@@ -4,7 +4,8 @@ import type { ComposerFiles } from "../../../viewer/agent/use-draft-files";
 export const noFiles: ComposerFiles = {
   files: [],
   held: false,
-  ids: [],
+  renewing: false,
+  send: (go) => go([], false),
   add: () => undefined,
   remove: () => undefined,
   retry: () => undefined,

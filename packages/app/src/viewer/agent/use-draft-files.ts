@@ -1,23 +1,45 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { uploadAgentAttachment } from "../../data/agent-attachments";
+import type { Write } from "../../settings/write";
 
 import { draftFile, fileFacts } from "./draft-files";
-import type { DraftFile } from "./draft-files";
+import type { DraftFile, DraftFileState, UploadedFile } from "./draft-files";
+import { isExpiredUpload, isOldUpload, uploadStart } from "./upload-age";
+
+/**
+ * Sends a message with the IDs of its files, in their order. `later` says
+ * that old files uploaded again first, so the reader's press is over.
+ */
+export type SendFiles = (ids: readonly string[], later: boolean) => void;
 
 /** The files of one composer's message, and what its controls do to them. */
 export interface ComposerFiles {
   files: readonly DraftFile[];
   /** Whether a file holds the send: one that uploads, failed or is too large. */
   held: boolean;
-  /** The IDs that a send gives, in the order of the files. */
-  ids: readonly string[];
+  /** Whether a send waits here while its old files upload again. */
+  renewing: boolean;
+  /**
+   * Send with the files: at once, or after each file whose upload is old
+   * uploaded again. A new upload that fails, a removal of any of the files
+   * and the end of the place each stop the send, and `go` never runs.
+   */
+  send: (go: SendFiles) => void;
   add: (files: readonly File[]) => void;
   remove: (key: string) => void;
   /** Upload a file again after its upload failed. */
   retry: (key: string) => void;
   /** These files went with their message, so they leave the composer. */
   sent: () => void;
+}
+
+/**
+ * The send's write as its composer shows it: it also works while a send waits
+ * for the old files of the message.
+ */
+export function writeWith(write: Write, files: ComposerFiles): Write {
+  return files.renewing ? { ...write, pending: true, working: true } : write;
 }
 
 type Places = Readonly<Record<string, readonly DraftFile[]>>;
@@ -40,6 +62,31 @@ function changed(
   };
 }
 
+/** The files after a send found some of them too old. */
+function renewed(
+  files: readonly DraftFile[],
+  old: readonly string[],
+): readonly DraftFile[] {
+  return files.map((file) =>
+    file.state.kind === "ready" && old.includes(file.key)
+      ? { ...file, state: { kind: "uploading", done: 0, earlier: file.state } }
+      : file,
+  );
+}
+
+/** The state of a file whose upload failed: its earlier upload, while it lasts. */
+function afterFailure(earlier: UploadedFile | undefined): DraftFileState {
+  return earlier && !isExpiredUpload(earlier.started)
+    ? earlier
+    : { kind: "failed" };
+}
+
+function idsOf(files: readonly DraftFile[]): string[] {
+  return files.flatMap(({ state }) =>
+    state.kind === "ready" ? [state.attachmentId] : [],
+  );
+}
+
 /**
  * The files that the reader attached in each place of a composer, such as
  * each session's tab. A file uploads while its state says so, so a removal,
@@ -56,6 +103,12 @@ export function useDraftFiles(
     [scope + "\n"]: kept,
   }));
   const uploads = useRef(new Map<string, AbortController>());
+  // The places whose send waits, each with the files of its message, and
+  // what each send does then.
+  const [renewing, setRenewing] = useState<
+    Readonly<Record<string, readonly string[]>>
+  >({});
+  const sends = useRef(new Map<string, SendFiles>());
 
   useEffect(
     () =>
@@ -75,34 +128,54 @@ export function useDraftFiles(
     const waiting = new Map(
       Object.values(places)
         .flat()
-        .filter((file) => file.state.kind === "uploading")
-        .map((file) => [file.key, file]),
+        .flatMap(({ key, source, state }) =>
+          state.kind === "uploading"
+            ? [[key, { source, earlier: state.earlier }] as const]
+            : [],
+        ),
     );
     for (const [key, stop] of running) {
       if (waiting.has(key)) continue;
       stop.abort();
       running.delete(key);
     }
-    for (const [key, file] of waiting) {
+    for (const [key, { source, earlier }] of waiting) {
       if (running.has(key)) continue;
       const stop = new AbortController();
       running.set(key, stop);
       // An upload that ended stays in `running` until its file's new state
       // renders, so an effect between the two starts it no second time.
-      const settle = (state: DraftFile["state"]) => {
+      const settle = (state: DraftFileState) => {
         if (running.get(key) === stop)
           setPlaces((current) =>
             changed(current, key, (held) => ({ ...held, state })),
           );
       };
-      uploadAgentAttachment(projectId, file.source, stop.signal, (done) =>
-        settle({ kind: "uploading", done }),
+      // The API counts from the arrival, which is later, so the start is safe.
+      const started = uploadStart();
+      uploadAgentAttachment(projectId, source, stop.signal, (done) =>
+        settle({ kind: "uploading", done, ...(earlier && { earlier }) }),
       ).then(
-        (attachmentId) => settle({ kind: "ready", attachmentId }),
-        () => settle({ kind: "failed" }),
+        (attachmentId) => settle({ kind: "ready", attachmentId, started }),
+        () => settle(afterFailure(earlier)),
       );
     }
   }, [places, projectId]);
+
+  useEffect(() => {
+    for (const [place, keys] of Object.entries(renewing)) {
+      const files = places[place] ?? [];
+      const whole =
+        files.map((file) => file.key).join() === keys.join() &&
+        files.every((file) => file.state.kind !== "failed");
+      if (whole && files.some((file) => file.state.kind === "uploading"))
+        continue;
+      const go = sends.current.get(place);
+      sends.current.delete(place);
+      setRenewing(({ [place]: _, ...others }) => others);
+      if (whole) go?.(idsOf(files), true);
+    }
+  }, [places, renewing]);
 
   useEffect(() => {
     const running = uploads.current;
@@ -144,9 +217,25 @@ export function useDraftFiles(
       return {
         files,
         held: files.some((file) => file.state.kind !== "ready"),
-        ids: files.flatMap(({ state }) =>
-          state.kind === "ready" ? [state.attachmentId] : [],
-        ),
+        renewing: place in renewing,
+        send: (go) => {
+          const old = files.flatMap(({ key, state }) =>
+            state.kind === "ready" && isOldUpload(state.started) ? [key] : [],
+          );
+          if (old.length === 0) {
+            go(idsOf(files), false);
+            return;
+          }
+          sends.current.set(place, go);
+          setRenewing((current) => ({
+            ...current,
+            [place]: files.map((file) => file.key),
+          }));
+          setPlaces((current) => ({
+            ...current,
+            [place]: renewed(current[place] ?? [], old),
+          }));
+        },
         add: (sources) => add(place, sources),
         remove: (key) => drop(place, [key]),
         retry: (key) =>
@@ -163,6 +252,6 @@ export function useDraftFiles(
           ),
       };
     },
-    [places, scope, add, drop],
+    [places, renewing, scope, add, drop],
   );
 }

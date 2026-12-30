@@ -8,7 +8,6 @@ import {
   createAgentBranchSession,
   sendAgentSessionMessage,
 } from "../../data/agent-sessions";
-import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
 
 import { cleanTab } from "./branch-tab";
@@ -17,7 +16,7 @@ import { withAttachments, withContext } from "./message-context";
 import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
-import { forgetSettled, sendRefusal, useNotedSend } from "./refusals";
+import { forgetSettled, sendRefusal } from "./refusals";
 import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
@@ -25,6 +24,7 @@ import type { FootPlace, PlacedRefusal, Spent } from "./state";
 import { useDraftFiles } from "./use-draft-files";
 import type { ComposerFiles } from "./use-draft-files";
 import type { MessageContextState } from "./use-message-context";
+import { useTabWrite } from "./use-tab-write";
 
 /**
  * The reader's own state of the Agent tab: the tab that they chose and the
@@ -85,22 +85,13 @@ export function useAgentTab(input: {
 }): AgentTabState {
   const { projectId, branchId, apply, context } = input;
   const { onStarted } = input;
-  const noted = useNotedSend(input.onSpent);
   const scope = JSON.stringify([projectId, input.branchName ?? null]);
   const [stored, setStored] = useState(() => cleanTab(scope));
   const held = stored.scope === scope ? stored : cleanTab(scope);
   const shownScope = useRef(scope);
   const filesOf = useDraftFiles(projectId, scope);
   const [model, setModel] = useState(defaultModelChoice);
-  // Send refuses a blank message itself, so the write can always be sent.
-  const send = useWrite(nothingToDo, alwaysSendable);
-  // Every send and start of the tab runs here, so none leaves out the report
-  // of its refusal.
-  const { run } = send;
-  const write = useCallback(
-    (work: () => Promise<void>) => void run(() => noted(work())),
-    [run, noted],
-  );
+  const { send, write, writeLater, pressed } = useTabWrite(input.onSpent);
 
   useEffect(() => {
     shownScope.current = scope;
@@ -176,14 +167,13 @@ export function useAgentTab(input: {
       const message = texts[key] ?? "";
       const files = filesOf(key);
       if (message.trim().length === 0 || files.held) return;
-      change(scope, () => ({ sentKey: key }));
+      pressed();
       const { model: chosen, effort } = model;
-      const given = { ...withContext(shown), ...withAttachments(files.ids) };
-      write(async () => {
+      const sendWith = async (ids: readonly string[]) => {
+        change(scope, () => ({ sentKey: key }));
+        const given = { ...withContext(shown), ...withAttachments(ids) };
         if (place.kind === "session") {
-          const attachments = files.ids.map((attachmentId) => ({
-            attachmentId,
-          }));
+          const attachments = ids.map((attachmentId) => ({ attachmentId }));
           await toSession(place.session.id, [
             { body: message, context: shown, attachments },
           ]);
@@ -213,7 +203,10 @@ export function useAgentTab(input: {
         change(scope, (tab) => ({ texts: { ...tab.texts, [key]: "" } }));
         files.sent();
         contextSent();
-      });
+      };
+      files.send((ids, later) =>
+        (later ? writeLater : write)(() => sendWith(ids)),
+      );
     },
     [
       texts,
@@ -222,6 +215,8 @@ export function useAgentTab(input: {
       scope,
       model,
       write,
+      writeLater,
+      pressed,
       toSession,
       projectId,
       branchId,

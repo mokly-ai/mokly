@@ -11,7 +11,7 @@ import { defaultModelChoice } from "../agent/model";
 import type { ModelChoice } from "../agent/model";
 import { sendRefusal, useNotedSend } from "../agent/refusals";
 import type { SendRefusal, Spent } from "../agent/state";
-import { useDraftFiles } from "../agent/use-draft-files";
+import { useDraftFiles, writeWith } from "../agent/use-draft-files";
 import type { ComposerFiles } from "../agent/use-draft-files";
 import type { MessageContextState } from "../agent/use-message-context";
 
@@ -98,25 +98,29 @@ export function useNewThread(input: {
   const send = useCallback(
     (withMessage: boolean) => {
       const says = withMessage && message.trim() !== "";
-      void create.run(async () => {
-        const created = await noted(
-          createThread(projectId, {
-            ...(title.trim() === "" ? {} : { title: title.trim() }),
-            ...(picked === undefined ? {} : { startBranch: picked }),
-            ...(says
-              ? {
-                  message,
-                  ...withContext(given),
-                  ...withAttachments(files.ids),
-                  model: model.model,
-                  effort: model.effort,
-                }
-              : {}),
-          }),
-        );
-        if (says) sent();
-        onCreated(created);
-      });
+      const make = (ids: readonly string[]) =>
+        void create.run(async () => {
+          const created = await noted(
+            createThread(projectId, {
+              ...(title.trim() === "" ? {} : { title: title.trim() }),
+              ...(picked === undefined ? {} : { startBranch: picked }),
+              ...(says
+                ? {
+                    message,
+                    ...withContext(given),
+                    ...withAttachments(ids),
+                    model: model.model,
+                    effort: model.effort,
+                  }
+                : {}),
+            }),
+          );
+          if (says) sent();
+          onCreated(created);
+        });
+      create.clearError();
+      if (says) files.send(make);
+      else make([]);
     },
     [
       create,
@@ -143,7 +147,7 @@ export function useNewThread(input: {
     setModel,
     start: picked ?? defaultBranch,
     pick: setPicked,
-    create,
+    create: writeWith(create, files),
     send,
     refusal,
     failure: refusal ? undefined : create.error,

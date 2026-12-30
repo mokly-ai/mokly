@@ -34,6 +34,7 @@ import type { SkippedLogin } from "./skipped-login";
 import { composerLines, placeKey } from "./state";
 import type { AgentFoot, FootPlace } from "./state";
 import type { AgentTabState } from "./use-agent-tab";
+import { writeWith } from "./use-draft-files";
 
 /** The panes that the notices under the log open, and the spent notice's read. */
 export interface FootExits {
@@ -80,7 +81,8 @@ function OwnComposer({
       apply({ kind: "stop", sessionId });
     });
   }, [stop, projectId, sessionId, apply]);
-  const send = tab.send;
+  const files = tab.files(place);
+  const send = writeWith(tab.send, files);
   const error = tab.sentKey === placeKey(place) ? send.error : undefined;
   // A refusal that the tab answers in its own way stands as its notice, or
   // as the limit's refusal; every other failure is the composer's own.
@@ -141,7 +143,7 @@ function OwnComposer({
               onChoose={tab.setModel}
               field={field}
               context={tab.context}
-              files={tab.files(place)}
+              files={files}
             />,
           )}
         </div>

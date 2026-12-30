@@ -48,6 +48,8 @@ test("the files that a closed dialog kept come back: an uploaded one as it was, 
   assert.equal(uploads.length, 3);
   assert.equal(next.result.current("").held, true);
   await act(async () => uploads[2]?.accept("b"));
-  assert.deepEqual(next.result.current("").ids, ["a", "b"]);
+  const sent: (readonly string[])[] = [];
+  next.result.current("").send((ids) => sent.push(ids));
+  assert.deepEqual(sent, [["a", "b"]]);
   assert.equal(next.result.current("").held, false);
 });
