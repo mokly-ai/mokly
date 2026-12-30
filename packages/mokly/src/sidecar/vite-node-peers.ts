@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 
 import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
+import { installStateFiles } from "./install-state-files.js";
 import { inside, repositoryOwned } from "./path-scope.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import {
@@ -30,7 +31,13 @@ export function retainViteNodeInputs(
   if (loadedPeers !== undefined && loadedPeers !== selectedPeers)
     throw new FreshViteWorker();
 
+  const states = new Set(
+    generation.dependencyRoots
+      .flatMap(installStateFiles)
+      .map(({ file }) => file),
+  );
   const nodeInput = ([file]: [string, unknown]) =>
+    states.has(file) ||
     !repositoryOwned(sourceRoot, generation.dependencyRoots, file);
   const files = Object.entries(inputs).filter(nodeInput);
   const directories = Object.entries(inputDirectories)
@@ -48,6 +55,15 @@ export function retainViteNodeInputs(
   for (const [file, digest] of files) loadedFiles.set(file, digest);
   for (const [directory, names] of directories)
     loadedDirectories.set(directory, names);
+}
+
+/** Admit files that stand for the packages which this process loads from now on. */
+export function retainNodeFiles(
+  files: ReadonlyMap<string, string | null>,
+): void {
+  for (const [file, digest] of files)
+    if (conflicts(loadedFiles, file, digest)) throw new FreshViteWorker();
+  for (const [file, digest] of files) loadedFiles.set(file, digest);
 }
 
 function conflicts(

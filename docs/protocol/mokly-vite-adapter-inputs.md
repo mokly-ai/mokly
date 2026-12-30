@@ -43,6 +43,7 @@ These files are inputs of a Vite compile, present or absent:
 - the files that a `watch.rules` entry with the `rebuild` action matches,
   under the [watch rules](./mokly-watch.md#watch-inputs), except the sources,
   modules, and stylesheet inputs that Mokly already classifies;
+- the [state files of the installation](./mokly-vite-adapter-packages.md);
 - each file that a plugin of the setup loads with `this.load` or reports with
   `this.addWatchFile` while Vite transforms a module, also when an import
   makes the file a module of the graph.
@@ -246,5 +247,4 @@ sides, because Serve then ignores values that `vite dev` uses.
   [Storybook setup](./mokly-vite-adapter-storybook.md)
 - [Watched catalogue development](./mokly-watch.md)
 - [Render sidecar](./mokly-sidecar.md)
-- [Tree comparison and changes](./mokly-comparison.md)
-- [Base source and dependency preparation](./mokly-base-preparation.md)
+- [Tree comparison](./mokly-comparison.md) and [base preparation](./mokly-base-preparation.md)

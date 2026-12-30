@@ -1277,6 +1277,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   It keeps the peer paths of evaluated generations. It also keeps the digests
   and directory membership of recorded inputs that the repository ownership rule
   treats as unowned. A conflict returns `fresh-worker-required` before evaluation.
+  [`vite-install-state.ts`](./vite-install-state.ts) reads the
+  [state files of the installation](../../../../docs/protocol/mokly-vite-adapter-packages.md)
+  at the start of each Vite request and keeps their digests there too. It gives the state files to
+  `viteMetadata`, `viteLookups`, and the setup digest, and it reports those that changed during the
+  request through `reportMainLoad`.
+  [`install-state-files.ts`](./install-state-files.ts) lists the files and tells which parts of
+  them do not depend on the folder of the checkout.
   On a base, the same hook uses `resolveNodeFile` of
   [`vite-node-files.ts`](./vite-node-files.ts) for the other imports of installed
   packages and of the repository files that Node loads. It maps a file of the
