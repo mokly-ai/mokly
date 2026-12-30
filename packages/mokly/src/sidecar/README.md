@@ -1153,7 +1153,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-setup-input.ts`](./vite-setup-input.ts) digests a candidate, present or absent.
   A candidate for which `loopedLink` is true counts as absent.
   [`vite-postcss-lookup.ts`](./vite-postcss-lookup.ts) tracks the candidates of
-  Vite's PostCSS config lookup inside the side's roots.
+  Vite's PostCSS config lookup inside the side's roots. It also waits for the end
+  of the config load that Vite starts: `observeLoad` takes the promise from the
+  private `WeakMap` where Vite keeps it. During that load,
+  [`vite-postcss-load.ts`](./vite-postcss-load.ts) gives the imports of the config
+  a record of their own. Then it joins that record to the record of the setup,
+  without the files that changed during the load.
   [`vite-working-env.ts`](./vite-working-env.ts) serves one dotenv byte snapshot
   per candidate during setup. Its `ViteEnv.storybook` also serves these
   snapshots while the presets of a folder load, and it records the `.env`
