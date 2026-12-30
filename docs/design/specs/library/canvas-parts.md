@@ -122,7 +122,10 @@ gives their sample root the Canvas palette scope that a Canvas artboard's
 root carries. A static artboard runs no script, so each control links to the
 Canvas artboard that shows its outcome, a control without one is a picture
 of itself, and the toggles, the switch, and the compact frame picker are
-native controls that the Canvas stylesheets read in place.
+native controls that the Canvas stylesheets read in place. A use case draws its
+stage, its frame count, and its zoom once for each state of the Frames filter
+through `../canvas/parts/filter_states.tsx`, and the stylesheet shows the state
+of the checked toggles.
 
 ## Tabs of the right panel
 

@@ -71,7 +71,7 @@ test("in the compact layout the switch follows the picked step, and a step witho
   );
 });
 
-test("in the compact layout the picked step stays when the Frames filter turns its view off", async (t) => {
+test("in the compact layout the picked step stays when the Frames filter turns its view off, and its next view stays when the first comes back", async (t) => {
   const viewer = await renderHostedViewer(t, TOUR, "compact");
   const picker = within(viewer.container).getByRole<HTMLSelectElement>(
     "combobox",
@@ -86,6 +86,10 @@ test("in the compact layout the picked step stays when the Frames filter turns i
     await act(flush);
   };
   const names = () => [...picker.options].map(({ text }) => text);
+  // Before any pick, the opening frame gives way in the same way.
+  for (const name of ["desktop", "mobile", "mobile"]) await toggle(name);
+  assert.equal(picker.value, "step-0-desktop-light");
+  await toggle("desktop");
   await act(async () => {
     fireEvent.change(picker, { target: { value: "step-1-mobile-light" } });
     await flush();
@@ -101,6 +105,38 @@ test("in the compact layout the picked step stays when the Frames filter turns i
   await toggle("mobile");
   assert.deepEqual(names(), ["1 · Start", "2 · Details"]);
   assert.equal(picker.value, "step-1-desktop-light");
+  await toggle("mobile");
+  assert.equal(picker.value, "step-1-desktop-light");
+});
+
+test("a view that the Frames filter turns off keeps its frame and its page, and a view that never showed loads none", async (t) => {
+  const viewer = await renderHostedViewer(t, TOUR);
+  const toggle = async (name: string) => {
+    await press(
+      viewer.container.querySelector<HTMLInputElement>(
+        `[data-frames-toggle="${name}"]`,
+      )!,
+    );
+    await act(flush);
+  };
+  const pages = () => [
+    ...viewer.container.querySelectorAll<HTMLIFrameElement>("iframe"),
+  ];
+  assert.equal(pages().length, 2);
+  await toggle("mobile");
+  const both = pages();
+  assert.equal(both.length, 4);
+  await toggle("desktop");
+  assert.equal(
+    viewer.container.querySelectorAll(".mbk-canvas-cell:not([hidden])").length,
+    2,
+  );
+  await toggle("desktop");
+  assert.equal(
+    pages().every((page, index) => page === both[index]),
+    true,
+  );
+  assert.equal(viewer.mounts.length, 4);
 });
 
 test("two steps that show the same screen are both highlighted", async (t) => {

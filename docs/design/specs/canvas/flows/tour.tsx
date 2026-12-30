@@ -5,6 +5,7 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
+import type { ShownFrames } from "../parts/filter_states.js";
 import type { FrameScheme } from "../parts/frames.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
@@ -13,8 +14,8 @@ import { FITS } from "../parts/sketches.js";
 import { FLOW_PAGES as F, type FlowDestination } from "./parts/destinations.js";
 import { UseCaseBrowse } from "./parts/inspect.js";
 import { PENDING_TOUR, PendingUseCase } from "./parts/pending.js";
-import { UseCaseStage } from "./parts/stage.js";
-import { TOUR_FITS, TOUR_STEPS, type StepFrames } from "./parts/steps.js";
+import { TourZoom, UseCaseStage } from "./parts/stage.js";
+import { tourFit, TOUR_STEPS } from "./parts/steps.js";
 
 /**
  * A state of the use case: the viewport that the Frames filter shows on a
@@ -64,14 +65,13 @@ function UseCase({
 }) {
   const entry = CANVAS_ENTRIES.tour;
   const sheet = viewport === "mobile" && state.sheet === true;
-  const chosen: StepFrames = {
+  const chosen: ShownFrames = {
     viewports:
       state.viewport === "every"
         ? ["desktop", "mobile"]
         : [viewport === "mobile" ? viewport : state.viewport],
     schemes: state.scheme === undefined ? ["light", "dark"] : [state.scheme],
   };
-  const zoom = TOUR_FITS[state.viewport];
   return (
     <CanvasShell
       catalogue={{ filter: "all", activeKey: "example/tour" }}
@@ -82,15 +82,16 @@ function UseCase({
       sheet={sheet ? "panel" : undefined}
       tab="browse"
       viewport={viewport}
-      zoom={zoom}
+      zoom={tourFit(chosen)}
+      zoomPlace={<TourZoom chosen={chosen} />}
     >
       <UseCaseStage
         chosen={chosen}
+        compact={viewport === "mobile"}
         entry={entry}
         filtered={viewport === "desktop" || sheet}
         picked={state.picked}
         steps={TOUR_STEPS}
-        zoom={zoom}
       />
     </CanvasShell>
   );

@@ -20,6 +20,8 @@ for the section that holds a use case's steps.
   [screen's filter](./mokly-shell-canvas-stage.md#frames-filter). Each toggle
   turns the frames of its viewport or its scheme on or off in every step, and
   each axis keeps one toggle on. The section counts the shown frames.
+- A view loads its page when the filter first shows it, and keeps the page and
+  the reader's work in it while the filter turns the view off.
 - A use case always opens on Desktop and Light at or above the layout
   breakpoint, and on Mobile and Light in the compact layout. A choice in its
   Frames filter applies to that use case alone. A screen keeps its own Frames
@@ -41,8 +43,10 @@ for the section that holds a use case's steps.
   [compact layout](./mokly-shell-device-chrome.md#compact-layout) shows one
   step frame at a time. While the filter shows several views, the frame picker
   lists each view of each step, Mobile first, such as
-  `1 · Welcome · Mobile · Light`. When the filter turns the picked view off,
-  the picker keeps the step and picks its first shown view.
+  `1 · Welcome · Mobile · Light`, and otherwise each step, such as
+  `1 · Welcome`. When the filter turns the picked view off, the picker keeps
+  the step and picks its first shown view. That view stays picked while the
+  filter shows it.
 - A use case offers no compare mode. The comparison of each step stays on the
   step's screen, which the `Changed step:` lines of its [Changes
   section](./mokly-changes-controls.md#changes-section) link.

@@ -89,3 +89,15 @@
 .cv-ff:has(> input:disabled) > .cv-ff-name {
   text-decoration: none;
 }
+
+/* The last checked toggle of an axis takes no press, so the axis keeps one. */
+.cv-ff-grid:has([data-cv-frames="mobile"]:not(:checked))
+  .cv-ff:has([data-cv-frames="desktop"]),
+.cv-ff-grid:has([data-cv-frames="desktop"]:not(:checked))
+  .cv-ff:has([data-cv-frames="mobile"]),
+.cv-ff-grid:has([data-cv-frames="light"]:not(:checked))
+  .cv-ff:has([data-cv-frames="dark"]),
+.cv-ff-grid:has([data-cv-frames="dark"]:not(:checked))
+  .cv-ff:has([data-cv-frames="light"]) {
+  pointer-events: none;
+}

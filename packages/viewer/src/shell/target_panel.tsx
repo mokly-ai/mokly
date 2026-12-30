@@ -112,8 +112,11 @@ function StepFrames({
         changed: [],
         // Without a dark view, every step shows its Light view.
         choice: { ...choice, light: choice.light || !hasDark },
-        count: useCaseFrames(catalogue.publicModel.screens, entry, choice)
-          .length,
+        count: useCaseFrames(
+          catalogue.publicModel.screens,
+          entry,
+          choice,
+        ).filter(({ hidden }) => !hidden).length,
         hasDark,
         viewports: true,
       }}

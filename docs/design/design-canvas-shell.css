@@ -170,6 +170,27 @@
   display: none;
 }
 
+/* What an artboard draws once for each state of the Frames filter shows only
+   in the state of the checked toggles. */
+.cv-shows {
+  display: contents;
+}
+
+.cv:has([data-cv-frames="mobile"]:checked)
+  [data-cv-shows]:not([data-cv-shows~="mobile"]),
+.cv:has([data-cv-frames="mobile"]:not(:checked)) [data-cv-shows~="mobile"],
+.cv:has([data-cv-frames="desktop"]:checked)
+  [data-cv-shows]:not([data-cv-shows~="desktop"]),
+.cv:has([data-cv-frames="desktop"]:not(:checked)) [data-cv-shows~="desktop"],
+.cv:has([data-cv-frames="light"]:checked)
+  [data-cv-shows]:not([data-cv-shows~="light"]),
+.cv:has([data-cv-frames="light"]:not(:checked)) [data-cv-shows~="light"],
+.cv:has([data-cv-frames="dark"]:checked)
+  [data-cv-shows]:not([data-cv-shows~="dark"]),
+.cv:has([data-cv-frames="dark"]:not(:checked)) [data-cv-shows~="dark"] {
+  display: none;
+}
+
 /* The tags on a frame keep their size at every zoom, so they hide while the
    stage draws its frames at less than 60% of their size: a highlight's
    labels, a selection's name tag, size tag and padding redline, and each

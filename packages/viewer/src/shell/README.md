@@ -626,7 +626,9 @@ dark view of a viewport shows its Light view once, and under Dark alone its
 label says so. The compact frame picker lists a frame as `{number} · {title}`,
 and adds its view while the choice shows several. While a step shows several
 frames, `useCaseBlocks` gives the section one group for each step, whose
-`CanvasStepHead` names the step, and each frame is named by its view.
+`CanvasStepHead` names the step, and each frame is named by its view. The plan
+marks the views that the choice leaves out hidden. The stage mounts a frame when
+its view first shows, and keeps it mounted while the filter hides it.
 `canvas_use_case_frame.tsx` mounts each step frame with the mount hook of
 `stage_frame.tsx` under the step's own frame identity, so instance events and
 markers carry the step's index, and only the first step's frame opens at the
@@ -634,7 +636,8 @@ route's fragment. The step's link, which opens its screen, has the accessible
 name `{step title}, {screen title} screen`. In the compact layout the canvas
 shows one step frame at a time: `canvas_use_case_pick.ts` keeps the pick of
 the target view, the first step's frame when a use case opens, and stays on
-the picked step when the filter turns the picked view off. The entry
+the picked step when the filter turns the picked view off. The view that it
+moves to is then the pick. The entry
 bar's picker lists the step frames and names the use case's status. The other
 step frames stay mounted out of the section. A host's element pick offers the
 elements of each step frame, which lists the layers of its own page, so

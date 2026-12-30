@@ -68,7 +68,8 @@ export function useUseCaseInspection({
     () =>
       entry?.kind === "use-case"
         ? useCaseFrames(model.screens, entry, choice).filter(
-            ({ key }) => picked === undefined || key === picked,
+            ({ hidden, key }) =>
+              !hidden && (picked === undefined || key === picked),
           )
         : [],
     [choice, entry, model, picked],

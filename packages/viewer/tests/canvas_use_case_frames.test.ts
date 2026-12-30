@@ -26,7 +26,7 @@ function withDarkDetails(index: CatalogueReadModel): void {
   ]);
 }
 
-/** The fixture's use case, its two step screens, and their frames. */
+/** The frames that the choice shows of the fixture's use case. */
 function tourFrames(
   choice: Parameters<typeof useCaseFrames>[2],
   edit?: (index: CatalogueReadModel) => void,
@@ -34,7 +34,9 @@ function tourFrames(
   const model = shellModelFixture(indexFixture(edit));
   const tour = model.useCases.find((useCase) => useCase.path === "tour");
   assert.ok(tour);
-  return useCaseFrames(model.screens, tour, choice);
+  return useCaseFrames(model.screens, tour, choice).filter(
+    ({ hidden }) => !hidden,
+  );
 }
 
 /** What a reader sees of each step frame, and the view that it shows. */
@@ -174,7 +176,7 @@ test("a step whose screen the catalogue does not hold has no frame, and the row 
     model.screens.filter((screen) => screen.path !== "product/browse/home"),
     tour,
     { ...OFF, desktop: true, light: true },
-  );
+  ).filter(({ hidden }) => !hidden);
   assert.deepEqual(
     frames.map(({ column, label, step }) => [column, label, step.index]),
     [[0, "2 · Details", 1]],

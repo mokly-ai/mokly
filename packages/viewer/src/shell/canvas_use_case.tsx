@@ -18,7 +18,7 @@
  * draws no other outline.
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { CanvasStepHead } from "@mokly/ui/canvas-frame";
 
@@ -30,7 +30,11 @@ import { useCanvasLayout } from "./canvas_layout.js";
 import { CanvasEntryStage } from "./canvas_stage.js";
 import { stageFrameRef } from "./canvas_stage_geometry.js";
 import { CanvasUseCaseFrame, stepLink } from "./canvas_use_case_frame.js";
-import { useCaseBlocks, useCaseFrames } from "./canvas_use_case_frames.js";
+import {
+  useCaseBlocks,
+  useCaseFrames,
+  type UseCaseFramePlan,
+} from "./canvas_use_case_frames.js";
 import type { Catalogue } from "./catalogue.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import {
@@ -47,6 +51,21 @@ import { useFrameSessions } from "./use_selection_frames.js";
 
 /** A pick's outline names an element, so it needs no component title. */
 const NO_TITLES: ReadonlyMap<string, string> = new Map();
+
+/**
+ * The frames that the stage mounts: the shown ones, and the ones that it
+ * showed before, which keep their page while the Frames filter hides them. A
+ * view that the reader never showed loads nothing.
+ */
+function useOpenedFrames(
+  plans: readonly UseCaseFramePlan[],
+): readonly UseCaseFramePlan[] {
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const added = plans.filter(({ hidden, key }) => !hidden && !opened.has(key));
+  if (added.length)
+    setOpened(new Set([...opened, ...added.map(({ key }) => key)]));
+  return plans.filter(({ hidden, key }) => !hidden || opened.has(key));
+}
 
 export function CanvasUseCaseStage({
   catalogue,
@@ -66,9 +85,11 @@ export function CanvasUseCaseStage({
   const wide = useCanvasLayout();
   const head = targetHead(catalogue, { kind: "entry", entry });
   const screens = catalogue.publicModel.screens;
-  const plans = useMemo(
-    () => useCaseFrames(screens, entry, choice),
-    [choice, entry, screens],
+  const plans = useOpenedFrames(
+    useMemo(
+      () => useCaseFrames(screens, entry, choice),
+      [choice, entry, screens],
+    ),
   );
   const hover = useCanvasHover({
     // The canvas selects nothing, as in the Browse tab.

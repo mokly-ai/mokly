@@ -1,27 +1,21 @@
-import type { ArtboardViewport } from "../../../parts/artboards.js";
 import type { DepictedView } from "../../../parts/depicted_view.js";
 import { DETAILS_VIEW, detailsFrames } from "../../parts/changes_sketches.js";
 import {
   CANVAS_PAGES,
   type CanvasDestination,
 } from "../../parts/destinations.js";
-import type { CanvasFrameSpec, FrameScheme } from "../../parts/frames.js";
+import type { ShownFrames } from "../../parts/filter_states.js";
+import type { CanvasFrameSpec } from "../../parts/frames.js";
 import { WELCOME_VIEW, welcomeFrames } from "../../parts/sketches.js";
 
-/** The viewports and the schemes that a use case's Frames filter shows. */
-export interface StepFrames {
-  viewports: readonly ArtboardViewport[];
-  schemes: readonly FrameScheme[];
-}
-
 /** Whether each step shows several frames, which its head then names. */
-export function severalViews({ schemes, viewports }: StepFrames): boolean {
+export function severalViews({ schemes, viewports }: ShownFrames): boolean {
   return schemes.length * viewports.length > 1;
 }
 
 /** Whether the Frames filter shows a step's frame. */
 export function showsFrame(
-  { schemes, viewports }: StepFrames,
+  { schemes, viewports }: ShownFrames,
   { kind, scheme }: CanvasFrameSpec,
 ): boolean {
   return (
@@ -83,13 +77,12 @@ export const TOUR_STEPS: readonly UseCaseStep[] = [
 ];
 
 /**
- * The zoom in percent that fits the tour's section: its two Desktop frames,
- * or its two Mobile frames, in one row with each frame's label and
- * description, or every view of both steps under the steps' heads. Each is the largest zoom that keeps the section at least 10px
- * inside the stage, as Welcome's fitted overview does.
+ * The zoom in percent that fits the tour's section with the shown frames of
+ * its two steps: the largest zoom that keeps the section at least 10px inside
+ * the stage, as Welcome's fitted overview does.
  */
-export const TOUR_FITS = {
-  desktop: 29,
-  mobile: 78,
-  every: 21,
-} as const satisfies Record<ArtboardViewport | "every", number>;
+export function tourFit({ schemes, viewports }: ShownFrames): number {
+  if (viewports.length > 1) return 21;
+  if (viewports.includes("desktop")) return 29;
+  return schemes.length > 1 ? 34 : 78;
+}

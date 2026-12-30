@@ -4,9 +4,10 @@
  * of the viewports and the schemes that the use case's own Frames choice
  * shows, in a screen's order: Desktop beside Mobile, and Light above Dark. A
  * step whose screen has no dark view of a viewport shows its Light view once,
- * also while Dark alone is chosen. While each step shows one frame, the
- * frame is named by its step; otherwise the step's head names the step, and
- * each frame is named by its view.
+ * also while Dark alone is chosen. The views that the choice leaves out are
+ * frames too, marked hidden, so a frame can stay mounted while it is off.
+ * While each step shows one frame, the frame is named by its step; otherwise
+ * the step's head names the step, and each frame is named by its view.
  */
 
 import type { CatalogueUseCase } from "@mokly/model";
@@ -85,6 +86,32 @@ function stepViews(
   );
 }
 
+const VIEWPORTS = ["desktop", "mobile"] as const;
+const SCHEMES = ["light", "dark"] as const;
+
+/**
+ * Every view of a step and one viewport, always in the same order, because a
+ * mounted frame that moves among its siblings loads its page again. The
+ * `shown` ones are those that the step shows in the chosen schemes.
+ */
+function plannedViews(
+  screen: ShellCatalogueScreen,
+  viewport: "desktop" | "mobile",
+  schemes: readonly CanvasScheme[],
+) {
+  const shown = stepViews(screen, viewport, schemes);
+  const others = stepViews(screen, viewport, SCHEMES).filter(
+    ({ scheme, view }) =>
+      view && !shown.some((other) => other.scheme === scheme),
+  );
+  return [
+    ...shown.map((item, row) => ({ ...item, row, shown: true })),
+    ...others.map((item) => ({ ...item, row: 0, shown: false })),
+  ].sort(
+    (one, other) => SCHEMES.indexOf(one.scheme) - SCHEMES.indexOf(other.scheme),
+  );
+}
+
 /** The step that a frame shows, named by its own title or its screen's. */
 function stepPlan(
   screen: ShellCatalogueScreen,
@@ -104,9 +131,9 @@ function stepPlan(
 }
 
 /**
- * A use case's step frames, in step order. Each step of a current use case
- * names a current screen; a step whose screen is not in the catalogue has no
- * frame.
+ * A use case's step frames, in step order, with the ones that the choice
+ * leaves out marked hidden. Each step of a current use case names a current
+ * screen; a step whose screen is not in the catalogue has no frame.
  */
 export function useCaseFrames(
   screens: readonly ShellCatalogueScreen[],
@@ -124,26 +151,31 @@ export function useCaseFrames(
       return entry ? [{ entry, step: stepPlan(entry, step, index) }] : [];
     })
     .flatMap(({ entry, step }, block) =>
-      viewports.flatMap((viewport, place) =>
-        stepViews(entry, viewport, schemes).map(({ scheme, view }, row) => ({
-          column: block * viewports.length + place,
-          entry,
-          key: `step-${step.index}-${viewport}-${scheme}`,
-          kind: viewport,
-          label: [
-            `${step.number} · ${step.title}`,
-            ...(several ? [viewportFrameLabel(viewport, scheme)] : []),
-          ].join(" · "),
-          row,
-          scheme,
-          selected: false,
-          step: {
-            ...step,
-            lightOnly: !choice.light && scheme === "light",
-          },
-          view,
-          viewport,
-        })),
+      VIEWPORTS.flatMap((viewport) =>
+        plannedViews(entry, viewport, schemes).map((planned) => {
+          const { row, scheme, view } = planned;
+          const place = viewports.indexOf(viewport);
+          return {
+            column: block * viewports.length + Math.max(0, place),
+            entry,
+            ...(planned.shown && place >= 0 ? {} : { hidden: true }),
+            key: `step-${step.index}-${viewport}-${scheme}`,
+            kind: viewport,
+            label: [
+              `${step.number} · ${step.title}`,
+              ...(several ? [viewportFrameLabel(viewport, scheme)] : []),
+            ].join(" · "),
+            row,
+            scheme,
+            selected: false,
+            step: {
+              ...step,
+              lightOnly: !choice.light && scheme === "light",
+            },
+            view,
+            viewport,
+          };
+        }),
       ),
     );
 }
@@ -155,12 +187,13 @@ export function useCaseFrames(
 export function useCaseBlocks(
   frames: readonly UseCaseFramePlan[],
 ): UseCaseStepBlock[] | undefined {
+  const shown = frames.filter(({ hidden }) => !hidden);
   const blocks: UseCaseStepBlock[] = [];
-  for (const { column, entry, step } of frames) {
+  for (const { column, entry, step } of shown) {
     const last = blocks.at(-1);
     if (last?.step.index === step.index)
       last.span = Math.max(last.span, column - last.column + 1);
     else blocks.push({ column, entry, span: 1, step });
   }
-  return blocks.length < frames.length ? blocks : undefined;
+  return blocks.length < shown.length ? blocks : undefined;
 }
