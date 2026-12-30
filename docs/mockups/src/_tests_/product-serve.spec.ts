@@ -18,10 +18,10 @@ const screenshots = resolve(
 /** The renderer's wrapper, which carries a document's scheme and viewport. */
 const wrapper = "[data-color-scheme][data-viewport]";
 
-/** Each scheme, with the name that Browse's frames and Frames filter give it. */
+/** Each scheme, with its name in the Frames filter, and the other's name. */
 const schemes = [
-  ["light", "Light"],
-  ["dark", "Dark"],
+  ["light", "Light", "Dark"],
+  ["dark", "Dark", "Light"],
 ] as const;
 
 /** A step's link to its screen, named `{step title}, {screen title} screen`. */
@@ -67,12 +67,14 @@ for (const journey of [
       const links = steps.getByRole("link", screenLink);
       await expect(links).toHaveCount(screens.length);
       mkdirSync(screenshots, { recursive: true });
-      // A flow shows one scheme at a time, which its Frames filter chooses.
-      for (const [scheme, name] of schemes) {
-        await page
+      const toggle = (name: string) =>
+        page
           .getByRole("group", { name: "Frames", exact: true })
-          .getByRole("radio", { name, exact: true })
-          .check();
+          .getByRole("checkbox", { name, exact: true });
+      // One scheme at a time, so each step shows one frame.
+      for (const [scheme, name, other] of schemes) {
+        await toggle(name).check();
+        await toggle(other).uncheck();
         for (const [index, screen] of screens.entries()) {
           const step = steps.nth(index);
           const frame = step.locator("iframe").contentFrame();
