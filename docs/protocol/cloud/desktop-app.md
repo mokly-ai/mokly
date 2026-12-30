@@ -205,7 +205,7 @@ starts the Mokly CLI for a chosen
 checkout, adds one method to the preload bridge that hands the page the local
 address, and adds
 the loopback origin to the policy its handler sets. The viewer host accepts a
-local source without a session, the branch switcher gains a Local entry and
+local source without a session, the Threads panel gains a Local entry and
 Changes compares the local source with the published branch, so the product
 works offline while the cloud controls that need the API show their error
 states. The local server must admit the desktop origin as a frame ancestor

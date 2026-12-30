@@ -4,6 +4,7 @@ import { SettingsSignedInAppsMenuScreen } from "../../../../screens/product/sett
 import {
   SettingsSignedInAppsRevokeCurrentScreen,
   SettingsSignedInAppsRevokeLoadingScreen,
+  SettingsSignedInAppsRevokeOutsideScreen,
   SettingsSignedInAppsRevokeScreen,
 } from "../../../../screens/product/settings/signed-in-apps-revoke";
 
@@ -13,6 +14,7 @@ const screens = {
   loading: SettingsSignedInAppsRevokeLoadingScreen,
   menu: SettingsSignedInAppsMenuScreen,
   current: SettingsSignedInAppsRevokeCurrentScreen,
+  outside: SettingsSignedInAppsRevokeOutsideScreen,
 };
 
 export default defineScreen({
@@ -25,7 +27,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "loading", "menu", "current"] } },
+    properties: {
+      state: { enum: ["default", "loading", "menu", "current", "outside"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, context) => {
@@ -56,6 +60,14 @@ export default defineScreen({
         "Revoke a signed-in app — the desktop app's window revoking its own sign-in, over the row marked This app: the question warns that the reader signs out of this app. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "current"],
       props: { state: "current" },
+    },
+    {
+      slug: "outside",
+      title: "Revoke a signed-in app · Outside app",
+      description:
+        "Revoke a signed-in app — a connected outside app, Capy, over its row with the Not verified badge: Revoke Capy?, named by the app alone because it sent no device label, says that it stops working until the reader connects it again, and offers Revoke Capy and Keep signed in. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "settings", "outside"],
+      props: { state: "outside" },
     },
   ],
 });

@@ -9,6 +9,7 @@ import {
   workspaceResourceScope,
   projectResourceScope,
 } from "../../data/resource-invalidation";
+import type { Thread } from "../../data/threads";
 import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
 import { getWorkspace } from "../../data/workspaces";
@@ -25,12 +26,15 @@ import { ViewerScreen } from "../viewer/viewer-screen";
 import { ProjectPermalinkRoute } from "./permalink-route";
 import { PublicProjectRoute } from "./project-route";
 import type { ProjectRead } from "./project-route";
+import { ThreadRoute } from "./thread-route";
 
 /** What the address named, before the viewer resolves it to a publication. */
 export interface ViewerEntryAddress {
   workspaceSlug: string;
   projectSlug: string;
   publicationId?: string;
+  /** The short ID of a thread, whose branch the viewer shows. */
+  thread?: string;
   /** A branch alias. */
   branch?: string;
   /**
@@ -81,7 +85,11 @@ function useAddressCommit(commit: string | undefined): string | undefined {
   return valid ? commit : undefined;
 }
 
-function refFor(address: ViewerEntryAddress): PublicationRef | undefined {
+function refFor(
+  address: ViewerEntryAddress,
+  thread: Thread | undefined,
+): PublicationRef | undefined {
+  if (thread) return { kind: "branch", name: thread.branch };
   if (address.pullRequestNumber !== undefined) {
     return { kind: "pull-request", number: address.pullRequestNumber };
   }
@@ -105,11 +113,14 @@ function Viewer({
   project,
   projectRead,
   address,
+  thread,
 }: {
   session: Session | undefined;
   project: Project;
   projectRead: ProjectRead;
   address: ViewerEntryAddress;
+  /** The thread that the address names. */
+  thread: Thread | undefined;
 }) {
   // A signed-out visit sets no last project: `/dashboard` opens only one that
   // the reader opened while signed in.
@@ -143,7 +154,8 @@ function Viewer({
       workspace={session ? workspace.state : noWorkspace}
       onRetryWorkspace={workspace.reload}
       publicationId={address.publicationId}
-      publicationRef={refFor(address)}
+      publicationRef={refFor(address, thread)}
+      thread={thread}
       commit={commit}
       pullRequest={pullRequest}
       pullRequests={number !== undefined ? pulls.state : undefined}
@@ -172,12 +184,21 @@ export function ProjectViewerRoute(address: ViewerEntryAddress) {
       )}
     >
       {({ session, project, projectRead }) => (
-        <Viewer
+        <ThreadRoute
           session={session}
           project={project}
-          projectRead={projectRead}
-          address={address}
-        />
+          shortId={address.thread}
+        >
+          {(thread) => (
+            <Viewer
+              session={session}
+              project={project}
+              projectRead={projectRead}
+              address={address}
+              thread={thread}
+            />
+          )}
+        </ThreadRoute>
       )}
     </PublicProjectRoute>
   );

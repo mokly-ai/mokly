@@ -38,14 +38,14 @@ composer and of the log.
 ## Who Attaches
 
 - Only the starter attaches: in the composer of the starter's own session or
-  draft tab, and in the New branch dialog. Reason: only the starter sends.
+  draft tab, and in the New thread box. Reason: only the starter sends.
 - Every reader of the log sees the attachments of each message, as
   [The Log](#the-log) says.
 
 ## The Composer
 
 These rules hold for the composer of the Agent tab and for the field of the
-New branch dialog. In the dialog, Create takes the place of Send.
+New thread box. In the box, Create thread takes the place of Send.
 
 - The clip, "Attach files", opens the file picker of the device for one or
   more files. The web file picker works in browsers and in the desktop app. A
@@ -77,12 +77,22 @@ New branch dialog. In the dialog, Create takes the place of Send.
   "Larger than 64 MB" in place of the size, with Remove only.
 - Send waits, disabled, while an upload of the message runs, and while a chip
   shows a failed upload or a refused file. Remove ends the wait of its chip.
+  The new upload of an old file, below, keeps Send busy instead.
 - Decision: a refused file holds Send until the member removes it, rather
   than a send without that file, because a send that leaves out a file that
   the member chose, with no word, is worse than one more tap.
 - A send gives the IDs of the chips, in their order. After the send, the
   chips leave the composer with the text. When the API refuses the send, the
   field keeps the text and the chips, and Try again sends both again.
+- A send first uploads again each file whose upload is 23 hours old or older.
+  The message goes out once, after the last of these uploads. Until then, Send
+  is busy, and the chip of each of these files shows its progress. Reason: an
+  upload that no message names expires, as [Retention](#retention) says.
+- Each of these stops a send that waits for a new upload: Remove of any chip, a
+  new upload that fails, Stop of the running turn, and, in the New thread box,
+  a notice in the message's place. The text and the other chips then stay.
+  When a new upload fails before the earlier one expired, the send gives the
+  earlier one.
 
 ## The Upload Route
 
@@ -99,7 +109,7 @@ credential, the scope and member access.
 - The route answers 201 with `attachmentId`, `name`, `mediaType` and
   `sizeBytes`. Each upload makes a new attachment, also for the same bytes.
 - Decision: one upload for each file, with a project scope, rather than one
-  send request with the files. A project scope lets the New branch dialog
+  send request with the files. A project scope lets the New thread box
   upload before its branch and its session exist. A separate upload keeps the
   16 KiB body limit of the message routes, and shows the progress of each
   file.

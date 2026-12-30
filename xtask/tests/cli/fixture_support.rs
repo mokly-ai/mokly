@@ -53,6 +53,7 @@ pub(super) fn prepare(fixture: &dyn Fixture) {
     fixture.copy("xtask/scripts/mokly-fixture-artifacts.mjs");
     fixture.copy("xtask/scripts/mokly-fixture-normalize.mjs");
     fixture.copy("xtask/scripts/mokly-fixture-viewer.mjs");
+    fixture.copy("xtask/scripts/mokly-fixture-cli.mjs");
     fixture.write("package.json", "{\"private\":true,\"type\":\"module\"}\n");
     fixture.copy_tree(&format!("{FIXTURES}/src"));
     fixture.copy_tree(&format!("{FIXTURES}/moves/src"));

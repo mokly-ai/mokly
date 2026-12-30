@@ -70,6 +70,7 @@ fn fixture() -> (State, Slot) {
             storybook_react: Default::default(),
             storybook_previews: Default::default(),
             root_modules: Default::default(),
+            import_links: Vec::new(),
             inputs: BTreeMap::new(),
             metadata_inputs: BTreeMap::new(),
             input_directories: BTreeMap::new(),

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 
 import { assertSameElement } from "../../../../../../tests/helpers/dom_assertions";
-import type { Thread } from "../../../data/comments";
+import type { CommentThread } from "../../../data/comments";
 import type { CommentCalls } from "../../../viewer/comments/content";
 import { comment, thread } from "../../data/comment-fixtures";
 
@@ -19,9 +19,9 @@ import { drawContent, field, held, refusal } from "./writes-harness";
  * conflict reads the thread again.
  */
 test("a post keeps its text while it runs, and a refusal keeps the draft and sends the same key again", async () => {
-  const create = held<Thread>();
+  const create = held<CommentThread>();
   const { did } = await drawContent({
-    createThread: create.call as CommentCalls["createThread"],
+    createCommentThread: create.call as CommentCalls["createCommentThread"],
   });
   fireEvent.change(field("Comment on Home"), {
     target: { value: "Make it wider" },
@@ -53,9 +53,9 @@ test("a post keeps its text while it runs, and a refusal keeps the draft and sen
 });
 
 test("a new post after a confirmed one takes a new key", async () => {
-  const create = held<Thread>();
+  const create = held<CommentThread>();
   await drawContent({
-    createThread: create.call as CommentCalls["createThread"],
+    createCommentThread: create.call as CommentCalls["createCommentThread"],
   });
   for (const text of ["One", "Two"]) {
     fireEvent.change(field("Comment on Home"), { target: { value: text } });
@@ -66,9 +66,12 @@ test("a new post after a confirmed one takes a new key", async () => {
 });
 
 test("a resolve that meets a version conflict shows the thread as it now is, with no failure", async () => {
-  const resolve = held<Thread>();
+  const resolve = held<CommentThread>();
   const { did } = await drawContent(
-    { setThreadState: resolve.call as CommentCalls["setThreadState"] },
+    {
+      setCommentThreadState:
+        resolve.call as CommentCalls["setCommentThreadState"],
+    },
     {
       open: {
         thread: thread({ id: "t", version: 3 }),

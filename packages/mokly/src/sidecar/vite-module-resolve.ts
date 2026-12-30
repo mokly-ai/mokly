@@ -79,7 +79,8 @@ export async function resolveViteModule(
     const id = viteId(importer!);
     let imports = resolutions.get(id);
     if (!imports) resolutions.set(id, (imports = new Map()));
-    imports.set(source, resolved.id);
+    const { source: name, reached } = resolution;
+    imports.set(source, { name, reached, target: resolved.id });
   }
   await paths.dependencyUsage.resolved(
     resolution.source,

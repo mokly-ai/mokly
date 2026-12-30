@@ -15,10 +15,10 @@ The workspace's `manageUrl` is the organization's.
 `publications.ts` supplies the viewer family:
 
 - One SHA per publication, used wherever that publication appears, so the
-  chrome, the switcher, history and a share link never disagree.
+  chrome, the palette, history and a share link never disagree.
 - Seven branches with the default first and every publication state — ready,
   publishing, failed, none — among them, and two pull requests. Two more pull
-  requests stay out of the drawn switcher, because only the stage draws them:
+  requests stay out of the drawn palette, because only the stage draws them:
   Alex's, closed after its build failed, and Sam's from a fork, which never
   builds: open, it draws the fork card, and merged with nothing published,
   the closed card. A row reads
@@ -50,7 +50,7 @@ The workspace's `manageUrl` is the organization's.
   bytewise by path, and Share offers that list.
 - `listedBranches` holds `branches` in the order of
   [`listBranches`](../../../protocol/cloud/viewer-read-model.md#branches--listbranches):
-  the default branch first, then the other names bytewise. The switcher draws
+  the default branch first, then the other names bytewise. The palette draws
   that list. `compareBytewise` in `api-order.ts` is the one bytewise comparison
   that `listedBranches` and `listedScreens` share.
 - `publicationLink` builds the canonical link Share copies beneath
@@ -71,7 +71,7 @@ The workspace's `manageUrl` is the organization's.
   refused Cancel. A pull request from a fork never builds, so no build
   names one.
 - One 40-character head per build. The published build's head is the branch's
-  current publication, and the heads of the builds that switcher rows name are
+  current publication, and the heads of the builds that palette rows name are
   the SHAs those rows show, so a SHA never names two different builds.
 - `commit-history.ts` holds the branch's commits by day, newest first, as
   History lists them. The newest commit is the running build's head, the
@@ -220,6 +220,13 @@ pages:
   asks with its token, so the window's drawing marks it. `devices` are the
   device labels the clients send, each the computer's name, which name a row
   and prove nothing.
+- `outsideApps` are the apps outside Mokly that the drawings connect to the
+  MCP endpoint: Capy, which Mokly has not checked, Claude, which it has, and
+  Cursor, an app on Cal's computer, which is never checked. `outsideScopes`
+  are the three reads that an outside app can hold, and `outsideWords` the
+  badge and the words for an app with no domain. `outsideLogins` are Cal's
+  connected outside apps, and `signedInApps` every row of Signed-in apps,
+  the most recently used first.
 - `exampleKey`, `mkc_example_not_a_credential`, is a deliberately
   nonfunctional example, revealed only by the key panes' reveals: the project
   key's reveal and copy-refused variants and the personal key's reveal. Lists

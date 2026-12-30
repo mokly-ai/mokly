@@ -1,6 +1,3 @@
-import { AgentAside } from "@mokly/ui/agent-notices";
-
-import { agentCopy } from "../../../fixtures/agent-copy";
 import type { LoginScope } from "../../../fixtures/agent-logins";
 
 import {
@@ -21,9 +18,7 @@ import type { StopNotice } from "./agent-stop-notices";
  * decides the height of the tab's sheet on a phone:
  *
  * - `composer`: the reader's own composer, with the line of paused agent
- *   messages, the line of a skipped login and the credit line over it, or on
- *   a branch that Mokly did not make the line that its first message starts
- *   a new branch from `startsFrom`.
+ *   messages, the line of a skipped login and the credit line over it.
  * - `notice`: a notice that stops the next message, in place of the
  *   reader's composer.
  * - `limit`: the refusal of the reader's message at the workspace's limit,
@@ -40,7 +35,6 @@ export type UnderLog =
       paused?: boolean;
       skipped?: LoginScope;
       credits?: CreditLine;
-      startsFrom?: string;
     }
   | { kind: "notice"; notice: StopNotice }
   | { kind: "limit"; message: string }
@@ -86,11 +80,6 @@ export function UnderLogParts({ under }: { under: UnderLog }) {
           {under.paused === true && <PausedNotice />}
           {under.skipped && <SkippedLoginNotice login={under.skipped} />}
           {under.credits && <CreditNotice line={under.credits} />}
-          {under.startsFrom !== undefined && (
-            <AgentAside place="above">
-              {agentCopy.startsFrom(under.startsFrom)}
-            </AgentAside>
-          )}
           <SessionComposer {...under.composer} />
         </>
       );

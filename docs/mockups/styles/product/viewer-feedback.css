@@ -1,5 +1,5 @@
-/* The Send feedback dialog that the command palette opens, in the New branch
-   dialog's frame, whose rules `agents-new-branch.css` holds: the line beside
+/* The Send feedback dialog that the command palette opens, in the frame
+   whose rules `viewer-message-box.css` holds: the line beside
    the clip that names the files it takes, and the drop zone that covers the
    whole dialog while files are dragged over the window. `viewer.css` imports
    this sheet, so the application and the drawings draw the dialog from the
@@ -24,8 +24,7 @@
 }
 
 /* The chips of many files can be taller than the dialog, so the body scrolls
-   and the last chip, the field and Send stay in reach. The New branch dialog
-   shows its overflow for the list that hangs over it, which this one lacks. */
+   and the last chip, the field and Send stay in reach. */
 [data-color-scheme] .fo-feedback .fo-viewer-panel-body {
   overflow: auto;
 }

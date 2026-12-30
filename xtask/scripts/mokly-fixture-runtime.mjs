@@ -102,10 +102,10 @@ export async function fixtureRuntime(root, temporary) {
     // the frozen client, not the viewer that the shim resolves, is the viewer
     // build. Without MOKLY_NODE_EXECUTABLE the binary starts Node from PATH,
     // as the shim's own entry does.
-    frozen: (binary, viewer) =>
+    frozen: ({ binary, packageRoot }, viewer) =>
       commands(binary, {
         ...env,
-        MOKLY_PACKAGE_ROOT: realpathSync(join(root, "packages/mokly")),
+        MOKLY_PACKAGE_ROOT: realpathSync(packageRoot),
         MOKLY_VIEWER_DIST: viewer,
       }),
   };

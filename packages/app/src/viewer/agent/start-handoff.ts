@@ -1,11 +1,11 @@
 import type { AgentBranchCreated } from "../../data/agent-branches";
 
 /**
- * The answer of a start from a draft, handed to the viewer of the new branch.
- * After a start, the app shows the new branch with the Agent tab current, so
+ * The answer of a start from the New thread box, handed to the viewer of the
+ * new thread. After it, the app shows that thread with the Agent tab current, so
  * the address changes and the viewer of that branch takes the answer once:
  * its branch read starts from it, and its tab shows the first session. It
- * lives outside React, because the route of the new branch can mount a new
+ * lives outside React, because the route of the new thread can mount a new
  * viewer screen.
  */
 let held: AgentBranchCreated | undefined;
@@ -35,8 +35,8 @@ export function takeStart(
 }
 
 /**
- * The Agent tab carried to the viewer of an agent branch that the reader
- * chose in the branch selector while the tab was current. A new viewer of
+ * The Agent tab carried to the viewer of the thread or the branch that the
+ * reader opened while the tab was current. A new viewer of
  * the project starts on its first tab, so the carry names the Agent tab once
  * there. It lives outside React for the same reason as a start's answer.
  */

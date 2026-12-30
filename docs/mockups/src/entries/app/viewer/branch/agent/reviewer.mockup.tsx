@@ -16,7 +16,7 @@ const screens = {
 export default defineScreen({
   title: "Agent · Reviewer",
   description:
-    "Agent — Sam reviews, and a reviewer starts nothing: the bar has no + and the tab row no +, and a line names the session's starter in the composer's place. Sam reads Cal's session.",
+    "Agent — Sam reviews, and a reviewer starts nothing: the Threads panel and the tab row have no +, and a line names the session's starter in the composer's place. Sam reads Cal's session.",
   tags: ["product", "canvas", "viewer", "agent", "reviewer"],
   propSchema: {
     type: "object",

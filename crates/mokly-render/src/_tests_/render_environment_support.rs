@@ -135,6 +135,7 @@ pub(crate) fn result(dependency_root: &str, react: &str) -> results::Bundle {
             storybook_react: Default::default(),
             storybook_previews: Default::default(),
             root_modules: Default::default(),
+            import_links: Vec::new(),
             inputs: BTreeMap::new(),
             metadata_inputs: BTreeMap::from([("package.json".to_owned(), Some("root".to_owned()))]),
             input_directories: BTreeMap::new(),

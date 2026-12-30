@@ -37,7 +37,7 @@ pub enum ColorScheme {
 }
 
 /// Availability of an index's Changes result.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum ChangesStatus {
     /// The producer is preparing a comparison.
@@ -52,6 +52,22 @@ pub enum ChangesStatus {
     Disabled,
 }
 
+/// Kind of a record in the catalogue index.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum EntryKind {
+    /// An application screen.
+    Screen,
+    /// An isolated component.
+    Component,
+    /// A static page.
+    Page,
+    /// A rendered Markdown document.
+    Document,
+    /// A series of screen steps.
+    UseCase,
+}
+
 /// Classification of a counted index record.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -64,4 +80,27 @@ pub enum ChangeKind {
     Removed,
     /// An entry with no material edit, including a pure move.
     Unmodified,
+}
+
+impl ChangeKind {
+    /// Bucket used by the Changes count, including pure moves as changed.
+    pub fn bucket(self) -> ChangeBucket {
+        match self {
+            Self::Added => ChangeBucket::Added,
+            Self::Removed => ChangeBucket::Removed,
+            Self::Changed | Self::Unmodified => ChangeBucket::Changed,
+        }
+    }
+}
+
+/// The bucket of an included record in the Changes count.
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ChangeBucket {
+    /// An addition.
+    Added,
+    /// An edit or an included unmodified record.
+    Changed,
+    /// A removal.
+    Removed,
 }

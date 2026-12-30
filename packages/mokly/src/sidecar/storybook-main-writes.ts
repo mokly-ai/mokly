@@ -18,7 +18,6 @@ const writers = {
   through: {
     appendFile: [0],
     copyFile: [1],
-    cp: [1],
     truncate: [0],
     utimes: [0],
     writeFile: [0],
@@ -32,7 +31,13 @@ const writers = {
     symlink: [1],
     unlink: [0],
   },
+  /** This changes a path below an existing folder, and only when the source has it. */
+  into: { cp: [1] },
+  /** This makes the missing folders on the way too. */
+  makes: { mkdir: [0] },
 } as const;
+
+const { existsSync } = fs;
 
 /** The names of a file that a write through its links reaches. */
 export function writtenThrough(file: string): string[] {
@@ -43,10 +48,36 @@ function writtenAt(file: string): string[] {
   return [file, path.join(physical(path.dirname(file)), path.basename(file))];
 }
 
+/** The missing path at `file` and the missing folders above it. */
+function missing(file: string): string[] {
+  const parent = path.dirname(file);
+  return parent === file || existsSync(file) ? [] : [file, ...missing(parent)];
+}
+
+function made(file: string): string[] {
+  return writtenThrough(file).flatMap(missing);
+}
+
+function copied(file: string): string[] {
+  return [...writtenThrough(file), ...made(file)];
+}
+
 /** What a watched call changes: the names before it runs, and again when it ends or throws. */
+interface CallListener {
+  before(files: readonly string[], args: readonly unknown[]): void;
+  after(files: readonly string[], args: readonly unknown[]): void;
+}
+
 interface WriteListener {
-  before(files: string[]): void;
-  after(files: string[]): void;
+  before(files: readonly string[]): void;
+  after(files: readonly string[]): void;
+  /** A call makes the missing folders `files`. */
+  beforeMake(files: readonly string[]): void;
+  /** A copy of `source` keeps the other entries of an existing folder at `files`. */
+  beforeCopy(files: readonly string[], source: string): void;
+  afterCopy(files: readonly string[], source: string): void;
+  /** A call made the new folder `folder`, whose name only the call knows. */
+  made(folder: string): void;
 }
 
 /**
@@ -56,13 +87,30 @@ interface WriteListener {
 export function observeWrites(listener: WriteListener): void {
   observe(writers.through, writtenThrough, listener);
   observe(writers.at, writtenAt, listener);
+  observe(writers.into, copied, {
+    before: (files, [source]) => {
+      listener.beforeCopy(files, path.resolve(filename(source) ?? ""));
+    },
+    after: (files, [source]) => {
+      listener.afterCopy(files, path.resolve(filename(source) ?? ""));
+    },
+  });
+  observe(writers.makes, made, {
+    before: (files) => {
+      listener.beforeMake(files);
+    },
+    after: (files) => {
+      listener.after(files);
+    },
+  });
+  observeTemporary(listener);
   syncBuiltinESMExports();
 }
 
 function observe(
   calls: Readonly<Record<string, readonly number[]>>,
   names: (file: string) => string[],
-  { before, after }: WriteListener,
+  listener: CallListener,
 ): void {
   for (const [name, places] of Object.entries(calls))
     for (const [target, method] of [
@@ -75,16 +123,16 @@ function observe(
       Reflect.set(target, method, function (...args: unknown[]): unknown {
         const files = places.flatMap((place) => {
           const file = filename(args[place]);
-          return file === undefined ? [] : names(file);
+          return file === undefined ? [] : names(path.resolve(file));
         });
         if (files.length === 0) return Reflect.apply(original, target, args);
-        before(files);
+        listener.before(files, args);
         const done = args.at(-1);
         if (typeof done === "function")
           return Reflect.apply(original, target, [
             ...args.slice(0, -1),
             function (this: unknown, ...values: unknown[]): unknown {
-              after(files);
+              listener.after(files, args);
               return Reflect.apply(done, this, values);
             },
           ]);
@@ -92,15 +140,49 @@ function observe(
         try {
           result = Reflect.apply(original, target, args);
         } finally {
-          if (!(result instanceof Promise)) after(files);
+          if (!(result instanceof Promise)) listener.after(files, args);
         }
         return result instanceof Promise
           ? result.finally(() => {
-              after(files);
+              listener.after(files, args);
             })
           : result;
       });
     }
+}
+
+function observeTemporary(listener: WriteListener): void {
+  const made = (folder: unknown) => {
+    const file = filename(folder);
+    if (file !== undefined)
+      writtenAt(file).forEach((name) => listener.made(name));
+  };
+  const { mkdtemp, mkdtempSync } = fs;
+  const promised = promises.mkdtemp;
+  const wrapped = {
+    mkdtempSync(...args: unknown[]): unknown {
+      const folder: unknown = Reflect.apply(mkdtempSync, fs, args);
+      made(folder);
+      return folder;
+    },
+    mkdtemp(...args: unknown[]): unknown {
+      const done = args.at(-1);
+      if (typeof done !== "function") return Reflect.apply(mkdtemp, fs, args);
+      return Reflect.apply(mkdtemp, fs, [
+        ...args.slice(0, -1),
+        function (this: unknown, ...values: unknown[]): unknown {
+          made(values[1]);
+          return Reflect.apply(done, this, values);
+        },
+      ]);
+    },
+  };
+  Object.assign(fs, wrapped);
+  Reflect.set(promises, "mkdtemp", async (...args: unknown[]) => {
+    const folder: unknown = await Reflect.apply(promised, promises, args);
+    made(folder);
+    return folder;
+  });
 }
 
 /**

@@ -132,6 +132,7 @@ fn changes_render_workspace_sources_when_only_the_head_has_a_build() {
 const WARNINGS: &str = concat!(
     "[mokly/warning] configuration \"mokly.config.json\": module generated/bundled.mjs is ignored by Git, so a later base cannot load it\n",
     "[mokly/warning] configuration \"mokly.config.json\": module generated/computed.mjs is ignored by Git, so a later base cannot load it\n",
+    "[mokly/warning] configuration \"mokly.config.json\": module generated/linked/text.mjs is ignored by Git, so a later base cannot load it\n",
     "[mokly/warning] configuration \"mokly.config.json\": module generated/loose.css is ignored by Git, so a later base cannot load it\n",
     "[mokly/warning] configuration \"mokly.config.json\": module generated/native.cjs is ignored by Git, so a later base cannot load it\n",
     "[mokly/warning] configuration \"mokly.config.json\": module generated/native.json is ignored by Git, so a later base cannot load it\n",
@@ -190,7 +191,7 @@ fn build_warns_only_for_ignored_imports_and_strict_preserves_the_output() {
     assert_eq!(strict.status.code(), Some(1));
     assert_eq!(
         String::from_utf8(strict.stderr).unwrap(),
-        format!("{WARNINGS}[mokly/build-invalid] 18 build warnings with --strict\n")
+        format!("{WARNINGS}[mokly/build-invalid] 19 build warnings with --strict\n")
     );
     let after = fs::read(&index).unwrap();
     let after_strict: CatalogueReadModel = serde_json::from_slice(&after).unwrap();

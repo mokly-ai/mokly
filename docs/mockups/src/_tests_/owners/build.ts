@@ -16,8 +16,8 @@ const liveBar: Owner = {
 
 export const buildOwners = {
   // A build's titles and action labels come from `build-copy.ts`. The build
-  // address's read, unknown and unreadable states also use the switcher and
-  // retry labels that `stage.tsx` writes.
+  // address's read, unknown and unreadable states also use the labels
+  // of another thread and of a retry that `stage.tsx` writes.
   "app/viewer/branch/build": {
     region: "stage",
     files: ["viewer/build-copy.ts", "viewer/stage.tsx"],

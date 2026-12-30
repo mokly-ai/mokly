@@ -4,7 +4,7 @@ import { TextButton } from "@mokly/ui/text-button";
 
 import { Action } from "../../components/action";
 import { CommentGlyph } from "../../components/comment-icons";
-import type { Thread } from "../../data/comments";
+import type { CommentThread } from "../../data/comments";
 import { referencePath } from "../../navigation/paths";
 
 import { commentCopy } from "./copy";
@@ -14,7 +14,7 @@ import { PlaceNote } from "./thread";
 /** The thread's original commit, screen and view. */
 export function originalHref(
   project: { workspaceSlug: string; slug: string },
-  thread: Thread,
+  thread: CommentThread,
 ): string {
   const { anchor } = thread;
   const reference =

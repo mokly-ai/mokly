@@ -63,7 +63,7 @@ export function KeyStrip({ rowActive }: PanelKeys) {
  * a reader to skip; the panel is already the first thing they reach.
  *
  * A panel led by its search draws the field in the bar in place of the
- * visible title, as the switcher does. The title stays the document's
+ * visible title, as the palette does. The title stays the document's
  * heading for assistive technology, visually hidden.
  *
  * A panel whose keys move through its rows ends with those keys after its

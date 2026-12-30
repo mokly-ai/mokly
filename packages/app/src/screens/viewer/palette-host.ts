@@ -10,12 +10,12 @@ import type { AccountActions } from "../../viewer/account-menu";
 import { catalogueReadiness } from "../../viewer/catalogue-readiness";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
-import type { NewBranchPlace } from "../../viewer/new-branch-trigger";
 import type { PaletteActionInput } from "../../viewer/panels/palette-actions";
 import type { PaletteScreens } from "../../viewer/panels/palette-screens";
 import type { PaletteTab } from "../../viewer/panels/palette-tabs";
 import { viewerHref } from "../../viewer/selection";
 import type { PanelId } from "../../viewer/selection";
+import type { NewThreadPlace } from "../../viewer/threads/threads-panel";
 
 import { sharedScreen } from "./address-state";
 import type { ViewerAddressState } from "./address-state";
@@ -85,7 +85,7 @@ export function usePaletteHost(
   address: ViewerAddressState,
   title: string,
   catalogue: ViewerCatalogue,
-  slots: { newBranch: NewBranchPlace; shareable: boolean; session?: Session },
+  slots: { newThread: NewThreadPlace; shareable: boolean; session?: Session },
   input: PaletteWrites,
 ): PaletteHost {
   const theme = useThemeChoice();
@@ -95,7 +95,7 @@ export function usePaletteHost(
   // The page beneath the palette: this address as it is, with no panel.
   const query = removeQueryKeys(search, new Set(["panel"]));
   const beneath = query ? `?${query}` : "";
-  const newBranch = slots.newBranch;
+  const newThread = slots.newThread;
   const router = useRouter();
   return {
     tabHref: (tab) =>
@@ -105,11 +105,11 @@ export function usePaletteHost(
     onSelectScreen: (path) =>
       go({ selection: sharedScreen(selection, path) }, false),
     actions: {
-      newBranch:
-        newBranch.kind === "shown"
+      newThread:
+        newThread.kind === "shown"
           ? () => {
               closePanel();
-              newBranch.onOpen();
+              newThread.onOpen();
             }
           : undefined,
       share: slots.shareable ? () => input.openPanel("share") : undefined,

@@ -3,22 +3,10 @@ import { defineUseCase } from "@mokly/mokly";
 export default defineUseCase({
   title: "Change a screen with the agent",
   description:
-    "Cal reads his branch, presses the + beside the branch selector, and asks Claude in the New branch dialog to make the hero’s button primary. The message makes a new branch and starts its sandbox, and the stage shows the branch's live screens as Claude edits them. A later message attaches a screenshot, and the next one goes with the button that Cal selected on the canvas.",
+    "Cal asked Claude in a new thread to make the hero’s button primary. The thread's sandbox starts, and the stage shows the branch's live screens as Claude edits them. A later message attaches a screenshot, and the next one goes with the button that Cal selected on the canvas.",
 
   tags: ["product", "folio"],
   steps: [
-    {
-      screenPath: "app/viewer/branch",
-      title: "Read the branch",
-      description:
-        "The + joined to the branch selector opens the New branch dialog, and the right panel lists the Agent tab after Browse, Inspect and Comments.",
-    },
-    {
-      screenPath: "app/viewer/branch/agent/new-branch",
-      title: "Write the first message",
-      description:
-        "The dialog starts from the shown branch and names the new branch. Create sends the message.",
-    },
     {
       screenPath: "app/viewer/branch/agent/loading",
       title: "Start the sandbox",

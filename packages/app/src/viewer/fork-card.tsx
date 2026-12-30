@@ -6,7 +6,7 @@ import { StageCard } from "./stage-card";
 /**
  * An open pull request from a fork, with nothing published. No build runs for
  * a fork, so the card names the fact and says what the reader can do instead,
- * beside the switcher. It offers no way to publish, nobody to ask and no CI
+ * beside the command palette. It offers no way to publish, nobody to ask and no CI
  * guide, because Mokly's CI guide gives a fork's pull request no upload
  * credentials either.
  */

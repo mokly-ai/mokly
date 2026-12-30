@@ -203,12 +203,10 @@ const agentSessionSituations = [
   variantOf("reviewer", "no-sessions"),
   variantOf("reviewer", "hidden"),
   besideAgent("no-login"),
-  // A GitHub token that Mokly cannot use, in Cal's own session, in Alex's,
-  // which Cal reads but does not run, and on the default branch, which
-  // Mokly did not make.
+  // A GitHub token that Mokly cannot use, in Cal's own session and in Alex's,
+  // which Cal reads but does not run.
   besideAgent("sign-in"),
   variantOf("sign-in", "reader"),
-  variantOf("sign-in", "default-branch"),
   // A turn that skipped the starter's refused login, and one that skipped
   // the workspace's refused login and ran on Mokly credits.
   besideAgent("refused"),
@@ -228,39 +226,11 @@ export const agentPanelSituations = [
 ] as const;
 
 /**
- * The bar's way into the agents panel, which shows no Agent tab: the New
- * branch dialog that its + opens over the viewer, at rest, with its Start
- * from list open, on a spent pool with the spent notice in place of its
- * field, and with the sign-in notice there; the dialog with attachments, in
- * the states of the Agent tab's composer, where Create waits as Send does;
- * the screens in its folder of its reads, of Create while its write runs
- * and of a start that the limit of two refuses; and the viewer of a
- * member with no connected GitHub account, whose bar has no + and whose
- * right panel has no Agent tab.
+ * The viewer of a member with no connected GitHub account, whose right panel
+ * has no Agent tab. The New thread box, which starts a branch with Claude, is
+ * in `viewer-threads.ts`.
  */
 export const agentBarSituations = [
-  besideAgent("new-branch"),
-  variantOf("new-branch", "start-from"),
-  variantOf("new-branch", "spent"),
-  variantOf("new-branch", "sign-in"),
-  // The dialog's read of the start branches, the
-  // read of a search in its Start from list, and that list's failed read,
-  // after which Create waits disabled for a known start branch.
-  { ...screenIn("new-branch", "reading"), pending: true },
-  { ...variantOf("new-branch/reading", "search"), pending: true },
-  { ...variantOf("new-branch/reading", "failed"), pending: true },
-  // Create while its write runs, and the start that the limit of two
-  // refuses, by the Write failure rule around the field and the foot.
-  { ...screenIn("new-branch", "creating"), pending: true },
-  screenIn("new-branch", "limit"),
-  screenIn("new-branch", "attachments"),
-  { ...variantOf("new-branch/attachments", "uploading"), pending: true },
-  { ...variantOf("new-branch/attachments", "failed"), gated: "Create" },
-  { ...variantOf("new-branch/attachments", "too-large"), gated: "Create" },
-  { ...variantOf("new-branch/attachments", "no-text"), gated: "Create" },
-  screenIn("new-branch/attachments", "paste"),
-  screenIn("new-branch/attachments", "drop"),
-  screenIn("new-branch", "context"),
   besideAgent("no-github"),
 ] as const satisfies readonly ProductSituation[];
 

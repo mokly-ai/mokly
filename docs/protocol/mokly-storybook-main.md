@@ -223,11 +223,22 @@ after such a write and before the end of the load counts as a write of the
 load. Below the limit of ten, it still starts the next rebuild. A process that
 writes after the end of its load makes an edit.
 
+A load can also remove a folder, make it again, and write into it. So each load
+names each folder that it made or moved, with the names that it left there, and
+each path that it removed. An event of such a folder is a write of the load
+while the folder holds exactly these names and each path below it is as the load
+left it. The rules above hold for the folder as a whole, so one that changes in
+each load starts no rebuild after ten. After a failed rebuild, it starts one
+more. Each other change below it is an edit. For a process or thread, Mokly sees
+only a folder with a file that the load also read.
+
 Decision: the state and the content that a load left tell its write from an
 edit. Rejected: each change is an edit, because a `main.*` that writes a time
 then starts rebuilds without end. Rejected: a changed file is no input, because
 Serve then misses each edit of it. Rejected: a limit of two rebuilds, because a
-file that settles after three loads then keeps an earlier result.
+file that settles after three loads then keeps an earlier result. Rejected: a
+folder event starts nothing while each known file below the folder is unchanged,
+because Serve then misses a new file and a moved folder.
 
 ## Related Docs
 

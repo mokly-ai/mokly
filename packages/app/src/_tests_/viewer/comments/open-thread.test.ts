@@ -6,7 +6,10 @@ import { test } from "node:test";
 import { renderHook, waitFor } from "@testing-library/react";
 
 import { ApiError } from "../../../api/errors";
-import type { Thread, ThreadReference } from "../../../data/comments";
+import type {
+  CommentThread,
+  CommentThreadReference,
+} from "../../../data/comments";
 import type { Resource } from "../../../data/use-resource";
 import type { ThreadAddress } from "../../../viewer/comments/address";
 import { useOpenThread } from "../../../viewer/comments/use-open-thread";
@@ -17,29 +20,32 @@ const id = "0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b";
 
 /** What the viewer shows: its screen, its list and its reference. */
 interface Shown extends Pick<OpenThreadInput, "screen" | "list"> {
-  reference?: ThreadReference;
+  reference?: CommentThreadReference;
 }
 
 /** The open thread of an address that names `id`, and what it asked for. */
 function opened(over: {
-  list?: Resource<readonly Thread[]>;
+  list?: Resource<readonly CommentThread[]>;
   read?: OpenThreadInput["read"];
   screen?: string;
   refused?: boolean;
   failed?: boolean;
+  earlier?: boolean;
 }) {
   const did: string[] = [];
   const address: ThreadAddress = {
     thread: id,
     corrected: false,
+    earlier: over.earlier === true,
     open: () => undefined,
     toList: () => undefined,
     drop: () => did.push("drop"),
+    rename: () => did.push("rename"),
   };
   const input = (
     screen: string | undefined,
     list: OpenThreadInput["list"],
-    reference: ThreadReference = threadScope.reference,
+    reference: CommentThreadReference = threadScope.reference,
   ) => ({
     address,
     refused: over.refused === true,
@@ -47,12 +53,12 @@ function opened(over: {
     list,
     scope: { ...threadScope, reference },
     screen,
-    home: (found: Thread) => found.anchor.screenPath,
+    home: (found: CommentThread) => found.anchor.screenPath,
     selectScreen: (path: string) => did.push("select " + path),
     refresh: () => did.push("refresh"),
     read: over.read ?? (async () => []),
   });
-  const hook = renderHook<Thread | undefined, Shown>(
+  const hook = renderHook<CommentThread | undefined, Shown>(
     ({ screen, list, reference }) =>
       useOpenThread(input(screen, list, reference)),
     {
@@ -109,7 +115,10 @@ test("once the thread showed open, a change of the screen closes it", async () =
   await waitFor(() => assert.deepEqual(did, ["drop"]));
 });
 
-const empty: Resource<readonly Thread[]> = { status: "ready", value: [] };
+const empty: Resource<readonly CommentThread[]> = {
+  status: "ready",
+  value: [],
+};
 
 function failure(reason: "not-found" | "unavailable") {
   return new ApiError({
@@ -192,7 +201,7 @@ test("a reader whom the API refused the comments loses the key, also without a l
 });
 
 test("a search changes no address after its viewer went, and moves no screen of another reference", async () => {
-  const answers: ((threads: Thread[]) => void)[] = [];
+  const answers: ((threads: CommentThread[]) => void)[] = [];
   const read: OpenThreadInput["read"] = () =>
     new Promise((done) => {
       answers.push((threads) => done(threads));
@@ -211,4 +220,13 @@ test("a search changes no address after its viewer went, and moves no screen of 
   assert.deepEqual([gone.did, next.did], [[], []]);
   answers[2]([thread({ id })]);
   await waitFor(() => assert.deepEqual(next.did, ["select app/home"]));
+});
+
+test("a thread that the earlier key opens gets the key of today", () => {
+  const { hook, did } = opened({
+    list: { status: "ready", value: [thread({ id })] },
+    earlier: true,
+  });
+  assert.equal(hook.result.current?.id, id);
+  assert.deepEqual(did, ["rename"]);
 });

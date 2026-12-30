@@ -9,11 +9,11 @@ test("a build address keeps its panel and corrects every selection key away", ()
   assert.equal(plain.state.panel, "history");
   assert.equal(plain.corrected, false);
   const carried = readBuildAddressState(
-    { panel: "switcher", view: "changes", catalogueScreen: "home" },
+    { panel: "threads", view: "changes", catalogueScreen: "home" },
     defaults,
   );
   assert.equal(carried.corrected, true);
-  assert.equal(carried.state.panel, "switcher");
+  assert.equal(carried.state.panel, "threads");
   assert.equal(carried.state.selection.view, "all");
   assert.equal(carried.state.selection.screen, undefined);
   // Share needs a publication, which an unpublished build does not have.

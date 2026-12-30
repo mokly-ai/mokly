@@ -7,6 +7,7 @@ import { StateMessage } from "../../components/page-parts";
 import { site } from "../../config";
 import { Glyph, ShareGlyph } from "../glyphs";
 import type { ViewerScheme, ViewerView } from "../host";
+import { threadCopy } from "../threads/copy";
 
 import { feedbackCopy } from "./feedback-copy";
 import { paletteNoMatch } from "./palette-tabs";
@@ -20,8 +21,8 @@ import type { ListField, ListGroup } from "./search-list";
  * control the viewer does not offer here is absent, so its row does not show.
  */
 export interface PaletteActionInput {
-  /** New branch's +, for a reader who can start a branch here. */
-  newBranch?: () => void;
+  /** The + of the Threads panel, for a reader who can make a thread. */
+  newThread?: () => void;
   /** Share, while there is a publication to share. */
   share?: () => void;
   /**
@@ -71,19 +72,19 @@ function siteRow(id: string, title: string, href: string): PanelRow {
   };
 }
 
-/** The actions of This branch that the viewer offers. */
-function branchActions(
+/** The actions of This thread that the viewer offers. */
+function threadActions(
   input: PaletteActionInput,
   copied: (copied: boolean) => void,
 ): PanelRow[] {
   const rows: PanelRow[] = [];
-  if (input.newBranch)
+  if (input.newThread)
     rows.push(
       actionRow(
-        "new-branch",
-        "New branch",
+        "new-thread",
+        threadCopy.add,
         <Icon name="start" />,
-        input.newBranch,
+        input.newThread,
       ),
     );
   if (input.share)
@@ -168,7 +169,7 @@ function accountActions(input: PaletteActionInput): PanelRow[] {
 }
 
 /**
- * The viewer's actions, in groups: This branch, Project and Account. Each
+ * The viewer's actions, in groups: This thread, Project and Account. Each
  * does what the same control of the viewer does, and shows only where the
  * viewer offers that control. Send feedback has no other control. `copied`
  * says whether Copy link copied.
@@ -178,7 +179,7 @@ export function paletteActions(
   copied: (copied: boolean) => void = () => undefined,
 ): ListGroup[] {
   return [
-    { label: "This branch", rows: branchActions(input, copied) },
+    { label: "This thread", rows: threadActions(input, copied) },
     { label: "Project", rows: projectActions(input) },
     { label: "Account", rows: accountActions(input) },
   ];

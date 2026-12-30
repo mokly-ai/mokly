@@ -13,7 +13,7 @@ use crate::openapi::parameters::page_limit;
 #[derive(Debug, Default, Deserialize, IntoParams)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
-pub struct ThreadQuery {
+pub struct CommentThreadQuery {
     /// Branch name of at most 2048 UTF-8 bytes, with no control characters.
     /// Supply exactly one of this and `pullRequest`.
     #[param(nullable = false, min_length = 1, max_length = 2048)]
@@ -25,7 +25,7 @@ pub struct ThreadQuery {
     pub screen_path: Option<EntryPath>,
     /// Filter by the thread's state. Defaults to all states.
     #[param(inline)]
-    pub state: Option<ThreadStateFilter>,
+    pub state: Option<CommentThreadStateFilter>,
     /// Filter by the anchor's viewport.
     #[param(inline)]
     pub viewport: Option<Viewport>,
@@ -43,7 +43,7 @@ pub struct ThreadQuery {
 #[derive(Clone, Copy, Debug, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
 #[schema(default = "all")]
-pub enum ThreadStateFilter {
+pub enum CommentThreadStateFilter {
     /// Open threads.
     Open,
     /// Resolved threads.
@@ -52,7 +52,7 @@ pub enum ThreadStateFilter {
     All,
 }
 
-impl ThreadQuery {
+impl CommentThreadQuery {
     /// Check the page size and return the single validated reference. The cursor is opaque.
     pub fn validate(&self) -> Result<ViewSandboxReference> {
         if self.limit.is_some_and(|limit| !(1..=100).contains(&limit)) {

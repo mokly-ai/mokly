@@ -10,13 +10,14 @@ import { ErrorDetails } from "../../components/error-details";
 import { Icon, iconSize } from "../../components/icons";
 import { Pending } from "../../components/page-parts";
 import { GlyphPlaceholder } from "../../components/placeholders";
+import { threadCopy } from "../threads/copy";
 
 import { agentCopy, noticeCopy } from "./copy";
 
 /**
  * The states that the tab's body shows where it holds no log: a read that
  * runs or failed, the Team card of a private project on Free, a reviewer's
- * branch without sessions, and a draft's empty session.
+ * branch without sessions, a stage of no thread, and a draft's empty session.
  */
 
 /**
@@ -98,7 +99,7 @@ export function TeamCard({
   );
 }
 
-/** A reviewer's tab on a branch that Mokly did not make. */
+/** A reviewer's tab on a branch with no sessions. */
 export function NoSessions() {
   return (
     <AgentTabState
@@ -109,8 +110,31 @@ export function NoSessions() {
 }
 
 /**
+ * The tab of a stage of no thread, such as the default branch's: New thread is
+ * its one way on.
+ */
+export function NewThreadState({ onNewThread }: { onNewThread: () => void }) {
+  return (
+    <AgentTabState
+      glyph={<AgentIcon name="agent" size={iconSize.state} />}
+      title={threadCopy.onMain}
+      action={
+        <Action
+          label={threadCopy.add}
+          tone="primary"
+          size="md"
+          hasPopup="dialog"
+          onPress={onNewThread}
+          testID="agent-new-thread"
+        />
+      }
+    />
+  );
+}
+
+/**
  * A draft's empty session: on an agent branch, with the line that says where
- * Claude works, and on a branch that Mokly did not make, its title alone.
+ * Claude works, and on a branch with no sessions, its title alone.
  */
 export function DraftState({ branch }: { branch: string | undefined }) {
   return (

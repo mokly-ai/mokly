@@ -238,7 +238,8 @@ build folder twice, such as `esm` and `./esm`, is invalid. The
 `ignored-module` warning means that Mokly loaded a repository file that Git
 ignores or that lies in a nested checkout or tracked submodule. The file can
 be an import, a configured renderer, PostCSS module, or stylesheet, or a file
-that the PostCSS configuration loads. A later base cannot load that file.
+that the PostCSS configuration loads. It can also be an import path through a
+symbolic link that Git ignores. A later base cannot load that file.
 
 ## Review and watch
 

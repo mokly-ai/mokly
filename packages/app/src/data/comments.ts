@@ -10,13 +10,14 @@ import type { components } from "../api/generated/schema";
 import { followPages } from "./publications";
 
 type Schemas = components["schemas"];
-export type Thread = Schemas["Thread"];
-export type ThreadState = Thread["state"];
+export type CommentThread = Schemas["CommentThread"];
+export type CommentThreadState = CommentThread["state"];
 export type Comment = Schemas["Comment"];
 /** The branch or pull request that owns a list of threads. */
-export type ThreadReference = Schemas["CreateThread"]["reference"];
+export type CommentThreadReference =
+  Schemas["CreateCommentThread"]["reference"];
 /** Where a thread started: its commit, screen, view and part. */
-export type ThreadAnchor = Schemas["Anchor"];
+export type CommentThreadAnchor = Schemas["Anchor"];
 
 /**
  * The headers of a command that a retry must not repeat. The caller makes one
@@ -31,19 +32,19 @@ function commandHeaders(key: string) {
  * or only those of one screen. The counts of the filter need the whole list, so
  * the read has no cap.
  */
-export async function listScreenThreads(
+export async function listScreenCommentThreads(
   projectId: string,
-  reference: ThreadReference,
+  reference: CommentThreadReference,
   screenPath: string | undefined,
-): Promise<Thread[]> {
+): Promise<CommentThread[]> {
   const ref =
     reference.kind === "branch"
       ? { branch: reference.name }
       : { pullRequest: reference.number };
-  const { items } = await followPages<Thread>(
+  const { items } = await followPages<CommentThread>(
     (cursor) =>
       expectBody((id) =>
-        api.GET("/v1/projects/{projectId}/threads", {
+        api.GET("/v1/projects/{projectId}/comment-threads", {
           params: {
             path: { projectId },
             query: { ...ref, screenPath, state: "all", limit: 100, cursor },
@@ -56,9 +57,9 @@ export async function listScreenThreads(
   return items;
 }
 
-export function getThread(threadId: string): Promise<Thread> {
+export function getCommentThread(threadId: string): Promise<CommentThread> {
   return expectBody((id) =>
-    api.GET("/v1/threads/{threadId}", {
+    api.GET("/v1/comment-threads/{threadId}", {
       params: { path: { threadId } },
       headers: correlationHeader(id),
     }),
@@ -66,13 +67,13 @@ export function getThread(threadId: string): Promise<Thread> {
 }
 
 /** Start a thread with its first comment. */
-export function createThread(
+export function createCommentThread(
   projectId: string,
-  body: Schemas["CreateThread"],
+  body: Schemas["CreateCommentThread"],
   key: string,
-): Promise<Thread> {
+): Promise<CommentThread> {
   return expectBody((id) =>
-    api.POST("/v1/projects/{projectId}/threads", {
+    api.POST("/v1/projects/{projectId}/comment-threads", {
       params: { path: { projectId }, header: commandHeaders(key) },
       headers: correlationHeader(id),
       body,
@@ -81,12 +82,12 @@ export function createThread(
 }
 
 /** Resolve or reopen a thread at the version that the reader sees. */
-export function setThreadState(
+export function setCommentThreadState(
   threadId: string,
-  body: Schemas["ResolveThread"],
-): Promise<Thread> {
+  body: Schemas["ResolveCommentThread"],
+): Promise<CommentThread> {
   return expectBody((id) =>
-    api.PATCH("/v1/threads/{threadId}", {
+    api.PATCH("/v1/comment-threads/{threadId}", {
       params: { path: { threadId }, header: mutationHeaders() },
       headers: correlationHeader(id),
       body,
@@ -94,13 +95,13 @@ export function setThreadState(
   );
 }
 
-export function replyToThread(
+export function replyToCommentThread(
   threadId: string,
   body: Schemas["Reply"],
   key: string,
 ): Promise<Comment> {
   return expectBody((id) =>
-    api.POST("/v1/threads/{threadId}/comments", {
+    api.POST("/v1/comment-threads/{threadId}/comments", {
       params: { path: { threadId }, header: commandHeaders(key) },
       headers: correlationHeader(id),
       body,

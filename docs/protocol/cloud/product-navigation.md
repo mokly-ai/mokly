@@ -41,8 +41,9 @@ reserved against workspace slugs. See [Marketing site](./marketing-site.md).
 | `/:workspace/:project`                                    | Default branch's latest ready publication, shown at this address                      |
 | `/:workspace/:project/branches/<branch>`                  | A branch: its latest ready publication, resolved again at each open                   |
 | `/:workspace/:project/pull-requests/:number`              | A PR: its latest ready publication, resolved again at each open                       |
+| `/:workspace/:project/threads/<short ID>`                 | A [thread](./threads.md): what the address of its branch shows                        |
 | `…/branches/<branch>?commit=...`, `…/:number?commit=...`  | A branch or PR at one commit: its ready publication, or a view sandbox of the commit  |
-| The three forms above with `/~/<entry path>`              | One catalogue entry on that page, as [Viewer paths](./viewer-paths.md) defines        |
+| The four forms above with `/~/<entry path>`               | One catalogue entry on that page, as [Viewer paths](./viewer-paths.md) defines        |
 | `/:workspace/:project/publications/:publicationId`        | Outside links only: replace with the publication's reference at its commit            |
 | `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                               |
 | `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                    |
@@ -178,8 +179,8 @@ retry. An unmatched app path renders the Mokly not-found screen instead.
 | UUID permalink                                             | The subject's current slug route with tail and query preserved                                               |
 | Retired workspace or project slug                          | The route with both current slugs, tail and query preserved                                                  |
 | Branch or pull request alias with no ready publication     | The project's viewer for that ref, its view sandbox or card in the stage                                     |
-| Publication expired, deleted or on another project         | The project's viewer, “This publication is unavailable” in the stage, switcher to recover                    |
-| Build unknown, deleted, elsewhere or not visible           | The project's viewer, “This build is unavailable” in the stage, switcher to recover                          |
+| Publication expired, deleted or on another project         | The project's viewer, “This publication is unavailable” in the stage, Threads tab to recover                 |
+| Build unknown, deleted, elsewhere or not visible           | The project's viewer, “This build is unavailable” in the stage, Threads tab to recover                       |
 | Project unauthorized, another project accessible           | The last accessible project's viewer with the project switcher open                                          |
 | Project unauthorized, no project accessible                | `/dashboard`, which resolves as above                                                                        |
 | `?settings=` with no pane, or an unknown pane              | The settings index, then the first available pane                                                            |
@@ -223,7 +224,7 @@ catalogue for nothing the chrome cannot show. A user signed in with a project,
 and a signed-out reader of a public project, are always inside the hosted
 `@mokly/viewer` stage, and every piece of
 cloud chrome lives in the package's slots: the workspace and project
-switcher, the branch and pull request switcher, commit history, share,
+switcher, the threads, the command palette, commit history, share,
 and the account menu with Theme, Settings, Docs, Changelog and Sign out.
 Project and workspace lists are panels opened from that chrome, not
 destinations. Settings opens the dialog over the viewer; workspace and project
@@ -239,12 +240,9 @@ three top-bar slots, and the mockup representation are in [Viewer
 chrome](./viewer-chrome.md); the top bar's geometry is in [Viewer
 compositions](./folio-viewer.md).
 
-Mobile keeps the same model: the publication stays in the compact top bar, and
-its **More** menu holds the project, History and Share, then the account rows:
-who is signed in, Theme, Settings, Docs, Changelog and Sign out. The switcher,
-history and Share open as bottom sheets, and Settings opens the full-screen
-settings layers.
-History/share confirmations may use a centered shared modal on desktop or a
-bottom sheet on mobile; Escape/Close restores focus to the trigger. Product
+Mobile keeps the same model: the publication stays in the compact top bar, and its
+**More** menu holds the project, History and Share, then the account rows. The palette
+and Share open as bottom sheets, and Settings opens the full-screen settings layers.
+History/share confirmations may use a centered shared modal on desktop or a bottom sheet on mobile; Escape/Close restores focus to the trigger. Product
 screens own one main landmark, one H1 and a skip link. Use Firna typography for
 UI text; layout CSS never overrides a control's font, radius or colors.

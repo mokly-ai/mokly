@@ -1,5 +1,5 @@
 // Regenerate every golden byte from frozen sources, the frozen viewer client
-// and the built workspace CLI.
+// and the workspace CLI with the fixture placeholder version.
 import assert from "node:assert/strict";
 import {
   access,
@@ -37,7 +37,8 @@ const { captureArtifacts } = await import("./mokly-fixture-artifacts.mjs");
 const { FIXTURE_VERSION, sha256 } =
   await import("./mokly-fixture-normalize.mjs");
 const { captureCliErrors } = await import("./mokly-cli-errors.mjs");
-const { nativeBinary, refreshViewer, unpackViewer, viewerArchive } =
+const { fixtureCli } = await import("./mokly-fixture-cli.mjs");
+const { refreshViewer, unpackViewer, viewerArchive } =
   await import("./mokly-fixture-viewer.mjs");
 const require = createRequire(join(root, "package.json"));
 const tar = require("tar");
@@ -96,12 +97,7 @@ async function generate(moves, runtime, frozen) {
     }
   }
   commit(checkout, runtime, "comparison");
-  const generated = await captureArtifacts(
-    tar,
-    frozen,
-    checkout,
-    workspacePackage.version,
-  );
+  const generated = await captureArtifacts(tar, frozen, checkout);
   const files = moves
     ? new Map(
         [...generated].map(([name, bytes]) => [
@@ -179,7 +175,7 @@ try {
       join(temporary, "viewer-build"),
     );
   const frozen = runtime.frozen(
-    await nativeBinary(packageRoot),
+    await fixtureCli(packageRoot, join(temporary, "cli")),
     await unpackViewer(tar, client, join(temporary, "viewer")),
   );
   const files = new Map([
