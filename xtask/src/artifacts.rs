@@ -13,10 +13,13 @@ use crate::command::{CommandRunner, CommandSpec};
 use crate::error::{Error, FilesystemResult, Result};
 
 /// Artifact operations composed by the CLI.
-#[cfg_attr(test, unimock::unimock(api = [BuildNativeMock, GenerateTypesMock, CheckGeneratedTypesMock]))]
+#[cfg_attr(test, unimock::unimock(api = [BuildNativeMock, BuildFixtureNativeMock, GenerateTypesMock, CheckGeneratedTypesMock]))]
 pub(crate) trait Artifacts: Send + Sync {
     /// Build the host binary and copy it into the host npm package.
     fn build_native(&self) -> Result<()>;
+    /// Build the host binary with the fixture placeholder version into another
+    /// target directory. It reuses the compiled dependencies of `build_native`.
+    fn build_fixture_native(&self, directory: &Path) -> Result<()>;
     /// Write the model declarations imported by the viewer.
     fn generate_types(&self) -> Result<()>;
     /// Compare generated sources with disk without writing any file.
@@ -149,26 +152,36 @@ pub(crate) struct DefaultArtifacts {
     pub(crate) files: Arc<dyn ArtifactFiles>,
 }
 
+impl DefaultArtifacts {
+    /// The Cargo target directory of the host binary.
+    fn native_target(&self) -> PathBuf {
+        self.workspace.join("target/native")
+    }
+
+    /// The Cargo build of the host binary into one target directory.
+    fn native_command(&self, host: &Host, target: &Path) -> CommandSpec {
+        CommandSpec::new("cargo")
+            .args([
+                "build",
+                "--locked",
+                "--package",
+                "mokly-cli",
+                "--bin",
+                "mokly",
+                "--target",
+                host.triple,
+                "--target-dir",
+                &target.display().to_string(),
+            ])
+            .in_directory(&self.workspace)
+    }
+}
+
 impl Artifacts for DefaultArtifacts {
     fn build_native(&self) -> Result<()> {
         let host = Host::resolve(&self.os, &self.architecture)?;
-        let target = self.workspace.join("target/native");
-        self.commands.run(
-            &CommandSpec::new("cargo")
-                .args([
-                    "build",
-                    "--locked",
-                    "--package",
-                    "mokly-cli",
-                    "--bin",
-                    "mokly",
-                    "--target",
-                    host.triple,
-                    "--target-dir",
-                    &target.display().to_string(),
-                ])
-                .in_directory(&self.workspace),
-        )?;
+        let target = self.native_target();
+        self.commands.run(&self.native_command(&host, &target))?;
         self.files.copy(
             &target.join(host.triple).join("debug").join(host.executable),
             &self.workspace.join(format!(
@@ -176,6 +189,20 @@ impl Artifacts for DefaultArtifacts {
                 host.package, host.executable
             )),
         )
+    }
+
+    fn build_fixture_native(&self, directory: &Path) -> Result<()> {
+        let host = Host::resolve(&self.os, &self.architecture)?;
+        self.commands
+            .run(&self.native_command(&host, directory).args([
+                "--features".to_owned(),
+                "placeholder-version".to_owned(),
+                "--config".to_owned(),
+                format!(
+                    "build.build-dir={:?}",
+                    self.native_target().display().to_string()
+                ),
+            ]))
     }
 
     fn generate_types(&self) -> Result<()> {

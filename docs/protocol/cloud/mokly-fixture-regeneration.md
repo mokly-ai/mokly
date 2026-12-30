@@ -1,7 +1,8 @@
 # Mokly Fixture Regeneration
 
 This is the fixture sub-contract of [Artifact compatibility](./mokly-artifact-compatibility.md).
-The procedure uses the workspace CLI that `npm run build` builds and a
+The procedure uses the workspace CLI that `npm run build` builds, a
+[placeholder build](#placeholder-version) of the same CLI, and a
 [frozen viewer client](#frozen-viewer-client).
 
 ## Ownership
@@ -65,10 +66,24 @@ Regenerating after each conflict keeps that churn, and a CI job that
 regenerates and pushes each conflicting branch needs a push credential and
 races with the work on the branch.
 
+## Placeholder Version
+
+The configuration key holds the CLI version, and each document key, deployment
+ID, inventory and archive digest depends on that key. The generator therefore
+builds its own CLI for the export captures, with the fixed SemVer placeholder
+`0.0.0` in the native binary and in the sidecar package. So no release number
+reaches a fixture byte, and the generator recomputes no key.
+
+The build of the native binary uses the Cargo feature `placeholder-version`
+and reuses the compiled dependencies of the workspace build. The binary and
+the copy of the sidecar package exist only in the generator's private
+temporary storage. A build without debug assertions refuses the feature, so
+no release build can hold the placeholder.
+
 ## Reproducible Output
 
-Regeneration needs the installed lockfile (`npm ci`) and no
-network afterwards. The generator builds in a private temporary Git checkout
+Regeneration needs the installed lockfile (`npm ci`), the Rust toolchain with
+the crates of `Cargo.lock`, and no network afterwards. The generator builds in a private temporary Git checkout
 with two fixed commits, `fixture baseline` and `fixture comparison`, by the
 author and committer `Mokly fixture <fixture@example.invalid>` at
 `2000-01-01T00:00:00Z`, with global and system Git configuration disabled and
@@ -97,9 +112,9 @@ files, and the marker check proves it at each regeneration.
 
 The CLI has no option that fixes the envelope's client time. The generator
 therefore sets `exportedAt` to `2000-01-01T00:00:00.000Z`.
-Each captured `moklyVersion` must first equal the workspace version.
-The fixtures then use the fixed SemVer placeholder `0.0.0` instead of a release
-number. The envelope's marker digest and size must match the normalized bytes.
+Each captured `moklyVersion` must equal the
+[placeholder version](#placeholder-version).
+The envelope's marker digest and size must match the normalized bytes.
 No other producer content changes. The two archives use portable USTAR/PAX headers,
 uid/gid 0, mode 0644 and epoch times, gzipped with no filename and a
 deterministic header time. The complete export holds every file that the
@@ -113,7 +128,7 @@ ordered by UTF-16 code units without locale collation. JSON copies preserve
 producer bytes. Prettier excludes golden JSON, while frozen source stays
 format-checked. Archive and JSON bytes, comparison identity and package
 assets are part of the drift comparison; it never hides a difference by
-normalizing content beyond the client time and release attribution. Check mode also runs the Rust consumer against
+normalizing content beyond the client time. Check mode also runs the Rust consumer against
 the regenerated artifacts and the published ownership and plan-response
 cases, and a modified unrelated mockup or config must leave check mode clean.
 Published ownership cases cover shape only; the cloud owns the cases for its

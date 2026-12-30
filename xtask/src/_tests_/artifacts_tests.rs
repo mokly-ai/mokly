@@ -45,6 +45,30 @@ fn build_runs_cargo_before_copying_to_the_host_package() {
 }
 
 #[test]
+fn fixture_build_stays_in_its_own_directory_and_installs_nothing() {
+    let mock = Arc::new(Unimock::new(
+        CommandRunnerRunMock
+            .next_call(matching!((spec) if spec.display() == concat!(
+            "cargo build --locked --package mokly-cli --bin mokly",
+            " --target x86_64-unknown-linux-gnu --target-dir /private/target",
+            " --features placeholder-version",
+            r#" --config "build.build-dir=\"/workspace/target/native\"""#,
+        ) && spec.working_directory() == Some(Path::new("/workspace"))))
+            .returns(Ok(())),
+    ));
+    let tasks: &dyn Artifacts = &DefaultArtifacts {
+        workspace: "/workspace".into(),
+        os: "linux".into(),
+        architecture: "x86_64".into(),
+        commands: mock.clone(),
+        files: mock,
+    };
+    tasks
+        .build_fixture_native(Path::new("/private/target"))
+        .unwrap();
+}
+
+#[test]
 fn generated_source_goes_to_the_model_package_import_path() {
     let mock = Arc::new(Unimock::new((
         WriteMock.some_call(matching!((path, text) if *path == Path::new("/workspace/packages/model/src/generated/model.ts") && *text == typescript::generate())).returns(Ok(())),
