@@ -11,8 +11,9 @@ use mokly_model::data::Props;
 use mokly_model::instance_edits::InstanceEdits;
 use tokio::sync::Semaphore;
 
-use crate::asset_streams::{AssetResult, SharedAsset};
+use crate::asset_streams::AssetResult;
 use crate::assets::{File, Stylesheet};
+use crate::authored_delivery::{AuthoredAnswer, RequestHead};
 use crate::backend::Documents;
 use crate::background_dispatch::Dispatch;
 use crate::diagnostics::Diagnostics;
@@ -66,7 +67,9 @@ pub trait Work: Send + Sync {
         route: String,
         dispatch: Arc<Dispatch>,
     ) -> Result<Vec<Warning>>;
-    /// Resolve a generated document off the HTTP event loop.
+    /// Resolve a generated document off the HTTP event loop. This and each method below print
+    /// a failure where the work ends, so a client that disconnects cannot lose it, and the
+    /// caller prints nothing more.
     async fn generated(&self, documents: Arc<dyn Documents>, route: String)
     -> Result<Option<File>>;
     /// Render a stylesheet and prepare its validator on the native worker.
@@ -77,17 +80,20 @@ pub trait Work: Send + Sync {
     ) -> Result<Option<Stylesheet>>;
     /// Verify and spool a generated opaque asset off the HTTP event loop.
     async fn asset(&self, documents: Arc<dyn Documents>, route: String) -> AssetResult;
-    /// Recheck and read a reached public asset off the HTTP event loop.
+    /// Recheck and read a reached public asset off the HTTP event loop. An answer without a body
+    /// needs no temporary storage.
     async fn authored(
         &self,
         documents: Arc<dyn Documents>,
         path: String,
-    ) -> Result<Option<SharedAsset>>;
+        head: RequestHead,
+    ) -> Result<Option<AuthoredAnswer>>;
     /// Coalesce a page's work and bound admission and duration.
     /// The render and response encoding run on a blocking thread behind eight
-    /// server-wide queue tickets. The job fails after ten seconds.
+    /// server-wide queue tickets. The job fails after ten seconds. A preview that a newer
+    /// edit of its page replaced prints no failure.
     async fn preview(&self, job: PreviewJob) -> std::result::Result<PreparedPreview, Rejection>;
-    /// Stop admission and wait for active blocking graph calls.
+    /// Stop admission, end each whole-file pass, and wait for active blocking graph calls.
     async fn stop(&self);
 }
 
@@ -104,7 +110,7 @@ pub struct Workers {
     /// superseded jobs never hold more than one.
     pub(crate) queued: Arc<Semaphore>,
     pub(crate) pages: Mutex<BTreeMap<String, Weak<Page>>>,
-    pub(crate) closed: AtomicBool,
+    pub(crate) closed: Arc<AtomicBool>,
     parallelism: u32,
     pub(crate) background_jobs: Arc<ActiveJobs>,
 }
@@ -138,7 +144,7 @@ impl Workers {
             turn: Semaphore::new(1),
             queued: Arc::new(Semaphore::new(8)),
             pages: Mutex::new(BTreeMap::new()),
-            closed: AtomicBool::new(false),
+            closed: Arc::new(AtomicBool::new(false)),
         }
     }
 }
@@ -179,8 +185,9 @@ impl Work for Workers {
         &self,
         documents: Arc<dyn Documents>,
         path: String,
-    ) -> Result<Option<SharedAsset>> {
-        self.authored_delivery(documents, path).await
+        head: RequestHead,
+    ) -> Result<Option<AuthoredAnswer>> {
+        self.authored_delivery(documents, path, head).await
     }
     async fn preview(&self, job: PreviewJob) -> std::result::Result<PreparedPreview, Rejection> {
         self.preview_delivery(job).await

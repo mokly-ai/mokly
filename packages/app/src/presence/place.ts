@@ -202,14 +202,19 @@ export function opensInPlace(
   return !!here && sameScreens(here, place) && sameReference(here, place);
 }
 
-/** Whether two reports of a page show or open the same place. */
+/** Whether two reports of a page name the same place, shown or still opening. */
+export function sameTarget(left: ReaderPlace, right: ReaderPlace): boolean {
+  if (left.kind === "absent" || right.kind === "absent") return false;
+  return samePlace(left.place, right.place);
+}
+
+/** Whether two reports of a page show the same place, or open it. */
 export function samePage(
   left: ReaderPlace | undefined,
   right: ReaderPlace | undefined,
 ): boolean {
   if (left === undefined || right === undefined) return false;
-  if (left.kind === "absent" || right.kind === "absent") return false;
-  return left.kind === right.kind && samePlace(left.place, right.place);
+  return left.kind === right.kind && sameTarget(left, right);
 }
 
 /** Whether two places send the same `location`. */

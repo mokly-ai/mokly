@@ -14,8 +14,11 @@ rows below it. The panel is a `--chrome-surface` card with a hairline border,
 10px radius, and `--chrome-shadow` elevation, holding an uppercase 11px muted
 `Tags` head above a wrapping row of the Details Tags row's chips. The panel
 lists every tag the catalogue declares, in alphabetical order, and scrolls
-internally once that set outgrows it. A catalogue that declares no tags renders
-neither the control nor the panel. Decision: one panel for every width, not a
+internally once that set outgrows it. The panel ends 10px above the end of the
+catalogue at the latest, so in a short window its chip row gets shorter and
+scrolls. The row keeps the height of one chip. A browser without CSS anchor
+positioning keeps the full height of the panel there. A catalogue that declares no
+tags renders neither the control nor the panel. Decision: one panel for every width, not a
 sheet under the top bar in the compact layout, because the field stands in the
 catalogue sheet there and the panel stays with its field.
 

@@ -20,7 +20,7 @@ export default defineScreen({
   description: "Standalone — a ready publication for the selected branch.",
 
   tags: ["product", "canvas", "viewer", "default"],
-  useCasePaths: ["app/flows/browse", "app/flows/agent"],
+  useCasePaths: ["app/flows/browse"],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -53,7 +53,7 @@ export default defineScreen({
       slug: "error",
       title: "Branch · Error",
       description:
-        "Standalone — the publication is unavailable and the switcher recovers it.",
+        "Standalone — the publication is unavailable and the list of threads recovers it.",
       tags: ["product", "canvas", "viewer", "error"],
       props: { state: "error" },
     },

@@ -16,7 +16,7 @@ import { useCompact } from "../../layout/viewport";
 type TitleForm = "plain" | "reference" | "pullRequest";
 
 /**
- * One row of a panel's list: the switcher's references, History's commits,
+ * One row of a panel's list: the palette's references, History's commits,
  * Share's screens and the projects panel's projects.
  * A row that goes somewhere is the link as a whole, and a row that chooses is
  * the button as a whole. The row the reader is on takes the neutral fill,
@@ -109,13 +109,14 @@ function Title({ title, form = "plain" }: Pick<PanelRow, "title" | "form">) {
  * The row's end: its flag, the mark of the row the reader is on, or an empty
  * column that keeps the SHAs in line. A flag that leads somewhere is a link
  * beside the row's own link, never inside it, so a press on it opens its own
- * place and a press on the rest of the row opens the row's.
+ * place and a press on the rest of the row opens the row's. `endId` is the
+ * id of the flag or the mark, for an option that it names too.
  */
-export function RowEnd({ row }: { row: PanelRow }) {
+export function RowEnd({ row, endId }: { row: PanelRow; endId?: string }) {
   const { flag } = row;
   if (flag !== undefined)
     return (
-      <span className="fo-canvas-row-end">
+      <span className="fo-canvas-row-end" id={endId}>
         {flag.href === undefined ? (
           <span className="fo-canvas-row-flag">{flag.label}</span>
         ) : (
@@ -132,7 +133,9 @@ export function RowEnd({ row }: { row: PanelRow }) {
   return row.mark === undefined ? (
     <span className="fo-canvas-row-end" />
   ) : (
-    <span className="fo-canvas-row-end fo-canvas-row-mark">{row.mark}</span>
+    <span className="fo-canvas-row-end fo-canvas-row-mark" id={endId}>
+      {row.mark}
+    </span>
   );
 }
 

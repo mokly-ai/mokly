@@ -3,8 +3,6 @@
 use serde::Deserialize;
 use serde::de::value::{Error, StrDeserializer};
 
-pub use crate::operation_policy::OptionalConfiguration;
-
 #[expect(missing_docs, reason = "each variant is named by its operation ID")]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 pub enum Operation {
@@ -231,12 +229,23 @@ pub enum Operation {
     ListThreads,
     #[serde(rename = "createThread")]
     CreateThread,
+    /// Answer the thread of an existing branch, and make one when it has none.
+    #[serde(rename = "openThread")]
+    OpenThread,
     #[serde(rename = "getThread")]
     GetThread,
-    #[serde(rename = "resolveThread")]
-    ResolveThread,
-    #[serde(rename = "replyToThread")]
-    ReplyToThread,
+    #[serde(rename = "updateThread")]
+    UpdateThread,
+    #[serde(rename = "listCommentThreads")]
+    ListCommentThreads,
+    #[serde(rename = "createCommentThread")]
+    CreateCommentThread,
+    #[serde(rename = "getCommentThread")]
+    GetCommentThread,
+    #[serde(rename = "resolveCommentThread")]
+    ResolveCommentThread,
+    #[serde(rename = "replyToCommentThread")]
+    ReplyToCommentThread,
     #[serde(rename = "editComment")]
     EditComment,
     #[serde(rename = "deleteComment")]

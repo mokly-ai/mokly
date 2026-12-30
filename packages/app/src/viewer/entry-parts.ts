@@ -36,7 +36,7 @@ export function publicationReference(
 
 /**
  * A publication the reader cannot open is the same answer as one that never
- * existed, so the address ends at the switcher rather than disclosing which.
+ * existed, so the address ends at the command palette rather than disclosing which.
  */
 export function missingOrError(caught: unknown): ViewerEntry {
   const error = asApiError(caught);
@@ -166,11 +166,34 @@ export async function referenceRow(
   return readReferenceRow(projectId, ref, reads);
 }
 
+/** The reads that choose the branch of a project address. */
+export type ProjectReads = Pick<EntryReads, "everyBranch" | "listPublications">;
+
+/**
+ * The branch that a project address shows: its default branch, which the list
+ * gives first, or the branch with the newest ready publication while the
+ * default branch has none. With nothing ready anywhere it is the default
+ * branch. The first read, the poll and View latest all choose through it.
+ */
+export async function projectBranch(
+  projectId: string,
+  reads: ProjectReads,
+): Promise<{ row: Branch; publication?: Publication } | undefined> {
+  const { items } = await reads.everyBranch(projectId);
+  const [preferred, ...others] = items;
+  if (preferred === undefined) return undefined;
+  const fallback =
+    preferred.latestPublicationId === null
+      ? await projectFallback(projectId, others, reads)
+      : undefined;
+  return fallback ?? { row: preferred };
+}
+
 /** The first ready target in publication admission order, if a branch has one. */
-export async function projectFallback(
+async function projectFallback(
   projectId: string,
   branches: readonly Branch[],
-  reads: EntryReads,
+  reads: ProjectReads,
 ): Promise<{ row: Branch; publication: Publication } | undefined> {
   const targets = new Map<string, Branch>();
   for (const row of branches) {

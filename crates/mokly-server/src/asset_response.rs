@@ -8,56 +8,61 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 
 use crate::asset_file::AtOffset;
-use crate::asset_streams::{AssetOwner, GzipDelivery, SharedAsset};
+use crate::asset_streams::SharedAsset;
+use crate::authored_delivery::{AuthoredAnswer, Representation};
 use crate::{json_delivery, response, validator};
 
 trait AssetChunks: Send + Sync {
     fn read(&self, offset: u64) -> io::Result<Vec<u8>>;
 }
 
-/// Revalidate a captured asset or stream its bytes from independent offsets.
-pub(crate) async fn deliver(mut asset: SharedAsset, headers: &HeaderMap) -> Response {
-    let json = response::is_json(&asset.version.opened.content_type);
-    let encoding = match &asset.owner {
-        AssetOwner::Authored(record) if json && json_delivery::accepts_gzip(headers) => {
-            record.gzip(asset.version.clone(), headers).await
-        }
-        _ => None,
-    };
-    let encoded = match encoding {
-        Some(GzipDelivery::Unchanged(etag)) => {
-            let mut response = validator::unchanged(etag, &asset.version.opened.content_type);
-            json_delivery::vary(&mut response);
-            return response;
-        }
-        Some(GzipDelivery::File(gzip)) => {
-            asset.version = gzip;
-            true
-        }
-        None => false,
-    };
-    let version = asset.version.clone();
-    let content_type = &version.opened.content_type;
-    let mut response = validator::deliver(headers, version.etag.clone(), content_type, || {
-        let mut response = stream(asset);
-        if encoded {
+/// Revalidate a generated asset or stream its bytes from independent offsets.
+pub(crate) fn generated(asset: SharedAsset, headers: &HeaderMap) -> Response {
+    let representation = Representation::of(&asset.version, false);
+    respond(representation, headers, || stream(asset))
+}
+
+/// Revalidate an authored asset, stream its private copy, or send its headers alone.
+pub(crate) fn authored(answer: AuthoredAnswer, headers: &HeaderMap) -> Response {
+    let AuthoredAnswer {
+        representation,
+        body,
+    } = answer;
+    respond(representation, headers, || {
+        body.map_or_else(Body::empty, stream)
+    })
+}
+
+fn respond(
+    representation: Representation,
+    headers: &HeaderMap,
+    body: impl FnOnce() -> Body,
+) -> Response {
+    let Representation {
+        etag,
+        length,
+        content_type,
+        gzip,
+    } = representation;
+    let mut response = validator::deliver(headers, etag, &content_type, || {
+        let mut response = response::bytes(StatusCode::OK, &content_type, Bytes::new());
+        response
+            .headers_mut()
+            .insert("content-length", HeaderValue::from(length));
+        if gzip {
             json_delivery::mark_gzip(&mut response);
         }
+        *response.body_mut() = body();
         response
     });
-    if json {
+    if response::is_json(&content_type) {
         json_delivery::vary(&mut response);
     }
     response
 }
 
-fn stream(asset: SharedAsset) -> Response {
-    let opened = &asset.version.opened;
-    let mut response = response::bytes(StatusCode::OK, &opened.content_type, Bytes::new());
-    let length = opened.length;
-    response
-        .headers_mut()
-        .insert("content-length", HeaderValue::from(length));
+fn stream(asset: SharedAsset) -> Body {
+    let length = asset.version.opened.length;
     let reader: Arc<dyn AssetChunks> = Arc::new(asset);
     let chunks = async_stream::stream! {
         let mut offset = 0;
@@ -77,8 +82,7 @@ fn stream(asset: SharedAsset) -> Response {
             }
         }
     };
-    *response.body_mut() = Body::from_stream(chunks);
-    response
+    Body::from_stream(chunks)
 }
 
 impl AssetChunks for SharedAsset {

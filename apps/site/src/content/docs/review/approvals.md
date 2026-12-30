@@ -19,7 +19,7 @@ and the publication you are approving and takes an optional summary; afterwards
 the decision reads **Approved** with who made it and when.
 
 Approving is not the same as resolving a discussion, and it never claims that
-every thread on the publication has been resolved. Nothing approves on your
+every conversation on the publication has been resolved. Nothing approves on your
 behalf when you open a page, post a comment or share a link.
 
 ## A publication without a pull request

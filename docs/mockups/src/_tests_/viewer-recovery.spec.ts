@@ -38,10 +38,10 @@ for (const viewport of ["desktop", "mobile"] as const)
       await expect(
         page.getByRole("heading", { name: "This publication is unavailable" }),
       ).toBeVisible();
-      await page.getByRole("link", { name: "Choose another branch" }).click();
+      await page.getByRole("link", { name: "Choose another thread" }).click();
       await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
         "data-mkc-screen",
-        "app/viewer/menus/switcher",
+        "app/viewer/menus/command-palette/threads",
       );
     });
   }

@@ -101,7 +101,7 @@ fn base_message(config: &str, link: &str, target: &str, expected: &str) {
     let error = Loader {
         tree: historical.tree,
     }
-    .load(directory.path(), Some("tools/mokly.config.json"))
+    .load(directory.path(), Some(Path::new("tools/mokly.config.json")))
     .unwrap_err();
     let display = error.to_string();
     assert_eq!(
@@ -167,7 +167,7 @@ fn working_tree_resolves_the_same_linked_config_paths() {
         std::os::unix::fs::symlink(target, path).unwrap();
         let tree: Arc<dyn SourceTree> = Arc::new(WorkingTree);
         Loader { tree }
-            .load(directory.path(), Some("tools/mokly.config.json"))
+            .load(directory.path(), Some(Path::new("tools/mokly.config.json")))
             .unwrap();
     }
 }

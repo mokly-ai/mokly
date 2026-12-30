@@ -83,7 +83,7 @@ function forwardResolveKind(environment: DevEnvironment): void {
   if (kindForwarding.has(container)) return;
   kindForwarding.add(container);
   const resolveId = container.resolveId.bind(container);
-  container.resolveId = (source, importer, options) => {
+  container.resolveId = (source, importer, options, ...rest) => {
     const kind = delegatedRequest(source, importer, options?.custom)?.kind;
     return resolveId(
       source,
@@ -91,6 +91,7 @@ function forwardResolveKind(environment: DevEnvironment): void {
       kind !== undefined && options?.kind === undefined
         ? { ...options, kind }
         : options,
+      ...rest,
     );
   };
 }

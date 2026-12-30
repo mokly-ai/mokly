@@ -14,14 +14,18 @@ import { useSession } from "../session/context";
 
 import { useBackGuard } from "./back-guard";
 import { SettingsProvider } from "./context";
-import { dialogCheckout, useDialogOpening } from "./dialog-opening";
+import {
+  dialogCheckout,
+  endLandingReturn,
+  useDialogOpening,
+} from "./dialog-opening";
 import { useDirtyState } from "./dirty";
 import { DiscardConfirmation } from "./discard";
 import { PaneView } from "./pane-view";
 import { availablePanes, paneTitle, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
 import { pageBeneath, paneQuery } from "./routes";
-import { useSettingsScope } from "./scope";
+import { scopeWorkspaceId, useSettingsScope } from "./scope";
 import { ScopeWait, scopePanes } from "./scope-wait";
 import { SettingsDialog } from "./surface";
 
@@ -31,13 +35,11 @@ function single(value: string | string[] | undefined): string | undefined {
 
 /**
  * How the reader asked to leave. A gesture is finished by letting the gesture
- * itself through, so back lands where the browser was already going; every
- * other exit names its own destination.
+ * itself through, so back lands where the browser was already going; a close
+ * goes to the page beneath, and every other exit goes where it says.
  */
 type Exit =
-  | { kind: "gesture" }
-  | { kind: "go"; href: string; replace: boolean }
-  | { kind: "do"; go: () => void };
+  { kind: "gesture" } | { kind: "close" } | { kind: "do"; go: () => void };
 
 /**
  * The desktop dialog over whatever product page the reader is on. It is
@@ -85,6 +87,9 @@ export function SettingsDialogHost() {
     enabled: open && state.status === "signed-in",
   });
   const reloadScope = scope.reload;
+  const userId =
+    state.status === "signed-in" ? state.session.user.id : undefined;
+  const scopedWorkspaceId = scopeWorkspaceId(scope.state);
 
   // The dialog is drawn from the session read on. A reader whose session
   // answers signed out, or fails, is the page beneath's to send on.
@@ -109,25 +114,24 @@ export function SettingsDialogHost() {
         guard.release();
         return;
       }
-      // The page beneath the dialog is the address the dialog is drawn over,
-      // named rather than inferred from the stack: undoing the step that
-      // opened it lands wherever the reader happened to come from, which for
-      // a reader who came from a settings address is settings again.
       if (exit.kind === "do") {
         exit.go();
         return;
       }
-      // The dialog only ever moves within the page it is drawn over, so its
-      // exits are address writes; a pane's own destination outside settings
-      // goes through `leaveTo`, which is routed. Closing undoes the entry the
-      // trigger pushed, exactly as a viewer panel does, so one press of Back
-      // leaves the page rather than retracing a step that does nothing.
-      if (exit.replace && exit.href === pageBeneath(pathname, search)) {
-        if (undoAddress()) return;
-      }
-      writeAddress(exit.href, exit.replace);
+      // The page beneath the dialog is the address the dialog is drawn over,
+      // named rather than inferred from the stack: undoing the step that
+      // opened it lands wherever the reader happened to come from, which for
+      // a reader who came from a settings address is settings again. Closing
+      // moves within that page, so it is an address write; a pane's own
+      // destination outside settings goes through `leaveTo`, which is routed.
+      // Closing undoes the entry the trigger pushed, exactly as a viewer panel
+      // does, so one press of Back leaves the page rather than retracing a
+      // step that does nothing. It also ends the return of a Checkout landing.
+      endLandingReturn(search, userId, scopedWorkspaceId);
+      if (undoAddress()) return;
+      writeAddress(pageBeneath(pathname, search), true);
     },
-    [drafts, guard, pathname, search],
+    [drafts, guard, scopedWorkspaceId, pathname, search, userId],
   );
 
   // The answer is asked for, not remembered: a keystroke and the Escape that
@@ -144,11 +148,7 @@ export function SettingsDialogHost() {
     [drafts, leave],
   );
 
-  const close = useCallback(
-    () =>
-      ask({ kind: "go", href: pageBeneath(pathname, search), replace: true }),
-    [ask, pathname, search],
-  );
+  const close = useCallback(() => ask({ kind: "close" }), [ask]);
   const leaveTo = useCallback(
     (href: string) => ask({ kind: "do", go: () => router.push(href) }),
     [ask, router],
@@ -191,7 +191,7 @@ export function SettingsDialogHost() {
     compact,
     requested,
     scope: scopeState,
-    userId: state.status === "signed-in" ? state.session.user.id : undefined,
+    userId,
     pathname,
     search,
   });

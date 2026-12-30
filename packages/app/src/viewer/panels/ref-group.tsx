@@ -11,7 +11,7 @@ import { rowElementId } from "./active-row";
 import { frameClass, PanelList, RowEnd, RowItem } from "./panel-rows";
 import type { PanelRow, RowSize, WaitingPanelRow } from "./panel-rows";
 
-/** A reference while the switcher's read runs: its name and its line are the read's. */
+/** A reference while the palette's read runs: its name and its line are the read's. */
 const waitingRef: WaitingPanelRow = {
   id: "waiting",
   waiting: true,
@@ -35,10 +35,11 @@ const listReset: CSSProperties = {
  * somewhere is its link, which takes the option's role, id and selection and
  * keeps its address and presses, a row that chooses is its choice, which takes
  * the whole frame's press and the pointer as the button of `RowContent` does,
- * and the row the reader is on, which is neither, is its frame. The active
- * option draws the row focus on its item, around the item's own padding, and
- * the whole item scrolls into view, also when a read that updates the rows
- * moves it to another `place` in the listbox.
+ * and the row the reader is on, which is neither, is its frame. The end of a
+ * link's row, a flag or a mark, stands outside the option, so it names the
+ * option too. The active option draws the row focus on its item, around the
+ * item's own padding, and the whole item scrolls into view, also when a read
+ * that updates the rows moves it to another `place` in the listbox.
  */
 function OptionRow({
   row,
@@ -61,6 +62,7 @@ function OptionRow({
     if (active) item.current?.scrollIntoView({ block: "nearest" });
   }, [active, place]);
   const content = <RowItem row={row} size={size} />;
+  const endId = (row.flag ?? row.mark) && id + "-end";
   return (
     <li ref={item} role="none" style={{ ...listReset, ...padding }}>
       {row.onChoose ? (
@@ -92,11 +94,15 @@ function OptionRow({
             href={row.href}
             onPress={row.onFollow}
             className="row-link"
-            option={{ id, selected: active }}
+            option={{
+              id,
+              selected: active,
+              labelledBy: endId && id + " " + endId,
+            }}
           >
             {content}
           </AppLink>
-          <RowEnd row={row} />
+          <RowEnd row={row} endId={endId} />
         </div>
       )}
     </li>
@@ -111,7 +117,7 @@ function cssLength(length: unknown): number | string | undefined {
 }
 
 /**
- * A group's rows as options of the switcher's listbox: the same rows at the
+ * A group's rows as options of the palette's listbox: the same rows at the
  * same density as `PanelList`, in a list and list items that `listReset` and
  * the package's item padding draw, because the package's list holds only
  * list items, which a listbox may not hold. The list and its items have no
@@ -161,11 +167,11 @@ function RefOptions({
 }
 
 /**
- * One group of the switcher's references under its label, as the catalogue's
+ * One group of the palette's references under its label, as the catalogue's
  * `RefGroup` draws it. Only a group with references shows, so while the read
  * runs, `waiting` is the label's width in its own type, as a CSS length: the
  * label is a bar, and one placeholder row, `row` or a reference's, stands for
- * the rows. A loaded group is a group of the switcher's listbox, `listId`,
+ * the rows. A loaded group is a group of the palette's listbox, `listId`,
  * named by its label, `before` counts the options of the groups above it, and
  * `active` is the key of the row that the search's keys are on, when it is in
  * the group. A `name` label is a name that a person wrote, such as a branch,

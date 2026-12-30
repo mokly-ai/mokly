@@ -132,7 +132,7 @@ fn mapped(path: &str, matched: &Match<'_>) -> Selection {
     let path = match matched {
         Match::Exact => decoded(path),
         Match::Folder(rest) if inside_package(rest) => {
-            decoded(format!("{path}{rest}").trim_end_matches('/'))
+            decoded(&below_package(&format!("{path}{rest}")))
         }
         Match::Pattern(capture) if inside_package(capture) => decoded(&path.replace('*', capture)),
         Match::Folder(_) | Match::Pattern(_) => None,
@@ -164,6 +164,20 @@ fn decoded(path: &str) -> Option<String> {
     let path = String::from_utf8(bytes).ok()?;
     let segments: Vec<_> = path.split('/').filter(|part| !part.is_empty()).collect();
     (!path.ends_with('/') && segments != ["."]).then(|| segments.join("/"))
+}
+
+/// esbuild joins the target of a folder key and the rest of a request below the package
+/// folder, so a `..` cannot leave it. The text that replaces a star has no such limit.
+fn below_package(path: &str) -> String {
+    let mut below = vec!["."];
+    for segment in path.split('/') {
+        match segment {
+            "" | "." => {}
+            ".." => below.truncate(below.len().saturating_sub(1).max(1)),
+            _ => below.push(segment),
+        }
+    }
+    below.join("/")
 }
 
 fn active(condition: &str, settings: &Resolution) -> bool {

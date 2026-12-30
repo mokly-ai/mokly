@@ -4,16 +4,12 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { InstanceRef } from "../host/types.js";
 
-import {
-  ignoreFrameOperation,
-  ShellHighlightModes,
-} from "./frame_highlight_modes.js";
-import { runInspection } from "./frame_inspection_run.js";
+import { ShellInspectionClaims } from "./frame_inspection_claims.js";
 import type {
+  ShellClaimOptions,
   ShellHighlightActivation,
+  ShellHighlightOptions,
   ShellInspectionClaim,
-  ShellInspectionKind,
-  ShellInspectionSnapshot,
 } from "./frame_inspection_types.js";
 import {
   captureFrame,
@@ -28,11 +24,10 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
-import { InspectionWork } from "./inspection_work.js";
+import { ObsoleteInspection, untilObsolete } from "./inspection_work.js";
 
-interface InspectionOperation {
-  readonly cancellation: AbortController;
-  readonly id: number;
+interface ShellPickOptions extends Pick<ShellClaimOptions, "onTaken"> {
+  readonly commits?: boolean;
 }
 
 interface PickActivation {
@@ -40,34 +35,12 @@ interface PickActivation {
   readonly promise: Promise<void>;
 }
 
-type InspectionListener = () => void;
-
-const SERVER_SNAPSHOT: ShellInspectionSnapshot = { revision: 0 };
-
-/** Coordinate toolbar and public-handle inspection over the same sessions. */
-export class ShellInspectionController {
-  private readonly listeners = new Set<InspectionListener>();
-  private operation: InspectionOperation = {
-    cancellation: new AbortController(),
-    id: 0,
-  };
+/**
+ * Coordinate toolbar and public-handle inspection over the same sessions,
+ * under the claims of `ShellInspectionClaims`.
+ */
+export class ShellInspectionController extends ShellInspectionClaims {
   private pick: PickActivation | undefined;
-  private sequence = 0;
-  private snapshot: ShellInspectionSnapshot = SERVER_SNAPSHOT;
-  /** The frame mode of the highlight that shows, by the shown tab. */
-  readonly highlightModes = new ShellHighlightModes((claim) =>
-    this.current(claim),
-  );
-
-  constructor(private readonly registry: ShellFrameRegistry) {}
-
-  getSnapshot = (): ShellInspectionSnapshot => this.snapshot;
-  getServerSnapshot = (): ShellInspectionSnapshot => SERVER_SNAPSHOT;
-
-  subscribe = (listener: InspectionListener): (() => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
 
   subscribeEvents(
     listener: Parameters<ShellFrameRegistry["subscribeEvents"]>[0],
@@ -83,62 +56,37 @@ export class ShellInspectionController {
     return this.registry.values().filter(frameIsShown);
   }
 
-  claim(kind: ShellInspectionKind): ShellInspectionClaim {
-    const operation = this.replaceOperation();
-    const claim = { id: operation.id, kind };
-    this.publish({ revision: this.snapshot.revision + 1, active: claim });
-    return claim;
-  }
-
-  current(claim: ShellInspectionClaim): boolean {
-    return (
-      !this.operation.cancellation.signal.aborted &&
-      this.operation.id === claim.id &&
-      this.snapshot.active?.id === claim.id
-    );
-  }
-
-  /** Run `action` under `claim`; the end of the claim aborts `signal`. */
-  run<T>(
-    claim: ShellInspectionClaim,
-    action: (current: () => boolean, signal: AbortSignal) => Promise<T>,
-  ): Promise<T> {
-    const operation = this.operation;
-    const current = () => operation === this.operation && this.current(claim);
-    const work = new InspectionWork(operation.cancellation.signal, current);
-    return runInspection(work, action);
-  }
-
-  release(claim: ShellInspectionClaim): void {
-    if (!this.current(claim)) return;
-    void this.clearClaim(claim).catch(() => undefined);
-  }
-
   cancelPick(): void {
-    const claim = this.snapshot.active;
+    const claim = this.getSnapshot().active;
     if (claim?.kind !== "pick") return;
     if (this.pick?.claim.id === claim.id) this.pick = undefined;
     this.release(claim);
   }
 
+  /** Cancel the pick, or end one that failed before its start. */
+  async endPick(failed: boolean): Promise<void> {
+    const claim = this.getSnapshot().active;
+    if (!failed) this.cancelPick();
+    else if (claim?.kind === "pick") await this.fail(claim);
+  }
+
   async highlightInstances(
     instances: readonly InstanceRef[],
     scope: readonly ShellFrameSession[] = this.visibleSessions(),
+    { onClaim, restores = false, signal }: ShellHighlightOptions = {},
   ): Promise<ShellHighlightActivation | undefined> {
     if (!instances.length) {
-      await this.clearPresentation();
+      await this.clearHighlight();
       return;
     }
     const targets = matchFrameInstances(scope, instances);
     const sessions = [...new Set(targets.map(({ session }) => session))];
-    const captures = targets.map(({ session }) => captureFrame(session));
-    const claim = this.claim("highlight");
-    let mutating = false;
-    try {
-      await this.run(claim, async (current) => {
-        const ready = await Promise.all(
-          captures.map(({ session }) => session.ready),
-        );
+    const captures = sessions.map(captureFrame);
+    const claim = this.claim("highlight", { restores });
+    onClaim?.(claim);
+    const activate = async (current: () => boolean) => {
+      const check = () => {
+        if (signal?.aborted) throw new ObsoleteInspection();
         if (
           !current() ||
           captures.some(
@@ -149,28 +97,25 @@ export class ShellInspectionController {
           )
         )
           throw new FrameError("missing-instance");
-        const keys = frameTargetKeys(targets);
-        const mounted = new Map(
-          captures.map((capture, index) => [capture.session, ready[index]!]),
-        );
-        for (const session of this.registry.values()) {
-          if (!keys.has(session))
-            ignoreFrameOperation(() => session.mounted?.highlight([], "off"));
-        }
-        mutating = true;
-        const frames = new Map(
-          [...keys].map(([session, sessionKeys]) => [
-            session,
-            { keys: [...sessionKeys], mounted: mounted.get(session)! },
-          ]),
-        );
-        await this.highlightModes.present(claim, frames, "highlight");
-      });
+      };
+      await Promise.all(sessions.map(({ ready }) => ready));
+      const keys = [...frameTargetKeys(targets)].map(
+        ([session, sessionKeys]) => [session, [...sessionKeys]] as const,
+      );
+      await this.highlightModes.present(
+        claim,
+        new Map(keys),
+        "highlight",
+        check,
+      );
+      if (!onClaim) this.settle(claim);
+    };
+    try {
+      await untilObsolete(signal ? [signal] : [], () =>
+        this.run(claim, activate),
+      );
     } catch (error) {
-      if (this.current(claim)) {
-        if (mutating) void this.clearClaim(claim).catch(() => undefined);
-        else this.abandon(claim);
-      }
+      await this.fail(claim);
       throw error;
     }
     return { claim, sessions };
@@ -199,30 +144,25 @@ export class ShellInspectionController {
     );
   }
 
-  /** Fence work to the current inspection operation without claiming it. */
-  runCurrent<T>(action: (current: () => boolean) => Promise<T>): Promise<T> {
-    const operation = this.operation;
-    const work = new InspectionWork(
-      operation.cancellation.signal,
-      () => operation === this.operation,
-    );
-    return runInspection(work, action);
-  }
-
   /**
    * Take the pick's claim at once, then activate the pick of `scope`, which
-   * a function can give after a wait under the claim.
+   * a function can give after a wait under the claim. The pick commits once
+   * its frames pick, unless the caller, which has more to do, settles it.
    */
-  startPick(scope: ShellPickScope): Promise<void> {
+  startPick(
+    scope: ShellPickScope,
+    { commits = true, onTaken }: ShellPickOptions = {},
+  ): Promise<void> {
     const active = this.pick;
     if (active && this.current(active.claim)) return active.promise;
-    if (this.snapshot.active?.kind === "pick") return Promise.resolve();
-    const claim = this.claim("pick");
-    const activation = this.run(claim, (current, signal) =>
-      activateFramePick(this.registry, scope, current, signal),
-    ).catch((error: unknown) => {
-      if (this.current(claim))
-        void this.clearClaim(claim).catch(() => undefined);
+    const shown = this.getSnapshot().active;
+    if (shown?.kind === "pick" && this.current(shown)) return Promise.resolve();
+    const claim = this.claim("pick", { onTaken });
+    const activation = this.run(claim, async (current, signal) => {
+      await activateFramePick(this.registry, scope, current, signal);
+      if (commits) this.settle(claim);
+    }).catch(async (error: unknown) => {
+      await this.fail(claim);
       throw error;
     });
     const pick = { claim, promise: activation };
@@ -232,46 +172,5 @@ export class ShellInspectionController {
     };
     void activation.then(settled, settled);
     return activation;
-  }
-
-  private abandon(claim: ShellInspectionClaim): void {
-    if (!this.current(claim)) return;
-    this.replaceOperation();
-    this.publish({ revision: this.snapshot.revision + 1 });
-  }
-
-  private clearClaim(claim: ShellInspectionClaim): Promise<void> {
-    if (!this.current(claim)) return Promise.resolve();
-    return this.clearPresentation();
-  }
-
-  private clearPresentation(): Promise<void> {
-    const operation = this.replaceOperation();
-    this.publish({ revision: this.snapshot.revision + 1 });
-    const work = new InspectionWork(operation.cancellation.signal, () => {
-      return operation === this.operation && !this.snapshot.active;
-    });
-    return work.run(async () => {
-      await Promise.allSettled(
-        this.registry
-          .values()
-          .map((session) => session.mounted?.highlight([], "off")),
-      );
-    });
-  }
-
-  private replaceOperation(): InspectionOperation {
-    this.operation.cancellation.abort();
-    const operation = {
-      cancellation: new AbortController(),
-      id: ++this.sequence,
-    };
-    this.operation = operation;
-    return operation;
-  }
-
-  private publish(snapshot: ShellInspectionSnapshot): void {
-    this.snapshot = snapshot;
-    for (const listener of this.listeners) listener();
   }
 }

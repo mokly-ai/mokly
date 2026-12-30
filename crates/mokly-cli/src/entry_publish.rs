@@ -21,7 +21,7 @@ use mokly_cli::static_build::{Phase, Phases};
 use mokly_cli::version::VERSION;
 use mokly_git::control;
 use mokly_git::system::SystemRunner;
-use mokly_login::DEFAULT_RECEIVER;
+use mokly_login::{DEFAULT_RECEIVER, Receiver};
 use mokly_model::fixed;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_publish::accounting::Receipt;
@@ -62,7 +62,7 @@ pub(super) fn run(
     }
     let timing = tracing::info_span!("publish", status = "error").entered();
     let started = Instant::now();
-    let interrupts = match Interrupts::publish() {
+    let interrupts = match Interrupts::new() {
         Ok(interrupts) => interrupts,
         Err(error) => {
             timing.exit();
@@ -88,11 +88,13 @@ pub(super) fn run(
             return ExitCode::FAILURE;
         }
     };
+    let receiver = Receiver::resolve(Some(endpoint), None).ok();
     let credential = match Credential::resolve(
         publish.token.as_ref(),
-        endpoint,
+        receiver.as_ref(),
         env::var_os("CI").is_some(),
         redactor.clone(),
+        interrupts.cancellation.clone(),
     ) {
         Ok(credential) => credential,
         Err(error) => {
@@ -121,22 +123,14 @@ pub(super) fn run(
             ref_name: env::var("GITHUB_REF_NAME").ok(),
             git_ref: env::var("GITHUB_REF").ok(),
         },
-        config: publication_runtime::config(&publish.common.config),
+        config: publish.common.config.clone(),
         base: publish.common.base.clone(),
         no_changes: publish.no_changes,
         strict: publish.strict,
         owned_paths: Vec::new(),
     };
     let login = credential.stored().cloned();
-    let http = if login
-        .as_ref()
-        .is_some_and(|login| login.receiver.is_loopback())
-    {
-        ReqwestHttp::direct_loopback()
-    } else {
-        ReqwestHttp::new()
-    };
-    let http: Arc<dyn Http> = match http {
+    let http: Arc<dyn Http> = match ReqwestHttp::new() {
         Ok(http) => Arc::new(http),
         Err(_) => {
             timing.exit();
@@ -176,6 +170,7 @@ pub(super) fn run(
             cache,
         }),
         reporter: lines.clone(),
+        clock: Arc::new(SystemClock),
         exchange: Arc::new(Uploading {
             phases: lines.clone(),
             login,
@@ -202,7 +197,8 @@ pub(super) fn run(
             return ExitCode::FAILURE;
         }
     };
-    let result = runtime.block_on(command.run(&options, &target, &cancellation));
+    let result =
+        publication_runtime::finish(runtime, command.run(&options, &target, &cancellation));
     lines.clear();
     match result {
         Ok(receipt) => {
@@ -219,6 +215,9 @@ pub(super) fn run(
                 &options.directory,
             ));
             command_diagnostics::emit(&error, terminal.as_ref(), &redactor);
+            if let Some(login) = target.credential.stored() {
+                login.release();
+            }
             ExitCode::FAILURE
         }
     }

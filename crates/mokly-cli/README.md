@@ -51,7 +51,10 @@ mode.
 `login_interaction` opens the platform browser and reports that sign-in is
 waiting, even when the opener waits for the browser to close. On Unix, the
 opener runs in its own process group. `login_interaction` reads silent
-terminal input for the pasted-code path.
+terminal input for the pasted-code path. That prompt registers the stop
+signals before it turns on raw mode. A task then restores the terminal and ends
+the command at a signal, also when sign-in is blocked in a write or in the
+login store. Before the prompt, a stop signal keeps its default action.
 `login_output` writes the sign-in, status, and sign-out lines through the
 same redactor that protects upload credentials.
 
@@ -59,9 +62,10 @@ same redactor that protects upload credentials.
 the project. It uses `--token`, `MOKLY_TOKEN`, or the receiver's stored login
 in that order. In CI, it uses the first two sources. A receiver origin uses
 project lookup. An exact Plan URL, including a root URL with a query, skips
-lookup. Mokly warns if you also pass `--project`. Stored-login publishing bypasses
-proxies for loopback receivers. If the upload refuses a stored login and one
-fresh Plan remains, publish refreshes the login and retries the built snapshot.
+lookup. Mokly warns if you also pass `--project`. The lookup and the upload
+bypass proxies for loopback receivers with any credential. If the upload refuses
+a stored login and one fresh Plan remains, publish refreshes the login and
+retries the built snapshot.
 
 Build and publish show render and upload progress on the rich spinner. Plain
 output writes phase starts, comparison steps, counts, and phase results to
@@ -333,11 +337,12 @@ prepares serially. A source that a reference refresh creates has no pending
 work.
 
 `build` pins the selected base after output admission and before catalogue
-validation and rendering. Between the pin and catalogue validation, a configuration that
-reads `main.*` before discovery loads it through
-`Runtime::expand_storybook_roots`. `Transaction::protect_roots` then checks
-the output boundary again against the roots from `main.*` and the authored
-inputs. With Changes, the
+validation and rendering. For a configuration that reads `main.*` before
+discovery, `OutputAdmission` first checks the output through
+`Transactions::check`, which writes nothing. It then reads `main.*` through
+`dyn StorybookRoots`, which calls `Runtime::expand_storybook_roots`, and
+reserves the checked output with the complete boundary through
+`Transactions::open_checked`. With Changes, the
 [view pass](../../docs/protocol/mokly-build-pass.md) validates and writes both
 sides in the protected private stage. A head-only build captures the head
 once during the build check under its 256 MiB bound.
@@ -346,9 +351,10 @@ scripts retain their path and parser position in a viewer-package failure.
 `mokly-static` writes the output through its exclusive output transaction. The
 [static build contract](../../docs/protocol/mokly-export.md) owns the output,
 the Changes outcomes, and recovery. For both `build` and `publish`, build
-preparation checks the validation, render, and Changes warnings for
-`--strict`, and the static build checks the assembly warnings, such as
-`detail-size`, before installation.
+preparation returns its warnings beside its outcome, so no failure drops
+them. The static build adds the assembly warnings, such as `detail-size`,
+prints the one sorted list, and makes the one `--strict` check before
+installation.
 
 `publish` validates credentials and the committed clean checkout before it
 calls the CLI-owned `StaticOutput` adapter. The adapter runs the same build
@@ -357,13 +363,17 @@ outside the repository and returns the installed bytes with their typed
 ownership and upload metadata to one cached upload preparation.
 `mokly-publish` owns the exchange. The
 [upload contract](../../docs/protocol/mokly-upload.md) owns the checkout
-checks, the private directory, and its cleanup.
+checks, the private directory, and its cleanup. `InstalledBlobs` holds that
+directory open for the reads of the upload. The adapter returns the receiver
+that ends with its last owner, and `Command` waits for it before the cleanup,
+for at most 10 seconds.
 
 Build and publish install signal handling before command work. Cancellation
 reaches Git, cache waits, installation, source reads, graph planning,
 comparison, and document workers, even with no sidecar. A later signal kills
 owned sidecars and exits immediately after any active output installation,
-restoration, or cleanup settles. Serve uses its own idempotent stop state, and
+restoration, or cleanup settles, and after `publish` has saved a login refresh
+that it sent or has reported its failure. Serve uses its own idempotent stop state, and
 a normal interruption exits 0. The
 [terminal errors contract](../../docs/protocol/mokly-terminal-errors.md) owns
 the interrupt outcomes.
@@ -580,7 +590,7 @@ The [CLI guides](../../docs/guides/cli/serve.md) show each command in use.
 
 See the [CLI test guide](./tests/README.md) for crate tests, the design matrix,
 and process-recovery fixtures. Publish cleanup tests cover the allocated
-private directory and symbolic-link boundaries. The Windows MSVC binary
+private directory, symbolic-link boundaries, and the wait for open reads. The Windows MSVC binary
 reserves an 8 MiB main-thread stack through its linker settings in
 [`build.rs`](./build.rs), matching Linux and macOS main-thread headroom.
 `build.rs` also embeds `MOKLY_NATIVE_BUILD`, a new nonce for each native build,
@@ -633,7 +643,7 @@ changed.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
-  the comparison pass before strict validation.
+  the comparison pass.
 - [`src/static_build.rs`](./src/static_build.rs) opens the protected stage,
   releases idle sidecars after a view pass, closes assembly, and checks the
   inputs before installation.
@@ -648,10 +658,12 @@ changed.
   `Services::with_profile` takes the explicit `CommandProfile`, which selects
   the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
   `end_service` mark of the runtime. Serve passes `CommandProfile::Serve`.
-  [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
-  [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
-  `publish`. That function shares their diagnostics and cache reporting and
-  passes `CommandProfile::OneShot`. The
+  [`src/static_services.rs`](./src/static_services.rs) uses `one_shot_services`
+  in [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
+  `publish`. It creates the services once, before the output reservation when a
+  configuration reads `main.*`, and after it otherwise. `one_shot_services`
+  shares their diagnostics and cache reporting and passes
+  `CommandProfile::OneShot`. The
   [command profile tests](./tests/changes_support/command_profile_tests.rs)
   build both profiles through these functions. They check the render limit
   of each composed pool, the `end_service` mark of each runtime, the heap
@@ -720,9 +732,27 @@ changed.
   the active watch. After a failed bundle or stylesheet, `Repairs` adds the paths
   that [`src/compile_lookups.rs`](./src/compile_lookups.rs) finds in the
   `BuildError`, until the next adopted candidate. A configuration error gives the
-  path that it misses.
+  path that it misses. `ServePreparation::bundle_repairs` gives the files of a good
+  bundle when a later step fails, or those of a failed read of `main.*`.
+  [`src/serve_watch_reports.rs`](./src/serve_watch_reports.rs) finds the changes in
+  the reported folders during the failed attempt. `State::repeats` finds an expected write of the failure,
+  which starts no attempt.
   [`src/serve_watch_attempts.rs`](./src/serve_watch_attempts.rs) defines
   `Attempts`, which stops a failed rebuild whose own writes start the next one.
+  [`src/serve_main_loads.rs`](./src/serve_main_loads.rs) defines `MainLoads`,
+  which records the `mainLoad` events of the sidecars and applies the rules
+  for [files that a load of `main.*` changes](../../docs/protocol/mokly-storybook-main.md#files-that-a-load-changes).
+  [`src/serve_watch_moves.rs`](./src/serve_watch_moves.rs) defines `Moves`, which
+  does the same after a good rebuild for a folder that moved at a watch root or
+  above one, for a change behind the link of a rule folder, for a write that only
+  the recovery of a hidden move shows, and for a new match of a template import.
+  [`src/serve_watch_rules.rs`](./src/serve_watch_rules.rs) finds the real folder
+  of each such rule folder. A link can lead to a folder that does not exist yet,
+  so Serve sees when that folder appears.
+  [`src/serve_watch_ways.rs`](./src/serve_watch_ways.rs) follows the links on the
+  way to a folder, with each `..` in the order of the platform. It also compares
+  the present way to the folder of a template import with the one of the last
+  bundle, and follows these ways again after a failed rebuild.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the
@@ -791,13 +821,23 @@ changed.
   [`src/serve_signals.rs`](./src/serve_signals.rs) starts the lifeline thread
   with `UnixStdin` and then the signal handlers. A failed thread start fails
   Serve as a failed signal handler does.
+- [`src/stop_signals.rs`](./src/stop_signals.rs) defines `StopSignals`, the
+  registered console signals that stop Serve and the code prompt of `login`.
+- [`src/raw_mode.rs`](./src/raw_mode.rs) owns raw mode for the shortcuts of
+  Serve and for the code prompt. The `RawMode` guard turns raw mode off again
+  only when it turned raw mode on. Its `Restore` handle does the same while the
+  holder of the guard is blocked.
+  On Windows,
+  [`src/console_input_mode.rs`](./src/console_input_mode.rs) gives the console
+  its own input mode back, because crossterm turns on three flags of that mode
+  that can be off before.
 - [`src/serve_trace.rs`](./src/serve_trace.rs) installs the
   `--debug-timings` layer of every command and writes its records.
   [`src/serve_trace_fields.rs`](./src/serve_trace_fields.rs) holds the
   bounded allow-lists of the record fields, such as the `cache` values, the
   view comparison reuse fields, and the `render.store` state fields.
 - [`src/serve_controls.rs`](./src/serve_controls.rs) maps the keys of rich
-  watched Serve to its shortcuts and owns raw mode. Closed or failed terminal
+  watched Serve to its shortcuts and holds raw mode. Closed or failed terminal
   input ends the key reader but does not stop Serve. Serve shutdown waits for
   the key reader only for a bounded time. On Unix,
   [`src/serve_keyboard_unix.rs`](./src/serve_keyboard_unix.rs) reads the
@@ -809,10 +849,12 @@ changed.
 - [`src/build.rs`](./src/build.rs) defines `BuildService` and
   `CatalogueBuild`, which validate and render the catalogue before static
   output.
+- [`src/build_attempt.rs`](./src/build_attempt.rs) defines `BuildAttempt`, the
+  outcome of one preparation beside its warnings, and the `--strict` check.
 - [`src/static_build.rs`](./src/static_build.rs) defines `StaticBuild`, the
   shared pipeline between rendered catalogues, static assembly, and
-  transactions. It checks the assembly warnings, such as `detail-size`, for
-  `--strict` before installation.
+  transactions. It collects the preparation and assembly warnings of one
+  attempt, prints them once, and checks `--strict` before installation.
 - [`src/one_shot/mod.rs`](./src/one_shot/mod.rs) defines `Lines`, the one
   terminal owner of `build` and `publish`.
   [`src/one_shot/phases.rs`](./src/one_shot/phases.rs) reports the phases,
@@ -822,10 +864,17 @@ changed.
   [`src/one_shot/counts.rs`](./src/one_shot/counts.rs) formats counts for the
   spinner and schedules plain updates. [`src/one_shot/mode.rs`](./src/one_shot/mode.rs)
   selects the mode. [`src/one_shot/redraw.rs`](./src/one_shot/redraw.rs)
-  ends an open redraw line before each stderr write. On a terminal, it also
-  erases each row that it replaces and cuts each open line to the width.
+  ends an open redraw line before each stderr write.
   [`src/one_shot/output.rs`](./src/one_shot/output.rs) writes the durable
   results and the recovery paths.
+- [`src/progress_row.rs`](./src/progress_row.rs) writes the progress row of the
+  one-shot spinner, of redraw mode on a terminal, and of Serve. Each write reads
+  the width from `Terminal::columns`, erases the row, and cuts the new line.
+  `Screen` in [`src/terminal.rs`](./src/terminal.rs) says at the start of a
+  command whether stdout and stderr act on ANSI sequences. It only reads the
+  output mode of a Windows console. `SystemTerminal` removes each sequence from a
+  text for a console that would print it, so a new writer needs no check. A new
+  redraw asks `Screen` first, because such a console cannot replace a row.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the
   `StaticOutput` adapter and the publish orchestration.
 - [`src/output.rs`](./src/output.rs), [`src/codes.rs`](./src/codes.rs), and
@@ -916,6 +965,11 @@ changed.
   of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
   tags, and the text that the chain cuts before the nested cause. Each line
   keeps the tag text that it holds as text that does not print.
+  [`src/cause_text.rs`](./src/cause_text.rs) gives the text of each cause with
+  typed parts. A line ends at a line feed of a fixed part or of a
+  `MessagePart::InputLines`, which holds the text of the consumer's tools with
+  its JavaScript stack. Each other value keeps its line feeds in its line. The
+  text of an error without typed parts can end a line at each line feed.
   [`src/command_diagnostics.rs`](./src/command_diagnostics.rs) adds both to a
   `Chain`, so a secret that crosses a line break of a cause, or the cut text
   before a nested cause, matches. For a failure that joins its errors, such as
@@ -926,9 +980,13 @@ changed.
   which the text of the error reads too.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
-- [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
-  comparison failures and unavailable Changes, and adds the scripts hint to
-  every base failure after a scripts-off install.
+- [`src/base_diagnostics.rs`](./src/base_diagnostics.rs) lists the
+  diagnostics of a base commit that makes Changes unavailable. `build` and
+  `publish` print one base line for each of them, and Serve prints the same
+  lines as `review-invalid` errors.
+- [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents each
+  other comparison failure, and adds the scripts hint to every base failure
+  after a scripts-off install.
 - [`src/changes_base.rs`](./src/changes_base.rs) defines `NativeBase`, the
   base provider of every command. With a `Freshness`, it samples the checkout
   identity before its first base read and records the evidence of the
@@ -1079,12 +1137,14 @@ changed.
   the variable.
 - [`src/entry_mcp.rs`](./src/entry_mcp.rs) runs the hidden `mcp` command. It
   first installs the `WarningLayer` with `PlainWarnings`, which writes each
-  warning in the plain mode through the redactor to standard error. It builds
+  warning in the plain mode through the redactor to standard error. Its panic
+  hook writes the message and the place of a panic as such a line. It builds
   a runtime with two worker threads, reads the three variables, composes
   `McpTools` with `HttpServe`, `ChromiumCapture`, and `SystemProcessGroups`, and
   serves standard input and output with `StdioServer`. `ChromiumCapture` gets
-  a `ServerProcess` with the environment of the process and the root check of
-  `rustix::process::geteuid`. Before the serve, it takes SIGTERM, SIGINT and
+  a `ServerProcess` with the environment of the process, the root check of
+  `rustix::process::geteuid`, and the nearest folder from the working directory
+  upward that holds a `.git` entry. Before the serve, it takes SIGTERM, SIGINT and
   SIGHUP with the signal handlers of Tokio, and the first of them completes
   the stop future of the server. After the serve, it gives blocking work up to
   two seconds, so that a read of standard input that never ends cannot hold
@@ -1126,7 +1186,8 @@ changed.
   keeps the machine ID file and derives the checkout ID.
 - [`src/connect/exchange.rs`](./src/connect/exchange.rs) defines `Exchange` and
   `HttpExchange`, which sends one bounded exchange request and classifies the
-  answer as a link, a retry, or an `ExchangeFailure`.
+  answer as a link, a retry, or an `ExchangeFailure`. Its `HttpClients` of
+  `mokly-login` sends the request for an `http:` endpoint past each proxy.
   [`src/connect/backoff.rs`](./src/connect/backoff.rs) holds the delay sequence
   of the retries and of the serve and runner restarts. Its `Pause` and
   `Jitter` boundaries let tests skip real waits and fix the random part of each
@@ -1177,7 +1238,8 @@ changed.
   to remove the private files of each one. It has no time limit.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
   `PathClaude`, and `RunnerInputs`. `RunnerInputs` prepares the state and MCP
-  paths in the private run folder. It creates `attachments` there with mode
+  paths in the private run folder, which
+  `mokly_platform::private_directory::create_outside` makes. It creates `attachments` there with mode
   `0700`. `PathClaude::find` finds `claude` with `mokly_platform::programs::find`.
   The `settings` function builds the runner `Settings` from `Prepared`. It sets
   `files.attachments_dir` to the absolute path of the `attachments` folder and
@@ -1224,7 +1286,8 @@ changed.
   listener and of the cleanup after the run.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
-  running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
+  running binary. `candidate_folders` gives the folders of the search, in order,
+  with the rule of [`mokly-install-roots`](../mokly-install-roots/README.md). [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
   defines `ServeLauncher` and `ServeProcess`. `SystemLauncher::new` takes the
   process groups. `SystemLauncher` starts serve with `--host-origin`,
   `MOKLY_OUTPUT=json`, and `MOKLY_LIFELINE=stdin`. It opens one lifeline pipe

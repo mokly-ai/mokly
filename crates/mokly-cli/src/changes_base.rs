@@ -1,17 +1,17 @@
 //! Historical definitions and graph preparation share the working runtime's services.
 
-use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config_compiler::CompilerName;
-use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_catalogue::discovery::{Discoverer, Discovery, Inventory};
+use mokly_catalogue::diagnostic::Warning;
+use mokly_catalogue::discovery::{Discoverer, Discovery};
 use mokly_catalogue::preparation::Builder;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::version::VERSION;
 use mokly_compare::base_freshness::Freshness;
 use mokly_compare::base_render::{
     BasePreparationError, BasePreparationResult, BaseProvider, BaseRequest, PreparedBase,
+    dependency_warnings,
 };
 use mokly_compare::base_sources::BaseSourcesRequest;
 use mokly_compare::base_vite_env;
@@ -27,7 +27,7 @@ use mokly_static::modules::preview_calls_mock;
 
 use crate::base_dependencies::BaseDependencies;
 use crate::base_render_admission::BaseRenderAdmission;
-use crate::changes_base_sources::{NativePhases, NativeSources};
+use crate::changes_base_sources::{Discovered, NativePhases, NativeSources};
 use crate::changes_freshness::{SelectionRequest, html_dependencies, reusable, working_roots};
 use crate::changes_source_admission::SourceAdmission;
 use crate::changes_validation_admission::{GraphPreparationAdmission, ValidationRequest};
@@ -46,7 +46,10 @@ pub(super) struct NativeBase {
 
 impl BaseProvider for NativeBase {
     fn prepare(&self, request: &BaseRequest<'_>) -> BasePreparationResult {
-        self.admit(self.validate(request)?)
+        let prepared = self.validate(request)?;
+        let warnings = dependency_warnings(prepared.generation.as_ref());
+        self.admit(prepared)
+            .map_err(|error| BasePreparationError { warnings, ..error })
     }
 }
 
@@ -93,10 +96,12 @@ impl NativePhases for NativeBase {
         sources: NativeSources,
     ) -> BasePreparationResult {
         let mut scripts_off = false;
-        match self.prepare_generation(request, &mut scripts_off, sources) {
-            Ok(prepared) => Ok(prepared),
-            Err(source) => Err(BasePreparationError::new(scripts_off, source)),
-        }
+        let mut warnings = Vec::new();
+        self.prepare_generation(request, &mut scripts_off, &mut warnings, sources)
+            .map_err(|source| BasePreparationError {
+                warnings,
+                ..BasePreparationError::new(scripts_off, source)
+            })
     }
 }
 
@@ -105,6 +110,7 @@ impl NativeBase {
         &self,
         request: &BaseRequest<'_>,
         scripts_off: &mut bool,
+        warnings: &mut Vec<Warning>,
         sources: NativeSources,
     ) -> Result<PreparedBase> {
         if self.cancellation.requested() {
@@ -118,12 +124,13 @@ impl NativeBase {
             dependencies,
         } = sources;
         let (base, selection, warning) = if let Some(dependencies) = dependencies {
+            let used = self.runtime.used_directories(request.working_config);
             let prepared = self.dependencies.prepare(
                 request,
                 &config,
                 &SelectionRequest {
-                    directories: &self.runtime.dependency_usage.directories(),
-                    unmapped: &self.runtime.dependency_usage.unmapped_directories(),
+                    directories: &used.directories,
+                    unmapped: &used.unmapped,
                     record: checkout.is_some(),
                 },
                 dependencies,
@@ -144,6 +151,10 @@ impl NativeBase {
             )?;
             (None, selection, warning)
         };
+        let mut runtime = self
+            .runtime
+            .for_base(tree.clone(), VERSION.into(), base.clone());
+        warnings.extend(warning.clone().or_else(|| runtime.base_warning()));
         *scripts_off = base.as_ref().is_some_and(|base| {
             base.dependencies.tier == Tier::Installed && !request.install_scripts
         });
@@ -162,9 +173,6 @@ impl NativeBase {
             })?;
         }
         request.steps.step(Step::Rendering);
-        let mut runtime = self
-            .runtime
-            .for_base(tree.clone(), VERSION.into(), base.clone());
         let vite = match config.compiler() {
             CompilerName::Mokly => false,
             CompilerName::Vite => true,
@@ -209,7 +217,7 @@ impl NativeBase {
             working_roots(
                 base.as_ref(),
                 &config,
-                runtime.dependency_usage.directories().into_iter(),
+                runtime.used_directories(&config).directories.into_iter(),
             )
         } else {
             None
@@ -261,17 +269,6 @@ impl NativeBase {
         };
         prepared.freshness = freshness;
         Ok(prepared)
-    }
-}
-
-struct Discovered(Inventory);
-impl Discovery for Discovered {
-    fn discover(
-        &self,
-        _config: &ResolvedConfig,
-        _output: Option<&Path>,
-    ) -> mokly_catalogue::error::Result<Inventory> {
-        Ok(self.0.clone())
     }
 }
 

@@ -188,6 +188,61 @@ test("a project with no GitHub link lists its uploads, whose only status is Uplo
   ]);
 });
 
+test("only the upload on the stage says Current beside a page with another upload of its commit", async () => {
+  const upload = (publicationId: string) =>
+    historyEntry({
+      sha: sha("9"),
+      time: "2026-12-24T12:12:00Z",
+      publicationId,
+    });
+  const shown = { shownCommit: sha("9"), publicationId: "p-1" };
+  const pinned = await drawHistory(
+    { items: [upload("p-9")], pinned: upload("p-1") },
+    shown,
+  );
+  assert.deepEqual(
+    groups(pinned.html).map((g) => [g.label, g.rows.map((r) => r.words)]),
+    [
+      ["Open commit", [["Dec 24, 07:12 AM", "9999999", "Current"]]],
+      ["Today", [["07:12 AM", "9999999"]]],
+    ],
+  );
+  // A linked project has one row for the commit, which names its newest render.
+  const linked = await drawHistory({ items: [upload("p-9")] }, shown);
+  assert.deepEqual(groups(linked.html)[0].rows[0].words, [
+    "07:12 AM",
+    "9999999",
+    "Current",
+  ]);
+  // The stage can show the upload that another reference made of the commit.
+  const elsewhere = await drawHistory(
+    { items: [{ ...upload("p-9"), uploadId: "p-9" }] },
+    shown,
+  );
+  assert.deepEqual(groups(elsewhere.html), groups(linked.html));
+});
+
+test("the failed upload on the stage says Current, and a newer failed upload of its commit keeps Upload failed", async () => {
+  const failed = (uploadId: string, time: string) =>
+    historyEntry({ sha: sha("9"), time, uploadId, uploadFailed: true });
+  const { html } = await drawHistory(
+    {
+      items: [
+        failed("p-2", "2026-12-24T13:20:00Z"),
+        failed("p-1", "2026-12-24T12:12:00Z"),
+      ],
+    },
+    { shownCommit: sha("9"), publicationId: "p-1" },
+  );
+  assert.deepEqual(
+    groups(html).flatMap((group) => group.rows.map((row) => row.words)),
+    [
+      ["08:20 AM", "9999999", "Upload failed"],
+      ["07:12 AM", "9999999", "Current"],
+    ],
+  );
+});
+
 test("the search matches a row's words and Build failed, and says when nothing matches", async () => {
   const failed = await drawHistory(
     { items: commits },
@@ -202,12 +257,12 @@ test("the search matches a row's words and Build failed, and says when nothing m
   assert.match(none.html, /No commit matches/);
 });
 
-test("a reference with no earlier commit offers Choose another branch", async () => {
+test("a reference with no earlier commit offers Choose another thread", async () => {
   const { html, buttons } = await drawHistory({ items: [] }, {});
   assert.match(html, /No earlier commits/);
   assert.deepEqual(
     buttons.map((button) => [button.label, button.testID]),
-    [["Choose another branch", "history-choose-branch"]],
+    [["Choose another thread", "history-choose-branch"]],
   );
 });
 

@@ -2,6 +2,7 @@
 //! paths.
 
 use serde::Deserialize;
+use serde_json::Value;
 
 /// The fields of a configuration that select package roots.
 #[derive(Deserialize)]
@@ -30,9 +31,12 @@ pub fn configuration_directory(configuration_path: &str) -> &str {
 /// directory lexically, without `.`, `..`, or empty segments. Bytes that are
 /// not a JSON configuration select no root, and so does an absolute value or
 /// a value that leaves the repository, because Mokly rejects such a
-/// configuration when it loads it.
+/// configuration when it loads it. A repeated key keeps its last value, as
+/// when Mokly loads the configuration.
 pub fn configured_package_roots(configuration_path: &str, bytes: &[u8]) -> Vec<String> {
-    let Ok(configuration) = serde_json::from_slice::<Configuration>(bytes) else {
+    let Ok(configuration) =
+        serde_json::from_slice::<Value>(bytes).and_then(serde_json::from_value::<Configuration>)
+    else {
         return Vec::new();
     };
     let directory = configuration_directory(configuration_path);

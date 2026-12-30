@@ -35,7 +35,11 @@ impl ManualRebuilds {
         self.preparation.discard();
         let diagnostics = self.reporter.catalogue_diagnostics(error);
         if let Some(watch) = &self.watching {
-            watch.failed(compile_lookups::of(error).as_deref(), &diagnostics);
+            let bundle = self.preparation.bundle_repairs();
+            watch.failed(
+                compile_lookups::with_bundle(error, bundle).as_deref(),
+                &diagnostics,
+            );
         }
         attempt.finish(&build_output::warning_records(error), true, &|warnings| {
             if let Some(watch) = &self.watching {
@@ -62,7 +66,7 @@ impl ManualRebuilds {
         self.preparation.discard();
         let diagnostics = self.reporter.server_diagnostics(error);
         if let Some(watch) = &self.watching {
-            watch.failed(None, &diagnostics);
+            watch.failed(self.preparation.bundle_repairs().as_ref(), &diagnostics);
         }
         attempt.finish(warnings, true, &|warnings| {
             if let Some(watch) = &self.watching {

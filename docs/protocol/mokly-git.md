@@ -25,7 +25,11 @@ Mokly starts inside a Git hook. `GIT_CONFIG_*` variables stay inherited.
 This preserves CI overrides such as `safe.directory`. Other environment
 values stay inherited. Checkout conversion preserves the user's repository
 working-directory context for filters. Converted output stays in memory or in
-owned temporary storage outside the repository. Git and LFS downloads retain their normal
+the staged entry of the [source cache](./mokly-base-cache.md), which is outside
+the repository. Mokly converts a batch in a temporary directory of that entry and
+then moves each file to its place. On Unix, Mokly creates that directory with mode
+0700, so that only its owner can read a batch while it converts. A volume that
+ignores Unix modes applies its own mode. Git and LFS downloads retain their normal
 object stores. An inherited attribute source cannot replace
 the pinned commit's attributes.
 
@@ -65,6 +69,30 @@ helper and owns a plain group. With a promisor remote, a listing keeps the full
 process tree. A listing can read the trees of a sparse index. Mokly disables
 lazy fetch for a listing. A Git build that ignores that setting can still fetch
 a missing tree.
+
+The status check reads the whole index, but it filters the records while Git
+writes them. It keeps only the requested files and the submodules above them.
+So the 64 MiB capture bound does not apply to that listing, and an index of
+any size gives each status.
+
+Git can spell a file differently from the load. The status check compares
+these spellings:
+
+- With `core.precomposeUnicode` on macOS, Git joins each letter with its
+  combining marks, in its arguments and in the names that it reads from disk.
+  The check matches a record in the stored or in that composed spelling. On
+  other systems, or with the setting off, it composes no name.
+- A load through a symbolic link can keep a name that differs in case from the
+  link on disk. Git applies an ignore rule to the name in its argument, so the
+  check asks for the loaded name first and then for the stored name.
+
+Each status comes with one name for the file, in the spelling of Git. The
+`ignored-module` warnings group the loads by that name, so two spellings of one
+file give one warning. It shows a loaded spelling, and the spelling of Git when
+a load has it.
+
+Two files whose names differ only in case or composition keep their own
+status.
 
 The monitor saves these listings no work. Disabling it also makes the plain
 group available without a promisor remote, which avoids a fork on Unix.
@@ -170,9 +198,13 @@ Git metadata directories are never extracted. A name unsupported by the host
 is skipped with a trace: Windows cannot store colon or backslash names,
 reserved device names, or names with trailing dots or spaces.
 
-The [base dotenv lookup](./mokly-vite-adapter-inputs.md#the-base-side) reads
-committed link targets separately from extraction. A link target comes from
-the raw blob of the selected Git tree entry, without checkout conversion.
+The [base dotenv lookup](./mokly-vite-adapter-inputs.md#the-base-side) and the
+[stylesheet lookup](./mokly-imported-styles.md#roots-collection-and-deduplication) of the base side
+read committed link targets separately from extraction. A link target comes from
+the raw blob of the selected Git tree entry, without checkout conversion. The
+stylesheet lookup follows the links as a checkout of the commit does. A link
+that leads outside the repository gives no file. A link loop, and a chain with
+more links than the host follows, fail as in the working tree.
 
 The [base preparation contract](./mokly-base-preparation.md) owns base source
 reads and extraction. The [base cache](./mokly-base-cache.md) owns leases, and

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::mem;
 use std::sync::Arc;
 
+use mokly_catalogue::diagnostic::Warning;
 use mokly_css::attribution;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::catalogue::EntryContent;
@@ -21,6 +22,18 @@ use crate::{
     affected, entry_classification, review_projection, root_impact, snapshots, use_case_impact,
 };
 
+/// The warnings of a base catalogue that concern its preparation. The other ones belong to
+/// the build of the base commit.
+pub(crate) fn preparation_warnings(
+    base: &dyn RenderGeneration,
+) -> impl Iterator<Item = Warning> + '_ {
+    base.catalogue()
+        .warnings
+        .iter()
+        .filter(|warning| matches!(warning.code, "base-dependencies" | "base-conversion"))
+        .cloned()
+}
+
 impl Engine {
     /// Finish the comparison while the caller's review.compare-views span is current.
     pub(crate) fn finish_comparison(
@@ -34,13 +47,7 @@ impl Engine {
     ) -> ComparisonResult {
         let before_model = &before.catalogue().model;
         let after_model = &after.catalogue().model;
-        let mut warnings: Vec<_> = before
-            .catalogue()
-            .warnings
-            .iter()
-            .filter(|warning| matches!(warning.code, "base-dependencies" | "base-conversion"))
-            .cloned()
-            .collect();
+        let mut warnings: Vec<_> = preparation_warnings(before.as_ref()).collect();
         for views in &pairs {
             warnings.extend(views.warnings.iter().cloned());
         }
@@ -109,13 +116,12 @@ impl Engine {
             after_model,
             paths,
         );
-        let (affected, affected_lookups) =
-            affected::collect(&usages, &impact, &pairing, before_model, after_model);
+        let affected = affected::collect(&usages, &impact, &pairing, before_model, after_model);
         let mut review = ReviewResultV8 {
             schema_version: 8,
             base_commit: request.base_commit.clone(),
             entries: review_projection::entries(&entries, &pairing, before_model, after_model),
-            affected,
+            affected: affected.consumers,
             diagnostics: pairing
                 .diagnostics
                 .iter()
@@ -167,7 +173,8 @@ impl Engine {
         span.record("status", "ok");
         ComparisonResult {
             resource_work: memo.work(),
-            affected_lookups,
+            affected_lookups: affected.lookups,
+            affected_complete: affected.complete,
             warnings,
             review,
             snapshot,

@@ -129,7 +129,7 @@ test("a base Vite bundle does not report a file that a Yarn PnP link to the head
   await worker.sidecar.call("shutdown");
 });
 
-test("a Vite worker settles when a plugin writes a layout file in each transform", async (context) => {
+test("a Vite bundle reports both states of a layout file that a plugin writes in each transform", async (context) => {
   const layout = `${pkg}/layout.json`;
   const { head, worker, bundle } = await layoutWorker(
     context,
@@ -156,7 +156,8 @@ test("a Vite worker settles when a plugin writes a layout file in each transform
   const digest = createHash("sha256")
     .update(await fs.readFile(path.join(head, layout)))
     .digest("hex");
-  assert.equal(compiled.metadataInputs[layout], digest);
+  assert.equal(compiled.metadataInputs[layout], null);
+  assert.deepEqual(compiled.vite?.changedLayouts, { [layout]: digest });
   assert.ok(compiled.metadataDirectories?.[pkg]?.includes("layout.json"));
   await worker.sidecar.call("shutdown");
 });

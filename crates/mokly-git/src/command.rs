@@ -61,6 +61,10 @@ pub trait Runner: Send + Sync {
     fn digest(&self, request: &Request) -> Result<String>;
     /// Stream exactly the proved blob size to a writer without retaining stdout.
     fn copy(&self, request: &Request, output: &mut (dyn Write + Send), bytes: usize) -> Result<()>;
+    /// Stream standard output into a writer that keeps only the parts it needs.
+    /// `output_limit` does not apply, so the writer bounds what it keeps. A
+    /// writer error stops Git.
+    fn stream(&self, request: &Request, output: &mut (dyn Write + Send)) -> Result<()>;
     /// Execute with explicit command cancellation and process-tree cleanup.
     fn run_cancellable(&self, request: &Request, cancellation: &dyn Cancellation)
     -> Result<Output>;

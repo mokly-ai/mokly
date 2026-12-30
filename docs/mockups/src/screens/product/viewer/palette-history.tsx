@@ -176,7 +176,7 @@ function branchViewer(commit: string): PaletteViewer {
 /**
  * The viewer beneath each History drawing that lists rows: the branch at
  * the commit that its Current row names. An unlinked project has no
- * repository to push to, so its reader has no New branch and no Agent tab,
+ * repository to push to, so its reader adds no thread and has no Agent tab,
  * and keeps Comments.
  */
 export const historyViewers = {

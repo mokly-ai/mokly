@@ -30,7 +30,6 @@ pub(super) enum Finish {
     Stop,
 }
 
-/// The seed that the short reply names.
 #[derive(Clone, Copy)]
 pub(super) enum Seed {
     /// A live generation that the attempt restores.
@@ -110,11 +109,9 @@ fn seed(pool: &Arc<Pool>, client: &Mutex<Client>, seed: Seed) -> Storage {
         Seed::Released => {
             let (compiled, modules) = (Arc::new(compilation("source", true)), graph());
             let storage = weak(&compiled, &modules);
-            let mut state = pool.lock();
-            state.recipes = Recipes::new(1 << 20);
-            state
-                .recipes
-                .insert("source".into(), params(), modules, compiled);
+            let mut recipes = Recipes::new(1 << 20);
+            recipes.insert("source".into(), params(), modules, compiled);
+            pool.lock().recipes = recipes;
             storage
         }
         Seed::Fallback => {
@@ -174,6 +171,8 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
                             message: "source failed".into(),
                             postcss: None,
                             lookups: None,
+                            folders: Vec::new(),
+                            changed_layouts: Default::default(),
                         },
                     }),
                     (Call::Bundle(_), _) => response(json!({
@@ -252,6 +251,7 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
             preparation: None,
             plan: None,
             end_service: false,
+            expected_writes: None,
         }))
     });
     started.recv().unwrap();

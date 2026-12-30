@@ -62,14 +62,17 @@ mod normalized_keys;
 mod normalized_plaintext;
 mod normalized_regions;
 mod normalized_usage;
+mod noscript_holders;
 mod noscript_tags;
 mod noscript_text;
 mod pipeline;
 mod placeholders;
+mod published_nodes;
 mod raw_markers;
 mod regions;
 mod relative_links;
 mod root_inputs;
+mod shadow_host;
 mod slots;
 mod source_locations;
 mod story_failure;
@@ -97,6 +100,9 @@ mod foreign_plaintext_tests;
 #[cfg(test)]
 #[path = "_tests_/fragment_tests.rs"]
 mod fragment_tests;
+#[cfg(test)]
+#[path = "_tests_/ignore_publication_tests.rs"]
+mod ignore_publication_tests;
 #[cfg(test)]
 #[path = "_tests_/marker_tests.rs"]
 mod marker_tests;

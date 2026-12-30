@@ -9,7 +9,8 @@
  * which tab it shows, so the dock names that tab, and it tells the frame
  * registry, whose element reads and frame Inspect state follow Inspect and
  * each host tab, where a click selects as in Inspect, and whose highlights
- * only draw while the Browse tab shows. The bodies of the other tabs stay
+ * only draw while the canvas follows the Browse tab's rules, as it does in
+ * every tab of an entry without Inspect. The bodies of the other tabs stay
  * mounted and hidden, so their folded sections, their fields and the host's
  * content keep their state. The left-edge separator resizes the panel, and
  * every tab, also a host tab, shares the one width.
@@ -159,12 +160,12 @@ export function EntryRightPanel({
   useLayoutEffect(() => {
     if (!registry) return;
     registry.elements.setDemand({ inspect: selecting });
-    registry.inspection.highlightModes.showBrowse(tab === "browse");
+    registry.inspection.highlightModes.showBrowse(!selecting);
     return () => {
       registry.elements.setDemand({ inspect: false });
       registry.inspection.highlightModes.showBrowse(false);
     };
-  }, [registry, selecting, tab]);
+  }, [registry, selecting]);
   // The dock names the tab that the panel shows, also before the shell
   // knows whether the entry has the stored one.
   useLayoutEffect(() => {

@@ -173,7 +173,7 @@ fn only_ready_changes_reduce_the_allocator_purge_delay() {
     service.finished(Ok(&comparison_result(vec![])), Duration::ZERO);
 }
 
-fn source(terminal: Arc<dyn Terminal>) -> (Source, ServeWarnings) {
+pub(super) fn source(terminal: Arc<dyn Terminal>) -> (Source, ServeWarnings) {
     let cancellation: Arc<dyn Cancellation> = Arc::new(ServeCancellation::default());
     let style = Style {
         mode: Mode::Rich,
@@ -230,16 +230,18 @@ fn source(terminal: Arc<dyn Terminal>) -> (Source, ServeWarnings) {
             style,
             redactor,
             base: None,
+            reported: Arc::default(),
             install_scripts: None,
         },
     };
     (service, scopes)
 }
 
-fn comparison_result(warnings: Vec<Warning>) -> ComparisonResult {
+pub(super) fn comparison_result(warnings: Vec<Warning>) -> ComparisonResult {
     ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
+        affected_complete: true,
         warnings,
         review: ReviewResultV8 {
             schema_version: 8,

@@ -23,8 +23,15 @@ envInputs?: Array<ViteEnvInput>,
  */
 storybookSetups?: { [key in string]: string | null },
 /**
- * The links that each setup candidate passes, with their written targets, and the first
- * missing path of a broken one, with none. A candidate without links has no entry.
+ * The state at the end of the request of each file that changed while it ran and that Vite
+ * or a plugin can keep in memory, such as a workspace layout file. The metadata inputs hold
+ * the state that a lookup read.
+ */
+changedLayouts?: { [key in string]: string | null },
+/**
+ * The links that each setup candidate passes, with their written targets. A broken one also
+ * gives, with none, the first path that must become a directory. A candidate without links
+ * has no entry.
  */
 storybookLinks?: { [key in string]: { [key in string]: string | null } },
 /**
@@ -43,6 +50,11 @@ declaredExports?: { [key in string]: Array<string> },
  * Files that plugins loaded or reported while Vite transformed a module.
  */
 pluginSources?: Array<string>,
+/**
+ * The state of each place where a file can give a missing import of a failed renderer a
+ * target, or none for no file, by its logical name. The reuse evidence proves these states.
+ */
+missingPlaces?: { [key in string]: string | null },
 /**
  * Built-in module identifiers of the compile runtime.
  */

@@ -59,6 +59,7 @@ function backend(t: TestContext) {
     requests: [] as { mode: string | null; body: { commit: string } }[],
     reads: [] as string[],
     outcome: "sandbox" as ViewSandboxPreparation["outcome"],
+    refused: false,
     visibility: "visible" as DocumentVisibilityState,
     hideAfterRead: false,
   };
@@ -79,6 +80,7 @@ function backend(t: TestContext) {
         const body = (await request.json()) as { commit: string };
         const mode = new URL(request.url).searchParams.get("mode");
         state.requests.push({ mode, body });
+        if (state.refused) return new Response(null, { status: 503 });
         const { outcome } = state;
         return Response.json(
           outcome === "sandbox"
@@ -204,6 +206,23 @@ test("gaining live notices keeps following the record without preparing it again
   assert.equal(api.reads.length, 1);
 });
 
+test("with an open socket, the reads of the head's view sandbox end once its live screens are ready", async (t) => {
+  const api = backend(t);
+  const live = t.mock.method(liveClient, "subscribe", () => () => undefined);
+  const viewer = mount(t);
+  await viewer.tick();
+  viewer.hook.rerender({ noticed: true });
+  const [call] = live.mock.calls;
+  await act(async () => call?.arguments[1]?.onState?.("up"));
+  api.sandbox = (commit) =>
+    sandboxAt(commit, { state: "running", step: null, link: ready });
+  await viewer.tick(3_000);
+  assert.equal(viewer.hook.result.current.offer?.state, "ready");
+  const reads = api.reads.length;
+  await viewer.tick(600_000);
+  assert.equal(api.reads.length, reads);
+});
+
 test("a tab hidden when the head is read starts its view sandbox once it is visible", async (t) => {
   const api = backend(t);
   api.hideAfterRead = true;
@@ -262,4 +281,18 @@ test("a paused record offers its exact commit without resume or fast reads", asy
   assert.deepEqual(viewer.followed, [
     referencePath("acme", "web", { kind: "branch", name: "topic" }, head),
   ]);
+});
+
+test("a paused record that follows a refused preparation offers its commit", async (t) => {
+  const api = backend(t);
+  api.refused = true;
+  api.sandbox = (commit) =>
+    sandboxAt(commit, { state: "paused", step: null, link: null });
+  const viewer = mount(t);
+  await viewer.tick();
+  assert.equal(viewer.hook.result.current.offer?.state, "failed");
+
+  api.refused = false;
+  await viewer.tick();
+  assert.equal(viewer.hook.result.current.offer?.state, "ready");
 });

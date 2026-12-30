@@ -1,10 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { fileDigest, missingFile } from "./file-digests.js";
+import { missingFile } from "./file-digests.js";
 import { recordLookupDirectory } from "./lookup-places.js";
 import type { ModulePaths } from "./module-paths.js";
 import { packageDirectories } from "./package-lookup.js";
+import { skippedDigest } from "./resolution-inputs.js";
 import type { LookupRecord } from "./resolution-lookups.js";
 import { namedPackage } from "./specifier.js";
 import { viteLookupInput } from "./vite-lookup-paths.js";
@@ -102,7 +103,7 @@ async function hasInstalledPackage(
     recordLookupDirectory(paths, candidate);
     recordLookupDirectory(paths, path.dirname(candidate));
     const manifest = path.join(candidate, "package.json");
-    const digest = await fileDigest(manifest);
+    const digest = await skippedDigest(paths, manifest);
     if (!paths.lookups.manifest(manifest, digest))
       throw changedManifest(paths, manifest);
     if (digest !== null) return true;
@@ -115,7 +116,7 @@ export async function verifyOwnerAliasManifests({
   paths,
 }: ViteLookup): Promise<void> {
   for (const [manifest, digest] of paths.lookups.manifests)
-    if ((await fileDigest(manifest)) !== digest)
+    if ((await skippedDigest(paths, manifest)) !== digest)
       throw changedManifest(paths, manifest);
 }
 

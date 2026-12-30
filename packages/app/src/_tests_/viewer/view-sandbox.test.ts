@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { ApiError } from "../../api/errors";
 import type { ViewSandbox } from "../../data/view-sandboxes";
+import type { ViewSandboxStage } from "../../viewer/view-sandbox";
 import {
   needsResume,
   readIntervalMs,
@@ -70,7 +71,7 @@ test("live screens over stored screens stay through a serve replacement and an o
   for (const sandbox of stays) {
     const answer = viewSandbox(sandbox);
     assert.deepEqual(
-      viewSandboxStage(answer, live, true),
+      viewSandboxStage(answer, live, "shown"),
       { kind: "live", sandbox: answer },
       JSON.stringify(sandbox),
     );
@@ -82,8 +83,32 @@ test("live screens over stored screens stay through a serve replacement and an o
   ];
   for (const sandbox of fails)
     assert.deepEqual(
-      viewSandboxStage(viewSandbox(sandbox), live, true),
+      viewSandboxStage(viewSandbox(sandbox), live, "shown"),
       { kind: "failed" },
+      JSON.stringify(sandbox),
+    );
+});
+
+test("before the viewer shows live screens over stored screens, a pause waits for the resume, and a stopped serve and a lost sandbox fail", () => {
+  const live = viewSandboxStage(
+    viewSandbox({ state: "running", step: null, link: ready }),
+  );
+  const answers: [Sandbox, ViewSandboxStage["kind"]][] = [
+    [{ state: "paused", step: null, link: null }, "starting"],
+    [
+      { state: "running", step: null, link: { ...ready, online: false } },
+      "live",
+    ],
+    [
+      { state: "running", step: null, link: { ...ready, serve: "stopped" } },
+      "failed",
+    ],
+    [{ state: "lost", step: null, link: null }, "failed"],
+  ];
+  for (const [sandbox, kind] of answers)
+    assert.equal(
+      viewSandboxStage(viewSandbox(sandbox), live, "opening").kind,
+      kind,
       JSON.stringify(sandbox),
     );
 });

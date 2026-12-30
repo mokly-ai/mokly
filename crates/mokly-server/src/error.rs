@@ -120,6 +120,9 @@ pub enum InternalError {
         /// Original failure.
         source: serde_json::Error,
     },
+    /// The work of a blocking job panicked.
+    #[error("worker panicked")]
+    WorkerPanicked,
     /// A worker did not finish normally.
     #[error("worker failed: {source}")]
     Task {

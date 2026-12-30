@@ -1,5 +1,6 @@
 //! Private evidence for working dotenv files read by the base Vite setup.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -86,20 +87,18 @@ impl StylesheetEnv {
             && links.is_none_or(|links| links.current(folders))
     }
 
-    pub(crate) fn deliver(
-        &self,
-        root: &Path,
-        stamp: &InputStamp,
-        bundle: &mut Bundle,
-    ) -> Result<()> {
+    /// The candidate Storybook folders of a stylesheet and the links on their way.
+    pub(crate) fn folders(&self, root: &Path, stamp: &InputStamp) -> BTreeSet<String> {
+        let folders = || stamp.storybook_setups.keys();
+        let links = self.folder_links.as_ref();
+        let links = links.map(|links| links.paths(folders()));
+        let paths = folders().chain(links.iter().flatten());
+        paths.map(|path| relative(path, root)).collect()
+    }
+
+    pub(crate) fn deliver(&self, stamp: &InputStamp, bundle: &mut Bundle) -> Result<()> {
         if let Some(base) = &self.base {
             base.record(&stamp.vite_env);
-        }
-        if let Some(links) = &self.folder_links {
-            let paths = links.paths(stamp.storybook_setups.keys());
-            bundle
-                .resolution_files
-                .extend(paths.iter().map(|path| relative(path, root)));
         }
         for input in stamp.vite_env.iter().filter(|input| input.render) {
             bundle.resolution_files.insert(input.name.clone());

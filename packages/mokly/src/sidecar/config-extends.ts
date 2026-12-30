@@ -103,6 +103,8 @@ export class ExtendsBases {
   constructor(
     private readonly inputs: PhysicalInputs,
     private readonly configurationDirectory: string,
+    /** Whether the evidence holds the members of a folder that esbuild skips. */
+    private readonly listed: boolean,
   ) {}
 
   /** Each present base file, and `undefined` when esbuild can find none. */
@@ -114,7 +116,7 @@ export class ExtendsBases {
     let found = false;
     const regular = (file: string): boolean => {
       if (this.inputs.canonicalDirectory(file) !== undefined) {
-        this.inputs.directory(file);
+        if (this.listed) this.inputs.directory(file);
         directories.add(file);
         return false;
       }

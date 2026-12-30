@@ -9,6 +9,7 @@ import type { ViteBaseEnv } from "../generated/sidecar/ViteBaseEnv.js";
 import type { ViteEnvInput } from "../generated/sidecar/ViteEnvInput.js";
 
 import { missingFile } from "./file-digests.js";
+import { loopedLink } from "./looped-links.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import { filename, options } from "./postcss-read-options.js";
@@ -258,7 +259,7 @@ function dotenvStat(file: string): Stats | undefined {
   try {
     return stat(file, { throwIfNoEntry: false });
   } catch (error) {
-    if (missingFile(error)) return;
+    if (missingFile(error) || loopedLink(file)) return;
     throw error;
   }
 }

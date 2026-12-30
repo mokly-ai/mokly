@@ -7,18 +7,20 @@ use std::sync::{Arc, Weak};
 use mokly_model::storybook::StorybookEntry;
 use mokly_sidecar::bundle_outcomes::CacheOutcome;
 use mokly_sidecar::definitions::Definitions;
+use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::methods::{Bundle, BundleCapture, BundleRequest, Call, Describe};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
-use mokly_sidecar::resolution_plan::ResolutionPlan;
 use mokly_sidecar::results;
 
 use crate::bundle::BundleState;
+use crate::changed_layouts::{self, LayoutRequest};
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
 use crate::leases::BundleEpoch;
 use crate::plan_inputs;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
+use crate::template_lookups::TemplateLookup;
 
 /// Request a bundle and immediately own its returned lifetime epoch.
 pub(crate) fn request(
@@ -32,12 +34,14 @@ pub(crate) fn request(
         cache = tracing::field::Empty
     );
     let _scope = span.enter();
-    let result = match runtime.pool.request(Call::Bundle(BundleRequest {
+    let layouts = runtime.changed_layouts.as_deref();
+    let mut result = match runtime.pool.request(Call::Bundle(BundleRequest {
         preparation,
-        plan: edit_plan(runtime, params),
+        plan: plan_inputs::edit(runtime, params),
         params: params.clone(),
         capture: Some(runtime.bundle_capture),
         end_service: runtime.end_service,
+        expected_writes: layouts.map(|layouts| layouts.expected(&LayoutRequest::Bundle)),
     })) {
         Ok(result) => result.into_bundle(),
         Err(source) => return Err(RenderError::Sidecar { source }),
@@ -47,6 +51,7 @@ pub(crate) fn request(
         result.cache.unwrap_or(CacheOutcome::Unavailable).as_str(),
     );
     span.record("status", "ok");
+    changed_layouts::settle_bundle(layouts, &mut result);
     if runtime.bundle_capture == BundleCapture::Full
         && let Some(records) = &runtime.edit_plans
         && let Some(plan) = &result.plan
@@ -59,11 +64,8 @@ pub(crate) fn request(
     }
     if let (Some(links), Some(vite)) = (&runtime.folder_links, &result.compiled.vite) {
         let folders = vite.storybook_setups.keys();
-        links.record(
-            Path::new(&params.source_root),
-            folders,
-            &vite.storybook_links,
-        );
+        let root = Path::new(&params.source_root);
+        links.record(root, folders, &vite.storybook_links);
     }
     let epoch = BundleEpoch {
         number: result.epoch,
@@ -86,23 +88,6 @@ pub(crate) fn describe_generation(
         Ok(result) => Ok(result.into_definitions()),
         Err(source) => Err(RenderError::Sidecar { source }),
     }
-}
-
-fn edit_plan(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> {
-    if runtime.bundle_capture != BundleCapture::ServeEdit || runtime.base.is_some() {
-        return None;
-    }
-    let records = runtime.edit_plans.as_ref()?;
-    let record = records
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .get(params)?;
-    plan_inputs::current(
-        &record.plan,
-        &record.evidence,
-        runtime.physical_inputs.as_ref(),
-    )
-    .then(|| record.plan.clone())
 }
 
 /// Apply disk publication when the core serves a retained state directly.
@@ -157,6 +142,12 @@ pub(crate) fn plugin_sources(result: &results::Bundle) -> Vec<String> {
         .vite
         .as_ref()
         .map_or_else(Vec::new, |vite| vite.plugin_sources.clone())
+}
+
+/// The places where a file can give a missing import of a failed renderer a target.
+pub(crate) fn missing_places(result: &results::Bundle) -> FailedLookups {
+    let vite = result.compiled.vite.as_ref();
+    vite.map_or_else(FailedLookups::new, |vite| vite.missing_places.clone())
 }
 
 pub(crate) fn selected_previews(result: &results::Bundle) -> BTreeMap<String, Option<String>> {
@@ -224,6 +215,15 @@ pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
                 Some(names.iter().map(PathBuf::from).collect()),
             )
         }));
+    stamp.templates = compiled
+        .template_imports
+        .iter()
+        .map(|import| TemplateLookup::new(import, repository))
+        .collect();
+    let starts = compiled.template_starts.iter();
+    stamp.template_starts = starts
+        .map(|(path, real)| (path.into(), real.into()))
+        .collect();
     stamp.files.extend(
         compiled
             .metadata_inputs

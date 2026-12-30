@@ -30,6 +30,7 @@ import type { SkippedLogin } from "./agent/skipped-login";
 import type { AgentView, FootPlace, TabAccess } from "./agent/state";
 import {
   DraftState,
+  NewThreadState,
   NoSessions,
   TabError,
   TabWait,
@@ -57,8 +58,10 @@ export interface AgentPanelProps {
   /** The line of a skipped login over the reader's composer, if any. */
   skipped?: SkippedLogin;
   onRetryWorkspace: () => void;
-  /** Repeat the read of the draft's start branch that failed. */
-  onRetryStart: () => void;
+  /** Repeat the read that says whether Claude can work on the branch. */
+  onRetryListed: () => void;
+  /** Open the New thread box. */
+  onNewThread: () => void;
   tab: AgentTabState;
   /**
    * The composer's message field, which the row's + focuses while the draft
@@ -80,8 +83,8 @@ function tabPlace(tab: RowTab): FootPlace {
  * The Agent tab of the viewer's right panel: the agents panel of the shown
  * branch. On an agent branch its head is the tab row and the branch line, its
  * body the shown session's log or the draft, and under the log stand the
- * lines, the notices and the composer. A branch that Mokly did not make
- * shows a draft, or "No sessions on this branch" to a reviewer.
+ * lines, the notices and the composer. A branch with no sessions shows a
+ * draft, or "No sessions on this branch" to a reviewer.
  */
 export function AgentPanel(props: AgentPanelProps) {
   const { project, view, follow, apply, refresh, tab, field, exits } = props;
@@ -136,8 +139,8 @@ export function AgentPanel(props: AgentPanelProps) {
             onRetry={
               view.read === "branch"
                 ? refresh
-                : view.read === "start"
-                  ? props.onRetryStart
+                : view.read === "listed"
+                  ? props.onRetryListed
                   : props.onRetryWorkspace
             }
           />
@@ -150,23 +153,23 @@ export function AgentPanel(props: AgentPanelProps) {
         </AgentTab>
       );
     case "no-sessions":
+    case "new-thread":
       return (
         <AgentTab>
-          <NoSessions />
+          {view.kind === "new-thread" ? (
+            <NewThreadState onNewThread={props.onNewThread} />
+          ) : (
+            <NoSessions />
+          )}
         </AgentTab>
       );
-    case "branch-draft": {
-      const place: FootPlace = {
-        kind: "branch-draft",
-        branch: view.start,
-        adopt: view.adopt,
-      };
+    case "branch-draft":
       return (
         <AgentTab
           foot={
             <Foot
               projectId={project.id}
-              place={place}
+              place={{ kind: "branch-draft", branch: view.branch }}
               foot={view.foot}
               tab={tab}
               apply={apply}
@@ -179,7 +182,6 @@ export function AgentPanel(props: AgentPanelProps) {
           <DraftState branch={undefined} />
         </AgentTab>
       );
-    }
     case "agent-branch":
       break;
   }
@@ -196,8 +198,7 @@ export function AgentPanel(props: AgentPanelProps) {
     current.session.starter.id === props.readerId
       ? current.session
       : undefined;
-  // Only a reader who cannot start has no tab, after hiding every tab: an
-  // empty body, and the session history brings a tab back.
+  // No tab is left after a reviewer hid every one; the history brings one back.
   const body =
     current === undefined ? undefined : current.key === draftKey ? (
       <DraftState branch={branch.name} />

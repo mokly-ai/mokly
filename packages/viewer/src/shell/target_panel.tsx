@@ -2,7 +2,8 @@
  * The right panel of a page, a Markdown document, a use case, or a removed
  * page or document. None of them has anything to inspect, so the panel has
  * no Inspect tab. The Browse tab holds the entry's head. A use case adds its
- * Frames filter, which chooses one viewport and one scheme for every step.
+ * Frames filter, which chooses one viewport and one scheme for every step,
+ * with the Highlight components switch of `use_case_inspection.ts`.
  * The Changes section shows only where it has something to say: the changed
  * CSS files of a page, or the changed steps of a use case. It has no compare
  * modes. Each page starts its own details, so no page takes over the open
@@ -24,11 +25,14 @@ import type { UseCaseFramesChoice } from "./canvas_use_case_frames.js";
 import type { Catalogue } from "./catalogue.js";
 import { EntryChangesSection } from "./changes_section.js";
 import type { ShellContext } from "./context.js";
-import { UseCaseFrames } from "./inspect_frames.js";
+import {
+  UseCaseFrames,
+  type FramesHighlightControl,
+} from "./inspect_frames.js";
 import { EntryInspectHead } from "./inspect_head.js";
 import { pageDetails } from "./page_evidence.js";
 import type { PageComparisonEvidence } from "./page_evidence_data.js";
-import { EntryRightPanel } from "./right_panel.js";
+import { EntryRightPanel, useShownPanelTab } from "./right_panel.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 import type { RouteTarget } from "./target.js";
 import { useCaseDetails } from "./use_case_evidence.js";
@@ -87,11 +91,19 @@ export function TargetPanel({
   page: PageComparisonEvidence | undefined;
   status: ChangeStatusValue | undefined;
   target: RouteTarget;
-  /** A use case's own Frames choice, and how its filter changes it. */
+  /**
+   * A use case's own Frames choice, how its filter changes it, and its
+   * Highlight components switch.
+   */
   useCase?:
-    | { choice: UseCaseFramesChoice; choose(name: FramesToggleName): void }
+    | {
+        choice: UseCaseFramesChoice;
+        choose(name: FramesToggleName): void;
+        highlight: FramesHighlightControl;
+      }
     | undefined;
 }) {
+  const tab = useShownPanelTab(false);
   const entry = target.entry;
   const details =
     entry.kind === "use-case" && useCase
@@ -120,14 +132,11 @@ export function TargetPanel({
           ) : null}
           {entry.kind === "use-case" && useCase ? (
             <UseCaseFrames
+              browse={tab === "browse"}
               choice={useCase.choice}
               count={entry.steps.length}
               hasDark={stepsHaveDark(catalogue, entry, useCase.choice.viewport)}
-              highlight={{
-                active: false,
-                available: false,
-                reason: "Component inspection is unavailable for this view.",
-              }}
+              highlight={useCase.highlight}
               onChoose={useCase.choose}
             />
           ) : null}

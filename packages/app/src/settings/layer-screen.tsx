@@ -15,6 +15,7 @@ import { useSession } from "../session/context";
 
 import { useBillingVisit } from "./billing-visit";
 import { SettingsProvider } from "./context";
+import { endLandingReturn, openOverLanded } from "./dialog-opening";
 import { useDirtyState } from "./dirty";
 import { DiscardConfirmation } from "./discard";
 import { useLayerAddress } from "./layer-address";
@@ -22,9 +23,10 @@ import { useLayerExits } from "./layer-exits";
 import { PaneView } from "./pane-view";
 import { availablePanes, paneTitle, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
+import { routeFailure } from "./route-failure";
 import { SettingsRouteWait } from "./route-wait";
 import { paneRoute } from "./routes";
-import { scopeSlugs, useSettingsScope } from "./scope";
+import { scopeSlugs, scopeWorkspaceId, useSettingsScope } from "./scope";
 import { ScopeWait, scopePanes } from "./scope-wait";
 import { SettingsLayer } from "./surface";
 
@@ -51,7 +53,8 @@ export function SettingsRoute({
   const compact = useCompact();
   const pathname = useAddressPathname();
   const search = useAddressSearch();
-  const { state } = useSession();
+  const sessionRead = useSession();
+  const { state } = sessionRead;
   const drafts = useDirtyState();
   const [paneView, setPaneView] = useState<
     | {
@@ -86,9 +89,10 @@ export function SettingsRoute({
     search,
     userId: state.status === "signed-in" ? state.session.user.id : undefined,
   });
-  useLayerAddress({
+  const handOver = useLayerAddress({
     compact,
     requested,
+    namesWorkspace: Boolean(workspaceSlug ?? workspaceId ?? projectId),
     scope: scope.state,
     signedIn: state.status === "signed-in",
     pathname,
@@ -114,8 +118,21 @@ export function SettingsRoute({
       onCancel={exits.stay}
     />
   );
+  const failure = routeFailure(sessionRead, scope, handOver.failure);
   if (!compact) {
-    if (state.status === "error") return null;
+    const closeWait = () => {
+      const account = session?.user.id;
+      endLandingReturn(search, account, scopeWorkspaceId(scope.state));
+      handOver.leave();
+      if (!visit.goBack()) router.replace(dashboardPath);
+    };
+    // The page that the visit's undo leads to takes the pane in its dialog, as
+    // the dialog's own rail switches panes there.
+    const goToWaitPane = (target: SurfaceId, address: string) => {
+      handOver.leave();
+      if (!visit.undo(() => openOverLanded(target)))
+        replaceAddress(router, address);
+    };
     // Until the route has handed over to the dialog, it draws that dialog's
     // wait, whose rail leads to each pane's own route.
     return (
@@ -125,32 +142,16 @@ export function SettingsRoute({
         slugs={{ workspaceSlug, projectSlug }}
         search={search}
         scope={scope.state}
-        onRetry={scope.reload}
-        onRoute={(href) => replaceAddress(router, href)}
-        onClose={exits.close}
+        failure={failure}
+        onPane={goToWaitPane}
+        onClose={() => exits.ask({ kind: "do", go: closeWait })}
         discard={discard}
       />
     );
   }
-  if (state.status === "error") {
-    return (
-      <SettingsLayer
-        pane="sections"
-        title="Settings"
-        back={{ label: "Close", href: dashboardPath }}
-      >
-        <PaneError
-          title="Settings couldn’t load"
-          error={state.error}
-          onRetry={() => router.replace("/settings")}
-        />
-      </SettingsLayer>
-    );
-  }
-
   // While the session and then the scope load, the layer draws the requested
-  // pane's wait. Its bar keeps the way back that the pane will have, which is
-  // the index until the session names the account whose page it may be.
+  // pane's wait. Its bar goes back to the index until both reads say that the
+  // reader may have Billing's own way back.
   const scoped = scope.state.status === "ready" ? scope.state.value : undefined;
   const available = scoped
     ? availablePanes({
@@ -178,7 +179,7 @@ export function SettingsRoute({
   };
   // A nested view's way back is its pane, which this route draws. Billing
   // goes back to the page that its visit came from, when it came from one.
-  const wayBack = pane === "billing" ? visit.wayBack : undefined;
+  const page = pane === "billing" ? visit.page : undefined;
   const back = nestedView
     ? {
         label: paneTitle(pane),
@@ -187,11 +188,11 @@ export function SettingsRoute({
       }
     : pane === "sections"
       ? { label: "Close", href: dashboardPath }
-      : wayBack
+      : page?.title !== undefined
         ? {
-            label: wayBack.title,
-            href: wayBack.page,
-            onPress: () => exits.ask({ kind: "do", go: wayBack.go }),
+            label: page.title,
+            href: page.page,
+            onPress: () => exits.ask({ kind: "do", go: visit.goBack }),
           }
         : { label: "Settings", href: "/settings" };
   return (
@@ -203,14 +204,14 @@ export function SettingsRoute({
         onPress: back.onPress ?? (() => exits.guard(back.href)),
       }}
     >
-      {session === undefined || scope.state.status === "loading" ? (
-        <ScopeWait pane={pane} panes={available} session={session} />
-      ) : scope.state.status === "error" ? (
+      {failure ? (
         <PaneError
           title="Settings couldn’t load"
-          error={scope.state.error}
-          onRetry={scope.reload}
+          error={failure.error}
+          onRetry={failure.retry}
         />
+      ) : session === undefined || scope.state.status !== "ready" ? (
+        <ScopeWait pane={pane} panes={available} session={session} />
       ) : (
         <SettingsProvider
           value={{
@@ -232,7 +233,7 @@ export function SettingsRoute({
             checkout: {
               visit: () => ({
                 userId: session.user.id,
-                page: visit.openedOver(),
+                page: visit.page,
               }),
               // The layer's return ends when it returns to the page.
               landingCleared: () => undefined,

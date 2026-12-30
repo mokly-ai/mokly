@@ -4,6 +4,7 @@ import test from "node:test";
 
 import {
   viteFailure,
+  viteSetupFailure,
   viteStylesheetFailure,
 } from "../packages/mokly/src/sidecar/vite-errors.js";
 import { viteCss, viteUrl } from "../packages/mokly/src/sidecar/vite-urls.js";
@@ -71,6 +72,14 @@ test("Vite diagnostics keep each path whole and name a joined path apart", () =>
       viteStylesheetFailure(new Error(input), paths, "src/site.scss").message,
       `Vite plugin vite failed for src/site.scss: ${expected}; fix the Vite setup or the stylesheet`,
     );
+});
+
+test("a failure of a setup from the repository root, such as a Storybook folder there, names the root", () => {
+  const root = path.resolve("repository");
+  assert.equal(
+    viteSetupFailure(new Error("invalid"), { name: () => "" }, root).message,
+    ".: vite: invalid",
+  );
 });
 
 test("a Vite message names only Mokly's virtual entry the entry module", () => {

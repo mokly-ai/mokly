@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { missingFile } from "./file-digests.js";
+import { missingFile, skippedMetadata } from "./file-digests.js";
 import {
   listLookupDirectory,
   recordLookupDirectory,
@@ -274,7 +274,7 @@ export async function viteExistingImporter(
   try {
     if ((await fs.stat(file)).isFile()) return file;
   } catch (error) {
-    if (!missingFile(error)) throw error;
+    if (!skippedMetadata(error)) throw error;
   }
   let directory = path.dirname(file);
   for (;;) {

@@ -48,12 +48,14 @@ fn a_repairable_bundle_failure_keeps_its_text() {
             code: RemoteCode::Request(RequestCode::BundleFailed),
             message: "app/entry.ts:1:8: Could not resolve \"./gone\"".into(),
             lookups: Some(FailedLookups::from([("app/gone.ts".into(), None)])),
+            changed_layouts: Default::default(),
         },
     };
     let error = RenderError::Repairable {
         source: Box::new(failure()),
         lookups: Box::new(CompileLookups {
             inputs: WatchInputs::default(),
+            reported: Default::default(),
             reads: Arc::new(ReadStates::new(Arc::new(Unimock::new(())))),
         }),
     };

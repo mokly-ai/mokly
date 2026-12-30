@@ -1,7 +1,5 @@
 # Desktop Bundle And Origin
 
-Status: In the Mac window, the focused cloud skip link does not yet take presses where it lies over the free room of the viewer package's top bar. The cloud skip link item (`plans/follow-ups/cloud-skip-link-over-package-bar.md`) adds that.
-
 This is the bundle and window sub-contract of
 [Desktop application](./desktop-app.md): the privileged scheme and the
 desktop origin from which the shell serves the web export, the renderer
@@ -100,8 +98,10 @@ over it. The area stays active while a dialog or a menu is open, so the window
 still moves. While a surface that the viewer package draws, such as its
 focused skip link, covers a cloud slot, that slot does not move the window, so
 the surface's controls take presses. The slot moves the window again when the
-surface goes. The page title still names the window in the Window menu and in
-Mission Control.
+surface goes. While the cloud's own skip link has focus over the viewer's top
+bar, the link takes presses over its whole area. The bar's own room beside the
+link still moves the window. The page title still names the window in the
+Window menu and in Mission Control.
 
 Decision: the buttons sit in the app's own top bar rather than in a native
 title bar or in a separate strip that the app draws, because a second bar
@@ -112,4 +112,10 @@ the cloud marks its slots. A cloud drag band over the package's bar was
 rejected, because the cloud does not style package parts and the package's
 controls would then need to opt out of it. A covered cloud part stops moving
 the window rather than the cover's controls staying unreachable, because the
-cloud can detect any cover without knowing the package's markup.
+cloud can detect any cover without knowing the package's markup. The cloud's
+skip link comes before the package's bar in the document, and the bar's later
+drag area wins there. So the cloud turns the drag off again after the viewer,
+only where the focused link shows, and the link gets the press. A link that moves
+below the bar was rejected, because it changes the place of the link in one
+window only. A public property that pauses the drag of the whole bar was
+rejected, because no other host needs it.

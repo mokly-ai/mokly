@@ -4,11 +4,16 @@ import { watchAgentBranch } from "./agent-branch-watch";
 import { resolveAgentEntry } from "./entry";
 import type { AgentBranchEntry, EntryReads } from "./entry";
 import { latestPollIntervalMs } from "./latest";
+import { liveScreensKey } from "./live-screen-access";
+import type { LiveScreens } from "./live-screens";
 
 interface StageUpdate {
   entry: AgentBranchEntry;
   latest?: { commit: string | null };
 }
+
+/** What the stage holds of the agent address that the route resolved. */
+type HeldStage = StageUpdate & { initial: AgentBranchEntry };
 
 function nextStage(
   shown: AgentBranchEntry,
@@ -36,20 +41,23 @@ function nextStage(
   };
 }
 
-/** Follow a resolved agent address. The route owns its first read and retry. */
+/**
+ * Follow a resolved agent address. The route owns its first read and retry.
+ * While the socket is up, the reads of each minute stop only once
+ * `liveScreens` says that the viewer shows the branch's live screens.
+ */
 export function useAgentStage(
   initial: AgentBranchEntry | undefined,
   projectId: string,
   publishingAllowed: boolean,
   reads: EntryReads,
+  liveScreens: LiveScreens,
 ) {
-  const [held, setHeld] = useState<
-    StageUpdate & { initial: AgentBranchEntry }
-  >();
+  const [held, setHeld] = useState<HeldStage>();
   const controls = useRef<{
     refresh: () => void;
     openLatest: () => void;
-    restore: (update: StageUpdate) => void;
+    restore: (update: HeldStage) => boolean;
   }>(undefined);
 
   useEffect(() => {
@@ -64,6 +72,7 @@ export function useAgentStage(
     let retryDelay: number | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let connected = false;
+    const sandbox = liveScreensKey({ branchId: first.branch.id });
     const visible = () => document.visibilityState === "visible";
 
     function schedule() {
@@ -71,7 +80,7 @@ export function useAgentStage(
       if (stopped || reading || !visible()) return;
       const delay =
         retryDelay ??
-        (shown.stage.kind === "live" && connected
+        (shown.stage.kind === "live" && connected && liveScreens.shows(sandbox)
           ? undefined
           : latestPollIntervalMs);
       if (delay !== undefined) timer = setTimeout(wake, delay);
@@ -92,6 +101,7 @@ export function useAgentStage(
       try {
         const branch = await reads.getAgentBranch(projectId, shown.branch.id);
         if (stopped || started !== revision) return;
+        liveScreens.retry.read(sandbox, branch.sandbox.link?.online === true);
         const answer = await resolveAgentEntry(
           { projectId, publishingAllowed, viewSandbox: false },
           branch,
@@ -133,11 +143,13 @@ export function useAgentStage(
         wake();
       },
       restore(update) {
+        if (update.initial !== first) return false;
         revision += 1;
         acceptLatest = false;
         shown = update.entry;
-        setHeld({ ...update, initial: first });
+        setHeld({ ...update });
         schedule();
+        return true;
       },
     };
     const unsubscribe = watchAgentBranch(
@@ -149,15 +161,17 @@ export function useAgentStage(
         schedule();
       },
     );
+    const unwatch = liveScreens.watch(schedule);
     document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
       stopped = true;
       clearTimeout(timer);
+      unwatch();
       document.removeEventListener("visibilitychange", visibilityChanged);
       unsubscribe();
       controls.current = undefined;
     };
-  }, [initial, projectId, publishingAllowed, reads]);
+  }, [initial, projectId, publishingAllowed, reads, liveScreens]);
 
   const refresh = useCallback(() => controls.current?.refresh(), []);
   const openLatest = useCallback(() => controls.current?.openLatest(), []);
@@ -167,6 +181,9 @@ export function useAgentStage(
     refresh: initial === undefined ? undefined : refresh,
     onLatest: active?.latest ? openLatest : undefined,
     latestCommit: active?.latest?.commit ?? undefined,
-    restore: active ? () => controls.current?.restore(active) : undefined,
+    /** Show the held stage again, or answer false once the route moved on. */
+    restore: active
+      ? () => controls.current?.restore(active) ?? false
+      : undefined,
   };
 }

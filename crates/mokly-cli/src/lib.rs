@@ -4,6 +4,7 @@
 
 mod base_failures;
 pub mod build;
+pub mod build_attempt;
 pub mod build_output;
 pub mod cancellation;
 pub mod cancelled_work;
@@ -43,6 +44,7 @@ mod value_choices;
 pub mod version;
 pub mod warnings;
 
+mod base_diagnostics;
 mod changes_diagnostics;
 
 mod build_changes;

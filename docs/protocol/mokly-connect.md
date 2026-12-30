@@ -41,6 +41,14 @@ The endpoint is an absolute `https:` URL with no userinfo and no fragment. An
 `127.0.0.0/8`, or `::1`. Decision: the endpoint is the exchange URL itself, like
 the Plan URL of publish, so that each host chooses its own paths.
 
+The command sends the exchange for an `http:` endpoint directly to the loopback
+host and bypasses the environment proxies. For `localhost`, it uses only the IPv4
+and IPv6 loopback addresses. The exchange for an `https:` endpoint follows the
+environment proxies and `NO_PROXY`. Decision: a proxy never carries a plain HTTP
+exchange, because it could read the connect code and the link token, and a proxy
+on another computer cannot reach the loopback host. Rejected: the proxy route
+with an entry in `NO_PROXY`, because it sends the code to the proxy by default.
+
 ## Secrets
 
 The command redacts the code and the link token as the
@@ -124,10 +132,11 @@ command sends a `branch` [status line](./mokly-connect-link.md#status-channel).
 The command starts one serve for the checkout. At each selection it looks
 for the first executable `node_modules/.bin/mokly` in the configuration
 folder and its ancestors up to the checkout root, then in the configured
-`moduleResolution.packageRoots` in order. When that CLI accepts a host origin,
-the command runs its serve, or else serve from its own binary. Decision: the
-CLI of the checkout serves when it can, to keep its pinned version. The
-fallback lets a checkout with no install show screens.
+`moduleResolution.packageRoots` in order. It skips a package root outside the
+checkout, because a cloud install does not reach that folder. When that CLI
+accepts a host origin, the command runs its serve, or else serve from its own
+binary. Decision: the CLI of the checkout serves when it can, to keep its
+pinned version. The fallback lets a checkout with no install show screens.
 
 A host that installs dependencies after starting the command can set
 `MOKLY_SERVE_INSTALL_DONE` to the absolute path of a marker file outside the

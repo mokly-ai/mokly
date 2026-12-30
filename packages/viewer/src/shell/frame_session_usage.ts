@@ -44,11 +44,12 @@ export async function adoptUsage(
     return;
   }
   if (!mounted.updateUsage) {
-    registry.changed();
+    // The listeners of the change read that the frame leaves.
     if (!session.replacing) {
       session.replacing = true;
       replace();
     }
+    registry.changed();
     return;
   }
   const update = session.updates

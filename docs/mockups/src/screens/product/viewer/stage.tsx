@@ -5,9 +5,10 @@ import { failureReference } from "../../../fixtures/product-states";
 import { failureRecovery } from "../../../fixtures/publications";
 import { Action, StateMessage } from "../page-parts";
 
+import { threadsTabPath } from "./reference-trigger";
 import { StageCard, StageWait } from "./stage-card";
 
-/** An expired, deleted or unreadable publication; the switcher recovers it. */
+/** An expired, deleted or unreadable publication; the list of threads recovers it. */
 function StageUnavailable() {
   return (
     <StageCard>
@@ -18,8 +19,8 @@ function StageUnavailable() {
         action={
           <Action
             instance="stage-recover"
-            label="Choose another branch"
-            to="app/viewer/menus/switcher"
+            label="Choose another thread"
+            to={threadsTabPath}
             tone="primary"
             size="md"
           />
@@ -43,8 +44,8 @@ export function StageFailed() {
         action={
           <Action
             instance="stage-failed-choose-publication"
-            label="Choose another branch"
-            to="app/viewer/menus/switcher"
+            label="Choose another thread"
+            to={threadsTabPath}
             tone="primary"
             size="md"
           />

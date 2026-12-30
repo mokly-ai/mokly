@@ -50,7 +50,7 @@ pub(super) fn prepare(fixture: &Value) -> Result<PreparedCatalogue> {
         directories,
         non_native,
     });
-    let config = Loader { tree: tree.clone() }.load(root, Some("mokly.config.json"))?;
+    let config = Loader { tree: tree.clone() }.load(root, Some(Path::new("mokly.config.json")))?;
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: tree.clone(),
         discovery: Arc::new(Discoverer { tree }),
@@ -66,6 +66,9 @@ struct FixtureTree {
 }
 
 impl SourceTree for FixtureTree {
+    fn link(&self, _path: &Path) -> mokly_source_interface::error::Result<Option<PathBuf>> {
+        Ok(None)
+    }
     fn project(&self, path: &Path) -> mokly_source_interface::error::Result<Option<Node>> {
         let kind = if self.files.contains_key(path) {
             FileKind::File

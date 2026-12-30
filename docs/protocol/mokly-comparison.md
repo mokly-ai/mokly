@@ -1,7 +1,5 @@
 # Tree Comparison And Changes
 
-Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The Serve base diagnostics item (`plans/follow-ups/serve-hides-base-diagnostics.md`) shows each issue.
-
 ## Purpose And Inputs
 
 Comparison decides, for every entry and view, whether the base and the head
@@ -51,9 +49,10 @@ A view is compared through its canonical form: the tree after ignored regions
 are removed, with element and attribute names lowercased, attributes sorted by
 name, attribute values and text decoded, runs of ASCII whitespace in text
 collapsed to one space except inside `pre`, `textarea`, `script`, and `style`,
-and non-marker comments kept. Two views with equal canonical forms are not
-material changes, so attribute order, entity spelling, and formatting do not
-count. Inside a component instance region the canonical form keeps the
+and non-marker comments kept. A `srcdoc` value of an `<iframe>` compares as a
+[document of its own](./mokly-comparison-tree.md#srcdoc-documents). Two views
+with equal canonical forms are not material changes, so attribute order, entity
+spelling, and formatting do not count. Inside a component instance region the canonical form keeps the
 instance identity, the component path, the instance id, and the props digest,
 in place of the component's rendered subtree, so a change inside a component
 is the component's change and keeps its consumers affected, not changed. Head

@@ -29,6 +29,8 @@ mod moved_screen;
 mod owner_tests;
 #[path = "move_engine_tests/seed_tests.rs"]
 mod seed_tests;
+#[path = "move_engine_tests/srcdoc_tests.rs"]
+mod srcdoc_tests;
 #[path = "move_engine_tests/style_tests.rs"]
 mod style_tests;
 #[path = "move_engine_tests/unreadable_tests.rs"]

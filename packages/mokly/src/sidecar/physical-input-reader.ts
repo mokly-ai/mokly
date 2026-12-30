@@ -9,8 +9,10 @@ import type { CaptureDurability } from "./capture-durability.js";
 import { captureKind } from "./capture-kind.js";
 import type { CaptureKind } from "./capture-kind.js";
 import { missingFile } from "./file-digests.js";
+import { pathState } from "./file-states.js";
 import { currentSpellings } from "./path-spellings.js";
 import { ambiguousLink, physicalEntry, sameEntry } from "./physical-entry.js";
+import { noFile, skippedLink } from "./skipped-files.js";
 
 export const EVIDENCE_LIMIT = 8 * 1024 * 1024;
 const METADATA_FILE_LIMIT = 1024 * 1024;
@@ -29,8 +31,8 @@ export function markedEvidence(evidence: ReuseEvidence): boolean {
     evidence.uncaptured === "serveEdit" &&
     !evidence.complete &&
     !evidence.durable &&
-    Object.values(evidence.inputs).every((value) =>
-      ["file", "filePath", "absent", "noFile", "link"].includes(value.kind),
+    Object.values(evidence.inputs).every(
+      ({ kind }) => kind !== "directory" && kind !== "spellings",
     )
   );
 }
@@ -241,6 +243,8 @@ export class PhysicalInputReader {
             }
           case "noFile":
             return noFile(file);
+          case "state":
+            return pathState(file) === expected.state;
           case "file": {
             if (this.realPath(file) !== file) return false;
             const actual = this.readMetadata(file).input;
@@ -274,21 +278,6 @@ export class PhysicalInputReader {
     } catch {
       return false;
     }
-  }
-}
-
-/** A link that esbuild does not select as a file, because it reaches a folder or nothing. */
-export function skippedLink(file: string): boolean {
-  return fs.lstatSync(file).isSymbolicLink() && noFile(file);
-}
-
-/** A path that esbuild does not select as a file, because it reaches a folder or nothing. */
-function noFile(file: string): boolean {
-  try {
-    return fs.statSync(file).isDirectory();
-  } catch (error) {
-    if (!missingFile(error)) throw error;
-    return true;
   }
 }
 

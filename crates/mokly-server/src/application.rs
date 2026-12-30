@@ -14,6 +14,7 @@ use mokly_model::paths::is_entry_path;
 use tokio::sync::watch;
 
 use crate::application_evidence::{CompletionQueue, EvidencePublisher};
+use crate::authored_delivery::RequestHead;
 use crate::diagnostics::Diagnostics;
 use crate::host_origin::HostHeaders;
 use crate::json_delivery::JsonBody;
@@ -176,21 +177,22 @@ async fn route(app: &Application, request: Request, stop: watch::Receiver<bool>)
         return generated_routes::route(app, snapshot, route, request.headers()).await;
     }
     if let Some(path) = path.strip_prefix("static/") {
+        let head = RequestHead {
+            method: request.method().clone(),
+            headers: request.headers().clone(),
+        };
         return match app
             .work
-            .authored(snapshot.documents.clone(), path.into())
+            .authored(snapshot.documents.clone(), path.into(), head)
             .await
         {
-            Ok(Some(file)) => asset_response::deliver(file, request.headers()).await,
+            Ok(Some(answer)) => asset_response::authored(answer, request.headers()),
             Ok(None) => response::missing(),
-            Err(error) => {
-                app.diagnostics.failed(&error);
-                response::error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "render-failed",
-                    "The asset could not be rendered. Try again.",
-                )
-            }
+            Err(_) => response::error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "render-failed",
+                "The asset could not be rendered. Try again.",
+            ),
         };
     }
     response::missing()

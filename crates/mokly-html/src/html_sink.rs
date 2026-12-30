@@ -138,10 +138,47 @@ impl TreeSink for Arena {
         Self::detach(&mut self.entries.borrow_mut(), target);
     }
     fn reparent_children(&self, node: &Handle, parent: &Handle) {
-        let children = mem::take(&mut self.entries.borrow_mut()[node.index].children);
-        for child in children {
+        let moved = {
+            let mut entries = self.entries.borrow_mut();
+            let children = mem::take(&mut entries[node.index].children);
+            let host = crate::shadow_host::kept_range(
+                &entries,
+                &children,
+                entries[node.index].shadow_root,
+            );
+            let mut kept = Vec::new();
+            let mut moved = Vec::new();
+            for (index, child) in children.into_iter().enumerate() {
+                let text = matches!(entries[child.index].node, Some(Node::Text(_)));
+                if !text && host.as_ref().is_some_and(|host| host.contains(&index)) {
+                    kept.push(child);
+                } else {
+                    entries[child.index].parent = None;
+                    moved.push(child);
+                }
+            }
+            entries[node.index].children = kept;
+            moved
+        };
+        for child in moved {
             self.insert(parent, None, child);
         }
+    }
+    /// Keep the template as a child that stays on its host, where a browser attaches its shadow root.
+    fn attach_declarative_shadow(
+        &self,
+        host: &Handle,
+        template: &Handle,
+        _attributes: &[Attribute],
+    ) -> bool {
+        if !crate::shadow_host::accepts(host.name.local.as_ref())
+            || self.entries.borrow()[host.index].shadow_root.is_some()
+        {
+            return false;
+        }
+        self.insert(host, None, template.clone());
+        self.entries.borrow_mut()[host.index].shadow_root = Some(template.index);
+        true
     }
     fn is_mathml_annotation_xml_integration_point(&self, handle: &Handle) -> bool {
         self.entries.borrow()[handle.index].integration

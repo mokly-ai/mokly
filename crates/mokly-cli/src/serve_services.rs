@@ -1,6 +1,5 @@
 //! Serve shares one JavaScript pool and cache across preparation and live views.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -18,11 +17,11 @@ use mokly_cli::redaction::Redactor;
 use mokly_cli::serve::{CatalogueServe, PreparedServe, ServePreparation};
 use mokly_cli::serve_settings::ServeSettings;
 use mokly_compare::render_writer::DocumentWriter;
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_graph::cache::RenderCache;
 use mokly_graph::source_snapshot::SourceSnapshot;
-use mokly_graph::watch_rules;
 use mokly_graph::write_activity::WriteActivity;
-use mokly_render::runtime::Runtime;
+use mokly_render::runtime::{BundleRepairs, Runtime};
 use mokly_server::publication::Publications;
 use mokly_sidecar::methods::BundleCapture;
 use mokly_sidecar::pool::SidecarPool;
@@ -39,7 +38,9 @@ use crate::serve_eager::{EagerAttempts, EagerStarts};
 use crate::serve_eager_diagnostics::{DiagnosticRouting, RootDiagnostics};
 use crate::serve_eager_directory::RootDirectory;
 use crate::serve_eager_source_gate::{SourceStarts, StartupSources};
+use crate::serve_main_loads::MainLoads;
 use crate::serve_pool::{PoolScheduling, ServePool};
+use crate::serve_rule_files::frees_rule_file;
 use crate::terminal::Terminal;
 use mokly_cli::options;
 
@@ -47,6 +48,7 @@ pub(super) struct ServeServices {
     pub(super) source_starts: Arc<dyn SourceStarts>,
     pub(super) eager: Arc<dyn EagerStarts>,
     pub(super) diagnostics: Arc<dyn DiagnosticRouting>,
+    pub(super) main_loads: Arc<MainLoads>,
     documents: Arc<DocumentWriter>,
     pub(super) sidecars: Arc<dyn PoolScheduling>,
     pub(super) runtime: Arc<Runtime>,
@@ -86,7 +88,9 @@ impl ServeServices {
         cancellation: Arc<dyn Cancellation>,
         cache: Arc<dyn RenderCache>,
         output: ServeOutput,
+        watch: bool,
     ) -> Result<Self, BuildError> {
+        let (main_loads, diagnostics) = MainLoads::observing(diagnostics);
         let diagnostics: Arc<dyn DiagnosticRouting> = Arc::new(RootDiagnostics::new(diagnostics));
         let cache_announced = Arc::new(AtomicBool::new(false));
         let reporting = Reporting {
@@ -151,6 +155,9 @@ impl ServeServices {
             .with_serve_edit_plans()
             .with_document_store(documents.clone())
             .with_stylesheet_watching();
+        if watch {
+            runtime = runtime.with_layout_rebuilds();
+        }
         runtime.pool = pool.clone();
         let runtime = Arc::new(runtime);
         let head_published = Arc::new(AtomicBool::new(false));
@@ -162,11 +169,13 @@ impl ServeServices {
             runtime: runtime.clone(),
             settings: ServeSettings::new(&config),
             head_published: head_published.clone(),
+            bundle_repairs: BundleRepairs::default(),
         });
         Ok(Self {
             source_starts,
             eager,
             diagnostics,
+            main_loads,
             documents,
             sidecars,
             runtime,
@@ -193,13 +202,19 @@ struct AttemptPreparation {
     states: Arc<dyn FileStates>,
     runtime: Arc<Runtime>,
     head_published: Arc<AtomicBool>,
+    bundle_repairs: BundleRepairs,
 }
 
 #[cfg(test)]
 #[path = "_tests_/eager_startup_tests.rs"]
 mod eager_startup_tests;
 impl ServePreparation for AttemptPreparation {
+    fn bundle_repairs(&self) -> Option<CompileLookups> {
+        self.bundle_repairs.take()
+    }
+
     fn adopted(&self, prepared: &PreparedServe) {
+        self.bundle_repairs.clear();
         if let Some(eager) = &self.eager {
             eager.adopted(prepared);
         }
@@ -212,6 +227,7 @@ impl ServePreparation for AttemptPreparation {
     }
 
     fn prepare(&self, cwd: &Path, options: &Common) -> Result<PreparedServe, BuildError> {
+        self.bundle_repairs.clear();
         let states = Arc::new(ReadStates::new(self.states.clone()));
         let tree: Arc<dyn SourceTree> =
             Arc::new(SourceSnapshot::new(self.tree.clone()).recording(Some(states.clone())));
@@ -231,7 +247,8 @@ impl ServePreparation for AttemptPreparation {
         let mut runtime = self
             .runtime
             .with_tree(tree.clone())
-            .with_read_states(states.clone());
+            .with_read_states(states.clone())
+            .with_bundle_repairs(self.bundle_repairs.clone());
         runtime.bundle_capture = if self.head_published.load(Ordering::Acquire) {
             BundleCapture::ServeEdit
         } else {
@@ -262,16 +279,7 @@ impl ServePreparation for AttemptPreparation {
         }
         if let (Ok(prepared), Some(previous)) = (&mut result, previous) {
             let old = &previous.catalogue().model.sources;
-            let current = &prepared.generation.catalogue().model.sources;
-            let current_names: BTreeSet<_> = current.iter().collect();
-            let former: BTreeSet<_> = old
-                .iter()
-                .filter(|name| !current_names.contains(name))
-                .collect();
-            prepared.recheck_vite_setup = !former.is_empty()
-                && watch_rules::rebuild_files(&prepared.config, tree.as_ref(), current)
-                    .iter()
-                    .any(|name| former.contains(name));
+            prepared.recheck_vite_setup = frees_rule_file(old, prepared, tree.as_ref());
         }
         if result.is_err() {
             self.discard();
@@ -285,7 +293,7 @@ impl ConfigLoader for PreparedConfig {
     fn load(
         &self,
         _cwd: &Path,
-        _config: Option<&str>,
+        _config: Option<&Path>,
     ) -> mokly_catalogue::error::Result<mokly_catalogue::config_types::ResolvedConfig> {
         Ok(self.0.clone())
     }

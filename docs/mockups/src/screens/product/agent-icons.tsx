@@ -36,7 +36,7 @@ import type { ToolKind } from "../../fixtures/agent-session";
 import { iconSize, iconStroke } from "./icons";
 
 /**
- * The glyphs of the agents panel and the New branch dialog that the
+ * The glyphs of the agents panel and the New thread box that the
  * product's icon set has no name for. They stay out of `icons.tsx`, whose
  * map the application carries name for name, until the panel ships. Each is
  * drawn as the product's icons are: one family, one stroke width, the

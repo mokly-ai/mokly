@@ -5,6 +5,7 @@ import { sameOriginAdapter } from "../packages/frame/dist/adapters/same_origin_a
 import { mountLocalDocument } from "../packages/frame/dist/adapters/same_origin_mount.js";
 
 import { documentDouble } from "./helpers/document_members.js";
+import { pageEvent } from "./helpers/fake_frame.js";
 
 const origin = "https://app.test";
 const url = new URL("/static/mokly-generated/home/index.mobile.html", origin);
@@ -13,6 +14,7 @@ const url = new URL("/static/mokly-generated/home/index.mobile.html", origin);
 function localFrame(assigned?: string) {
   const timers = new Map<number, { callback: () => void; delay: number }>();
   const intervals = new Map<number, { callback: () => void; delay: number }>();
+  const replacements: string[] = [];
   const attributes = new Map<string, string>(
     assigned === undefined ? [] : [["src", assigned]],
   );
@@ -37,7 +39,9 @@ function localFrame(assigned?: string) {
   const frame = Object.assign(new EventTarget(), {
     ownerDocument: { defaultView: win, baseURI: `${origin}/` },
     contentDocument: null as unknown,
-    contentWindow: { location: { replace: () => undefined } },
+    contentWindow: {
+      location: { replace: (to: string) => void replacements.push(to) },
+    },
     getAttribute: (name: string) => attributes.get(name) ?? null,
     hasAttribute: (name: string) => attributes.has(name),
     setAttribute: (name: string, value: string) => attributes.set(name, value),
@@ -52,6 +56,12 @@ function localFrame(assigned?: string) {
   show("about:blank");
   return {
     frame: frame as unknown as HTMLIFrameElement,
+    replacements,
+    /** The browser keeps the host page and shows it again. */
+    leaveAndReturn() {
+      win.dispatchEvent(pageEvent("pagehide", true));
+      win.dispatchEvent(pageEvent("pageshow", true));
+    },
     limits: () => [...timers.values()].map((timer) => timer.delay),
     polls: () => [...intervals.values()].map((interval) => interval.delay),
     /** Run each poll that is active at that moment, `count` times. */
@@ -97,27 +107,29 @@ test("a load without an accepted document rejects with timeout after five second
   await assert.rejects(mount, { code: "timeout" });
 });
 
+/** The operations of a document whose calls all succeed. */
+const operations = {
+  updateUsage: () => undefined,
+  list: () => [],
+  highlight: () => undefined,
+  scroll: () => undefined,
+  canvasScroll: () => undefined,
+  canvasKeys: () => undefined,
+  scrollBy: () => undefined,
+  inspect: () => undefined,
+  boxModel: () => null,
+  contentBox: () => null,
+  listLayers: () => ({ layers: [], places: [] }),
+  listElements: () => [],
+  elementBoxModel: () => null,
+  scrollToElement: () => undefined,
+  pickElements: () => undefined,
+  subscribe: () => undefined,
+  dispose: () => undefined,
+};
+
 test("loads restart the limit until acceptance, then an unaccepted load ends the mount without a limit", async () => {
   const fake = localFrame(url.href);
-  const operations = {
-    updateUsage: () => undefined,
-    list: () => [],
-    highlight: () => undefined,
-    scroll: () => undefined,
-    canvasScroll: () => undefined,
-    canvasKeys: () => undefined,
-    scrollBy: () => undefined,
-    inspect: () => undefined,
-    boxModel: () => null,
-    contentBox: () => null,
-    listLayers: () => ({ layers: [], places: [] }),
-    listElements: () => [],
-    elementBoxModel: () => null,
-    scrollToElement: () => undefined,
-    pickElements: () => undefined,
-    subscribe: () => undefined,
-    dispose: () => undefined,
-  };
   const mount = mountLocalDocument(fake.frame, url, () => operations);
   const other = `${origin}/static/mokly-generated/other/index.mobile.html`;
   fake.load(other);
@@ -150,4 +162,20 @@ test("the document check slows down during a long load and stops at disposal", a
   controller.abort();
   await assert.rejects(mount, { code: "disposed" });
   assert.deepEqual(fake.polls(), []);
+});
+
+test("a mount navigates again after a kept host page returns, until its document is accepted", async () => {
+  const fake = localFrame(url.href);
+  const mount = mountLocalDocument(fake.frame, url, () => operations);
+  const before = fake.replacements.length;
+  fake.load(`${origin}/static/mokly-generated/other/index.mobile.html`);
+  assert.deepEqual(fake.limits(), [5000]);
+  fake.leaveAndReturn();
+  assert.deepEqual(fake.replacements.slice(before), [url.href]);
+  assert.deepEqual(fake.limits(), []);
+  fake.load(url.href);
+  const mounted = await mount;
+  fake.leaveAndReturn();
+  assert.equal(fake.replacements.length, before + 1);
+  assert.deepEqual(await mounted.listInstanceBoundaries(), []);
 });

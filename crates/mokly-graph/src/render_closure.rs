@@ -183,20 +183,6 @@ pub(crate) fn chain(path: &str) -> Vec<String> {
     }
 }
 
-/// The entry module of a definition, story, or saved slot handle.
-///
-/// A module path can contain `#`, so the longest known module before a `#` wins.
-pub(crate) fn handle_module<'a>(
-    modules: &BTreeMap<String, Vec<String>>,
-    handle: &'a str,
-) -> Option<&'a str> {
-    handle
-        .match_indices('#')
-        .rev()
-        .map(|(index, _)| &handle[..index])
-        .find(|module| modules.contains_key(*module))
-}
-
 fn logical_root(path: &str) -> &str {
     if let Some(rest) = path.strip_prefix("node_modules/.mokly-roots/") {
         let index = rest.split('/').next().unwrap_or_default();

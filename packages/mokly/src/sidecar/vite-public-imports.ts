@@ -1,9 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import type { Plugin } from "vite";
+import type { Plugin, ViteDevServer } from "vite";
 
 import { inside } from "./path-scope.js";
+import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
+import type { ViteSnapshot } from "./vite-invalidation.js";
+import { candidateLocation } from "./vite-setup-input.js";
 
 type Transform = Exclude<
   NonNullable<Plugin["transform"]>,
@@ -20,10 +23,10 @@ let installed = false;
  * transformer keep no async context, but one native transform runs at a time.
  */
 export function reportPublicImports(transform: Transform): Transform {
-  return async function (code, id, options) {
+  return async function (...args) {
     const { css, publicDir } = this.environment.getTopLevelConfig();
     if (css.transformer !== "lightningcss" || !publicDir)
-      return transform.call(this, code, id, options);
+      return transform.call(this, ...args);
     observeReads();
     const reported = new Set<string>();
     observer = (file) => {
@@ -32,7 +35,7 @@ export function reportPublicImports(transform: Transform): Transform {
       this.addWatchFile(file);
     };
     try {
-      return await transform.call(this, code, id, options);
+      return await transform.call(this, ...args);
     } finally {
       observer = undefined;
     }
@@ -50,4 +53,24 @@ function observeReads(): void {
       return result;
     },
   });
+}
+
+/** Vite lists the public files once, so its next lookup still selects the file. */
+export function removedPublicFile(setup: {
+  publicFiles: Set<string>;
+  server: ViteDevServer;
+  snapshot?: ViteSnapshot;
+  stylesheets: ReadonlyMap<string, ViteStylesheetSnapshot>;
+}): boolean {
+  const { publicFiles, snapshot, stylesheets } = setup;
+  const { publicDir } = setup.server.config;
+  if (!publicDir) return false;
+  const directory = candidateLocation(publicDir);
+  for (const files of [
+    snapshot?.files ?? [],
+    ...[...stylesheets.values()].map(({ dependencies }) => dependencies),
+  ])
+    for (const [file, read] of files)
+      if (read !== null && inside(directory, file)) publicFiles.add(file);
+  return [...publicFiles].some((file) => !fs.existsSync(file));
 }

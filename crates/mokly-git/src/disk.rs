@@ -1,7 +1,8 @@
 //! Confined working reads and incremental immutable-source extraction.
 
+use std::collections::BTreeSet;
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{self, ErrorKind, Read};
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -13,8 +14,10 @@ use crate::identity::RepoPath;
 /// An owned fresh extraction, removed on failure until `finish` succeeds.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ArchiveMock))]
 pub trait Archive: Send + Sync {
-    /// Open a new regular blob sink; unsupported host paths return none.
-    fn file(&mut self, path: &RepoPath, executable: bool) -> Result<Option<Box<dyn Write + Send>>>;
+    /// Move a finished file of the same volume to its new path. A path that the host
+    /// cannot store is skipped, and an existing file is refused. The archive has no other
+    /// writer, so the check and the move need no exclusive rename, which some volumes lack.
+    fn place(&mut self, path: &RepoPath, file: &Path, executable: bool) -> Result<()>;
     /// Keep the complete extraction.
     fn finish(&mut self) -> Result<()>;
 }
@@ -26,6 +29,8 @@ pub trait Disk: Send + Sync {
     fn canonicalize(&self, path: &Path) -> Result<PathBuf>;
     /// Locate the entry and possible checkout boundary that Git can inspect.
     fn working_path(&self, root: &Path, path: &RepoPath) -> Result<WorkingPath>;
+    /// List the names that a folder stores; a folder that cannot be listed gives none.
+    fn names(&self, folder: &Path) -> BTreeSet<String>;
     /// Read a confined regular working file; a vanished candidate returns none.
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>>;
     /// Fingerprint a confined regular file; a vanished file returns none.
@@ -55,6 +60,8 @@ pub trait Disk: Send + Sync {
 pub struct WorkingPath {
     /// The written path up to and including its first symbolic link, if any.
     pub entry: RepoPath,
+    /// Whether the entry is a symbolic link.
+    pub link: bool,
     /// The first directory that has a `.git` entry for Git to check.
     pub checkout_candidate: Option<RepoPath>,
 }
@@ -75,6 +82,7 @@ impl Disk for SystemDisk {
     fn working_path(&self, root: &Path, path: &RepoPath) -> Result<WorkingPath> {
         let mut working = WorkingPath {
             entry: path.clone(),
+            link: false,
             checkout_candidate: None,
         };
         if !host_path(path) {
@@ -87,6 +95,7 @@ impl Disk for SystemDisk {
             };
             if metadata.is_symlink() {
                 working.entry = RepoPath::parse(prefix)?;
+                working.link = true;
                 break;
             }
             if !metadata.is_dir() {
@@ -99,6 +108,14 @@ impl Disk for SystemDisk {
             }
         }
         Ok(working)
+    }
+
+    fn names(&self, folder: &Path) -> BTreeSet<String> {
+        fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+            .collect()
     }
 
     fn read(&self, root: &Path, path: &RepoPath, limit: usize) -> Result<Option<Vec<u8>>> {
@@ -159,7 +176,7 @@ impl Disk for SystemDisk {
 }
 
 impl Archive for Extraction {
-    fn file(&mut self, path: &RepoPath, executable: bool) -> Result<Option<Box<dyn Write + Send>>> {
+    fn place(&mut self, path: &RepoPath, file: &Path, executable: bool) -> Result<()> {
         if path
             .as_str()
             .split('/')
@@ -171,28 +188,24 @@ impl Archive for Extraction {
         }
         if !host_path(path) {
             tracing::trace!(%path, "skipping a name unsupported by the host");
-            return Ok(None);
+            return Ok(());
         }
         let path = self.destination.join(path.as_str());
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).git()?;
         }
-        let output = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-            .git()?;
+        if fs::symlink_metadata(&path).is_ok() {
+            return Err(io::Error::from(ErrorKind::AlreadyExists)).git();
+        }
         #[cfg(unix)]
-        output
-            .set_permissions(fs::Permissions::from_mode(if executable {
-                0o755
-            } else {
-                0o644
-            }))
-            .git()?;
+        fs::set_permissions(
+            file,
+            fs::Permissions::from_mode(if executable { 0o755 } else { 0o644 }),
+        )
+        .git()?;
         #[cfg(not(unix))]
         let _ = executable;
-        Ok(Some(Box::new(output)))
+        fs::rename(file, path).git()
     }
 
     fn finish(&mut self) -> Result<()> {

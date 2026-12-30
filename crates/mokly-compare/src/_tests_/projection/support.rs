@@ -53,22 +53,25 @@ pub(super) fn model(entries: Vec<ModelEntry>) -> CatalogueModel {
 }
 
 fn generation(model: CatalogueModel) -> Arc<dyn RenderGeneration> {
-    Arc::new(Unimock::new(
-        RenderGenerationMock::catalogue
-            .each_call(matching!())
-            .returns(PreparedCatalogue {
-                model,
-                inventory: Default::default(),
-                templates: BTreeMap::new(),
-                documents: BTreeMap::new(),
-                slot_fragments: BTreeMap::new(),
-                elements: BTreeMap::new(),
-                prop_validators: Default::default(),
-                javascript: Default::default(),
-                dependency_directories: Default::default(),
-                warnings: vec![],
-            }),
-    ))
+    Arc::new(
+        Unimock::new(
+            RenderGenerationMock::catalogue
+                .each_call(matching!())
+                .returns(PreparedCatalogue {
+                    model,
+                    inventory: Default::default(),
+                    templates: BTreeMap::new(),
+                    documents: BTreeMap::new(),
+                    slot_fragments: BTreeMap::new(),
+                    elements: BTreeMap::new(),
+                    prop_validators: Default::default(),
+                    javascript: Default::default(),
+                    dependency_directories: Default::default(),
+                    warnings: vec![],
+                }),
+        )
+        .no_verify_in_drop(),
+    )
 }
 
 pub(crate) fn classified(path: &str, kind: EntryKind, state: ReviewState) -> EntryClassification {
@@ -200,6 +203,7 @@ fn finish_result(
     ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
+        affected_complete: true,
         warnings: vec![],
         review: ReviewResultV8 {
             schema_version: 8,
@@ -229,9 +233,7 @@ pub(crate) fn details(model: &CatalogueModel) -> BTreeMap<String, EntryDetail> {
         mokly_model::projection_usage::workspaces(&workspace_details, &index)
     };
     for (path, workspace) in workspaces {
-        if let Some(detail) = details.get_mut(&path) {
-            detail.workspace = Some(workspace);
-        }
+        details.get_mut(&path).unwrap().workspace = Some(workspace);
     }
     details
 }

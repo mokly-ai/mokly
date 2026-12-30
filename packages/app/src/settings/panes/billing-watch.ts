@@ -21,7 +21,8 @@ const ended = Symbol("ended");
 
 /**
  * Answer as `pending` does, or `ended` when `deadline` comes first. A later
- * answer or failure of `pending` is dropped.
+ * answer or failure of `pending` is dropped, also when it runs before an
+ * overdue timer, for example after the computer slept.
  */
 function before(
   deadline: number,
@@ -29,7 +30,15 @@ function before(
 ): Promise<Billing | typeof ended> {
   return new Promise((resolve, reject) => {
     const limit = setTimeout(() => resolve(ended), deadline - Date.now());
-    void pending.then(resolve, reject).finally(() => clearTimeout(limit));
+    const inTime = (settle: () => void) => {
+      clearTimeout(limit);
+      if (Date.now() > deadline) resolve(ended);
+      else settle();
+    };
+    pending.then(
+      (value) => inTime(() => resolve(value)),
+      (caught: unknown) => inTime(() => reject(caught)),
+    );
   });
 }
 

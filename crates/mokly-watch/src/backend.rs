@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use mokly_source_interface::tree::{FileKind, SourceTree};
 use notify::{PathOp, RecommendedWatcher, UpdatePathsError, Watcher};
@@ -34,6 +35,10 @@ pub type Attachment = std::result::Result<BTreeSet<PathBuf>, PartialUpdate>;
 pub trait DirectoryWatch: Send {
     /// Apply removals and additions.
     fn update(&mut self, add: &BTreeSet<PathBuf>, remove: &BTreeSet<PathBuf>) -> Attachment;
+    /// Whether the watch of `path` still tells of the directory that is there now. A watch can
+    /// stay with a directory that left, or with the old target of a link. A watch whose directory
+    /// is not known counts as current, so that no save is lost.
+    fn current(&self, path: &Path) -> bool;
 }
 
 /// Native handle construction belongs to the composition root.
@@ -51,6 +56,8 @@ pub struct NotifyFactory {
 struct NotifyWatch {
     watcher: Box<dyn PathUpdates>,
     attached: BTreeSet<PathBuf>,
+    /// The identity of the directory that got the watch of each path.
+    identities: BTreeMap<PathBuf, Identity>,
     tree: Arc<dyn SourceTree>,
     /// Whether each watch covers the directories below it. FSEvents reports a whole tree for each
     /// path, and it fails above about a tenth of the files that a process may open. `notify` gives
@@ -99,6 +106,7 @@ impl NotifyFactory {
             Ok(watcher) => Ok(Box::new(NotifyWatch {
                 watcher: Box::new(watcher),
                 attached: BTreeSet::new(),
+                identities: BTreeMap::new(),
                 tree: self.tree.clone(),
                 recursive,
             })),
@@ -145,6 +153,35 @@ impl DirectoryWatch for NotifyWatch {
             None => Ok(attached),
         }
     }
+
+    fn current(&self, path: &Path) -> bool {
+        let watched = self.identities.get(path);
+        watched
+            .zip(identity(path).as_ref())
+            .is_none_or(|(watched, now)| watched == now)
+    }
+}
+
+/// The device and the number of a directory. The number alone can come back, so the birth time is
+/// a part too where the file system keeps one.
+#[cfg(unix)]
+type Identity = (u64, u64, Option<SystemTime>);
+/// The real path and the birth time of a directory. Windows gives its number only for an open
+/// handle.
+#[cfg(not(unix))]
+type Identity = (PathBuf, Option<SystemTime>);
+
+/// The identity of the directory at `path`, behind each link.
+fn identity(path: &Path) -> Option<Identity> {
+    let metadata = std::fs::metadata(path).ok()?;
+    let born = metadata.created().ok();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Some((metadata.dev(), metadata.ino(), born))
+    }
+    #[cfg(not(unix))]
+    Some((std::fs::canonicalize(path).ok()?, born))
 }
 
 /// What the operations of one update did.
@@ -203,6 +240,10 @@ impl NotifyWatch {
     fn applied(&mut self, operation: Operation, outcome: &mut Outcome) {
         match operation {
             Operation::Add(path) => {
+                match identity(&path) {
+                    Some(identity) => self.identities.insert(path.clone(), identity),
+                    None => self.identities.remove(&path),
+                };
                 self.attached.insert(path.clone());
                 outcome.attached.insert(path);
             }
@@ -238,7 +279,7 @@ fn vanished(error: &notify::Error, tree: &dyn SourceTree, path: &Path) -> bool {
         || matches!(tree.project(path), Ok(node) if node.as_ref().is_none_or(|node| node.kind != FileKind::Directory))
 }
 
-fn is_directory(tree: &dyn SourceTree, path: &Path) -> bool {
+pub(crate) fn is_directory(tree: &dyn SourceTree, path: &Path) -> bool {
     matches!(tree.project(path), Ok(Some(node)) if node.kind == FileKind::Directory)
 }
 

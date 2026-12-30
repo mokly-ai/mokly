@@ -14,7 +14,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::publication::build::{DirectoriesMock, StaticOutputMock};
 use crate::publication::command::{BuildReporterMock, Command, Options, Publish, UploadMock};
 
-use super::support::{active, prepared, publication, settings};
+use super::support::{active, installed, prepared, publication, settings};
 
 pub(super) fn inspection() -> Inspection {
     Inspection {
@@ -43,7 +43,8 @@ pub(super) fn command(mock: Arc<Unimock>) -> Command {
         directories: mock.clone(),
         output: mock.clone(),
         reporter: mock.clone(),
-        exchange: mock,
+        exchange: mock.clone(),
+        clock: mock,
     }
 }
 
@@ -88,7 +89,7 @@ async fn command_reports_the_directory_once_then_builds_rechecks_and_uploads_the
                     assert!(request.no_changes);
                     assert!(!request.strict);
                     assert!(request.base.is_none());
-                    Ok(upload.clone())
+                    Ok(installed(upload.clone()))
                 })),
             CheckoutMock::inspect
                 .next_call(matching!(_, _, _))
@@ -217,7 +218,7 @@ async fn changed_head_or_new_paths_after_the_build_stop_before_plan() {
                 .returns(()),
             StaticOutputMock::build
                 .next_call(matching!(_, _))
-                .returns(Ok(prepared(false))),
+                .answers(&|_, _, _| Ok(installed(prepared(false)))),
             CheckoutMock::inspect
                 .next_call(matching!(_, _, _))
                 .returns(Ok(final_state)),

@@ -2,7 +2,7 @@
 //! it where the sandbox cannot start.
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -15,6 +15,7 @@ use super::cdp::CdpError;
 use super::commands::Command;
 use super::environment::browser_environment;
 use super::launch::{self, Started};
+use super::slots::PictureSlot;
 use super::switches::Sandbox;
 
 /// The cause of the warning when the server runs as root.
@@ -31,6 +32,8 @@ pub(super) struct Launcher {
     environment: Vec<(OsString, OsString)>,
     /// The server runs as root, where Chromium refuses its sandbox.
     root: bool,
+    /// The checkout that gets no file of a browser.
+    checkout: Option<PathBuf>,
     /// The browsers of the rest of the run start without the sandbox.
     without_sandbox: AtomicBool,
 }
@@ -51,6 +54,7 @@ impl Launcher {
             groups,
             environment: browser_environment(server.environment),
             root: server.root,
+            checkout: server.checkout,
             without_sandbox: AtomicBool::new(false),
         }
     }
@@ -65,19 +69,20 @@ impl Launcher {
     /// the server writes one warning with the cause. When it stops too, the
     /// picture fails with its error line, and the next picture tries the
     /// sandbox again. A browser without the sandbox reaches only the origin
-    /// of `document`.
+    /// of `document`. Each browser holds `slot` until it has ended.
     pub(super) async fn start(
         &self,
         program: &Path,
         document: &Url,
+        slot: &PictureSlot,
     ) -> Result<Started, CaptureError> {
         let sandbox = self.sandbox();
-        let cause = match self.answer(program, sandbox, document).await? {
+        let cause = match self.answer(program, sandbox, document, slot).await? {
             Start::Answered(started) => return Ok(*started),
             Start::Stopped(line) if sandbox == Sandbox::On => line,
             Start::Stopped(line) => return Err(stopped(program, line)),
         };
-        match self.answer(program, Sandbox::Off, document).await? {
+        match self.answer(program, Sandbox::Off, document, slot).await? {
             Start::Answered(started) => {
                 self.turn_off(cause.as_deref().unwrap_or(STOPPED));
                 Ok(*started)
@@ -114,9 +119,17 @@ impl Launcher {
         program: &Path,
         sandbox: Sandbox,
         document: &Url,
+        slot: &PictureSlot,
     ) -> Result<Start, CaptureError> {
-        let mut started =
-            launch::start(program, &self.groups, &self.environment, sandbox, document)?;
+        let mut started = launch::start(
+            program,
+            &self.groups,
+            &self.environment,
+            self.checkout.as_deref(),
+            sandbox,
+            document,
+            slot,
+        )?;
         match started
             .cdp
             .call::<IgnoredAny>(None, &Command::Version {})

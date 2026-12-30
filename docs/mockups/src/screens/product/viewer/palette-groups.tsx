@@ -1,15 +1,27 @@
-import { publication } from "../../../fixtures/publications";
+import {
+  branches,
+  listBranches,
+  pullRequests,
+} from "../../../fixtures/publications";
+import type { PublicationRef } from "../../../fixtures/publications";
+import {
+  archivedThread,
+  mainBranchName,
+  sydneyThread as currentThread,
+  threadCopy,
+  threads,
+} from "../../../fixtures/threads";
+import type { Thread } from "../../../fixtures/threads";
+import { Icon } from "../icons";
 import { TextBar } from "../placeholders";
 
-import { paletteBranches, palettePullRequests } from "./palette-rows";
 import { PanelList } from "./panel-rows";
 import type { PanelRow } from "./panel-rows";
-import { RefGroup } from "./rows";
+import { PersonAvatar } from "./presence-person";
 
 /**
  * The groups of the command palette's results: a label over the rows of one
- * kind. The branch groups are the switcher's own, with the same rows and the
- * same destinations.
+ * kind.
  */
 
 /** One placeholder row, in the loaded row's frame, while a read runs. */
@@ -55,65 +67,105 @@ export function PaletteGroup({
   );
 }
 
-/** Where a branch row leads, as in the switcher. */
-const destinations = {
+/** Where a reference that belongs to no thread leads. */
+const branchDestinations = {
   destination: "app/viewer/branch",
   unpublished: "app/viewer/branch/live/starting",
-  agent: "app/viewer/branch/agent",
 } as const;
 
-/** Where a pull request row leads, as in the switcher. */
+/** The branches and pull requests that belong to no thread. */
+const looseRefs: readonly PublicationRef[] = [
+  ...listBranches(branches).filter(
+    ({ name }) =>
+      name !== mainBranchName && !threads.some(({ branch }) => branch === name),
+  ),
+  ...pullRequests,
+];
+
+/** The default branch's row, which leads the threads as it does in the panel. */
+const mainRow: PanelRow = {
+  id: "main",
+  title: mainBranchName,
+  detail: threadCopy.palette.main,
+  glyph: <Icon name="branch" />,
+  to: "app/viewer/threads/empty",
+};
+
+/** One thread's row: its avatar, its title and its branch. */
+function threadRow(thread: Thread, active: string | undefined): PanelRow {
+  return {
+    id: thread.id,
+    title: thread.title,
+    detail: thread.branch,
+    glyph: <PersonAvatar person={thread.person} size="small" />,
+    active: thread.id === active,
+    ...(thread.id === currentThread.id
+      ? { current: true, mark: "Current" }
+      : { to: thread.to }),
+  };
+}
+
+/** The group of threads that `rows` names, over the row of the active one. */
+export function PaletteThreads({
+  rows = threads,
+  main = false,
+  active,
+}: {
+  rows?: readonly Thread[];
+  /** Whether the default branch leads the group. */
+  main?: boolean;
+  active?: string | undefined;
+}) {
+  return (
+    <PaletteGroup
+      label={threadCopy.title}
+      rows={[
+        ...(main ? [mainRow] : []),
+        ...rows.map((thread) => threadRow(thread, active)),
+      ]}
+    />
+  );
+}
+
+/** The archived threads that a search matches. Opening one restores it. */
+export function PaletteArchived() {
+  return (
+    <PaletteGroup
+      label={threadCopy.palette.archived}
+      rows={[threadRow(archivedThread, undefined)]}
+    />
+  );
+}
+
+/**
+ * The branches and pull requests that belong to no thread. Opening one adds
+ * it as a thread, which its name names.
+ */
+export function PaletteLooseRefs() {
+  return (
+    <PaletteGroup
+      label={threadCopy.palette.add}
+      rows={looseRefs.map((ref): PanelRow => {
+        const pull = ref.name.startsWith("#");
+        const detail = [ref.author, ref.sha].filter((part) => part).join(" · ");
+        const { destination, unpublished } = pull
+          ? pullRequestDestinations
+          : branchDestinations;
+        return {
+          id: ref.id,
+          title: ref.name,
+          form: pull ? "pullRequest" : "reference",
+          ...(detail === "" ? {} : { detail }),
+          glyph: <Icon name={pull ? "pullRequest" : "branch"} />,
+          to: ref.ready ? destination : unpublished,
+        };
+      })}
+    />
+  );
+}
+
+/** Where a pull request row leads. */
 const pullRequestDestinations = {
   destination: "app/viewer/pull-request",
   unpublished: "app/viewer/pull-request/live/starting",
 } as const;
-
-/**
- * The branch groups: the branches, then the pull requests. `names` keeps only
- * the named branches, in that order, for All. The branch the reader is on
- * says Current. While the read runs, each group draws one placeholder row.
- */
-export function paletteRefGroups(
-  options: {
-    waiting?: boolean;
-    label?: string;
-    names?: readonly string[];
-    pullRequests?: boolean;
-    active?: string | undefined;
-  } = {},
-) {
-  if (options.waiting)
-    return (
-      <>
-        <RefGroup kind="branch" label="Branches" waiting="6em" />
-        <RefGroup kind="pullRequest" label="Pull requests" waiting="9em" />
-      </>
-    );
-  const names = options.names;
-  const branches =
-    names === undefined
-      ? paletteBranches
-      : names.flatMap((name) =>
-          paletteBranches.filter((branch) => branch.name === name),
-        );
-  return (
-    <>
-      <RefGroup
-        kind="branch"
-        label={options.label ?? "Branches"}
-        refs={branches}
-        {...destinations}
-        {...(names === undefined ? { current: publication.branch } : {})}
-        {...(options.active === undefined ? {} : { active: options.active })}
-      />
-      {options.pullRequests !== false && (
-        <RefGroup
-          kind="pullRequest"
-          label="Pull requests"
-          refs={palettePullRequests}
-          {...pullRequestDestinations}
-        />
-      )}
-    </>
-  );
-}

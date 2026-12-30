@@ -16,8 +16,12 @@ mod generated_tests;
 #[path = "render_seed_tests.rs"]
 mod seed_tests;
 
+#[path = "render_reuse_links_tests.rs"]
+mod link_tests;
 #[path = "render_reuse_previews_tests.rs"]
 mod preview_tests;
+#[path = "render_whole_tests.rs"]
+mod whole_tests;
 
 #[test]
 fn deferred_full_keys_do_not_supply_facts_before_generation_seeding() {

@@ -5,10 +5,12 @@ import path from "node:path";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
 
 import { missingFile } from "./file-digests.js";
+import { loopedLink } from "./looped-links.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import type { EnvSelection } from "./vite-base-env.js";
+import type { BundleSources } from "./vite-config-errors.js";
 
 // Storybook's setup replaces these functions of `fs` to record its own reads.
 const { readFileSync, statSync } = fs;
@@ -42,12 +44,16 @@ export class SetupRecord {
   /** The real target of each link on the path of a lookup candidate. */
   readonly links = new Map<string, string>();
   readonly env = new Map<string, EnvRead>();
+  /** The authored sources of each config bundle, by its config file, until the setup starts. */
+  readonly bundles = new Map<string, BundleSources>();
   /** Each dotenv file that Storybook's setup can read. */
   readonly storybookEnv = new Set<string>();
   /** The first path whose reads gave different results. */
   changed: string | undefined;
   /** Whether a file appeared between two native lookups of the same candidate. */
   appeared = false;
+  /** Whether a request can keep the setup, because the record holds each candidate. */
+  reusable = true;
   /** The gaps of this record that an author must know. */
   readonly notes = new Set<string>();
 
@@ -70,6 +76,18 @@ export class SetupRecord {
   }
 
   /**
+   * Whether a module of the repository, outside `node_modules`, is a part of the
+   * setup: a loader read it, or a source map names it as the source of generated
+   * code that a loader read.
+   */
+  authored(file: string, mapped: boolean): boolean {
+    return (
+      this.paths.repositoryOwned(file) &&
+      (this.wasRead(file) || (mapped && reached(file)?.kind === "file"))
+    );
+  }
+
+  /**
    * Record a setup file before its loader reads it, when Mokly cannot see that
    * read. The check after the load then finds each later edit.
    */
@@ -82,6 +100,13 @@ export class SetupRecord {
     const bytes = fileBytes(file);
     this.settingRead(file, digestOf(bytes));
     return bytes;
+  }
+
+  /** Whether a setting that the load read is a link that leads back to itself. */
+  get loopedSettings(): boolean {
+    for (const [file, digest] of this.settings)
+      if (digest === null && loopedLink(file)) return true;
+    return false;
   }
 
   settingRead(file: string, digest: string | null): void {
@@ -144,9 +169,17 @@ export class SetupRecord {
       this.changed ??= read.name;
   }
 
-  /** The selected file of each lookup and the links on its path, for a live reuse check. */
+  /**
+   * The selected file of each lookup, the links on its path, and the settings and candidates
+   * that reached no file, for a live reuse check.
+   */
   selections(): ReuseEvidence["inputs"] {
     const inputs: ReuseEvidence["inputs"] = {};
+    for (const [file, digest] of this.settings)
+      if (digest === null) inputs[file] = { kind: "noFile" };
+    for (const [file, probe] of this.probes)
+      if (probe === null || probe.kind === "directory")
+        inputs[file] = { kind: "noFile" };
     for (const probe of this.probes.values())
       if (probe?.kind === "file") inputs[probe.real] = { kind: "filePath" };
     for (const [file, target] of this.links)
@@ -211,7 +244,7 @@ function fileBytes(file: string): Buffer | null {
       ? readFileSync(file)
       : null;
   } catch (error) {
-    if (missingFile(error)) return null;
+    if (missingFile(error) || loopedLink(file)) return null;
     throw error;
   }
 }
@@ -243,7 +276,7 @@ function realPath(file: string): string | null {
   try {
     return fs.realpathSync.native(file);
   } catch (error) {
-    if (missingFile(error)) return null;
+    if (missingFile(error) || loopedLink(file)) return null;
     throw error;
   }
 }

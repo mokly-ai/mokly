@@ -54,6 +54,15 @@ pub struct Module {
     )]
     #[ts(optional)]
     pub value_imports: Option<Vec<String>>,
+    /// Each name by which a template import of this module, such as `./l/z.js`, reaches a file
+    /// at another path through a link, with the logical path of the file.
+    #[serde(
+        default,
+        rename = "linkedNames",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[ts(optional)]
+    pub linked_names: Option<Vec<(String, String)>>,
     /// A bundled import reached this module by package name.
     #[serde(
         default,
@@ -100,7 +109,7 @@ pub struct Bundle {
     pub modules: Arc<Vec<Module>>,
     /// Whether the sidecar answered from an earlier compilation, so this request compiled nothing.
     pub reused: bool,
-    /// The file state of each module that the compile or the reuse proof read, by its logical
+    /// The file state of each file that the compile or the reuse proof read, by its logical
     /// name, taken before the read.
     #[serde(
         default,
@@ -177,6 +186,11 @@ pub struct ViteCss {
     pub imported_by: BTreeMap<String, String>,
     /// Setup and resolution inputs, including missing watch candidates.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
+    /// The state at the end of the request of each file that changed while it ran and that Vite
+    /// or a plugin can keep in memory, such as a workspace layout file.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
+    pub changed_layouts: BTreeMap<String, Option<String>>,
     /// The file names in each directory where a new file can change a lookup.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
@@ -185,7 +199,7 @@ pub struct ViteCss {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
     pub storybook_setups: BTreeMap<String, Option<String>>,
-    /// The links that each of these candidates passes, with their written targets, and the first missing path of a broken one, with none.
+    /// The links that each of these candidates passes, with their written targets. A broken one also gives, with none, the first path that must become a directory.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, StorybookLinks>>")]
     pub storybook_links: BTreeMap<String, StorybookLinks>,

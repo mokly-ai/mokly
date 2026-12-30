@@ -5,8 +5,10 @@
 //! stylesheet error and the cause of a public-file denial keep their own
 //! parts, and the compile diagnostic of a renderer is input.
 
+use std::collections::BTreeMap;
+
 use mokly_css::compile_lookups::CompileLookups;
-use mokly_css::error::CssError;
+use mokly_css::error::{CssError, InternalError as CssInternalError};
 use mokly_graph::error::{GraphError, InternalError};
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
@@ -36,6 +38,29 @@ impl RenderError {
         }
     }
 
+    /// The files that changed during a failed request of the sidecar, with their last states.
+    pub(crate) fn sidecar_changes(&self) -> Option<&BTreeMap<String, Option<String>>> {
+        match self {
+            Self::Sidecar {
+                source: Error::Remote {
+                    changed_layouts, ..
+                },
+            } => Some(changed_layouts),
+            _ => None,
+        }
+    }
+
+    /// The failure of the transform of a stylesheet.
+    pub(crate) fn into_transform(self) -> CssError {
+        match self.diagnostic() {
+            Some(source) => CssError::Runtime { source },
+            None => CssInternalError::Provider {
+                source: Box::new(self),
+            }
+            .into(),
+        }
+    }
+
     /// Whether a file change can repair the failure.
     pub(crate) fn repairable(&self) -> bool {
         !self.lost_child() && self.diagnostic().is_some()
@@ -58,7 +83,7 @@ impl RenderError {
             Self::Renderer { message } => {
                 return Some(RuntimeDiagnostic {
                     code: RuntimeCode::Bundle,
-                    message: MessageText::new().input(message),
+                    message: MessageText::new().input_lines(message),
                 });
             }
             Self::Css { source } => return source.diagnostic(),

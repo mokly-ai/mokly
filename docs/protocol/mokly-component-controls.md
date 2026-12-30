@@ -76,10 +76,12 @@ the schema `title`, else the prop name. No invented sample value replaces a
 missing value; an optional prop exposes its unset state, and `unset` removes
 only an optional prop. Empty text stays a string. Reset restores that entry's
 complete props. Navigating to another entry discards temporary edits, as does
-a reload. Viewport and scheme changes keep validated edits and render them in
-the new context. Temporary state is never written to a source, never encoded
-in a URL, local storage, a comparison, or a Changes count, and never enters
-the catalogue model.
+a reload, and as does a publication that no longer lists the entry. While the
+file of the entry loads again after a publication, or failed to load, the edits
+wait. They render when the file arrives. Viewport and scheme changes keep
+validated edits and render them in the new context. Temporary state is never
+written to a source, never encoded in a URL, local storage, a comparison, or a
+Changes count, and never enters the catalogue model.
 
 Temporary edits operate on the current frames. The Changes controls say
 [when a comparison shows](./mokly-changes-controls.md#changes-section). While a

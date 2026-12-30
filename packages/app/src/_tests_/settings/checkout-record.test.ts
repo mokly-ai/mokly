@@ -21,8 +21,8 @@ import {
 import type { CheckoutVisit } from "../../settings/checkout-record";
 import { memoryStorage, withWindow } from "../page-window";
 
-const acme = { id: "01994f10-0000-7000-8000-000000000201", slug: "acme" };
-const globex = { id: "01994f10-0000-7000-8000-000000000202", slug: "globex" };
+const acme = { id: "01994f10-0000-7000-8000-000000000201" };
+const globex = { id: "01994f10-0000-7000-8000-000000000202" };
 
 /** The signed-in account, by its user ID. */
 const ada = "01994f10-0000-7000-8000-000000000101";
@@ -68,13 +68,11 @@ test("a Checkout keeps its visit's page, and its landing returns there until the
   });
 });
 
-test("a landing finds its workspace's record by the slug of its address, then by the id it reads", () => {
+test("a landing finds only the record of its own workspace", () => {
   withWindow({ sessionStorage: memoryStorage() }, () => {
     recordCheckout(acme, adaOver(step), started);
     const record = checkoutRecord(ada, started + 1_000);
-    assert.equal(checkoutPage(record, { slug: "acme" })?.page, step.page);
     assert.equal(checkoutPage(record, { id: acme.id })?.page, step.page);
-    assert.equal(checkoutPage(record, { slug: "globex" }), undefined);
     assert.equal(checkoutPage(record, { id: globex.id }), undefined);
   });
 });
@@ -137,13 +135,12 @@ test("a Checkout record lapses one hour after Checkout started", () => {
 test("a stored record of another shape returns nowhere, and ending a return clears it", () => {
   const expiresAt = started + hour;
   const openedOver = { page: projectPath("acme", "site"), dialog: "" };
-  const fields = { workspaceId: acme.id, workspaceSlug: "acme" };
+  const fields = { workspaceId: acme.id };
   const malformed = [
     "{not json",
     "null",
     "[]",
-    JSON.stringify({ workspaceSlug: "acme", openedOver, expiresAt }),
-    JSON.stringify({ workspaceId: acme.id, openedOver, expiresAt }),
+    JSON.stringify({ openedOver, expiresAt }),
     JSON.stringify({ ...fields, expiresAt }),
     JSON.stringify({ ...fields, openedOver }),
     JSON.stringify({ ...fields, openedOver, expiresAt: "x" }),

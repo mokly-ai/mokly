@@ -9,7 +9,7 @@ import type { WorkspaceRole } from "./workspace-role";
  * publishing card draw themselves, in the words of
  * `docs/protocol/cloud/viewer-builds.md` and, for the build address's stage,
  * `docs/protocol/cloud/viewer-build-navigation.md`. The controls they share keep
- * their own owners: the switcher, the stage's retry, Open billing and the way
+ * their own owners: the command palette, the stage's retry, Open billing and the way
  * back after a refusal. Step names, commands and exit codes stay in the output
  * and the check; what the card says is the reader's half of what happened.
  */

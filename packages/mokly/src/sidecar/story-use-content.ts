@@ -1,5 +1,6 @@
 import { withAuthoringErrors } from "../authoring/errors.js";
 import { firstFreeId } from "../authoring/instance-names.js";
+import { placedOwner } from "../authoring/nested-renders.js";
 import type {
   AuthoringRuntime,
   Owner,
@@ -113,19 +114,14 @@ export function storyUseContent(
       rememberSlot(marked, slot);
       return marked;
     }
-    const Mirror = mirrorStatics(
-      (injected) =>
-        withAuthoringErrors(() => {
-          const capture = React.useContext(runtime.contexts.styles);
-          return slotRegion(
-            runtime,
-            session,
-            slot,
-            capture,
-          )(React.cloneElement(element, injected));
-        }),
-      type,
-    );
+    const Mirror = mirrorStatics((injected) => {
+      const output = React.cloneElement(element, injected);
+      return withAuthoringErrors(() => {
+        const capture = React.useContext(runtime.contexts.styles);
+        const surrounding = React.useContext(runtime.contexts.owner);
+        return slotRegion(runtime, session, slot, capture, surrounding)(output);
+      });
+    }, type);
     rememberSlot(Mirror, slot);
     return create(Mirror, { ...element.props }, element.key ?? undefined);
   }
@@ -148,7 +144,8 @@ export function storyUseContent(
 
 export function originalSlot(
   slots: readonly SlotPlacement[],
+  surrounding: Owner | null,
 ): Owner | undefined {
   const last = slots.at(-1);
-  return last && { ...last.owner, seen: new Set<string>() };
+  return last && placedOwner(last.owner, surrounding);
 }

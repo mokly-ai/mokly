@@ -6,6 +6,7 @@ import type { DevEnvironment, Environment, Plugin, Rollup } from "vite";
 
 import { fileDigest, missingFile } from "./file-digests.js";
 import { LookupRecord, recordLookups } from "./resolution-lookups.js";
+import { ViteNestedTransforms } from "./vite-nested-transforms.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { candidateLocation } from "./vite-setup-input.js";
 import { viteFile } from "./vite-urls.js";
@@ -30,6 +31,7 @@ function hookReports(): HookReports {
 
 /** Retain the reports and lookups of each module while Vite can reuse its transform. */
 export class VitePluginReports {
+  readonly nested = new ViteNestedTransforms();
   private readonly skipped = new Set<string>();
   private readonly environments = new WeakMap<
     Environment,
@@ -44,8 +46,10 @@ export class VitePluginReports {
       configureServer: {
         order: "pre",
         handler: ({ environments }) => {
-          for (const environment of Object.values(environments))
+          for (const environment of Object.values(environments)) {
             this.keepLookups(environment);
+            this.nested.capture(environment);
+          }
         },
       },
       resolveId: {
@@ -88,18 +92,18 @@ export class VitePluginReports {
     const container = environment.pluginContainer;
     const load = container.load.bind(container);
     const transform = container.transform.bind(container);
-    container.load = (id) => {
+    container.load = (id, ...rest) => {
       const pending = hookReports();
       this.module(environment, id).pendingLoad = pending;
-      return recordLookups(pending.lookups, () => load(id));
+      return recordLookups(pending.lookups, () => load(id, ...rest));
     };
-    container.transform = (code, id, options) => {
+    container.transform = (code, id, ...rest) => {
       const reports = this.module(environment, id);
       reports.load = reports.pendingLoad ?? hookReports();
       delete reports.pendingLoad;
       reports.transform = hookReports();
       return recordLookups(reports.transform.lookups, () =>
-        transform(code, id, options),
+        transform(code, id, ...rest),
       );
     };
   }
@@ -122,7 +126,10 @@ export class VitePluginReports {
     return this.module(environment, id).transform.lookups;
   }
 
-  /** The hooks of a module and of each module that its hooks loaded. */
+  /**
+   * The hooks of a module and of each module that its hooks loaded. A module whose
+   * last load failed has no hooks of its earlier transform.
+   */
   private *reachable(
     environment: Environment,
     id: string,
@@ -132,11 +139,12 @@ export class VitePluginReports {
     for (const module of reachable) {
       const reports = modules?.get(module);
       if (!reports) continue;
-      for (const hook of [
-        reports.load,
-        reports.transform,
-        reports.pendingLoad,
-      ]) {
+      const { pendingLoad, load, transform } = reports;
+      const hooks =
+        module === id && pendingLoad
+          ? [pendingLoad]
+          : [load, transform, pendingLoad];
+      for (const hook of hooks) {
         if (!hook) continue;
         yield hook;
         for (const loaded of hook.loads) reachable.add(loaded);
@@ -203,17 +211,30 @@ export class VitePluginReports {
       files.set(confined, digest);
       return true;
     };
-    context.addWatchFile = (id) => {
-      if (report(id)) watch(id);
+    context.addWatchFile = (id, ...rest) => {
+      if (report(id)) watch(id, ...rest);
     };
-    context.load = async (options) => {
+    context.load = async (options, ...rest) => {
       const keep = report(options.id);
       loads.add(options.id);
-      const loaded = await load(options);
+      const loaded = await load(options, ...rest);
       if (keep) watch(options.id);
       return loaded;
     };
   }
+}
+
+/** Give the request each reported file of a module, except the files that it read itself. */
+export function keepViteReports(
+  reports: VitePluginReports,
+  { pluginInputs }: ViteInputs,
+  environment: Environment,
+  id: string,
+  reads: readonly string[] = [],
+): void {
+  for (const [file, digest] of reports.forModule(environment, id))
+    if (!reads.includes(file) && !pluginInputs.has(file))
+      pluginInputs.set(file, digest);
 }
 
 function reportFile(input: ViteInputs, file: string): string | undefined {

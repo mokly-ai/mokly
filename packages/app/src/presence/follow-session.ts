@@ -22,9 +22,12 @@ import { stageView } from "./place";
  */
 export type PresenceStage = Pick<MoklyViewerHandle, "setStageView">;
 
-/** What a page does for presence: open a person's place. */
+/**
+ * What a page does for presence: open a person's place, as the navigation of
+ * the given ID.
+ */
 export interface PresenceHost {
-  navigate: (location: PresenceLocation) => void;
+  navigate: (location: PresenceLocation, navigation: string) => void;
 }
 
 /**
@@ -92,8 +95,9 @@ export class FollowSession {
     for (const command of step.commands) {
       if (command.kind === "view")
         this.handle?.setStageView(stageView(command.view));
-      else if (this.host) this.host.navigate(command.location);
-      else this.set(queue(this.follow, command.location));
+      else if (this.host)
+        this.host.navigate(command.location, command.navigation);
+      else this.set(queue(this.follow, command));
     }
   }
 

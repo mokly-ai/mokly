@@ -14,7 +14,7 @@ import {
   installStepPath,
   workspaceCliProjectPath,
 } from "../../navigation/paths";
-import { carrySettings } from "../../settings/routes";
+import { movedDialog } from "../../settings/routes";
 
 import type { WaitingIdentity } from "./account-shell";
 import { ConfigPathField } from "./config-path-field";
@@ -148,18 +148,21 @@ export function ChooseRepositoryScreen({
   // has: the chosen repository may be one the change took away.
   const refreshing = isRefreshing(state);
   const chosen = accounts && chosenRepository(accounts, answers.repository);
-  const { write, submit } = useRepositoryProject(chosen, answers);
+  const { write, submit } = useRepositoryProject(
+    chosen,
+    workspace.plan,
+    answers,
+  );
 
   // An open settings dialog goes along, so a pane that took the last account
-  // away stays open over the install step to say what is left.
+  // away stays open over the install step to say what is left. So does a
+  // Checkout landing, which is for this workspace.
+  const { id } = workspace;
   useEffect(() => {
-    if (!bound) {
-      replaceAddress(
-        router,
-        carrySettings(installStepPath(workspace.id), search),
-      );
-    }
-  }, [bound, workspace.id, router, search]);
+    if (bound) return;
+    const step = installStepPath(id);
+    replaceAddress(router, movedDialog(step, search, { from: id, to: id }));
+  }, [bound, id, router, search]);
 
   const stage: Stage =
     state.status === "loading"

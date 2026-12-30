@@ -229,6 +229,7 @@ export async function usageUpdateHost(
       assert.ok(registry);
       return registry;
     },
+    unmount: () => unmount(),
     /** Mount the Mobile frame again as `next`, or remove it with 0. */
     mountMobile: (next: number) => {
       assert.ok(controls.setMobileMount);

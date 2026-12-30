@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use mokly_cli::build::{BuildError, BuildService, BuildSummary, PassStage, PreparedBuild};
+use mokly_cli::build::{BuildError, BuildService, BuildSummary, PassStage};
+use mokly_cli::build_attempt::BuildAttempt;
 use mokly_cli::grammar::Build;
 use mokly_model::fixed;
 use mokly_platform::rename::Rename;
@@ -19,12 +20,14 @@ use mokly_source_interface::tree::{Child, Node, SourceTree};
 use mokly_static::error::{Error, InternalError, Result};
 use mokly_static::filesystem::Files;
 use mokly_static::location::Boundary;
-use mokly_static::transaction::{Transaction, Transactions};
+use mokly_static::transaction::{Destination, Transaction, Transactions};
 
 #[cfg(unix)]
 use crate::interrupts::Interrupts;
 
 pub(super) mod allocator_probe;
+#[cfg(unix)]
+pub(super) mod capture;
 mod files;
 mod rename;
 
@@ -105,8 +108,8 @@ pub(super) fn transactions(inner: Arc<dyn Transactions>) -> Arc<dyn Transactions
 struct InjectedTransactions {
     inner: Arc<dyn Transactions>,
 }
-impl Transactions for InjectedTransactions {
-    fn open(&self, output: &Path, boundary: Boundary) -> Result<Box<dyn Transaction>> {
+impl InjectedTransactions {
+    fn seed(&self, output: &Path) -> Result<()> {
         if let Some(source) = env::var_os("MOKLY_TEST_STATIC_PREVIOUS")
             && let Err(source) = copy(&PathBuf::from(source), output)
         {
@@ -117,7 +120,24 @@ impl Transactions for InjectedTransactions {
             }
             .into());
         }
+        Ok(())
+    }
+}
+impl Transactions for InjectedTransactions {
+    fn check(&self, output: &Path, boundary: &Boundary) -> Result<Destination> {
+        self.seed(output)?;
+        self.inner.check(output, boundary)
+    }
+    fn open(&self, output: &Path, boundary: Boundary) -> Result<Box<dyn Transaction>> {
+        self.seed(output)?;
         self.inner.open(output, boundary)
+    }
+    fn open_checked(
+        &self,
+        destination: Destination,
+        boundary: Boundary,
+    ) -> Result<Box<dyn Transaction>> {
+        self.inner.open_checked(destination, boundary)
     }
 }
 fn copy(source: &Path, destination: &Path) -> io::Result<()> {
@@ -162,6 +182,9 @@ impl SourceTree for InjectedTree {
         self.inner.digest(path)
     }
 
+    fn link(&self, path: &Path) -> mokly_source_interface::error::Result<Option<PathBuf>> {
+        self.inner.link(path)
+    }
     fn physical(&self, path: &Path) -> mokly_source_interface::error::Result<Option<PathBuf>> {
         self.inner.physical(path)
     }
@@ -202,15 +225,15 @@ impl BuildService for InjectedRender {
         cwd: &'a Path,
         options: &'a Build,
         stage: Option<&'a mut dyn PassStage>,
-    ) -> std::result::Result<PreparedBuild, BuildError> {
-        let result = self.inner.prepare(cwd, options, stage);
-        if result.is_err() {
+    ) -> BuildAttempt {
+        let attempt = self.inner.prepare(cwd, options, stage);
+        if attempt.outcome.is_err() {
             let _ = self.faults.gate("compile");
         }
-        result
+        attempt
     }
     fn run(&self, cwd: &Path, options: &Build) -> std::result::Result<BuildSummary, BuildError> {
-        Ok(self.prepare(cwd, options, None)?.summary)
+        self.prepare(cwd, options, None).summary(options.strict)
     }
 }
 
@@ -224,8 +247,8 @@ pub(super) fn signal_lifecycle() -> Option<ExitCode> {
     if !Faults::environment().has("handlers") {
         return None;
     }
-    for start in [Interrupts::new, Interrupts::publish] {
-        let probe = match start() {
+    for _ in 0..2 {
+        let probe = match Interrupts::new() {
             Ok(interrupts) => interrupts.pending_probe.clone(),
             Err(_) => return Some(ExitCode::FAILURE),
         };

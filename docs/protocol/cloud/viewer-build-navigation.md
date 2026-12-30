@@ -3,7 +3,7 @@
 This is the navigation sub-contract of [Viewer builds](./viewer-builds.md).
 Viewer builds owns build cards, output, closed and fork card copy, and the
 reference stage order when no ready publication exists; this document owns
-the build route, requests, the switcher, the project setting and onboarding,
+the build route, requests, the rows of the Threads tab, the project setting and onboarding,
 and mockup verification.
 
 ## Build Route
@@ -13,7 +13,7 @@ the publication route, then reads the build. The viewer mounts no catalogue: its
 status is `unpublished` and the build card is the `stageMessage`. The
 publication slot names the build's reference — its branch, or its pull request
 with number and title — and the short SHA of the build's head, with no state.
-History and the switcher open on that reference.
+History and the Threads tab open on that reference.
 Share offers the build's reference at the build's head SHA once the build is
 published; before that the Share trigger is disabled and `panel=share` is
 corrected away. `panel` and `settings` behave as on every viewer route;
@@ -21,7 +21,7 @@ viewer selection keys do not apply, and the route corrects away any it carries.
 While the first build read runs, the slot names This build and the stage says
 Loading build. A `not-found` answer — an unknown build, one on another project
 or one the reader may not see — shows **This build is unavailable** with Choose
-another branch, which opens the switcher, and the slot names This build with
+another thread, which opens the Threads tab, and the slot names This build with
 Build unavailable. Any other failure of the first build read shows **This build
 couldn’t load** with Try again, which repeats the read, and the slot names This
 build with Build couldn’t load. UUID permalinks keep the tail, so
@@ -36,15 +36,16 @@ build: a reference with nothing ready shows a project reader its
 [view sandbox](./view-sandboxes.md). The CI setup guide is
 `<site origin>/docs/ci/publish-from-ci/`; every control that offers it beside
 a build reads Publish from CI, and the Set up publishing control of the
-switcher opens the same guide.
+Threads tab opens the same guide.
 
-## History And Switcher
+## History And Threads
 
 [Viewer history](./viewer-history.md#the-history-tab) owns History: the
 commits of the reference, where a member's Build failed opens the
 [build route](#build-route).
 
-A switcher row of a branch or pull request names no state and has no status
+A row of a branch or pull request in the
+[Threads tab](./viewer-chrome-palette.md#tabs) names no state and has no status
 dot. Its line holds the short SHA of the newer of `newestPublication` and
 `newestBuild`, after a pull request's author, or the author alone when the
 row has neither. This SHA can be older than the row's `headSha`, which a view
@@ -54,12 +55,10 @@ a reference with none opens the stage the
 [reference order](./viewer-builds.md#references-without-a-ready-publication)
 chooses. No row opens a failed attempt: History's Build failed opens a failure's
 details.
-In the switcher drawing, Alex's `alex/bun-migration` row, with nothing ready,
+In the panel drawing, Alex's `alex/bun-migration` row, with nothing ready,
 opens the view sandbox's start, `app/viewer/branch/live/starting`.
 Decision: rows name no state (Cal, 2026-12-21), because a project reader sees
-every reference live. An agent branch's row follows
-[Viewer chrome: agents panel](./viewer-chrome-agent.md#the-branch-selector)
-instead.
+every reference live.
 
 ## Project Setting And Onboarding
 
@@ -102,5 +101,5 @@ A logic matrix, `packages/app/src/_tests_/viewer/stage-plan.test.ts`, covers eve
 reference kind, both values of `publishingAllowed`, and view sandboxes on and off. It
 proves that a project reader gets a view sandbox only when the plan allows publishing,
 and that a plan-refused open pull request shows the card a branch shows.
-Switcher logic tests, `switcher-row.test.ts`, cover the row's line and its
-destination under the [row rule](#history-and-switcher).
+Logic tests cover the row's line and its
+destination under the [row rule](#history-and-threads).

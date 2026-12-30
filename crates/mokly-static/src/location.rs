@@ -11,7 +11,8 @@ use crate::filesystem::{Entry, Files};
 /// Source and runtime locations that no output may replace.
 #[derive(Clone, Debug)]
 pub struct Boundary {
-    /// Repository root for build, private parent for publish.
+    /// Repository root for build, private parent for publish. The caller made it, so an
+    /// absent one is refused and never made again.
     pub allowed: PathBuf,
     /// Lexical spelling of the allowed root when reached through an alias.
     pub lexical_allowed: Option<PathBuf>,
@@ -49,10 +50,28 @@ impl Boundary {
             inputs,
         }
     }
+
+    /// Add the roots and the read files of the evaluated Storybook main files.
+    pub fn protect_storybook(&mut self, config: &ResolvedConfig) {
+        self.roots.extend(
+            config
+                .roots
+                .iter()
+                .filter(|root| root.from_storybook_main())
+                .flat_map(|root| [root.directory.clone(), root.identity.clone()]),
+        );
+        self.inputs.extend(
+            config.authored_inputs.iter().cloned().chain(
+                config
+                    .storybook_read_paths()
+                    .map(|path| config.repo_root.join(path)),
+            ),
+        );
+    }
 }
 
 /// Resolve --out against the configuration directory; the default uses the repository.
-pub fn output(config: &ResolvedConfig, requested: Option<&str>) -> PathBuf {
+pub fn output(config: &ResolvedConfig, requested: Option<&Path>) -> PathBuf {
     normalize(&requested.map_or_else(
         || config.repo_root.join("mokly-static"),
         |path| config.file.parent().unwrap_or(&config.repo_root).join(path),
@@ -76,6 +95,7 @@ pub(crate) fn validate(
         || !lexical.starts_with(lexical_allowed)
         || real == allowed
         || !real.starts_with(&allowed)
+        || !matches!(files.entry(&allowed)?, Some(Entry::Directory(_)))
         || matches!(files.entry(&lexical)?, Some(Entry::Unsafe | Entry::File(_)))
     {
         return Err(Error::Destination {
@@ -120,16 +140,26 @@ pub(crate) fn validate(
     Ok(real)
 }
 
-pub(crate) fn directories(files: &dyn Files, path: &Path) -> Result<()> {
+/// Returns the missing directories down to a path, the deepest one first. A link or a
+/// file in place of a directory is refused.
+pub(crate) fn missing<'a>(files: &dyn Files, path: &'a Path) -> Result<Vec<&'a Path>> {
     let mut missing = Vec::new();
-    let mut next = Some(path);
-    while let Some(path) = next {
+    for path in path.ancestors() {
         match files.entry(path)? {
             Some(Entry::Directory(_)) => break,
             Some(_) => return Err(Error::Unexpected { path: path.into() }),
             None => missing.push(path),
         }
-        next = path.parent();
+    }
+    Ok(missing)
+}
+
+/// Makes the missing directories from `root` down to a path. An absent root is refused
+/// and never made again, also when it goes away while the directories are made.
+pub(crate) fn directories(files: &dyn Files, root: &Path, path: &Path) -> Result<()> {
+    let missing = missing(files, path)?;
+    if missing.last().is_some_and(|top| root.starts_with(top)) {
+        return Err(Error::Destination { path: root.into() });
     }
     for path in missing.into_iter().rev() {
         match files.mkdir(path) {

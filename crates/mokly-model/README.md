@@ -433,7 +433,9 @@ detail fixture as `EntryDetail` values, to tests.
   `deployment`, `detail`, and `live`, which gate the format number before
   they decode a payload. `index_lenient` and `detail_lenient` provide the
   receiver's additive-field readers with privacy checks. Both detail readers
-  return one `DetailFileRead` for each file.
+  return one `DetailFileRead` for each file. `index_value` is the version gate
+  of the index readers alone. It returns the JSON value, which the MCP server
+  decodes with its own rule.
 - [`src/detail_read.rs`](./src/detail_read.rs),
   [`src/detail_entry_read.rs`](./src/detail_entry_read.rs),
   [`src/detail_usage_read.rs`](./src/detail_usage_read.rs), and
@@ -474,13 +476,22 @@ detail fixture as `EntryDetail` values, to tests.
   the shared ownership marker.
 - [`src/output/paths.rs`](./src/output/paths.rs) defines `Paths`, the shared
   portable-path, collision, and file-size check.
+- [`src/output/reservation.rs`](./src/output/reservation.rs) defines the two
+  names of the reservation folder beside an output. The build writes them, and
+  publish, the input walk, and the watch leave the folders out.
 - [`src/output/semver.rs`](./src/output/semver.rs) provides `mokly_version`,
   the `moklyVersion` rule of the upload manifest and the link.
+- [`src/output/upload_fields.rs`](./src/output/upload_fields.rs) defines
+  `Branch`, `BaseRef`, and `ConfigPath`, the checked values of the upload
+  metadata, and `FieldError`, which names the rejected input, the reason, and
+  the recovery.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate` and
   `catalogue_modules`, which return the declarations that
   `cargo xtask generate-types` writes.
 - [`src/shell.rs`](./src/shell.rs) provides `html`, the data-free shell stub
   that Serve and the static writer share.
+- [`src/loopback.rs`](./src/loopback.rs) defines `is_loopback`, the one rule for
+  a URL host that names the computer itself.
 - [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the
   serialized host origin with its `FromStr` parser, and `HostOriginError`,
   the three refusals of the parser.

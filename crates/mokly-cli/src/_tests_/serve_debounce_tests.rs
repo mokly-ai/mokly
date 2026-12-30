@@ -51,10 +51,7 @@ async fn accepted_events_reset_the_deadline_and_ignored_events_keep_it() {
                     let accepted = calls.fetch_add(1, Ordering::SeqCst) == 0;
                     if accepted {
                         batch.insert(
-                            Event {
-                                path: "/repo/mokly.config.json".into(),
-                                kind: Kind::File,
-                            },
+                            Event::new("/repo/mokly.config.json".into(), Kind::File),
                             Action::Config,
                         );
                     }

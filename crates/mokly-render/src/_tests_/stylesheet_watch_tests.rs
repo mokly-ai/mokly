@@ -244,6 +244,8 @@ fn a_failed_import_gives_serve_the_files_that_can_repair_it() {
         ("@import './new/gone.css';", "app/new/gone.css"),
         ("@import './folder';", "app/folder/package.json"),
         ("@import 'theme/x.css';", "node_modules/theme/x.css"),
+        ("@import 'theme/x.css';", "app/package.json"),
+        ("@import 'theme/x.css';", "package.json"),
     ] {
         assert_repaired_by(css, target);
     }

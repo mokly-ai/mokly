@@ -11,17 +11,19 @@ import {
 } from "../shell/frame_element_inspection.js";
 import { NEXT_LIST_LIMIT } from "../shell/frame_element_latest.js";
 import { matchesFrameElement } from "../shell/frame_element_targets.js";
+import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 import { readElementRef } from "../shell/host_targets.js";
-import { InspectionWork } from "../shell/inspection_work.js";
+import {
+  InspectionWork,
+  ObsoleteInspection,
+} from "../shell/inspection_work.js";
 
-import { turnOffFrameHighlights } from "./host_bridge_element_pick.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
-import type { Picking } from "./picking.js";
 
 interface ElementHighlightInput {
   cancellation: MutableRefObject<AbortController | undefined>;
@@ -30,12 +32,13 @@ interface ElementHighlightInput {
   operation: MutableRefObject<number>;
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
-  picking: Picking;
-  publish(presentation: ViewerInspectionPresentation): void;
+  publish(presentation: ViewerInspectionPresentation | undefined): void;
   registry: ShellFrameRegistry | undefined;
   report(error: unknown): Error;
   visibleCurrentSessions(): readonly ShellFrameSession[];
 }
+
+const OFF = { keys: [], mode: "off" } as const;
 
 /**
  * Measure every reference before moving ownership of the highlight, and
@@ -48,7 +51,6 @@ export function useHostBridgeElementHighlight({
   operation,
   pendingOperation,
   pendingSessions,
-  picking,
   publish,
   registry,
   report,
@@ -77,6 +79,7 @@ export function useHostBridgeElementHighlight({
         ),
       );
       pendingSessions.current = pending;
+      let taken: ShellInspectionClaim | undefined;
       try {
         if (references.length !== elements.length)
           throw new FrameError("missing-instance");
@@ -91,23 +94,31 @@ export function useHostBridgeElementHighlight({
             NEXT_LIST_LIMIT,
           ),
         );
-        picking.end({ reason: "cancelled" });
         work.check();
         const inspection = registry.inspection;
         const claim = inspection.claim("highlight");
-        await inspection.run(claim, async () => {
-          await registry.elements.waitForPickStop();
-          work.check();
-          if (inspection.current(claim)) await turnOffFrameHighlights(registry);
-        });
+        taken = claim;
+        const sessions = frames.map(({ session }) => session);
+        await work.run(() =>
+          inspection.run(claim, (current) =>
+            inspection.modes.change({
+              modes: () => new Map(sessions.map((session) => [session, OFF])),
+              check() {
+                work.check();
+                if (!current()) throw new ObsoleteInspection();
+              },
+            }),
+          ),
+        );
         // A frame can list its layers again while the modes turn off, so the
         // publication step matches such a frame again before the highlight
         // shows. A call whose highlight showed resolves.
         let shown = false;
         const show = (latest: readonly FrameElementHighlight[]) => {
           const sessions = latest.map(({ session }) => session);
+          inspection.settle(claim);
           registry.elementGeometry.supersede(sessions);
-          geometry.begin(sessions);
+          geometry.begin(sessions, claim);
           flushSync(() =>
             publish({ kind: "elements", elements: references, frames: latest }),
           );
@@ -115,20 +126,29 @@ export function useHostBridgeElementHighlight({
         };
         await work
           .run(() =>
-            publishElementHighlight(
-              registry,
-              scope,
-              references,
-              frames,
-              work.current,
-              show,
-              NEXT_LIST_LIMIT,
+            // Another owner's claim ends the call, also while a frame that
+            // listed its layers again is measured.
+            inspection.run(claim, (current) =>
+              publishElementHighlight(
+                registry,
+                scope,
+                references,
+                frames,
+                () => work.current() && current(),
+                show,
+                NEXT_LIST_LIMIT,
+              ),
             ),
           )
           .catch((error: unknown) => {
             if (!shown) throw error;
           });
       } catch (error) {
+        // A call that took over but never showed gives the inspection back.
+        if (taken) {
+          await registry.inspection.fail(taken);
+          if (operation.current === request) geometry.giveBack(publish);
+        }
         throw report(error);
       } finally {
         if (pendingOperation.current === request) pendingOperation.current = 0;
@@ -145,7 +165,6 @@ export function useHostBridgeElementHighlight({
       operation,
       pendingOperation,
       pendingSessions,
-      picking,
       publish,
       registry,
       report,

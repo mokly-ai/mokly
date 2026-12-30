@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A value that `onPickEnd` throws during a highlight or a marker measurement can still become a viewer error, until the pick end callback item (`plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`) delivers the pick events after the viewer's work. A marker that waits for a boundary read still shows at the place of its old target, until the pending marker item (`plans/follow-ups/pending-marker-keeps-old-target-placement.md`) places it. `highlightInstances` still rejects an absent instance key with a plain error that has no `missing-instance` code, until the instance rejections item (`plans/follow-ups/instance-call-rejections-lack-missing-instance.md`) gives it the code. When a frame leaves while the viewer applies a highlight again after a usage update, every mask and label clears. Outside the Browse tab, another frame can still report only the components of that highlight on hover and click. The departed frame item (`plans/follow-ups/departed-frame-during-restore-keeps-highlight-mode.md`) decides how that frame goes back to normal.
+Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) moves host content above the catalogue catcher. A marker that waits for a boundary read still shows at the place of its old target, until the pending marker item (`plans/follow-ups/pending-marker-keeps-old-target-placement.md`) places it. `highlightInstances` still rejects an absent instance key with a plain error that has no `missing-instance` code, until the instance rejections item (`plans/follow-ups/instance-call-rejections-lack-missing-instance.md`) gives it the code.
 
 ## Purpose And Boundary
 
@@ -176,6 +176,13 @@ unresolved causes one trailing read of the current session after that read
 settles, so an asynchronous stale snapshot cannot lose a geometry wake-up.
 Replacement or disposal cancels scheduled work and prevents late results,
 errors or callbacks from reaching the host.
+
+The element markers and the element highlight of a frame share one element
+boundary read. When the frame rejects its list with `limit`, the viewer splits
+the list and sends the parts one after the other, so the error reaches only
+the markers and the highlight of an element that is over the limit itself. The
+later reads for the same usage measure such an element in a list of its own,
+until it fits.
 
 Highlight masks, workspace inspection labels, host markers, and the outlines
 of selected instances that take boundary boxes, those of other readers

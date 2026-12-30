@@ -7,7 +7,9 @@ import type {
   ViteDevServer,
 } from "vite";
 
-import { fileDigest } from "./file-digests.js";
+import type { ReadStates } from "./failed-lookups.js";
+import { fileDigest, skippedMetadata } from "./file-digests.js";
+import { pathState } from "./file-states.js";
 import { layoutFactCurrent } from "./layout-facts.js";
 import type { LayoutFact } from "./layout-facts.js";
 import { directoryEntries } from "./lookup-places.js";
@@ -32,12 +34,15 @@ export interface ViteSnapshot {
   /** The facts of the workspace layouts that the kept transforms used. */
   layouts: ReadonlyMap<string, LayoutFact>;
   layoutFiles: ReadonlySet<string>;
+  /** The places that a failed renderer missed. Vite keeps the failure in its module graph. */
+  missingPlaces: ReadStates;
 }
 
 export function snapshotViteInputs(
   input: ViteInputs,
   metadata: Awaited<ReturnType<typeof viteMetadata>>,
   setup: SetupSnapshot,
+  missingPlaces: ReadStates,
 ): ViteSnapshot {
   const { paths } = input;
   const ownerAliasManifests = new Map(paths.lookups.manifests);
@@ -51,7 +56,7 @@ export function snapshotViteInputs(
     reports: new Set(input.pluginInputs.keys()),
     ownerAliasManifests,
     layouts: paths.lookups.layouts,
-    layoutFiles: metadata.layouts,
+    layoutFiles: new Set(metadata.layouts.keys()),
     metadata: Object.fromEntries(
       Object.entries(metadata.inputs).filter(
         ([file]) =>
@@ -66,6 +71,7 @@ export function snapshotViteInputs(
       ),
     ),
     directories: new Map(),
+    missingPlaces,
   };
 }
 
@@ -112,7 +118,11 @@ export async function changedViteInputs(
     const dependencyBefore = stylesheetDependencies.get(file);
     const after =
       dependencyBefore === undefined || stylesheetManifests.has(file)
-        ? await fileDigest(file)
+        ? await fileDigest(file).catch((error: unknown) => {
+            if (stylesheetManifests.has(file) && skippedMetadata(error))
+              return null;
+            throw error;
+          })
         : await currentViteReportDigest(file);
     if (before !== undefined && after !== before) {
       files.set(file, after ?? null);
@@ -126,14 +136,17 @@ export async function changedViteInputs(
   }
   let metadata = !layoutsCurrent(setupLayouts);
   if (snapshot) {
+    for (const [file, state] of snapshot.missingPlaces)
+      if (pathState(file) !== state) metadata = true;
     for (const [file, digest] of Object.entries(snapshot.metadata)) {
       const current =
         !snapshot.ownerAliasManifests.has(file) &&
         (snapshot.reports.has(file) || stylesheetDependencies.has(file))
           ? await currentViteReportDigest(file)
           : await fileDigest(file).catch((error: unknown) => {
-              // Only a chosen file must be readable, not a candidate or a layout file.
-              if (digest === null) return null;
+              // Only a chosen file must be readable, not a candidate or a layout file. A link
+              // that leads back to itself now takes the place of the chosen file.
+              if (digest === null || skippedMetadata(error)) return null;
               if (snapshot.layoutFiles.has(file)) return undefined;
               throw error;
             });

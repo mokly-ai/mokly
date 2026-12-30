@@ -24,6 +24,7 @@ use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle::BundleState;
+pub use crate::bundle_repairs::BundleRepairs;
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
 use crate::edit_plans::Records;
 use crate::leases::{BundleLeases, ContextLease, PreparedLease};
@@ -87,12 +88,16 @@ pub struct Runtime {
     pub(crate) folder_links: Option<Arc<FolderLinks>>,
     /// The file states of one Serve preparation, which its watch compares with the disk.
     pub(crate) read_states: Option<Arc<ReadStates>>,
+    /// Where one Serve preparation keeps the files of its good bundle for a later failure.
+    pub(crate) bundle_repairs: Option<BundleRepairs>,
     /// Serialize description attempts across runtime clones.
     pub(crate) describing: Arc<Mutex<()>>,
     pub(crate) css: Arc<Mutex<CssCache>>,
     pub(crate) bundles: Arc<Mutex<BTreeMap<String, Weak<BundleState>>>>,
     /// Installed class maps of live generations, shared by runtime clones.
     pub(crate) bundle_leases: Arc<BundleLeases>,
+    /// The layout files that the last Vite requests of this side changed. None without rebuilds.
+    pub(crate) changed_layouts: Option<Arc<crate::changed_layouts::ChangedLayouts>>,
     pub(crate) edit_plans: Option<Arc<Mutex<Records>>>,
     pub(crate) render_keys: Option<Arc<Mutex<Weak<RenderKeys>>>>,
     pub(crate) vite_base_env: Option<Arc<WorkingEnvInputs>>,
@@ -134,26 +139,16 @@ impl Runtime {
         runtime
     }
 
-    /// Record the state of each file that this attempt reads in `states`.
-    pub fn with_read_states(mut self, states: Arc<ReadStates>) -> Self {
-        if let Some(links) = &self.folder_links {
-            states.follow(links.clone());
-        }
-        self.read_states = Some(states);
-        self
+    /// The warning of a base that does not use its own dependencies.
+    pub fn base_warning(&self) -> Option<Warning> {
+        let warning = self.base.as_ref()?.dependencies.warning.as_ref()?;
+        Some(Warning {
+            code: warning.code(),
+            subject: WarningSubject::Configuration(warning.configuration.as_str().into()),
+            message: warning.message(),
+        })
     }
-    pub(crate) fn base_warning(&self) -> Option<Warning> {
-        self.base
-            .as_ref()?
-            .dependencies
-            .warning
-            .as_ref()
-            .map(|warning| Warning {
-                code: warning.code(),
-                subject: WarningSubject::Configuration(warning.configuration.as_str().into()),
-                message: warning.message(),
-            })
-    }
+
     /// Assemble runtime services without starting a sidecar or reading sources.
     #[expect(
         clippy::too_many_arguments,
@@ -213,6 +208,7 @@ impl Runtime {
             watch_stylesheets: false,
             folder_links: None,
             read_states: None,
+            bundle_repairs: None,
             head_styles: base.as_ref().map(|_| Weak::new()),
             from_serve_head: false,
             base,
@@ -227,6 +223,7 @@ impl Runtime {
             css: Arc::new(Mutex::new(CssCache::default())),
             bundles: Arc::new(Mutex::new(BTreeMap::new())),
             bundle_leases: Arc::default(),
+            changed_layouts: None,
             edit_plans: None,
             render_keys: None,
             vite_base_env: None,

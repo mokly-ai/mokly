@@ -38,7 +38,10 @@ bytes keep their Git proof while extracted-file identities remain distinct.
 The byte-reading methods read bytes from an inventoried regular file and reject a replacement symlink.
 Callers project an explicit alias and read its target identity. `physical`
 returns the path of the physical file, equal for every link of the file, also
-when an adapter keeps the logical path as the projected identity. Paths are private source-tree paths; public catalogue JSON uses
+when an adapter keeps the logical path as the projected identity. `link`
+returns the written target of one symbolic link, so a caller can follow a path
+whose links lead from one tree to another. `LINK_LIMIT` is the number of links
+that the host follows for one path. Paths are private source-tree paths; public catalogue JSON uses
 repository-relative metadata instead.
 
 `SourceError` retains the source operation, path, and original IO error.
@@ -54,7 +57,8 @@ symbolic-link blob as a regular source file.
 The working-tree adapter is `mokly_catalogue::working_tree::WorkingTree`.
 Consumers inject it as `Arc<dyn SourceTree>`. The Git adapter is
 `mokly_compare::git_tree::GitTree`. It uses one commit index and bounded blob
-batches for these operations. It never follows link blobs.
+batches for these operations. It never follows link blobs. Its `link` gives
+their targets.
 
 `children` leaves out each child whose name the host cannot hold as one native
 path component. `non_native_paths` lists the regular files below a directory
@@ -132,7 +136,9 @@ counts without using the disk.
 - [`src/read_states.rs`](./src/read_states.rs) defines `FileState`, the
   identity, length, and modification time of a file, and `FileStates`, the
   boundary that reads it. `ReadStates` keeps the first state of each file that
-  one preparation read, and `changed` compares it with the disk.
+  one preparation read, and `changed` compares it with the disk. `expect` keeps
+  the state of a file that each run of the project writes again. `blocked` gives
+  the files that block the way to a folder which the preparation follows.
 - [`src/range_evidence.rs`](./src/range_evidence.rs) provides `verify`, which
   repeats the request of each observed byte range of one path in one streamed
   pass and compares the digests.

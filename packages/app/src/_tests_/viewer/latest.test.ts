@@ -7,8 +7,8 @@ import { api } from "../../api/client";
 import type { paths } from "../../api/generated/schema";
 import type { Branch, Publication, PullRequest } from "../../api/types";
 import type { Page, PublicationRef } from "../../data/publications";
-import { readNewestCommit } from "../../viewer/latest";
-import type { LatestReads } from "../../viewer/latest";
+import { readNewestCommit } from "../../viewer/newest-commit";
+import type { LatestReads } from "../../viewer/newest-commit";
 
 import { attempt, branchRow, pullRow, summary } from "./build-fixtures";
 import { publication } from "./fixtures";

@@ -24,7 +24,7 @@ fn generation() -> Unimock {
     generation_of(catalogue())
 }
 
-pub(super) fn generation_of(catalogue: PreparedCatalogue) -> Unimock {
+pub(crate) fn generation_of(catalogue: PreparedCatalogue) -> Unimock {
     Unimock::new((
         RenderGenerationMock::catalogue
             .next_call(matching!())
@@ -67,7 +67,7 @@ fn identity(path: &'static str) -> impl Clause {
         .answers_arc(Arc::new(move |_, _| Ok(Some(path.into()))))
 }
 
-pub(super) fn replayed(events: Arc<Mutex<Vec<Event>>>) -> impl Clause {
+pub(crate) fn replayed(events: Arc<Mutex<Vec<Event>>>) -> impl Clause {
     ObserverMock::replay
         .each_call(matching!(_))
         .answers_arc(Arc::new(move |_, replay| {
@@ -77,10 +77,7 @@ pub(super) fn replayed(events: Arc<Mutex<Vec<Event>>>) -> impl Clause {
 }
 
 fn changed() -> Event {
-    Event {
-        path: "/repo/src/new.ts".into(),
-        kind: Kind::File,
-    }
+    Event::new("/repo/src/new.ts".into(), Kind::File)
 }
 
 #[test]
@@ -234,6 +231,7 @@ fn an_equal_candidate_still_replays_a_file_changed_during_its_preparation() {
     )));
     let factory = Unimock::new((
         clock(at(100), at(110)),
+        ObserversMock::now.next_call(matching!()).returns(at(120)),
         clock(at(200), at(210)),
         modified(Some(at(205))),
         identity("/repo/src/new.ts"),

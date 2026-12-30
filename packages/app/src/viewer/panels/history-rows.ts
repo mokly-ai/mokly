@@ -1,4 +1,5 @@
 import type { HistoryEntry } from "../../api/types";
+import { rowPublication } from "../../data/history";
 import type { HistoryPage } from "../../data/history";
 import type { PublicationRef } from "../../data/publications";
 import { buildPath, referencePath } from "../../navigation/paths";
@@ -46,7 +47,7 @@ export function dayLabel(at: string, now: Date): string {
   );
   if (dayKey(time) === dayKey(now)) return "Today";
   if (dayKey(time) === dayKey(yesterday)) return "Yesterday";
-  return publishedDay(at);
+  return publishedDay(at, now);
 }
 
 /**
@@ -59,7 +60,7 @@ function currentRow(
 ): HistoryEntry | undefined {
   const ofCommit = entries.filter((entry) => entry.sha === place.shownCommit);
   return (
-    ofCommit.find((entry) => entry.publicationId === place.publicationId) ??
+    ofCommit.find((entry) => rowPublication(entry) === place.publicationId) ??
     ofCommit[0]
   );
 }
@@ -67,7 +68,7 @@ function currentRow(
 /** A row's key, which stays the same across reads of the same list. */
 function rowId(entry: HistoryEntry): string {
   return (
-    entry.publicationId ?? entry.failedBuildId ?? entry.sha + "@" + entry.time
+    rowPublication(entry) ?? entry.failedBuildId ?? entry.sha + "@" + entry.time
   );
 }
 
@@ -127,7 +128,7 @@ function historyRow(
  * History's groups: the commit on the stage first, pinned, with its date,
  * when the page does not hold it, then the page's rows by day in the reader's
  * time zone. The groups follow the order of their first rows, and each group
- * keeps its rows in the page's order.
+ * keeps its rows in the page's order. The day, not its label, makes the group.
  */
 export function historyGroups(
   read: HistoryPage,
@@ -145,7 +146,7 @@ export function historyGroups(
       pinned,
       place,
       pinned === current,
-      publishedMoment(pinned.time),
+      publishedMoment(pinned.time, now),
     );
     groups.push({
       label: pinnedGroupLabel,
@@ -153,17 +154,23 @@ export function historyGroups(
       rows: [{ ...row, pinned: true }],
     });
   }
+  const days = new Map<string, ListGroup>();
   for (const entry of read.items) {
-    const label = dayLabel(entry.time, now);
+    const day = dayKey(new Date(entry.time));
     const row = historyRow(
       entry,
       place,
       entry === current,
       timeFormat.format(new Date(entry.time)),
     );
-    const group = groups.find((each) => each.label === label);
-    if (group) group.rows.push(row);
-    else groups.push({ label, rows: [row] });
+    const open = days.get(day);
+    if (open) {
+      open.rows.push(row);
+      continue;
+    }
+    const group = { label: dayLabel(entry.time, now), rows: [row] };
+    days.set(day, group);
+    groups.push(group);
   }
   return groups;
 }

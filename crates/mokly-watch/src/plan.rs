@@ -7,12 +7,21 @@ use std::time::Duration;
 use globset::GlobSet;
 use mokly_catalogue::config_types::WatchAction;
 use mokly_catalogue::discovery::SourceKind;
+use mokly_catalogue::template_imports::TemplateFolder;
 
 use crate::event::{Action, Event, Kind};
 use crate::pattern;
 use crate::resolution_inputs::Admission;
 
+mod links;
+mod moves;
+mod own_writes;
 mod setup;
+mod template_ways;
+mod templates;
+
+pub use template_ways::{TemplateWay, TemplateWays};
+pub use templates::Entry;
 
 /// Resolved watch inputs and precomputed ancestor lookup for one catalogue state.
 #[derive(Clone)]
@@ -30,8 +39,23 @@ pub struct Plan {
     pub(crate) dependency_roots: BTreeMap<PathBuf, PathBuf>,
     /// Directories whose file names can change a resolution, with their recorded names.
     pub resolution_directories: BTreeMap<PathBuf, BTreeSet<String>>,
+    /// The folders that the template imports read, for each lookup.
+    template_folders: BTreeMap<PathBuf, Vec<TemplateFolder>>,
+    template_ways: TemplateWays,
+    /// Files that end the way to a folder.
+    blocked: BTreeSet<PathBuf>,
     root_index: HashSet<PathBuf>,
     waypoints: HashSet<PathBuf>,
+    /// Each root and each folder above one, with the strongest action of these roots.
+    movable: HashMap<PathBuf, Action>,
+    /// The real folder of each written rule folder behind a link.
+    links: BTreeMap<PathBuf, PathBuf>,
+    /// The roots that only `links` gives.
+    linked_roots: BTreeSet<PathBuf>,
+    /// Each root of `links` and each folder above one, with the written folder and its action.
+    linked_moves: HashMap<PathBuf, (PathBuf, Action)>,
+    /// The PostCSS directories. The repository admits every other root.
+    open_roots: BTreeSet<PathBuf>,
     source_roots: Vec<(PathBuf, GlobSet, bool)>,
     directories: Vec<(PathBuf, GlobSet)>,
     rules: Vec<(WatchAction, GlobSet)>,
@@ -82,8 +106,12 @@ impl Plan {
         }
     }
 
-    /// Keep the active generation's required paths attached until candidate adoption.
+    /// Keep the active generation's required paths and PostCSS directories attached until
+    /// candidate adoption.
     pub fn extend_required(&mut self, previous: &Self) {
+        for path in &previous.open_roots {
+            self.open_root(path);
+        }
         for (path, action) in &previous.exact {
             self.required(path.clone(), *action);
         }
@@ -97,6 +125,7 @@ impl Plan {
                 .entry(path.clone())
                 .or_insert_with(|| names.clone());
         }
+        self.keep_templates(previous);
     }
 
     fn required(&mut self, path: PathBuf, action: Action) {
@@ -109,12 +138,7 @@ impl Plan {
 
     /// Give each directory `action`, unless one of its other inputs needs a stronger one.
     fn strengthen<'p>(&mut self, directories: impl Iterator<Item = &'p Path>, action: Action) {
-        for directory in directories {
-            self.ancestors
-                .entry(directory.to_owned())
-                .and_modify(|old| *old = (*old).max(action))
-                .or_insert(action);
-        }
+        strengthen(&mut self.ancestors, directories, action);
     }
 
     /// Whether an event at `path` belongs to a pruned directory. Exact files, their ancestors,
@@ -122,24 +146,25 @@ impl Plan {
     pub fn denied(&self, path: &Path, directory: bool) -> bool {
         !self.exact.contains_key(path)
             && !self.ancestors.contains_key(path)
-            && self.pruned(path, directory)
+            && self.denies(path, directory)
     }
 
     /// Whether broad traversal leaves `path` out, also when an exact input lies below it.
     pub(crate) fn pruned(&self, path: &Path, directory: bool) -> bool {
+        let mut written = self.written(path);
+        self.denies(path, directory)
+            && (self.generated(path) || !written.any(|path| !self.denies(&path, directory)))
+    }
+
+    /// Whether the denied names leave out `path` as it is written.
+    fn denies(&self, path: &Path, directory: bool) -> bool {
         if self.waypoints.contains(path) {
             return false;
         }
-        if path.starts_with(&self.output)
-            || path.starts_with(self.repository.join(".mokly-export-reservations"))
-        {
+        if self.generated(path) {
             return true;
         }
-        let root = path
-            .ancestors()
-            .find(|ancestor| self.root_index.contains(*ancestor))
-            .unwrap_or(&self.repository);
-        let Ok(suffix) = path.strip_prefix(root) else {
+        let Some(suffix) = self.below_root(path) else {
             return true;
         };
         let parts: Vec<_> = suffix.iter().collect();
@@ -161,6 +186,9 @@ impl Plan {
         }
         if let Some(action) = self.ancestors.get(&event.path) {
             return Some(*action);
+        }
+        if self.reservation(&event.path) {
+            return None;
         }
         if let Some(names) = event
             .path
@@ -200,23 +228,21 @@ impl Plan {
                 return Some(Action::Rebuild);
             }
         }
-        let suffix = event.path.strip_prefix(&self.repository).ok()?;
-        for (action, globs) in &self.rules {
-            if globs.is_match(suffix) {
-                return match action {
-                    WatchAction::Ignore => None,
-                    WatchAction::Rebuild => Some(Action::Rebuild),
-                    WatchAction::Reload => Some(Action::Reload),
-                };
-            }
-        }
-        None
+        self.rule(&event.path)
+    }
+
+    /// Whether `root` can have its real directory at `identity`. A PostCSS directory can lie in a
+    /// linked package outside the repository.
+    pub(crate) fn admits(&self, root: &Path, identity: &Path) -> bool {
+        identity.starts_with(&self.repository) || self.open_roots.contains(root)
     }
 
     /// Required files in a directory that the scan of a root enters need no target of their own.
     pub fn targets(&self) -> BTreeSet<PathBuf> {
         let mut targets = self.roots.clone();
         targets.extend(self.resolution_directories.keys().cloned());
+        targets.extend(self.template_folders.keys().cloned());
+        targets.extend(self.template_places().cloned());
         let mut scanned = HashMap::new();
         for path in self.exact.keys() {
             if !path
@@ -234,6 +260,17 @@ impl Plan {
         self.ancestors.contains_key(directory) || self.scanned(directory, &mut HashMap::new())
     }
 
+    /// Whether `directory` also counts as watched when only a root below it needs a watch there.
+    pub fn attends(&self, directory: &Path) -> bool {
+        self.movable.contains_key(directory) || self.covers(directory)
+    }
+
+    /// Whether `directory` lies in a root, is one, or lies above one.
+    fn attends_root(&self, directory: &Path) -> bool {
+        self.movable.contains_key(directory)
+            || directory.ancestors().any(|path| self.roots.contains(path))
+    }
+
     /// Whether the scan of a root enters `directory`. `known` keeps each answer.
     fn scanned<'p>(&self, directory: &'p Path, known: &mut HashMap<&'p Path, bool>) -> bool {
         if let Some(scanned) = known.get(directory) {
@@ -246,5 +283,18 @@ impl Plan {
             && !self.pruned(directory, true);
         known.insert(directory, scanned);
         scanned
+    }
+}
+
+fn strengthen<'p>(
+    actions: &mut HashMap<PathBuf, Action>,
+    directories: impl Iterator<Item = &'p Path>,
+    action: Action,
+) {
+    for directory in directories {
+        actions
+            .entry(directory.to_owned())
+            .and_modify(|old| *old = (*old).max(action))
+            .or_insert(action);
     }
 }

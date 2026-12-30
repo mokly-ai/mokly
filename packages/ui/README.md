@@ -55,9 +55,10 @@ on every element that it renders, apart from the host slots, whose content
 stays the host's. The class gives the element border-box sizing and the
 reader's reduced motion, resets links and text blocks, and gives a focusable
 element the focus glow. Safari exposes a list without markers as a group, so
-each list that a component draws without markers is a `PlainList`, or an
-`EvidenceList` in the comparison evidence. Both state the list role. A list
-inside a navigation landmark needs neither, because Safari keeps it a list.
+each list that a component draws without markers is a `PlainList`, which states
+the list role. A list inside a navigation landmark does not need it, because
+Safari keeps it a list. `@mokly/ui/plain-list` exports it for the lists of a
+host, such as the cloud app, whose styles load after the package's.
 No rule reaches the host page or host slot content. A
 host that renders a component outside a viewer root puts it inside an element
 with the viewer root class, or declares the tokens itself, as `design.css` of
@@ -207,8 +208,10 @@ With `singleKeys` false, the toggle and the field leave out `/` from
 opens. The host holds the open state and the focused chip. It receives the
 open state, each step of the focus, and each chosen tag through callbacks,
 and the picker keeps the roving focus of its chips, Escape, and the focus
-return to its button. `TagChip` is the toggle chip of one tag, which an
-entry's details also draw. `IconButton` draws the 34px icon control, such as
+return to its button. In a floating catalogue, `shell-layout.css` hangs the
+picker from the field with CSS anchor positioning, so the picker ends inside
+the column and its chip row scrolls in a short window. `TagChip` is the toggle
+chip of one tag, which an entry's details also draw. `IconButton` draws the 34px icon control, such as
 a toggle. `ChangeStatus` shows an entry's change status beside its title.
 
 `MetadataRow` draws one labelled value, as a row of the metadata column or,
@@ -274,8 +277,9 @@ of a host's tabs: it holds the host's content in a `hostTab` container of
 and fills the panel's body with it, so the host's content can fill the panel
 and scroll its own parts. Content taller than the panel scrolls the container.
 `InspectPanel` holds the sections of the Browse tab or of Inspect in their
-order. `InspectSection` draws one section with its head and an optional
-count, and `InspectFold` a folded section, a native disclosure, with its
+order. Its text breaks a word that is wider than its column at any character,
+and a path chip keeps its own rule. `InspectSection` draws one section with
+its head and an optional count, and `InspectFold` a folded section, a native disclosure, with its
 count. `InspectHead` draws an entry's title, its `Component` tag, its status,
 and its description above the rows that the host gives. While the host says
 that the entry's detail is `pending`, one line stands where the description
@@ -345,7 +349,11 @@ widget with one tab stop: Up, Down, Home, and End move between the rows, Right
 opens a row or moves into an open one, Left closes it or moves to its parent,
 and Enter does what a press does. A press on a frame row, a component row, or
 an element row reaches `onSelect`, a press on a slot row or on a disclosure reaches
-`onDisclosure`, and the pointer on a row reaches `onHover`. A new marked row
+`onDisclosure`, and the pointer on a row reaches `onHover`. After each change of the rows, and
+when the tree goes, `onHover` hears the row under the pointer again, or
+`undefined` when that row is gone, because a browser reports no leave of a
+removed row. A new `rows` array is a change of the rows, so a host keeps the
+same array while no row changes what it names. A new marked row
 takes the tab stop, and while a row holds the focus, the focus too, so the
 keys act from the new marked row. A cleared selection leaves the focus and
 the tab stop on the focused row. After each change of the rows, and at each size change
@@ -573,7 +581,9 @@ move priority until its report. A host can pass `fitFilter` to count a refit
 from its reader's filter as a reader move.
 
 With `fixed`, the canvas holds its section where Fit places it, such as one
-document to read. It draws no zoom pill and gives the section the pill's room.
+document to read. A fixed document stays at 100%: on a small stage its margins
+and its padding shrink before its frame does, as `fixed-layout.ts` gives. The
+canvas draws no zoom pill and gives the section the pill's room.
 No drag, pinch, zoom wheel, or handle command moves it, and it asks for no
 `keptView`. `onScroll` hears of each vertical wheel distance over the canvas in
 CSS pixels, so that the host scrolls the document.
@@ -761,7 +771,18 @@ the new one: the `.mbk-frag-picture` layer lies over its sibling at the same
 place, and the element is inert, hidden from assistive technology, out of the
 tab order, and has no `title`, `ref` or data attributes. The host keeps the
 element's `key`, `src` and `sandbox`, so the element neither moves nor loads
-again.
+again. With `standby`, the element loads the page of the next screen under
+the live page: the `.mbk-frag-standby` layer lies under its sibling at the
+same place and size, so the browser paints it. `FrameBox` of
+`CanvasFrame` reads the `standby` prop of its children. While it holds a
+standby, the `.mbk-canvas-frame-cover` surface in the frame's scheme lies
+over the standby and under the page and its picture, so the standby never
+shows, also in a frame with no page. A standby is not the frame's document,
+so a frame that holds only a standby shows its unavailable note. The standby
+is inert, hidden from assistive technology, out of the tab order, and has no
+`title` or data attributes, but it keeps its `ref`, so the host mounts its
+page. At the switch the host renders the same element, with the same `key`,
+without `standby`, so it becomes the frame's element with no new load.
 
 `StageFailure` and `PreviewNotCaptured` draw the states of a preview that has
 not arrived. `EmptyState` draws the quiet state of a
@@ -811,8 +832,9 @@ compatible viewer, or when the requested view is unavailable, as the
 `EmptyState` of the standalone root or of an embedded root, with the root class
 and the root's appearance. `LabelLayer` and
 `HighlightLabel` draw the labels of highlighted instances. A label is a button
-over the preview, and `interactive={false}` with `pointerEvents="none"` draws
-a label that only draws and lets the pointer through to the preview under it.
+over the preview, and `interactive={false}` draws a label that only draws and
+lets the pointer through to the preview under it. `pointerEvents="auto"` makes
+such a label take the pointer.
 `LabelLayer` gives its layer to `ref`, and `labelLayerBoxes` gives the boxes of
 its labels that show, each with its `instanceKey` and its `labelKey`, for a
 host that places the labeled instances in view or measures its labels. Every
@@ -1029,8 +1051,7 @@ override the desktop layout rules.
   the focus glow with its baseline focus rule and forced-colours outline
 - [`src/plain-list/plain-list.tsx`](./src/plain-list/plain-list.tsx) —
   `PlainList`: a list without markers and without an indent, which keeps its
-  list role in every browser; each list gives the class of its own layout.
-  It is internal to the package
+  list role in every browser; each list gives the class of its own layout
 - [`src/palette/palette.ts`](./src/palette/palette.ts) — `palettes`, the named
   palettes, with the `PaletteColors`, `PaletteFonts`, and `Palette` types;
   `canvas` is the only palette and the source of the generated stylesheets
@@ -1118,8 +1139,9 @@ override the desktop layout rules.
   the steps of a start, which asks for a glyph and a word for each state
 - [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)
   — `AgentNotice`, `AgentLine`, `AgentAside`, and `AgentRefusal`: the
-  notice, the quiet line over the composer, the aside under the log, and the
-  frame of a refused send around its control
+  notice, the quiet line over the composer, both in the panel's frame or in a
+  host's own, the aside under the log, and the frame of a refused send around
+  its control
 - [`src/agent-composer/agent-composer.tsx`](./src/agent-composer/agent-composer.tsx)
   — `AgentComposer` and `AgentModelFace`: the composer's frame in its three
   frames and the model menu's face, with `AgentComposerAttachments` and
@@ -1237,7 +1259,7 @@ override the desktop layout rules.
   between which a line may break
 - [`src/comparison-evidence/evidence-list.tsx`](./src/comparison-evidence/evidence-list.tsx)
   — `EvidenceList`: the files list, the excluded list and each selector
-  list, a list without markers that keeps its list role in every browser
+  list, each a `PlainList`
 - [`src/changes-section/changes-section.tsx`](./src/changes-section/changes-section.tsx)
   — `ChangesSection`: the Changes section's parts in their order under its
   heading, with the `changesStart` host slot, and `ComparisonDetails`: the
@@ -1288,6 +1310,8 @@ override the desktop layout rules.
 - [`src/canvas-section/section-layout.ts`](./src/canvas-section/section-layout.ts)
   — the section's padding and gaps by kind, the reading size, and
   `sectionExtent`, the lengths that Fit reads
+- [`src/canvas-section/fixed-layout.ts`](./src/canvas-section/fixed-layout.ts)
+  — the margins, the padding, the frame size and the place of a fixed document
 - [`src/canvas-frame/canvas-frame.tsx`](./src/canvas-frame/canvas-frame.tsx) —
   `CanvasFrame`: a bare frame, its label and size tag, a step's description,
   its scaled document or the place that holds a note, what lies over the

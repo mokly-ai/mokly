@@ -1,5 +1,7 @@
 //! Complete end-state command grammar.
 
+use std::path::PathBuf;
+
 use clap::{ArgAction, Args, Command, Parser, Subcommand};
 use mokly_publish::redaction::Secret;
 use mokly_server::host_origin::HostHeaders;
@@ -11,7 +13,7 @@ use crate::version::VERSION;
 mod values;
 
 pub(crate) use self::values::nonempty;
-use self::values::{host_origin, positive, secret};
+use self::values::{host_origin, nonempty_path, positive, secret};
 
 /// Parsed public CLI; absent subcommand selects watched Serve.
 #[derive(Debug, Parser)]
@@ -44,8 +46,8 @@ pub struct Cli {
 #[derive(Clone, Debug, Default, Args)]
 pub struct Common {
     /// Configuration JSON path; otherwise search upward.
-    #[arg(long, value_parser = nonempty)]
-    pub config: Option<String>,
+    #[arg(long, value_parser = nonempty_path())]
+    pub config: Option<PathBuf>,
     /// Comparison base ref; overrides review.base (default origin/main).
     #[arg(long, value_parser = nonempty, allow_hyphen_values = false)]
     pub base: Option<String>,
@@ -117,9 +119,9 @@ pub struct Build {
     #[command(flatten)]
     pub common: Common,
     /// Static output directory (default mokly-static/).
-    #[arg(long, value_parser = nonempty)]
-    pub out: Option<String>,
-    /// Fail on warnings before installing output.
+    #[arg(long, value_parser = nonempty_path())]
+    pub out: Option<PathBuf>,
+    /// Fail on warnings, except base dependencies, before installing output.
     #[arg(long)]
     pub strict: bool,
     /// Skip comparisons and base lookup.
@@ -148,7 +150,7 @@ pub struct Publish {
     /// Maximum parallel Blob requests, 1 through 32.
     #[arg(long, default_value = "8", value_parser = clap::value_parser!(u8).range(1..=32))]
     pub upload_concurrency: u8,
-    /// Fail on every build warning before uploading.
+    /// Fail on warnings, except base dependencies, before uploading.
     #[arg(long)]
     pub strict: bool,
     /// Skip comparisons and base lookup.
@@ -166,8 +168,8 @@ pub struct Connect {
     #[arg(long, value_parser = secret)]
     pub code: Option<Secret>,
     /// Configuration JSON path; otherwise search upward.
-    #[arg(long, value_parser = nonempty)]
-    pub config: Option<String>,
+    #[arg(long, value_parser = nonempty_path())]
+    pub config: Option<PathBuf>,
     /// Machine label; defaults to the host name.
     #[arg(long, value_parser = nonempty)]
     pub name: Option<String>,

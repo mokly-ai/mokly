@@ -7,6 +7,7 @@ use std::sync::Arc;
 use mokly_catalogue::config::ConfigLoader;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::CatalogueBuilder;
+use mokly_css::compile_lookups::CompileLookups;
 use mokly_graph::types::{GraphFactory, RenderGeneration};
 use mokly_source_interface::read_states::ReadStates;
 
@@ -32,6 +33,11 @@ pub struct PreparedServe {
 pub trait ServePreparation: Send + Sync {
     /// Validate all source and route identities before binding a port.
     fn prepare(&self, cwd: &Path, options: &Common) -> Result<PreparedServe, BuildError>;
+    /// Take the files of the good bundle of the last preparation. A step after the bundle can
+    /// fail because of one of them, and its error names none.
+    fn bundle_repairs(&self) -> Option<CompileLookups> {
+        None
+    }
     /// Supply only the final preparation after its watcher inputs are adopted.
     fn adopted(&self, _prepared: &PreparedServe) {}
     /// Cancel and join a failed or abandoned preparation attempt.

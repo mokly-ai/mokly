@@ -6,8 +6,8 @@ import type { MoklyViteLoaders } from "../vite.js";
 
 import { confinedFile } from "./paths.js";
 import { bundleViteConfig } from "./vite-config-bundle.js";
-import { viteConfigError } from "./vite-config-errors.js";
-import { viteFailure } from "./vite-errors.js";
+import { viteSetupFile } from "./vite-config-errors.js";
+import { viteSetupFailure } from "./vite-errors.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteSetupEnvironment } from "./vite-setup-environment.js";
@@ -16,6 +16,13 @@ import type { SetupRecord } from "./vite-setup-record.js";
 export const viteConfigFiles = ["js", "mjs", "ts", "cjs", "mts", "cts"].map(
   (extension) => `vite.config.${extension}`,
 );
+
+/** A loaded setup, with the place of a later failure that names no file. */
+export interface LoadedSetup {
+  config: UserConfig;
+  /** The config file or the Storybook folder. */
+  source: string;
+}
 
 /** Bundle local setup modules in memory and resolve installed packages for this side. */
 export async function loadViteConfig(
@@ -42,7 +49,7 @@ export async function loadOptionalViteConfig(
   lookup: ViteLookup,
   record: SetupRecord,
   loaders: MoklyViteLoaders,
-): Promise<UserConfig> {
+): Promise<LoadedSetup> {
   return loadConfig(vite, directory, file, lookup, record, loaders);
 }
 
@@ -53,8 +60,7 @@ async function loadConfig(
   lookup: ViteLookup,
   record: SetupRecord,
   argument: ConfigEnv | MoklyViteLoaders,
-) {
-  let locate = (error: unknown) => viteConfigError(error, file);
+): Promise<LoadedSetup> {
   try {
     const optional = "app" in argument;
     const selected = optional
@@ -62,7 +68,7 @@ async function loadConfig(
       : file;
     record.candidate(file);
     record.probe(file);
-    const loaded = await bundleViteConfig(
+    const exported = await bundleViteConfig(
       vite,
       directory,
       selected,
@@ -70,8 +76,6 @@ async function loadConfig(
       record,
       { optional },
     );
-    locate = loaded.locate;
-    const exported = loaded.exported;
     if (optional && typeof exported !== "function")
       throw new Error(
         "Export a function with defineMoklyVite from @mokly/mokly/vite.",
@@ -81,9 +85,14 @@ async function loadConfig(
       : exported);
     if (!isConfig(config))
       throw new Error("config must export or return an object.");
-    return config;
+    return { config, source: file };
   } catch (error) {
-    throw viteFailure(locate(error), lookup.paths, file, vite.version);
+    throw viteSetupFailure(
+      error,
+      lookup.paths,
+      viteSetupFile(error, record, { file }) ?? file,
+      vite.version,
+    );
   }
 }
 

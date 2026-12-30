@@ -24,6 +24,7 @@ fn ready_with(counts: ComparisonCounts) -> BuildChanges {
     BuildChanges::Ready(Arc::new(ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
+        affected_complete: true,
         warnings: vec![],
         review: ReviewResultV8 {
             schema_version: 8,
@@ -150,6 +151,7 @@ fn animated_steps_relabel_the_comparison_and_never_reach_its_completion_line() {
         },
         redactor: Arc::new(Redactor::default()),
         terminal: Arc::new(Unimock::new((
+            TerminalMock::columns.each_call(matching!()).returns(None),
             TerminalMock::stdout
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, text| {

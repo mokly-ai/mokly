@@ -1,35 +1,7 @@
 //! Runtime capabilities for the typed operation inventory.
 
 use crate::operation::Operation;
-
-/// Declare the gate and its complete inventory from one list.
-macro_rules! optional_configurations {
-    ($($(#[$doc:meta])* $kind:ident),+ $(,)?) => {
-        /// Runtime configuration required by groups of optional operations.
-        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        pub enum OptionalConfiguration {
-            $($(#[$doc])* $kind),+
-        }
-
-        impl OptionalConfiguration {
-            /// Every configuration that the public answer must cover.
-            pub const ALL: &[Self] = &[$(Self::$kind),+];
-        }
-    };
-}
-
-optional_configurations!(
-    /// Configured shared preview account.
-    PreviewSignIn,
-    /// Configured GitHub integration.
-    GitHub,
-    /// Configured billing service.
-    Billing,
-    /// Configured key ring for agent logins.
-    AgentLogins,
-    /// Configured branch sandboxes, which agent sessions and view sandboxes need.
-    BranchSandboxes,
-);
+use crate::optional_configuration::OptionalConfiguration;
 
 #[expect(missing_docs, reason = "each method name says what it selects")]
 impl Operation {
@@ -88,6 +60,11 @@ impl Operation {
                 | Self::GetViewSandbox
                 | Self::ReportViewSandboxReader
                 | Self::IssueViewSandboxScreenGrant
+                | Self::ListThreads
+                | Self::CreateThread
+                | Self::OpenThread
+                | Self::GetThread
+                | Self::UpdateThread
         )
     }
 
@@ -117,6 +94,7 @@ impl Operation {
             | Self::SetWorkspaceAgentLogin
             | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
             Self::CreateAgentBranch
+            | Self::CreateThread
             | Self::CreateAgentBranchSession
             | Self::SendAgentSessionMessage
             | Self::StartViewSandbox
@@ -222,11 +200,11 @@ impl Operation {
                     | Self::GetPublication
                     | Self::ListScreens
                     | Self::GetShareLink
-                    | Self::ListThreads
-                    | Self::CreateThread
-                    | Self::GetThread
-                    | Self::ResolveThread
-                    | Self::ReplyToThread
+                    | Self::ListCommentThreads
+                    | Self::CreateCommentThread
+                    | Self::GetCommentThread
+                    | Self::ResolveCommentThread
+                    | Self::ReplyToCommentThread
                     | Self::EditComment
                     | Self::DeleteComment
                     | Self::GetProject

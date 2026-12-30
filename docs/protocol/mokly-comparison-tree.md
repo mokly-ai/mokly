@@ -1,6 +1,6 @@
 # Comparison Tree Model
 
-Status: A Review-ignore region that holds the first content of a `pre` or a `listing` still drops a leading line feed, until the pre line feed item (`plans/follow-ups/ignore-region-drops-pre-line-feed.md`) keeps it. The end comment of a Review-ignore region still adds a wrapper around a nested `noscript`, until the private comments item (`plans/follow-ups/private-comments-force-noscript-replacement.md`) writes the fallback without it.
+Status: A `form` that is not correctly nested in a `noscript` can keep that `noscript` open past its end tag. The content after the `noscript` then becomes a part of it in the published bytes, and a browser with scripts hides that content. The misnested form item (`plans/follow-ups/misnested-form-in-noscript-hides-later-content.md`) fixes it.
 
 The [comparison contract](./mokly-comparison.md) uses the following tree model.
 
@@ -27,6 +27,17 @@ as its innermost scope.
 Formatting clones that the adoption agency algorithm creates and elements that
 the parser implies take their position in the tree; nothing refers to the
 token that created them.
+
+A `template` element whose `shadowrootmode` is `open` or `closed`, in any
+letter case, stays with the element that a browser attaches its shadow root to.
+When the parser moves the other children of that element into a formatting
+clone, the template does not move. The rules of the HTML standard decide which
+elements can host a shadow root. An element hosts only its first such template,
+so a later one moves like other content. A region that holds no other content than
+the template and white space stays around the template on the host, and the white
+space moves. The served bytes write the mode in
+lowercase, and a browser attaches the same shadow root for them as for the
+authored markup.
 
 Usage and comparison ownership derive from the tree that the HTML5 parsing
 algorithm builds from the composed bytes. Content moved by that parser
@@ -60,8 +71,10 @@ that runs scripts ends the outer element at the first `</noscript` end tag,
 and a browser without scripts parses the content as elements. Serialization
 omits the inner end tag when an end tag of an enclosing element closes the
 inner element, with no other node or marker between them, so the parse keeps
-the authored tree. Otherwise an empty SVG or MathML element named `noscript`
-closes in its start tag. Any other inner element keeps its name, its
+the authored tree. An end tag does not count when parser repair has already
+closed its element. Otherwise an empty SVG or MathML element named `noscript`
+closes in its start tag. A Review-ignore region writes no marker, so only its
+content counts for these rules. Any other inner element keeps its name, its
 attributes, and its children inside a wrapper of its namespace: an HTML
 `applet`, an SVG `g`, or a MathML `mrow`. The wrapper adds one parent to the
 parsed tree. The end tag of a wrapper closes the inner element and no authored
@@ -93,4 +106,43 @@ Serialization omits private markers and attributes inside plaintext mode. Other
 HTML text modes follow the parser-context namespace, including component grafts
 inside SVG and MathML. Foreign raw-text tag names keep text escaped.
 `pre`, `textarea`, and `listing`
-preserve the leading line feed that the HTML parser would otherwise remove.
+preserve the leading line feed that the HTML parser would otherwise remove,
+also when a Review-ignore region holds it.
+
+## Srcdoc Documents
+
+The `srcdoc` value of an HTML `<iframe>` is a document. The canonical form of a
+view holds that document in its own canonical form, not as attribute text. The
+[materiality rule](./mokly-comparison.md#materiality) applies to it with these
+differences:
+
+- Two values with equal text are equal, also when a move changes the file that
+  a relative URL in them names. The
+  [resource evidence](./mokly-comparison.md#resources) of the view then
+  reports each file that differs.
+- Each URL in a reference position, in a `style` attribute, or in `<style>`
+  text compares by its catalogue route, with its query and fragment. A file
+  that moved with equal bytes compares by the route of its counterpart, under
+  the [move rule](./mokly-moves.md#normalisation).
+- Head `<style>` elements, `mokly-` comments, and `data-mokly-` attributes
+  stay material, because no rule evidence and no link metadata exists for them.
+- Text in `listing`, `plaintext`, and `xmp` elements keeps its white space, as
+  in `pre`, because a browser shows it.
+- A `srcdoc` document holds no region. An ignore wrapper in it is an ordinary
+  element, and its content counts.
+
+A value can hold more `srcdoc` values. The outermost value has level 1. A value
+at level 9 or deeper compares as text, because each level repeats the text of
+all levels inside it.
+
+A `<base href>` in a `srcdoc` document can change the file that each of its URLs
+names. The URLs of that document, and of each `srcdoc` document in it, then
+compare as written. A `<base href>` in the view does the same for each `srcdoc`
+document of the view.
+
+So these differences are not material: the relative spelling and the depth of a
+URL, attribute order, quotes, entity spelling, letter case of names, runs of
+white space outside raw text, and markup that the HTML parser repairs to the
+same tree. Text, attribute values, CSS, comments, and the files that the URLs
+name stay material. A `srcdoc` document is never in quirks mode, so the public
+and system ids of its doctype do not count.

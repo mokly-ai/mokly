@@ -4,7 +4,9 @@
  * the pages and the edits of the old entry are dropped by the owner of the
  * entry's state: the next render of the new entry asks for a new page, and a
  * return to an entry shows none of its earlier edits. A render of the old
- * entry that waits or runs stops at the switch, as at an unmount.
+ * entry that waits or runs stops at the switch, as at an unmount. While the
+ * file of the entry loads again, its edits wait, and another row of the same
+ * variant set never takes them.
  */
 
 import assert from "node:assert/strict";
@@ -32,6 +34,15 @@ import {
 import { FakeDataSource, flush, liveDescriptor } from "./data_fakes.js";
 
 type PanelProps = Parameters<typeof ComponentControlsPanel>[0];
+
+/** The entry that the workspace shows. */
+interface ShownEntry {
+  owner: string;
+  /** Whether the file of the entry still loads. */
+  loads?: boolean;
+  /** The path of the shown row, the edited one by default. */
+  path?: string;
+}
 
 async function mountControls(t: TestContext) {
   const descriptor = liveDescriptor("2".repeat(64));
@@ -62,20 +73,21 @@ async function mountControls(t: TestContext) {
   const recovery = new RetryFocus();
   GlobalRegistrator.register({ url: url.href });
   const hook = renderHook(
-    ({ owner }: { owner: string }) =>
+    ({ loads = false, owner, path = target.path }: ShownEntry) =>
       useComponentControls({
         owner,
+        path,
         comparing: false,
         contexts: [view],
         data,
         frames: [],
         recovery,
         selected: undefined,
-        target,
+        target: loads ? undefined : target,
         workspaceRef: { current: null },
       }),
     {
-      initialProps: { owner: "first" },
+      initialProps: { owner: "first" } as ShownEntry,
       wrapper: ({ children }: { children: ReactNode }) => (
         <ShellStoreProvider
           context={{}}
@@ -152,4 +164,31 @@ test("a switch to another owner stops the old owner's running render and its wai
   hook.rerender({ owner: "second" });
   await settle(() => t.mock.timers.tick(EDIT_DEBOUNCE_MS));
   assert.equal(live.renders.length, 0);
+});
+
+test("the edits of a row wait while its file loads, and end when another row shows", async (t) => {
+  const { edit, editor, hook, live, settle } = await mountControls(t);
+  const unedited = editor();
+  await edit("Go on");
+  const edited = editor();
+  const running = live.renders.shift();
+  assert.ok(running, "the edit must request a render");
+
+  await settle(() => hook.rerender({ owner: "first", loads: true }));
+  assert.equal(running.signal.aborted, true);
+  assert.deepEqual(
+    [hook.result.current.panel, hook.result.current.pending],
+    [null, false],
+  );
+  await settle(() => hook.rerender({ owner: "first" }));
+  assert.equal(editor(), edited);
+  assert.deepEqual(
+    live.renders.map(({ input }) => input.request.overrides),
+    [running.input.request.overrides],
+  );
+
+  await settle(() => hook.rerender({ owner: "first", loads: true }));
+  hook.rerender({ owner: "first", loads: true, path: "components/action" });
+  await settle(() => hook.rerender({ owner: "first" }));
+  assert.equal(editor(), unedited);
 });

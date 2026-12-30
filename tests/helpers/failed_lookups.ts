@@ -3,19 +3,21 @@ import path from "node:path";
 import type { TestContext } from "node:test";
 
 import type { BundlePart } from "../../packages/mokly/src/generated/sidecar/BundlePart.js";
+import type { Dependency } from "../../packages/mokly/src/generated/sidecar/Dependency.js";
 
 import { nativeRoot, write } from "./native_resolution.js";
 import { bundleParams, cssParams, startSidecar } from "./sidecar.js";
 
 type Lookups = Record<string, string | null>;
 
-/** The error text and the lookups of a request that must fail. */
+/** The error text, the lookups, and the reported folders of a request that must fail. */
 export async function failure(request: Promise<unknown>) {
   const error = await request.then(
     () => assert.fail("the request must fail"),
-    (error: Error & { lookups?: Lookups }) => error,
+    (error: Error & { lookups?: Lookups; folders?: Dependency[] }) => error,
   );
-  return { message: error.message, lookups: error.lookups ?? {} };
+  const { message, lookups = {}, folders = [] } = error;
+  return { message, lookups, folders };
 }
 
 /** A project in a new folder, with a bundle request and a PostCSS request for it. */

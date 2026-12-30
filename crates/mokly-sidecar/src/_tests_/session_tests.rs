@@ -37,6 +37,8 @@ fn bundle_render_and_definition_errors_allow_another_request() {
                     error: RemoteError {
                         postcss: None,
                         lookups: None,
+                        folders: Vec::new(),
+                        changed_layouts: Default::default(),
                         code,
                         message: "source diagnostic".into(),
                     },
@@ -99,6 +101,8 @@ fn a_remote_protocol_failure_retains_its_code() {
                 error: RemoteError {
                     postcss: None,
                     lookups: None,
+                    folders: Vec::new(),
+                    changed_layouts: Default::default(),
                     code: RemoteCode::Request(RequestCode::SidecarProtocol),
                     message: "invalid request".into(),
                 },

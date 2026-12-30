@@ -5,10 +5,12 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
+use crate::serve_main_loads::MainLoads;
 use crate::serve_watch_attempts::Attempts;
 use crate::serve_watch_events;
 use crate::serve_watch_files::{self, NativeObservers, Observers};
 use crate::serve_watch_plan::{Coverage, PlanInputs, PlanRecord};
+use crate::serve_watch_rules;
 use crate::serve_watch_state::{self, State};
 use async_trait::async_trait;
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -63,34 +65,32 @@ pub struct CandidateWatch {
 }
 
 impl WatchedInputs {
-    pub(super) fn new(tree: Arc<dyn SourceTree>, config: &ResolvedConfig) -> Result<Self> {
-        let plan = watch_result(Plan::new(config, &[], &[], &BTreeSet::new()))?;
+    pub(super) fn new(
+        tree: Arc<dyn SourceTree>,
+        config: &ResolvedConfig,
+        loads: Arc<MainLoads>,
+    ) -> Result<Self> {
         let factory: Arc<dyn Observers> = Arc::new(NativeObservers(tree));
+        let mut plan = watch_result(Plan::new(config, &[], &[], &BTreeSet::new()))?;
+        plan.link_rules(&serve_watch_rules::links(config, factory.as_ref()));
         let observer = factory.attach(&plan)?;
         let started = factory.now();
         Ok(Self {
             factory,
-            state: Arc::new(Mutex::new(State {
-                plan,
-                observer,
-                generation: None,
-                pending: BTreeSet::new(),
-                refresh: false,
-                failed: false,
-                attempts: Attempts::default(),
-                attach_reported: false,
-                closed: false,
-                started,
-                record: None,
-                repairs: None,
-            })),
+            state: Arc::new(Mutex::new(State::new(plan, observer, started, loads))),
             ready: Arc::new(Notify::new()),
         })
     }
 
+    /// The inputs of the plan of `prepared`.
+    fn inputs<'p>(&self, prepared: &'p PreparedServe) -> PlanInputs<'p> {
+        let links = serve_watch_rules::links(&prepared.config, self.factory.as_ref());
+        PlanInputs::of(prepared, links, self.factory.as_ref())
+    }
+
     /// Replay a change for each unobserved input that changed since the preparation began.
     fn replay(&self, observer: &Arc<dyn Observer>, coverage: &Coverage<'_>) {
-        if coverage.unobserved.is_empty() && coverage.unobserved_directories.is_empty() {
+        if coverage.is_complete() {
             return;
         }
         let started = self.state.lock().unwrap_or_else(|e| e.into_inner()).started;
@@ -104,10 +104,7 @@ impl WatchedInputs {
 #[async_trait]
 impl WatchInputs for WatchedInputs {
     fn begin(&self) {
-        let started = self.factory.now();
-        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        state.started = started;
-        state.attempts.begin(started);
+        serve_watch_state::begin(&self.state, self.factory.as_ref());
     }
     fn candidate(&self, prepared: &PreparedServe) -> Result<CandidateWatch> {
         let (recorded, active) = {
@@ -118,7 +115,7 @@ impl WatchInputs for WatchedInputs {
                 current.observer.clone(),
             )
         };
-        let inputs = PlanInputs::of(prepared);
+        let inputs = self.inputs(prepared);
         if let Some(record) = recorded.filter(|record| record.matches(&inputs)) {
             self.replay(&active, &record.coverage(active.as_ref(), prepared));
             return Ok(record.candidate(active, false));
@@ -127,14 +124,18 @@ impl WatchInputs for WatchedInputs {
         let (changed, old, previous) = {
             let current = self.state.lock().unwrap_or_else(|e| e.into_inner());
             (
-                current.plan.roots != record.plan.roots,
+                !current.plan.same_roots(&record.plan),
                 current.observer.clone(),
                 current.active_plan(),
             )
         };
-        let coverage = record.coverage(old.as_ref(), prepared);
+        let mut coverage = record.coverage(old.as_ref(), prepared);
         if changed {
-            let observer = self.factory.attach(&record.plan)?;
+            let files = self.factory.as_ref();
+            let (observer, spared) = serve_watch_state::attach(&self.state, files, &record.plan)?;
+            if spared {
+                coverage = record.coverage(old.as_ref(), prepared);
+            }
             let recheck = !old.covers(&record.plan);
             if !recheck {
                 self.replay(&observer, &coverage);
@@ -148,7 +149,7 @@ impl WatchInputs for WatchedInputs {
         Ok(record.candidate(old, false))
     }
     fn recheck(&self, candidate: &mut CandidateWatch, prepared: &PreparedServe) -> Result<()> {
-        let record = Arc::new(PlanRecord::new(PlanInputs::of(prepared))?);
+        let record = Arc::new(PlanRecord::new(self.inputs(prepared))?);
         let coverage = record.coverage(candidate.observer.as_ref(), prepared);
         watch_result(candidate.observer.replace(&record.plan))?;
         self.replay(&candidate.observer, &coverage);
@@ -172,9 +173,12 @@ impl WatchInputs for WatchedInputs {
             state.generation = Some(prepared.generation.clone());
             state.failed = false;
             state.attempts = Attempts::default();
+            state.moves.end(self.factory.now());
             state.repairs = None;
+            state.ways = None;
             state.attach_reported = false;
             state.refresh = true;
+            state.ended = true;
             let observer: Arc<dyn ResourceObserver> = self.clone();
             prepared
                 .generation
@@ -235,14 +239,10 @@ impl WatchInputs for WatchedInputs {
         Ok(())
     }
     fn failed(&self, lookups: Option<&CompileLookups>, failure: &[BuildDiagnostic]) {
-        serve_watch_state::failed(&self.state, lookups, failure, self.factory.now());
+        serve_watch_state::failed(&self.state, lookups, failure, self.factory.as_ref());
     }
     fn plan(&self) -> Plan {
-        self.state
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .plan
-            .clone()
+        serve_watch_state::lock(&self.state).plan.clone()
     }
 }
 
@@ -279,11 +279,11 @@ pub(crate) mod serve_watch_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_coverage_tests.rs"]
-mod serve_watch_coverage_tests;
+pub(crate) mod serve_watch_coverage_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_stale_tests.rs"]
-mod serve_watch_stale_tests;
+pub(crate) mod serve_watch_stale_tests;
 
 #[cfg(test)]
 #[path = "_tests_/serve_watch_states_tests.rs"]

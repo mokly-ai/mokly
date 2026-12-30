@@ -26,6 +26,11 @@ pub enum MessagePart {
     /// A value from outside Mokly's source code, such as an authored name, a
     /// path, or the text of a parser or of the system.
     Input(String),
+    /// A value like [`MessagePart::Input`] whose line feeds are layout: the text
+    /// of a tool or an error of unknown origin, which can hold a JavaScript
+    /// stack. A reader that prints several lines can break a line at each one.
+    /// The boxed text keeps each part as small as a plain input part.
+    InputLines(Box<str>),
     /// A value from outside Mokly's source code, like
     /// [`MessagePart::Input`], that prints in an escaped form, such as the
     /// body of a JSON string. The part holds the raw value, so a reader that
@@ -59,6 +64,7 @@ impl MessagePart {
         match self {
             Self::Fixed(text) => text.as_str(),
             Self::Input(text) => text,
+            Self::InputLines(text) => text,
             Self::Escaped(input) => input.value(),
             Self::LeftOut(part) => part.text(),
         }
@@ -91,6 +97,7 @@ impl MessagePart {
         let (boxed, value) = match part {
             Self::Fixed(_) | Self::LeftOut(_) => (None, None),
             Self::Input(value) => (None, Some(value.capacity())),
+            Self::InputLines(value) => (None, Some(value.len())),
             Self::Escaped(input) => (Some(size_of::<EscapedInput>()), Some(input.capacity())),
         };
         left_out.into_iter().chain(boxed).chain(value)
@@ -113,6 +120,13 @@ impl MessageText {
     /// [`MessageText::push_input`] does.
     pub fn input(mut self, value: impl Display) -> Self {
         self.push_input(value);
+        self
+    }
+
+    /// Add a value from outside Mokly's source code that can hold several lines,
+    /// as [`MessageText::push_input_lines`] does.
+    pub fn input_lines(mut self, value: impl Display) -> Self {
+        self.push_input_lines(value);
         self
     }
 
@@ -147,6 +161,13 @@ impl MessageText {
     /// reader that hides secrets hides them in it.
     pub fn push_input(&mut self, value: impl Display) {
         self.parts.push(MessagePart::Input(value.to_string()));
+    }
+
+    /// Add a value from outside Mokly's source code, formatted at once, whose line
+    /// feeds are layout, such as the text of a tool with a JavaScript stack.
+    pub fn push_input_lines(&mut self, value: impl Display) {
+        self.parts
+            .push(MessagePart::InputLines(value.to_string().into()));
     }
 
     /// Add a value from outside Mokly's source code, formatted at once, that

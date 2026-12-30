@@ -7,7 +7,8 @@ use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_files::generated_snapshot_path;
 use crate::comparison_pass_files::BeforeFiles;
-use crate::stage_support::{Writes, active, writer, writer_with_spill_limit};
+use crate::stage_spill_support::writer_with_spill_limit;
+use crate::stage_support::{Writes, active, writer};
 use crate::stage_writer::StageWriter;
 
 use super::marker_support::{classified, generation_with_public_files, rendered_artifact};
@@ -157,7 +158,7 @@ fn public_wrappers_keep_only_active_html_embed_sources() {
 }
 
 #[test]
-fn restores_late_embed_targets_and_removes_the_scratch_directory() {
+fn restores_late_embed_targets_from_one_scratch_file_outside_the_stage() {
     let (stage, writes) = writer_with_spill_limit(SPLIT_LIMIT);
     assert_marker_and_retention(stage, &writes);
     assert_spill(&writes.lock().unwrap(), 10);
@@ -282,12 +283,6 @@ fn before_documents<'a>(writes: &'a Writes, root: &str) -> Vec<(&'a str, &'a [u8
 
 fn assert_spill(writes: &Writes, reads: usize) {
     assert_eq!(writes.reads.len(), reads, "restored scratch files");
-    assert_eq!(writes.removed, [".before-documents"]);
+    assert_eq!(writes.scratch.len(), 1, "one scratch file for the store");
     assert_eq!(writes.directories, BTreeSet::from([String::new()]));
-    assert!(
-        writes
-            .files
-            .iter()
-            .all(|file| !file.path.starts_with(".before-documents/"))
-    );
 }

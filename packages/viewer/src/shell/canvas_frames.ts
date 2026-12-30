@@ -187,7 +187,7 @@ function variantSetFrames(
  * `previewViews` when it is given.
  */
 export function workspaceFrames(
-  data: WorkspaceData,
+  data: Pick<WorkspaceData, "entry" | "variants">,
   shown: CanvasShown,
   previewViews?: readonly GeneratedComponentView[],
 ): CanvasFramePlan[] {

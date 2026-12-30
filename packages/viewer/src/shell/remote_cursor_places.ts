@@ -4,9 +4,11 @@
  * point less the reader's own scroll of that frame stands on the frame, and
  * the pointer hides while that point falls outside the part of the document
  * that the frame shows. Beside the frame, the point maps the same way, held
- * inside the frame's area, and the offset follows in screen pixels, each
- * part shortened to the gap between the frame and the next frame on that
- * side. A pointer whose tip falls outside the stage hides.
+ * inside the frame's area, and the offset follows in screen pixels. Each
+ * part of it is shortened to the gap between the frame and the next frame on
+ * that side. An offset that still ends inside another frame stops where its
+ * path first enters a frame, so the tip stands on no other frame. A pointer
+ * whose tip falls outside the stage hides.
  */
 
 import type { CanvasCursorPlace } from "@mokly/ui/canvas-cursor";
@@ -72,17 +74,57 @@ function frameGaps(area: CanvasRect, areas: readonly CanvasRect[]): FrameGaps {
   return gaps;
 }
 
+/** The shares of a path along one axis at which it enters and leaves a span. */
+function crossing(from: number, move: number, low: number, high: number) {
+  if (move === 0)
+    return from > low && from < high
+      ? { enter: -Infinity, leave: Infinity }
+      : { enter: Infinity, leave: -Infinity };
+  const first = (low - from) / move;
+  const second = (high - from) / move;
+  return { enter: Math.min(first, second), leave: Math.max(first, second) };
+}
+
+/**
+ * The share of a pointer's offset that its tip follows: all of it while it
+ * ends in no other frame, or else the part before its path first enters one.
+ * An offset that passes a frame and ends in a gap stays whole, because a
+ * sender anchors past a frame that takes no part in its own stage, so the
+ * offset can end at the sender's own point. An edge is no part of a frame.
+ */
+function freeShare(
+  from: Point,
+  offset: Point,
+  area: ParticipatingArea,
+  areas: readonly FrameArea[],
+): number {
+  let free = 1;
+  let lands = false;
+  for (const other of areas) {
+    if (other.frame === area.frame) continue;
+    const { left, top, width, height } = other;
+    const x = crossing(from.x, offset.x, left, left + width);
+    const y = crossing(from.y, offset.y, top, top + height);
+    const enter = Math.max(x.enter, y.enter, 0);
+    const leave = Math.min(x.leave, y.leave);
+    if (enter >= Math.min(leave, 1)) continue;
+    free = Math.min(free, enter);
+    lands ||= leave > 1;
+  }
+  return lands ? free : 1;
+}
+
 /**
  * The point of a pointer in section coordinates, or undefined while it
  * falls outside the part of the document that its frame shows.
  */
 function sectionPoint(
-  cursor: RemoteCursor,
+  { pointer }: RemoteCursor,
   area: ParticipatingArea,
   areas: readonly FrameArea[],
   zoom: number,
 ): Point | undefined {
-  const { dx, dy, x, y } = cursor.pointer;
+  const { dx, dy, x, y } = pointer;
   const width = area.width / zoom;
   const height = area.height / zoom;
   const local = { x: x - area.sample.scrollX, y: y - area.sample.scrollY };
@@ -92,16 +134,18 @@ function sectionPoint(
     (local.x < 0 || local.y < 0 || local.x > width || local.y > height)
   )
     return undefined;
-  const held = { x: clamp(local.x, 0, width), y: clamp(local.y, 0, height) };
-  const gaps = over ? undefined : frameGaps(area, areas);
-  return {
-    x:
-      area.left +
-      held.x * zoom +
-      (gaps ? clamp(dx, -gaps.left, gaps.right) : 0),
-    y:
-      area.top + held.y * zoom + (gaps ? clamp(dy, -gaps.top, gaps.bottom) : 0),
+  const held = {
+    x: area.left + clamp(local.x, 0, width) * zoom,
+    y: area.top + clamp(local.y, 0, height) * zoom,
   };
+  if (over) return held;
+  const gaps = frameGaps(area, areas);
+  const offset = {
+    x: clamp(dx, -gaps.left, gaps.right),
+    y: clamp(dy, -gaps.top, gaps.bottom),
+  };
+  const free = freeShare(held, offset, area, areas);
+  return { x: held.x + offset.x * free, y: held.y + offset.y * free };
 }
 
 /**
@@ -116,12 +160,13 @@ export function remoteCursorPlaces(
   const { room, view } = layout;
   const areas = frameAreas(layout, view.zoom);
   const origin = drawnOrigin(view);
-  return cursors.flatMap(({ id, person, pointer }) => {
+  return cursors.flatMap((cursor) => {
+    const { id, person, pointer } = cursor;
     const area = participating.find((candidate) =>
       sameFrameRef(candidate.frame, pointer.frame),
     );
     if (!area) return [];
-    const at = sectionPoint({ id, person, pointer }, area, areas, view.zoom);
+    const at = sectionPoint(cursor, area, areas, view.zoom);
     if (!at) return [];
     const x = origin.x + at.x - room.left;
     const y = origin.y + at.y - room.top;

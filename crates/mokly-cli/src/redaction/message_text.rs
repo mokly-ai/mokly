@@ -26,6 +26,7 @@ impl Message {
         text.parts().iter().fold(self, |message, part| match part {
             MessagePart::Fixed(words) => message.fixed_with(*words, feeds),
             MessagePart::Input(value) => message.input_with(value, feeds),
+            MessagePart::InputLines(value) => message.input_with(value, feeds),
             MessagePart::Escaped(input) => message.escaped_input(input.value(), input.escape()),
             MessagePart::LeftOut(part) => message.left_out(left_out(part)),
         })
@@ -63,6 +64,14 @@ impl Message {
             .part(Part::BreakEnd(fixed!("")))
     }
 
+    /// Return true when the message prints on more than one line.
+    pub(crate) fn has_line_breaks(&self) -> bool {
+        self.parts().iter().any(|part| match part {
+            Part::Input(_) | Part::Escaped(..) | Part::EscapedLineFeed => false,
+            part => part.prints() && part.text().contains('\n'),
+        })
+    }
+
     /// Add the text that the next break prints in the place of.
     pub(super) fn cut_text(self, text: &MessageText) -> Self {
         text.parts().iter().fold(self, |message, part| {
@@ -91,11 +100,13 @@ impl Message {
 }
 
 /// The part of a message for a part that does not print: fixed text stays
-/// fixed, and each other part is input.
+/// fixed, an escaped value keeps its escape, so a match reads both spellings,
+/// and each other part is input.
 pub(super) fn left_out(part: &MessagePart) -> Part {
     match part {
         MessagePart::Fixed(words) => Part::Fixed(*words),
         MessagePart::LeftOut(part) => left_out(part),
+        MessagePart::Escaped(input) => Part::Escaped(input.value().to_owned(), input.escape()),
         part => Part::Input(part.text().to_owned()),
     }
 }

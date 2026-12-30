@@ -14,6 +14,8 @@ import type { PresenceClock } from "../../presence/outbox";
 import { ProjectPresence } from "../../presence/store";
 import type { PresenceOptions } from "../../presence/store";
 
+import { ReaderTab } from "./reader-tab";
+
 /** The reader of each presence test, and the commit their page shows. */
 export const reader = "reader";
 export const commit = "a".repeat(40);
@@ -22,10 +24,14 @@ const branch = "feature/checkout";
 
 /**
  * A tab's time that only a test moves: `tick` runs every timer that is due,
- * then every animation frame that was asked for.
+ * then every animation frame that was asked for, unless `painting` is off.
  */
 export class TestClock implements PresenceClock {
   time = 1_000;
+  /** Whether frames run. A browser runs none in a hidden tab. */
+  painting = true;
+  /** Whether a timer drops the fraction of its wait, as a browser's does. */
+  wholeWaits = false;
   private frames = new Set<() => void>();
   private timers = new Set<{ at: number; run: () => void }>();
 
@@ -40,7 +46,8 @@ export class TestClock implements PresenceClock {
   };
 
   later = (delayMs: number, run: () => void) => {
-    const timer = { at: this.time + delayMs, run };
+    const wait = this.wholeWaits ? Math.trunc(delayMs) : delayMs;
+    const timer = { at: this.time + wait, run };
     this.timers.add(timer);
     return () => {
       this.timers.delete(timer);
@@ -55,6 +62,7 @@ export class TestClock implements PresenceClock {
         this.timers.delete(timer);
         timer.run();
       }
+    if (!this.painting) return;
     const frames = [...this.frames];
     this.frames.clear();
     for (const frame of frames) frame();
@@ -164,16 +172,21 @@ export function testLive(clock: TestClock) {
       return true;
     },
   };
+  const connect = () => {
+    open = true;
+    subscription?.onState?.("up");
+  };
   return {
     live,
     sent,
     sentAt,
     /** Whether presence still listens to the project's socket. */
     listened: () => subscription !== undefined,
+    /** The socket opens, before the server sends its list. */
+    connect,
     /** The socket opens, and the server sends its list. */
     open: (...participants: Participant[]) => {
-      open = true;
-      subscription?.onState?.("up");
+      connect();
       subscription?.onPresence?.({ type: "presence", participants });
     },
     drop: () => {
@@ -197,7 +210,6 @@ export function testLive(clock: TestClock) {
 export function presenceFixture() {
   const clock = new TestClock();
   const socket = testLive(clock);
-  const navigations: PresenceLocation[] = [];
   const views: StageView[] = [];
   const set: SetView[] = [];
   const visibility = new EventTarget();
@@ -214,9 +226,8 @@ export function presenceFixture() {
     },
   });
   presence.start();
-  const detach = presence.attach({
-    navigate: (location) => navigations.push(location),
-  });
+  const page = new ReaderTab(presence);
+  const detach = presence.attach({ navigate: page.navigate });
   presence.stage(stageHandle(views, set));
   const turn = (shown: boolean) => {
     visible = shown;
@@ -227,10 +238,13 @@ export function presenceFixture() {
     clock,
     sent: socket.sent,
     sentAt: socket.sentAt,
-    navigations,
+    navigations: page.navigations,
+    /** The navigation of each place that presence asked the page to open. */
+    asked: page.asked,
     views,
     /** Each view that presence set, with whether it asked for its frame. */
     set,
+    connect: socket.connect,
     open: socket.open,
     drop: socket.drop,
     failOpen: socket.failOpen,
@@ -245,12 +259,17 @@ export function presenceFixture() {
       from: string | null = commit,
       extra?: Partial<PresenceLocation>,
     ) {
-      presence.place({ kind: "ready", place: place(screenPath, from, extra) });
+      page.report("ready", place(screenPath, from, extra));
     },
     /** The reader's page opens a place while its live screens start. */
     opens(target: PresenceLocation) {
-      presence.place({ kind: "pending", place: target });
+      page.report("pending", target);
     },
+    loads: page.loads,
+    leaves: page.leaves,
+    goesBack: page.goesBack,
+    presses: page.presses,
+    keeps: page.keeps,
     /** The reader's stage shows a section, as after an entry opens. */
     shows(zoom = 1, screenPath = "specs/home") {
       presence.stageViewChange({

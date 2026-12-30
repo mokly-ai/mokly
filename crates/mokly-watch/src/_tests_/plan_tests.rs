@@ -55,10 +55,7 @@ fn root(name: &str) -> ResolvedRoot {
     }
 }
 fn event(path: &str, kind: Kind) -> Event {
-    Event {
-        path: Path::new("/repo").join(path),
-        kind,
-    }
+    Event::new(Path::new("/repo").join(path), kind)
 }
 
 #[test]

@@ -6,7 +6,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useSyncExternalStore,
 } from "react";
 
 import { useOwnedState } from "./entry_owner.js";
@@ -17,6 +16,7 @@ import {
   type ShellFrameSession,
 } from "./frame_registry.js";
 import { canvasHighlightFocus, highlightDepths } from "./highlight_focus.js";
+import { ObsoleteInspection } from "./inspection_work.js";
 import { useShellRoot } from "./root_context.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
 import { WorkspaceHighlightOverlay } from "./workspace_highlight_overlay.js";
@@ -33,6 +33,7 @@ import {
   type WorkspaceInspectionInput,
   type WorkspaceInspectionResult,
 } from "./workspace_inspection_runtime.js";
+import { useInspectionStores } from "./workspace_inspection_stores.js";
 
 /**
  * Own the workspace's highlight: the masks and labels of the instances at
@@ -52,31 +53,20 @@ import {
  * returns focus to the switch. In another tab focus stays, unless a label
  * that goes with the highlight has it: focus then moves to the right panel's
  * selected tab.
+ *
+ * An entry without views, such as a page, has nothing to highlight. The hook
+ * then hears no frame, keeps no geometry and takes no Escape, but it still
+ * releases a highlight that was on when the last view went.
  */
 export function useWorkspaceInspection(
   input: WorkspaceInspectionInput,
 ): WorkspaceInspectionResult {
   const registry = useOptionalShellFrameRegistry();
-  const subscribe = useCallback(
-    (listener: () => void) => registry?.subscribe(listener) ?? (() => {}),
-    [registry],
-  );
-  const snapshot = useCallback(() => registry?.snapshot() ?? 0, [registry]);
-  const revision = useSyncExternalStore(subscribe, snapshot, () => 0);
+  const idle = input.views.length === 0;
+  const heard = idle ? undefined : registry;
   const inspection = registry?.inspection;
-  const subscribeInspection = useCallback(
-    (listener: () => void) => inspection?.subscribe(listener) ?? (() => {}),
-    [inspection],
-  );
-  const inspectionSnapshot = useCallback(
-    () => inspection?.getSnapshot().active?.id ?? 0,
-    [inspection],
-  );
-  const activeInspection = useSyncExternalStore(
-    subscribeInspection,
-    inspectionSnapshot,
-    () => 0,
-  );
+  const { activeInspection, keptInspection, revision } =
+    useInspectionStores(heard);
   const sessions = useMemo(
     () =>
       registry
@@ -102,9 +92,7 @@ export function useWorkspaceInspection(
   const focus = canvasHighlightFocus(input.canvas, registry);
   const depths = highlightDepths(sessions, focus);
   const workspaceHighlighting = Boolean(
-    highlighting &&
-    claim.current?.id === activeInspection &&
-    inspection?.current(claim.current),
+    highlighting && claim.current && inspection?.shows(claim.current),
   );
   const baseAvailability = inspectionAvailability(input, sessions);
   const availability = presentationFailed
@@ -168,6 +156,7 @@ export function useWorkspaceInspection(
     root,
     demanded,
     setPresentationFailed,
+    !idle,
   );
   useEffect(
     () => setPresentationFailed(false),
@@ -176,17 +165,12 @@ export function useWorkspaceInspection(
 
   useEffect(() => {
     if (!highlighting) return;
-    const currentClaim = claim.current;
-    if (
-      currentClaim &&
-      currentClaim.id === activeInspection &&
-      inspection?.current(currentClaim)
-    )
-      return;
+    // The registry answers, because an entry without views hears no claim.
+    if (claim.current && inspection?.shows(claim.current)) return;
     claim.current = undefined;
     latest.current.highlighting = false;
     setHighlighting(false);
-  }, [activeInspection, highlighting, inspection]);
+  }, [activeInspection, highlighting, inspection, keptInspection]);
 
   useEffect(() => {
     if (!highlighting || !registry) return;
@@ -207,19 +191,25 @@ export function useWorkspaceInspection(
           geometry,
         ),
       )
-      .catch(() => {
+      .catch((error: unknown) => {
         // A superseded presentation fails by design, and changes nothing.
         if (
+          !(error instanceof ObsoleteInspection) &&
           mounted.current &&
           newest() &&
           registry.inspection.current(currentClaim)
         ) {
           setPresentationFailed(true);
+          // The highlight before this one shows again.
+          void registry.inspection.fail(currentClaim);
+          claim.current = undefined;
           clearPresentation(null);
         }
       });
-    // The keys of each frame's depth start a presentation, not the focus.
+    // The keys of each frame's depth start a presentation, not the focus. The
+    // claim that comes back after a newer operation failed starts one too.
   }, [
+    activeInspection,
     availability.available,
     availability.reason,
     clearPresentation,
@@ -231,16 +221,16 @@ export function useWorkspaceInspection(
   ]);
 
   useEffect(() => {
-    if (!registry) return;
-    return registry.inspection.subscribeEvents((session, event) => {
+    if (!heard) return;
+    return heard.inspection.subscribeEvents((session, event) => {
       if (!latest.current.sessions.includes(session)) return;
       receiveWorkspaceFrameEvent(event, latest.current.highlighting, () =>
         clearPresentation(escapeFocus()),
       );
     });
-  }, [clearPresentation, escapeFocus, registry]);
+  }, [clearPresentation, escapeFocus, heard]);
 
-  useShellKeyAction("endHighlight", (target) => {
+  const endHighlight = (target: EventTarget | null): boolean => {
     if (
       !latest.current.highlighting ||
       !(target instanceof Node) ||
@@ -249,7 +239,8 @@ export function useWorkspaceInspection(
       return false;
     clearPresentation(escapeFocus());
     return true;
-  });
+  };
+  useShellKeyAction("endHighlight", idle ? undefined : endHighlight);
 
   // Another entry releases the old highlight's claim before the paint.
   const owner = useRef(input.owner);

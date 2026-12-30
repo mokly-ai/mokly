@@ -25,7 +25,7 @@ use crate::warning_support::record;
 use super::{CandidateWatch, State, WatchInputs, WatchedInputs};
 use crate::serve_watch_files::ObserversMock;
 
-fn config(dir: &str) -> ResolvedConfig {
+pub(crate) fn config(dir: &str) -> ResolvedConfig {
     ResolvedConfig {
         input: Config::default(),
         repo_root: "/repo".into(),
@@ -45,10 +45,10 @@ fn config(dir: &str) -> ResolvedConfig {
         }],
     }
 }
-pub(super) fn plan(dir: &str) -> Plan {
+pub(crate) fn plan(dir: &str) -> Plan {
     Plan::new(&config(dir), &[], &[], &BTreeSet::new()).unwrap()
 }
-pub(super) fn catalogue() -> PreparedCatalogue {
+pub(crate) fn catalogue() -> PreparedCatalogue {
     PreparedCatalogue {
         model: CatalogueModel {
             entries: vec![],
@@ -67,7 +67,7 @@ pub(super) fn catalogue() -> PreparedCatalogue {
         warnings: vec![],
     }
 }
-pub(super) fn prepared(dir: &str, generation: Unimock) -> PreparedServe {
+pub(crate) fn prepared(dir: &str, generation: Unimock) -> PreparedServe {
     PreparedServe {
         recheck_vite_setup: false,
         read_states: None,
@@ -85,27 +85,16 @@ pub(crate) fn watch(observer: Arc<dyn Observer>, factory: Unimock) -> Arc<Watche
     Arc::new(WatchedInputs {
         factory: Arc::new(factory),
         ready: Arc::new(Notify::new()),
-        state: Arc::new(Mutex::new(State {
-            plan: plan("specs"),
-            generation: None,
+        state: Arc::new(Mutex::new(State::new(
+            plan("specs"),
             observer,
-            pending: BTreeSet::new(),
-            refresh: false,
-            failed: false,
-            attempts: Default::default(),
-            attach_reported: false,
-            closed: false,
-            started: SystemTime::UNIX_EPOCH,
-            record: None,
-            repairs: None,
-        })),
+            SystemTime::UNIX_EPOCH,
+            Arc::default(),
+        ))),
     })
 }
 fn event(path: &str, kind: Kind) -> Event {
-    Event {
-        path: format!("/repo/{path}").into(),
-        kind,
-    }
+    Event::new(format!("/repo/{path}").into(), kind)
 }
 
 #[test]
@@ -177,7 +166,10 @@ async fn adoption_replays_events_and_subscribes_before_copying_resources() {
         ObserverMock::replace.next_call(matching!((plan) if plan.exact.contains_key(std::path::Path::new("/repo/assets/during.svg")) && plan.exact.contains_key(std::path::Path::new("/repo/assets/later.svg")))).returns(Ok(())),
         ObserverMock::close.next_call(matching!()).returns(()),
     ));
-    let watch = watch(Arc::new(old.clone()), Unimock::new(()));
+    let clock = ObserversMock::now
+        .next_call(matching!())
+        .returns(SystemTime::UNIX_EPOCH);
+    let watch = watch(Arc::new(old.clone()), Unimock::new(clock));
     let subscribed = Arc::new(AtomicBool::new(false));
     let generation = Unimock::new((
         RenderGenerationMock::observe_resources

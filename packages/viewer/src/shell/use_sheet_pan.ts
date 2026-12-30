@@ -31,6 +31,7 @@ import {
 } from "./root_context.js";
 import type { ShellRoute } from "./routes.js";
 import {
+  labelsRead,
   readBox,
   sheetPanReady,
   type BoxRead,
@@ -115,7 +116,10 @@ export function useSheetPan(
             return;
           }
           reading.current = readBox(registry, scroll.session, target);
-          void reading.current.box.then(scrolled);
+          void Promise.all([
+            reading.current.box,
+            labelsRead(registry, scroll.session),
+          ]).then(([box]) => scrolled(box));
         });
     },
     [latest, registry, setPending, wide],

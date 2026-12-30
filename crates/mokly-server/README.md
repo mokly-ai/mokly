@@ -122,6 +122,10 @@ render, under the
 [on-demand usage rules](../../docs/protocol/mokly-on-demand.md#startup-and-completeness).
 A probe verdict that changes the usage of a route queues that route for
 publication without the request, so a client that disconnects cannot lose it.
+The job of each document, stylesheet, asset, and preview prints its own failure
+for the same reason, also when the job panics, and the route handler prints
+nothing. A preview that a newer edit replaced or a capacity limit rejected
+prints none. [`src/work_job.rs`](./src/work_job.rs) runs these jobs.
 The doc comments of [`src/backend_render.rs`](./src/backend_render.rs) hold
 the settlement rules. `build_state::project` lists a route as pending while no
 render of it has ended, unless the publication reused its ready usage.
@@ -181,6 +185,8 @@ negotiation, HEAD parity, one encode for concurrent and later publication
 requests, and a separate encoding for each comparison request.
 [Authored capture lifetime tests](./tests/authored_capture_lifetime_tests.rs)
 check that sequential requests leave no open temporary copies.
+[Authored bodyless tests](./tests/authored_bodyless_tests.rs) check that HEAD
+and 304 answers need no temporary storage.
 [Generated asset digest tests](./tests/generated_asset_digest_tests.rs)
 check that Serve reads the recorded digest after verifying the copy.
 [Cache tests](./tests/shared_assets/cache_tests.rs) cover the `ETag` and 304

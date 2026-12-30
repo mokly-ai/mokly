@@ -13,6 +13,7 @@ import { Timings } from "./sidecar/timings.js";
 import { encodeFrame, encodeResponse, frames } from "./sidecar/transport.js";
 
 configureHeapGrowth(process.env.MOKLY_HEAP_GROWTH_PERCENT);
+const { observeMainLoads } = await import("./sidecar/load-storybook-main.js");
 const { Session } = await import("./sidecar/session.js");
 
 const version = (
@@ -53,6 +54,7 @@ const session = new Session(
       }),
     ),
 );
+observeMainLoads((params) => write(encodeFrame({ event: "mainLoad", params })));
 const input = parentInput();
 try {
   for await (const value of frames(input.stream)) {
@@ -82,6 +84,12 @@ try {
             : {}),
           ...(error instanceof SidecarError && error.lookups
             ? { lookups: error.lookups }
+            : {}),
+          ...(error instanceof SidecarError && error.folders?.length
+            ? { folders: error.folders }
+            : {}),
+          ...(error instanceof SidecarError && error.changedLayouts
+            ? { changedLayouts: error.changedLayouts }
             : {}),
         },
       });

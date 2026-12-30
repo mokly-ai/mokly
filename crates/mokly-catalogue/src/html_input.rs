@@ -8,6 +8,8 @@
 pub enum HtmlShape {
     /// A complete document, such as a page or a delivered file.
     Document,
+    /// The document of an `<iframe srcdoc>`, which a browser never parses in quirks mode.
+    Srcdoc,
     /// A fragment inside a `body` element.
     Fragment,
 }
@@ -73,11 +75,19 @@ impl<'a> AuthoredHtml<'a> {
 }
 
 impl<'a> DeliveredHtml<'a> {
-    /// A complete delivered document, such as an HTML file, a `srcdoc` value, or a callback page.
+    /// A complete delivered document, such as an HTML file or a callback page.
     pub fn document(text: &'a str) -> Self {
         Self {
             text,
             shape: HtmlShape::Document,
+        }
+    }
+
+    /// The document of an `<iframe srcdoc>`, with the tree that a browser gives it.
+    pub fn srcdoc(text: &'a str) -> Self {
+        Self {
+            text,
+            shape: HtmlShape::Srcdoc,
         }
     }
 

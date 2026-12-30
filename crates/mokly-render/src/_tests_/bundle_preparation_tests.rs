@@ -81,6 +81,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                                 imports: vec!["theme.module.css".into()],
                                 digest: None,
                                 imported_asset: None,
+                                linked_names: None,
                             }]
                             .into();
                             MethodResult::Bundle(Box::new(reply))
@@ -153,6 +154,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
         let params = bundle_inputs::params(&config, &[], &side);
         let previous = result(None, evidence());
         let state = Arc::new(BundleState {
+            linked_names: Default::default(),
             plugin_sources: Vec::new(),
             value_imports: Default::default(),
             package_imports: Default::default(),
@@ -190,6 +192,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                 ..Default::default()
             },
             toolchain: "fixture".into(),
+            missing_places: Default::default(),
             reuse_evidence: previous.compiled.reuse_evidence.clone(),
         });
         runtime

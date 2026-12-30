@@ -4,16 +4,18 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::io;
-#[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use mokly_model::output::artifact::Artifact;
 use mokly_model::output::upload::Publication;
+use mokly_platform::private_directory;
 use mokly_publish::runtime::Cancellation;
 use mokly_publish::snapshot::Prepared;
+use tokio::sync::oneshot;
 
 use crate::publication::error::{DirectoryFailure, Error, Result};
+use crate::publication::source::InstalledBlobs;
 
 /// Inputs pinned before static output generation.
 #[derive(Clone, Debug)]
@@ -36,17 +38,32 @@ pub struct BuildRequest {
     pub publication: Publication,
 }
 
+/// The upload of an installed static output.
+pub struct Installed {
+    /// The prepared upload, which reads the installed output.
+    pub prepared: Arc<Prepared>,
+    /// Ends when nothing holds the installed output open any more.
+    pub released: oneshot::Receiver<()>,
+}
+
+impl Installed {
+    /// Prepare the upload of an artifact that the static build installed.
+    pub fn open(artifact: Artifact) -> Result<Self> {
+        let (source, released) = InstalledBlobs::open(&artifact.directory)?;
+        Ok(Self {
+            prepared: Arc::new(Prepared::new(artifact, Arc::new(source))?),
+            released,
+        })
+    }
+}
+
 /// Static output transaction composed from mokly-static at the CLI root.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = StaticOutputMock))]
 pub trait StaticOutput: Send + Sync {
     /// Install the static output and return the prepared upload.
     /// See "Consistent Publication Snapshot" in `docs/protocol/mokly-publication.md`
     /// for which bytes the upload reads from installed output.
-    fn build(
-        &self,
-        request: &BuildRequest,
-        cancellation: &dyn Cancellation,
-    ) -> Result<Arc<Prepared>>;
+    fn build(&self, request: &BuildRequest, cancellation: &dyn Cancellation) -> Result<Installed>;
 }
 
 /// Private build allocation and cleanup after a confirmed publication.
@@ -142,11 +159,7 @@ fn create_in_root(root: &Path, repository_root: &Path) -> Result<PathBuf> {
             reason: DirectoryFailure::InsideRepository,
         });
     }
-    let mut builder = tempfile::Builder::new();
-    builder.prefix("mokly-publish-");
-    #[cfg(unix)]
-    builder.permissions(fs::Permissions::from_mode(0o700));
-    let directory = match builder.tempdir_in(&parent) {
+    let directory = match private_directory::create(&parent, "mokly-publish-") {
         Ok(directory) => directory,
         Err(source) => return Err(directory_error(parent, source)),
     };

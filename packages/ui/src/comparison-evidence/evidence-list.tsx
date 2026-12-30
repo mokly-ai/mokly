@@ -1,11 +1,11 @@
 /**
  * A list of the comparison evidence: the changed files, the stylesheets that
- * were examined and excluded, or the selectors of an outcome. The rule of
- * every evidence list removes the markers, and Safari exposes a list without
- * markers as a group, so each evidence list states its list role.
+ * were examined and excluded, or the selectors of an outcome.
  */
 
 import type { ReactNode } from "react";
+
+import { PlainList } from "../plain-list/plain-list.js";
 
 /** The class of each evidence list, whose rule sets the list's own layout. */
 const LIST_CLASS = {
@@ -23,12 +23,5 @@ export function EvidenceList({
   children: ReactNode;
   kind: keyof typeof LIST_CLASS;
 }) {
-  return (
-    <ul
-      className={`mbk-evidence-list ${LIST_CLASS[kind]} mbk-reset`}
-      role="list"
-    >
-      {children}
-    </ul>
-  );
+  return <PlainList className={LIST_CLASS[kind]}>{children}</PlainList>;
 }

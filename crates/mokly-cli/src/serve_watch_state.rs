@@ -7,15 +7,23 @@ use std::time::SystemTime;
 
 use mokly_compare::locations::{Locations, SystemLocations};
 use mokly_css::compile_lookups::CompileLookups;
+use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::build_state::BuildDiagnostic;
+use mokly_server::error::Result;
+use mokly_source_interface::read_states::ReadStates;
 use mokly_watch::event::{Event, Kind};
 use mokly_watch::observer::Observer;
-use mokly_watch::plan::Plan;
+use mokly_watch::plan::{Plan, TemplateWays};
 
+use crate::serve_main_loads::MainLoads;
 use crate::serve_watch_attempts::Attempts;
+use crate::serve_watch_files::Observers;
+use crate::serve_watch_moves::Moves;
 use crate::serve_watch_plan::PlanRecord;
+use crate::serve_watch_reports;
+use crate::serve_watch_ways;
 
 pub(super) struct State {
     /// The inputs of the adopted generation.
@@ -24,8 +32,11 @@ pub(super) struct State {
     pub(super) observer: Arc<dyn Observer>,
     pub(super) pending: BTreeSet<String>,
     pub(super) refresh: bool,
+    /// A rebuild ended and no drain followed yet. So the next drain gives what came during it.
+    pub(super) ended: bool,
     pub(super) failed: bool,
     pub(super) attempts: Attempts,
+    pub(super) moves: Moves,
     pub(super) attach_reported: bool,
     pub(super) closed: bool,
     /// When the latest preparation began.
@@ -34,16 +45,66 @@ pub(super) struct State {
     pub(super) record: Option<Arc<PlanRecord>>,
     /// The lookups of the last failed stylesheet since the adopted candidate.
     pub(super) repairs: Option<Repairs>,
+    /// The links to the folders of the template imports after the last failed rebuild.
+    pub(super) ways: Option<TemplateWays>,
+    /// The same links when the latest preparation began.
+    pub(super) begun: TemplateWays,
+    /// The inputs that each load of `main.*` changed itself.
+    pub(super) main_loads: Arc<MainLoads>,
 }
 
 impl State {
+    /// The state of a watch that `observer` starts for `plan`, before the first good build.
+    pub(super) fn new(
+        plan: Plan,
+        observer: Arc<dyn Observer>,
+        started: SystemTime,
+        main_loads: Arc<MainLoads>,
+    ) -> Self {
+        Self {
+            plan,
+            generation: None,
+            observer,
+            pending: BTreeSet::new(),
+            refresh: false,
+            ended: false,
+            failed: false,
+            attempts: Attempts::default(),
+            moves: Moves::default(),
+            attach_reported: false,
+            closed: false,
+            started,
+            record: None,
+            repairs: None,
+            ways: None,
+            begun: TemplateWays::new(),
+            main_loads,
+        }
+    }
+
+    /// A preparation begins at `now`.
+    pub(super) fn begin(&mut self, now: SystemTime, files: &dyn Observers) {
+        self.started = now;
+        self.main_loads.begin(self.attempts.begin(now), files);
+        self.moves.begin(now);
+    }
+
     /// The plan that the observer follows now.
     pub(super) fn active_plan(&self) -> Plan {
         let mut plan = self.plan.clone();
         if let Some(repairs) = &self.repairs {
             repairs.extend(&mut plan);
         }
+        if let Some(ways) = &self.ways {
+            plan.follow_templates(ways);
+        }
         plan
+    }
+
+    /// Whether the last failure left `path` as each of its runs does. Another run fails again.
+    pub(super) fn repeats(&self, path: &Path) -> bool {
+        let repairs = self.repairs.as_ref();
+        repairs.is_some_and(|repairs| repairs.reads.expected(path))
     }
 
     /// After a failure, each file event in a watched folder starts a rebuild. A folder that only
@@ -55,6 +116,41 @@ impl State {
             active: self.active_plan(),
         })
     }
+}
+
+/// A preparation begins. No read of the ways holds the state, so a folder that does not answer
+/// keeps no other task.
+pub(super) fn begin(state: &Mutex<State>, files: &dyn Observers) {
+    let now = files.now();
+    let plan = lock(state).active_plan();
+    let begun = serve_watch_ways::present_ways(&plan, files);
+    let mut state = lock(state);
+    state.begin(now, files);
+    state.begun = begun;
+}
+
+/// Attach a new observer for `plan` while the active one still watches. The platform can limit the
+/// watches of both together, so those that only template imports need make room, which the second
+/// value tells. The next drain restores them when the active observer stays.
+pub(super) fn attach(
+    state: &Mutex<State>,
+    files: &dyn Observers,
+    plan: &Plan,
+) -> Result<(Arc<dyn Observer>, bool)> {
+    let attached = files.attach(plan);
+    let (active, observer) = {
+        let state = lock(state);
+        (state.active_plan(), state.observer.clone())
+    };
+    if attached.is_ok() || !active.has_templates() {
+        return Ok((attached?, false));
+    }
+    let attached = match observer.replace(&active.without_templates()) {
+        Ok(()) => files.attach(plan),
+        Err(_) => attached,
+    };
+    lock(state).refresh = true;
+    Ok((attached?, true))
 }
 
 /// The events that start a rebuild only because the last one failed.
@@ -79,7 +175,10 @@ impl Retry {
         matches!(event.kind, Kind::File | Kind::Membership)
             && !self.active.denied(&event.path, false)
             && event.path.parent().is_none_or(|directory| {
-                self.adopted.covers(directory) || !self.active.covers(directory)
+                !self.adopted.only_linked(directory)
+                    && !self.adopted.only_template(directory)
+                    && !self.active.only_template(directory)
+                    && (self.adopted.attends(directory) || !self.active.covers(directory))
             })
     }
 }
@@ -87,14 +186,18 @@ impl Retry {
 /// The watch paths of a failed stylesheet, and the cache locations that no plan admits.
 pub(super) struct Repairs {
     inputs: WatchInputs,
+    reported: BTreeSet<DirectoryDependency>,
+    reads: Arc<ReadStates>,
     cache_root: Option<PathBuf>,
     cache_namespace: Option<PathBuf>,
 }
 
 impl Repairs {
-    fn new(inputs: WatchInputs, repository: &Path) -> Self {
+    fn new(lookups: &CompileLookups, repository: &Path) -> Self {
         Self {
-            inputs,
+            inputs: lookups.inputs.clone(),
+            reported: lookups.reported.clone(),
+            reads: lookups.reads.clone(),
             cache_root: SystemLocations.cache_root().ok().flatten(),
             cache_namespace: SystemLocations.repository(repository).ok(),
         }
@@ -108,29 +211,37 @@ impl Repairs {
             self.cache_root.as_deref(),
             self.cache_namespace.as_deref(),
         );
+        for folder in &self.reported {
+            // The exact path of a folder stays when no plan can take its pattern.
+            let _ = plan.directory(folder);
+        }
+        plan.block(&self.reads.blocked());
     }
 }
 
 /// Keep the adopted plan after a failed rebuild. The lookups of a failed stylesheet replace those
 /// of an earlier failure, and another failure keeps them. A lookup file that changed after its
-/// read, in a directory without a watch, replays.
+/// read, in a directory without a watch, replays. So does a change in a reported folder.
 pub(super) fn failed(
     state: &Mutex<State>,
     lookups: Option<&CompileLookups>,
     failure: &[BuildDiagnostic],
-    now: SystemTime,
+    files: &dyn Observers,
 ) {
     {
+        let now = files.now();
         let mut state = lock(state);
         state.failed = true;
+        state.ended = true;
         state.attempts.fail(failure.to_vec(), now);
     }
+    serve_watch_ways::failed(state, files);
     let Some(lookups) = lookups else { return };
-    let (plan, observer) = {
+    let (plan, observer, started) = {
         let mut state = lock(state);
-        let repairs = Repairs::new(lookups.inputs.clone(), &state.plan.repository);
+        let repairs = Repairs::new(lookups, &state.plan.repository);
         state.repairs = Some(repairs);
-        (state.active_plan(), state.observer.clone())
+        (state.active_plan(), state.observer.clone(), state.started)
     };
     let unobserved: Vec<_> = lookups
         .inputs
@@ -144,24 +255,24 @@ pub(super) fn failed(
                 .is_some_and(|parent| observer.observes(parent))
         })
         .collect();
+    let folders = serve_watch_reports::unwatched(&lookups.reported, &plan, observer.as_ref());
     if observer.replace(&plan).is_err() {
         lock(state).refresh = true;
     }
     let events: Vec<_> = unobserved
         .into_iter()
         .filter(|path| lookups.reads.changed(path))
-        .map(|path| {
-            Ok(Event {
-                path,
-                kind: Kind::File,
-            })
-        })
+        .map(|path| Event::new(path, Kind::File))
+        .chain(serve_watch_reports::changed(
+            &folders, &plan, started, files,
+        ))
+        .map(Ok)
         .collect();
     if !events.is_empty() {
         observer.replay(events);
     }
 }
 
-fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
+pub(super) fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
     state.lock().unwrap_or_else(|error| error.into_inner())
 }

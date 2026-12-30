@@ -52,7 +52,7 @@ pub(super) fn main() -> ExitCode {
     if let Some(helper) = Helper::parse(&raw_arguments) {
         return run_helper(helper, &redactor, terminal.as_ref());
     }
-    let parsed = parse(&arguments);
+    let parsed = parse(&raw_arguments);
     let reporter = select(
         arguments
             .iter()

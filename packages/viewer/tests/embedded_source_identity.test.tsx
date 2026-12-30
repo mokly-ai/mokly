@@ -81,6 +81,39 @@ test("a fresh live source of the same origin keeps the pick and its Serve reads"
   assert.equal(detailReads().length, before);
 });
 
+test("an adopted revision ends the pick before the host hears the new snapshot", async (t) => {
+  const serve = editableEmbeddedServe(5);
+  registerServeDom(t, serve);
+  const detail = pickableHome(t, serve);
+  const url = serve.detailUrl(HOME_PATH);
+  serve.responses.set(url.href, () =>
+    json(url, { ...detail, revision: serve.index.revision }),
+  );
+  const ref = createRef<MoklyViewerHandle>();
+  const heard: string[] = [];
+  render(
+    <MoklyViewer
+      defaultSelection={{ screenPath: HOME_PATH, viewport: "desktop" }}
+      frameAdapter={stubFrameAdapter}
+      index={new URL(INDEX_URL)}
+      live={serveLiveSource({ origin: SERVE_ORIGIN })}
+      onPickEnd={({ reason }) => heard.push(reason)}
+      onSourceChange={({ kind }) => heard.push(kind)}
+      ref={ref}
+      transport={serve.transport}
+    />,
+  );
+  await act(flush);
+  await act(() => ref.current!.startPick());
+  heard.length = 0;
+  await act(async () => {
+    serve.streams[0]?.send(++serve.index.revision, serve.index.deploymentId);
+    await flush();
+    await flush();
+  });
+  assert.deepEqual(heard, ["source-change", "installed"]);
+});
+
 test("returning to the installed source after a failed switch keeps the frame and pick", async (t) => {
   const serve = editableEmbeddedServe(5);
   registerServeDom(t, serve);

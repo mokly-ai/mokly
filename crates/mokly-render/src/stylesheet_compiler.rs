@@ -1,12 +1,12 @@
 //! Each root gets a recording tree and resolver while PostCSS keeps its attempt state.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_css::compile_lookups::CompileLookups;
 use mokly_css::compiler::Compiler;
-use mokly_css::error::{CssError, InternalError, Result};
+use mokly_css::error::{CssError, Result};
 use mokly_css::resolution::Resolution;
 use mokly_css::resolver::{ImportResolver, SourceResolver};
 use mokly_css::types::{
@@ -24,7 +24,8 @@ use crate::sources::SideTree;
 use crate::stylesheet_capture::{Capture, RecordingTree};
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_usage::BufferedUsage;
-use crate::watch_mapping::{self, Reads};
+use crate::transformed_inputs::TransformedInputs;
+use crate::watch_mapping::{self, Name, Reads};
 
 pub(crate) struct Compilation {
     pub(crate) bundle: Bundle,
@@ -39,7 +40,7 @@ pub(crate) struct DeferredCompiler {
     pub(crate) usage: Arc<BufferedUsage>,
 }
 
-#[cfg_attr(test, unimock::unimock(api = [CompileRoot, WatchFiles, WatchDirectories, DeferRoot]))]
+#[cfg_attr(test, unimock::unimock(api = [CompileRoot, WatchFiles, WatchFolders, WatchDirectories, DeferRoot]))]
 pub(crate) trait RootCompiler: Send + Sync {
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation>;
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
@@ -47,6 +48,10 @@ pub(crate) trait RootCompiler: Send + Sync {
             files: files.clone(),
             ..WatchInputs::default()
         })
+    }
+    /// Map the candidate Storybook folders of a stylesheet and the links on their way.
+    fn watch_folders(&self, folders: &BTreeSet<String>) -> Result<WatchInputs> {
+        self.watch_files(folders)
     }
     /// Map the lookup directories of a stylesheet, with the file names in each.
     fn watch_directories(
@@ -108,11 +113,15 @@ impl RootCompiler for CapturingCompiler {
     }
 
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
-        self.compile_with(root, None, &BTreeSet::new)
+        self.compile_with(root, None, &TransformedInputs::default)
     }
 
     fn watch_files(&self, files: &BTreeSet<String>) -> Result<WatchInputs> {
-        self.watched(files, None)
+        self.watched(files.iter().map(Name::from), None, &BTreeSet::new())
+    }
+
+    fn watch_folders(&self, folders: &BTreeSet<String>) -> Result<WatchInputs> {
+        self.watched(folders.iter().map(Name::folder), None, &BTreeSet::new())
     }
 
     fn watch_directories(
@@ -122,7 +131,7 @@ impl RootCompiler for CapturingCompiler {
         let Some(sources) = &self.watch_sources else {
             return Ok(WatchInputs::default());
         };
-        provided(watch_mapping::directories(
+        watch_mapping::provided(watch_mapping::directories(
             &directories,
             &self.root,
             &self.side,
@@ -132,12 +141,12 @@ impl RootCompiler for CapturingCompiler {
 }
 
 impl CapturingCompiler {
-    /// `transformed` gives the inputs of the finished transforms of a root that fails later.
+    /// `transformed` gives the inputs of the transforms of a root that fails.
     pub(crate) fn compile_with(
         &self,
         root: &StylesheetRoot,
         transform: Option<&dyn Transform>,
-        transformed: &dyn Fn() -> BTreeSet<String>,
+        transformed: &dyn Fn() -> TransformedInputs,
     ) -> Result<Compilation> {
         let tree = Arc::new(RecordingTree::new(self.tree.clone(), self.root.clone()));
         let resolver: Arc<dyn ImportResolver> = Arc::new(SourceResolver {
@@ -174,13 +183,19 @@ impl CapturingCompiler {
             Ok(bundle) => bundle,
             Err(error) => {
                 return Err(self.with_lookups(error, || {
-                    let states = self.read_states.as_deref();
-                    let settled = |path: &Path| states.is_some_and(|states| states.settled(path));
-                    let plugins = postcss.as_ref().map(|postcss| postcss.lookups(&settled));
-                    let (mut files, failed) = plugins.unwrap_or_default();
+                    let plugins = postcss.as_ref().map(|postcss| postcss.lookups());
+                    let (mut files, mut failed) = plugins.unwrap_or_default();
                     files.extend(self.captured(&capture));
-                    files.extend(transformed());
-                    (files, failed)
+                    let transformed = transformed();
+                    files.extend(transformed.files);
+                    failed.extend(transformed.failed);
+                    let folders = postcss.as_ref().map(|postcss| postcss.folders());
+                    TransformedInputs {
+                        files,
+                        failed,
+                        reported: folders.unwrap_or_default(),
+                        ..transformed
+                    }
                 }));
             }
         };
@@ -189,10 +204,12 @@ impl CapturingCompiler {
     }
 
     /// Map `files`, with the states that a failed sidecar request gave for some of them.
-    fn watched(
+    /// `replaced` names the files that changed after a compiler read them.
+    pub(crate) fn watched<'n>(
         &self,
-        files: &BTreeSet<String>,
+        files: impl IntoIterator<Item = Name<'n>>,
         failed: Option<&FailedLookups>,
+        replaced: &BTreeSet<String>,
     ) -> Result<WatchInputs> {
         let Some(sources) = &self.watch_sources else {
             return Ok(WatchInputs::default());
@@ -202,9 +219,10 @@ impl CapturingCompiler {
             consumed: None,
             failed,
             moved: Vec::new(),
+            replaced: replaced.iter().map(String::as_str).collect(),
         });
         let sources = sources.as_ref();
-        provided(watch_mapping::inputs(
+        watch_mapping::provided(watch_mapping::inputs(
             files,
             &self.root,
             &self.side,
@@ -231,12 +249,12 @@ impl CapturingCompiler {
 
     /// Give a failure the watch paths of its compile. Only a Serve head records them.
     /// The failure stays as it is when its paths cannot be mapped.
-    /// `files` gives the files that the compile read or looked for, and those of a failed
-    /// PostCSS request with their states.
+    /// `inputs` gives the files that the compile read or looked for, and those of a failed
+    /// sidecar request with their states, and the files that changed after a transform.
     fn with_lookups(
         &self,
         error: CssError,
-        files: impl FnOnce() -> (BTreeSet<String>, FailedLookups),
+        inputs: impl FnOnce() -> TransformedInputs,
     ) -> CssError {
         let Some(reads) = self
             .read_states
@@ -245,32 +263,30 @@ impl CapturingCompiler {
         else {
             return error;
         };
-        let (mut files, failed) = files();
+        let TransformedInputs {
+            mut files,
+            folders,
+            failed,
+            reported,
+            replaced,
+        } = inputs();
         if failed.is_empty() && !error.repairable() {
             return error;
         }
         files.extend(failed.keys().cloned());
-        match self.watched(&files, Some(&failed)) {
+        let names = files.iter().map(Name::from);
+        let names = names.chain(folders.iter().map(Name::folder));
+        match self.watched(names, Some(&failed), &replaced) {
             Ok(inputs) => CssError::Repairable {
                 source: Box::new(error),
                 lookups: Box::new(CompileLookups {
                     inputs,
+                    reported,
                     reads: reads.clone(),
                 }),
             },
             Err(_) => error,
         }
-    }
-}
-
-/// Keep a failed source read as the failure of an injected provider.
-fn provided(mapped: mokly_source_interface::error::Result<WatchInputs>) -> Result<WatchInputs> {
-    match mapped {
-        Ok(inputs) => Ok(inputs),
-        Err(source) => Err(InternalError::Provider {
-            source: Box::new(source),
-        }
-        .into()),
     }
 }
 

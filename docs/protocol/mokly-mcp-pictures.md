@@ -1,7 +1,5 @@
 # Mokly MCP Pictures
 
-Status: A call can be cancelled or reach its time limit while the browser of its picture shuts down. The server then counts that picture as ended at once, so a third browser can start before the shutdown ends. The picture slot item (`plans/follow-ups/cancelled-picture-frees-slot-before-browser-ends.md`) decides how the server keeps the limit of two in that case.
-
 This page gives the rules of the `render_entry` tool of the
 [Mokly MCP server](./mokly-mcp.md). The tool makes a picture of one view of
 the catalogue, as serve renders it now.
@@ -79,8 +77,10 @@ so that the agent sees what a member sees. Decision: a browser makes the
 pixels. The render sidecar was rejected, because it returns HTML only.
 
 The server first reads the document from serve, with a limit of 180 seconds.
-At most two pictures run at a time, and later calls wait. Decision: two
-pictures, to bound the memory of the browsers in a sandbox.
+At most two pictures run at a time, and later calls wait. A picture runs until
+its browser has ended, also when its call is cancelled or reaches its limit
+before that. Decision: two pictures, to bound the memory of the browsers in a
+sandbox.
 
 The picture and its line show one state of serve. After each picture, the
 server reads the index again. When that read fails, or when its
@@ -139,11 +139,25 @@ about 150 MB, and the machine of the agent can install one. A bundled browser
 was rejected for that reason.
 
 Each picture starts its own headless browser with a private profile folder.
-The server deletes the folder after the picture. The server controls the
-browser over a private pipe, not a network port. No other local process can
-then control it. The browser ends when the server ends. When a picture ends,
-fails or is cancelled, the server ends the browser and each process that the
-browser started.
+The folder has mode `0700`, and the server deletes it after the picture. It is
+in the system temporary folder. When that folder is inside the checkout of the
+server's working directory, the profile folder is in `/tmp` instead, or else in
+`/var/tmp`. When the checkout holds each of them, the browser does not start.
+Decision: no browser file goes into the checkout, because Git and the watch of
+Serve would see it.
+
+The browser writes its other temporary files into the `tmp` folder inside the
+profile folder, so the server deletes them too. One of them is a socket. When
+its path there would pass 107 bytes, or 103 on macOS, the browser uses the
+folder that holds the profile folder instead, and a small folder of the browser
+can stay there. The usual temporary folder of a macOS account is too long in
+this way. Decision: a folder that stays costs less than a browser that does not
+start.
+
+The server controls the browser over a private pipe, not a network port. No
+other local process can then control it. The browser ends when the server ends.
+When a picture ends, fails or is cancelled, the server ends the browser and
+each process that the browser started.
 
 The browser runs in the sandbox of Chromium. When a browser with the sandbox
 stops before it answers, the server starts the browser again without the
@@ -178,8 +192,10 @@ sandbox turns nothing off, because its cause is not the sandbox.
 The browser gets only the variables of the server's environment that it needs:
 `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`, `XDG_` and
 `FONTCONFIG_` variables, `DISPLAY`, `WAYLAND_DISPLAY`, and the proxy
-variables. Decision: the other variables, such as a credential of the agent,
-stay out of the browser, so that content from other sites cannot read them.
+variables. A relative or empty `TMPDIR` becomes the system temporary folder.
+The browser then gets the folder of its temporary files as its `TMPDIR`.
+Decision: the other variables, such as a credential of the agent, stay out of
+the browser, so that content from other sites cannot read them.
 
 A picture has a limit of 120 seconds, its retries included. The limit starts
 when the call gets its first picture slot. It covers each retry as a whole: its

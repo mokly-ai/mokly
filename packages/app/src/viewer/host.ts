@@ -41,14 +41,14 @@ export type ViewerScheme = "light" | "dark";
 export type ViewerTheme = "light" | "dark";
 
 /**
- * A logical cloud control that can occupy fallback and package chrome. The
- * publication pill carries New branch's + joined to it, which is a control of
- * its own.
+ * A logical cloud control that can occupy fallback and package chrome:
+ * `threads` is the publication pill, which opens the palette's Threads tab,
+ * and `newThread` is the + of the Threads panel.
  */
 export type ViewerSlotName =
   | "projects"
-  | "switcher"
-  | "newBranch"
+  | "threads"
+  | "newThread"
   | "history"
   | "share"
   | "account"
@@ -72,10 +72,16 @@ export interface ViewerSelection {
 }
 
 /**
- * The cloud chrome the package renders: the controls of its top bar, and the
- * Mokly check in its Changes section. An absent slot draws nothing.
+ * The cloud chrome the package renders: the controls of its top bar, the
+ * Threads panel over its catalogue, and the Mokly check in its Changes
+ * section. An absent slot draws nothing.
  */
 export interface ViewerSlots {
+  /**
+   * The Threads panel, at the top of the package's left panel, or alone
+   * beside a stage with no catalogue.
+   */
+  threads?: ReactNode;
   /** The other people who have the project open, before the actions. */
   people?: ReactNode;
   project?: ReactNode;

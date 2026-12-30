@@ -64,6 +64,9 @@ impl SourceTree for MemoryTree {
     fn file_object(&self, path: &Path) -> Result<Option<String>> {
         Ok(self.objects.get(path).cloned())
     }
+    fn link(&self, _path: &Path) -> Result<Option<PathBuf>> {
+        Ok(None)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         Ok(self.nodes.get(path).cloned())
     }
@@ -191,6 +194,8 @@ fn stamp_of(tree: &MemoryTree) -> InputStamp {
         storybook_setups: BTreeMap::from([(STORYBOOK_SETUP.into(), None)]),
         absent: BTreeSet::new(),
         memberships: BTreeMap::from([("/repo/src".into(), None)]),
+        templates: Vec::new(),
+        template_starts: BTreeMap::new(),
         unretained: BTreeMap::new(),
         projections: BTreeMap::new(),
         physical: BTreeMap::from([(LINK.into(), None)]),

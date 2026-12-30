@@ -9,7 +9,9 @@ import type { ReactElement } from "react";
 import { AgentComposerAttachments } from "../src/agent-composer/agent-composer.js";
 import { AgentTurnFoot } from "../src/agent-files/agent-files.js";
 import { AgentPromptAttachments } from "../src/agent-log/agent-log.js";
+import { AgentStartSteps } from "../src/agent-start-steps/agent-start-steps.js";
 import { AgentWork } from "../src/agent-work/agent-work.js";
+import { ComparisonEvidence } from "../src/comparison-evidence/comparison-evidence.js";
 import { InspectVariants } from "../src/inspect-panel/inspect-panel.js";
 import { LayersTree } from "../src/layers-tree/layers-tree.js";
 import { PlainList } from "../src/plain-list/plain-list.js";
@@ -19,6 +21,12 @@ import { READY, ROWS } from "./layers-tree-fixture.js";
 
 /** Each component that draws a list without markers, with one item or more. */
 const LISTS: Readonly<Record<string, ReactElement>> = {
+  "the compared frames": (
+    <ComparisonEvidence
+      mark="data-workspace-evidence"
+      outcomes={["Desktop · Light · Screen changed"]}
+    />
+  ),
   "the Used by list": (
     <UsageList
       affected={[]}
@@ -55,6 +63,14 @@ const LISTS: Readonly<Record<string, ReactElement>> = {
       steps={[{ kind: "message", glyph: <svg />, text: "The hero is narrow." }]}
       summary="1 message"
       who="Claude"
+    />
+  ),
+  "the steps of a start": (
+    <AgentStartSteps
+      glyphs={{ done: <svg />, running: <svg />, waiting: <svg /> }}
+      steps={[{ label: "Created the branch", state: "done" }]}
+      title="Starting the sandbox"
+      words={{ done: "Done", running: "Running", waiting: "Waiting" }}
     />
   ),
   "the changed files of a turn": (

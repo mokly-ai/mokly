@@ -11,7 +11,7 @@ import type { TestContext } from "node:test";
 import { act, fireEvent, render, within } from "@testing-library/react";
 
 import type { FrameAdapter, FrameEvent, FrameMount } from "@mokly/frame";
-import type { EntryDetailV6 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import type { MoklyViewerProps, ViewerHostTab } from "../src/host/types.js";
 import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
@@ -60,20 +60,42 @@ type OmitEach<T, K extends PropertyKey> = T extends unknown
 export type HostProps = OmitEach<
   MoklyViewerProps,
   "baseUrl" | "detail" | "frameAdapter" | "index" | "live"
->;
+> & {
+  /** The detail reader in place of the detail fixtures. */
+  detail?: (path: string) => EntryDetailV6;
+  /** The catalogue in place of the index fixture. */
+  index?: CatalogueReadModel;
+};
+
+/**
+ * A mounted frame, how often the shell read the boxes of its instances, and
+ * the highlight that the shell last gave it.
+ */
+interface RecordedMount {
+  boundaryReads: number;
+  frame: HTMLIFrameElement;
+  highlight?: { keys: readonly string[]; mode: string };
+  view: FrameMount;
+}
 
 /** An adapter that records each mounted frame and how it receives its events. */
 function recordingAdapter() {
   const receivers: ((event: FrameEvent) => void)[] = [];
-  const mounts: { frame: HTMLIFrameElement; view: FrameMount }[] = [];
+  const mounts: RecordedMount[] = [];
   const adapter: FrameAdapter = {
     async mount(frame, view) {
-      mounts.push({ frame, view });
+      const mount: RecordedMount = { boundaryReads: 0, frame, view };
+      mounts.push(mount);
       if (view.onEvent) receivers.push(view.onEvent);
       return {
         dispose: () => undefined,
-        highlight: async () => undefined,
-        listInstanceBoundaries: async () => [],
+        highlight: async (keys, mode) => {
+          mount.highlight = { keys: [...keys], mode };
+        },
+        listInstanceBoundaries: async () => {
+          mount.boundaryReads += 1;
+          return [];
+        },
         scrollTo: async () => undefined,
         subscribe: () => () => undefined,
         updateUsage: async () => undefined,

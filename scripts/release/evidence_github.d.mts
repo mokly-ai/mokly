@@ -14,6 +14,7 @@ export interface GithubResult<T> {
 
 export interface EvidenceGithub {
   listPulls(commit: string): Promise<GithubResult<AssociatedPull[]>>;
+  /** The successful CI runs of the event and head. */
   listRuns(
     event: string,
     headSha: string,

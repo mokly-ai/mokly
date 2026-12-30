@@ -39,6 +39,28 @@ fn publication_uses_the_head_and_does_not_change_body_child_positions() {
     insta::assert_snapshot!(html);
 }
 #[test]
+fn the_script_precedes_an_authored_base_and_policy_and_the_map_ends_the_head() {
+    for head in [
+        "<base href=\"https://cdn.example/\"><title>Page</title>",
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'none'\">",
+        "<script>document.head.append(document.createElement('base'))</script>",
+        "<!-- comment --><meta charset=\"utf-8\">",
+    ] {
+        let page =
+            format!("<!doctype html><!-- licence --><html><head>{head}</head><body></body></html>");
+        let html = String::from_utf8(inject(&document(&page), "home/index.html").unwrap()).unwrap();
+        assert_eq!(
+            html,
+            format!(
+                "<!doctype html><!-- licence --><html><head>\
+                 <script src=\"/mokly-viewer/client/frame-probe.js\"></script>{head}\
+                 <template data-mokly-frame-probe=\"\">\
+                 {{&quot;ranges&quot;:[],&quot;links&quot;:[]}}</template></head><body></body></html>"
+            )
+        );
+    }
+}
+#[test]
 fn oversized_usage_is_explicit_and_never_truncated() {
     let mut document = document("<p>Body</p>");
     document.usage = CatalogueUsage::Ready {

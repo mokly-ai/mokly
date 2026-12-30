@@ -123,7 +123,7 @@ export interface StateDivergence {
  *
  * `labelDivergences()` reads one way only: it reports what the catalogue draws
  * and the product does not write, so a product that *grows* a state is
- * invisible to it, which is how the switcher gained an empty state the
+ * invisible to it, which is how a panel gained an empty state the
  * catalogue had never drawn. This is the same comparison run the other way.
  *
  * It is answered per file rather than per screen, because several screens share

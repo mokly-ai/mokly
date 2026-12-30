@@ -1,6 +1,5 @@
 import { build } from "esbuild";
 
-import { definitionData } from "../authoring/runtime.js";
 import type { BundleReply } from "../generated/sidecar/BundleReply.js";
 import type { CaptureHint } from "../generated/sidecar/CaptureHint.js";
 import type { Operation } from "../generated/sidecar/Operation.js";
@@ -12,15 +11,13 @@ import type { Generation } from "./bundle.js";
 import { CaptureDurability } from "./capture-durability.js";
 import { bundleResult, restore, reuse, restoredResult } from "./compiled.js";
 import { describe } from "./describe.js";
-import { SidecarError, detail, handleLocation, protocol } from "./errors.js";
-import { HtmlInput } from "./html_input.js";
+import { SidecarError, detail, protocol } from "./errors.js";
 import { KeptContext } from "./kept-context.js";
-import { finishMarkup } from "./markup.js";
 import { unmeasured } from "./measurements.js";
 import type { Measurements } from "./measurements.js";
+import { renderPage } from "./page-render.js";
 import { PostcssWorkers } from "./postcss.js";
 import { checkRecipeSize } from "./recipe-size.js";
-import { renderScope, renderSession } from "./render-session.js";
 import { render } from "./render.js";
 import { withStorybookIds } from "./stories.js";
 import { renderStory } from "./story-render.js";
@@ -53,6 +50,13 @@ export class Session {
     this.workers =
       workers ?? new PostcssWorkers(diagnostic, operation, undefined, phase);
     this.vite = new ViteCompiler(phase);
+  }
+
+  private counted(compile: typeof build): typeof build {
+    return (options) => {
+      this.operation("esbuild");
+      return compile(options);
+    };
   }
 
   async call(request: Request): Promise<unknown> {
@@ -101,8 +105,10 @@ export class Session {
       case "readStorybook":
         return readStorybook(request.params);
       case "bundle": {
-        const { params, capture, plan, preparation, endService } =
-          splitBundleRequest(request.params);
+        const { params, capture, preparation, ...rest } = splitBundleRequest(
+          request.params,
+        );
+        const writes = rest.expectedWrites;
         try {
           let source: Generation | undefined;
           let readStates: Record<string, string> | undefined;
@@ -128,23 +134,17 @@ export class Session {
                 ),
               }
             : params.vite
-              ? await this.vite.bundle(params, this.compile, capture)
+              ? await this.vite.bundle(params, this.compile, capture, writes)
               : await bundle(
                   params,
-                  (options) => {
-                    this.operation("esbuild");
-                    return this.compile(options);
-                  },
+                  this.counted(this.compile),
                   this.measurements,
                   capture === "full" && this.capture
                     ? new CaptureDurability(this.capture)
                     : undefined,
                   capture,
-                  plan,
-                  (options) => {
-                    this.operation("esbuild");
-                    return this.kept.compile(options);
-                  },
+                  rest.plan,
+                  this.counted((options) => this.kept.compile(options)),
                 );
           const reply: BundleReply =
             source &&
@@ -161,7 +161,7 @@ export class Session {
             await this.workers.dispose(preparation.context).catch(() => {});
           throw error;
         } finally {
-          if (endService && !params.vite) await this.kept.endIdleService();
+          if (rest.endService && !params.vite) await this.kept.endIdleService();
         }
       }
       case "restoreGeneration": {
@@ -229,38 +229,7 @@ export class Session {
       case "renderPage": {
         const generation = this.generation(request.params.generation);
         await evaluateVite(generation);
-        const data = definitionData(
-          generation.handles.get(request.params.handle),
-        )!;
-        try {
-          const scope = renderScope(generation, request.params.handle);
-          const session = renderSession(
-            generation,
-            {
-              viewport: "desktop",
-              colorScheme: "light",
-            },
-            handleLocation(request.params.handle),
-            scope,
-          );
-          const html = scope.runtime.withSession(session, () =>
-            (data.input.render as () => unknown)(),
-          );
-          if (typeof html !== "string") {
-            if (html && typeof html === "object" && "then" in html)
-              Promise.resolve(html).catch(() => {});
-            throw new Error("page render must synchronously return a string");
-          }
-          return {
-            html: finishMarkup(new HtmlInput(html), session, false).html,
-            resources: [],
-          };
-        } catch (error) {
-          throw new SidecarError(
-            "render-failed",
-            `${handleLocation(request.params.handle)}: ${detail(error)}`,
-          );
-        }
+        return renderPage(generation, request.params.handle);
       }
       case "processCss":
         return this.workers.process(request.params);

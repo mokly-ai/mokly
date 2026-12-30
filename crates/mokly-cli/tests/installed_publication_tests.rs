@@ -12,6 +12,7 @@ use mokly_cli::redaction::Redactor;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Publication};
+use mokly_model::output::upload_fields::{Branch, ConfigPath};
 use mokly_model::output::validation::{INDEX, MANIFEST, MARKER, digest};
 use mokly_platform::rename::SystemRename;
 use mokly_publish::completion::Outcome;
@@ -28,6 +29,9 @@ use mokly_static::transaction::{Cancellation, OutputTransactions, Transactions};
 use serde_json::json;
 use tempfile::TempDir;
 use unimock::{MockFn, Unimock, matching};
+
+#[path = "installed_publication/release_tests.rs"]
+mod release_tests;
 
 const FILE: &str = "static/output.txt";
 const ORIGINAL: &[u8] = b"original";
@@ -61,12 +65,13 @@ fn install(root: &Path) -> Artifact {
     let metadata = Publication {
         mokly_version: "0.14.0".into(),
         repository: Repository::parse("example.com/team/project").unwrap(),
-        branch: "feature".into(),
+        branch: Branch::new("feature").unwrap(),
         head_sha: "a".repeat(40),
         pull_request: None,
     }
     .metadata(&BuildInventory {
-        config_path: "mokly.config.json".into(),
+        config_path: ConfigPath::new(Path::new("/repo/mokly.config.json"), Path::new("/repo"))
+            .unwrap(),
         exported_at: "2026-09-26T12:00:00.000Z".into(),
         comparison: None,
     })
@@ -86,8 +91,8 @@ fn response(status: u16, body: Vec<u8>) -> Response {
 }
 
 fn prepare(artifact: Artifact) -> Prepared {
-    let source = Arc::new(InstalledBlobs::open(&artifact.directory).unwrap());
-    Prepared::new(artifact, source).unwrap()
+    let (source, _) = InstalledBlobs::open(&artifact.directory).unwrap();
+    Prepared::new(artifact, Arc::new(source)).unwrap()
 }
 
 fn plan() -> Response {
@@ -240,7 +245,7 @@ async fn changed_installed_files_report_the_typed_path_and_invalid_bundle_code()
 fn installed_file_rejects_a_directory_link() {
     let directory = TempDir::new().unwrap();
     let artifact = install(directory.path());
-    let source = InstalledBlobs::open(&artifact.directory).unwrap();
+    let (source, _) = InstalledBlobs::open(&artifact.directory).unwrap();
     let path = artifact.directory.join(FILE);
     let assets = path.parent().unwrap();
     let relocated = directory.path().join("relocated-assets");

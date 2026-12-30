@@ -49,7 +49,7 @@ fn run(size: usize) -> BTreeMap<PathBuf, usize> {
             .returns(Ok(Vec::new())),
     )));
     let config = Loader { tree: tree.clone() }
-        .load(Path::new("/repo"), Some("mokly.config.json"))
+        .load(Path::new("/repo"), Some(Path::new("mokly.config.json")))
         .unwrap();
     let inventory = Discoverer { tree }.discover(&config, None).unwrap();
     assert_eq!(inventory.files.len(), size);

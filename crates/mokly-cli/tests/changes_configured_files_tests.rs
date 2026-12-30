@@ -76,8 +76,15 @@ fn strict_build_warns_for_each_ignored_configured_file_link_and_link_target() {
 
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert_eq!(output.status.code(), Some(1), "{stderr}");
+    let (changes, warnings) = stderr.split_once('\n').unwrap();
+    assert!(
+        changes.ends_with(
+            "[mokly/config-invalid] roots[0].dir: root is not an existing directory: specs"
+        ),
+        "{stderr}"
+    );
     assert_eq!(
-        stderr,
+        warnings,
         concat!(
             "[mokly/warning] configuration \"mokly.config.json\": module generated/card.css is ignored by Git, so a later base cannot load it\n",
             "[mokly/warning] configuration \"mokly.config.json\": module generated/postcss.mjs is ignored by Git, so a later base cannot load it\n",

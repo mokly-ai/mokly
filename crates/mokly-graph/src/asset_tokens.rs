@@ -5,8 +5,8 @@ use std::ops::Range;
 
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_css::paths;
-use mokly_html::parse;
 use mokly_html::tree::{self, Node};
+use mokly_html::{embeds, parse};
 use mokly_model::material::digest;
 use mokly_model::routes;
 
@@ -55,7 +55,7 @@ pub(crate) fn rewrite(nodes: &mut [Node], route: &str) -> Result<()> {
     if documents.iter().all(|document| document.urls.is_empty()) {
         return Ok(());
     }
-    documents[0].base = asset_base::first_base_href(nodes).map(str::to_owned);
+    documents[0].base = embeds::first_base_href(nodes).map(str::to_owned);
     asset_base::validate(&documents, route)
 }
 
@@ -91,7 +91,7 @@ fn collect_embedded(source: &str, changes: &[Replacement], documents: &mut Vec<D
         }
         documents.push(DocumentAssets {
             parent: Some(parent),
-            base: asset_base::first_base_href(&nodes).map(|href| href.replace(&marker, "")),
+            base: embeds::first_base_href(&nodes).map(|href| href.replace(&marker, "")),
             urls,
         });
     }

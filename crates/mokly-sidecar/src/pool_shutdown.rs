@@ -12,6 +12,7 @@ impl Pool {
                 .unwrap_or_else(|error| error.into_inner());
             let mut state = self.lock();
             state.stopped = true;
+            state.exhausted = false;
             state.recipes.clear();
             state.head.candidates.clear();
             let busy: Vec<_> = state
@@ -45,7 +46,7 @@ impl Pool {
                 if let Err(error) = control.finish(deadline) {
                     failure.get_or_insert(error);
                 } else {
-                    self.lock().controls.remove(&index);
+                    self.lock().end_control(index);
                 }
             }
         }
@@ -60,10 +61,15 @@ impl Pool {
                 .unwrap_or_else(|error| error.into_inner());
             let mut state = self.lock();
             state.stopped = true;
+            state.exhausted = false;
             state.recipes.clear();
             state.head.candidates.clear();
             self.ready.notify_all();
-            state.controls.values().cloned().collect::<Vec<_>>()
+            let registered = state.controls.values();
+            registered
+                .chain(&state.leftover)
+                .cloned()
+                .collect::<Vec<_>>()
         };
         let mut error = None;
         if force {

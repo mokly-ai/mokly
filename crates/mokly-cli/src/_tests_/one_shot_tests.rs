@@ -14,6 +14,7 @@ use mokly_publish::runtime::Reporter;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::phase_format::frame;
+use crate::progress_row;
 use crate::terminal::TerminalMock;
 
 #[test]
@@ -70,12 +71,24 @@ fn every_frame_erases_the_previous_line_and_respects_width() {
         ascii: true,
         columns: 24,
     };
-    let text = frame(
+    let line = frame(
         &style,
         Message::from(fixed!("Writing static output with a very long label")),
         2,
         &Redactor::default(),
     );
+    let written = Arc::new(Mutex::new(String::new()));
+    let capture = written.clone();
+    let terminal = Unimock::new((
+        TerminalMock::columns.each_call(matching!()).returns(None),
+        TerminalMock::stdout
+            .next_call(matching!(_))
+            .answers_arc(Arc::new(move |_, text| {
+                *capture.lock().unwrap() = text.to_string();
+            })),
+    ));
+    progress_row::replace(&terminal, style.columns, &line);
+    let text = written.lock().unwrap().clone();
     assert!(text.starts_with("\r\x1b[2K"));
     assert!(unicode_width::UnicodeWidthStr::width(&text[5..]) <= 24);
     insta::assert_snapshot!(text);
@@ -85,13 +98,14 @@ fn every_frame_erases_the_previous_line_and_respects_width() {
 fn an_empty_replan_restores_the_base_label_and_viewer_urls_are_redacted() {
     let lines = Arc::new(Mutex::new(Vec::new()));
     let written = lines.clone();
-    let terminal = Arc::new(Unimock::new(
+    let terminal = Arc::new(Unimock::new((
+        TerminalMock::columns.each_call(matching!()).returns(None),
         TerminalMock::stdout
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
                 written.lock().unwrap().push(text.to_string())
             })),
-    ));
+    )));
     let (stop, _) = mpsc::channel();
     let output = super::Lines {
         clock: Arc::new(Unimock::new(())),

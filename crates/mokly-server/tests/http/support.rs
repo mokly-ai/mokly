@@ -211,7 +211,7 @@ impl Harness {
             publications,
             public,
             url,
-            client: reqwest::Client::new(),
+            client: reqwest::Client::builder().no_proxy().build().unwrap(),
             app,
             host_output,
             host_origin,

@@ -6,15 +6,15 @@ use std::thread;
 use std::time::Duration;
 
 use mokly_cli::output::Style;
-use mokly_cli::redaction::{Redactor, SafeText};
+use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::Phase;
-use mokly_model::fixed;
 use mokly_publish::accounting::Progress;
 use mokly_publish::runtime::Reporter;
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::workers::Clock;
 
 use crate::phase_format::{frame, phase_label};
+use crate::progress_row;
 use crate::terminal::Terminal;
 
 use super::{Count, Lines, ProgressMode, Schedule, State};
@@ -64,7 +64,7 @@ impl Lines {
     }
     pub(super) fn erase(&self) {
         if self.mode == ProgressMode::Spinner {
-            self.terminal.stdout(&SafeText::from(fixed!("\r\x1b[2K")));
+            progress_row::erase(self.terminal.as_ref());
         }
     }
 
@@ -103,12 +103,8 @@ impl Reporter for Lines {
         self.arm_count(&mut state);
         let label = phase_label(&Phase::Uploading);
         if self.mode == ProgressMode::Spinner {
-            self.terminal.stdout(&frame(
-                &self.style,
-                label.clone(),
-                state.frame,
-                &self.redactor,
-            ));
+            let frame = frame(&self.style, label.clone(), state.frame, &self.redactor);
+            progress_row::replace(self.terminal.as_ref(), self.style.columns, &frame);
         }
         state.label = Some(label);
     }

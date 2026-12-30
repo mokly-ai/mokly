@@ -40,6 +40,7 @@ import { useShellStore } from "./store_context.js";
 import type { RouteTarget } from "./target.js";
 import { TargetPanel } from "./target_panel.js";
 import { useUseCaseChoice } from "./use_case_choice.js";
+import { useUseCaseInspection } from "./use_case_inspection.js";
 import { ComponentWorkspace } from "./workspace.js";
 import { workspaceIdentity } from "./workspace_entry.js";
 
@@ -96,6 +97,13 @@ function TargetView(props: {
     choose(scheme, viewport);
     useCase?.picker.onChange(frame.key);
   });
+  const inspection = useUseCaseInspection({
+    catalogue: props.catalogue,
+    choice,
+    entry: removed ? undefined : target.entry,
+    owner: target.entry.path,
+    picked: useCase?.picked,
+  });
   const previous = usePreviousVersionLabel(preview, colorScheme);
   const stage = preview ? (
     <RemovedPreviewStage data={preview} onShown={previous.onShown} />
@@ -125,8 +133,13 @@ function TargetView(props: {
         page={page}
         status={status}
         target={props.target}
-        useCase={removed ? undefined : { choice, choose }}
+        useCase={
+          removed
+            ? undefined
+            : { choice, choose, highlight: inspection.highlight }
+        }
       />
+      {inspection.overlay}
     </>
   );
 }

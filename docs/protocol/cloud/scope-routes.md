@@ -127,11 +127,11 @@ results.
 
 | Method and path                                        | Scope           |
 | ------------------------------------------------------ | --------------- |
-| `GET /v1/projects/{projectId}/threads`                 | `reviews:read`  |
-| `POST /v1/projects/{projectId}/threads`                | `reviews:write` |
-| `GET /v1/threads/{threadId}`                           | `reviews:read`  |
-| `PATCH /v1/threads/{threadId}`                         | `reviews:write` |
-| `POST /v1/threads/{threadId}/comments`                 | `reviews:write` |
+| `GET /v1/projects/{projectId}/comment-threads`         | `reviews:read`  |
+| `POST /v1/projects/{projectId}/comment-threads`        | `reviews:write` |
+| `GET /v1/comment-threads/{threadId}`                   | `reviews:read`  |
+| `PATCH /v1/comment-threads/{threadId}`                 | `reviews:write` |
+| `POST /v1/comment-threads/{threadId}/comments`         | `reviews:write` |
 | `PATCH /v1/comments/{commentId}`                       | `reviews:write` |
 | `DELETE /v1/comments/{commentId}`                      | `reviews:write` |
 | `GET /v1/reviews/{reviewId}`                           | `reviews:read`  |
@@ -193,6 +193,11 @@ means a missing or ended credential.
 | `POST /v1/projects/{projectId}/agent-sessions/{sessionId}/stop`                             | `agents:write`      |
 | `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff` | `agents:read`       |
 | `GET /v1/projects/{projectId}/start-branches`                                               | `agents:read`       |
+| `GET /v1/projects/{projectId}/threads`                                                      | `agents:read`       |
+| `POST /v1/projects/{projectId}/threads`                                                     | `agents:write`      |
+| `POST /v1/projects/{projectId}/threads/open`                                                | `agents:write`      |
+| `GET /v1/projects/{projectId}/threads/{threadRef}`                                          | `agents:read`       |
+| `PATCH /v1/projects/{projectId}/threads/{threadRef}`                                        | `agents:write`      |
 | `POST /v1/projects/{projectId}/view-sandboxes`                                              | `publications:read` |
 | `GET /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}`                               | `publications:read` |
 | `POST /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader`                       | `publications:read` |

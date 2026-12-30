@@ -257,13 +257,31 @@ also fails when that exception no longer differs.
   selects the file that a resolved path names: the file, the file with an
   extension, or, for a folder, the entry files of its `package.json` and then its
   index files.
+- [`src/own_package.rs`](./src/own_package.rs) defines `OwnPackage`, which finds
+  the package that holds a stylesheet, for an import of that package by its own
+  name. It also tells whether a TypeScript configuration can map the import,
+  because an installed file then stays first.
+- [`src/import_start.rs`](./src/import_start.rs) defines `Starts`, which
+  gives where an import starts: the places beside its stylesheet, and the file
+  whose folders hold the packages. An import starts from the real path of the
+  stylesheet. The start from the written path can name the same file.
+- [`src/import_lookup.rs`](./src/import_lookup.rs) looks an import up from both
+  starts, and chooses the file. The real path decides. The written path gives the
+  name of the same file, and a package that the real path does not give.
+- [`src/asset_lookup.rs`](./src/asset_lookup.rs) finds the file that a `url()`
+  names, from the real path of its stylesheet. The Vite adapter does not use it,
+  because it writes each URL from the name of the stylesheet.
+- [`src/package_copy.rs`](./src/package_copy.rs) keeps the copy of a package that
+  an asset route can name, when the real path gives an equal copy of the
+  same version.
 - [`src/package.rs`](./src/package.rs) defines `Package`, the reader of a
   package's `name`, main fields, and `exports`. Only the `extends` lookup in
   `workspace_extends.rs` reads a manifest without it, because it follows the
   `extends` lookup of the sidecar, where the last value of a repeated field
   counts.
 - [`src/compile_lookups.rs`](./src/compile_lookups.rs) defines `CompileLookups`,
-  the watch paths that `CssError::Repairable` adds to another failure.
+  the watch paths and the reported folders that `CssError::Repairable` adds to
+  another failure.
   `mokly-render` adds them, and Serve watches them until the next good candidate.
 - [`src/import_names.rs`](./src/import_names.rs) defines `ImportNames`, which
   renames selected imports before a stylesheet processor runs and restores the

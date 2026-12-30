@@ -28,7 +28,7 @@ pub(super) struct Fixture {
     /// The renderer of each entry module, which belongs to the one part.
     pub(super) renderers: BTreeMap<String, String>,
     pub(super) storybook_folders: BTreeMap<String, String>,
-    workers: Arc<Unimock>,
+    pub(super) workers: Arc<Unimock>,
     jobs: Arc<AtomicUsize>,
 }
 

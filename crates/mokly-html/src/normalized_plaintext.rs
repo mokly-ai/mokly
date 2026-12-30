@@ -1,6 +1,6 @@
 //! Confirmed plaintext consumes private ends without removing an own-page root.
 
-use crate::normalization::{self, ATTRIBUTE, PREFIX, Repair};
+use crate::normalization::{self, ATTRIBUTE, Repair};
 use crate::tree::{self, Node, RegionKind};
 
 /// Close the own root at its parsed parent boundary without serializing new bytes.
@@ -22,7 +22,7 @@ pub(crate) fn close_root(nodes: &mut Vec<Node>, repair: &Repair, plaintext: &str
                     && element.name == "plaintext" && element.get(ATTRIBUTE) == Some(plaintext))
             })
         {
-            children.push(Node::Comment(format!("{PREFIX}{root}:end")));
+            children.push(normalization::end_marker(root));
             return;
         }
         for node in children {

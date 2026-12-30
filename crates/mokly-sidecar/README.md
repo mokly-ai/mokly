@@ -118,7 +118,10 @@ Replacement drops the old root's affinities for that slot and emits one debug
 event. PostCSS context affinity prevents duplicate workers. Each admission
 path, the ordinary one and the eager one, binds the context of a call to its
 slot when it selects the slot, so a later request of that context waits for
-that slot, also while the slot still starts. A busy affine
+that slot, also while the slot still starts. The context is reserved until the
+process answers a request that takes it, and then it is live until that process
+ends or the caller releases the context. When a slot is lost, another slot can take its reserved contexts, and a
+request of a live one fails. A busy affine
 request does not block independent work on another available slot. Returning
 slots recheck pending releases before becoming idle. `cancel_requests` kills
 and waits for the exit of busy sidecars before `shutdown` drains idle sidecars. Scheduling,
@@ -141,6 +144,18 @@ a retired PostCSS slot fails as unavailable at once. When no usable slot
 remains, as in a one-slot pool, the pool stops. The
 [source root scheduling contract](../../docs/protocol/mokly-sidecar-root-scheduling.md)
 owns these rules.
+
+Every planned end of a process, an idle release, a recycle, or a root switch,
+runs through one step. The slot stays leased and the control stays registered
+until the exit is confirmed, so a stop reaches the process at each moment. The
+[planned end rules](../../docs/protocol/mokly-sidecar-lifecycle.md#planned-ends)
+own the behaviour.
+
+A confirmed exit includes the last kill of the process tree. A stopped pool
+gives no process back to a request, but it keeps the control of each process
+tree that did not end. So a later forced stop still reaches a process that a
+call or an idle cleanup returned during the first stop, and a tree whose last
+kill failed. A cancellation of busy work does not wait for these processes.
 
 The pool keeps the last 30 successful render requests of the newest head
 generation. Replays and failed stories stay out of the window.
@@ -439,7 +454,12 @@ inputs, and preserve binding updates across workers. Head bundle affinity
 tests check that a head bundle takes the newest idle compiler, or the next
 newest while that one is busy. Base bundles keep FIFO order. Memory reuse
 neither creates nor raises a compile rank, and a disk hit creates none. After
-a recycle, a root switch, or a reap, the new process has no rank. A retired
+a recycle, a root switch, or a reap, the new process has no rank. Planned end
+tests hold the exit of an idle release, a recycle, and a root switch. They check
+that a forced stop reaches the process, that no process starts in the slot, and
+that an unconfirmed exit retires only that slot. Process tests stop a pool at
+each step of an ending sidecar whose child process holds none of its pipes.
+They check that a second interrupt leaves no process. A retired
 compiler leaves the surviving compiler preferred. Generation affinity tests
 check that a worker with every input that a call needs comes before other
 holders and non-holders, with FIFO ties. Stale epochs and missing records
@@ -464,7 +484,9 @@ while the request that names it is busy, and the reply still resolves. The shutd
 control exit and drain independently through `WaitMock`. Command stderr tests
 acknowledge all forwarded bytes before shutdown and check bounded pieces and
 process reaping. Direct sidecar tests check graceful exit code 0 and the final
-partial stderr tail without the core's grace timer. A real `NodeFactory` test
+partial stderr tail without the core's grace timer. Real planned end tests use a
+sidecar that ignores its shutdown, and check that a forced stop also ends its
+child process. A real `NodeFactory` test
 holds the final stderr piece until the drain wait starts, then checks EOF
 delivery and completion with an injected `Wait`. Other real integration tests
 spawn the built sidecar and render a component, screen, story, and page. The
@@ -481,8 +503,19 @@ spawn the built sidecar and render a component, screen, story, and page. The
   methods are the return pass boundary, and `ReturnWake` is the weak wake that
   Serve registers through `observe_head_return`.
 - [`src/pool_idle.rs`](./src/pool_idle.rs) defines `Pool::release_idle`, which
-  ends idle processes with the recycle grace period and keeps the slots available
-  for later requests.
+  sends every idle process its shutdown, waits for all exits within one recycle
+  grace period, and gives each slot back after its own exit.
+- [`src/pool_retirement.rs`](./src/pool_retirement.rs) defines `Pool::retire`,
+  which ends the process of a leased slot with a shutdown or a kill and waits
+  for its exit. `Pool::confirm_exit` takes the control out of the registry only
+  after a confirmed exit. Otherwise it adds the slot to the retired set and
+  stops the pool when no slot is left. After a shutdown, it also reports the
+  exit through `Worker::exit_unconfirmed`.
+- [`src/process_control.rs`](./src/process_control.rs) defines `ProcessControl`,
+  the stop handle of one process tree. Its `finish` waits for the exit and then
+  sends the last kill of the tree, which ends each child process that the
+  sidecar left. No signal follows that kill, also not from another thread. The
+  drop kills only a tree that no `finish` ended.
 - [`src/pool_leases.rs`](./src/pool_leases.rs) defines `Pool::acquire`, the
   root-aware FIFO queue of waiting requests. It protects the warm head worker
   from base requests, removes each taken slot from the return pass, and fails
@@ -491,7 +524,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   that slot in `Pool::eager_claim` and hands it over in `Pool::take_eager`.
   [`src/pool_affinity.rs`](./src/pool_affinity.rs) chooses the slot that a
   request takes, and its `bind_context` binds the context of a call to the
-  selected slot for both `acquire` and `Pool::take_eager`. Its pure rank
+  selected slot for both `acquire` and `Pool::take_eager`. `Affinity::hold`
+  says whether the context is reserved or live, and `State::free_reserved` is
+  the one step that frees contexts on each path that loses a slot. Its pure rank
   orders the idle slots of one root by the generation state that a call needs.
   For a head `bundle` or `transformViteCss` call, it then prefers the newest
   `Slot::last_compilation`, the epoch that `Pool::execute` records after a
@@ -512,10 +547,10 @@ spawn the built sidecar and render a component, screen, story, and page. The
   serializing them.
 - [`src/pool_return.rs`](./src/pool_return.rs) schedules a return pass and
   runs one step in `Pool::maintain_return`. The start of a pass enrolls the
-  existing head workers that need a warm-up. `Pool::retire_return` kills and
-  waits for the exit of a worker while its slot stays leased. When it cannot confirm the exit,
-  it adds the slot to the retired set, sets `return_disabled`, and returns
-  `Error::HeadReturnDisabled` with the original failure. Only the return pass
+  existing head workers that need a warm-up. `Pool::retire_return` ends a
+  worker through `Pool::retire`. When the exit is not confirmed, it sets
+  `return_disabled` and returns `Error::HeadReturnDisabled` with the original
+  failure. Only the return pass
   caller receives that error.
   [`src/pool_return_spawn.rs`](./src/pool_return_spawn.rs) starts the head
   worker of a step through hello.
@@ -529,8 +564,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   above the memory bound. With `Recycling::RenderCountAndMemory`, it also
   recycles a process after 500 renders. `Pool::render_limit` reads the
   configured count and returns `None` for memory-only recycling.
-  The file also holds `Pool::replace`, which ends a process that a failure
-  left unusable.
+  The file also holds `replace`, which ends a process that a failure left
+  unusable, for a request, a warm-up, and the idle cleanup alike.
 - [`src/pool_admission.rs`](./src/pool_admission.rs) defines `PoolCapacity`,
   with the read-only `capacity`, the atomic `try_claim` and `try_eager_claim`,
   and `observe_admission`, and the shared slot reservation calculation.
@@ -541,8 +576,7 @@ spawn the built sidecar and render a component, screen, story, and page. The
   creates a lease only when a call takes a new slot. The lease records the
   claim whose held budget the start used. `Pool::spawn` commits the lease when
   the factory returns `Spawned` or `SpawnFailure::Started`. When an
-  uncommitted lease drops, it frees the slot and removes the context
-  affinities of the slot. It also returns the held budget to that claim when
+  uncommitted lease drops, it frees the slot and its reserved contexts. It also returns the held budget to that claim when
   the claim is still live.
 - [`src/host_memory.rs`](./src/host_memory.rs) defines `HostMemory`,
   `MemoryEstimate`, and the injected host and process-limit boundaries.
@@ -757,6 +791,7 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `ReadStorybookResult` holds the normalized entries, the dependency
   directories, and the repository-relative read evidence. The evidence
   includes each whole-file digest and the absent and unreadable candidates.
+  `ReadStorybookFailure` gives the same evidence with the reason of a failed read.
   `PreviewSelection` keeps the selected candidate and absent candidates.
   `PreviewModule` gives the selected candidate's real file and graph name.
   `CompiledGeneration::storybook_previews` keeps one selection
@@ -777,9 +812,11 @@ spawn the built sidecar and render a component, screen, story, and page. The
   the pool puts into the `String` field `part` of `Error::Unavailable` when
   a request waits for a retired context worker. `Display` prints the joined
   text. `Error::sentence` holds each sentence that an error and its runtime
-  diagnostic share. `Error::Remote` and `Error::Postcss` carry the
+  diagnostic share. `Error::Remote` carries the
   `FailedLookups` of [`src/failed_lookups.rs`](./src/failed_lookups.rs): the
-  files whose change can repair the failed request. No text names them.
+  files whose change can repair the failed request. `Error::Postcss` carries
+  the `PostcssRepairs` of that file, which add the folders that the plugins
+  reported. No text names them.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate`, which
   returns the Node declaration modules of the wire types.
 

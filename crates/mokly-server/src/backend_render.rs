@@ -150,12 +150,6 @@ impl GraphDocuments {
                 if report && let Some(warnings) = error.render_warnings() {
                     self.warnings.report(&warnings, true);
                 }
-                if report
-                    && matches!(error, ServerError::FrameProbe { .. })
-                    && let Some(diagnostics) = self.renders.probes.diagnostics()
-                {
-                    diagnostics.failed(&error);
-                }
                 Err(error)
             }
         }

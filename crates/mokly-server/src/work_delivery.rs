@@ -1,13 +1,16 @@
 //! File delivery shares foreground admission and drains with normal render work.
+//!
+//! Each job prints its own failure through [`work_job::run`], so a caller prints nothing more.
 
 use std::future::{Future, ready};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use crate::asset_streams::{AssetResult, SharedAsset};
+use crate::asset_streams::AssetResult;
 use crate::backend::Documents;
-use crate::error::{InternalError, Result};
+use crate::error::{Result, ServerError};
 use crate::work::Workers;
+use crate::work_job;
 
 impl Workers {
     /// Admit one foreground file read, including its validation, to a blocking worker.
@@ -18,28 +21,29 @@ impl Workers {
         self.prepared_file_delivery(ready(Ok(Some(read)))).await
     }
 
-    /// Check public membership off the event loop and wait for the route before a worker.
-    pub(crate) async fn authored_delivery(
+    /// Deliver one asset. The request that runs a capture prints its failure, so the other
+    /// requests that share the capture print nothing.
+    pub(crate) async fn asset_delivery(
         &self,
         documents: Arc<dyn Documents>,
-        path: String,
-    ) -> Result<Option<SharedAsset>> {
-        self.prepared_file_delivery(async move {
-            let parent = tracing::Span::current();
-            let request = tokio::task::spawn_blocking(move || {
-                parent.in_scope(|| documents.authored_request(path))
+        route: String,
+    ) -> AssetResult {
+        let print = self.printer();
+        let captured = self
+            .prepared_file_delivery(async move {
+                let request = documents.asset_request(&route);
+                Ok(Some(move || Ok(Some(request.capture(&print)))))
             })
             .await;
-            match request {
-                Ok(Some(request)) => Ok(Some(request.admit().await)),
-                Ok(None) => Ok(None),
-                Err(source) => Err(InternalError::Task { source }.into()),
-            }
-        })
-        .await
+        match captured {
+            Ok(Some(result)) => result,
+            Ok(None) => Ok(None),
+            Err(error) => Err(Arc::new(error)),
+        }
     }
 
-    async fn prepared_file_delivery<T, Read>(
+    /// Admit the read that `prepare` gives. A failure of `prepare` has printed already.
+    pub(crate) async fn prepared_file_delivery<T, Read>(
         &self,
         prepare: impl Future<Output = Result<Option<Read>>> + Send,
     ) -> Result<Option<T>>
@@ -61,51 +65,12 @@ impl Workers {
         if self.closed.load(Ordering::SeqCst) {
             return Ok(None);
         }
-        let parent = tracing::Span::current();
-        match tokio::task::spawn_blocking(move || {
-            let _activity = activity;
-            parent.in_scope(|| {
-                let _guard = guard;
-                let _permit = permit;
-                read()
-            })
-        })
-        .await
-        {
-            Ok(result) => result,
-            Err(source) => Err(InternalError::Task { source }.into()),
-        }
+        work_job::run((permit, guard, activity), self.printer(), read).await
     }
-    pub(crate) async fn asset_delivery(
-        &self,
-        documents: Arc<dyn Documents>,
-        route: String,
-    ) -> AssetResult {
-        let activity = self.activity.as_ref().map(|activity| activity.enter());
-        let guard = self.priority.enter(true);
-        if self.closed.load(Ordering::SeqCst) {
-            return Ok(None);
-        }
-        let request = documents.asset_request(&route);
-        let Ok(permit) = self.workers.clone().acquire_owned().await else {
-            return Ok(None);
-        };
-        if self.closed.load(Ordering::SeqCst) {
-            return Ok(None);
-        }
-        let parent = tracing::Span::current();
-        match tokio::task::spawn_blocking(move || {
-            let _activity = activity;
-            parent.in_scope(|| {
-                let _guard = guard;
-                let _permit = permit;
-                request.capture()
-            })
-        })
-        .await
-        {
-            Ok(result) => result,
-            Err(source) => Err(Arc::new(InternalError::Task { source }.into())),
-        }
+
+    /// Print the failure of a job once, where its work ends.
+    pub(crate) fn printer(&self) -> impl Fn(&ServerError) + Clone + Send + 'static {
+        let diagnostics = self.diagnostics.clone();
+        move |error| diagnostics.failed(error)
     }
 }

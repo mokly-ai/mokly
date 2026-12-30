@@ -151,9 +151,8 @@ pub(super) async fn describe(context: &Context, arguments: Value) -> Result<Tool
         root,
     };
     let described = {
-        // The semaphore never closes, so each call gets its permit in turn.
-        let _permit = context.pictures.acquire().await;
-        match timeout(DESCRIBE_LIMIT, context.capture.describe(request)).await {
+        let slot = context.pictures.take().await;
+        match timeout(DESCRIBE_LIMIT, context.capture.describe(request, slot)).await {
             Err(_) => return Err(ToolError::TimedOut),
             Ok(Err(source)) => return Err(ToolError::Capture { source }),
             Ok(Ok(described)) => described,

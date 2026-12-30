@@ -1,15 +1,16 @@
 //! Confined dependency files and directory globs reported by consumer plugins.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use mokly_catalogue::config::{normalize, relative};
+use mokly_catalogue::config::relative;
 use mokly_css::dependencies::{DirectoryDependency, ImportKind, PluginInput};
 use mokly_model::canonical::compare_utf16;
 use mokly_sidecar::results::{Dependency, DependencyKind, DependencySource};
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::{DependencyFailure, RenderError, Result};
+use crate::postcss_folders::{EVERY_FILE, Report};
 use crate::postcss_scan::{Scan, glob};
 
 pub(crate) struct Inventory {
@@ -31,32 +32,23 @@ pub(crate) fn collect(
             .cmp(&matches!(b.kind, DependencyKind::Directory))
             .then_with(|| compare_utf16(&a.path, &b.path))
     });
+    let report = Report {
+        root,
+        physical_root,
+        stylesheet,
+    };
     let mut inputs = Inventory {
         inputs: BTreeMap::new(),
         plugin_inputs: BTreeMap::new(),
         directories: Vec::new(),
     };
     for dependency in dependencies {
-        let reported = PathBuf::from(&dependency.path);
-        let physical = if reported.is_absolute() {
-            reported
-        } else {
-            physical_root
-                .join(Path::new(stylesheet).parent().unwrap_or(Path::new("")))
-                .join(reported)
-        };
-        let physical = normalize(&physical);
-        let Ok(logical) = physical.strip_prefix(physical_root) else {
+        let Some(path) = report.path(&dependency) else {
             continue;
         };
-        let path = root.join(logical);
         let origin = PluginInput {
-            plugin: dependency
-                .plugin
-                .clone()
-                .unwrap_or_else(|| "unknown".into()),
-            stylesheet: stylesheet.into(),
             import: file_import(&dependency, &path),
+            ..report.origin(&dependency)
         };
         let projected = scan.project(tree, &path)?;
         if matches!(dependency.source, Some(DependencySource::Node))
@@ -78,12 +70,7 @@ pub(crate) fn collect(
                 },
             ));
         };
-        if !node.identity.starts_with(root)
-            || node
-                .identity
-                .components()
-                .any(|part| part.as_os_str() == "node_modules")
-        {
+        if !report.admits(&node.identity) {
             continue;
         }
         match dependency.kind {
@@ -115,21 +102,14 @@ pub(crate) fn collect(
                         DependencyFailure::Directory,
                     ));
                 }
-                for watch in [&path, &node.identity] {
-                    let record = DirectoryDependency {
-                        path: relative(watch, root),
-                        glob: dependency.glob.clone().unwrap_or_else(|| "**/*".into()),
-                        origin: origin.clone(),
-                    };
+                let pattern = dependency.glob.as_deref().unwrap_or(EVERY_FILE);
+                for record in report.watches(&path, &node.identity, pattern, &origin) {
                     if !inputs.directories.contains(&record) {
                         inputs.directories.push(record);
                     }
                 }
-                let files = scan.matching_files(
-                    tree,
-                    &node.identity,
-                    dependency.glob.as_deref().unwrap_or("**/*"),
-                    &|| match glob(dependency.glob.as_deref().unwrap_or("**/*")) {
+                let files =
+                    scan.matching_files(tree, &node.identity, pattern, &|| match glob(pattern) {
                         Ok(matcher) => Ok(matcher),
                         Err(_) => Err(failure(
                             &dependency,
@@ -137,8 +117,7 @@ pub(crate) fn collect(
                             &relative(&path, root),
                             DependencyFailure::Glob,
                         )),
-                    },
-                )?;
+                    })?;
                 for suffix in files.iter() {
                     read(
                         tree,

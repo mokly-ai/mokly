@@ -4,7 +4,6 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::error::Result;
 
@@ -18,10 +17,6 @@ impl FileState {
     /// The state from its native parts. `object` holds the device and the file.
     pub fn new(object: &str, length: u64, modified: i128) -> Self {
         Self(format!("{object}:{length}:{modified}"))
-    }
-
-    fn modified(&self) -> Option<i128> {
-        self.0.rsplit(':').next()?.parse().ok()
     }
 }
 
@@ -45,6 +40,9 @@ pub trait FollowedLinks: Send + Sync {
     /// Whether the link at `path` has another written target now than when the preparation last
     /// followed it. Another path and a failed read give no change.
     fn moved(&self, path: &Path) -> bool;
+
+    /// The files that end the way to a folder. Only a directory in the place of one leads on.
+    fn blocked(&self) -> BTreeSet<PathBuf>;
 }
 
 /// What the reads of one path saw.
@@ -58,8 +56,8 @@ enum Seen {
 /// so a change after it gives another state, whatever its modification time says.
 pub struct ReadStates {
     files: Arc<dyn FileStates>,
-    started: SystemTime,
     seen: Mutex<HashMap<PathBuf, Seen>>,
+    expected: Mutex<HashMap<PathBuf, Option<FileState>>>,
     links: OnceLock<Arc<dyn FollowedLinks>>,
 }
 
@@ -68,8 +66,8 @@ impl ReadStates {
     pub fn new(files: Arc<dyn FileStates>) -> Self {
         Self {
             files,
-            started: SystemTime::now(),
             seen: Mutex::default(),
+            expected: Mutex::default(),
             links: OnceLock::new(),
         }
     }
@@ -78,6 +76,13 @@ impl ReadStates {
     /// has an effect.
     pub fn follow(&self, links: Arc<dyn FollowedLinks>) {
         let _ = self.links.set(links);
+    }
+
+    /// The files that end the way to a folder that this preparation follows.
+    pub fn blocked(&self) -> BTreeSet<PathBuf> {
+        self.links
+            .get()
+            .map_or_else(BTreeSet::new, |links| links.blocked())
     }
 
     /// Record the current state of `path`, unless an earlier read did. A failed read of the
@@ -117,6 +122,25 @@ impl ReadStates {
         self.lock().insert(path.into(), Seen::Several);
     }
 
+    /// Record the state of `path` now as an output that each run of the project writes again.
+    /// `written` tells whether the file still holds that output. A later edit records no state.
+    pub fn expect(&self, path: &Path, written: impl FnOnce() -> bool) {
+        if let Ok(state) = self.files.state(path)
+            && written()
+            && self.files.state(path).is_ok_and(|now| now == state)
+        {
+            let mut expected = self.expected.lock().unwrap_or_else(|e| e.into_inner());
+            expected.insert(path.into(), state);
+        }
+    }
+
+    /// Whether `path` still has the state of such an output.
+    pub fn expected(&self, path: &Path) -> bool {
+        let expected = self.expected.lock().unwrap_or_else(|e| e.into_inner());
+        let expected = expected.get(path);
+        expected.is_some_and(|state| self.files.state(path).is_ok_and(|now| now == *state))
+    }
+
     /// Whether `path` does not have the recorded state now, or is a followed link with another
     /// target. A path without a record and a failed read of the state give no change.
     pub fn changed(&self, path: &Path) -> bool {
@@ -131,16 +155,6 @@ impl ReadStates {
         self.files
             .state(path)
             .is_ok_and(|current| current != recorded)
-    }
-
-    /// Whether `path` holds a file that nothing wrote since this preparation started.
-    pub fn settled(&self, path: &Path) -> bool {
-        let started = self.started.duration_since(UNIX_EPOCH);
-        let started = started.map_or(0, |elapsed| elapsed.as_nanos() as i128);
-        let state = self.files.state(path).ok().flatten();
-        state
-            .and_then(|state| state.modified())
-            .is_some_and(|modified| modified < started)
     }
 
     fn record(&self, path: &Path, state: Option<FileState>) {

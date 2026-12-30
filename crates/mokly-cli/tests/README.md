@@ -4,16 +4,17 @@ The `mokly-cli` tests cover native commands, comparison, and process recovery.
 Run commands from the repository root.
 
 The [login prompt tests](./login_prompt_tests.rs) use an isolated loopback
-receiver on Linux. They check empty terminal input, cancellation, and the
-browser opener's process group, detached output and pasted-code fallback.
+receiver on Linux. They check empty terminal input, cancellation, the
+terminal settings after a stop signal at the prompt or in a blocked write, and
+the browser opener's process group, detached output and pasted-code fallback.
 
 The [publish receiver tests](./publish_receiver_tests.rs) run the native
 CLI against loopback OAuth, project lookup, and upload routes. They cover
 credential priority, project selection, both checkout checks, and redaction.
 They check direct loopback connections with a proxy configured, the
-exact root Plan URL, cancellation before and during refresh, and the one
-fresh Plan after an authorization refusal. The redaction test also checks the
-environment of a PostCSS child.
+exact root Plan URL, cancellation before and during refresh, the forced exit
+at a later signal, and the one fresh Plan after an authorization refusal. The
+redaction test also checks the environment of a PostCSS child.
 
 Changes integration tests isolate cache directories for each child process.
 They check exact entry names through the native build composition, including
@@ -50,9 +51,17 @@ It runs rich watched Serve with a pseudo-terminal as stdin. It waits until
 Serve answers the `h` shortcut and reads all queued input. It then closes the
 terminal and checks that Serve still answers HTTP. Next, it sends `SIGHUP` and
 checks that Serve exits 0 and frees its port.
-On Linux, a second test runs a plain build with `MOKLY_PROGRESS=redraw`, first
-with a pseudo-terminal of 12 columns as stdout and then with a pipe. It checks
-that only the terminal gets cut and erased lines.
+
+On Linux, [`redraw_terminal_tests.rs`](./redraw_terminal_tests.rs) runs a plain
+build with `MOKLY_PROGRESS=redraw`, first with a pseudo-terminal of 12 columns as
+stdout and then with a pipe. It checks that only the terminal gets cut and erased
+lines. A second test makes the terminal narrower while the first Git call holds
+the build, and checks that the next line has the new width.
+
+On Windows, [`console_lines_tests.rs`](./console_lines_tests.rs) runs rich builds
+on a console of its own. It checks that a console without virtual terminal
+processing gets full lines without ANSI sequences, and that no build changes the
+output mode of the console.
 
 The Serve test runs only on Unix. It starts the crate's `mokly` binary directly, not
 through the npm shim. Its timeouts only guard against a hang. Set
@@ -75,8 +84,14 @@ still open, and expects exit 0. The fourth case serves the index fixture of
 `mokly-mcp` from a local listener and points `MOKLY_BROWSER` at a fake
 browser that stops in Chromium's sandbox and answers without it. It expects
 the tool error of the picture, exit 0, and the warning that the browser runs
-without the sandbox as the only line on standard error. Each exit has a hang
-guard of 10 seconds.
+without the sandbox as the only line on standard error. The
+[browser folder case](./mcp_command/browser_folder_tests.rs) starts the server
+in a folder of a checkout, with `TMPDIR` inside and outside that checkout, and
+reads the profile folder and the `TMPDIR` that the fake browser records. The
+[panic case](./mcp_command/panic_tests.rs) sets `MOKLY_TEST_MCP_PANIC`, which
+makes each picture of a debug binary panic with that text. It expects the
+protocol error, exit 0, and only redacted warning lines on standard error. Each
+exit has a hang guard of 10 seconds.
 
 Each process test that starts Serve gives its child a temporary home through
 `Cache` in [`process_support/cache.rs`](./process_support/cache.rs). It sets
@@ -353,6 +368,8 @@ cargo test -p mokly-cli
 cargo test -p mokly-cli --features design-matrix --test design_attribution_tests
 cargo test -p mokly-cli --test design_behaviour_tests
 cargo test -p mokly-cli --test serve_terminal_tests
+cargo test -p mokly-cli --test redraw_terminal_tests
+cargo test -p mokly-cli --test console_lines_tests
 cargo test -p mokly-cli --test allocator_tests
 cargo clippy -p mokly-cli --all-targets -- -D warnings
 ```

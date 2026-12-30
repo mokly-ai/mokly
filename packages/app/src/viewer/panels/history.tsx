@@ -86,7 +86,7 @@ export function HistoryPanel({
                 icon="branch"
                 action={
                   <Action
-                    label="Choose another branch"
+                    label="Choose another thread"
                     tone="primary"
                     size="md"
                     onPress={onChoose}

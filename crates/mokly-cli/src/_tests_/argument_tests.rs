@@ -1,12 +1,18 @@
 //! Regression cases for strict argument forms and typed CLI errors.
 
+use std::ffi::OsString;
+#[cfg(unix)]
+use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::Path};
+
 use crate::errors::Failure;
 use crate::grammar::Cli;
+#[cfg(unix)]
+use crate::grammar::Verb;
 use crate::parsing::{ParseError, parse};
 use crate::redaction::{Redactor, SafeText};
 
-fn arguments(values: &[&str]) -> Vec<String> {
-    values.iter().map(|value| (*value).to_owned()).collect()
+fn arguments(values: &[&str]) -> Vec<OsString> {
+    values.iter().map(|value| (*value).into()).collect()
 }
 
 #[test]
@@ -133,4 +139,29 @@ fn host_origin_is_a_serve_only_value_option() {
         ),
         "separate hyphen value must use the preflight diagnostic"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_path_option_keeps_each_byte_and_another_value_must_be_utf8() {
+    let folder = OsStr::from_bytes(b"site-\xff");
+    let option = |name: &str| {
+        let mut option = OsString::from(name);
+        option.push(folder);
+        option
+    };
+    let build = |options: [OsString; 1]| {
+        let start = ["mokly", "build"].map(OsString::from);
+        parse(&start.into_iter().chain(options).collect::<Vec<_>>())
+    };
+    let config = build([option("--config=")]).unwrap();
+    assert_eq!(config.common().config.as_deref(), Some(Path::new(folder)));
+    let Some(Verb::Build(options)) = build([option("--out=")]).unwrap().command else {
+        panic!("expected the build command");
+    };
+    assert_eq!(options.out.as_deref(), Some(Path::new(folder)));
+    let Err(ParseError::Invalid(Failure::Syntax { source })) = build([option("--base=")]) else {
+        panic!("expected a refused base");
+    };
+    assert_eq!(source.kind(), clap::error::ErrorKind::InvalidUtf8);
 }

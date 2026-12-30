@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import type { viewerFailures } from "../host/failures.js";
 import type { InstanceRef, MoklyViewerHandle, PickEnd } from "../host/types.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
+import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import { matchesFrameInstance } from "../shell/frame_instances.js";
 import type {
   ShellFrameRegistry,
@@ -27,6 +28,7 @@ interface HighlightInput {
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   picking: Picking;
+  presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
   publishPresentation(
     presentation: ViewerInspectionPresentation | undefined,
   ): void;
@@ -44,6 +46,7 @@ export function useHostBridgeHighlight({
   pendingOperation,
   pendingSessions,
   picking,
+  presentation,
   publishPresentation,
   registry,
   report,
@@ -54,24 +57,31 @@ export function useHostBridgeHighlight({
     ) => {
       if (!inspection) throw new Error("The viewer is not ready.");
       cancellation.current?.abort();
+      const controller = new AbortController();
+      cancellation.current = controller;
+      const { signal } = controller;
       const request = ++operation.current;
       pendingOperation.current = request;
       const pending = new Set(viewerInstanceSessions(inspection, instances));
       pendingSessions.current = pending;
-      const previousClaim = inspection.getSnapshot().active;
+      let taken: ShellInspectionClaim | undefined;
       try {
-        const presenting = inspection.highlightInstances(instances);
+        const presenting = inspection.highlightInstances(instances, undefined, {
+          onClaim: (claim) => (taken = claim),
+          signal,
+        });
         if (!instances.length) {
-          // A clear takes the claim away from a pick as another owner does,
-          // so it ends a pick of either target once with cancelled. The
-          // clear stays handled when the host's `onPickEnd` throws.
-          void presenting.catch(() => undefined);
-          picking.end({ reason: "cancelled" });
+          // A restore of the highlight ends here, before it can clear again.
+          geometry.setAside(presentation.current);
+          publishPresentation(undefined);
         }
+        picking.ends.deliver();
         const activation = await presenting;
         if (operation.current !== request) throw new ObsoleteInspection();
-        if (activation) geometry.begin(activation.sessions, activation.claim);
-        else geometry.clear();
+        if (activation) {
+          inspection.settle(activation.claim);
+          geometry.begin(activation.sessions, activation.claim);
+        } else geometry.clear();
         flushSync(() =>
           publishPresentation(
             instances.length
@@ -91,16 +101,19 @@ export function useHostBridgeHighlight({
           );
         if (operation.current !== request) throw new ObsoleteInspection();
       } catch (error) {
-        if (
-          operation.current === request &&
-          (!previousClaim || !inspection.current(previousClaim))
-        )
-          clearInspection();
+        if (operation.current === request) {
+          // Another owner never lost the inspection, got it back, or took it.
+          const { active } = inspection.getSnapshot();
+          if (!active || active.id === taken?.id) clearInspection();
+          else geometry.giveBack(publishPresentation);
+        }
         throw report(error, "frame");
       } finally {
         if (pendingOperation.current === request) pendingOperation.current = 0;
         if (pendingSessions.current === pending)
           pendingSessions.current = undefined;
+        if (cancellation.current === controller)
+          cancellation.current = undefined;
       }
     },
     [
@@ -108,6 +121,7 @@ export function useHostBridgeHighlight({
       geometry,
       inspection,
       picking,
+      presentation,
       publishPresentation,
       registry,
       report,

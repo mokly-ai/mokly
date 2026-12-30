@@ -19,6 +19,8 @@ pub(crate) struct Entry {
     pub(crate) parent: Option<Handle>,
     pub(crate) children: Vec<Handle>,
     pub(crate) template: Option<Handle>,
+    /// Index of the child template that a browser attaches as the shadow root.
+    pub(crate) shadow_root: Option<usize>,
     pub(crate) integration: bool,
 }
 
@@ -53,6 +55,7 @@ impl Entry {
             parent: None,
             children: Vec::new(),
             template: None,
+            shadow_root: None,
             integration: false,
         }
     }

@@ -2,10 +2,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::path::Path;
 
 use mokly_model::output::ownership::Ownership;
+use mokly_model::output::reservation::{is_private_name, is_reservation_name};
 use mokly_model::output::validation::{FILE_LIMIT, MARKER};
 
 /// Output guidance and reservation authentication for the checkout check.
@@ -14,23 +15,44 @@ use mokly_model::output::validation::{FILE_LIMIT, MARKER};
 pub trait OutputHints: Send + Sync {
     /// Identify output directories above the paths that the terminal will list.
     fn directories(&self, root: &Path, paths: &[String]) -> Vec<String>;
-    /// Return only authenticated Mokly reservation namespaces found in status paths.
+    /// Return only authenticated Mokly reservation namespaces found in status paths, and
+    /// the owner files of the private directories that become one.
     fn reservations(&self, root: &Path, paths: &[String]) -> Vec<String>;
+    /// Whether nothing exists at a path that the status names.
+    fn absent(&self, root: &Path, path: &str) -> bool;
+}
+
+/// Whether a status path is the owner file of the private directory of a build.
+pub(crate) fn private_owner(path: &str) -> bool {
+    path.strip_suffix("/.owner")
+        .and_then(|directory| directory.rsplit('/').next())
+        .is_some_and(is_private_name)
 }
 
 /// Read bounded regular markers for output guidance and reservation authentication.
 pub struct SystemOutputHints;
 
 impl OutputHints for SystemOutputHints {
+    fn absent(&self, root: &Path, path: &str) -> bool {
+        fs::symlink_metadata(root.join(path))
+            .is_err_and(|error| error.kind() == ErrorKind::NotFound)
+    }
+
     fn reservations(&self, root: &Path, paths: &[String]) -> Vec<String> {
         let mut checked = BTreeMap::new();
         for path in paths {
             let parts: Vec<_> = path.split('/').collect();
             for (index, segment) in parts.iter().enumerate() {
-                if *segment != ".mokly-export-reservations" {
+                if !is_reservation_name(segment) {
                     continue;
                 }
                 let directory = parts[..=index].join("/");
+                if is_private_name(segment) {
+                    if parts[index + 1..] == [".owner"] {
+                        checked.insert(path.clone(), reservation(&root.join(directory)));
+                    }
+                    continue;
+                }
                 checked
                     .entry(directory.clone())
                     .or_insert_with(|| reservation(&root.join(directory)));

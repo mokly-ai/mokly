@@ -45,10 +45,10 @@ export async function readStorybook(
   const missing = path.posix.join(params.folder, "main.*");
   const candidateError =
     selected?.error ?? alternatives.unreadable.values().next().value;
-  if (candidateError !== undefined && !params.optional)
-    return { mainError: candidateError };
   const result: MainResults["stories"] =
-    main && selected?.error === undefined
+    main &&
+    selected?.error === undefined &&
+    (candidateError === undefined || params.optional)
       ? await readProjectMain(params, paths, main, directory)
       : {
           inputs: new Map(),
@@ -73,18 +73,22 @@ export async function readStorybook(
         candidate.kind === "readable" ? candidate.digest : null,
       );
   }
-  const failure =
-    result.error ?? candidateError ?? digestError ?? result.storiesError;
-  if (failure !== undefined && !params.optional) return { mainError: failure };
   const unreadableInputs = [...unreadable.keys()]
     .filter((file) => paths.repositoryOwned(file))
     .map((file) => logical(paths.sourceRoot, file));
+  const files = {
+    ...discoveryInputs(paths, reads),
+    ...(unreadableInputs.length && { unreadableInputs }),
+  };
+  const failure =
+    result.error ?? candidateError ?? digestError ?? result.storiesError;
+  if (failure !== undefined && !params.optional)
+    return { mainError: failure, reads: files };
   const loaded = result.main ?? main;
   return {
     main: loaded ? logical(paths.sourceRoot, loaded) : missing,
     entries: digestError === undefined ? (result.entries ?? []) : [],
-    ...discoveryInputs(paths, reads),
-    ...(unreadableInputs.length && { unreadableInputs }),
+    ...files,
     dependencyDirectories: dependencyDirectories(paths, result.inputs),
   };
 }
@@ -129,7 +133,10 @@ async function readProjectMain(
   );
 }
 
-/** Resolve the portable renderer through each folder's framework when needed. */
+/**
+ * Resolve the portable renderer through each folder's framework when needed.
+ * `inputs` also gets the files of a lookup that fails.
+ */
 export async function storybookFrameworks(
   params: BundleParams,
   paths: ModulePaths,
@@ -154,8 +161,8 @@ export async function storybookFrameworks(
       side,
       inputs,
     );
-    if (result.error !== undefined) throw new Error(result.error);
     mergeStorybookInputs(inputs, result.inputs);
+    if (result.error !== undefined) throw new Error(result.error);
     for (const dependency of dependencyDirectories(paths, result.inputs))
       directories.add(dependency);
     if (!result.framework) throw missing;
@@ -195,12 +202,12 @@ async function frameworkMain(
 ): Promise<MainResults["framework"]> {
   const absolute = path.resolve(paths.sourceRoot, folder);
   const { selected, alternatives } = await findMain(paths.sourceRoot, folder);
+  mergeStorybookInputs(inputs, alternatives.inputs);
   const candidateError =
     selected?.error ?? alternatives.unreadable.values().next().value;
   if (candidateError !== undefined) throw new Error(candidateError);
   if (!selected) throw missing;
   const main = selected.file;
-  mergeStorybookInputs(inputs, alternatives.inputs);
   let loaded = cache.get(main);
   if (!loaded) {
     const specifier = "storybook/package.json";

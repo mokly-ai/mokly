@@ -82,7 +82,7 @@ export class ConfigImportProbes {
     private readonly record: SetupRecord,
     private readonly paths: ModulePaths,
   ) {
-    this.configs = new ConfigInputs(this.physical, paths, false);
+    this.configs = new ConfigInputs(this.physical, paths, false, false);
   }
 
   relative(specifier: string, directory: string): void {
@@ -113,7 +113,9 @@ export class ConfigImportProbes {
     for (const settings of [this.configs.scope(directory)].flat())
       for (const base of mappedCandidates(settings, specifier))
         if (this.target(base)) break;
-    if (!this.configs.readable)
+    if (!this.configs.readable && this.record.loopedSettings)
+      this.record.reusable = false;
+    else if (!this.configs.readable)
       this.record.notes.add(
         `Mokly cannot read the whole "extends" chain of the TypeScript configuration that a Vite setup uses for the import of "${specifier}", so it can miss a new file that takes over this import. Restart Mokly after such an edit.`,
       );
@@ -122,6 +124,10 @@ export class ConfigImportProbes {
       else if (input.kind === "absent" || input.kind === "noFile")
         this.record.settingRead(file, null);
       else if (input.kind === "link") this.record.probe(file);
+    // A folder in the place of a base file gives way when a file replaces it.
+    for (const file of this.configs.bases.files)
+      if (this.physical.canonicalDirectory(file) !== undefined)
+        this.record.settingRead(file, null);
   }
 
   private target(base: string, folderOnly = false): boolean {

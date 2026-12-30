@@ -1,6 +1,6 @@
 import type { ReactNode, Ref, RefObject } from "react";
 
-import type { Thread } from "../../data/comments";
+import type { CommentThread } from "../../data/comments";
 import type { Resource } from "../../data/use-resource";
 
 import { commentCopy } from "./copy";
@@ -48,7 +48,7 @@ export function CommentsColumn({
 
 /** What the open thread shows beside its comments. */
 export interface OpenThread {
-  thread: Thread;
+  thread: CommentThread;
   onBack: () => void;
   /** Resolve or Reopen, where the reader may change the state. */
   lifecycle?: ReactNode;
@@ -59,12 +59,12 @@ export interface OpenThread {
 
 export interface CommentsTabProps {
   /** The threads of the shown screen. */
-  list: Resource<readonly Thread[]>;
+  list: Resource<readonly CommentThread[]>;
   filter: ThreadFilter;
   onFilter: (next: ThreadFilter) => void;
   /** The open thread, which stands in the list's place. */
   open: OpenThread | undefined;
-  places: (thread: Thread) => ThreadPlace;
+  places: (thread: CommentThread) => ThreadPlace;
   row: RowOpen;
   retry: () => void;
   /** The composer, or the line of a pull request that takes no comments. */
@@ -76,7 +76,7 @@ export interface CommentsTabProps {
 }
 
 /** The words of a choice of the filter that holds no thread. */
-function emptyTitle(threads: readonly Thread[], filter: ThreadFilter) {
+function emptyTitle(threads: readonly CommentThread[], filter: ThreadFilter) {
   if (threads.length === 0) return commentCopy.empty;
   return filter === "resolved"
     ? commentCopy.emptyResolved

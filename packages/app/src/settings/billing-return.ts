@@ -7,7 +7,12 @@ import {
 } from "../navigation/tab-storage";
 
 import type { SurfaceId } from "./panes";
-import { carrySettings, paneQuery, splitDialogQuery } from "./routes";
+import {
+  carrySettings,
+  checkoutKeys,
+  paneQuery,
+  splitDialogQuery,
+} from "./routes";
 
 /**
  * The page beneath the Billing pane, which the pane's ways back return to. The
@@ -28,9 +33,6 @@ const openingName = "billing-opening";
 
 /** How long a record lives: an hour, the life of a stored Checkout request. */
 export const billingRecordLifeMs = 60 * 60 * 1000;
-
-/** The Checkout landing's key, which is never the page's own. */
-const checkoutKeys = new Set(["checkout"]);
 
 /** A page that the Billing pane was opened over, and the dialog over it. */
 export interface RecordedPage {
@@ -64,7 +66,7 @@ function returnable(address: string): boolean {
 }
 
 /** The path of a recorded page, without its query. */
-function pathOf(page: string): string {
+export function pathOf(page: string): string {
   const split = page.indexOf("?");
   return split === -1 ? page : page.slice(0, split);
 }
@@ -203,16 +205,19 @@ export function namePage(pathname: string, title: string): void {
  * The title of the page at `pathname`: the one that its control named in
  * this document, or else the one that the opening record of the signed-in
  * account `userId` keeps for the same page while it lives at `now`, such as
- * after a reload.
+ * after a reload. With a `workspaceId`, only a record of that workspace counts.
  */
 export function pageTitle(
   userId: string,
   pathname: string,
   now: number,
+  workspaceId?: string,
 ): string | undefined {
   const named = namedTitles.get(pathname);
   if (named !== undefined) return named;
   const stored = openingRecord(userId, now);
+  if (workspaceId !== undefined && stored?.workspaceId !== workspaceId)
+    return undefined;
   return stored !== undefined && pathOf(stored.page) === pathname
     ? stored.title
     : undefined;

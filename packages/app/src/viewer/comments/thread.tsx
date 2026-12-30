@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 
+import { PlainList } from "@mokly/ui/plain-list";
+
 import { Action } from "../../components/action";
 import { StatusBadge } from "../../components/controls";
-import type { Comment, Thread } from "../../data/comments";
+import type { Comment, CommentThread } from "../../data/comments";
 import { RowMenu } from "../../settings/row-menu";
 
 import { CommentText } from "./comment-text";
@@ -22,7 +24,7 @@ export function ThreadTop({
   onBack,
   lifecycle,
 }: {
-  thread: Thread;
+  thread: CommentThread;
   onBack: () => void;
   lifecycle?: ReactNode;
 }) {
@@ -58,7 +60,7 @@ export function ThreadHead({
   place,
   note,
 }: {
-  thread: Thread;
+  thread: CommentThread;
   place: ThreadPlace;
   note?: ReactNode;
 }) {
@@ -141,16 +143,16 @@ export function ThreadComments({
   changes,
   now,
 }: {
-  thread: Thread;
+  thread: CommentThread;
   changes: CommentChanges;
   now: number;
 }) {
   return (
     <article
       className="comment-thread comment-thread-flat"
-      aria-label="Comment thread"
+      aria-label="Conversation"
     >
-      <ol className="comment-list">
+      <PlainList as="ol" className="comment-list">
         {thread.comments.map((comment) => {
           if (comment.deleted)
             return (
@@ -191,7 +193,7 @@ export function ThreadComments({
             </li>
           );
         })}
-      </ol>
+      </PlainList>
     </article>
   );
 }

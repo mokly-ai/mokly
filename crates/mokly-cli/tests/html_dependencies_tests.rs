@@ -13,6 +13,8 @@ use tempfile::TempDir;
 
 #[expect(dead_code, reason = "this test uses the configured CLI command")]
 mod changes_support;
+#[path = "html_dependencies/linked_tests.rs"]
+mod linked_tests;
 #[path = "changes_support/links.rs"]
 mod links;
 mod publish_support;

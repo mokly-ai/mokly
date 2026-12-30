@@ -28,12 +28,14 @@ export function workspaceSessionSignature(
  * Join workspace labels to the registry's shared geometry scheduler. Each
  * pan and zoom of the canvas refreshes the geometry, so the workspace does
  * not render again for a new measurement: the drawn labels hear it through
- * `useGeometryCycle`.
+ * `useGeometryCycle`. Without `joined`, as in an entry without views, the
+ * scheduler does not run for the workspace.
  */
 export function useWorkspaceInspectionGeometry(
   workspace: HTMLElement | null | undefined,
   demand: GeometryDemand,
   setFailed: Dispatch<SetStateAction<boolean>>,
+  joined = true,
 ): ShellFrameGeometryController | undefined {
   const elements = useShellRoot()?.elements;
   const registry = useOptionalShellFrameRegistry();
@@ -41,12 +43,12 @@ export function useWorkspaceInspectionGeometry(
   const owner = useRef({});
   useEffect(() => {
     const root = elements?.root.current;
-    if (!geometry || !root) return;
+    if (!joined || !geometry || !root) return;
     const release = geometry.acquire(owner.current, root, () => demand.current);
     if (demand.current.length)
       void geometry.refresh().catch(() => setFailed(true));
     return release;
-  }, [elements, geometry, workspace]);
+  }, [elements, geometry, joined, workspace]);
   return geometry;
 }
 

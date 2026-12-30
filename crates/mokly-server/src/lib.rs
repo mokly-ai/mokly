@@ -9,6 +9,8 @@ mod asset_file;
 mod asset_response;
 pub mod assets;
 mod authored_assets;
+pub mod authored_delivery;
+mod authored_file;
 pub mod backend;
 mod backend_assets;
 mod backend_document;
@@ -59,6 +61,7 @@ pub mod diagnostics;
 pub mod entropy;
 pub mod error;
 pub mod evidence;
+mod file_pass;
 pub mod foreground;
 pub mod generation;
 pub mod host_origin;
@@ -109,6 +112,7 @@ mod generated_routes;
 mod work_active;
 mod work_background;
 mod work_delivery;
+mod work_job;
 
 #[cfg(test)]
 #[path = "_tests_/replacement_publication_tests.rs"]

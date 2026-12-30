@@ -104,6 +104,21 @@ file. Decision: the compiler names each renderer. Rejected: the configured path
 as the graph name, because the graph then has no renderer with that name, and
 the documents lose its CSS.
 
+A root can lie behind a symbolic link, such as `specs` that leads to
+`real/specs`. The graph then names the entry module `specs/u.mockup.tsx` by its
+real path, `real/specs/u.mockup.tsx`. The stylesheet imports and the render
+input key of an entry module or a stories file start from its graph name, so
+its documents get the same CSS as those of an ordinary root. Its stylesheet
+route keeps the path of the file under its root, `styles/specs/u.mockup.tsx.css`.
+Decision: the route of an entry keeps that path, so that a root that changes
+between a folder and a link keeps its routes. Rejected: the graph name in that
+route.
+
+The same rules hold for an entry module under a selected dependency root, whose
+graph name is its logical name. Such an entry and an ordinary entry of another
+part can import one CSS Module and compile it with different PostCSS modules.
+JavaScript then uses the class map of the ordinary entry.
+
 ## Related Docs
 
 - [Rendering and document assembly](./mokly-rendering.md)

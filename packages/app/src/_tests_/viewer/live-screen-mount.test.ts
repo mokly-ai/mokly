@@ -80,7 +80,7 @@ test("the live cookie renews every four minutes only while the stage shows live 
 });
 
 test("a failed live confirmation names live screens and offers Try again", async (t) => {
-  const host = liveSession(t, { confirmStatus: 503 });
+  const host = liveSession(t, { confirmStatuses: [503] });
   const stage = await host.mount();
   assert.ok(stage.viewer() === null);
   stage.getByText("Live screens couldn’t open");

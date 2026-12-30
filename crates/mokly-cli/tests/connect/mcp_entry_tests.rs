@@ -1,6 +1,7 @@
 //! Each entry of the MCP file of Connect starts the MCP command of the same
 //! binary.
 
+use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 
@@ -24,7 +25,7 @@ fn connect_each_mcp_entry_starts_the_mcp_command_of_the_same_binary() {
     assert_eq!(servers.keys().collect::<Vec<_>>(), [MOKLY_SERVER]);
     for (name, server) in servers {
         assert_eq!(server["command"], executable, "{name}");
-        let invocation: Vec<String> = [executable]
+        let invocation: Vec<OsString> = [executable]
             .into_iter()
             .chain(
                 server["args"]
@@ -33,7 +34,7 @@ fn connect_each_mcp_entry_starts_the_mcp_command_of_the_same_binary() {
                     .iter()
                     .map(|argument| argument.as_str().unwrap()),
             )
-            .map(str::to_owned)
+            .map(OsString::from)
             .collect();
         let parsed = parse(&invocation);
         assert!(

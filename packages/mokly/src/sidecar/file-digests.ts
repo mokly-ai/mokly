@@ -9,11 +9,24 @@ const INPUT_WORKERS = 4;
 
 /** Only a missing candidate is absence. Permission and other read failures are errors. */
 export function missingFile(error: unknown): boolean {
+  return failedWith(error, ["ENOENT", "ENOTDIR"]);
+}
+
+/**
+ * Whether esbuild skips a manifest or a configuration. It also skips a link that leads back
+ * to itself. A reuse check must not use this rule, because esbuild can follow a longer chain
+ * of links than the operating system.
+ */
+export function skippedMetadata(error: unknown): boolean {
+  return missingFile(error) || failedWith(error, ["ELOOP"]);
+}
+
+function failedWith(error: unknown, codes: string[]): boolean {
   return (
     !!error &&
     typeof error === "object" &&
     "code" in error &&
-    ["ENOENT", "ENOTDIR"].includes(String(error.code))
+    codes.includes(String(error.code))
   );
 }
 
@@ -26,6 +39,32 @@ export async function fileDigest(
   states?: Map<string, string>,
 ): Promise<string | null> {
   return digestFile(file, digestBuffer, false, states);
+}
+
+/** Hash up to `length` bytes of a file from `offset`, or the rest of it without a length. */
+export function rangeDigest(
+  file: string,
+  offset: number,
+  length = Infinity,
+): string {
+  const handle = fs.openSync(
+    file,
+    fs.constants.O_RDONLY | fs.constants.O_NONBLOCK,
+  );
+  try {
+    const hash = createHash("sha256");
+    for (let left = length; left > 0;) {
+      const size = Math.min(left, digestBuffer.length);
+      const read = fs.readSync(handle, digestBuffer, 0, size, offset);
+      if (!read) break;
+      hash.update(digestBuffer.subarray(0, read));
+      offset += read;
+      left -= read;
+    }
+    return hash.digest("hex");
+  } finally {
+    fs.closeSync(handle);
+  }
 }
 
 function firstRead(handle: number, buffer: Buffer): Promise<number> {

@@ -152,7 +152,7 @@ fn mixed_comparison_names_each_changed_entry() {
 
 fn inspect(root: &Path) {
     let common = Common {
-        config: env::var("MOKLY_TEST_CONFIG").ok(),
+        config: env::var_os("MOKLY_TEST_CONFIG").map(PathBuf::from),
         base: env::var("MOKLY_TEST_BASE").ok(),
         sidecars: Some(1),
         ..Common::default()

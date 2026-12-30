@@ -29,6 +29,14 @@ export const frameView: FrameMount = {
   },
 };
 
+/** A page event that says whether the browser keeps the page in its cache. */
+export function pageEvent(
+  type: "pagehide" | "pageshow",
+  persisted: boolean,
+): Event {
+  return Object.assign(new Event(type), { persisted });
+}
+
 /** Fake immediate window and deterministic timers, without real network or DOM IO. */
 export function fakeFrame(hostOrigin = "https://app.test") {
   const events = new EventTarget();
@@ -94,6 +102,11 @@ export function fakeFrame(hostOrigin = "https://app.test") {
     timers,
     nonce: () => (JSON.parse(posts.at(-1)!.data) as { nonce: string }).nonce,
     load: () => element.dispatchEvent(new Event("load")),
+    /** The browser hides the host page and keeps it, or drops it. */
+    leave: (persisted = true) =>
+      win.dispatchEvent(pageEvent("pagehide", persisted)),
+    /** The browser shows the kept host page again. */
+    back: () => win.dispatchEvent(pageEvent("pageshow", true)),
     raw,
     send(body: MessageBody, nonce: string) {
       raw(encodeMessage(nonce, body));

@@ -8,6 +8,7 @@ use mokly_model::message_text::MessageText;
 use crate::error::{Error, Result};
 use crate::operations::Operation;
 use crate::pool_options::Launch;
+use crate::storybook::MainLoad;
 use crate::wire::{MethodResult, Request};
 
 /// Diagnostics from protocol events and the process standard error stream.
@@ -35,6 +36,8 @@ pub trait Diagnostics: Send + Sync {
             "sidecar operation"
         );
     }
+    /// Take the files that a load of `main.*` read and changed. Only a watch uses them.
+    fn main_load(&self, _load: &MainLoad) {}
 }
 
 /// Exclusive ordered request exchange with one sidecar process.
@@ -46,6 +49,8 @@ pub trait Worker: Send {
     fn request(&mut self, request: &Request, deadline_ms: u64) -> Result<MethodResult>;
     /// Report sustained memory pressure once for one slot pressure episode.
     fn memory_pressure(&self);
+    /// Report once that the pool cannot confirm the exit of this ended process.
+    fn exit_unconfirmed(&self, error: &Error);
     /// Query the process's current resident set in bytes.
     fn resident_bytes(&self) -> Result<u64>;
 }
@@ -59,8 +64,14 @@ pub trait WorkerControl: Send + Sync {
     fn shutdown(&self) -> Result<()>;
     /// Stop the whole process tree and arrange for the child to be reaped.
     fn kill(&self) -> Result<()>;
-    /// Wait until the common shutdown deadline, then kill any survivor.
+    /// Wait until the common shutdown deadline, then kill any survivor. A confirmed exit ends
+    /// with the last kill of the process tree.
     fn finish(&self, deadline: u64) -> Result<()>;
+    /// Whether the last kill reached the tree, so that no later stop needs this control. A
+    /// confirmed exit can precede a last kill that failed.
+    fn tree_ended(&self) -> bool {
+        true
+    }
 }
 
 /// A process session and its concurrently usable shutdown handle.

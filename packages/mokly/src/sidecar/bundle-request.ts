@@ -17,6 +17,7 @@ export function splitBundleRequest(request: BundleRequest) {
     plan,
     preparation,
     endService = false,
+    expectedWrites,
     ...settings
   } = request;
   return {
@@ -25,6 +26,7 @@ export function splitBundleRequest(request: BundleRequest) {
     plan,
     preparation,
     endService,
+    expectedWrites,
   };
 }
 

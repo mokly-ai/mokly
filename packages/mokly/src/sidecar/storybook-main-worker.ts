@@ -9,6 +9,7 @@ import type * as StorybookCommon from "storybook/internal/common";
 
 import { detail } from "./errors.js";
 import { missingFile } from "./file-digests.js";
+import { openedState } from "./file-states.js";
 import { isRecord } from "./load-storybook-main.js";
 import type {
   MainField,
@@ -17,21 +18,34 @@ import type {
 } from "./load-storybook-main.js";
 import { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
-import { readEvidence } from "./postcss-evidence.js";
+import { followWholeReads } from "./postcss-evidence.js";
 import { fileIdentity } from "./postcss-file-identity.js";
 import { observeDescriptors } from "./postcss-read-descriptors.js";
 import { observeFileReads } from "./postcss-read-files.js";
 import { resolutionMetadata } from "./postcss-resolution-evidence.js";
-import { observeStorybookInput } from "./storybook-inputs.js";
-import type { StorybookInputs } from "./storybook-inputs.js";
 import { withStorybookIo } from "./storybook-load.js";
 import { evaluatedMain } from "./storybook-main-candidate.js";
+import type { MainMessage } from "./storybook-main-reads.js";
+import {
+  observeHelpers,
+  observeWrites,
+  writtenThrough,
+} from "./storybook-main-writes.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteLookup } from "./vite-resolution.js";
+
+type Outcome = {
+  [Field in MainField]: Omit<MainResults[Field], "inputs">;
+}[MainField];
 
 const request: MainRequest = workerData;
 const { openSync, fstatSync, readSync, closeSync } = fs;
 const buffer = Buffer.allocUnsafe(64 * 1024);
+
+/** The parent keeps each record, because `main.*` can end this worker at any time. */
+function post(message: MainMessage): void {
+  parentPort?.postMessage(message);
+}
 
 function descriptorDigest(fd: number): string {
   const hash = createHash("sha256");
@@ -58,13 +72,46 @@ function moduleDigest(file: string): string | null {
   }
 }
 
+/** The state of a path without the hooks of this worker, or `null` for no file. */
+function leftState(file: string): string | null | undefined {
+  try {
+    const fd = openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+    try {
+      return openedState(fd);
+    } finally {
+      closeSync(fd);
+    }
+  } catch (error) {
+    return missingFile(error) ? null : undefined;
+  }
+}
+
 async function read(
   { common, base, field }: MainRequest,
   paths: ModulePaths,
-): Promise<MainResults[MainField]> {
-  const inputs: StorybookInputs = new Map();
-  const record = (file: string) =>
-    observeStorybookInput(inputs, file, moduleDigest(file));
+): Promise<Outcome> {
+  const seen = new Set<string>();
+  const folders = new Set<string>();
+  const left = (files: Iterable<string>) => {
+    const states = new Map<string, string | null>();
+    for (const file of files) {
+      const state = leftState(file);
+      if (state !== undefined) states.set(file, state);
+      if (typeof state !== "string") folders.add(file);
+    }
+    post({ kind: "left", states });
+  };
+  /** The first read of a file in a folder that the load changed shows what the load left there. */
+  const see = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    if ([...folders].some((folder) => inside(folder, file))) left([file]);
+  };
+  const input = (file: string, digest: string | null) => {
+    see(file);
+    post({ kind: "input", file, digest });
+  };
+  const record = (file: string) => input(file, moduleDigest(file));
   let selecting = false;
   const hooks = registerHooks({
     resolve(specifier, context, next) {
@@ -80,25 +127,38 @@ async function read(
       return result;
     },
   });
-  const recordRead = (file: string, digest: string, canonical?: string) => {
-    observeStorybookInput(inputs, file, digest);
-    if (canonical && canonical !== file)
-      observeStorybookInput(inputs, canonical, digest);
-  };
-  observeDescriptors((fd, file) => {
-    if (!paths.repositoryOwned(file)) return;
-    const identity = fileIdentity(fd, file);
-    if (!identity) return;
-    try {
-      recordRead(file, descriptorDigest(fd), identity.canonical);
-    } catch {
-      // A descriptor that cannot supply bytes keeps its native behaviour.
-    }
+  const wrote = (files: string[]) => post({ kind: "write", files });
+  observeWrites({
+    before: wrote,
+    after: (files) => {
+      left(files);
+      const below = (file: string) =>
+        files.some((folder) => folders.has(folder) && inside(folder, file));
+      left([...seen].filter(below));
+    },
   });
+  observeHelpers((running) => post({ kind: "helper", running }));
+  observeDescriptors(
+    (fd, file) => {
+      if (!paths.repositoryOwned(file)) return;
+      const identity = fileIdentity(fd, file);
+      if (!identity) return;
+      try {
+        const digest = descriptorDigest(fd);
+        for (const name of names(file, identity.canonical)) input(name, digest);
+      } catch {
+        // A descriptor that cannot supply bytes keeps its native behaviour.
+      }
+    },
+    (file) => wrote(writtenThrough(file)),
+  );
   observeFileReads();
-  let result:
-    | Omit<MainResults["stories"], "inputs">
-    | Omit<MainResults["framework"], "inputs">;
+  followWholeReads(({ path: file, digest, identity }) => {
+    const files = names(file, identity?.canonical);
+    files.forEach(see);
+    post({ kind: "read", files, digest });
+  });
+  let result: Outcome;
   let main: string | undefined;
   let unreadableMain: string | undefined;
   try {
@@ -111,8 +171,7 @@ async function read(
     const evaluated = await evaluatedMain(main);
     selecting = false;
     const local = (file: string) => inside(paths.sourceRoot, file);
-    for (const file of evaluated.skipped.filter(local))
-      observeStorybookInput(inputs, file, null);
+    for (const file of evaluated.skipped.filter(local)) input(file, null);
     for (const file of evaluated.inputs.filter(local)) {
       try {
         record(file);
@@ -136,19 +195,11 @@ async function read(
   } finally {
     hooks.deregister();
   }
-  for (const observed of readEvidence([]).reads) {
-    if (observed.kind === "whole-file")
-      recordRead(observed.path, observed.digest, observed.identity?.canonical);
-  }
-  return {
-    ...result,
-    ...(main !== undefined && { main }),
-    inputs: new Map(
-      [...inputs].sort(([left], [right]) =>
-        left < right ? -1 : left > right ? 1 : 0,
-      ),
-    ),
-  };
+  return { ...result, ...(main !== undefined && { main }) };
+}
+
+function names(file: string, canonical: string | undefined): string[] {
+  return canonical && canonical !== file ? [file, canonical] : [file];
 }
 
 function readFramework(config: unknown): { framework?: string } {
@@ -238,8 +289,9 @@ const lookup = new ViteLookup(
   paths,
   path.resolve(paths.sourceRoot, request.side.configurationDirectory),
 );
-parentPort?.postMessage(
-  await withStorybookIo(() =>
+post({
+  kind: "result",
+  result: await withStorybookIo(() =>
     withViteConfigResolution(lookup, () => read(request, paths)),
   ),
-);
+});

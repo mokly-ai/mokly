@@ -95,6 +95,8 @@ open, the CLI prints the authorization address with the redirect
 `/oauth/code` on the origin of the authorization endpoint. The page at that
 address shows the code. The person pastes the code into the terminal, and
 the CLI reads it without echo. An empty Enter leaves the prompt active.
+A stop signal at the prompt restores the terminal, and sign-in then fails with
+`Sign-in was cancelled.`
 
 Decision: the loopback redirect, plus a pasted code for a computer without a
 browser. Rejected: the loopback redirect only, because a remote computer then
@@ -122,7 +124,9 @@ refresh, the stored login is no longer usable.
 Discovery can run while another command holds the login store. A stop request
 cancels discovery and any wait for the store. If the CLI already sent the
 refresh request, it waits for the result. It saves a successful rotation.
-A failed refresh still reports `login-failed` after a stop.
+The [forced exit](./mokly-terminal-errors.md) of `publish` also waits until
+then, because the receiver can already have replaced the saved refresh token.
+A failed refresh still reports `login-failed` after a stop or a forced exit.
 
 `mokly logout` sends the refresh token to the revocation endpoint, with
 `token_type_hint=refresh_token` and `client_id`, as
@@ -168,9 +172,15 @@ If the receiver refuses authorization again, `publish` reports
 With no credential, `publish` fails with `cli-invalid` before the build and
 names `mokly login`. `publish` never opens a browser by itself.
 
-When publish uses a stored login with a loopback receiver, lookup and upload
-connect directly and bypass environment proxies. For `localhost`, they use
-only the IPv4 and IPv6 loopback addresses.
+With a loopback receiver, lookup and upload connect directly and bypass
+environment proxies for every credential: `--token`, `MOKLY_TOKEN` and the stored
+login. For `localhost`, they use only the IPv4 and IPv6 loopback addresses. A
+remote receiver follows the environment proxies and `NO_PROXY`.
+Decision: a proxy never carries the lookup or the upload to a loopback receiver,
+because a proxy on another computer cannot reach that receiver. Such a proxy
+could also read the credential of a plain HTTP request.
+Rejected: the proxy route for an explicit key, which only a proxy on the same
+computer can complete.
 
 Mokly redacts each token that it reads from the store, under the
 [token exposure rule](./mokly-upload.md#token-exposure). No child process

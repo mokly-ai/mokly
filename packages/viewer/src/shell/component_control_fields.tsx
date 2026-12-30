@@ -15,11 +15,11 @@ import {
 import { optionalProperty } from "../components/props.js";
 
 import { CONTROLS_COPY } from "./component_controls_copy.js";
+import { draftField, type ControlDraftField } from "./control_fields.js";
 import { numberInputBounds } from "./control_numbers.js";
 import {
   controlEntries,
   type ControlDraft,
-  type ControlDraftField,
   type ControlTarget,
 } from "./control_values.js";
 import { useShellIdentifierScope } from "./identifier_context.js";
@@ -40,7 +40,8 @@ function fieldControl(control: ComponentControl): PropFieldControl {
 /**
  * Native form fields for every control of the shown entry, one row each: the
  * field's name in a label column, its value, the undo of an edit, and its help
- * or error.
+ * or error. A required prop without a value shows its empty control, because
+ * only an optional prop can be set again with Set.
  */
 export function ComponentControlFields({
   disabled,
@@ -65,6 +66,8 @@ export function ComponentControlFields({
     <PropFields>
       {controlEntries(target).map(([key, control]) => {
         const field = draft[key]!;
+        const optional = optionalProperty(target.propSchema, key);
+        const missing = !field.supplied && !optional;
         const label =
           control.label ?? target.propSchema.properties?.[key]?.title ?? key;
         const bounds =
@@ -88,13 +91,13 @@ export function ComponentControlFields({
             label={label}
             name={key}
             onChange={(value, immediate) =>
-              onChange(key, { ...field, value }, immediate)
+              onChange(key, { supplied: true, value }, immediate)
             }
             onSupply={(supplied) => onChange(key, { ...field, supplied }, true)}
             onUndo={() => onUndo(key)}
-            optional={optionalProperty(target.propSchema, key)}
-            supplied={field.supplied}
-            value={field.value}
+            optional={optional}
+            supplied={field.supplied || missing}
+            value={missing ? draftField(control, undefined).value : field.value}
             wording={{
               notSet: CONTROLS_COPY.notSet,
               set: CONTROLS_COPY.set(label),

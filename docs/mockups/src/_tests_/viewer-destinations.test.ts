@@ -17,6 +17,7 @@ import {
   olderCommit,
   uploadsBranch,
 } from "../fixtures/commit-history";
+import { sydneyThread } from "../fixtures/threads";
 
 import {
   attribute,
@@ -56,7 +57,11 @@ function closeTarget(path: string): string | null {
 test("History of an older commit draws that commit beneath, with the offer of the newest", () => {
   const { html } = drawnPage(palette + "/older");
   assert.deepEqual(pills(html), [
-    historyBranch.reference + ", " + olderCommit.sha,
+    sydneyThread.title +
+      ", " +
+      historyBranch.reference +
+      ", " +
+      olderCommit.sha,
   ]);
   assert.match(
     html,
@@ -67,13 +72,17 @@ test("History of an older commit draws that commit beneath, with the offer of th
 });
 
 // Catches the uploads of an unlinked project drawn over a viewer that offers
-// New branch and the Agent tab, which that project cannot use.
+// New thread and the Agent tab, which that project cannot use.
 test("History of uploads draws the unlinked project beneath, with Comments and no agents", () => {
   const { html } = drawnPage(palette + "/uploads");
   assert.deepEqual(pills(html), [
-    uploadsBranch.reference + ", " + currentUpload.sha,
+    sydneyThread.title +
+      ", " +
+      uploadsBranch.reference +
+      ", " +
+      currentUpload.sha,
   ]);
-  assert.doesNotMatch(html, /aria-label="New branch"/);
+  assert.doesNotMatch(html, /aria-label="New thread"/);
   assert.doesNotMatch(html, />Agent</);
   assert.match(html, />Comments</);
   assert.equal(closeTarget(palette + "/uploads"), null);
@@ -97,7 +106,13 @@ test("View original opens the commit where its thread started, at the viewport o
     const { html, main } = drawnPage(to, viewport);
     assert.deepEqual(
       pills(html),
-      [bannerOrigin.reference + ", " + bannerOrigin.commit],
+      [
+        sydneyThread.title +
+          ", " +
+          bannerOrigin.reference +
+          ", " +
+          bannerOrigin.commit,
+      ],
       viewport,
     );
     const frames = [

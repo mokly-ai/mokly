@@ -6,16 +6,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use mokly_source_interface::tree::{FileKind, SourceTree};
+use mokly_source_interface::tree::SourceTree;
 
 use crate::backend::{DirectoryWatch, NotifyFactory, WatchFactory};
 use crate::error::Result;
-use crate::event::{Event, Kind};
+use crate::event::Event;
 use crate::native_events::Receiver;
-use crate::native_scan::Request;
+use crate::native_scan::{self, Request};
 use crate::observer::{Inbox, Observer};
 use crate::plan::Plan;
-use crate::{native_attachment, native_scan};
+
+mod events;
+mod moves;
+mod registration;
+
+use moves::{Recovered, Scan};
 
 /// Composition root for the platform observer and injected source reader.
 pub struct NativeObserver {
@@ -33,6 +38,13 @@ struct State {
     registrations: BTreeMap<PathBuf, (Request, BTreeSet<PathBuf>)>,
     directories: BTreeSet<PathBuf>,
     replaced: BTreeSet<PathBuf>,
+    /// Those of `replaced` whose move the platform names.
+    named: BTreeSet<PathBuf>,
+    recovered: Recovered,
+    own_roots: BTreeSet<PathBuf>,
+    /// The watches that only template imports need, and those that the platform refused.
+    optional: BTreeSet<PathBuf>,
+    refused: BTreeSet<PathBuf>,
 }
 
 impl NativeObserver {
@@ -58,7 +70,7 @@ impl NativeObserver {
         Ok(observer)
     }
 
-    fn update(&self, plan: &Plan, scan: bool) -> Result<()> {
+    fn update(&self, plan: &Plan, scan: Scan) -> Result<()> {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if self.closed.load(Ordering::SeqCst) {
             return Ok(());
@@ -78,8 +90,22 @@ impl NativeObserver {
                     registrations: BTreeMap::new(),
                     directories: BTreeSet::new(),
                     replaced: BTreeSet::new(),
+                    named: BTreeSet::new(),
+                    recovered: Recovered::default(),
+                    own_roots: plan.own_roots().cloned().collect(),
+                    optional: BTreeSet::new(),
+                    refused: BTreeSet::new(),
                 };
-                replacement.attach(self.tree.as_ref(), plan, true, &self.inbox)?;
+                if let Some(last) = state.as_mut() {
+                    replacement.refused.clone_from(&last.refused);
+                    replacement.attach_beside(last, self.tree.as_ref(), plan, &self.inbox)?;
+                } else {
+                    replacement.attach(self.tree.as_ref(), plan, Scan::Named, &self.inbox)?;
+                }
+                let last = state.as_ref();
+                if let Some(last) = last.filter(|last| last.own_roots == replacement.own_roots) {
+                    replacement.follow(last, scan);
+                }
                 *state = Some(replacement);
                 Ok(())
             }
@@ -92,14 +118,15 @@ impl State {
     /// before the registration of its parent, which then reports nothing. So another check
     /// below the additions follows each registration, until no directory is new. A link can also
     /// replace a directory in that time, and the registration follows it. A batch of its own then
-    /// removes that watch, also when a later check fails. A directory that is back by then gets
-    /// one more registration.
-    fn attach(
+    /// removes that watch and its events, also when a later check fails. A directory that is back
+    /// by then gets one more registration.
+    fn attach_all(
         &mut self,
         tree: &dyn SourceTree,
         plan: &Plan,
         scan: bool,
         inbox: &Inbox,
+        own: &mut BTreeSet<PathBuf>,
     ) -> Result<()> {
         if scan {
             self.root_directories = native_scan::directories(tree, plan)?;
@@ -109,11 +136,16 @@ impl State {
         for path in targets {
             let request = Request::of(&path, plan);
             let known = self.registrations.get(&path);
-            if scan || known.is_none_or(|(known, _)| *known != request) {
+            let new = known.is_none_or(|(known, _)| *known != request);
+            if scan || new {
                 let registered = request.directories(tree, plan);
+                if new {
+                    own.extend(registered.iter().cloned());
+                }
                 self.registrations.insert(path, (request, registered));
             }
         }
+        let renewed = self.replaced.clone();
         let mut tried = BTreeSet::new();
         let mut rejected = BTreeSet::new();
         loop {
@@ -127,6 +159,8 @@ impl State {
                     registered.retain(|path| !redirected.contains(path));
                 }
                 self.register(plan, &tried, inbox)?;
+                // An earlier watch of a renewed directory can have reported a real change.
+                inbox.forget(&(&redirected - &renewed), &self.directories);
                 rejected.extend(redirected);
             }
             let mut found = native_scan::extend(tree, plan, &added, &mut self.root_directories)?;
@@ -142,57 +176,25 @@ impl State {
             }
         }
     }
-
-    /// Update the watcher one time. Return the additions, without the directories in `tried`.
-    fn register(
-        &mut self,
-        plan: &Plan,
-        tried: &BTreeSet<PathBuf>,
-        inbox: &Inbox,
-    ) -> Result<BTreeSet<PathBuf>> {
-        let mut directories = self.root_directories.clone();
-        for (_, registered) in self.registrations.values() {
-            directories.extend(registered.iter().cloned());
-        }
-        let advisory = self
-            .directories
-            .union(&directories)
-            .filter(|path| !self.root_directories.contains(*path))
-            .filter(|path| !path.starts_with(&plan.repository))
-            .cloned()
-            .collect();
-        let mut add: BTreeSet<_> = directories
-            .difference(&self.directories)
-            .filter(|path| !tried.contains(*path))
-            .cloned()
-            .collect();
-        let mut remove: BTreeSet<_> = self.directories.difference(&directories).cloned().collect();
-        add.extend(self.replaced.intersection(&directories).cloned());
-        remove.extend(self.replaced.iter().cloned());
-        let attached =
-            native_attachment::update(self.watcher.as_mut(), &add, &remove, &advisory, inbox)?;
-        directories.retain(|path| self.directories.contains(path) && !add.contains(path));
-        directories.extend(attached);
-        self.directories = directories;
-        self.replaced.clear();
-        Ok(add)
-    }
 }
 
 #[async_trait]
 impl Observer for NativeObserver {
     fn replace(&self, plan: &Plan) -> Result<()> {
-        self.update(plan, false)
+        self.update(plan, Scan::Targets)
     }
     fn rescan(&self, plan: &Plan) -> Result<()> {
-        self.update(plan, true)
+        self.update(plan, Scan::Named)
+    }
+    fn recover(&self, plan: &Plan) -> Result<()> {
+        self.update(plan, Scan::Recovery)
     }
     fn observes(&self, directory: &Path) -> bool {
         self.state
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .as_ref()
-            .is_some_and(|state| state.directories.contains(directory))
+            .is_some_and(|state| state.observes(directory))
     }
     fn covers(&self, plan: &Plan) -> bool {
         let Ok(needed) = native_scan::directories(self.tree.as_ref(), plan) else {
@@ -201,54 +203,30 @@ impl Observer for NativeObserver {
         let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         state
             .as_ref()
-            .is_some_and(|state| needed.is_subset(&state.directories))
+            .is_some_and(|state| needed.iter().all(|path| state.observes(path)))
+    }
+    fn missing(&self, plan: &Plan) -> BTreeSet<PathBuf> {
+        let mut needed = native_scan::directories(self.tree.as_ref(), plan).unwrap_or_default();
+        needed.retain(|path| !self.observes(path));
+        needed
     }
     async fn changed(&self) {
         self.inbox.changed().await;
     }
     fn take(&self) -> Vec<Result<Event>> {
-        let mut events = Vec::new();
-        for result in self.inbox.take() {
-            let mut event = match result {
-                Ok(event) => event,
-                Err(error) => {
-                    events.push(Err(error));
-                    continue;
-                }
-            };
-            if event.kind == Kind::Modify {
-                if matches!(self.tree.project(&event.path), Ok(Some(node)) if node.kind == FileKind::Directory)
-                {
-                    continue;
-                }
-                event.kind = Kind::File;
-            }
-            if matches!(event.kind, Kind::Rename | Kind::Directory) {
-                let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-                if let Some(state) = state.as_mut() {
-                    state.replaced.extend(
-                        state
-                            .directories
-                            .iter()
-                            .filter(|path| path.starts_with(&event.path))
-                            .cloned(),
-                    );
-                }
-            }
-            if event.kind == Kind::Rename {
-                event.kind = match self.tree.project(&event.path) {
-                    Ok(Some(node)) if node.kind == FileKind::Directory => Kind::Directory,
-                    _ => Kind::Membership,
-                };
-            }
-            events.push(Ok(event));
-        }
+        let recovered = self.recovered();
+        let events = self.inbox.take().into_iter();
         events
+            .filter_map(|event| {
+                event
+                    .map(|event| self.resolve(event, &recovered))
+                    .transpose()
+            })
+            .collect()
     }
-
     fn replay(&self, events: Vec<Result<Event>>) {
         for event in events {
-            self.inbox.send(event);
+            self.inbox.send(event.map(Event::replayed));
         }
     }
     fn close(&self) {
@@ -257,6 +235,10 @@ impl Observer for NativeObserver {
         self.inbox.take();
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/native_recovered_tests.rs"]
+mod native_recovered_tests;
 
 #[cfg(test)]
 #[path = "_tests_/native_registration_tests.rs"]

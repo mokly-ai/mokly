@@ -88,7 +88,8 @@ const viewerTails: ReadonlySet<string> = new Set([
  * Whether a project address, by its slugs or its UUID, opens the viewer alone,
  * which a public project shows to a reader who is not signed in. A screen of
  * the viewer opens what its page opens. Every other tail and a `settings`
- * query open a part that needs an account.
+ * query open a part that needs an account, and so does a thread, which only a
+ * reader with member access can read.
  */
 export function opensViewerOnly(pathname: string, search: string): boolean {
   return (

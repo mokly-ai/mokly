@@ -116,6 +116,27 @@ compiles again, in two cases:
   folder, or the nearest present folder of its target is not older than the
   compile. esbuild could then have read a file there.
 
+esbuild also skips a link that leads back to itself, and the compile goes on
+without it. Mokly does the same for each manifest and configuration that it
+records, the React manifest and the inputs of a Vite stylesheet included. No
+manifest above it takes the place of a React manifest. The operating system
+gives the same error for a chain with too many links, but esbuild can follow
+such a chain to a `tsconfig.json` or a `jsconfig.json`. The sidecar cannot tell
+the two apart, so it cannot see an edit behind the link. The evidence of such a
+compile is incomplete and carries no marker, so no request uses the compile
+again. A Vite stylesheet records such a link as absent, because Vite follows
+only what the operating system follows. An error of Node or Vite for such a link
+stays an error.
+
+The load of a Vite setup also skips each file that leads back to itself: a
+`package.json`, `tsconfig.json`, or `jsconfig.json`, and a candidate of the setup,
+such as `vite.config.js` or `.env`. Vite then takes the next candidate, as for an
+absent file. A file in its place loads the setup again. A chain that is only too
+long for the operating system stops the load with the error of that system.
+Decision: esbuild can read a setting behind such a chain. Rejected: following it,
+because the core cannot check the file, so Serve could keep the output of an old
+setting.
+
 ## Yarn PnP State Files
 
 esbuild skips a `.pnp.data.json`, `.pnp.cjs`, or `.pnp.js` that is a folder or a

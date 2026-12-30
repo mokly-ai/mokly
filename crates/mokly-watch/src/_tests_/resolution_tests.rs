@@ -21,32 +21,20 @@ fn resolution_candidates_rebuild_on_membership_but_ignore_unrelated_writes() {
     assert_eq!(plan.roots, roots);
     for path in ["/repo/package.json", "/repo/library/tsconfig.json"] {
         assert_eq!(
-            plan.classify(&Event {
-                path: path.into(),
-                kind: Kind::File
-            }),
+            plan.classify(&Event::new(path.into(), Kind::File)),
             Some(Action::Rebuild)
         );
     }
     assert_eq!(
-        plan.classify(&Event {
-            path: "/repo/library/new.ts".into(),
-            kind: Kind::Membership
-        }),
+        plan.classify(&Event::new("/repo/library/new.ts".into(), Kind::Membership)),
         Some(Action::Rebuild)
     );
     assert_eq!(
-        plan.classify(&Event {
-            path: "/repo/library/editor.swap".into(),
-            kind: Kind::File
-        }),
+        plan.classify(&Event::new("/repo/library/editor.swap".into(), Kind::File)),
         None
     );
     assert_eq!(
-        plan.classify(&Event {
-            path: "/repo/library/new.ts".into(),
-            kind: Kind::File
-        }),
+        plan.classify(&Event::new("/repo/library/new.ts".into(), Kind::File)),
         Some(Action::Rebuild),
         "a later write can replace the create descriptor in the inbox"
     );
@@ -77,10 +65,10 @@ fn an_outside_module_directory_needs_its_dependency_folder_and_no_cache_location
         (cached, None),
     ] {
         assert_eq!(
-            plan.classify(&Event {
-                path: Path::new(directory).join("index.mjs"),
-                kind: Kind::Membership
-            }),
+            plan.classify(&Event::new(
+                Path::new(directory).join("index.mjs"),
+                Kind::Membership
+            )),
             action,
             "{directory}"
         );
@@ -111,10 +99,7 @@ fn a_moved_membership_directory_or_ancestor_rebuilds() {
         ("/repo/vendor/theme/lib/nested", None),
     ] {
         assert_eq!(
-            plan.classify(&Event {
-                path: path.into(),
-                kind: Kind::Directory
-            }),
+            plan.classify(&Event::new(path.into(), Kind::Directory)),
             action,
             "{path}"
         );
@@ -158,24 +143,6 @@ fn only_an_exact_input_that_the_scan_of_a_root_reaches_needs_no_target() {
 }
 
 #[test]
-fn static_output_and_reservations_are_denied_without_reading_markers() {
-    let plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
-    for path in [
-        "/repo/mokly-static/generated.html",
-        "/repo/.mokly-export-reservations/pending",
-    ] {
-        assert!(plan.denied(Path::new(path), false));
-        assert_eq!(
-            plan.classify(&Event {
-                path: path.into(),
-                kind: Kind::Membership
-            }),
-            None
-        );
-    }
-}
-
-#[test]
 fn repository_resolution_membership_keeps_configuration_rescan_precedence() {
     let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
     plan.resolution(
@@ -186,10 +153,7 @@ fn repository_resolution_membership_keeps_configuration_rescan_precedence() {
         None,
     );
     assert_eq!(
-        plan.classify(&Event {
-            path: "/repo".into(),
-            kind: Kind::Directory
-        }),
+        plan.classify(&Event::new("/repo".into(), Kind::Directory)),
         Some(Action::Config)
     );
 }
@@ -208,11 +172,36 @@ fn a_later_listing_of_a_directory_cannot_hide_a_change_between_the_listings() {
         );
     }
     let written = |name: &str| {
-        plan.classify(&Event {
-            path: Path::new("/repo/styles").join(name),
-            kind: Kind::File,
-        })
+        plan.classify(&Event::new(
+            Path::new("/repo/styles").join(name),
+            Kind::File,
+        ))
     };
     assert_eq!(written("kept.css"), None);
     assert_eq!(written("new.css"), Some(Action::Rebuild));
+}
+
+#[test]
+fn a_blocking_file_has_no_action_and_an_entry_at_it_or_above_can_replace_it() {
+    let mut plan = Plan::new(&config(), &[], &[], &BTreeSet::new()).unwrap();
+    let file = Path::new("/repo/shared/notes");
+    plan.block(&BTreeSet::from([file.into()]));
+    assert!(plan.targets().contains(file));
+    for (path, kind, replaced) in [
+        ("shared/notes", Kind::File, false),
+        ("shared/notes", Kind::Membership, true),
+        ("shared/notes", Kind::Directory, true),
+        ("shared", Kind::Directory, true),
+        ("shared/other", Kind::Directory, false),
+        ("shared/notes/below", Kind::Membership, false),
+    ] {
+        let path = Path::new("/repo").join(path);
+        let event = Event::new(path, kind);
+        assert_eq!(plan.classify(&event), None, "{event:?}");
+        assert_eq!(
+            plan.replaced(&event).next().is_some(),
+            replaced,
+            "{event:?}"
+        );
+    }
 }

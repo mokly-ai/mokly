@@ -71,6 +71,7 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
             bundle_inputs::cache_key(&config, &params, &side, runtime.dependency_tree.as_ref())
                 .unwrap();
         let retained = Arc::new(BundleState {
+            linked_names: Default::default(),
             plugin_sources: Vec::new(),
             value_imports: Default::default(),
             package_imports: Default::default(),
@@ -98,6 +99,7 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
                 ..InputStamp::default()
             },
             toolchain: "fixture".into(),
+            missing_places: Default::default(),
             reuse_evidence: Arc::new(ReuseEvidence {
                 complete: false,
                 durable: false,

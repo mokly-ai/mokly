@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { useViewerCatalogue } from "../../../screens/viewer/viewer-catalogue";
 import { catalogueReads } from "../../../viewer/catalogue-source.web";
 import type { ViewerEntry } from "../../../viewer/entry";
+import { LiveScreens } from "../../../viewer/live-screens";
 import { CatalogueSourceContext } from "../../../viewer/source-context";
 import { createCatalogueSources } from "../../../viewer/source-store";
 import { host, indexFile } from "../../viewer/catalogue-source-fixture";
@@ -34,9 +35,12 @@ async function shows(refusals: Record<string, number[]>) {
       children,
     );
   const open = { ...project, visibility: "public" } as const;
-  const hook = renderHook(() => useViewerCatalogue(open, entry, false), {
-    wrapper,
-  });
+  const hook = renderHook(
+    () => useViewerCatalogue(open, entry, false, new LiveScreens()),
+    {
+      wrapper,
+    },
+  );
   const opening = hook.result.current.shown;
   await act(async () => new Promise((done) => setImmediate(done)));
   const { shown, state } = hook.result.current;

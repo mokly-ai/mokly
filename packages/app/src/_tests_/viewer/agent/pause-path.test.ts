@@ -38,7 +38,7 @@ import { fieldText, reduceMotion, refused } from "./own-session";
 /*
  * A send that the API refuses as paused, on the complete path of each of the
  * viewer's two surfaces that send: the page's configuration, the viewer's
- * agent state, then the Agent tab's composer or the New branch dialog. The
+ * agent state, then the Agent tab's composer or the New thread box. The
  * API holds each configuration read until the test answers it. Expo Router
  * resolves to the press doubles, and `@mokly/ui`, which exports only its ES
  * modules, to them.
@@ -79,9 +79,7 @@ function pausedApi(t: TestContext) {
           return page(session);
         case "GET /v1/projects/{projectId}/agent-branches/{branchId}":
           return Response.json(branch);
-        case "GET /v1/projects/{projectId}/start-branches":
-          return page({ name: "main", default: true, committedAt: null });
-        case "POST /v1/projects/{projectId}/agent-branches":
+        case "POST /v1/projects/{projectId}/threads":
         case "POST /v1/projects/{projectId}/agent-sessions/{sessionId}/messages":
           sends.push(schemaPath);
           return refused("agent-messages-paused");
@@ -117,15 +115,15 @@ function pausedApi(t: TestContext) {
 /** Draw one surface of the viewer, and give what its reader sees and does. */
 async function drawn(
   t: TestContext,
-  surface: { dialog: boolean; send: string },
+  surface: { box: boolean; send: string; field: string },
 ) {
   reduceMotion(t);
   const server = pausedApi(t);
   const browser = agentSchedule();
   const { useViewerAgent } =
     await import("../../../viewer/agent/use-viewer-agent");
-  const { NewBranchHost } =
-    await import("../../../screens/viewer/new-branch-host");
+  const { NewThreadHost } =
+    await import("../../../screens/viewer/new-thread-host");
   const nothing = () => undefined;
   const viewed = {
     project: building,
@@ -140,17 +138,22 @@ async function drawn(
     viewerRef: nothing,
   };
   const projectRead = { writeSpent: nothing, recheck: nothing };
-  const dialog = {
+  const box = {
     open: true,
     kept: undefined,
     show: nothing,
     close: nothing,
+    closeCreated: () => true,
     keep: nothing,
   };
   const seen: { agent?: ViewerAgent } = {};
   function Viewer() {
     const agent = useViewerAgent({
       ...viewed,
+      branch: branch.name,
+      branchReading: false,
+      threaded: true,
+      onNewThread: nothing,
       session: signedIn,
       projectRead,
       workspace: owner,
@@ -159,14 +162,13 @@ async function drawn(
       openSettings: nothing,
     });
     seen.agent = agent;
-    if (!surface.dialog) return agent.hostTab?.content;
-    return createElement(NewBranchHost, {
-      ...viewed,
-      dialog,
+    if (!surface.box) return agent.hostTab?.content;
+    return createElement(NewThreadHost, {
+      project: building,
+      box,
       agent,
       readerId: signedIn.user.id,
-      pullRequest: undefined,
-      build: undefined,
+      onCreated: nothing,
       openSettings: nothing,
     });
   }
@@ -195,7 +197,7 @@ async function drawn(
   await server.land(Response.json(configuration()));
   const field = await screen.findByRole(
     "textbox",
-    { name: "Message Claude" },
+    { name: surface.field },
     { timeout: 10_000 },
   );
   fireEvent.change(field, { target: { value: "Make the hero wider" } });
@@ -216,7 +218,7 @@ async function drawn(
       sendOff:
         screen.getByTestId(surface.send).getAttribute("aria-disabled") ===
         "true",
-      field: fieldText(),
+      field: fieldText(surface.field),
       alerts: [...alerts],
       wakes: seen.agent && canWake(seen.agent),
     }),
@@ -242,8 +244,18 @@ const paused = {
 // Catches a line that a refusal shows while its control stays on, and one that
 // stays after a newer answer says that messages are on.
 for (const [name, surface] of [
-  ["the Agent tab's composer", { dialog: false, send: "agent-send" }],
-  ["the New branch dialog", { dialog: true, send: "new-branch-create" }],
+  [
+    "the Agent tab's composer",
+    { box: false, send: "agent-send", field: "Message Claude" },
+  ],
+  [
+    "the New thread box",
+    {
+      box: true,
+      send: "new-thread-create",
+      field: "Message Claude (optional)",
+    },
+  ],
 ] as const)
   test(`in ${name}, a send that was refused as paused shows the line and turns its button and Enter off until a newer answer says that messages are on`, async (t) => {
     const viewer = await drawn(t, surface);

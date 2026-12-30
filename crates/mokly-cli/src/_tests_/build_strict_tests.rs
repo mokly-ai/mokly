@@ -5,13 +5,13 @@ use std::sync::Arc;
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_compare::comparison_types::ComparisonResult;
-use mokly_graph::types::RenderSummary;
 use mokly_model::message_text::MessageText;
 use mokly_model::review::ReviewResultV8;
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 use unimock::Unimock;
 
 use crate::build::{BuildChanges, BuildError, BuildSummary, CatalogueBuild};
+use crate::build_attempt::BuildAttempt;
 use crate::build_output::failure;
 use crate::build_prepare::PreparedHead;
 use crate::cancellation::BuildCancellation;
@@ -33,6 +33,7 @@ fn ready(warnings: Vec<Warning>) -> ComparisonResult {
     ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
+        affected_complete: true,
         warnings,
         review: ReviewResultV8 {
             schema_version: 8,
@@ -71,25 +72,18 @@ fn strict_build(head: Vec<Warning>, base: Vec<Warning>) -> Result<BuildSummary, 
     let prepared = PreparedHead {
         config: config(),
         generation: generation.clone(),
-        warnings: Vec::new(),
         counts: Default::default(),
     };
-    let mut rendered = RenderSummary {
-        warnings: head,
-        ..Default::default()
-    };
+    let mut warnings = head;
     let mut options = options();
     options.no_changes = false;
-    let changes = service.settle_changes(
-        &prepared.config,
-        &options,
-        Ok(ready(base)),
-        &mut rendered.warnings,
-    )?;
-    Ok(prepared
-        .complete(generation, rendered, changes, None)
-        .strict(true)?
-        .summary)
+    let changes =
+        service.settle_changes(&prepared.config, &options, Ok(ready(base)), &mut warnings)?;
+    BuildAttempt {
+        outcome: Ok(prepared.complete(generation, 1, changes, None)),
+        warnings,
+    }
+    .summary(true)
 }
 
 #[test]
@@ -104,7 +98,7 @@ fn a_strict_build_whose_only_warnings_are_base_dependencies_succeeds_and_keeps_t
 }
 
 #[test]
-fn a_strict_failure_prints_every_warning_and_counts_all_but_base_dependencies() {
+fn a_strict_failure_keeps_every_warning_and_counts_all_but_base_dependencies() {
     let head = Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
@@ -128,10 +122,13 @@ fn a_strict_failure_prints_every_warning_and_counts_all_but_base_dependencies() 
         ascii: false,
         columns: 200,
     };
-    let text = failure(&style, &error, &Redactor::default(), Path::new("/repo"));
-    assert_eq!(text.matches("[mokly/warning]").count(), 3, "{text}");
-    assert!(
-        text.ends_with("[mokly/build-invalid] 2 build warnings with --strict\n"),
-        "{text}"
+    assert_eq!(
+        failure(&style, &error, &Redactor::default(), Path::new("/repo")),
+        "[mokly/build-invalid] 2 build warnings with --strict\n",
+        "the attempt printed its warnings before the failure"
     );
+    let BuildError::Strict { warnings } = error else {
+        panic!("a counted warning must fail the strict build");
+    };
+    assert_eq!(warnings.len(), 3);
 }

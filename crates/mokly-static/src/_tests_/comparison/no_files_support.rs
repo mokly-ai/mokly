@@ -24,12 +24,13 @@ use mokly_model::snapshot::MovedEntrySnapshot;
 use crate::assembly::Assembler;
 use crate::assembly_pass::{PassChanges, ViewOutput};
 use crate::assembly_support::{assembler, config, request};
-use crate::stage_support::{Writes, writer_for_pass};
+use crate::stage_spill_support::writer_for_pass;
+use crate::stage_support::Writes;
 
 use super::marker_support::{LIGHT, classified, route};
 use super::marker_views::View;
 use super::no_files_generation::{CLOCK, DESKTOP, Documents, MOBILE, PAGE, SCREEN, generation};
-use super::support::comparison;
+use super::support::{comparison, pair};
 
 pub(super) const BEFORE_HOME: &str = "<iframe src='../guide/index.html'></iframe>";
 pub(super) const BEFORE_GUIDE: &str = "<p>Old guide</p>";
@@ -124,6 +125,7 @@ pub(super) fn build(case: Case) -> Build {
         result.review.affected.push(consumer);
     }
     result.entries = entries;
+    pair(&mut result);
     assemble(result, &documents, &before_reads)
 }
 

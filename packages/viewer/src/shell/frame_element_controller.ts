@@ -2,11 +2,11 @@ import { isPickRequestError } from "./frame_element_pick_errors.js";
 import {
   FRAME_USAGE_UNAVAILABLE,
   FrameElementSession,
-  type ElementMountedFrame,
   type FrameElementState,
 } from "./frame_element_session.js";
 import { frameIsShown } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
+import { FrameRequests, type FrameWait } from "./frame_requests.js";
 
 interface FrameElementDemand {
   inspect: boolean;
@@ -15,6 +15,8 @@ interface FrameElementDemand {
 
 interface ElementPick {
   sessions: ReadonlySet<ShellFrameSession>;
+  /** Whether the pick still starts, so that no frame picks for it yet. */
+  starting: boolean;
   onFailedList(session: ShellFrameSession): void;
   onRequestError?: (error: unknown) => void;
 }
@@ -26,8 +28,8 @@ export class ShellFrameElementController {
   private demand: FrameElementDemand = { inspect: false, hostListens: false };
   private resize: ResizeObserver | undefined;
   private pick: ElementPick | undefined;
-  private stoppingPick: Promise<void> | undefined;
   private readonly pickErrors = new WeakSet<object>();
+  private readonly requests = new FrameRequests();
 
   constructor(
     /** Hears each change of whether the right panel shows Inspect. */
@@ -125,9 +127,33 @@ export class ShellFrameElementController {
     );
   }
 
+  /** Read the layers after a wait, where a failed list stays failed. */
+  latest(session: ShellFrameSession): Promise<FrameElementState> {
+    return (
+      this.frames.get(session)?.latest() ??
+      Promise.resolve(FRAME_USAGE_UNAVAILABLE)
+    );
+  }
+
   /** Whether an active element pick watches the frame of `session`. */
   picksElements(session: ShellFrameSession): boolean {
-    return this.pick?.sessions.has(session) ?? false;
+    const { pick } = this;
+    return pick !== undefined && !pick.starting && pick.sessions.has(session);
+  }
+
+  /**
+   * Report the failed lists of these frames while an element pick starts,
+   * until its `watchPick`. A list that runs then reports to that watch.
+   */
+  watchPickStart(
+    sessions: Iterable<ShellFrameSession>,
+    onFailedList: (session: ShellFrameSession) => void,
+  ): () => void {
+    return this.watch({
+      sessions: new Set(sessions),
+      starting: true,
+      onFailedList,
+    });
   }
 
   /** Report the failed lists and the request errors of these frames. */
@@ -136,20 +162,35 @@ export class ShellFrameElementController {
     onFailedList: (session: ShellFrameSession) => void,
     onRequestError?: (error: unknown) => void,
   ): () => void {
-    const pick = {
+    const unwatch = this.watch({
       sessions: new Set(sessions),
+      starting: false,
       onFailedList,
       ...(onRequestError ? { onRequestError } : {}),
-    };
+    });
+    // The pointer can rest on a frame, whose hover outline follows the pick.
+    this.publish();
+    return unwatch;
+  }
+
+  private watch(pick: ElementPick): () => void {
     this.pick = pick;
     return () => {
       if (this.pick === pick) this.pick = undefined;
     };
   }
 
+  /**
+   * Run a frame request, and report an error that ends an active pick to it.
+   * The wait ends with `ObsoleteInspection` when the frame leaves or `ended`
+   * aborts, also when the adapter settles late. `held` tells whether the
+   * caller still waits for the answer: the error of a read that newer work
+   * replaced reaches no pick.
+   */
   async inspect<T>(
     session: ShellFrameSession,
     request: () => Promise<T>,
+    { held = () => true, ended }: FrameWait = {},
   ): Promise<T> {
     const pick = this.pick;
     const frame = this.frames.get(session);
@@ -158,12 +199,14 @@ export class ShellFrameElementController {
       frame === this.frames.get(session) &&
       !session.controller.signal.aborted;
     try {
-      return await request();
+      return await this.requests.run(session, request, ended);
     } catch (error) {
       if (
+        !ended?.aborted &&
         pick?.onRequestError &&
         pick.sessions.has(session) &&
         current() &&
+        held() &&
         isPickRequestError(session, error)
       ) {
         if (typeof error === "object" && error !== null)
@@ -178,21 +221,6 @@ export class ShellFrameElementController {
     return (
       typeof error === "object" && error !== null && this.pickErrors.has(error)
     );
-  }
-
-  stopPickFrames(mounts: Iterable<ElementMountedFrame>): void {
-    const pending = Promise.allSettled([
-      this.stoppingPick ?? Promise.resolve(),
-      ...[...mounts].map(async (mount) => mount.pickElements(false)),
-    ]).then(() => undefined);
-    this.stoppingPick = pending;
-    void pending.then(() => {
-      if (this.stoppingPick === pending) this.stoppingPick = undefined;
-    });
-  }
-
-  waitForPickStop(): Promise<void> | undefined {
-    return this.stoppingPick;
   }
 
   reset(): void {
@@ -210,7 +238,7 @@ export class ShellFrameElementController {
         this.publish();
         this.onState?.(session);
       },
-      () => this.captureFailedList(session),
+      () => this.failedList(session),
     );
   }
 
@@ -218,15 +246,15 @@ export class ShellFrameElementController {
     for (const listener of this.listeners) listener();
   };
 
-  private captureFailedList(
-    session: ShellFrameSession,
-  ): (() => void) | undefined {
-    const pick = this.pick;
-    if (!pick?.sessions.has(session)) return;
-    return () => {
-      queueMicrotask(() => {
-        if (this.pick === pick) pick.onFailedList(session);
-      });
+  /**
+   * Tell the pick of the moment, also when it began after the list. A pick
+   * that starts hears it at once, so it never starts on the failed frame.
+   */
+  private failedList(session: ShellFrameSession): void {
+    const tell = () => {
+      if (this.pick?.sessions.has(session)) this.pick.onFailedList(session);
     };
+    if (this.pick?.starting) tell();
+    else queueMicrotask(tell);
   }
 }

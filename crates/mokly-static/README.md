@@ -13,7 +13,8 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 - Write every shell route, current family detail file, document, and reached
   resource.
 - Write the before generation, removed records, and preview metadata.
-- Insert bounded frame probe metadata into current document heads.
+- Insert the frame probe script at the start and its bounded metadata at the end
+  of current document heads.
 - Validate package module requests against the exact browser inventory.
 - Compute deterministic deployment identities and finalize the ownership marker.
 - Reserve output and use exclusive moves for capture, installation, and recovery.
@@ -64,6 +65,10 @@ It keeps the documents that before documents or copied public files embed
 and those that removed previews read.
 The view pass uses byte equality to defer repeated before documents. It holds
 their bytes in memory or in private scratch until it finishes the embed scan.
+The scratch of a store is one file on the file system of the stage. It has no name
+on Unix. On Windows, it has a random name that the system deletes with the last
+handle, and the stage cannot move before that. So an installed output never holds
+a scratch file, and no code has to remove one.
 
 The `mokly-html` document reader scans copied public files. It uses the same
 MIME lookup as Serve and Mokly Cloud, includes unknown types, and skips types
@@ -112,6 +117,8 @@ it holds only a window of encoded families and writes their files, and their
 
 `OutputTransactions` implements `dyn Transactions` over injected `Files` and
 `mokly_platform::rename::Rename` boundaries. It accepts missing, empty, or owned output.
+It makes a reservation namespace complete under a private name and moves it into
+place, so writers that start together never see a part of it.
 It validates the captured backup before installation. Cleanup removes only the
 validated old files and empty directories. A destination that appears during
 installation or recovery survives. Cleanup errors retain their recovery paths. On Windows, directory identity
@@ -128,13 +135,17 @@ all observed digests and absent candidates from Storybook discovery. It reads
 a present input through its resolved name, which must name a regular file.
 The file must be inside the repository, unless only a link-only read of `main.*`
 used it. A difference returns `InputsChanged`.
-After the CLI expands the roots, `Transaction::protect_roots` adds the roots
-from `main.*` and the authored inputs to the output boundary and checks the
-output again. Inventoried sidecar modules retain the digests of the exact bundled bytes.
+`Transactions::check` validates an output without a write. After the CLI
+expands the roots, `Boundary::protect_storybook` adds the roots from `main.*`
+and the authored inputs, and `Transactions::open_checked` validates the output
+again and refuses one that changed, before the first write.
+Inventoried sidecar modules retain the digests of the exact bundled bytes.
 Capture rejects a different digest before document callbacks. A stylesheet
 module is the exception: its bytes belong to stylesheet processing, and a
 reused bundle can hold an older digest. Capture keeps the digest of the build's
-own read of the stylesheet, and the final check compares it with the live file. PostCSS witnesses
+own read of the stylesheet, and the final check compares it with the live file. A stylesheet or an
+asset from a linked workspace package has a logical name in a dependency root. Capture checks it at
+its repository path below the authored `node_modules` folder of that root. PostCSS witnesses
 retain every observed whole-file version and byte range through cache reuse and worker replacement.
 The [evidence verifier](./src/fingerprint_evidence.rs) checks them before callbacks
 and at final verification. Pinned historical sources use their Git digests
@@ -206,7 +217,8 @@ exercise retained recovery bytes through debug-only fault adapters.
   comparison evidence and projects the workspace of every current detail on
   the render workers.
 - [`src/changes.rs`](./src/changes.rs) builds upload metadata from the
-  pinned publication identity and the completed comparison.
+  pinned publication identity and the completed comparison. It checks the base
+  ref only when that comparison is ready.
 - [`src/comparison_pass_files.rs`](./src/comparison_pass_files.rs) defines
   `BeforeFiles`, which stages before documents and keeps the facts needed to
   finish their generation.
@@ -219,7 +231,8 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/comparison_usage.rs`](./src/comparison_usage.rs) retains base view usage
   for per-view reads during closing projection. It uses the bounded private
   storage in [`src/comparison_scratch.rs`](./src/comparison_scratch.rs), as
-  deferred documents do.
+  deferred documents do. A record gives its bytes back in any order and on any
+  thread.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
   `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
   and install or recover the output directory.
@@ -231,6 +244,8 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/filesystem.rs`](./src/filesystem.rs) defines `Files` and
   `SystemFiles`, the non-following filesystem boundary of the transaction.
   `Files::create_file` opens a new file exclusively for streaming.
+  `Files::spill_file` creates the unnamed scratch file of one store, a
+  `SpillFile` that is written and read at given positions.
 - [`src/file_read.rs`](./src/file_read.rs) provides `open`, which opens a
   regular file without following the final path component.
   `open_root` and `open_confined` open the publication directory and its

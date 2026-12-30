@@ -62,6 +62,7 @@ Each item is one row:
 | `author`        | The author name of the commit, or null where `title` is null                                            |
 | `time`          | The commit time, or the admission time of a publication, upload or build without commit metadata        |
 | `publicationId` | The ID of the ready stored render, or null when the row has none                                        |
+| `uploadId`      | The ID of the upload that the row is, whatever its state, or null for a project with a repository link  |
 | `failedBuildId` | The newest `failed` or `timed-out` build of the commit, while the commit has no ready publication       |
 | `uploadFailed`  | True for a failed upload of a project without a repository link                                         |
 
@@ -89,17 +90,22 @@ Each item is one row:
 
 - History reads one page of `listHistory` for the reference that the address
   names. It groups the rows by day in the reader's time zone: Today,
-  Yesterday, then the date. The groups follow the order of their first rows,
-  and the rows of each group keep the order of the list. Decision: the groups
-  do not sort by date, because commit times can be out of order after a
-  rebase, a clock skew or a kept committer date, and a date sort would move
-  the first commits of the list away from the top.
+  Yesterday, then the date. A date of another year than the reader's current
+  one, in the reader's calendar, names its year, so two days never share a
+  group or a name. The groups
+  follow the order of their first rows, and the rows of each group keep the
+  order of the list. Decision: the groups do not sort by date, because commit
+  times can be out of order after a rebase, a clock skew or a kept committer
+  date, and a date sort would move the first commits of the list away from the
+  top.
 - A row names its title, its author and time, and the short SHA. A row with
   a null `title` names its time as its title.
 - No row has a status dot or a state. A row with `failedBuildId` ends with
   Build failed in the danger tone, a link of its own to the
-  [build route](./viewer-build-navigation.md#build-route). A failed upload
-  ends with Upload failed, and its row opens nothing.
+  [build route](./viewer-build-navigation.md#build-route). The accessible name
+  of the row's option also ends with Build failed, because the link stands
+  outside the option. A failed upload ends with Upload failed, and its row
+  opens nothing.
 - Every other row opens the reference at its commit, which shows its stored
   screens, or its view sandbox when it has none, as
   [Viewer address state](./viewer-address-state.md#entry-and-resolution)
@@ -107,12 +113,21 @@ Each item is one row:
   choice of the reader stays the same (Cal, 2026-12-24).
 - The row of the commit on the stage says Current in place of its status,
   and the keys start on it. It is no link once the address names that commit.
-  Of several uploads of that commit, only the one on the stage says Current.
-- When the page does not hold the commit on the stage, History reads its row
-  with `commit` and lists it first, pinned, with its date. If that read fails,
-  History shows its page alone.
-- A reference with no earlier commit offers Choose another branch, which
-  opens Branches.
+  The accessible name of the row's option ends with Current, also while the row
+  is a link. Of several uploads of that commit, only the one on the stage says
+  Current.
+- When the page does not hold the commit on the stage, or holds only other
+  uploads of it, History reads its row with `commit` and lists it first,
+  pinned, with its date, by the same rule for the year. It follows the cursor
+  of that read until it finds the upload on the stage or the rows end. If that
+  read fails, History shows its page alone.
+- History finds the upload on the stage by `uploadId`, also when that upload
+  failed. When no row is the upload on the stage, the first row of its commit
+  says Current. A linked project always needs this for an older render, because
+  its one row of a commit names the newest render. A project without a
+  repository link needs it when another reference uploaded the same commit.
+- A reference with no earlier commit offers Choose another thread, which
+  opens Threads.
 - The live screens of an agent branch have no commit, so they have no row.
 
 ## Mockups

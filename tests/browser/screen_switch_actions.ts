@@ -61,9 +61,17 @@ export function shownAddress(
   });
 }
 
-/** The number of entries in the page's session history. */
-export function historyLength(page: Page): Promise<number> {
-  return page.evaluate(() => window.history.length);
+/**
+ * The number of entries in the page's session history, the entries of its
+ * frames included. The browser gives the number, because the page's own
+ * `history.length` can lag behind: a frame that Chromium commits while the
+ * page adds an entry sets it back to the number from before that entry.
+ */
+export async function historyLength(page: Page): Promise<number> {
+  const session = await page.context().newCDPSession(page);
+  const { entries } = await session.send("Page.getNavigationHistory");
+  await session.detach();
+  return entries.length;
 }
 
 /**
@@ -165,4 +173,24 @@ export async function expectPaintedSwitch(
   );
   expect(ink.length).toBeGreaterThan(0);
   expect(ink.filter((count) => count < 40)).toEqual([]);
+}
+
+/**
+ * Watch the page for a picture of an old page from now on. The function
+ * that this gives says whether one showed at any moment.
+ */
+export async function watchPictures(
+  page: Page,
+): Promise<() => Promise<boolean>> {
+  await page.evaluate((selector) => {
+    const seen = { picture: false };
+    (window as unknown as { seen: typeof seen }).seen = seen;
+    new MutationObserver(() => {
+      if (document.querySelector(selector)) seen.picture = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  }, PICTURES);
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { seen: { picture: boolean } }).seen.picture,
+    );
 }

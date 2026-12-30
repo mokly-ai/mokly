@@ -38,6 +38,7 @@ fn captured_digest_inputs_keep_no_byte_reads_and_verify_live_hashes() {
             Path::new("/repo"),
             &["source.js".into()],
             &Default::default(),
+            &Default::default(),
         )
         .unwrap();
     assert_eq!(
@@ -122,6 +123,7 @@ fn sidecar_digests_reject_edits_before_capture_and_remain_the_live_baseline() {
         let result = tree.capture(
             Path::new("/repo"),
             &["helper.ts".into()],
+            &Default::default(),
             &BTreeMap::from([("helper.ts".into(), Some("before".into()))]),
         );
         if changed_before_capture {
@@ -142,6 +144,7 @@ fn an_inventoried_module_without_a_sidecar_digest_fails_internally() {
     let result = tree.capture(
         Path::new("/repo"),
         &["helper.ts".into()],
+        &Default::default(),
         &BTreeMap::from([("helper.ts".into(), None)]),
     );
     assert!(
@@ -175,6 +178,7 @@ fn an_earlier_public_read_cannot_be_replaced_by_a_matching_late_digest() {
     let result = tree.capture(
         Path::new("/repo"),
         &["helper.txt".into()],
+        &Default::default(),
         &BTreeMap::from([("helper.txt".into(), Some(digest(b"after")))]),
     );
     assert!(matches!(result, Err(Error::InputsChanged { path })
@@ -201,6 +205,7 @@ fn a_stylesheet_edit_that_the_reused_bundle_did_not_see_passes_capture_and_verif
     tree.capture(
         Path::new("/repo"),
         &["note.css".into()],
+        &Default::default(),
         &BTreeMap::from([("note.css".into(), Some("bundled".into()))]),
     )
     .unwrap();

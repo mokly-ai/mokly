@@ -120,10 +120,8 @@ impl BaseProvider for ServeBase {
                 Vec::new(),
             )
         } else {
-            (
-                self.runtime.dependency_usage.directories(),
-                self.runtime.dependency_usage.unmapped_directories(),
-            )
+            let used = self.runtime.used_directories(request.working_config);
+            (used.directories, used.unmapped)
         };
         let current = self.freshness.current(
             inputs,

@@ -1,5 +1,7 @@
 # On-demand Serve
 
+Status: Concurrent requests for one document do not share a failed render: the next request renders the document again, and the same failure prints again. The repeated failure item (`plans/follow-ups/reload-prints-one-render-failure-twice.md`) decides whether that stays. Serve can still print the failure of a prop edit that a newer edit just replaced. The replaced prop edit item (`plans/follow-ups/replaced-preview-can-still-print-its-failure.md`) decides whether that stays.
+
 ## Startup And Completeness
 
 Serve validates the configuration, the catalogue model, the routes, the
@@ -63,8 +65,9 @@ views waits until the first of them ends,
 [misses its lookup](./mokly-on-demand-background.md#window-and-lookup). An
 active lookup or render is not interrupted. A failed
 render answers 500, enters no cache, and makes no other route unavailable.
-Its typed diagnostic goes to the selected CLI reporter on stderr; the HTTP
-response carries the safe error envelope. The
+Its typed diagnostic goes to the selected CLI reporter on stderr once, also
+when the client disconnects before the render ends; the HTTP response carries
+the safe error envelope. The
 [build state](./mokly-serve-build-state.md#views) of Serve lists the failed
 view with the same diagnostic. A render that passes its deadline fails the
 same way after the sidecar contract's one retry. A render whose document
@@ -82,11 +85,16 @@ accepts a route whose node has not rendered yet. A document carries its
 [build warnings](./mokly-build-warnings.md) beside its HTML. Serve reports
 new warnings under the [attempt-scoped reporting rule](./mokly-build-warnings.md#watched-serve-generations),
 including a view first rendered on demand. Repeated requests repeat no warning.
+The typed diagnostic of a failed stylesheet or asset prints once too, also when
+the client disconnects. Concurrent requests that share one read of a generated
+asset share its failure, which prints once.
 
 Live prop edits of the [controls contract](./mokly-component-controls.md)
 render through this same path with the edited props. Their temporary documents
 and resources never replace a saved document and never enter the catalogue
-model or the render store.
+model or the render store. The failed render of an edit prints its typed
+diagnostic once, also when the client disconnects. An edit that a newer edit of
+the same page replaced, and an edit that a capacity limit rejected, print none.
 
 ## Background Work And Replacement
 

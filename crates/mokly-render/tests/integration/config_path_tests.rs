@@ -1,5 +1,6 @@
 //! Config-relative spellings with dot segments name the files of their normalized paths.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -32,7 +33,7 @@ fn nested(consumer: &Consumer, config: &str) -> Arc<dyn RenderGeneration> {
         tree: Arc::new(WorkingTree),
     };
     let config = loader
-        .load(consumer.root(), Some("app/mokly.config.json"))
+        .load(consumer.root(), Some(Path::new("app/mokly.config.json")))
         .unwrap();
     let builder: &dyn CatalogueBuilder = &Builder {
         tree: Arc::new(WorkingTree),

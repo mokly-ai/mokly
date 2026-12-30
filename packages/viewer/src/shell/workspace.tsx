@@ -138,6 +138,7 @@ export function ComponentWorkspace({
     data,
     frames: canvas.frames,
     owner,
+    path: set ? chosenRow?.value.path : entry.path,
     recovery: propsRecovery,
     selected: picked.selected,
     target: editTarget,

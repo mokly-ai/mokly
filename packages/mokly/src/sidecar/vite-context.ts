@@ -1,11 +1,10 @@
-import fs from "node:fs";
 import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { ModulePaths } from "./module-paths.js";
-import { inside } from "./path-scope.js";
 import type { ConsumerRequire } from "./paths.js";
+import { ViteCompilerOptions } from "./vite-compiler-options.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteCssTransform } from "./vite-css-transform.js";
 import type { ViteStylesheetSnapshot } from "./vite-css-transform.js";
@@ -17,11 +16,18 @@ import {
 } from "./vite-invalidation.js";
 import type { ViteSnapshot } from "./vite-invalidation.js";
 import { ViteJsxSources } from "./vite-jsx-sources.js";
+import {
+  keepLoadedInputs,
+  nestedInputsChanged,
+  outdatedNestedInputs,
+  settleNestedInputs,
+} from "./vite-nested-inputs.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteCompileSettings, ViteInputs } from "./vite-plugin.js";
+import { removedPublicFile } from "./vite-public-imports.js";
 import { captureReactPeers, type VitePeers } from "./vite-react-peers.js";
 import { ViteLookup } from "./vite-resolution.js";
-import { candidateLocation } from "./vite-setup-input.js";
+import { setupKey } from "./vite-setup-key.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
 import { viteSetup } from "./vite-setup.js";
 import type { ViteGraphSetup } from "./vite-setups.js";
@@ -38,6 +44,7 @@ interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
   lookup: ViteLookup;
   stylesheets: Map<string, ViteStylesheetSnapshot>;
   observed: Map<string, string | null>;
+  compilerOptions: ViteCompilerOptions;
   resolutions: ViteInputs["resolutions"];
   /** Each public file that a request read since the setup loaded. */
   publicFiles: Set<string>;
@@ -123,42 +130,7 @@ export class ViteContext {
     };
     this.input = input;
     options.started.push(input);
-    const setupFields = {
-      vite: true,
-      viteInputs: true,
-      evaluation: false,
-      entryFiles: false,
-      parts: true,
-      storiesFiles: false,
-      fileParts: false,
-      instanceNameProps: false,
-      moduleResolution: true,
-      sourceRoot: true,
-      configurationDirectory: true,
-      repositoryRoots: true,
-    } satisfies Record<keyof BundleParams, boolean>;
-    const { rebuildFiles: _rebuildFiles, ...setupInputs } =
-      params.viteInputs ?? {};
-    const values: Record<string, unknown> = {
-      ...params,
-      sourceRoot: paths.sourceRoot,
-      configurationDirectory: directory,
-      repositoryRoots: paths.repositoryRoots,
-      viteInputs: setupInputs,
-    };
-    const key = JSON.stringify([
-      Object.fromEntries(
-        Object.entries(setupFields).flatMap(([name, included]) =>
-          included ? [[name, values[name]]] : [],
-        ),
-      ),
-      paths.dependencyRoots,
-      paths.dependencyRoot,
-      folders,
-      Object.entries(require.snapshot()).sort(([left], [right]) =>
-        left < right ? -1 : left > right ? 1 : 0,
-      ),
-    ]);
+    const key = setupKey(params, paths, directory, folders, require);
     const previous = this.setup?.key === key ? this.setup : undefined;
     if (entry !== undefined)
       input.compile = { storyUses: params.storiesFiles.length > 0 };
@@ -174,7 +146,10 @@ export class ViteContext {
     const reloadSetup =
       !previous ||
       changed.metadata ||
+      !previous.files.record.reusable ||
       removedPublicFile(previous) ||
+      (await nestedInputsChanged(previous, events)) ||
+      previous.compilerOptions.changed.length > 0 ||
       previous.state.stamp !==
         (await setupSnapshot({ ...previous.files, rebuild }, paths)).stamp;
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
@@ -210,6 +185,7 @@ export class ViteContext {
         lookup: input.lookup,
         stylesheets: new Map(),
         observed: new Map(),
+        compilerOptions: new ViteCompilerOptions(),
         resolutions: input.resolutions,
         publicFiles: new Set(),
       };
@@ -253,14 +229,46 @@ export class ViteContext {
       invalidateViteModules(setup.server, undefined, changed, events);
     }
     if (entry !== undefined) {
+      const nested = setup.pluginReports.nested.files(setup.stylesheetValues);
       for (const [file, bytes] of setup.snapshot?.files ?? [])
         if (
-          setup.snapshot?.metadata[file] !== undefined &&
-          !setup.snapshot.reports.has(file)
+          nested.has(file) ||
+          (setup.snapshot?.metadata[file] !== undefined &&
+            !setup.snapshot.reports.has(file))
         )
           input.files.set(file, bytes);
     }
     return { setup, input };
+  }
+
+  /** Keep the nested files that a failed request loaded. */
+  keepLoaded(written: (file: string) => boolean): void {
+    if (this.setup) keepLoadedInputs(this.setup, this.input!, written);
+  }
+
+  /** Keep the layout files that the lookups of the request read. */
+  keepOptions(): void {
+    this.setup?.compilerOptions.add(this.input!.paths.lookups.layouts.values());
+  }
+
+  /** The files whose earlier state Vite or a plugin can keep. */
+  async outdated(): Promise<string[]> {
+    if (!this.setup) return [];
+    const { compilerOptions } = this.setup;
+    return [
+      ...compilerOptions.changed,
+      ...(await outdatedNestedInputs(this.setup)),
+    ];
+  }
+
+  /** Take the state now of each kept file, or of those that `expects` accepts. */
+  async settle(
+    expects?: (file: string) => boolean,
+    nested = true,
+  ): Promise<void> {
+    if (!this.setup) return;
+    this.setup.compilerOptions.settle(expects);
+    if (nested) await settleNestedInputs(this.setup, expects);
   }
 
   async dispose(): Promise<void> {
@@ -269,19 +277,4 @@ export class ViteContext {
     if (setup)
       await withViteConfigResolution(setup.lookup, () => setup.server.close());
   }
-}
-
-/** Vite lists the public files once, so its next lookup still selects the file. */
-function removedPublicFile(setup: Setup): boolean {
-  const { publicFiles, snapshot, stylesheets } = setup;
-  const { publicDir } = setup.server.config;
-  if (!publicDir) return false;
-  const directory = candidateLocation(publicDir);
-  for (const files of [
-    snapshot?.files ?? [],
-    ...[...stylesheets.values()].map(({ dependencies }) => dependencies),
-  ])
-    for (const [file, read] of files)
-      if (read !== null && inside(directory, file)) publicFiles.add(file);
-  return [...publicFiles].some((file) => !fs.existsSync(file));
 }

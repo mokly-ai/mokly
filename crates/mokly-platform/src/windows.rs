@@ -47,7 +47,7 @@ pub(crate) fn exclusive_rename(source: &Path, destination: &Path) -> Result<io::
 
 /// Encodes a path as NUL-terminated UTF-16 for the wide-character API, and
 /// rejects an interior NUL, which Windows would read as a shorter path.
-fn wide_path(path: &Path) -> Result<Vec<u16>> {
+pub(crate) fn wide_path(path: &Path) -> Result<Vec<u16>> {
     let mut text: Vec<u16> = path.as_os_str().encode_wide().collect();
     if text.contains(&0) {
         return Err(Error::InvalidPath {

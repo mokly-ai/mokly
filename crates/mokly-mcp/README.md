@@ -1,6 +1,6 @@
 # mokly-mcp
 
-Status: The server still refuses an index whose prop schema holds an unknown keyword. Unknown prop schema keyword fails MCP index reads (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it.
+Status: The server still refuses a detail file whose prop schema holds an unknown keyword. The prop schema item (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it.
 
 `mokly-mcp` is the Mokly MCP server. An agent uses its tools to check its
 work against a running `mokly serve`. `list_entries` lists the entries of the
@@ -36,9 +36,17 @@ not a command.
 and writes only answers. `tools/list` and `tools/call` work after the
 `initialize` answer. Each tool call runs as its own task, so the answers come
 in the order in which the calls end. `notifications/cancelled` aborts its
-call, which then gets no answer. When standard input ends, the server aborts
-each running call, waits for each one to stop, and returns. It does the same
-when the stop future that its caller gives completes, such as at a signal.
+call, which then gets no answer. A call that panics gets the protocol error
+-32603. The warning of the server names its task only, because the panic hook
+of the process writes the panic text. One loop waits for the next line, an ended call, the stop future that
+the caller gives, and the writer of the answers. The writer takes the answers
+from a queue in memory without a limit, so a client that does not read an
+answer delays none of the others. The queue grows while a client sends requests
+and reads no answer. When standard input ends, the server aborts each running
+call and waits for each one to stop. It then writes the answers that are
+ready, and returns. It does the same when the stop future completes, such as
+at a signal, but then it waits at most one second for a client that does not
+read, also when the stop comes after the end of the input.
 
 Tool arguments must be a JSON object. An omitted `arguments` gives an empty
 object. Unknown fields and other JSON types give a tool error.
@@ -124,6 +132,12 @@ diagnostic, if present, with the same character bound.
 name by name, then the app bundles on macOS. It starts the browser with a
 private profile folder, in its own process group, with the DevTools pipe on
 descriptors 3 and 4 through `mokly_platform::descriptors::pass_descriptors`.
+`mokly_platform::private_directory::create_outside` makes the profile folder
+outside `ServerProcess::checkout`. Chromium also writes temporary files of its
+own, so the browser gets the `tmp` folder inside its profile folder as its
+`TMPDIR`. When the path of Chromium's socket would be too long there, it gets
+the folder that holds the profile folder instead. On macOS, it gets its `TMPDIR`
+as `MAC_CHROMIUM_TMPDIR` too, which Chromium reads there.
 The browser gets only these variables of `ServerProcess::environment`, each
 when it is set: `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`,
 `XDG_` and `FONTCONFIG_` variables, `DISPLAY`, `WAYLAND_DISPLAY`, and the
@@ -174,7 +188,9 @@ the corner of the document. Without a content box, the picture is the desktop
 frame. The browser ends on every path: the server kills its process group,
 waits for its root, and then deletes the profile folder. A drop of the picture
 future does the same, so a cancelled or timed-out picture also ends its
-browser.
+browser. `PictureSlots` holds the limit of two pictures. Each browser keeps the
+`PictureSlot` of its call until that work is done, also after a drop of the
+future.
 
 ## Quick Start
 
@@ -199,10 +215,12 @@ async fn serve_stdio() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(SystemExecutables),
     );
     // Each browser gets only the variables that it needs. Set `root` when the
-    // effective user is root, such as from `rustix::process::geteuid()`.
+    // effective user is root, such as from `rustix::process::geteuid()`. Set
+    // `checkout` to the root of the checkout that the server works in.
     let server = ServerProcess {
         environment: std::env::vars_os().collect(),
         root: false,
+        checkout: None,
     };
     let capture = ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups), server);
     let tools = McpTools::new(origin, Arc::new(HttpServe::new()?), Arc::new(capture));
@@ -263,7 +281,8 @@ it starts. It has one ending for a start in the sandbox and one for a start
 with `--no-sandbox`: it fails, waits, aborts with a FATAL line and a stack
 trace as Chromium does, answers its first DevTools command, or answers each
 command of a picture. A browser that stops early and a dropped picture each
-leave no process and no profile folder. Each browser gets only the variables
+leave no process and no profile folder. A checkout that holds each temporary
+folder gets an error and no browser. Each browser gets only the variables
 that it needs. A browser that aborts in the sandbox gets a start without it
 for the rest of the run, with one warning that the `tracing` capture of
 `mokly-test-support` reads. A browser that also aborts without the sandbox

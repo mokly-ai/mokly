@@ -10,6 +10,7 @@ requests, the return paths, and the store.
 - Check the receiver URL and advertised OAuth endpoints.
 - Exchange the authorization code, refresh the login, and attempt revocation.
 - Store credentials by receiver origin and share secrets with the redactor.
+- Give login, publish, and connect one route rule for requests to loopback URLs.
 
 ## What This Crate Does
 
@@ -23,6 +24,16 @@ It also uses `refresh` after an authorization refusal when the upload can
 start a fresh Plan. A stop can cancel discovery or the wait for the store.
 After the client sends a refresh, it waits for the result and saves the
 rotated credentials on success.
+
+`HttpClients` holds the two HTTP clients of a command and chooses one for each
+URL. A request to a loopback URL uses the direct client, which bypasses the
+environment proxies and resolves `localhost` to the loopback addresses. Any other
+request follows the environment proxies and `NO_PROXY`. `DirectLoopback` says which
+loopback URLs connect directly. Login and connect choose `Http`, so an `https:`
+URL can use a proxy, which only tunnels its TLS connection. Publish chooses
+`HttpAndHttps`. The rule lives here because login already had both clients, and
+`mokly-publish` and `mokly-cli` can use this crate. The loopback host rule itself
+is `loopback::is_loopback` of `mokly-model`, which `mokly-link` also uses.
 
 ## Quick Start
 
@@ -51,8 +62,11 @@ each test.
 - [`Client`](src/client.rs) discovers the OAuth endpoints, gets a code
   through its `Interaction`, and exchanges it. It saves a rotated pair
   before it returns from `refresh`. `RefreshCancellation` supplies the
-  stop request. Logout attempts revocation before it
+  stop request, and the `RefreshProtection` that holds back a forced exit
+  from the refresh request to the saved pair. Logout attempts revocation before it
   removes the local login.
+- [`HttpClients`](src/transport.rs) builds the direct client and the client of
+  the environment proxies with one set of TLS roots and no redirects or retries.
 - [`Store`](src/store.rs) keeps credentials in Keychain on macOS and
   Credential Manager on Windows. On Linux, or when the native store refuses
   a write, it replaces the configuration file atomically. An exclusive lock

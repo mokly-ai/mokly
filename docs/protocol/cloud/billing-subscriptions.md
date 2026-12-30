@@ -1,7 +1,5 @@
 # Billing Subscriptions
 
-Status: On a wide surface, a successful Checkout return still ends after a failed confirmation read or when the bounded wait ends, and closing the dialog does not end it yet. The delayed Checkout item (`plans/follow-ups/delayed-checkout-offers-upgrade-again.md`) ends it only at a read that reports Team or at Close.
-
 This document owns how the plan derives from the subscription, the trial, the
 Checkout and Portal flows, and what the billing configuration changes for a
 reader. The Stripe subscription shape, the provider requests and the
@@ -135,6 +133,12 @@ ends, so a reload or a change of width during the confirmation keeps the page.
   reports Team, or at once for a cancelled landing, the app replaces the
   landing's address with the recorded page, without adding a history entry.
   The return ends there.
+
+A landing is for one workspace. While the plan is confirmed, the landing goes
+along with the open settings to another page of that workspace, such as the
+install step once the last GitHub account is removed. It never goes to a page
+of another workspace. A reader who cannot open the landing's workspace reaches
+the page that the URL grammar gives them without the landing.
 
 A landing without a live Checkout record that holds a page, such as one in the
 browser where the desktop app opened Checkout, follows the

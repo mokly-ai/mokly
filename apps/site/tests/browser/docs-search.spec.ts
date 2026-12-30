@@ -32,6 +32,18 @@ test("the search control, ⌘K, Ctrl K and / open search on a docs page", async 
 });
 
 test(
+  "the results of a search state their list role, which Safari drops with the markers",
+  { tag: "@desktop" },
+  async ({ page }) => {
+    await page.goto(PAGE);
+    const dialog = await openSearch(page);
+    await dialog.getByRole("searchbox").fill("storybook");
+    // Chromium finds a list with or without the attribute.
+    await expect(dialog.getByRole("list")).toHaveAttribute("role", "list");
+  },
+);
+
+test(
   "a press on the dimmed page closes search, and a press inside it does not",
   { tag: "@desktop" },
   async ({ page }) => {

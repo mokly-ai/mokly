@@ -186,10 +186,20 @@ impl ResolvedConfig {
     }
 
     /// Package roots as repository paths, in authored order. Every consumer
-    /// reads this form.
+    /// inside the configured repository reads this form.
     pub fn package_roots(&self) -> Vec<String> {
+        self.package_root_folders()
+            .iter()
+            .map(|folder| relative(folder, &self.repo_root))
+            .collect()
+    }
+
+    /// Package roots as absolute folders, in authored order, for a consumer
+    /// with another base than the configured repository.
+    pub fn package_root_folders(&self) -> Vec<PathBuf> {
         self.authored_package_roots()
-            .filter_map(|root| self.repository_path(root))
+            .map(|root| self.local_path(root))
+            .filter(|folder| confined_to_repository(&self.repo_root, &[folder]))
             .collect()
     }
 

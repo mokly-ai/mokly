@@ -40,6 +40,7 @@ export const project: Project = {
   name: "Web",
   repository: "acme/web",
   repositoryConnected: true,
+  defaultBranch: "main",
   configPath: "mokly.config.json",
   visibility: "private",
   requireApproval: false,
@@ -68,8 +69,8 @@ export const startPublication = makePublication({
 });
 
 interface StagePageProps {
-  go: (next: ViewerUrlState, push: boolean) => void;
-  open: (href: string) => void;
+  go: (next: ViewerUrlState, push: boolean, navigation: string) => void;
+  open: (href: string, navigation: string) => void;
 }
 
 interface AgentPageProps extends StagePageProps {

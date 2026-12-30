@@ -2,23 +2,35 @@ import { randomBytes } from "node:crypto";
 import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
+import type { ExpectedWrites } from "../generated/sidecar/ExpectedWrites.js";
 
+import type { ModulePaths } from "./module-paths.js";
 import type { ConsumerRequire } from "./paths.js";
 import type { DirectoryEntries } from "./resolution-lookups.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import { settleLayouts } from "./vite-layout-inputs.js";
+import type { ChangedLayout } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { VitePeers } from "./vite-react-peers.js";
+import { RequestWrites } from "./vite-request-writes.js";
 import type { ViteGraphSetup } from "./vite-setups.js";
 import type { ViteWatchEvent } from "./vite-watch-events.js";
 
 interface GraphRequest {
   setup: ViteGraphSetup;
   entry?: string;
+}
+
+/** The inputs of a bundle that are known after its last graph compiled. */
+export interface SettledLookups {
+  directories: ReadonlyMap<string, DirectoryEntries>;
+  changedLayouts: readonly ChangedLayout[];
+  /** The other files that changed during the request, with their states at its end. */
+  changedFiles: Record<string, string | null>;
 }
 
 export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
@@ -108,20 +120,69 @@ export class ViteContexts {
   /** Settle the directories and layout files of a bundle after its last graph compiled. */
   async settle(
     graphs: readonly { open: OpenViteGraph; compile: GraphCompile }[],
-  ): Promise<ReadonlyMap<string, DirectoryEntries>> {
+    writes: RequestWrites | undefined,
+  ): Promise<SettledLookups> {
     const { entries, changed } = await settleDirectories(
       graphs.map(({ compile }) => compile.metadata),
       this.changedDirectories,
     );
     this.changedDirectories = changed;
-    for (const { compile } of graphs) settleLayouts(compile.metadata);
-    for (const { open, compile } of graphs)
-      for (const directory of compile.metadata.directories)
-        open.setup.snapshot?.directories.set(
-          directory,
-          entries.get(directory)!,
-        );
-    return entries;
+    const changedLayouts = settleLayouts(
+      graphs.map(({ compile }) => compile.metadata),
+    );
+    for (const { open, compile } of graphs) {
+      const { snapshot } = open.setup;
+      if (!snapshot) continue;
+      const { directories, layouts, inputs } = compile.metadata;
+      for (const directory of directories)
+        snapshot.directories.set(directory, entries.get(directory)!);
+      // Vite keeps the compiler options of a configuration that it read.
+      for (const file of layouts.keys())
+        if (Object.hasOwn(snapshot.metadata, file))
+          snapshot.metadata[file] = inputs[file]!;
+    }
+    return {
+      directories: entries,
+      changedLayouts,
+      changedFiles: await this.settleWrites(writes, false),
+    };
+  }
+
+  /** Start a request. Without `expected` no rebuild follows it. */
+  async startWrites(
+    paths: ModulePaths,
+    expected: ExpectedWrites | undefined,
+  ): Promise<RequestWrites | undefined> {
+    if (!expected) return undefined;
+    const writes = new RequestWrites(paths, expected);
+    await writes.start(this.contexts.values());
+    return writes;
+  }
+
+  /**
+   * End a request, and give each file that changed while it ran and whose earlier state
+   * a setup can keep. Without `writes` no rebuild follows, so each setup takes the state
+   * now, and nothing is given. A bundle then leaves the `nested` files to the next request.
+   */
+  async settleWrites(
+    writes: RequestWrites | undefined,
+    nested = true,
+  ): Promise<Record<string, string | null>> {
+    const contexts = [...this.contexts.values()];
+    for (const context of contexts) context.keepOptions();
+    if (writes) return writes.settle(contexts);
+    for (const context of contexts) await context.settle(undefined, nested);
+    return {};
+  }
+
+  /** End a failed request. A file that cannot be read now does not hide the failure. */
+  async settleFailure(
+    writes: RequestWrites | undefined,
+  ): Promise<Record<string, string | null> | undefined> {
+    if (writes)
+      for (const context of this.contexts.values())
+        context.keepLoaded((file) => writes.wrote(file));
+    return this.settleWrites(writes).catch(() => undefined);
   }
 
   /** Whether a lookup found a public file that a kept setup does not list. */

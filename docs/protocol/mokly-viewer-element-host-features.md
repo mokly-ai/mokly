@@ -1,6 +1,6 @@
 # Element Host Features
 
-Status: While an instance pick restores after a usage update, a click in the updated frame still picks, and its other frames leave mode `pick`, until the instance pick restore item (`plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`) holds the click. A Layers row's outline that stays after its row goes from under a resting pointer hides the pick's hover outline, until the follow-up item for the row outline (`plans/follow-ups/layers-row-outline-outlives-row.md`) ends it. An element highlight still clears when a new list holds its elements and the measurement of the new match fails, until the stored match item (`plans/follow-ups/element-highlight-stores-matches.md`) keeps it. The labels of an element highlight still take hover and click from the page, until the label pointer item (`plans/follow-ups/element-highlight-labels-take-the-pointer.md`) lets them pass. An element pick that starts while the pointer rests on a frame shows its hover outline only after the next pointer move, until the pick outline item (`plans/follow-ups/element-pick-outline-waits-for-pointer.md`) draws it at once. One frame that rejects the start of an element pick still rejects the whole call, until the pick start item (`plans/follow-ups/page-changes-escape-element-pick-start.md`) checks each frame. A `scrollToElement` call whose frame fails its next list still lists the frame again, and can succeed, until the scroll list item (`plans/follow-ups/scroll-relists-after-a-failed-list.md`) makes it reject with `unavailable`. A box read of a picked frame that fails directly after a failed list of that frame can still end the element pick with `error`, until the obsolete read item (`plans/follow-ups/obsolete-read-error-ends-pick.md`) leaves the end to the list, which gives `evidence`.
+Status: While an instance pick restores after a usage update, a click in the updated frame still picks, and its other frames leave mode `pick`, until the instance pick restore item (`plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`) holds the click. An element highlight still clears when a new list holds its elements and the measurement of the new match fails, until the stored match item (`plans/follow-ups/element-highlight-stores-matches.md`) keeps it. A failed list that ends an element pick or a shown highlight also makes a `scrollToElement` call in that frame reject with `disposed`, until the ended inspection item (`plans/follow-ups/element-scroll-hides-failed-list-under-inspection.md`) makes it reject with `unavailable`.
 
 This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
 It defines the element features of a host.
@@ -50,7 +50,8 @@ component through the element pick.
 `startPick("element")` starts a pick of an element on an inspectable Current
 view, and lists the layers of each Current frame. While it is active, in every
 tab, the [hover outline](./mokly-viewer-selection-presentation.md#hover-outline)
-shows the element under the pointer, also over the selection, and the outline
+shows the element under the pointer, at the start of the pick also under a
+pointer that rests, and also over the selection, and the outline
 of what a click selects does not show. An instance pick keeps its own
 presentation and draws no hover outline. The compact layout draws no hover
 outline during a pick. The first accepted click on an element emits
@@ -73,7 +74,15 @@ rejected. An outline during a pick in the compact layout was rejected too,
 because the rule that a phone draws no hover has no exception.
 
 A frame whose list of layers fails is a frame without element details, which
-offers no element to pick. While the pick is active, the viewer lists the
+offers no element to pick. Until `onPickStart`, a frame whose list fails, or
+that rejects the start of its pick or its clear before that start, leaves only
+itself out: the viewer stops the pick in that frame, and the other frames start
+without it. The frame then stays out of the pick until the pick ends. The call
+rejects when no frame is left, with the error of the first frame that rejected
+a request, or with `unavailable`. A frame that shows an earlier highlight and
+rejects its clear fails the call, under the
+[frame modes](./mokly-viewer-selection.md#frame-modes), because its old mode
+would answer beside the pick. While the pick is active, the viewer lists the
 layers of each frame again under the
 [layer reads](./mokly-viewer-element-selection.md#layer-reads). A later list
 that fails ends an active element pick once with `reason: "evidence"`.
@@ -137,11 +146,17 @@ the page replaced the element during the call, waits for the frame's next
 list and matches again under the stale rule. It waits at most 5 seconds for
 that list, and then rejects with `missing-instance`. Decision: a limit,
 because the host waits for the call and a frame can send no `layers` event,
-and 5 seconds, the time that a mount gives a load. A highlight that already
-shows waits for the next list with no limit, because the next list or a new
-call ends the wait.
+and 5 seconds, the time that a mount gives a load. When the frame's latest
+list failed, the call rejects with `unavailable` and starts no other list. A
+list that a newer `layers` event has started since is the latest one, so the
+call waits for it. Decision: no other list in the middle of a call, because it
+can turn an unavailable element into a success with no new event of the frame.
+A highlight that already shows waits for the next list with no limit, because
+the next list or a new call ends the wait.
 Element highlights, element markers, and an element pick follow the lifecycle
-of their instance forms.
+of their instance forms. The `onError` message of a failed element operation,
+of an element pick, or of a shown element highlight names an element, not an
+instance.
 
 ## Related Docs
 

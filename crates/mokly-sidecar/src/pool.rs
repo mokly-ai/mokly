@@ -13,6 +13,7 @@ use crate::pool_claim::CallClaim;
 use crate::pool_cleanup;
 use crate::pool_deadlines::TestDeadlines;
 use crate::pool_options::{Launch, PoolOptions, Recycling};
+use crate::pool_recycle::replace;
 use crate::pool_releases::Notice;
 use crate::pool_start::StartLease;
 use crate::pool_state::{Slot, State};
@@ -208,16 +209,14 @@ impl Pool {
             && let Err(error) = self.cleanup(current)
         {
             tracing::warn!(%error, "sidecar cleanup failed");
-            let _ = self.replace(index, current.control.as_ref());
+            let _ = replace(&self.state, index, current.control.as_ref());
             slot = None;
         }
         let mut state = self.lock();
-        state.slots[index] = if state.stopped { None } else { slot };
-        if state.slots[index].is_none() {
-            state.controls.remove(&index);
-            state.source_roots.remove(&index);
+        if state.retired.contains(&index) {
+            return;
         }
-        state.available.push_back(index);
+        state.give_back(index, slot);
         if state.slots[index]
             .as_ref()
             .is_some_and(|slot| pool_cleanup::pending(&state, slot))

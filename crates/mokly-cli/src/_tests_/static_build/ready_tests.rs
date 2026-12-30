@@ -1,4 +1,4 @@
-//! Accepted warnings and ready Changes precede normal output installation.
+//! Ready Changes precede normal output installation, and the accepted warnings follow it.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -18,6 +18,7 @@ pub(super) fn changes() -> BuildChanges {
     BuildChanges::Ready(Arc::new(ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
+        affected_complete: true,
         warnings: vec![],
         review: ReviewResultV8 {
             schema_version: 8,
@@ -43,7 +44,7 @@ pub(super) fn changes() -> BuildChanges {
 }
 
 #[test]
-fn accepted_warnings_precede_ready_changes_and_output_installation() {
+fn accepted_warnings_follow_ready_changes_and_output_installation() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let (builder, mut transaction) = mocks(
         Case {
@@ -62,23 +63,30 @@ fn accepted_warnings_precede_ready_changes_and_output_installation() {
             config: &config,
             options: &options,
             viewer: vec![],
-            repository: Path::new("/repo"),
             publication: None,
         },
         &mut transaction,
     );
     assert!(result.is_ok(), "{result:?}");
     let events = events.lock().unwrap();
-    let warnings = events
-        .iter()
-        .position(|event| *event == "warnings")
-        .unwrap();
-    let stage = events.iter().position(|event| *event == "stage").unwrap();
-    assert_eq!(events[stage - 1], "protect");
-    assert!(stage < warnings);
-    assert_eq!(events[warnings + 1], "changes");
-    assert!(!events.contains(&"abandon"));
-    assert!(events.contains(&"stage") && events.contains(&"install"));
+    assert_eq!(
+        *events,
+        [
+            "fingerprint",
+            "render",
+            "protect",
+            "stage",
+            "release-idle",
+            "changes",
+            "assemble",
+            "verify",
+            "signals",
+            "cancelled",
+            "stop",
+            "install",
+            "warnings"
+        ]
+    );
 }
 
 #[test]
@@ -86,7 +94,7 @@ fn only_a_completed_view_pass_releases_idle_sidecars_before_assembly() {
     for (ready, expected) in [
         (
             true,
-            ["stage", "release-idle", "warnings", "changes", "assemble"].as_slice(),
+            ["stage", "release-idle", "changes", "assemble"].as_slice(),
         ),
         (false, ["stage", "assemble"].as_slice()),
     ] {
@@ -108,7 +116,6 @@ fn only_a_completed_view_pass_releases_idle_sidecars_before_assembly() {
                     config: &config,
                     options: &options,
                     viewer: vec![],
-                    repository: Path::new("/repo"),
                     publication: None,
                 },
                 &mut transaction,

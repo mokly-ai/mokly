@@ -156,7 +156,7 @@ fn each_message_body_takes_an_optional_context() {
         body["context"] = element();
         body
     };
-    let create = json!({"startBranch": "main", "message": "Fix this"});
+    let create = json!({"branch": "feature", "message": "Fix this"});
     let session = json!({"message": "Fix this"});
     let send = json!({"body": "Fix this"});
     let context = || Some(serde_json::from_value(element()).unwrap());

@@ -1,12 +1,12 @@
 //! Bounded checkout batches preserve independent sources when a filter fails.
 
 use std::fs;
-use std::io::{Read, Write};
 
 use crate::command::Runner;
 use std::path::Path;
 
 use crate::checkout::Checkout;
+use crate::checkout_files::Scratch;
 use crate::disk::Archive;
 use crate::error::{Error, IoResult, Result};
 use crate::identity::ObjectId;
@@ -17,8 +17,10 @@ impl GitRepository {
     /// Extracts the commit's regular files in batches of at most 4,096 files and
     /// 48 MiB; a larger file forms its own batch and streams to disk. Listing
     /// the tree first fetches every missing object in one request. Each batch is
-    /// converted, copied into the archive, and released before the next is read,
-    /// so memory does not grow with the repository.
+    /// converted, moved into the archive, and released before the next is read,
+    /// so memory does not grow with the repository. The converted files of a
+    /// batch are in a private directory beside `destination`, and the converted and
+    /// the placed files stay within the byte bound together.
     pub(crate) fn extract_sources(
         &self,
         commit: &ObjectId,
@@ -39,6 +41,10 @@ impl GitRepository {
             });
         }
         let mut archive = self.disk.archive(destination)?;
+        let scratch = |placed: usize| Scratch {
+            directory: destination.parent().unwrap_or(destination),
+            space: limits.bytes.saturating_sub(placed),
+        };
         let mut bytes = 0;
         let mut start = 0;
         while start < entries.len() {
@@ -52,26 +58,23 @@ impl GitRepository {
                 end += 1;
             }
             let batch = &entries[start..end];
-            let remaining = limits;
-            match self.checkout(batch, commit, remaining) {
-                Ok(checkout) => copy_batch(
+            match self.checkout(batch, commit, limits, scratch(bytes)) {
+                Ok(checkout) => place_batch(
                     &checkout,
                     batch,
                     archive.as_mut(),
                     &mut bytes,
-                    limits.bytes,
                     self.runner.as_ref(),
                 )?,
                 Err(Error::Conversion { .. }) => {
                     for entry in batch {
                         let one = std::slice::from_ref(entry);
-                        match self.checkout(one, commit, limits) {
-                            Ok(checkout) => copy_batch(
+                        match self.checkout(one, commit, limits, scratch(bytes)) {
+                            Ok(checkout) => place_batch(
                                 &checkout,
                                 one,
                                 archive.as_mut(),
                                 &mut bytes,
-                                limits.bytes,
                                 self.runner.as_ref(),
                             )?,
                             Err(error @ Error::Conversion { .. }) => {
@@ -99,34 +102,18 @@ impl GitRepository {
     }
 }
 
-fn copy_batch(
+fn place_batch(
     checkout: &Checkout,
     entries: &[Entry],
     archive: &mut dyn Archive,
     total: &mut usize,
-    limit: usize,
     runner: &dyn Runner,
 ) -> Result<()> {
     for entry in entries {
         let source = checkout.file(&entry.path)?;
-        let size = fs::metadata(&source).git()?.len();
-        if size > limit.saturating_sub(*total) as u64 {
-            return Err(Error::ByteLimit { limit });
-        }
-        *total += size as usize;
-        let Some(mut output) = archive.file(&entry.path, entry.mode.executable())? else {
-            continue;
-        };
-        let mut input = fs::File::open(source).git()?;
-        let mut buffer = [0; 64 * 1024];
-        loop {
-            runner.checkpoint()?;
-            let count = input.read(&mut buffer).git()?;
-            if count == 0 {
-                break;
-            }
-            output.write_all(&buffer[..count]).git()?;
-        }
+        *total += fs::metadata(&source).git()?.len() as usize;
+        runner.checkpoint()?;
+        archive.place(&entry.path, &source, entry.mode.executable())?;
     }
     Ok(())
 }

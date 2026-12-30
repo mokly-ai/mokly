@@ -8,6 +8,8 @@ import type { DetachedWindowAPI } from "happy-dom";
 
 import type { ClientEvent } from "../../api/types";
 import type { ViewSandbox } from "../../data/view-sandboxes";
+import { writeAddress } from "../../navigation/address";
+import { claimNavigation, newNavigation } from "../../navigation/navigation-id";
 import { referencePath } from "../../navigation/paths";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { ViewerUrlState } from "../../viewer/selection";
@@ -47,8 +49,12 @@ function places(events: readonly ClientEvent[]) {
 /** The project's viewer page at the branch's own address, with no commit. */
 async function onBranch(t: { after: (done: () => void) => void }) {
   const { clock, madeOf, pages, presenceOf, stagePage } = await loaded;
-  const go = mock.fn<(next: ViewerUrlState, push: boolean) => void>();
-  const open = mock.fn<(href: string) => void>();
+  const go =
+    mock.fn<
+      (next: ViewerUrlState, push: boolean, navigation: string) => void
+    >();
+  // The guard of the viewer claims the address as it asks the router.
+  const open = mock.fn(claimNavigation);
   const previous = window.location.href;
   t.after(() => happyDOM.setURL(previous));
   happyDOM.setURL(
@@ -70,6 +76,8 @@ async function onBranch(t: { after: (done: () => void) => void }) {
     held,
     presence,
     show: (entry: ViewerEntry) => view.rerender(page(entry)),
+    /** The project's route shows no viewer, as while it reads the project. */
+    leave: () => view.rerender(pages("acme/web", null)),
   };
 }
 
@@ -83,7 +91,7 @@ test("Go to opens a place in place, with no commit in the address, when the stag
   act(() => presence.goTo("maya"));
   assert.equal(open.mock.callCount(), 0);
   assert.deepEqual(
-    go.mock.calls.map((call) => call.arguments),
+    go.mock.calls.map(({ arguments: [next, push] }) => [next, push]),
     [
       [
         {
@@ -143,4 +151,94 @@ test("Follow keeps going while the view sandbox of the commit that it opened sta
     ["specs/team"],
   );
   assert.equal(open.mock.callCount(), 1);
+});
+
+test("a move of the followed person while the next page loads opens nothing, whether the viewer resolves the address or its route reads the project", async (t) => {
+  type Page = Awaited<ReturnType<typeof onBranch>>;
+  const cases: [string, (page: Page) => void][] = [
+    ["the viewer resolves", ({ show }) => show({ kind: "loading" })],
+    ["the route reads the project", ({ leave }) => leave()],
+  ];
+  for (const [name, load] of cases)
+    await t.test(name, async (t) => {
+      const page = await onBranch(t);
+      const { go, open, held, presence, show } = page;
+      const home = place(null, commit);
+      act(() => held.socket.open(tab("maya-1", "maya", { location: home })));
+      act(() => presence.startFollowing("maya"));
+      load(page);
+      act(() =>
+        held.socket.hear({
+          type: "location",
+          connection: "maya-1",
+          location: place("specs/pricing", commit),
+        }),
+      );
+      show({ kind: "loading" });
+      assert.equal(presence.bar().following?.id, "maya");
+      show({
+        kind: "publication",
+        publication: publication({
+          projectId: project.id,
+          branch: "other",
+          headSha: otherCommit,
+        }),
+      });
+      assert.equal(presence.bar().following, undefined);
+      assert.deepEqual([go.mock.callCount(), open.mock.callCount()], [0, 0]);
+    });
+});
+
+test("the reader's own page stops Follow while the page that Follow opened loads, also when both open the same address", async (t) => {
+  const { open, held, presence, show } = await onBranch(t);
+  const target = place("specs/pricing", otherCommit);
+  act(() => held.socket.open(tab("maya-1", "maya", { location: target })));
+  act(() => presence.startFollowing("maya"));
+  const href = String(open.mock.calls[0]?.arguments[0]);
+  show({ kind: "loading" });
+  act(() => window.history.pushState(null, "", href));
+  assert.equal(presence.bar().following?.id, "maya");
+
+  act(() => window.history.pushState(null, "", href));
+  show({
+    kind: "publication",
+    publication: publication({
+      projectId: project.id,
+      branch,
+      headSha: otherCommit,
+    }),
+  });
+  assert.deepEqual(places(held.socket.sent).at(-1), target);
+  assert.equal(presence.bar().following, undefined);
+});
+
+test("Follow writes its own place in the address of the shown page, and the reader's press on another screen stops it", async (t) => {
+  const { go, held, presence } = await onBranch(t);
+  go.mock.mockImplementation((next, _push, navigation) =>
+    writeAddress(
+      window.location.pathname +
+        "?catalogueScreen=" +
+        String(next.selection.screen),
+      true,
+      navigation,
+    ),
+  );
+  const hears = (screenPath: string) =>
+    act(() =>
+      held.socket.hear({
+        type: "location",
+        connection: "maya-1",
+        location: place(screenPath, commit),
+      }),
+    );
+  act(() => held.socket.open(tab("maya-1", "maya", { location: place(null) })));
+  act(() => presence.startFollowing("maya"));
+  hears("specs/pricing");
+  hears("specs/team");
+  assert.equal(presence.bar().following?.id, "maya");
+  assert.equal(go.mock.callCount(), 2);
+
+  const [pricing] = go.mock.calls[0].arguments;
+  act(() => go(pricing, false, newNavigation()));
+  assert.equal(presence.bar().following, undefined);
 });

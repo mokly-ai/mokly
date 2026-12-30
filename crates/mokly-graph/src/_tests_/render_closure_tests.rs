@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{chain, closure, handle_module};
+use super::{chain, closure};
 
 fn graph(edges: &[(&str, &[&str])]) -> BTreeMap<String, Vec<String>> {
     edges
@@ -64,18 +64,4 @@ fn chains_stop_at_the_source_root_and_at_each_dependency_root() {
             "node_modules/.mokly-roots/1/tsconfig.json",
         ]
     );
-}
-
-#[test]
-fn a_handle_names_the_longest_known_module_before_a_hash() {
-    let modules = graph(&[("specs/a.tsx", &[]), ("specs/b#c.tsx", &[])]);
-    assert_eq!(
-        handle_module(&modules, "specs/a.tsx#Screen:slot:0:children"),
-        Some("specs/a.tsx")
-    );
-    assert_eq!(
-        handle_module(&modules, "specs/b#c.tsx#default"),
-        Some("specs/b#c.tsx")
-    );
-    assert_eq!(handle_module(&modules, "other.tsx#default"), None);
 }

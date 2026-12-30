@@ -30,9 +30,10 @@ export function componentWrapper(definition: object, data: DefinitionData) {
   const runtime = data.runtime;
   const React = runtime.react;
   function Component(input: Record<string, unknown>): ReactNode {
-    return withAuthoringErrors(() => {
+    const { session, parent, path } = withAuthoringErrors(() => {
       const session = runtime.session();
-      const parent = React.useContext(runtime.contexts.owner);
+      const parent =
+        React.useContext(runtime.contexts.owner) ?? session.nestedOwner;
       const registered = session.registrations.get(definition);
       if (!registered)
         throw new Error(
@@ -43,9 +44,12 @@ export function componentWrapper(definition: object, data: DefinitionData) {
           `component ${registered.handle} requires its resolved catalogue path`,
         );
       validateDestination(registered.path);
-      const { moklyInstance, __moklySource, __moklyKey, ...supplied } = input;
+      return { session, parent, path: registered.path };
+    });
+    const { moklyInstance, __moklySource, __moklyKey, ...supplied } = input;
+    return withAuthoringErrors(() => {
       const local = resolveWrapperInstanceId(
-        registered.path.split("/").at(-1)!,
+        path.split("/").at(-1)!,
         parent.seen,
         moklyInstance,
         __moklyKey,
@@ -59,34 +63,31 @@ export function componentWrapper(definition: object, data: DefinitionData) {
           session.dependencyRoots,
           session.sourcePaths,
         );
+      const props = Object.fromEntries(
+        entries.filter(([name]) => !names.includes(name)),
+      );
+      let copied: Record<string, unknown> | undefined;
+      const readProps = () =>
+        (copied ??= copyData(props) as Record<string, unknown>);
       const { placement, remember } = instancePlacement(
         session,
         parent,
         local,
-        () => {
-          const saved = entries.filter(([name]) => !names.includes(name));
-          return {
-            record: useRecord(
-              registered.path!,
-              instanceProps(
-                copyData(Object.fromEntries(saved)) as Record<string, unknown>,
-              ).propsKey,
-              readSource(),
-            ),
-            sources: new Map(
-              entries
-                .filter(([name]) => names.includes(name))
-                .map(([name, value]) => [
-                  name,
-                  rememberedSlot(value)?.draft.key,
-                ]),
-            ),
-          };
-        },
+        () => ({
+          record: useRecord(
+            path,
+            instanceProps(readProps()).propsKey,
+            readSource(),
+          ),
+          sources: new Map(
+            entries
+              .filter(([name]) => names.includes(name))
+              .map(([name, value]) => [name, rememberedSlot(value)?.draft.key]),
+          ),
+        }),
       );
-      const props: Record<string, unknown> = {};
       const slotProps: Record<string, ReactNode> = {};
-      for (const [name, value] of entries) {
+      for (const [name, value] of entries)
         if (names.includes(name))
           slotProps[name] = wrapSlot(
             runtime,
@@ -96,10 +97,8 @@ export function componentWrapper(definition: object, data: DefinitionData) {
             placement.regionId,
             name,
           );
-        else props[name] = value;
-      }
-      const normalized = copyData(props) as Record<string, unknown>;
-      const edit = instanceEdit(session, placement.key, registered.path);
+      const normalized = readProps();
+      const edit = instanceEdit(session, placement.key, path);
       const suppliedKey = edit && instanceProps(normalized).propsKey;
       if (edit) {
         for (const name of edit.unset) delete normalized[name];
@@ -110,7 +109,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
         typeof validatePropValues
       >[0];
       try {
-        validatePropValues(schema, normalized, registered.path);
+        validatePropValues(schema, normalized, path);
       } catch (error) {
         throw new SidecarError(
           "component-props",
@@ -120,7 +119,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
       const source = readSource();
       const draft = {
         ...placement,
-        componentPath: registered.path,
+        componentPath: path,
         ...instanceProps(normalized),
         ...(source ? { source } : {}),
       };
@@ -140,6 +139,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
         runtime,
         session,
         draft,
+        parent,
         React.createElement(Adapter),
         capture,
       );
@@ -170,7 +170,14 @@ function wrapSlot(
   function Slot() {
     return withAuthoringErrors(() => {
       const capture = React.useContext(runtime.contexts.styles);
-      return slotRegion(runtime, session, placement, capture)(node);
+      const surrounding = React.useContext(runtime.contexts.owner);
+      return slotRegion(
+        runtime,
+        session,
+        placement,
+        capture,
+        surrounding,
+      )(node);
     });
   }
   const wrapped = React.createElement(Slot);

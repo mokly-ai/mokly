@@ -1,11 +1,7 @@
 //! Closed login requests of the account and workspace settings.
 
-use std::borrow::Cow;
-
 use serde::Deserialize;
-use utoipa::openapi::schema::AdditionalProperties;
-use utoipa::openapi::{RefOr, Schema};
-use utoipa::{PartialSchema, ToSchema};
+use utoipa::ToSchema;
 
 /// A new personal credential, with subscription support.
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
@@ -34,10 +30,10 @@ enum SubscriptionKind {
     Subscription,
 }
 
-/// A shared credential kind accepted by both account and workspace routes.
-#[derive(Deserialize)]
+#[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
+#[derive(Deserialize, ToSchema)]
 #[serde(transparent)]
-pub struct SetWorkspaceAgentLogin(pub CredentialInput);
+pub struct SetWorkspaceAgentLogin(#[schema(inline)] pub CredentialInput);
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Deserialize, ToSchema)]
@@ -56,29 +52,4 @@ pub enum CredentialInput {
         #[schema(min_length = 1, max_length = 4096, pattern = "^[!-~]+$")]
         api_key: String,
     },
-}
-
-impl PartialSchema for SetWorkspaceAgentLogin {
-    fn schema() -> RefOr<Schema> {
-        let mut schema = CredentialInput::schema();
-        if let RefOr::T(Schema::OneOf(union)) = &mut schema {
-            for variant in &mut union.items {
-                if let RefOr::T(Schema::Object(object)) = variant {
-                    object.additional_properties =
-                        Some(Box::new(AdditionalProperties::FreeForm(false)));
-                }
-            }
-        }
-        schema
-    }
-}
-
-impl ToSchema for SetWorkspaceAgentLogin {
-    fn name() -> Cow<'static, str> {
-        Cow::Borrowed("SetWorkspaceAgentLogin")
-    }
-
-    fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
-        CredentialInput::schemas(schemas);
-    }
 }

@@ -10,14 +10,15 @@ import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import type { ConsumerRequire } from "./paths.js";
-import type { DirectoryEntries } from "./resolution-lookups.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
 import type { StorybookLinks } from "./storybook-links.js";
-import type { OpenViteGraph } from "./vite-contexts.js";
+import type { OpenViteGraph, SettledLookups } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
+import { endStates } from "./vite-layout-inputs.js";
+import { mergedPlaces, withPlaces } from "./vite-missing-places.js";
 
 export interface CompiledViteGraph {
   plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
@@ -29,7 +30,7 @@ export interface CompiledViteGraph {
 export function viteRecipe(
   params: BundleParams,
   graphs: CompiledViteGraph[],
-  directories: ReadonlyMap<string, DirectoryEntries>,
+  { directories, changedLayouts, changedFiles }: SettledLookups,
   probe: PreviewProbe,
   require: ConsumerRequire,
   capture: BundleCapture,
@@ -52,16 +53,32 @@ export function viteRecipe(
   );
   const inputs = mergeMetadata("inputs");
   const metadataInputs = mergeMetadata("metadataInputs");
+  // Another graph can have read the state at the end.
+  for (const { file, name, read } of changedLayouts)
+    metadataInputs[name] = inputs[file] = read;
   for (const [folder, target] of Object.entries(storybookSetups)) {
     if (target !== null) continue;
     for (const name of storybookCandidates(folder, "main"))
       metadataInputs[name] = inputs[path.resolve(paths.sourceRoot, name)] =
         null;
   }
+  const places = mergedPlaces(
+    graphs.map(({ compile }) => compile.missingPlaces),
+  );
+  const evidence = withPlaces(
+    Object.assign(
+      {},
+      ...graphs.map(({ open }) => open.setup.files.record.selections()),
+      probe.links,
+    ),
+    places,
+  );
   const marked =
     !!toolchain &&
+    evidence !== undefined &&
     capture === "serveEdit" &&
-    storybookInputsAgree(storybook?.inputs);
+    storybookInputsAgree(storybook?.inputs) &&
+    !graphs.some(({ compile }) => compile.metadata.paths.lookups.loops.size);
   const modules = graphInventory(graphs);
   const pluginSources = [
     ...new Set(graphs.flatMap(({ compile }) => compile.pluginSources)),
@@ -79,6 +96,9 @@ export function viteRecipe(
           moduleGraph: compile.modules,
           setupDigest: compile.setupDigest,
           metadataInputs: compile.metadata.metadataInputs,
+          changedLayouts: changedLayouts
+            .filter(({ requests }) => requests.has(compile.metadata))
+            .map(({ name }) => name),
         }))
       : undefined;
   const compiled: CompiledGeneration = {
@@ -95,8 +115,16 @@ export function viteRecipe(
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
       storybookSetups,
+      ...((changedLayouts.length || Object.keys(changedFiles).length) && {
+        changedLayouts: { ...endStates(changedLayouts), ...changedFiles },
+      }),
       storybookLinks: links,
       ...(pluginSources.length && { pluginSources }),
+      ...(places.size && {
+        missingPlaces: Object.fromEntries(
+          [...places].map(([file, state]) => [paths.name(file), state]),
+        ),
+      }),
       builtins: [
         ...new Set(
           builtinModules.flatMap((name) => [
@@ -116,6 +144,7 @@ export function viteRecipe(
           links,
           ...Object.entries(previews),
           graphs.map(({ compile }) => compile.rootModules),
+          ...places,
           storybook?.peers,
           toolchain,
           runtimeKey,
@@ -127,13 +156,7 @@ export function viteRecipe(
     reuseEvidence: {
       complete: false,
       durable: false,
-      inputs: marked
-        ? Object.assign(
-            {},
-            ...graphs.map(({ open }) => open.setup.files.record.selections()),
-            probe.links,
-          )
-        : probe.links,
+      inputs: marked ? evidence : probe.links,
       ...(marked && { uncaptured: "serveEdit" as const }),
     },
     dependencyRoots: paths.dependencyRoots,

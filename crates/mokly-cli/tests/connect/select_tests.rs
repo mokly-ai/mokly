@@ -9,27 +9,31 @@ use std::task::Poll;
 use std::time::Duration;
 
 use futures_util::poll;
+use mokly_catalogue::config::{ConfigLoader, Loader};
+use mokly_catalogue::working_tree::WorkingTree;
+use mokly_cli::connect::checkout::Checkout;
 use mokly_cli::connect::lines::Reporter;
-use mokly_cli::connect::serve::select::{CliProbe, SystemProbe};
+use mokly_cli::connect::serve::select::{CliProbe, SystemProbe, candidate_folders};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_link::wire::CliVersion;
 use mokly_platform::processes::SystemProcessGroups;
+use serde_json::json;
 use tempfile::TempDir;
 use tokio::time::advance;
 
-use super::doubles::Recorded;
+use super::doubles::{Recorded, prepared};
 use super::http::guarded;
 
 #[tokio::test]
 async fn connect_probes_the_first_executable_in_the_work_tree() {
     guarded(async {
         let temp = TempDir::new().unwrap();
-        let root = temp.path().join("checkout");
+        let root = temp.path().canonicalize().unwrap().join("checkout");
         let nested = root.join("tools/nested");
         let probe: &dyn CliProbe = &SystemProbe {
             groups: Arc::new(SystemProcessGroups),
-            package_roots: vec!["packages/cli".into()],
+            folders: configured_folders(&root, &["packages/cli"], None),
             install_done: None,
             wait_for_install: false,
         };
@@ -43,20 +47,21 @@ async fn connect_probes_the_first_executable_in_the_work_tree() {
             },
             Redactor::default(),
         ));
-        let outer = executable(temp.path(), OPTIONS, 0o700);
+        let outer = executable(root.parent().unwrap(), OPTIONS, 0o700);
         executable(&nested, OPTIONS, 0o600);
-        assert_eq!(probe.candidate(&nested, &root), None);
-        let configured = executable(&root.join("packages/cli"), OPTIONS, 0o700);
-        assert_eq!(probe.candidate(&nested, &root), Some(configured));
+        executable(&root.join("packages/cli"), OPTIONS, 0o700);
+        assert_eq!(probe.candidate(), None);
+        let configured = executable(&nested.join("packages/cli"), OPTIONS, 0o700);
+        assert_eq!(probe.candidate(), Some(configured));
         let checkout = executable(&root, OPTIONS, 0o700);
-        assert_eq!(probe.candidate(&nested, &root), Some(checkout.clone()));
+        assert_eq!(probe.candidate(), Some(checkout.clone()));
         assert_eq!(
             probe.compatible(&checkout, &nested, reporter.clone()).await,
             Some(CliVersion::new("2.3.4").unwrap())
         );
 
         let nearer = executable(&nested, "The docs mention --host-origin", 0o700);
-        assert_eq!(probe.candidate(&nested, &root), Some(nearer.clone()));
+        assert_eq!(probe.candidate(), Some(nearer.clone()));
         assert_eq!(
             probe.compatible(&nearer, &nested, reporter.clone()).await,
             None
@@ -68,13 +73,26 @@ async fn connect_probes_the_first_executable_in_the_work_tree() {
     .await;
 }
 
+#[test]
+fn connect_leaves_out_a_package_root_outside_the_work_tree() {
+    let temp = TempDir::new().unwrap();
+    let root = temp.path().canonicalize().unwrap().join("checkout");
+    let folders = configured_folders(
+        &root,
+        &["../../../outside", "../../packages/cli"],
+        Some("../../.."),
+    );
+    let expected = ["tools/nested", "tools", "", "packages/cli"];
+    assert_eq!(folders, expected.map(|folder| root.join(folder)));
+}
+
 #[tokio::test(start_paused = true)]
 async fn connect_waits_for_the_host_install_marker() {
     let temp = TempDir::new().unwrap();
     let marker = temp.path().join("install-done");
     let probe = SystemProbe {
         groups: Arc::new(SystemProcessGroups),
-        package_roots: Vec::new(),
+        folders: Vec::new(),
         install_done: Some(marker.clone()),
         wait_for_install: false,
     };
@@ -95,7 +113,7 @@ async fn connect_ignores_an_existing_relative_install_marker() {
     assert!(marker.is_file());
     let probe = SystemProbe {
         groups: Arc::new(SystemProcessGroups),
-        package_roots: Vec::new(),
+        folders: Vec::new(),
         install_done: Some(marker),
         wait_for_install: true,
     };
@@ -104,6 +122,40 @@ async fn connect_ignores_an_existing_relative_install_marker() {
     assert_eq!(poll!(&mut finished), Poll::Pending);
     advance(Duration::from_secs(1)).await;
     assert_eq!(poll!(&mut finished), Poll::Pending);
+}
+
+/// Load the configuration `tools/nested/mokly.config.json` of the work tree and give the folders
+/// that Connect searches for it.
+fn configured_folders(
+    root: &Path,
+    package_roots: &[&str],
+    repository_root: Option<&str>,
+) -> Vec<PathBuf> {
+    let directory = root.join("tools/nested");
+    fs::create_dir_all(&directory).unwrap();
+    for package in package_roots {
+        fs::create_dir_all(directory.join(package)).unwrap();
+        fs::write(directory.join(package).join("package.json"), "{}").unwrap();
+    }
+    let mut config = json!({
+        "roots": [{"dir": "."}],
+        "moduleResolution": {"packageRoots": package_roots},
+    });
+    if let Some(repository_root) = repository_root {
+        config["repoRoot"] = repository_root.into();
+    }
+    fs::write(directory.join("mokly.config.json"), config.to_string()).unwrap();
+    let loader: &dyn ConfigLoader = &Loader {
+        tree: Arc::new(WorkingTree),
+    };
+    let config = loader.load(&directory, None).unwrap();
+    let checkout = Checkout {
+        root: root.into(),
+        config: config.file.clone(),
+        config_path: "tools/nested/mokly.config.json".into(),
+        ..prepared("https://host.example").checkout
+    };
+    candidate_folders(&checkout, config.package_root_folders())
 }
 
 const OPTIONS: &str = "      --host-origin <ORIGIN>";

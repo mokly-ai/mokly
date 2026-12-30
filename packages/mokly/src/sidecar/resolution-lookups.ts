@@ -33,6 +33,8 @@ export class LookupRecord {
   readonly vacancies = new Set<string>();
   /** The digest, or `null` for no file, of each manifest that decided a lookup. */
   readonly manifests = new Map<string, string | null>();
+  /** The links that esbuild can follow and the operating system cannot, or loops. */
+  readonly loops = new Set<string>();
   /** The facts that decided the layouts of workspace packages. */
   readonly layouts = new Map<string, LayoutFact>();
 
@@ -50,6 +52,10 @@ export class LookupRecord {
 
   vacancy(file: string): void {
     for (const { vacancies } of this.targets()) vacancies.add(file);
+  }
+
+  loop(file: string): void {
+    for (const { loops } of this.targets()) loops.add(file);
   }
 
   layout(facts: LayoutFacts): void {
@@ -71,6 +77,7 @@ export class LookupRecord {
     for (const directory of other.directories) this.directories.add(directory);
     for (const file of other.absences) this.absences.add(file);
     for (const file of other.vacancies) this.vacancies.add(file);
+    for (const file of other.loops) this.loops.add(file);
     for (const [key, fact] of other.layouts) this.layouts.set(key, fact);
     for (const [file, digest] of other.manifests) {
       const prior = this.manifests.get(file);

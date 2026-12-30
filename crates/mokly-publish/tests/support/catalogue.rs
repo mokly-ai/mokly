@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use flate2::read::GzDecoder;
@@ -11,6 +11,7 @@ use mokly_model::output::artifact::Artifact;
 use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Comparison, Publication};
+use mokly_model::output::upload_fields::{BaseRef, Branch, ConfigPath};
 use mokly_model::output::validation::{INDEX, MANIFEST, MARKER, digest};
 use mokly_model::versions::{CATALOGUE_INDEX, EXPORT_OWNERSHIP};
 use mokly_publish::error::Result;
@@ -37,24 +38,29 @@ pub fn artifact(directory: PathBuf, comparison: bool, extra: &[(&str, &[u8])]) -
     let publication = Publication {
         mokly_version: "0.14.0".to_owned(),
         repository: Repository::parse("example.com/team/project").unwrap(),
-        branch: "feature".to_owned(),
+        branch: Branch::new("feature").unwrap(),
         head_sha: "a".repeat(40),
         pull_request: Some(23),
     };
     let comparison = comparison.then(|| Comparison {
-        base_ref: "origin/main".to_owned(),
+        base_ref: BaseRef::new("origin/main").unwrap(),
         base_sha: "b".repeat(40),
     });
     let index = match &comparison {
         Some(comparison) => format!(
             "{{\"schemaVersion\":{CATALOGUE_INDEX},\"base\":\"{}\",\"baseCommit\":\"{}\"}}",
-            comparison.base_ref, comparison.base_sha
+            comparison.base_ref.as_str(),
+            comparison.base_sha
         ),
         None => format!("{{\"schemaVersion\":{CATALOGUE_INDEX}}}"),
     };
     let metadata = publication
         .metadata(&BuildInventory {
-            config_path: "nested/mokly.config.json".to_owned(),
+            config_path: ConfigPath::new(
+                Path::new("/repo/nested/mokly.config.json"),
+                Path::new("/repo"),
+            )
+            .unwrap(),
             exported_at: "2026-09-26T12:00:00.000Z".to_owned(),
             comparison,
         })

@@ -138,13 +138,7 @@ fn external_registrations_are_confined_per_input_and_refresh_changed_boundaries(
         "/shared/mokly/base/cache.css",
         "/outside/escaped.svg",
     ] {
-        assert_eq!(
-            plan.classify(&Event {
-                path: path(escaped),
-                kind: Kind::File
-            }),
-            None
-        );
+        assert_eq!(plan.classify(&Event::new(path(escaped), Kind::File)), None);
     }
     let files = BTreeSet::from([
         "/deps/node_modules/theme/tokens.css".into(),

@@ -110,3 +110,21 @@ fn only_the_manifests_of_its_own_packages_compile_a_stylesheet_again() {
     let moved = generation(&consumer, &["stamp-mismatch"]);
     assert!(css(moved.as_ref()).contains("maroon"));
 }
+
+/// Only a directory there gives a Storybook setup, so a write of the file changes nothing.
+#[cfg(unix)]
+#[test]
+fn a_file_behind_the_link_of_a_storybook_folder_is_no_watch_input() {
+    let consumer = consumer();
+    consumer.write("app/notes", "a file");
+    let link = consumer.repository().join("app/.storybook");
+    std::os::unix::fs::symlink("notes", link).unwrap();
+    let generation = generation(&consumer, &["no-record"]);
+    let javascript = &generation.catalogue().javascript.generation;
+    let bundle = &javascript.as_ref().unwrap().resolution_files;
+    let stylesheet = generation.stylesheet_resolution().files;
+    for (name, files) in [("bundle", bundle), ("stylesheet", &stylesheet)] {
+        assert!(files.contains("app/.storybook"), "{name}: {files:?}");
+        assert!(!files.contains("app/notes"), "{name}: {files:?}");
+    }
+}

@@ -17,9 +17,10 @@ const LINK_LIMIT = 40;
 
 /**
  * The links inside the source root that each of the `folders` passes before it
- * reaches its directory, with their written targets. A folder that reaches
- * nothing gives its first missing path, with `null`. An entry that Mokly cannot
- * read ends the list.
+ * reaches its directory, with their written targets. A folder that reaches no
+ * directory gives, with `null`, the first path on its way that must become a
+ * directory: nothing is there, or a file. An entry that Mokly cannot read ends
+ * the list.
  */
 export async function storybookLinks(
   root: string,
@@ -40,7 +41,7 @@ async function follow(
   const passed = new Map<string, string | null>();
   // `location` holds no link, so its parent is the native parent.
   let location = root;
-  const pending = steps(folder);
+  const pending = linkSteps(folder);
   let followed = 0;
   for (;;) {
     const step = pending.shift();
@@ -60,20 +61,30 @@ async function follow(
     followed += 1;
     const { root: start } = path.parse(target);
     if (start) location = path.resolve(location, start);
-    pending.unshift(...steps(target.slice(start.length)));
+    pending.unshift(...linkSteps(target.slice(start.length)));
   }
   return passed;
 }
 
-function steps(file: string): string[] {
-  return file.split(path.sep === "\\" ? /[\\/]/ : "/").filter(Boolean);
+/**
+ * The names that a target passes, in order. Windows takes a name and the `..`
+ * after it out of a target before it follows the link, so nothing has to exist
+ * there.
+ */
+export function linkSteps(
+  target: string,
+  { normalize, sep }: Pick<typeof path, "normalize" | "sep"> = path,
+): string[] {
+  const way = sep === "\\" ? normalize(target).replaceAll("\\", "/") : target;
+  return way.split("/").filter(Boolean);
 }
 
-/** The written target of a link, `null` for no entry, or `undefined` for another entry. */
+/** The written target of a link, `undefined` for a directory, or `null` for a file or no entry. */
 async function linkTarget(file: string): Promise<LinkTarget> {
   try {
-    if (!(await fs.lstat(file)).isSymbolicLink()) return undefined;
-    return await fs.readlink(file);
+    const entry = await fs.lstat(file);
+    if (entry.isSymbolicLink()) return await fs.readlink(file);
+    return entry.isDirectory() ? undefined : null;
   } catch (error) {
     return missingFile(error) ? null : unreadable;
   }

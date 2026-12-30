@@ -68,7 +68,7 @@ impl Error {
             Self::Crashed => MessageText::from(fixed!("sidecar exited during a request")),
             Self::Remote { code, message, .. } => MessageText::from(code.as_fixed())
                 .fixed(fixed!(": "))
-                .input(message),
+                .input_lines(message),
             Self::RequestTimeout {
                 call,
                 deadline_ms,

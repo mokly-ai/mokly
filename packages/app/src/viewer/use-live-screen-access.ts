@@ -2,8 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { ViewerError } from "@mokly/viewer";
 
-import { confirmScreenAccess } from "./live-screen-access";
-import type { LiveScreenAccess, LiveScreenRequest } from "./live-screen-access";
+import { confirmScreenAccess, liveScreensKey } from "./live-screen-access";
+import type {
+  LiveScreenAccess,
+  LiveScreenRequest,
+  LiveScreenSandbox,
+} from "./live-screen-access";
+import type { LiveScreens } from "./live-screens";
 import type { SourceVersionFailure } from "./source-store";
 
 interface AccessAttempt {
@@ -16,12 +21,14 @@ const granting: LiveScreenAccess = { status: "granting" };
 /**
  * Scope access to this visit to the live stage and this attempt: the live
  * screens of an agent branch, or of a view sandbox. Try again starts a new
- * attempt, which exchanges a new grant.
+ * attempt, which exchanges a new grant. An attempt that an offline link
+ * refused starts again when `liveScreens.retry` says so.
  */
 export function useLiveScreenAccess(
   projectId: string,
-  sandbox: { branchId: string } | { viewSandboxId: string } | undefined,
+  sandbox: LiveScreenSandbox | undefined,
   holdReady: boolean,
+  { retry: access }: LiveScreens,
 ) {
   const [tries, setTries] = useState(0);
   const branchId = sandbox && "branchId" in sandbox ? sandbox.branchId : "";
@@ -49,16 +56,24 @@ export function useLiveScreenAccess(
   const failure = version?.attempt === attempt ? version?.failure : undefined;
 
   useEffect(() => {
-    if (attempt === undefined) return;
+    if (attempt === undefined) {
+      access.stopped();
+      return;
+    }
+    access.started(liveScreensKey(attempt.request), () =>
+      setTries((key) => key + 1),
+    );
     const controller = new AbortController();
     const { signal } = controller;
     void confirmScreenAccess(attempt.request, undefined, signal).then(
       (state) => {
-        if (!signal.aborted) setSettled({ attempt, state });
+        if (signal.aborted) return;
+        setSettled({ attempt, state });
+        if (state.status === "refused" && state.offline) access.refused();
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, access]);
 
   const watch =
     state.status === "granted" && !failure && !holdReady
@@ -66,7 +81,7 @@ export function useLiveScreenAccess(
       : undefined;
   useEffect(() => watch?.(), [watch]);
 
-  const retry = useCallback(() => setTries((key) => key + 1), []);
+  const retry = useCallback(() => access.pressed(), [access]);
   const failSource = useCallback(
     (error: ViewerError) => {
       if (!attempt) return;

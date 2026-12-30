@@ -15,12 +15,18 @@ test("each product screen keeps its states and situations within four variants",
   for (const screen of screens)
     assert.ok(screen.variants.length <= screenVariantLimit, screen.path);
   const byId = new Map(screens.map((screen) => [screen.path, screen.variants]));
-  assert.deepEqual(byId.get("app/viewer/menus/switcher"), [
-    "app/viewer/menus/switcher/empty",
-    "app/viewer/menus/switcher/loading",
-    "app/viewer/menus/switcher/error",
-    "app/viewer/menus/switcher/no-branches",
+  // A project whose repository Mokly has not seen is a screen beside the
+  // palette's Threads tab, whose search is the tab's fourth variant.
+  assert.deepEqual(byId.get("app/viewer/menus/command-palette/threads"), [
+    "app/viewer/menus/command-palette/threads/empty",
+    "app/viewer/menus/command-palette/threads/loading",
+    "app/viewer/menus/command-palette/threads/error",
+    "app/viewer/menus/command-palette/threads/search",
   ]);
+  assert.deepEqual(
+    byId.get("app/viewer/menus/command-palette/threads/no-branches"),
+    [],
+  );
   assert.deepEqual(byId.get("app/account/sign-in"), [
     "app/account/sign-in/empty",
     "app/account/sign-in/loading",

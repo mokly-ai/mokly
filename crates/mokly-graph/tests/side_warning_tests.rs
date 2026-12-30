@@ -48,6 +48,9 @@ struct Unconverted {
 }
 
 impl SourceTree for Unconverted {
+    fn link(&self, path: &Path) -> Result<Option<PathBuf>> {
+        WorkingTree.link(path)
+    }
     fn project(&self, path: &Path) -> Result<Option<Node>> {
         WorkingTree.project(path)
     }

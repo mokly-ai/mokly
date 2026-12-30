@@ -34,7 +34,8 @@ import {
 import type { StorybookCommon } from "./storybook-vite-presets.js";
 import { recordStorybookSetup } from "./vite-config-resolution.js";
 import { loadViteConfig } from "./vite-config.js";
-import { viteFailure } from "./vite-errors.js";
+import type { LoadedSetup } from "./vite-config.js";
+import { viteSetupFailure } from "./vite-errors.js";
 import { probeNextConfig } from "./vite-import-probes.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -45,8 +46,7 @@ import {
 import type { SetupRecord } from "./vite-setup-record.js";
 import type { ViteEnv } from "./vite-working-env.js";
 
-interface StorybookSetup {
-  config: UserConfig;
+interface StorybookSetup extends LoadedSetup {
   main: string;
   mainResult: MainResults["framework"];
 }
@@ -120,14 +120,14 @@ export async function loadStorybookVite(
               const { viteConfigPath } = await loader.getBuilderOptions<{
                 viteConfigPath?: string;
               }>(options);
-              const { build, ...app } =
-                (await loadViteConfig(
-                  vite,
-                  workingDirectory,
-                  lookup,
-                  record,
-                  viteConfigPath || undefined,
-                )) ?? {};
+              const project = await loadViteConfig(
+                vite,
+                workingDirectory,
+                lookup,
+                record,
+                viteConfigPath || undefined,
+              );
+              const { build, ...app } = project?.config ?? {};
               const core = await options.presets.apply("core", {}, options);
               const corePlugins = await options.presets.apply<PluginOption[]>(
                 "viteCorePlugins",
@@ -172,6 +172,7 @@ export async function loadStorybookVite(
                   ...merged,
                   plugins: [...adapted, storybookServerConditions(vite)],
                 },
+                source: folder,
                 main,
                 mainResult: {
                   ...(framework !== undefined && { framework }),
@@ -184,7 +185,7 @@ export async function loadStorybookVite(
       ),
     );
   } catch (error) {
-    throw viteFailure(
+    throw viteSetupFailure(
       new Error(
         `Storybook ${version} (tested ${testedStorybookRange}): ${detail(error)}. Return app() from the optional Vite setup file.`,
       ),

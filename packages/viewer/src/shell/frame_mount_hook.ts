@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { RefObject } from "react";
+import { flushSync } from "react-dom";
 
 import type { FrameEvent } from "@mokly/frame";
 import {
@@ -35,6 +36,7 @@ import {
   type ActiveSession,
   type ShellFrameStatus,
 } from "./frame_session_usage.js";
+import { startPageLoad, takeStandby } from "./frame_standby_record.js";
 import { useHostCleanupMark } from "./host_cleanup.js";
 import { useCanvasKeys } from "./shell_key_sheet.js";
 
@@ -71,6 +73,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   latestSources.current = input.sources;
   const latestIdentity = useRef(input.identity);
   const latestUsage = useRef(input.usage);
+  const latestElement = useRef(input.element);
   const [replacement, replace] = useReducer((value: number) => value + 1, 0);
   const [status, setStatus] = useState<ShellFrameStatus>(() =>
     input.enabled && input.source
@@ -84,6 +87,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   latestReady.current = input.onReady;
   latestIdentity.current = input.identity;
   latestUsage.current = input.usage;
+  latestElement.current = input.element;
 
   // The source and the element whose load `status` reports. Until the mount
   // of a new source or a new element starts, such as at a switch between two
@@ -100,7 +104,13 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       setStatus(input.source ? "ready" : "unavailable");
       return;
     }
-    const controller = new AbortController();
+    // A standby that the element loaded before the switch gives its mount,
+    // its signal and its receiver to the session.
+    const standby = takeStandby(input.standby, element, input.source);
+    // Any other mount is a new load of the element's page.
+    const record = standby ? undefined : latestElement.current;
+    const endLoad = record && startPageLoad(record, element);
+    const controller = standby?.controller ?? new AbortController();
     const watchController = new AbortController();
     const readiness = mountedFrameReadiness();
     const session: ActiveSession = {
@@ -117,7 +127,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       source: input.source,
       status: "loading",
       updates: Promise.resolve(),
-      usage: latestUsage.current,
+      usage: standby?.usage ?? latestUsage.current,
       usageRevision: 0,
     };
     void session.ready.catch(() => undefined);
@@ -143,12 +153,13 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       registry.emit(session, event);
       latestEvent.current?.(event);
     };
+    if (standby) standby.forward = receive;
     const url = new URL(
       input.source,
       registry.baseUrl ?? element.ownerDocument.baseURI,
     );
     let mountedUsageRevision = session.usageRevision;
-    let mountedSettings = canvasSettings.current;
+    let mountedSettings = standby?.settings ?? canvasSettings.current;
     let ended = false;
     const endSession = () => {
       if (ended) return;
@@ -156,8 +167,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       disposeSession(registry, session, active, hostMark);
       if (canvasInput) latestCanvas.current?.({ type: "canvas-blur" }, element);
     };
-    void Promise.resolve()
-      .then(() => {
+    const mounting =
+      standby?.mount ??
+      Promise.resolve().then(() => {
         mountedUsageRevision = session.usageRevision;
         mountedSettings = canvasSettings.current;
         return (input.adapter ?? registry.adapter).mount(element, {
@@ -167,7 +179,8 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           url,
           usage: session.usage,
         });
-      })
+      });
+    void mounting
       .then(async (mounted) => {
         if (controller.signal.aborted || active.current !== session) {
           runCleanup([
@@ -181,8 +194,15 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           element,
           url,
           watchController.signal,
-          endSession,
-          replace,
+          (code) => {
+            // The failed session of a timeout stays until the next load.
+            if (code === "timeout") return;
+            if (session.status === "loading") setStatus("ready");
+            endSession();
+          },
+          // Firefox can drop the task of a render that React scheduled as a
+          // kept page left. A synchronous render needs no such task.
+          () => flushSync(replace),
         );
         if (canvasInput)
           updateCanvasSettings(
@@ -191,7 +211,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
             canvasSettings.current,
           );
         session.appliedUsageRevision = mountedUsageRevision;
-        session.unsubscribe = mounted.subscribe(receive);
+        session.unsubscribe = mounted.subscribe(standby?.receiver ?? receive);
         registry.changed();
         await finishMountedUsage(registry, session, replace, () => {
           session.initializing = false;
@@ -202,6 +222,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
             !session.failed
           ) {
             session.status = "ready";
+            endLoad?.();
             setStatus("ready");
             registry.changed();
             latestReady.current?.(mounted, controller.signal);

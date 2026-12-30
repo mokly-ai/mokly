@@ -13,6 +13,7 @@ import { Fragment } from "react";
 
 import type { DataAttribute } from "../data-attribute/data-attribute.js";
 import { MetadataCode, MetadataRow } from "../metadata-row/metadata-row.js";
+import { PlainList } from "../plain-list/plain-list.js";
 
 import {
   StylesheetDetails,
@@ -109,16 +110,13 @@ export function ComparisonEvidence({
   return (
     <section className="mbk-comparison-evidence mbk-reset" {...{ [mark]: "" }}>
       {outcomes.length ? (
-        <ul
-          aria-label="Compared frames"
-          className="mbk-comparison-outcomes mbk-reset"
-        >
+        <PlainList className="mbk-comparison-outcomes" label="Compared frames">
           {outcomes.map((outcome) => (
             <li className="mbk-reset" key={outcome}>
               {outcome}
             </li>
           ))}
-        </ul>
+        </PlainList>
       ) : null}
       {/* String expressions keep the text nodes that Prettier would join. */}
       {previousPath ? (

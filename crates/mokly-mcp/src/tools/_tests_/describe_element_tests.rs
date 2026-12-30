@@ -11,7 +11,7 @@ use unimock::{MockFn, Unimock, matching};
 use url::Url;
 
 use crate::browser::{
-    BrowserCaptureMock, DescribeRequest, Described, DescribedBox, DescribedPart, Frame,
+    BrowserCaptureMock, DescribeRequest, Described, DescribedBox, DescribedPart, Frame, PictureSlot,
 };
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
 use crate::tools::ToolName;
@@ -60,12 +60,14 @@ fn browser(described: Option<Described>, requests: Arc<Mutex<Vec<DescribeRequest
     let described = Mutex::new(Some(described));
     Unimock::new(
         BrowserCaptureMock::describe
-            .some_call(matching!(_))
-            .answers_arc(Arc::new(move |_, request: DescribeRequest| {
-                requests.lock().unwrap().push(request);
-                let described = described.lock().unwrap().take().unwrap();
-                Box::pin(async move { Ok(described) })
-            })),
+            .some_call(matching!(_, _))
+            .answers_arc(Arc::new(
+                move |_, request: DescribeRequest, _: PictureSlot| {
+                    requests.lock().unwrap().push(request);
+                    let described = described.lock().unwrap().take().unwrap();
+                    Box::pin(async move { Ok(described) })
+                },
+            )),
     )
 }
 

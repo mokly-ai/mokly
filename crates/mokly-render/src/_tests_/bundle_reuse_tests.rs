@@ -194,6 +194,7 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
         .into_iter()
         .map(|(id, kind)| {
             Arc::new(BundleState {
+                linked_names: Default::default(),
                 repository: "/repo".into(),
                 settings: settings.clone(),
                 storybook_entries: Default::default(),
@@ -229,6 +230,7 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
                 } else {
                     "fixture".into()
                 },
+                missing_places: Default::default(),
                 reuse_evidence: Arc::new(evidence(kind)),
             })
         })

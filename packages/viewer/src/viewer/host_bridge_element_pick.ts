@@ -1,10 +1,7 @@
-import type { MountedFrame } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
 import type { PickEnd } from "../host/types.js";
 import type { ElementMountedFrame } from "../shell/frame_element_session.js";
-import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
-import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -18,7 +15,11 @@ import { ObsoleteInspection } from "../shell/inspection_work.js";
 
 import { restartFramePick } from "./host_bridge_element_restart.js";
 
+const OFF = { keys: [], mode: "off" } as const;
+
 interface ElementPickInput {
+  /** Drop the highlight that the pick replaces. */
+  clear(): void;
   current(): boolean;
   end(reason: PickEnd, error?: unknown): void;
   focus(): void;
@@ -26,19 +27,17 @@ interface ElementPickInput {
   /** The frames of the pick, which the pick reads after its wait. */
   scope(): readonly ShellFrameSession[];
   setSessions(sessions: ReadonlySet<ShellFrameSession>): void;
+  /** Ends the pick when another owner takes the inspection. */
+  taken: (() => void) | undefined;
   /** Wait, under the pick's claim, until the shown frames can take the pick. */
   wait(signal: AbortSignal): Promise<void>;
-  /** Watch the pick's claim from the call that takes it. */
-  watchClaim(
-    inspection: ShellInspectionController,
-    claim: ShellInspectionClaim,
-  ): void;
 }
 
 interface ActiveElementPick {
   /** The frames whose clicks pick nothing until their pick starts again. */
   readonly held: ReadonlySet<ShellFrameSession>;
-  release(): void;
+  owns(session: ShellFrameSession): boolean;
+  release(failed: boolean): Promise<void>;
   restart(sessions: readonly ShellFrameSession[]): void;
 }
 
@@ -49,16 +48,27 @@ interface ActiveElementPick {
 export class ViewerElementPick {
   private active: ActiveElementPick | undefined;
 
-  stop(): boolean {
+  /**
+   * End the pick. A pick that failed before its start gives the inspection
+   * back to the highlight before it, and the result waits for that.
+   */
+  stop(failed: boolean): Promise<void> | undefined {
     const active = this.active;
     this.active = undefined;
-    active?.release();
-    return Boolean(active);
+    return active?.release(failed);
   }
 
   /** Whether a click in this frame picks nothing while its pick restarts. */
   holds(session: ShellFrameSession): boolean {
     return this.active?.held.has(session) ?? false;
+  }
+
+  /**
+   * Whether the pick ends when this frame leaves: each frame that showed at
+   * its start, also one that offers no element.
+   */
+  owns(session: ShellFrameSession): boolean {
+    return this.active?.owns(session) ?? false;
   }
 
   /** Start the element pick of these frames again after their usage update. */
@@ -67,31 +77,62 @@ export class ViewerElementPick {
   }
 
   async activate({
+    clear,
     current,
     end,
     focus,
     registry,
     scope: readScope,
     setSessions,
+    taken,
     wait,
-    watchClaim,
   }: ElementPickInput) {
     const inspection = registry.inspection;
     const enabled = new Map<ShellFrameSession, ElementMountedFrame>();
     const held = new Set<ShellFrameSession>();
     // The claim holds from the call on, also through the wait.
-    const claim = inspection.claim("pick");
-    watchClaim(inspection, claim);
+    const claim = inspection.claim("pick", { onTaken: taken });
     const valid = () => current() && inspection.current(claim);
+    let scope: readonly ShellFrameSession[] = [];
+    /** The frames of the scope that the pick did not leave out. */
+    let frames = new Set<ShellFrameSession>();
+    /** Ends the wait for the start of a frame that leaves the pick. */
+    const leaving = new Map<ShellFrameSession, () => void>();
+    const left = new Map<ShellFrameSession, Promise<void>>();
+    /** Rejects the start when no frame of the pick is left. */
+    let empty: (error: unknown) => void = () => {};
+    const emptied = new Promise<never>((_resolve, reject) => {
+      empty = reject;
+    });
+    emptied.catch(() => undefined);
+    let failure: { error: unknown } | undefined;
+    let started = false;
+    // Until `onPickStart`, a frame that fails leaves only itself out, and
+    // the call rejects when no frame is left.
+    const leaveOut = (session: ShellFrameSession) => {
+      if (!valid() || !frames.delete(session)) return;
+      setSessions(new Set(frames));
+      if (!frames.size) {
+        const error = failure ? failure.error : new FrameError("unavailable");
+        return started ? end({ reason: "evidence" }, error) : empty(error);
+      }
+      const mounted = enabled.get(session);
+      enabled.delete(session);
+      if (mounted) inspection.modes.stopPick(session, mounted);
+      leaving.get(session)?.();
+    };
     let unwatch: (() => void) | undefined;
     let unsubscribeRegistry = () => {};
     this.active = {
       held,
-      release() {
+      owns: (session) => scope.includes(session),
+      async release(failed) {
         unwatch?.();
         unsubscribeRegistry();
-        registry.elements.stopPickFrames(enabled.values());
-        inspection.release(claim);
+        for (const [session, mounted] of enabled)
+          inspection.modes.stopPick(session, mounted);
+        if (failed) await inspection.fail(claim);
+        else inspection.release(claim);
       },
       restart(sessions) {
         for (const session of sessions)
@@ -106,10 +147,10 @@ export class ViewerElementPick {
       },
     };
 
-    await inspection.run(claim, async (_current, signal) => {
+    const start = async (_current: () => boolean, signal: AbortSignal) => {
       await wait(signal);
       if (!valid()) throw new ObsoleteInspection();
-      const scope = readScope();
+      scope = readScope();
       if (!scope.length) throw new FrameError("unavailable");
       const captures = scope.map(captureFrame);
       unsubscribeRegistry = registry.subscribe(() => {
@@ -119,8 +160,10 @@ export class ViewerElementPick {
           if (valid()) end({ reason: "navigation" });
         });
       });
-      await registry.elements.waitForPickStop();
+      await inspection.modes.picksStopped(scope);
       if (!valid()) throw new ObsoleteInspection();
+      frames = new Set(scope);
+      unwatch = registry.elements.watchPickStart(scope, leaveOut);
       const states = await Promise.all(
         scope.map((frame) => registry.elements.prepare(frame)),
       );
@@ -132,23 +175,59 @@ export class ViewerElementPick {
       const eligible = new Map<ShellFrameSession, ElementMountedFrame>();
       for (const [index, session] of scope.entries()) {
         const state = states[index];
-        if (state?.kind === "ready" && validFrameUsage(session))
+        if (
+          frames.has(session) &&
+          state?.kind === "ready" &&
+          validFrameUsage(session)
+        )
           eligible.set(session, state.mounted);
       }
       if (!eligible.size) throw new FrameError("unavailable");
-      await turnOffFrameHighlights(registry, eligible);
-      if (!valid()) throw new ObsoleteInspection();
-      setSessions(new Set(eligible.keys()));
+      frames = new Set(eligible.keys());
+      for (const session of eligible.keys())
+        left.set(
+          session,
+          new Promise((resolve) => leaving.set(session, resolve)),
+        );
+      const reject = (session: ShellFrameSession, error: unknown) => {
+        failure ??= { error };
+        leaveOut(session);
+      };
+      await inspection.modes.change({
+        modes: () => new Map([...eligible.keys()].map((frame) => [frame, OFF])),
+        check() {
+          if (!valid()) throw new ObsoleteInspection();
+        },
+        left: (session) => left.get(session),
+        onRejected: reject,
+      });
+      setSessions(new Set(frames));
       await Promise.all(
         [...eligible].map(async ([session, mounted]) => {
+          // A frame can run host code that ends the pick in its own start.
+          if (!valid() || !frames.has(session)) return;
           enabled.set(session, mounted);
-          await mounted.pickElements(true);
+          const begin = async () => {
+            try {
+              await mounted.pickElements(true);
+            } catch (error) {
+              reject(session, error);
+            }
+          };
+          await Promise.race([begin(), left.get(session)]);
         }),
       );
-      if (valid()) focus();
-    });
+      if (!valid()) return;
+      started = true;
+      focus();
+    };
+    await inspection.run(claim, (running, signal) =>
+      Promise.race([start(running, signal), emptied]),
+    );
 
     return () => {
+      inspection.settle(claim);
+      clear();
       unwatch = registry.elements.watchPick(
         enabled.keys(),
         () => {
@@ -160,24 +239,4 @@ export class ViewerElementPick {
       );
     };
   }
-}
-
-/** Apply mode off before element picking starts or element masks replace a highlight. */
-export async function turnOffFrameHighlights(
-  registry: ShellFrameRegistry,
-  required: ReadonlyMap<ShellFrameSession, MountedFrame> = new Map(),
-): Promise<void> {
-  await Promise.all(
-    registry.values().map(async (session) => {
-      const mounted = required.get(session);
-      if (mounted) await mounted.highlight([], "off");
-      else {
-        try {
-          await session.mounted?.highlight([], "off");
-        } catch {
-          // A frame outside the interaction can already be disposed.
-        }
-      }
-    }),
-  );
 }

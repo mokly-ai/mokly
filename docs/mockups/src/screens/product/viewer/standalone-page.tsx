@@ -15,6 +15,7 @@ import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
 import { stageBody } from "./stage";
+import { ThreadsPanel } from "./threads-panel";
 import { StageNothingToShow } from "./view-sandbox-stage";
 
 const meta = {
@@ -93,7 +94,7 @@ export function StandalonePage({
   presence?: BarPresence;
   /**
    * What the reader has of the agents panel, which is all by default. The
-   * cloud's own bar draws New branch's + for a reader who can start a branch.
+   * Threads panel draws its + for a reader who can add a thread.
    */
   access?: AgentAccess;
   /** The right panel on the Comments tab, with its pins and its view. */
@@ -142,13 +143,21 @@ export function StandalonePage({
     <ViewerScreen
       {...shared}
       {...(cloud === undefined ? {} : { cloud })}
+      rail={
+        <ThreadsPanel
+          {...(unnamed || reference !== undefined
+            ? {}
+            : { reference: subject })}
+          write={(access ?? "start") === "start"}
+          split={false}
+        />
+      }
       publication={
         <BranchSlot
           viewport={viewport}
           name={unnamed ? undefined : name}
           meta={current}
           glyph={reference === undefined}
-          newBranch={(access ?? "start") === "start"}
         />
       }
     >

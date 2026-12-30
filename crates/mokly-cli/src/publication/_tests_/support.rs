@@ -1,6 +1,6 @@
 //! Frozen model output used by CLI adapter tests.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_git::command::CancellationMock;
@@ -8,21 +8,24 @@ use mokly_model::output::artifact::Artifact;
 use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Comparison, Publication};
+use mokly_model::output::upload_fields::{BaseRef, Branch, ConfigPath};
 use mokly_model::output::validation::{INDEX, MANIFEST, digest};
 use mokly_model::versions::EXPORT_OWNERSHIP;
 use mokly_publish::redaction::Secret;
 use mokly_publish::settings::Settings;
 use mokly_publish::snapshot::{BlobSourceMock, Prepared};
 use serde_json::json;
+use tokio::sync::oneshot;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::publication::build::Installed;
 use crate::publication::command::ResolveSettingsMock;
 
 pub(super) fn publication() -> Publication {
     Publication {
         mokly_version: "0.14.0-beta.1+test".to_owned(),
         repository: Repository::parse("example.com/group/project").unwrap(),
-        branch: "feature".to_owned(),
+        branch: Branch::new("feature").unwrap(),
         head_sha: "a".repeat(40),
         pull_request: None,
     }
@@ -30,10 +33,14 @@ pub(super) fn publication() -> Publication {
 
 pub(super) fn inventory(comparison: bool) -> BuildInventory {
     BuildInventory {
-        config_path: "tools/mokly.config.json".to_owned(),
+        config_path: ConfigPath::new(
+            Path::new("/repo/tools/mokly.config.json"),
+            Path::new("/repo"),
+        )
+        .unwrap(),
         exported_at: "2026-09-26T12:00:00.000Z".to_owned(),
         comparison: comparison.then(|| Comparison {
-            base_ref: "origin/main".to_owned(),
+            base_ref: BaseRef::new("origin/main").unwrap(),
             base_sha: "b".repeat(40),
         }),
     }
@@ -78,6 +85,12 @@ pub(super) fn prepared(comparison: bool) -> Arc<Prepared> {
             .returns(Ok(index)),
     ));
     Arc::new(Prepared::new(artifact, source).unwrap())
+}
+
+/// An installed output that no read holds open.
+pub(super) fn installed(prepared: Arc<Prepared>) -> Installed {
+    let (_, released) = oneshot::channel();
+    Installed { prepared, released }
 }
 
 pub(super) fn settings(concurrency: u8) -> Unimock {

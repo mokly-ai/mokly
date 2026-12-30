@@ -59,6 +59,20 @@ pub(crate) fn read(
     }
 }
 
+/// Whether a configuration, or one that it extends, can map an import to a file. A text that
+/// Mokly cannot read counts, because esbuild can read more forms.
+pub(crate) fn maps_imports(bytes: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(bytes);
+    let text = text.trim_start_matches('\u{feff}');
+    parse_to_serde_value::<Value>(text, &TSCONFIG_SYNTAX).map_or(true, |config| {
+        let options = config.get("compilerOptions");
+        config.get("extends").is_some()
+            || ["paths", "baseUrl"]
+                .iter()
+                .any(|key| options.is_some_and(|options| options.get(key).is_some()))
+    })
+}
+
 struct Configurations<'a> {
     files: SideFiles<'a>,
     package: &'a Path,

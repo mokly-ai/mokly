@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 
+import type { MainLoad } from "../generated/sidecar/MainLoad.js";
 import type { ReadStorybookParams } from "../generated/sidecar/ReadStorybookParams.js";
 import type { StorybookEntry } from "../generated/sidecar/StorybookEntry.js";
 
@@ -12,6 +13,8 @@ import { logical } from "./path-scope.js";
 import { observeStorybookInput } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { withStorybookIo } from "./storybook-load.js";
+import { MainReads } from "./storybook-main-reads.js";
+import type { MainMessage } from "./storybook-main-reads.js";
 
 // The workspace devDependency pins the Storybook versions used by the tests.
 export const testedStorybookRange = "^10.6.2";
@@ -27,21 +30,30 @@ export interface MainRequest {
   field: MainField;
 }
 
-export interface MainLoad {
+export interface MainResult {
   /** The file that Storybook selected, also when its load failed. */
   main?: string;
   error?: string;
   unreadableMain?: string;
+  /** A process of the load still ran at its end, so it can change each file later. */
+  running?: true;
   inputs: StorybookInputs;
 }
 
 /** The result of a load for each field of main.* that a request can name. */
 export interface MainResults {
-  stories: MainLoad & { entries?: StorybookEntry[]; storiesError?: string };
-  framework: MainLoad & { framework?: string };
+  stories: MainResult & { entries?: StorybookEntry[]; storiesError?: string };
+  framework: MainResult & { framework?: string };
 }
 
 export type MainField = keyof MainResults;
+
+let onLoad: ((load: MainLoad) => void) | undefined;
+
+/** Give what each later load reads and changes to `listener`. */
+export function observeMainLoads(listener: (load: MainLoad) => void): void {
+  onLoad = listener;
+}
 
 /** Load main.* for one field. `file` names it until Storybook selects it. */
 export async function loadMain<Field extends MainField>(
@@ -82,10 +94,7 @@ export async function loadMain<Field extends MainField>(
       moduleResolution,
     },
     field,
-  }).catch((error: unknown): MainResults[Field] => ({
-    error: detail(error),
-    inputs: new Map(),
-  }));
+  });
   observeStorybookInput(
     result.inputs,
     manifest,
@@ -114,16 +123,36 @@ async function runMain<Field extends MainField>(
   );
   worker.stdout.resume();
   worker.stderr.resume();
+  const reads = new MainReads();
+  const ended = (error: unknown): MainResults[Field] => ({
+    error: detail(error),
+    ...(reads.running && { running: true }),
+    inputs: reads.unwrittenInputs(),
+  });
   try {
-    return await new Promise<MainResults[Field]>((resolve, reject) => {
-      worker.once("message", resolve);
-      worker.once("error", reject);
-      worker.once("exit", (code) =>
-        reject(new Error(`Storybook loader exited with code ${code}`)),
-      );
+    return await new Promise<MainResults[Field]>((resolve) => {
+      let failure: unknown;
+      worker.on("message", (message: MainMessage<Field>) => {
+        if (message.kind !== "result") reads.add(message);
+        else
+          resolve({
+            ...message.result,
+            ...(reads.running && { running: true }),
+            inputs: reads.inputs(),
+          } as MainResults[Field]);
+      });
+      worker.once("error", (error) => {
+        failure = error;
+      });
+      // Node delivers each sent message before `exit`, but not before `error`.
+      worker.once("exit", (code) => {
+        failure ??= new Error(`Storybook loader exited with code ${code}`);
+        resolve(ended(failure));
+      });
     });
   } finally {
     await worker.terminate();
+    if (onLoad) onLoad(await reads.load(request.side.sourceRoot));
   }
 }
 

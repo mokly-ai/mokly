@@ -95,10 +95,12 @@ path below the working repository root by its POSIX path relative to that
 root, and the root itself as `.`. It names each path below the cache namespace
 of a `BaseSide` as `cache:` and the path below that namespace. Two checkouts of
 one commit with equal installations therefore get equal render input keys. Any
-other absolute path stays unchanged, and a `tracing` warning lists it. The
-bundle fingerprint of the
-generation, binding table, and class maps stays the fallback for an unknown
-module and an input of the live generation. Requests add effective entry
+other absolute path stays unchanged, and a `tracing` warning lists it. A module
+that no closure can key uses the whole-bundle key. It holds the side, all module
+and resolution records, and the program digest, without the checkout folder. The
+bundle fingerprint of the generation, binding table, and class maps is an input
+of the live generation. It is also the whole-bundle key of a compile without a
+program digest, such as each Vite compile. Requests add effective entry
 identity, handle, props, saved slots, view axes, and ignore scope. HTML slot content stays in the
 core and enters authenticated placeholders with their reported scope. A private
 adapter-output placement keeps renderer wrappers outside a component's root.
@@ -242,7 +244,7 @@ A failed compile of a stylesheet has no delivery. When `CssError::repairable`
 says that a file can repair the failure, `CapturingCompiler` maps the captured
 paths into the `CompileLookups` of a `CssError::Repairable`, with the read states
 of the preparation. A failed PostCSS request adds the files that the sidecar
-gave, also when the memo repeats its failure. A failed bundle, and a bundle that
+gave, also when the memo repeats its failure, and so does a failed Vite transform. A failed bundle, and a bundle that
 a later step rejects, give the same `CompileLookups` through
 `RenderError::Repairable`. Serve watches them under the
 [rebuild rule](../../docs/protocol/mokly-watch-runtime.md#rebuilds).
@@ -497,8 +499,8 @@ view after the edit and counts real process starts and hello calls.
   link target of a directory member. Its `spellings_match` checks the entries
   that share a name with a part of an import path, under the
   [path evidence rules](../../docs/protocol/mokly-sidecar-path-evidence.md).
-- [`src/plan_inputs.rs`](./src/plan_inputs.rs) holds `current`, the plan
-  check that `bundle_attempt.rs` runs before a Serve edit. It selects
+- [`src/plan_inputs.rs`](./src/plan_inputs.rs) holds `edit`, the plan
+  of a Serve edit, when its check in `current` passes. The check selects
   candidate comparisons for the recorded directories that have candidate
   names, under the
   [candidate name rules](../../docs/protocol/mokly-sidecar-plans.md#candidate-names).
@@ -517,7 +519,8 @@ view after the edit and counts real process starts and hello calls.
 - [`src/dependency_usage.rs`](./src/dependency_usage.rs) defines
   `DependencyUsage`, which records the dependency directories that renders
   read, and the repository files that the base read through a link of the
-  install.
+  install. `Runtime::used_directories` adds the directories that `main.*` used to
+  select the sources of one configuration.
 - [`src/error.rs`](./src/error.rs) defines `RenderError`, which keeps the
   source of each subsystem failure. `RenderError::diagnostic` in
   [`src/failures.rs`](./src/failures.rs) gives the catalogued text of an expected
@@ -605,7 +608,9 @@ view after the edit and counts real process starts and hello calls.
   first gets `ViteStylesheetFolder::PrefixedRenderer` with the name of its
   graph and the `ViteRouteSetup` that the name gives: the Storybook folder, or
   the base folder of an app setup, whose name is `./` and that folder.
-  `mokly-css` writes the route that names that setup.
+  `mokly-css` writes the route that names that setup. A `ModuleRoot` holds the
+  path of a root and the graph name where its scan starts, which differ for an
+  entry behind a symbolic link.
 - [`src/renderer_copies.rs`](./src/renderer_copies.rs) selects the renderer
   stylesheets. `RendererRoots` holds the renderer roots of a generation and
   the renderers whose closures the other roots leave out, by their graph names.
@@ -625,6 +630,9 @@ view after the edit and counts real process starts and hello calls.
 - [`src/sources_physical.rs`](./src/sources_physical.rs) gives `SideTree` the
   physical path of a dependency file, in its logical form inside an
   installation, while its projection keeps the path that the caller asked for.
+- [`src/sources_links.rs`](./src/sources_links.rs) follows the links of a path
+  of the base side, which can lead from the commit to the installation and back.
+  Each committed link has its target from the commit, not from the working tree.
 - [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
   graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
   `mokly-catalogue`. Each Vite folder graph gives its entries their import
@@ -662,6 +670,10 @@ view after the edit and counts real process starts and hello calls.
 - [`src/render_environment.rs`](./src/render_environment.rs) derives the inputs
   that every render input key of one side shares, and names their paths
   without the checkout folder.
+- [`src/program_digest.rs`](./src/program_digest.rs) digests the compiled code
+  and the captured resolver files for the whole-bundle key, with logical names
+  in place of the side's folders. It returns none without complete evidence, and
+  for a program that can read its folder.
 - [`src/transport_values.rs`](./src/transport_values.rs) maps typed sidecar
   props, controls, owners, and source coordinates into catalogue records.
 - [`src/definition_input.rs`](./src/definition_input.rs) maps the sidecar's
@@ -678,8 +690,9 @@ view after the edit and counts real process starts and hello calls.
   PostCSS transform of one stylesheet root. `PostCss::for_root` makes it. It
   keeps the requests of the root in the `RootLookups` of
   [`src/postcss_lookups.rs`](./src/postcss_lookups.rs), which gives a failed root
-  the files that its plugins read, reported, or did not find. It leaves out a file
-  that is not `settled`, which can be an output of a plugin.
+  the files that its plugins read, reported, or did not find, and the reported
+  folders. [`src/postcss_folders.rs`](./src/postcss_folders.rs) defines `Report`,
+  which maps a reported folder to its watches, for a good and for a failed result.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
   generation. The graph name of a renderer or a preview is the key of its
@@ -736,6 +749,24 @@ view after the edit and counts real process starts and hello calls.
   names to every record, so a plugin that writes into it starts no rebuild loop.
   A build that leaves the directory unchanged ends this. The shared stylesheet
   store holds and charges this state. Only the watched side of Serve settles.
+- [`src/changed_layouts.rs`](./src/changed_layouts.rs) applies the
+  [rule for a change during a Vite request](../../docs/protocol/mokly-watch-runtime.md#changes-during-a-vite-request).
+  It keeps the files that the last bundle and the last request for each stylesheet
+  changed on the `Runtime`, because each request can run in a new worker. `expected`
+  gives the files of an expected write to the next request. A file of another change
+  keeps the digest of the lookup, so Serve builds again one time. A file of an
+  expected write takes its digest at the end of the request. After a failure,
+  `settle_failure` records the file in the `ReadStates` of the preparation. A folder graph that read the file as another input keeps its digest.
+  `Runtime::with_layout_rebuilds` turns this on for a watched Serve. Each other
+  side takes the digest at the end at once.
+- [`src/rewritten_layouts.rs`](./src/rewritten_layouts.rs) keeps the record of a
+  stylesheet that writes a layout file in each compile, after another request of the
+  build writes the file. `ChangedLayouts` gives each series of expected writes a number.
+  An attempt starts with a check of each such file. When the file still has the state of
+  the last write, each record of that series takes this state. After any other change, such
+  as a save, the stylesheet compiles again. A stylesheet that stops writing the file ends
+  the series, so its earlier records do not follow. A root takes the state only when each of
+  its stylesheets that reads the file also writes it.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.
@@ -773,7 +804,8 @@ view after the edit and counts real process starts and hello calls.
 - [`src/storybook_links.rs`](./src/storybook_links.rs) defines `FolderLinks`,
   the links that the last sidecar request followed to each candidate Storybook
   folder. Only a runtime with stylesheet watching keeps them. `ReadStates` asks
-  it for the links that moved before Serve watched them.
+  it for the links that moved before Serve watched them, and for the files that
+  block the way to a folder.
 - [`src/stylesheet_capture.rs`](./src/stylesheet_capture.rs) defines
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the
@@ -781,7 +813,10 @@ view after the edit and counts real process starts and hello calls.
 - [`src/watch_mapping.rs`](./src/watch_mapping.rs) maps the logical
   paths that a stylesheet record or a bundle captured to the exact lexical,
   physical, and canonical paths that Serve watches on the current side. It returns `WatchInputs`,
-  which also holds the admitting folder of each dependency candidate. With
+  which also holds the admitting folder of each dependency candidate. A `Name` says
+  whether its path is a file or a candidate Storybook folder with the links on its way.
+  A folder path that reaches a file gives only its own link, so a write of that file
+  starts no rebuild. With
   `Runtime::with_read_states`, it records the state of each mapped file, and
   the state that the sidecar gave for a module that it read counts first. An
   input below a link of `physical_inputs::moved_links` counts as replaced.
@@ -798,11 +833,23 @@ view after the edit and counts real process starts and hello calls.
 - [`src/bundle_repairs.rs`](./src/bundle_repairs.rs) holds the `describe` that
   callers use. After a failure in a Serve head, it maps the files of the failed
   bundle request, or those of the bundle that a later step rejected, into the
-  `CompileLookups` of a `RenderError::Repairable`.
+  `CompileLookups` of a `RenderError::Repairable`. `BundleRepairs` keeps the files
+  of a good bundle, for a failure after the bundle that names none of them. Its `take`
+  adds the places that a failed renderer missed. `keep_main` keeps the files of a
+  failed required read of `main.*` there. A good build calls `clear`, so it
+  watches none of them.
 - [`src/input_stamp.rs`](./src/input_stamp.rs) defines `InputStamp`, the
   recorded input results that `InputStamp::matches` checks again before a
   record is reused. It checks a preview selection as a file and a Storybook
   folder selection as a directory.
+  [`src/input_stamp_weight.rs`](./src/input_stamp_weight.rs) charges the bytes
+  that it keeps.
+- [`src/template_lookups.rs`](./src/template_lookups.rs) defines
+  `linked_names`, which gives the render input keys the names that lead a template
+  import through a link, and
+  `TemplateLookup`, the recorded lookup of a template import. A stamp repeats it,
+  and `bundle_watch.rs` gives its folders to the watch of Serve.
+  `Runtime::template_starts_current` follows each written start folder again.
 
 ### Related Docs
 

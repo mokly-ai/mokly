@@ -1,5 +1,7 @@
 # Component Review Validation
 
+Status: When another entry takes the path of a removed component, `affected` is empty for the removed variants of that component. The replaced parent item (`plans/follow-ups/replaced-parent-hides-variant-consumers.md`) fixes it.
+
 This contract gives the rules that a result of the
 [component comparison schema](./mokly-component-review.md) meets. The
 comparison builds its review result in memory, in one canonical order with one

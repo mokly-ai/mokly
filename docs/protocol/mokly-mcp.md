@@ -1,6 +1,6 @@
 # Mokly MCP Server
 
-Status: The server still refuses an index whose prop schema holds an unknown keyword. Unknown prop schema keyword fails MCP index reads (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it.
+Status: The server still refuses a detail file whose prop schema holds an unknown keyword. The prop schema item (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it.
 
 `mokly mcp` runs the Mokly MCP server on standard input and output. An agent
 uses it to check its work against a running serve. The server lists the
@@ -83,8 +83,9 @@ Each message is one JSON-RPC 2.0 message on one line of UTF-8 that ends with
 LF. Standard output carries only answers. Standard error carries the warning
 lines of the server, each `! {message}`, such as the warning of a
 [browser without the sandbox](./mokly-mcp-pictures.md#browser). The server
-also writes each warning of Mokly's own libraries as such a line. It redacts
-each line and escapes its control characters, as `connect` does.
+also writes each warning of Mokly's own libraries as such a line, and each
+panic, with its message and its place in the source. It redacts each line and
+escapes its control characters, as `connect` does.
 
 The server knows the protocol versions `2024-11-05`, `2025-03-26`,
 `2025-06-18` and `2025-11-25`. The `initialize` answer repeats the version of
@@ -128,6 +129,7 @@ The server answers these protocol errors:
 | -32601 | Method not found.                  | The server does not know the method.                    |
 | -32602 | Invalid request parameters.        | The parameters of a method are not valid.               |
 | -32602 | Unknown tool: {name}.              | A tool call names a tool that the server does not have. |
+| -32603 | The tool failed inside the server. | A tool call ends through a fault of the server.         |
 
 ## Entries
 

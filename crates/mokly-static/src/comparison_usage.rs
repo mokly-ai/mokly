@@ -46,7 +46,7 @@ impl UsageStore {
         let Some(record) = self.records.get(route) else {
             return Ok(None);
         };
-        let bytes = self.scratch.read(record)?;
+        let bytes = record.read()?;
         match bounded_json::from_slice(&bytes) {
             Ok(usage) => Ok(Some(usage)),
             Err(source) => Err(InternalError::BeforeUsage {
@@ -55,10 +55,6 @@ impl UsageStore {
             }
             .into()),
         }
-    }
-
-    pub(crate) fn discard(self) -> Result<()> {
-        self.scratch.discard()
     }
 }
 

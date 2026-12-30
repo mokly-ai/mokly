@@ -8,13 +8,16 @@ import type { MessageContext, StagePlace } from "./message-context";
 /**
  * The context that the next message of the reader gives: the stage's view
  * and selection on the branch that it shows, which the Agent tab's composer
- * and the New branch dialog share. Remove leaves it out of one message.
+ * and the New thread box share. Remove leaves it out of one message.
  */
 export interface MessageContextState {
   /** The context of the chip, or nothing: no frame, or Remove. */
   context: MessageContext | undefined;
   remove: () => void;
-  /** A send went, so a Remove holds no more. */
+  /**
+   * A send went, so the Remove that held when it began holds no more. A send
+   * keeps the function of its own moment, and a later Remove stays.
+   */
   sent: () => void;
   onStageView: (event: StageViewEvent) => void;
   onStageSelection: (selection: StageSelection | null) => void;
@@ -32,7 +35,7 @@ export function useMessageContext(
   const [place, setPlace] = useState<StagePlace>();
   const [selection, setSelection] = useState<StageSelection | null>(null);
   // The subject that the reader removed, until the stage shows another.
-  const [removed, setRemoved] = useState<string>();
+  const [removed, setRemoved] = useState<{ subject: string | undefined }>();
   // The view reports at each move of the stage, but only its frame and its
   // entry's title count, so a move in the same frame changes nothing.
   const onStageView = useCallback((event: StageViewEvent) => {
@@ -54,12 +57,16 @@ export function useMessageContext(
   );
   const subject = full && contextSubject(full);
   useEffect(() => {
-    if (removed !== undefined && removed !== subject) setRemoved(undefined);
+    if (removed && removed.subject !== subject) setRemoved(undefined);
   }, [removed, subject]);
   return {
-    context: removed !== undefined && removed === subject ? undefined : full,
-    remove: useCallback(() => setRemoved(subject), [subject]),
-    sent: useCallback(() => setRemoved(undefined), []),
+    context: removed && removed.subject === subject ? undefined : full,
+    remove: useCallback(() => setRemoved({ subject }), [subject]),
+    sent: useCallback(
+      () =>
+        setRemoved((current) => (current === removed ? undefined : current)),
+      [removed],
+    ),
     onStageView,
     onStageSelection,
   };

@@ -6,6 +6,7 @@ use mokly_model::review_affected::ConsumerKind;
 
 use crate::{projection_removed, projection_workspace};
 
+use super::historical_support::historical;
 use super::support::{classified, details, entry, result};
 use super::workspace_tests::effect;
 
@@ -46,7 +47,7 @@ fn a_removed_component_variant_keeps_its_parent_affected_list() {
         .affected
         .push(effect("button/default", ConsumerKind::Component));
 
-    let mut details = details(&result.before.catalogue().model);
+    let mut details = historical(&result);
     projection_removed::workspaces(&mut details);
     details.get_mut("button/default").unwrap().detail_id = "f".repeat(64);
     projection_workspace::apply(&mut details, &result).unwrap();

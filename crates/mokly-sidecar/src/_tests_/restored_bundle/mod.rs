@@ -100,6 +100,7 @@ fn bundle(id: u64) -> Request {
             plan: None,
             preparation: None,
             end_service: false,
+            expected_writes: None,
         }),
     )
 }
@@ -150,6 +151,7 @@ fn restore(id: u64, generation: &str, identity: &str) -> Request {
                     path: "entry.ts".into(),
                     imports: vec!["theme.module.css".into(), "shared.ts".into()],
                     imported_asset: None,
+                    linked_names: None,
                 },
                 results::Module {
                     package_import: None,
@@ -158,6 +160,7 @@ fn restore(id: u64, generation: &str, identity: &str) -> Request {
                     path: "shared.ts".into(),
                     imports: vec![],
                     imported_asset: None,
+                    linked_names: None,
                 },
             ]
             .into(),

@@ -136,7 +136,7 @@ pub(super) struct NoCheckoutCli;
 
 #[async_trait]
 impl CliProbe for NoCheckoutCli {
-    fn candidate(&self, _: &Path, _: &Path) -> Option<PathBuf> {
+    fn candidate(&self) -> Option<PathBuf> {
         None
     }
 

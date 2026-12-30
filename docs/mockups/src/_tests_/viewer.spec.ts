@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { sample } from "../fixtures/product";
 import { denseViewerChrome } from "../fixtures/product-states";
 import { publication, pullRequest } from "../fixtures/publications";
+import { sydneyThread } from "../fixtures/threads";
 
 import { screenFile } from "./catalogue-paths";
 import { rgb } from "./color-metrics";
@@ -28,11 +29,15 @@ import {
  */
 
 /**
- * The publication pill's names: the whole reference and the short SHA of the
+ * The publication pill's names: the thread, the whole reference and the short SHA of the
  * commit on the stage, which both compositions keep, and no state.
  */
 const pullReference = pullRequest.number + " " + pullRequest.title;
-const readyBranch = [publication.branch, publication.sha].join(", ");
+const readyBranch = [
+  sydneyThread.title,
+  publication.branch,
+  publication.sha,
+].join(", ");
 const readyPullRequest = [pullReference, pullRequest.sha].join(", ");
 const unpublishedPullRequest = pullReference;
 
@@ -41,7 +46,7 @@ const family = [
   ["branch", false],
   ["pull-request", false],
   ["menus/projects", true],
-  ["menus/switcher", true],
+  ["menus/command-palette/threads", true],
   ["menus/command-palette/history", true],
   ["menus/share", true],
 ] as const;
@@ -134,6 +139,17 @@ for (const viewport of ["desktop", "mobile"] as const)
                 chevronInsideBar: true,
                 chevronClippingAncestors: [],
               });
+          }
+          // The stage clips what leaves it, so the note of the newest commit
+          // keeps its words and View latest whole inside it.
+          const note = page.locator(".fo-latest-note-place");
+          for (const [state, part] of [
+            ["failed", note.getByRole("button", { name: "View latest" })],
+            ["waiting", note.locator(".fo-latest-words")],
+          ] as const) {
+            await page.goto(url("branch/latest", state));
+            await page.addStyleTag({ content: "html { font-size: 200%; }" });
+            await expect(part, state).toBeInViewport({ ratio: 1 });
           }
         },
       );

@@ -58,6 +58,19 @@ A `StageView` gives the canvas's zoom and the point under the stage's centre,
 as a point of the frame nearest that centre among the frames that the canvas
 shows. The point can lie outside the frame.
 
+After a view that the host set, the `StageView` gives the frame and the point
+of the host's view as the host gave them, not a measured point. This holds
+while the canvas shows that frame, the same frame stays nearest the centre,
+and the zoom, the drawn position, the section's layout and the stage's size
+stay as that view left them. A move of the reader's own ends it, also a move
+that returns to the same place. The viewer then measures again. A host's view
+that gave only its zoom, because its frame was missing, also reports a
+measured point.
+
+Decision: the host's own point, because the canvas draws on whole pixels. With
+a measured point, readers who follow each other pass on the rounding of each
+stage, and all their canvases drift without any input.
+
 `onStageViewChange` reports each change of the view, at most once per
 animation frame. Its `view` is null while the canvas holds no section. Its
 `reader` is true when the reader's own input moved the view: a pan, a zoom or
@@ -150,7 +163,7 @@ interface StagePointer {
   dx: number;
   dy: number;
 }
-/** The zoom, and the point of a frame under the stage's centre. */
+/** The zoom of a canvas, and a point of one of its frames. */
 interface StageView {
   zoom: number;
   frame: FrameRef;

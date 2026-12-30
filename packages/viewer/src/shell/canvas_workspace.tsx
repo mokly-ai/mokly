@@ -26,8 +26,10 @@ import { CanvasLiveFrame } from "./canvas_live_frame.js";
 import { CanvasEntryStage } from "./canvas_stage.js";
 import { stageFrameRef } from "./canvas_stage_geometry.js";
 import type { Catalogue } from "./catalogue.js";
+import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { useEntryOwner, useOwnedState } from "./entry_owner.js";
 import { targetHead } from "./head.js";
+import { useStandbyFrames } from "./standby_context.js";
 
 /** What the workspace gives its canvas. */
 export interface WorkspaceCanvas {
@@ -91,6 +93,14 @@ export function CanvasWorkspaceStage({
     [reportSize, setSizes],
   );
   const onFrameSelect = canvas.onFrameSelect;
+  // A change of the shown frames, or a compare over them, ends the standby.
+  const comparison = useCanvasComparison();
+  useStandbyFrames(
+    `${canvas.frames
+      .filter((plan) => !plan.hidden)
+      .map((plan) => plan.key)
+      .join(",")}|${comparison ? `compare:${comparison.covered}` : "live"}`,
+  );
   return (
     <CanvasEntryStage
       fitKey={canvas.fitKey}

@@ -11,10 +11,12 @@ import type { GeneratedComponentView } from "../components/views.js";
 
 import { controlViewKey } from "./component_controls_state.js";
 import {
-  hasEdits,
-  revalidated,
-  type ComponentEdits,
-} from "./component_edits.js";
+  checkedEdits,
+  dueChecks,
+  waitingEdits,
+} from "./component_edit_checks.js";
+import { hasEdits, type ComponentEdits } from "./component_edits.js";
+import type { ComponentSchemas } from "./component_instance_target.js";
 import type { ControlTarget } from "./control_values.js";
 import type { TemporaryPreviews } from "./data_context.js";
 
@@ -93,9 +95,10 @@ export function editContextKey(
 /**
  * Rerender the current edited props when the views or the capability
  * changed, so a 409 or a new render generation recovers without a new edit.
+ * No previous key means that nothing could render the edits before.
  */
 export function shouldRerender(
-  previousKey: string,
+  previousKey: string | undefined,
   key: string,
   dirty: boolean,
   editable: boolean,
@@ -104,34 +107,53 @@ export function shouldRerender(
 }
 
 /**
- * Render the edits of `targets` again, checked against their shown values,
- * when the context key changes while the form holds an edit.
+ * Check the edits again and render them, when the context key changes while
+ * the form holds an edit, when the props of the entry can be edited again,
+ * such as after its file arrived, and when the new schema of an edited component
+ * arrives, fails to load, or is gone. The edit of a component that is gone goes
+ * also while nothing can render.
  */
 export function useContextRerender({
   apply,
   contextKey,
   editable,
   edits,
-  targets,
+  entry,
+  schemas,
+  update,
 }: {
   apply(next: ComponentEdits, immediate: boolean, again: boolean): void;
   contextKey: string;
   editable: boolean;
   edits: ComponentEdits;
-  targets: ReadonlyMap<string, ControlTarget>;
+  entry: ControlTarget | undefined;
+  schemas: ComponentSchemas;
+  update(change: (edits: ComponentEdits) => ComponentEdits): void;
 }): void {
-  const shown = useRef(targets);
-  shown.current = targets;
-  const previousContext = useRef(contextKey);
+  const shown = useRef({ entry, schemas });
+  shown.current = { entry, schemas };
+  const due = dueChecks(edits, schemas);
+  const previousContext = useRef<string | undefined>(contextKey);
+  const previousDue = useRef(due);
   useEffect(() => {
     const previous = previousContext.current;
-    previousContext.current = contextKey;
-    if (!shouldRerender(previous, contextKey, hasEdits(edits), editable))
+    previousContext.current = editable ? contextKey : undefined;
+    if (!editable) {
+      const waiting = waitingEdits(edits, shown.current.schemas);
+      if (waiting !== edits) update(() => waiting);
       return;
-    const checked = [...shown.current].reduce(
-      (kept, [key, target]) => revalidated(kept, key, target),
-      edits,
+    }
+    const changed = previousDue.current !== due && due !== "";
+    previousDue.current = due;
+    if (
+      !changed &&
+      !shouldRerender(previous, contextKey, hasEdits(edits), editable)
+    )
+      return;
+    apply(
+      checkedEdits(edits, shown.current.entry, shown.current.schemas),
+      true,
+      true,
     );
-    apply(checked, true, true);
-  }, [apply, contextKey, editable, edits]);
+  }, [apply, contextKey, due, editable, edits, update]);
 }

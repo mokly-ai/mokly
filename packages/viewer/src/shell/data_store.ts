@@ -50,12 +50,14 @@ export interface ShellDataStore {
   /** Reload one held route detail, including its normal fence and failure state. */
   reloadDetail(request: DetailRequest): void;
   extra: ExtraDetails;
+  /** Whether another deployment replaced the catalogue. */
+  replaced: boolean;
 }
 
 /** The details that a part of the page needs beside the route's own. */
 export interface ExtraDetails {
-  /** The keys of the wanted details whose last load failed. */
-  failed: ReadonlySet<string>;
+  /** The keys of the wanted details whose files failed to load. */
+  failed: Pick<ReadonlySet<string>, "has">;
   retry(keys: readonly string[]): void;
   /** Load these details in place of the ones that were wanted before. */
   want(requests: readonly DetailRequest[]): void;
@@ -185,7 +187,14 @@ export function useShellDataStore(input: ShellDataStoreInput): ShellDataStore {
     }),
     [controller, failed],
   );
-  return { snapshot, routeDelivery, live, reloadDetail, extra: extraDetails };
+  return {
+    snapshot,
+    routeDelivery,
+    live,
+    reloadDetail,
+    extra: extraDetails,
+    replaced,
+  };
 }
 
 function useStableDelivery(

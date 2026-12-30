@@ -44,9 +44,7 @@ impl Drop for StartLease {
         }
         let mut state = pool_cleanup::lock(&self.state);
         state.available.retain(|index| *index != self.index);
-        state
-            .affinity
-            .retain(|_, affinity| affinity.index != self.index);
+        state.free_reserved(self.index);
         state.memory.remove(&self.index);
         state.replacement_reasons.remove(&self.index);
         state.free.insert(self.index);

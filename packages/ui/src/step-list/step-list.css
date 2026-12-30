@@ -5,11 +5,8 @@
 .mbk-step-list {
   display: grid;
   gap: 6px;
-  margin: 0;
-  padding: 0;
   font-size: 12px;
   line-height: 18px;
-  list-style: none;
 }
 
 .mbk-step {

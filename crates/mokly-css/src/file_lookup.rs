@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
+use crate::delivery_record::physical_path;
 use crate::package::Package;
 use crate::resolution::Resolution;
 use crate::{paths, workspace_sources};
@@ -29,7 +30,7 @@ pub(crate) struct FileLookup<'a> {
 pub(crate) enum Names {
     /// The exact target of a package export.
     ExportTarget,
-    /// A path with a slash at its end.
+    /// A path with a slash or a dot segment at its end.
     Folder,
     FileOrFolder,
 }
@@ -86,6 +87,16 @@ impl FileLookup<'_> {
                 let target = root.join(relative);
                 workspace_sources::override_hint(self.tree, self.repo_root, &target, self.settings)
             })
+    }
+
+    /// The path of the physical file that `path` reaches.
+    pub(crate) fn physical(&self, path: &str) -> String {
+        physical_path(self.tree, self.repo_root, path)
+    }
+
+    /// Whether Mokly can read `path`, because no link outside `node_modules` is on it.
+    pub(crate) fn confined(&self, path: &str) -> bool {
+        confined_file(self.tree, self.repo_root, path).is_some()
     }
 
     /// The paths that the entry fields of a folder's own manifest name, in the lookup order.
@@ -208,7 +219,7 @@ fn portable_below(folder: &str, path: &str) -> bool {
 }
 
 /// The path of a file in a folder. The repository root is the empty folder.
-fn join(folder: &str, name: &str) -> String {
+pub(crate) fn join(folder: &str, name: &str) -> String {
     if folder.is_empty() {
         name.into()
     } else {

@@ -129,16 +129,21 @@ fn build_warning_strict_failures_count_all_but_base_dependencies_in_both_numbers
             subject: WarningSubject::Configuration("mokly.config.json".into()),
             message: MessageText::from(fixed!("Base dependencies differ.")),
         });
-        let text = failure(
-            &style,
-            &BuildError::Strict { warnings: records },
-            &Redactor::default(),
-            Path::new("/repo"),
+        assert_eq!(
+            warnings(&style, &records, &Redactor::default())
+                .matches("[mokly/warning]")
+                .count(),
+            count + 1
         );
-        assert_eq!(text.matches("[mokly/warning]").count(), count + 1);
-        assert!(text.ends_with(&format!(
-            "[mokly/build-invalid] {count} build {noun} with --strict\n"
-        )));
+        assert_eq!(
+            failure(
+                &style,
+                &BuildError::Strict { warnings: records },
+                &Redactor::default(),
+                Path::new("/repo"),
+            ),
+            format!("[mokly/build-invalid] {count} build {noun} with --strict\n")
+        );
     }
 }
 

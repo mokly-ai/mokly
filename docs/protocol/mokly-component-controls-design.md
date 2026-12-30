@@ -37,7 +37,9 @@ names the section.
 An optional prop without a value shows a dashed line with `Not set` and the
 action `Set`. A set optional prop has a × after its control, which unsets it.
 Unset differs from an empty string. Both are the one check box `Set label` for
-assistive technology.
+assistive technology. A required prop has no `Set`, so without a value it shows
+its empty control. An edit without that value has the field's error, which names
+what the field takes, such as `Enter up to 80 characters.`
 
 - Decision by Cal on 2026-12-23: compact rows, an amber mark and an Undo on
   each edited prop, and the same amber dot in Layers. This form serves a page,

@@ -96,6 +96,8 @@ The [crate README](./README.md) describes the public entry points and usage.
   later seed. `RenderKeys::build_reusing_with_workers` keeps reuse facts and
   copies each unchanged key from the `previous` keys.
   `RenderKeys::reuse_facts_bytes` reports the bytes of the cell and its facts.
+  The key of a module behind a symbolic link has the path of the module, and its
+  closure starts at the graph name.
   The private `render_preparation` module encodes the records of every builder,
   and the private `render_reuse` module compares the facts and finds the keys
   to calculate again.

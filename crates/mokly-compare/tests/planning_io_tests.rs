@@ -29,6 +29,9 @@ impl Runner for Counted {
         }
         self.inner.run(request)
     }
+    fn stream(&self, request: &Request, output: &mut (dyn Write + Send)) -> Result<()> {
+        self.inner.stream(request, output)
+    }
     fn copy(&self, request: &Request, output: &mut (dyn Write + Send), bytes: usize) -> Result<()> {
         self.inner.copy(request, output, bytes)
     }

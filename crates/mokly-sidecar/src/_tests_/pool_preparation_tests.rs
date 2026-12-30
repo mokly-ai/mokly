@@ -40,6 +40,7 @@ fn fixture() -> (State, Slot) {
             value_imports: None,
             digest: Some("digest".into()),
             imported_asset: None,
+            linked_names: None,
             path: "entry.ts".into(),
             imports: vec!["shared.ts".into()],
         }]
@@ -49,6 +50,7 @@ fn fixture() -> (State, Slot) {
         "g".into(),
         Arc::new(CompiledGeneration {
             toolchain: "fixture".into(),
+            content_inputs: None,
             metadata_identity: None,
             reuse_evidence: Arc::new(ReuseEvidence {
                 uncaptured: None,
@@ -72,6 +74,8 @@ fn fixture() -> (State, Slot) {
             metadata_inputs: BTreeMap::new(),
             input_directories: BTreeMap::new(),
             metadata_directories: BTreeMap::new(),
+            template_imports: Vec::new(),
+            template_starts: Default::default(),
         }),
     );
     state.maps.insert(

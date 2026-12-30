@@ -66,6 +66,9 @@ impl SourceTree for CapturedTree {
         hash
     }
 
+    fn link(&self, path: &Path) -> error::Result<Option<PathBuf>> {
+        self.snapshot.link(path)
+    }
     fn project(&self, path: &Path) -> error::Result<Option<Node>> {
         let result = self.snapshot.project(path);
         self.nodes

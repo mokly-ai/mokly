@@ -1,6 +1,6 @@
 # Vite Adapter Setups
 
-Status: Some Vite configs load in Mokly but fail in Vite. Mokly can find a file that a config imports through the path settings of a `tsconfig.json` or `jsconfig.json`, and Vite's default loader does not use these settings. The config import mapping item (`plans/follow-ups/vite-config-tsconfig-mapping.md`) decides whether Mokly keeps this.
+Status: Some Vite configs load in Mokly but fail in Vite. Mokly can find a file that a config imports through the path settings of a `tsconfig.json` or `jsconfig.json`, and Vite's default loader does not use these settings. The config import mapping item (`plans/follow-ups/vite-config-tsconfig-mapping.md`) decides whether Mokly keeps this. The error of a failed setup can name the caller of a module that an earlier setup loaded, or of some generated modules. The cached and generated module item (`plans/follow-ups/vite-setup-error-misses-cached-and-generated-modules.md`) records the fix.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the setup of each part, the app setup, and the command, the mode, and
@@ -68,6 +68,62 @@ part for the app setup of a part without a Storybook folder.
 Decision: one command and one mode give one render behaviour for Serve,
 `build`, and both sides. The development JSX runtime also gives invocation
 source. A Vite command and mode that follow the Mokly command were rejected.
+
+## File URLs
+
+Vite gives some imports the development URL of a file. Examples are
+`import url from "./worklet.js?url"` and a worker import with
+`?worker&url`. Mokly keeps this URL, with its base path and its query, but
+it replaces the absolute path of the checkout:
+
+- For a file inside the Vite root, the URL has the path from that root, such as
+  `/src/worklet.js`.
+- For each other file, the URL is `/@fs/` and the path from the repository root,
+  such as `/@fs/shared/worklet.js`.
+
+When the Vite root is a folder above the repository, a path from that root holds
+the name of the checkout folder. A setup with its own `server.origin` keeps
+Vite's URL, also with the path of the checkout, because a page can load the file
+from the server at that origin. Mokly serves no file at these URLs. An import of
+a file with an asset type follows the
+[asset rules](./mokly-imported-assets.md#imported-types), and a `url()` inside a
+stylesheet value follows the
+[stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-values).
+
+Decision: a file outside the Vite root has the same URL in each checkout, so
+Changes does not list a page only because it reads the base from another folder.
+Rejected: Vite's own `/@fs/` URL, because it holds the absolute path of the
+checkout.
+
+## Setup Failures
+
+A setup fails when its config does not load, when Vite rejects one of its
+settings, or when a hook of its plugins throws while Vite starts. The message
+has the form `{place}: {plugin}: {message}`, with the installed Vite version and
+the tested range. `{plugin}` is `vite` when no plugin is known. `{place}` names
+what the author can correct:
+
+- the file that the error itself names in its `id` or its `loc`, or else the
+  module of the setup whose code threw. A module of the setup is a config file,
+  the optional file, Storybook's `main.*`, or a repository module outside
+  `node_modules` that one of them loads. The message names the source of a
+  generated module when its source map gives a repository file. When the calls that
+  led to the error go through more than one module of the setup, the message names
+  the one closest to the error;
+- without such a file, what gave the setup: the Vite config file, or the
+  Storybook folder of a setup that `storybook()` or that folder gives. When the
+  [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) changes
+  the setup that `app()` or `storybook()` gave it, or returns another object,
+  the optional file;
+- `Vite setup` for a failure that has none of these places, such as a failure of
+  a setup without a Vite config file.
+
+A Storybook setup that does not load follows its
+[own rule](./mokly-vite-adapter-storybook.md#storybooks-merged-setup) instead.
+
+A setup fails with the same message when a stylesheet transform is the first
+request that starts it. Decision: that message does not name the stylesheet,
+because an edit of the stylesheet cannot correct the setup.
 
 ## Related Docs
 

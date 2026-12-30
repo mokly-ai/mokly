@@ -228,8 +228,10 @@ npx mokly build --strict
 npx mokly serve
 ```
 
-A build validates every view. It fails on errors. Strict mode also fails on
-warnings. Screen documents use
+A build validates every view. It fails on errors. An error from Mokly's own
+components and helpers, such as a link to an unknown screen, fails the build
+also when a `Suspense` boundary or your own code catches it. Strict mode also fails on
+warnings, except base dependencies warnings. Screen documents use
 `static/mokly-generated/account/invoice/index.mobile.html` and
 `index.desktop.html`; dark views add `.dark` before `.html`.
 

@@ -5,22 +5,26 @@ import {
   paletteQueries,
   paletteTabPaths,
 } from "../../../fixtures/command-palette";
-import { failureReference } from "../../../fixtures/product-states";
-import { publication } from "../../../fixtures/publications";
+import { sydneyThread, threads } from "../../../fixtures/threads";
 import { viewerCatalogue } from "../../../fixtures/viewer-catalogue";
 import { useMockupRenderContext } from "../../../render-context";
-import { Action, Pending, StateMessage } from "../page-parts";
+import { Action, StateMessage } from "../page-parts";
 
 import { PaletteScreen } from "./palette-frame";
-import { PaletteGroup, paletteRefGroups, waitingRow } from "./palette-groups";
+import {
+  PaletteArchived,
+  PaletteGroup,
+  PaletteLooseRefs,
+  PaletteThreads,
+} from "./palette-groups";
 import {
   CommitGroups,
   historyViewers,
   OlderCommitGroups,
   UploadGroups,
-  waitingCommitRow,
 } from "./palette-history";
 import { actionRow, paletteActions, screenRows } from "./palette-rows";
+import { Failed, NoReferences, noMatch, Waiting } from "./palette-states";
 import type { PanelRow } from "./panel-rows";
 
 /**
@@ -28,9 +32,18 @@ import type { PanelRow } from "./panel-rows";
  * of its tab. `empty` types a query that nothing matches, except on History,
  * where it is a branch with no earlier commit. History also draws `older`, a
  * commit older than its page, and `uploads`, a project with no GitHub link.
+ * Threads also draws `no-branches`, a project whose repository Mokly has not
+ * seen.
  */
 export type PaletteState =
-  "default" | "search" | "empty" | "loading" | "error" | "older" | "uploads";
+  | "default"
+  | "search"
+  | "empty"
+  | "loading"
+  | "error"
+  | "older"
+  | "uploads"
+  | "no-branches";
 
 /** The drawing of one tab in one situation. */
 function screenPath(tab: PaletteTab, state: PaletteState): string {
@@ -38,91 +51,19 @@ function screenPath(tab: PaletteTab, state: PaletteState): string {
   return state === "default" ? path : path + "/" + state;
 }
 
+/** The threads that the drawn search finds, by a word of their title. */
+const foundThreads = threads.filter(({ title }) =>
+  title
+    .toLowerCase()
+    .split(" ")
+    .some((word) => word.startsWith(paletteQueries.search)),
+);
+
 /** The query that a drawing types in the field. */
 function queryOf(tab: PaletteTab, state: PaletteState): string {
   if (state === "empty" && tab !== "history") return paletteQueries.noMatch;
   if (state !== "search") return "";
   return tab === "screens" ? paletteQueries.screens : paletteQueries.search;
-}
-
-/** What a search that matches nothing says, for the open tab. */
-const noMatch: Readonly<Record<PaletteTab, { title: string; line: string }>> = {
-  all: {
-    title: "Nothing matches",
-    line: "Try another word, or clear the search.",
-  },
-  branches: {
-    title: "No branch or pull request matches",
-    line: "Clear the search to see every branch and pull request.",
-  },
-  history: {
-    title: "No commit matches",
-    line: "Clear the search to see this branch’s commits.",
-  },
-  screens: {
-    title: "No screen matches",
-    line: "Clear the search to see every screen.",
-  },
-  actions: {
-    title: "No action matches",
-    line: "Clear the search to see every action.",
-  },
-};
-
-/** The read that the open tab waits for, which its region names. */
-const waits: Readonly<Record<PaletteTab, string>> = {
-  all: "Loading",
-  branches: "Loading branches",
-  history: "Loading history",
-  screens: "Loading screens",
-  actions: "Loading actions",
-};
-
-/** The failure of the open tab's read. */
-const failures: Readonly<Record<PaletteTab, string>> = {
-  all: "Search couldn’t load",
-  branches: "Branches couldn’t load",
-  history: "History couldn’t load",
-  screens: "Screens couldn’t load",
-  actions: "Actions couldn’t load",
-};
-
-/** The tab's body while its read runs: one placeholder row in each group. */
-function Waiting({ tab }: { tab: PaletteTab }) {
-  return (
-    <Pending label={waits[tab]} labelMode="screen-reader-only">
-      {(tab === "branches" || tab === "all") &&
-        paletteRefGroups({ waiting: true })}
-      {tab !== "branches" && (
-        <PaletteGroup
-          label=""
-          waiting="6em"
-          rows={[tab === "history" ? waitingCommitRow : waitingRow]}
-        />
-      )}
-    </Pending>
-  );
-}
-
-/** The tab's body after its read failed: the failure and one retry. */
-function Failed({ tab }: { tab: PaletteTab }) {
-  return (
-    <StateMessage
-      title={failures[tab]}
-      error
-      reference={failureReference}
-      action={
-        <Action
-          instance={"palette-" + tab + "-retry"}
-          label="Try again"
-          to={paletteTabPaths[tab]}
-          tone="primary"
-          size="md"
-          icon="retry"
-        />
-      }
-    />
-  );
 }
 
 /** The rows of All with an empty field, and with the search's query. */
@@ -134,15 +75,10 @@ function AllRows({ search, active }: { search: boolean; active: boolean }) {
     const account = screenRows().filter((row) => row.id === "screen-account");
     return (
       <>
-        {paletteRefGroups({
-          names: [
-            "alex/onboarding-copy",
-            "calummoore/firna-controls",
-            "calummoore/protocol-docs",
-          ],
-          pullRequests: false,
-          active: active ? "alex/onboarding-copy" : undefined,
-        })}
+        <PaletteThreads
+          rows={foundThreads}
+          active={active ? foundThreads[0]?.id : undefined}
+        />
         <PaletteGroup label="Screens" rows={account} />
         {copy && <PaletteGroup label="Actions" rows={[actionRow(copy)]} />}
       </>
@@ -155,12 +91,10 @@ function AllRows({ search, active }: { search: boolean; active: boolean }) {
   );
   return (
     <>
-      {paletteRefGroups({
-        label: "Recent branches",
-        names: ["main", "calummoore/firna-controls", "alex/onboarding-copy"],
-        pullRequests: false,
-        active: active ? "main" : undefined,
-      })}
+      <PaletteThreads
+        rows={threads.slice(0, 3)}
+        active={active ? threads[0]?.id : undefined}
+      />
       <PaletteGroup label="Changed screens" rows={changed} />
       <PaletteGroup
         label="Actions"
@@ -182,10 +116,21 @@ function TabRows({
 }) {
   const { colorScheme } = useMockupRenderContext();
   if (tab === "all") return <AllRows search={search} active={active} />;
-  if (tab === "branches")
-    return paletteRefGroups({
-      active: active ? publication.branch : undefined,
-    });
+  if (tab === "threads")
+    return search ? (
+      <>
+        <PaletteThreads
+          rows={foundThreads}
+          active={active ? foundThreads[0]?.id : undefined}
+        />
+        <PaletteArchived />
+      </>
+    ) : (
+      <>
+        <PaletteThreads main active={active ? sydneyThread.id : undefined} />
+        <PaletteLooseRefs />
+      </>
+    );
   if (tab === "history") return <CommitGroups active={active} />;
   if (tab === "screens") {
     const rows = screenRows(active ? viewerCatalogue.current : undefined);
@@ -219,7 +164,7 @@ function TabRows({
 /**
  * The palette open on one tab in one situation. A desktop's field takes the
  * focus as the palette opens, so the keys are on a row: the Current row on
- * Branches, History and Screens, and the first row elsewhere. A phone's sheet
+ * Threads, History and Screens, and the first row elsewhere. A phone's sheet
  * leaves the field unfocused, so no row is active.
  */
 export function PaletteTabScreen({
@@ -231,7 +176,7 @@ export function PaletteTabScreen({
   state: PaletteState;
   viewport: Viewport;
 }) {
-  const listed = state !== "empty" && state !== "loading" && state !== "error";
+  const listed = !["empty", "loading", "error", "no-branches"].includes(state);
   const active = listed && viewport === "desktop";
   const beneath =
     tab === "history" &&
@@ -261,14 +206,16 @@ export function PaletteTabScreen({
           icon="branch"
           action={
             <Action
-              instance="palette-history-branches"
-              label="Choose another branch"
-              to={paletteTabPaths.branches}
+              instance="palette-history-threads"
+              label="Choose another thread"
+              to={paletteTabPaths.threads}
               tone="primary"
               size="md"
             />
           }
         />
+      ) : state === "no-branches" ? (
+        <NoReferences />
       ) : state === "older" ? (
         <OlderCommitGroups active={active} />
       ) : state === "uploads" ? (

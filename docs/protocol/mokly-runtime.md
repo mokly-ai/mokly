@@ -1,6 +1,6 @@
 # Mokly Build And Browse Runtime
 
-Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error or a strict warning still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass.
+Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass.
 
 This page is the runtime contract of `mokly serve` and `mokly build`: how a
 catalogue is discovered, rendered, cached, served, written, and shut down. The
@@ -105,9 +105,9 @@ Git only through the bounded comparison work of the
 ## Build
 
 `mokly build` runs discovery and validation, renders every view of every
-entry, reports warnings, and writes the static site into the directory `--out`
-names, `mokly-static/` at the repository root by default, which Git must
-ignore. It writes the shell stub per route, the index, the entry details,
+entry, and writes the static site into the directory `--out` names,
+`mokly-static/` at the repository root by default, which Git must ignore. It
+reports warnings under the [warnings contract](./mokly-build-warnings.md#reporting). It writes the shell stub per route, the index, the entry details,
 every document, the comparison generation, the viewer bundle, styles, and
 fonts under the [static build contract](./mokly-export.md) and the
 [static delivery contract](./mokly-export-delivery.md). An error, or with
@@ -203,8 +203,8 @@ A later signal or lifeline end closes it cleanly. Shutdown runs in this order:
    Event-stream connections have a 250 ms grace period to flush their final
    chunk before the other connections close.
 2. Stop the watcher and discard a configuration candidate that has not been adopted.
-3. Cancel outstanding render, background, and comparison work; drain the
-   comparison generation work in flight before any generation is released.
+3. Cancel outstanding render, background, comparison, and authored file work; drain
+   the comparison generation work in flight before any generation is released.
 4. Cancel every Git process through its owned process tree, `SIGTERM` then
    `SIGKILL` after one second, and wait for its pipes to close.
 5. Send `shutdown` to every sidecar and kill one that survives the grace
@@ -230,8 +230,8 @@ pause before the kill, because it only makes a missed kill less frequent.
 
 Two commands write into the repository:
 
-- `build` writes its output directory and the `.mokly-export-reservations/`
-  directory beside it.
+- `build` writes its output directory and, beside it, `.mokly-export-reservations/`,
+  which it [first makes under a private name](./mokly-export-safety.md).
 - `skills install` writes the `SKILL.md` of each agent skill under
   `.claude/skills/` and `.agents/skills/` of the project root, or of the home
   folder with `--global`. It follows symbolic links on the way.
@@ -239,7 +239,7 @@ Two commands write into the repository:
 
 No other command writes into the repository. Serve,
 Changes, live prop editing, and comparison generations keep every result in process memory.
-The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the skills of `skills install --global` and the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. The copy goes away when the last request or response that holds it ends.
+The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the skills of `skills install --global` and the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. An answer without a body needs no copy of an authored asset. The copy goes away when the last request or response that holds it ends.
 Deleting the caches changes time only, except for [unsupported inputs](./mokly-render-store.md#restarts-and-deletion).
 
 ## Related Docs

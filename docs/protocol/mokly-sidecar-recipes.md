@@ -6,19 +6,18 @@ These rules belong to the `bundle` and `restoreGeneration` requests of the
 
 ## Compiled Recipe
 
-Every full `bundle` result carries `compiled`: code, runtime import key,
-captured entry text, resolved peers, physical input digests, logical metadata
-digests, reuse evidence, the toolchain identity, and the compilation identity.
-A compilation with complete reuse evidence also carries the optional
-`metadataIdentity`. It digests the compilation identity files that no render
-input key covers, including `jsconfig.json` candidates, `extends` targets,
-workspace layout inputs, resolved peer manifests, and `tsconfig.json` and
-`package.json` candidates above the source root. Each file counts by its
-path relative to the source root and by its content or its absence. The
-[render store](./mokly-render-store.md#identity) uses `metadataIdentity` with
-the toolchain identity, and only when the reuse evidence is also stable and the
-toolchain identity is known. Without them, the render store neither reads nor
-writes the documents that depend on that compilation.
+Every full `bundle` result carries `compiled`: code, runtime import key, captured entry text, resolved
+peers, physical input digests, logical metadata digests, reuse evidence, the toolchain identity, and the
+compilation identity. A compilation with complete reuse evidence also carries the optional
+`metadataIdentity`. It digests the compilation identity files that no render input key covers, including
+`jsconfig.json` candidates, `extends` targets, workspace layout inputs, resolved peer manifests, and
+`tsconfig.json` and `package.json` candidates above the source root. Each file counts by its path relative
+to the source root and by its content or its absence. The [render store](./mokly-render-store.md#identity)
+uses `metadataIdentity` with the toolchain identity, and only when the reuse evidence is also stable and the
+toolchain identity is known. Without them, the render store neither reads nor writes the documents that
+depend on that compilation. An esbuild recipe with complete evidence also carries `contentInputs`: the toolchain
+identity without the package root, and the same files by their physical paths. The [whole-bundle
+key](./mokly-watch.md#invalidation-through-the-render-graph) uses them without the checkout folder.
 `restoreGeneration` installs that recipe with its original parameters, module
 graph, and evaluated generation id. It reads no current source file and invokes
 no compiler. A full bundle result carries the graph once. Peer packages retain
@@ -114,8 +113,8 @@ runs the sidecar, and the real root of that package. The
 package to this identity. A Vite compile records no capture witnesses: its
 reuse evidence holds only the link targets of its preview selection and, when it
 carries the marker, its setup selections, for the live checks. The setup selections are the real path
-of each file that a lookup of a Vite config selected, and the target of each
-link on the way to it. The reuse evidence of a captured compilation records each file
+of each file that a lookup of a Vite config selected, the target of each
+link on the way to it, and each candidate and setting of the lookup that reached no file. The reuse evidence of a captured compilation records each file
 and directory that can change how a bundled import or a peer resolves:
 
 - the `jsconfig.json` candidate beside each `tsconfig.json` candidate, and
@@ -133,22 +132,21 @@ and directory that can change how a bundled import or a peer resolves:
   each up to the first present candidate or the filesystem root.
 
 A recorded directory keeps every entry, the kind of each entry, the real target
-of each link, and whether the link reaches a folder. The
-[path evidence rules](./mokly-sidecar-path-evidence.md) cover other folders, and
-the single paths of style imports and entry files. An
-absent file or directory is recorded as absent. A
-candidate that cannot be read never matches a recorded absence. When the sidecar
-cannot record the evidence of an import completely in a `full` request, the
-compilation is never reused and never stored. When the binary reuses a bundle
-result without a `bundle` request, it checks the same evidence. Reuse evidence
-moves no render input key and is not a watch input. The compilation identity
-includes the toolchain identity, the preview selection of each Storybook
-folder, the content of the recorded `jsconfig.json` and `extends` files and of
-the package manifests on their lookup, the
-real path and the manifest content of each resolved peer, the content of the
-files that Mokly reads to resolve `@storybook/react` through a framework
-package, and the content of each present `tsconfig.json` and
-`package.json` candidate above the source root. So a change to one of them
+of each link, and whether the link reaches a folder. The [path evidence
+rules](./mokly-sidecar-path-evidence.md) cover other folders, and the single
+paths of style imports and entry files. An absent file or directory is recorded
+as absent. A candidate that cannot be read never matches a recorded absence.
+When the sidecar cannot record the evidence of an import completely in a `full`
+request, the compilation is never reused and never stored. When the binary
+reuses a bundle result without a `bundle` request, it checks the same evidence.
+Reuse evidence moves no render input key and is not a watch input. The
+compilation identity includes the toolchain identity, the preview selection of
+each Storybook folder, the content of the recorded `jsconfig.json` and `extends`
+files and of the package manifests on their lookup, the real path and the
+manifest content of each resolved peer, the content of the files that Mokly
+reads to resolve `@storybook/react` through a framework package, and the content
+of each present `tsconfig.json` and `package.json` candidate above the source
+root. So a change to one of them
 gives a new generation id. The other reuse evidence stays out of the identity.
 An incomplete compilation, marked or not, gets a fresh identity at each
 compile, also when the sidecar drops its evidence to fit the frame limit. The
@@ -159,9 +157,8 @@ directory entries, and link targets with the filesystem, so it copies no
 resolver rule. A second resolve with esbuild was rejected, because it runs an
 esbuild operation on each reuse. Package-manager install state files were
 rejected, because a manual link change keeps them. The plan check of a Serve
-edit reuses no compilation. The
-[Serve edit plan rules](./mokly-sidecar-plans.md#candidate-names) define its
-own comparison.
+edit reuses no compilation. The [Serve edit plan
+rules](./mokly-sidecar-plans.md#candidate-names) define its own comparison.
 
 A marked compilation is reused only by a `serveEdit` request. Its reuse
 checks are the live checks alone: equal settings, equal resolved roots, an
@@ -204,7 +201,9 @@ common edit reuse, and a single target can fall back to a package lookup.
 
 The [package folder reuse rules](./mokly-sidecar-folder-reuse.md) add the live
 checks and the private folder files of each import that esbuild selects
-through a package folder mapping, and the fallback at the metadata bounds.
+through a package folder mapping, and the fallback at the metadata bounds. The
+[template import rules](./mokly-sidecar-template-imports.md) add the files that
+a template import matches.
 
 ## Restored Reuse
 

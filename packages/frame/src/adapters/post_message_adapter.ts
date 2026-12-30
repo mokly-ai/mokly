@@ -5,7 +5,7 @@ import type {
 } from "../frame_adapter.js";
 import { origin } from "../probe/values.js";
 
-import { earlierHandshake, earlierReady } from "./earlier_probe.js";
+import { earlierReady } from "./earlier_probe.js";
 import { FrameError } from "./frame_error.js";
 import { notifyFrameListeners } from "./frame_event_listeners.js";
 import { frameUrl, ownFrame } from "./frame_mount.js";
@@ -23,7 +23,9 @@ import {
 } from "./frame_usage.js";
 import { messageCanvasKeys } from "./message_canvas_keys.js";
 import { elementPickState, messageElements } from "./message_elements.js";
+import { messageHandshake, sessionNonce } from "./message_handshake.js";
 import { messageInspect, messageInspection } from "./message_inspection.js";
+import { messageReturn } from "./message_return.js";
 import { messageStateChannel } from "./message_state_channel.js";
 import { messageTransport } from "./message_transport.js";
 import { deliveredFrameEvent } from "./probe_events.js";
@@ -61,10 +63,7 @@ export function createPostMessageAdapter(
           transport.version,
         );
       let allowedEvents: ReturnType<typeof permitted> = [];
-      const bytes = win.crypto.getRandomValues(new Uint8Array(16));
-      const nonce = [...bytes]
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
+      const nonce = sessionNonce(win);
       const listeners = new Set<(event: FrameEvent) => void>(
         view.onEvent ? [view.onEvent] : [],
       );
@@ -72,10 +71,7 @@ export function createPostMessageAdapter(
       let loaded = false,
         ready = false,
         disposed = false;
-      // The document may load for as long as the server needs. Its reply has
-      // five seconds after the load.
-      let timer: number | undefined;
-      let release = () => {};
+      let release: ReturnType<typeof ownFrame> = () => {};
       let resolveReady: (mounted: MountedFrame) => void;
       let rejectReady: (error: FrameError) => void;
       const completion = new Promise<MountedFrame>((resolve, reject) => {
@@ -87,6 +83,7 @@ export function createPostMessageAdapter(
       const elementPick = elementPickState();
       const dispose = (
         code: "disposed" | "timeout" | "version" = "disposed",
+        again = false,
       ) => {
         if (disposed) return;
         if (ready) {
@@ -99,12 +96,12 @@ export function createPostMessageAdapter(
         disposed = true;
         elementPick.reset();
         view.signal?.removeEventListener("abort", unload);
-        win.clearTimeout(timer);
+        handshake.end();
+        returned.end();
         win.removeEventListener("message", receive);
-        win.removeEventListener("pagehide", unload);
         frame.removeEventListener("load", load);
         transport.dispose(code);
-        release();
+        release(code, again);
         if (!ready) rejectReady(new FrameError(code));
         if (code === "timeout") notify({ type: "error", code });
         listeners.clear();
@@ -118,7 +115,7 @@ export function createPostMessageAdapter(
         win,
         nonce,
         post,
-        () => dispose("timeout"),
+        () => (returned.open ? lost() : dispose("timeout")),
         {
           sent: elementPick.sent,
           replied: elementPick.replied,
@@ -126,6 +123,10 @@ export function createPostMessageAdapter(
           disposed: (code): void => channel.dispose(code),
         },
       );
+      const lost = () => dispose("disposed", true);
+      // The document may load for as long as the server needs.
+      const handshake = messageHandshake(win, nonce, transport, post, dispose);
+      const returned = messageReturn(win, transport, lost);
       const channel = messageStateChannel(transport);
       const subscription = channel.kind();
       const canvasKeys = messageCanvasKeys(
@@ -233,10 +234,11 @@ export function createPostMessageAdapter(
         }
         const message = transport.receive(event.data);
         if (!message) return;
+        if (message.type === "ready") returned.answered();
         if (!ready) {
           if (loaded && message.type === "ready") {
             ready = true;
-            win.clearTimeout(timer);
+            handshake.end();
             // Element methods require the session ids added in version 7.
             if (transport.version >= 6)
               Object.assign(
@@ -272,20 +274,20 @@ export function createPostMessageAdapter(
           return;
         }
         loaded = true;
-        timer = win.setTimeout(() => dispose("timeout"), 5000);
-        try {
-          transport.send({ type: "hello" });
-          // A page that an earlier Mokly built answers only its own version.
-          for (const message of earlierHandshake(nonce)) post(message);
-        } catch {
-          dispose();
-        }
+        handshake.greet();
       };
       const unload = () => dispose();
-      release = ownFrame(frame, unload);
+      release = ownFrame(frame, unload, {
+        leave: returned.leave,
+        back() {
+          if (ready) returned.ask();
+          else if (loaded) handshake.greet();
+          // The browser stopped the load when the page left.
+          else loadFrame(frame, url.href, true);
+        },
+      });
       view.signal?.addEventListener("abort", unload, { once: true });
       win.addEventListener("message", receive);
-      win.addEventListener("pagehide", unload);
       frame.addEventListener("load", load);
       try {
         loadFrame(frame, url.href);

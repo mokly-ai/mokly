@@ -77,12 +77,13 @@ that source root. npm and pnpm links follow the same rule. A file outside
 source, repository mapping, and selected dependencies fails closed for
 JavaScript and CSS alike.
 
-On the esbuild path, the graph lists each module's imports in record order
-from the bundler's metafile. That order includes re-exports and dynamic
-imports. The [module graph rules](./mokly-vite-adapter.md#module-graph) of
-the Vite adapter define the graph of a Vite compile. Stylesheets use their
-resolved logical names. The binary watches source files, hashes
-dependency inputs, and reads stylesheet order from these edges under the
+On the esbuild path, the graph lists each module's imports in record order from
+the bundler's metafile, re-exports and dynamic imports included. A template
+import, such as ``import(`./${name}.js`)``, lists every file that it bundles,
+sorted by name. The [module graph rules](./mokly-vite-adapter.md#module-graph)
+define the graph of a Vite compile. Stylesheets use their resolved logical names.
+The binary watches source files, hashes dependency inputs, and reads stylesheet
+order from these edges under the
 [imported stylesheet contract](./mokly-imported-styles.md#roots-collection-and-deduplication).
 
 On the esbuild path, an import can add a suffix that starts with `?` or `#`. The
@@ -110,7 +111,7 @@ These records never enter source inventory. A restored or reused compilation
 reports the same records.
 
 A `bundle` result can include `readStates`. It maps the logical name of each
-module that the request read to the state of its file, taken before the read. A
+file that the request read to the state of its file, taken before the read. A
 Vite compile takes it before its final check of the read bytes. A reused
 compilation gives the states that its reuse checks took. The state is
 `device:file:length:modified` in decimals, with the modification time in
@@ -119,6 +120,10 @@ because the core reads stylesheets itself. Missing data means that no state is
 known. A result over the frame limit drops this field before its reuse evidence.
 No recipe holds it. The binary uses it for the
 [watch readiness check](./mokly-watch.md#watch-targets-and-readiness).
+When a renderer does not compile, `missingPlaces` of the Vite recipe maps each
+path that can give its missing import a target to its state, or to `null` for no
+file. The reuse evidence proves these states without a read of the content. A good
+build does not watch these paths, but the [repair watch](./mokly-watch-runtime.md#rebuilds) does.
 
 For each import of a package that a bundle resolves, the `package.json` of the
 package in each nearer `node_modules` directory of the lookup is a bundle

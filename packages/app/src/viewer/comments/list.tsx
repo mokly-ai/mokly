@@ -1,12 +1,14 @@
 import { SkeletonCircle } from "@firna/ui/skeleton";
 import type { MouseEvent } from "react";
 
+import { PlainList } from "@mokly/ui/plain-list";
+
 import type { ApiError } from "../../api/errors";
 import { Action } from "../../components/action";
 import { ErrorDetails } from "../../components/error-details";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { TextBar } from "../../components/placeholders";
-import type { Thread } from "../../data/comments";
+import type { CommentThread } from "../../data/comments";
 
 import { commentCopy, replyCount } from "./copy";
 import { CommentAvatar, PartLine, Replies } from "./part-line";
@@ -25,9 +27,9 @@ const choices = [
 
 /** The threads of one choice of the filter, in the order of the read. */
 export function filtered(
-  threads: readonly Thread[],
+  threads: readonly CommentThread[],
   filter: ThreadFilter,
-): readonly Thread[] {
+): readonly CommentThread[] {
   return filter === "all"
     ? threads
     : threads.filter((thread) => thread.state === filter);
@@ -46,7 +48,7 @@ export function ThreadFilterControl({
   onChange,
 }: {
   value: ThreadFilter;
-  threads: readonly Thread[] | "waiting" | undefined;
+  threads: readonly CommentThread[] | "waiting" | undefined;
   onChange: (next: ThreadFilter) => void;
 }) {
   return (
@@ -100,7 +102,7 @@ function ThreadRow({
   row,
   now,
 }: {
-  thread: Thread;
+  thread: CommentThread;
   place: ThreadPlace;
   row: RowOpen;
   now: number;
@@ -164,13 +166,13 @@ export function ThreadList({
   row,
   now,
 }: {
-  threads: readonly Thread[];
-  places: (thread: Thread) => ThreadPlace;
+  threads: readonly CommentThread[];
+  places: (thread: CommentThread) => ThreadPlace;
   row: RowOpen;
   now: number;
 }) {
   return (
-    <ol className="fo-comments-list">
+    <PlainList as="ol" className="fo-comments-list">
       {threads.map((thread) => (
         <ThreadRow
           key={thread.id}
@@ -180,7 +182,7 @@ export function ThreadList({
           now={now}
         />
       ))}
-    </ol>
+    </PlainList>
   );
 }
 
@@ -192,7 +194,7 @@ export function ThreadList({
 export function WaitingList() {
   return (
     <Pending label={commentCopy.reading} labelMode="screen-reader-only">
-      <ol className="fo-comments-list">
+      <PlainList as="ol" className="fo-comments-list">
         <li className="fo-comment-row-item">
           <div className="fo-comment-row">
             <span className="fo-comment-avatar-wait" aria-hidden="true">
@@ -207,7 +209,7 @@ export function WaitingList() {
             </span>
           </div>
         </li>
-      </ol>
+      </PlainList>
     </Pending>
   );
 }

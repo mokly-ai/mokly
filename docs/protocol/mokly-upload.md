@@ -1,6 +1,6 @@
 # Catalogue Upload v3
 
-Status: Mokly's own words still print as input, so a secret can change them, in three cases. A warning that Serve restores from its render store holds its message as input, which the restored warnings item (`plans/follow-ups/restored-warnings-lose-fixed-words.md`) owns. The bundled `serve` status line of `connect` prints Mokly's own version as input, which the bundled serve line item (`plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md`) owns. Some other Mokly messages are input too, such as a wrapped adapter failure, a failed Git or base source read, a Serve error, or a build cause, which the remaining texts item (`plans/follow-ups/library-texts-still-print-as-input.md`) owns. An escaped value inside a message that prints as input, such as a quoted value in a build cause, still prints escaped before the secret match, so a secret with a control character, a quote, or a backslash can print escaped there. The remaining texts item owns it too. A match that starts in failure text that does not print still hides the line breaks and fixed copy between that text and the first printed text that it reads. The skipped lines item (`plans/follow-ups/secret-match-hides-lines-it-skips.md`) keeps them.
+Status: Mokly's own words still print as input, so a secret can change them, in three cases. A warning that Serve restores from its render store holds its message as input, which the restored warnings item (`plans/follow-ups/restored-warnings-lose-fixed-words.md`) owns. The bundled `serve` status line of `connect` prints Mokly's own version as input, which the bundled serve line item (`plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md`) owns. Some other Mokly messages are input too, such as a wrapped adapter failure, a failed Git or base source read, a Serve error, or a build cause, which the remaining texts item (`plans/follow-ups/library-texts-still-print-as-input.md`) owns. An escaped value inside a message that prints as input, such as a quoted value in a build cause, still prints escaped before the secret match, so a secret with a control character, a quote, or a backslash can print escaped there. The remaining texts item owns it too. A match that starts in failure text that does not print still hides the line breaks and fixed copy between that text and the first printed text that it reads. The skipped lines item (`plans/follow-ups/secret-match-hides-lines-it-skips.md`) keeps them. Publish does not refuse a configuration folder below the Git root whose name is not UTF-8. It replaces the other bytes with U+FFFD, so it can read and upload another folder that has this name. The configuration folder item (`plans/follow-ups/publish-reads-another-non-utf8-configuration-folder.md`) fixes it.
 
 ## Boundary
 
@@ -69,7 +69,8 @@ its own private directory outside the repository. The `Mokly publish build` line
 
 On Unix, `publish` creates the private directory with mode 0700, so that only
 its owner can read it. A volume that ignores Unix modes, such as VFAT, applies
-its own mode instead. On Linux, when `TMPDIR`
+its own mode instead. The build uses exactly that directory: `publish` fails when it
+is gone, and never makes another one. On Linux, when `TMPDIR`
 is not set or is empty, `publish` creates the private directory in `/var/tmp`.
 When it cannot create the directory there, and on Linux with a `TMPDIR`, it uses
 the system temporary directory, as on every other platform: `TMPDIR` on Unix,
@@ -90,13 +91,24 @@ memory that the build needs. Rejected: a probe for a memory file system, because
 `review.base` (default `origin/main`). `--no-changes` skips base lookup and
 comparison generation, including removed entries and comparison assets and
 controls. It rejects an explicit `--base`. Both modes build and validate the
-catalogue. Build warnings fail the command before output installation or upload
-only with `--strict`. Without it, warnings print and publication continues.
+catalogue. [Counted build warnings](./mokly-build-warnings.md#strict-mode) fail
+the command before output installation or upload only with `--strict`. Without
+it, warnings print and publication continues.
 Strict mode is opt-in so recoverable authoring warnings do not block publication.
 
 After a successful publication or an already-published response, delete exactly
 the private directory created by this publication, including its site and
 reservation directory. Do not follow symbolic links.
+A file read of an earlier round can still run at that time, because a refresh of
+the Plan does not stop a started read. Before the deletion, wait until each such
+read has closed the installed output, for at most 10 seconds. Without an open
+read there is no wait. The [forced exit](./mokly-terminal-errors.md#plain-compatibility)
+still ends the command during the wait.
+After it prints its result, publish waits for no file read, so a disk that does
+not answer cannot hold the exit.
+Decision: wait for the reads, because Windows cannot delete a directory that a
+read holds open. A retry of a failed deletion was rejected, because a longer
+read outlasts it.
 If removal fails, warn with the private directory path and keep publication
 successful. The receiver has already accepted it. Removing only the snapshot
 would leave the reservation directory behind.
@@ -107,7 +119,15 @@ installs it, and then holds the complete build. An earlier failure leaves no
 `site`.
 
 Publish requires a Git checkout with a commit even without comparisons, to
-identify the uploaded revision. With comparisons enabled, the base side renders
+identify the uploaded revision. On Unix, with `--no-changes`, the path of the
+checkout folder can hold bytes that are not UTF-8, as for `build --no-changes`. A
+render that needs JavaScript or PostCSS still needs a UTF-8 path. The path of the
+system temporary directory can hold such bytes for each build. The `--config` path
+can hold them above the Git root, but the
+[configuration path](./mokly-upload-manifest.md) below the root must be UTF-8.
+Both need a direct start of the native program. The npm launcher needs UTF-8 for
+these two paths, because Node gives it arguments and environment values as text.
+With comparisons enabled, the base side renders
 from the pinned merge base's sources under the
 [comparison contract](./mokly-comparison.md#sides). `--no-changes` requires no
 base history. Publish requires a clean

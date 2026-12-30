@@ -1,16 +1,18 @@
 # CLI Progress
 
-Status: `build` and `publish` with Changes do not print the four phases and the lines after a base failure that this page gives yet. They run the base preparation and the view pass under `Comparing with <base>`, and the view pass shows no count. The view pass progress and timings item (`plans/follow-ups/view-pass-progress-and-timings.md`) prints the phases, the count, and those lines. In redraw mode, the CLI reads the terminal width only once, when the command starts. So a line can wrap and leave a row behind after the terminal gets narrower. The progress row item (`plans/follow-ups/progress-rows-assume-width-and-console-mode.md`) reads the width before each write.
+Status: `build` and `publish` with Changes do not print the four phases and the lines after a base failure that this page gives yet. They run the base preparation and the view pass under `Comparing with <base>`, and the view pass shows no count. The view pass progress and timings item (`plans/follow-ups/view-pass-progress-and-timings.md`) prints the phases, the count, and those lines.
 
 This contract defines the progress that `build` and `publish` report while
 they run: the phases, the counts, the plain progress lines, and the redraw
-mode. The [terminal output contract](./mokly-terminal-output.md) owns the
+mode. It also defines the [progress row](#progress-row) of `serve`, `build`, and
+`publish`. The [terminal output contract](./mokly-terminal-output.md) owns the
 output modes, the spinner line, the phase labels, and the duration format.
 
 ## Scope
 
 Only `build` and `publish` report progress. Serve shows no render count and
-prints no progress line.
+prints no progress line. Its comparison spinner uses the
+[progress row](#progress-row).
 
 Decision: Serve prints no progress lines. Rejected: progress lines in Serve,
 because Serve compares again after each change, so its lines would fill the
@@ -168,7 +170,10 @@ pass starts. Before it writes a line to stderr, the CLI ends an open redraw line
 with a newline, so that the stderr line shows below it. When stdout is a
 terminal, the text that replaces an open redraw line begins with `\x1b[2K`
 (ANSI erase-line), so a shorter line replaces every character of a longer one,
-and each line that ends with a carriage return is cut to the terminal width.
+and each line that ends with a carriage return is cut to the terminal width, as
+the [progress row](#progress-row) gives. After the terminal got narrower,
+`\x1b[J` (ANSI erase-below) follows the erase-line, because the terminal can
+wrap the open line onto more rows.
 
 Decision: plain output redraws only with the variable. Rejected: redraws by
 default, because scripts read plain stdout line by line.
@@ -176,3 +181,24 @@ default, because scripts read plain stdout line by line.
 Decision: a count redraws at most once every 3 seconds, the poll interval of
 the Mokly Cloud build card. Rejected: once a second, because the card shows
 nothing more, and each redraw costs one stored log chunk.
+
+## Progress Row
+
+The rich spinner and the redraw mode of a terminal keep the progress line on one
+row, because an ANSI erase-line clears one row only. Before each write of that
+line, the CLI reads the terminal width and cuts the line to it. So the line
+follows a terminal that gets narrower or wider during the command. When the
+terminal gives no width, the CLI uses the width from the start of the command. A
+failed read or write of the terminal does not fail the command.
+
+A Windows console acts on ANSI sequences only in virtual terminal processing, and
+prints them as text in its other mode. When a command starts, the CLI reads the
+mode of stdout and of stderr, and it never changes the mode. A console with the
+mode off gets full lines without colour from every command: rich output prints
+the lines of a forced-rich pipe, and redraw mode prints plain lines. The Serve
+shortcut that clears the terminal only reprints the header and the URL there. An
+explicit `FORCE_COLOR` still prints colour.
+
+Decision: the CLI never turns virtual terminal processing on. Rejected: to turn it
+on for each write, because each process on the console shares the mode, so a child
+process could find it changed.

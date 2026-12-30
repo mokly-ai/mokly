@@ -8,6 +8,7 @@ use mokly_catalogue::config_types::{ResolvedConfig, WatchAction};
 use mokly_catalogue::protection::{ProtectedBy, SourcePolicy};
 use mokly_model::fixed;
 use mokly_model::material::digest;
+use mokly_model::output::reservation::is_reservation_name;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::error::{InternalError, Result, invalid};
@@ -136,8 +137,8 @@ fn matches(
                         | "playwright-report"
                         | ".context"
                         | "mokly-static"
-                        | ".mokly-export-reservations"
-                ) {
+                ) && !is_reservation_name(&child.name)
+                {
                     pending.push(path);
                 }
                 continue;

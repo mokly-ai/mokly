@@ -102,7 +102,8 @@ commands and the path of the built script.
 ### Key Code
 
 - [`index.ts`](./index.ts) is the IIFE entry, which installs only the bounded
-  handshake listener and starts the runtime after the first valid `hello`.
+  handshake listener, removes its own script element, and starts the runtime
+  after the first valid `hello`.
   It wraps direct core calls with ordered requests, replies, and wire errors.
 - [`list_reply_parts.ts`](./list_reply_parts.ts) holds `sendList`, which
   `index.ts` calls for every list reply. It sizes each entry once, in the
@@ -114,6 +115,8 @@ commands and the path of the built script.
   observers and input handling of one document. Its direct methods list,
   highlight, scroll, measure instance box models and the document's content
   box, set the Inspect state, subscribe, and dispose without wire messages.
+  The runtime ends when the browser drops the page, and stays with a page that
+  the browser keeps in its cache.
   The probe and the same-origin adapter pass element inspection to this
   runtime. Mutation records raise the `layers` event when the element layers
   of the document change, and the runtime of a mount's later document starts

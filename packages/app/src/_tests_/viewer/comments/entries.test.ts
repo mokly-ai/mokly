@@ -4,8 +4,8 @@ import { test } from "node:test";
 
 import type { CatalogueReadModel } from "@mokly/viewer";
 
-import type { ThreadAnchor } from "../../../data/comments";
-import { entryHolds, listedPath } from "../../../data/thread-entry";
+import { entryHolds, listedPath } from "../../../data/comment-thread-entry";
+import type { CommentThreadAnchor } from "../../../data/comments";
 import {
   commentEntries,
   screenAnchor,
@@ -31,7 +31,7 @@ const entries = commentEntries(index);
 const home = "product/browse/home";
 const details = "product/browse/details";
 
-function anchor(screenPath: string, stepIndex?: number): ThreadAnchor {
+function anchor(screenPath: string, stepIndex?: number): CommentThreadAnchor {
   return {
     commit: "a".repeat(40),
     screenPath,
@@ -42,7 +42,7 @@ function anchor(screenPath: string, stepIndex?: number): ThreadAnchor {
   };
 }
 
-const holds = (path: string, on: ThreadAnchor) => {
+const holds = (path: string, on: CommentThreadAnchor) => {
   const entry = entries.get(path);
   assert.ok(entry);
   return entryHolds(entry.threads, on);

@@ -37,7 +37,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
     "app/account/invitation-accept/open-error",
     "app/settings/danger/error",
     "app/viewer/branch",
-    "app/viewer/menus/switcher/error",
+    "app/viewer/menus/share/error",
   ]) {
     assert.ok(
       productInventoryViolations(
@@ -55,7 +55,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
   }
   for (const id of [
     "app/viewer/branch",
-    "app/viewer/menus/switcher/error",
+    "app/viewer/menus/share/error",
     "app/settings/project",
     "app/account/sign-in/loading",
   ])
@@ -99,7 +99,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
   );
 });
 
-test("all 588 inventory pages render both widths and schemes with their stable identity", () => {
+test("all 602 inventory pages render both widths and schemes with their stable identity", () => {
   let rendered = 0;
   for (const { path: id, state } of inventoryPages())
     for (const view of ["mobile", "desktop"] as const)
@@ -140,7 +140,7 @@ test("all 588 inventory pages render both widths and schemes with their stable i
         );
         rendered += 1;
       }
-  assert.equal(rendered / 4, 588);
+  assert.equal(rendered / 4, 602);
 });
 
 test("a state child that repeats its canonical drawing says why", () => {

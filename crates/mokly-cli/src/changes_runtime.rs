@@ -115,7 +115,6 @@ pub(super) fn pin(
         Err(source) => Err(BuildError::Comparison {
             base_ref: base,
             source: Box::new(source),
-            warnings: Vec::new(),
         }),
     }
 }

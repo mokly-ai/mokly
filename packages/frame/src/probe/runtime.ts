@@ -250,7 +250,9 @@ export const probeRuntime = (
     environment.cancelAnimationFrame(pending);
     onDispose?.();
   };
-  win.addEventListener("pagehide", dispose, options);
+  // A page that the browser keeps can return, and its runtime with it.
+  const hide = (event: PageTransitionEvent) => event.persisted || dispose();
+  win.addEventListener("pagehide", hide, options);
   return {
     __list() {
       const boundaries = run(reader.__list);

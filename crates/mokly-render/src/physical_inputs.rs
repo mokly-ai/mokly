@@ -4,8 +4,10 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
+use mokly_catalogue::working_tree::WorkingTree;
 use mokly_sidecar::compiled::{PhysicalEntry, PhysicalInput, ReuseEvidence};
 use mokly_source_interface::error::{Result, SourceError};
+use mokly_source_interface::read_states::FileStates;
 use mokly_source_interface::stream::{OpenedSource, SourceStream};
 
 use crate::{physical_entries, plan_directory};
@@ -17,6 +19,9 @@ pub trait PhysicalInputs: Send + Sync {
     fn matches(&self, path: &Path, expected: &PhysicalInput) -> Result<bool>;
     /// Whether `path` is a link with the `written` target, or whether nothing is there for none.
     fn matches_link(&self, path: &Path, written: Option<&Path>) -> Result<bool>;
+    /// Whether the folder at `path` has the real path `directory`. A folder that is gone keeps its own
+    /// path.
+    fn leads_to(&self, path: &Path, directory: &Path) -> Result<bool>;
     /// Compare a plan directory using proved names. Other readers retain full checks.
     fn matches_candidates(
         &self,
@@ -39,12 +44,24 @@ impl PhysicalInputs for SystemPhysicalInputs {
 
     fn matches_link(&self, path: &Path, written: Option<&Path>) -> Result<bool> {
         let Some(written) = written else {
-            return self.matches(path, &PhysicalInput::Absent);
+            return checked_result(path, leads_nowhere(path));
         };
         checked_result(
             path,
             link_target(path).map(|now| now.as_deref() == Some(written)),
         )
+    }
+
+    fn leads_to(&self, path: &Path, directory: &Path) -> Result<bool> {
+        let real = match dunce::canonicalize(path) {
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) =>
+            {
+                Ok(path.into())
+            }
+            real => real,
+        };
+        checked_result(path, real.map(|real: PathBuf| real == directory))
     }
 
     fn matches_candidates(
@@ -76,6 +93,10 @@ impl SystemPhysicalInputs {
                 Ok(_) => Ok(false),
             },
             PhysicalInput::NoFile => no_file(path),
+            PhysicalInput::State { state } => {
+                let now = WorkingTree.state(path).ok().flatten();
+                Ok(now == Some(state.clone().into()))
+            }
             PhysicalInput::File { digest } => {
                 if Path::new(&real_path(path)?) != path {
                     return Ok(false);
@@ -122,6 +143,36 @@ impl SystemPhysicalInputs {
             }
         }
     }
+}
+
+/// Whether `path` is neither a directory nor a link, so that no way to a folder leads through it.
+/// The way led to `path` through real folders only. When a link replaced one of them, the way
+/// leads to another place, also when an equal name stands there.
+fn leads_nowhere(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(entry) => Ok(!entry.is_dir() && !entry.is_symlink() && !behind_link(path)?),
+        Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+            Ok(!behind_link(path)?)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// Whether a link leads to the nearest folder above `path` that exists, or stands below that folder
+/// and leads nowhere.
+fn behind_link(path: &Path) -> io::Result<bool> {
+    for folder in path.ancestors().skip(1) {
+        match dunce::canonicalize(folder) {
+            Ok(real) => return Ok(real != folder),
+            Err(_) if fs::symlink_metadata(folder).is_ok_and(|entry| entry.is_symlink()) => {
+                return Ok(true);
+            }
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(false)
 }
 
 /// The written target of a link, or none for another entry and for a missing one. Windows gives

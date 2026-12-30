@@ -238,7 +238,7 @@ are read-only only while a compare shows.
 `views.tsx` keys the workspace with `workspaceIdentity`. Every current
 screen shares one key, so the workspace, its stage and each frame cell stay
 mounted between two screens, and the old `<iframe>` does not move.
-`frame_picture.ts` gives the handoff: the new page loads in a new `<iframe>`,
+`frame_elements.ts` gives the handoff: the new page loads in a new `<iframe>`,
 and the old one stays only as a picture until the new page paints. A component keys with `workspaceKey`, the parent
 the lookup resolves, so a removed variant of a moved or case-renamed parent
 opens in its siblings' workspace and keeps their mode, and every row's
@@ -469,7 +469,9 @@ each file under the fences of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md#fetch-and-fences),
 decodes it after its fence accepts it, and loads a publication refresh;
 `data_refresh.ts` runs one such refresh at a time for the controller and keeps
-the route whose refresh failed. `held_details.ts` in `../catalogue` holds each
+the route whose refresh failed. `data_detail_loader.ts` keeps each failed load
+with the id of its file, and forgets it when the installed index names another
+file. `held_details.ts` in `../catalogue` holds each
 accepted file with its decoded entries by path.
 `data_commit.ts` adopts a new index and its details as one snapshot and
 rebinds the route and the disclosures to it;
@@ -547,10 +549,19 @@ element then loads the new page behind the old one, under the
 [loading rule](../../../../docs/protocol/mokly-shell-device-chrome.md#canvas-frames).
 It advances too when the frame registry of another source replaces the
 frame's registry, so the frame opens a new element on that source's origin.
-`useFramePicture` of `frame_picture.ts` keeps the old element as a picture,
-which `canvas_live_frame.tsx` renders with the `picture` prop of
-`@mokly/ui/preview-frame`, until the new page is ready and two animation
-frames have passed. It keeps a picture only of a page that painted, so at a
+`useFrameElements` of `frame_elements.ts` keeps one record for each element
+number with the state of its load: loading, ready, painted, or failed.
+`useLivePaint` marks the live element painted two animation frames after its
+session is ready, and each new mount of the element sets it back to loading.
+The old element stays as a picture, which `canvas_live_frame.tsx` renders
+with the `picture` prop of `@mokly/ui/preview-frame`, until the live element
+has painted. It keeps a picture only of a page that the canvas showed after the
+page painted: each render marks the record of a painted live page `seen`
+when the last render showed the frame with no picture over it. A new mount
+clears the mark, unless the mount keeps the document, as a same-origin mount
+of another fragment does. So a page that loaded in a frame that the Frames
+filter or the compact layout hid never becomes a picture before the frame
+shows it. At a
 second switch before the new page paints, that page goes and the earlier
 picture stays. A failed, outdated or unavailable page, and a frame that the
 canvas leaves out, drop the picture at once. A new element for the
@@ -563,6 +574,43 @@ for their view. Only a temporary render URL bypasses that key.
 `useFrameOpening` of the same module gives each new element the `src` and the
 sandbox of its adapter's `opening`, under the
 [opening rules](../../../../docs/protocol/mokly-frame-mount-lifecycle.md#opening).
+
+A canvas frame of a screen can load the next screen behind its live page,
+under the [standby contract](../../../../docs/protocol/mokly-shell-standby.md).
+`standby_intent.ts` reads an intent at the shell's root: a pointer or focus
+that rests 100 ms on a link, or a press. It asks the store's `linkRoute` for
+the route, which the click rules of `store_browser_actions.ts` and
+`store_host_routes.ts` give, so an intent and a click agree on the target.
+`standby_request.ts` turns that route into a request, and the one
+`StandbyOwner` of `standby_owner.ts`, which `standby_context.tsx` gives to
+the shell, holds the screen that waits, its 30 seconds, each load again for
+another `detailId`, and each end. Each screen records the deployment and the
+frame registry of its intent, and a frame of another one loads no standby.
+While another deployment has replaced the catalogue, `standby_context.tsx`
+gives the frames and the links no owner, and ends the owner's screen. A frame
+loads a standby only when the canvas shows its match after the click:
+`canvasFrames` of `workspace_canvas.ts`, the canvas's own calculation, reads
+the selection that the link gives under the navigation's rule.
+`frame_elements.ts` numbers the elements of a frame of `stage_frame.tsx`:
+the standby's element takes a number above every number that the frame
+gave, and at each switch to its page and address the live number and record
+become the standby's, so React keeps the element, its page, and its paint.
+While a picture lies over a page that loads, the frame starts no standby, so
+a frame holds at most two documents. A check that finds another deployment
+ends a standby that no session took. Only an element whose page the reader
+saw becomes a picture, so a standby
+that painted behind the cover never does. The frame mounts its standby only
+while it renders the standby or its live element takes it, so a switch that
+does not take the standby ends its mount. A standby that fails ends in its
+frame only, and the frame remembers its key and loads that standby no more.
+`frame_standby.ts` mounts the standby's page with pending usage and no
+session, and `frame_standby_record.ts` holds that mount until the switch.
+`frame_mount_hook.ts` then takes the mount, its receiver, and its opening,
+registers the session, and sends the usage. A standby that has painted
+shows with no picture; one that still loads goes on behind the picture. A
+released standby reports nothing, so the late end of a cancelled mount
+leaves the standby that replaced it. `canvas_live_frame.tsx` renders the
+standby with the `standby` prop of `@mokly/ui/preview-frame`.
 
 A use case stands on the canvas at every width, under the
 [use-case rule](../../../../docs/protocol/mokly-shell-canvas-stage.md#use-case)
@@ -588,7 +636,9 @@ elements of each step frame, which lists the layers of its own page, so
 `canvas_use_case.tsx` finds each step frame's session with
 `useFrameSessions` and draws the pick's hover outline of `use_canvas_hover.ts`
 on the step frame under the pointer. A use case has no Inspect, so its canvas
-draws no other outline.
+draws no selection. `use_case_inspection.ts` runs Highlight components of
+`workspace_inspection.tsx` on the shown step frames, without a label handler.
+A page has no view to highlight, so the highlight hears no frame there.
 
 `layout_breakpoint.ts` holds the layout breakpoint of the
 [canvas frames contract](../../../../docs/protocol/mokly-shell-device-chrome.md#responsive-behavior)
@@ -688,7 +738,9 @@ a drawn selection, from the pill or the dock, so no opener needs its own
 call; a compare draws no selection, so it takes none. A request lowers an
 expanded sheet to its compact height at once. Once the selection is drawn,
 and after a page scroll to an instance or an element once the drawn box is
-the box that a read after the scroll gives, the canvas moves once, by whole pixels, because
+the box that a read after the scroll gives and the highlight labels, if they
+show, are measured again, for which it waits `LABELS_READ_LIMIT` at most,
+the canvas moves once, by whole pixels, because
 the canvas draws its section on whole pixels, and as the host, so the move
 does not carry to the next entry as the reader's view. `canvas_sheet_pan.ts`
 measures the parts through the refs that `ShellElements` keeps, the entry
@@ -743,11 +795,18 @@ the old render. A component's own route in the compact layout shows its
 whole set, so an edit of its row renders both of its frames.
 `withEditPreviews` gives the frames the edit's renders. `component_controls.tsx`
 holds the edits of the entry and of the components on it as the one value of
-`component_edits.ts`, and one render sends them all in the form of
-`edit_overrides.ts`. `component_instance_target.ts` gives the selected
-component as a target of the form, with the schema that
-`component_details.ts` loads from its family file, and `layers_edited.ts` names
-the Layers rows that mark an edit. While edits exist, the canvas selection
+`component_edits.ts`. The path of the shown entry or of the chosen row owns
+them, not its loaded file, so they stay while that file loads again.
+`edited_values.ts` keeps the value of each edited prop from before its edit.
+`component_instance_target.ts` gives the selected component as a target of the
+form, with the schema that `component_details.ts` loads from its family file,
+and `layers_edited.ts` names the Layers rows that mark an edit. One render
+sends the edits together in the form of `edit_overrides.ts`.
+`component_edit_checks.ts` lets a render take only the instance edits that
+passed a check against the installed schemas, and it names the edits that a
+publication asks to check again. `component_schema_change.ts` moves the fields
+and the overrides of an edit to the new schema.
+While edits exist, the canvas selection
 keeps its instance when a render replaces the frame's document. The workspace passes
 the frames with the stage, and its highlights draw on every shown frame. `canvas_workspace.tsx` mounts each frame
 with `canvas_live_frame.tsx`, which shares the mount hook of `stage_frame.tsx`
@@ -877,8 +936,8 @@ in Inspect. [Viewer presence](../../../../docs/protocol/mokly-viewer-presence.md
 `stage_cursor_feed.ts` gives `remote_cursor_layer.tsx` the stage's layout and
 the frames that take part, and `remote_cursor_places.ts` maps each pointer
 into the reader's stage: the reader's own scroll of its frame, the offset
-shortened to the gap beside the frame, and no pointer outside the shown part
-of its document or the stage. `remote_selections.tsx` draws the selections of
+shortened to the gap beside the frame and, when it still ends inside another
+frame, to its path before the first frame, and no pointer outside the shown part of its document or the stage. `remote_selections.tsx` draws the selections of
 other readers in a frame's overlay, and `nav_leaf_rows.ts` gives each row its
 readers.
 
@@ -1018,9 +1077,10 @@ index shows the missing state.
 
 `workspace.tsx` coordinates the React workspace without owning transport or
 frame internals. `component_controls.tsx` owns cancellable temporary prop edits,
-and `component_control_fields.tsx` derives each control's field, which
-`@mokly/ui/prop-field` lays out as a row, its name in
-a label column and then its value, help, and error, as the
+and `component_control_fields.tsx` derives each control's field.
+`control_fields.ts` turns a value into its field and back, and checks it.
+`@mokly/ui/prop-field` lays out each field as a row, its name in a
+label column and then its value, help, and error, as the
 [controls design](../../../../docs/protocol/mokly-component-controls-design.md)
 draws them. Numeric fields use each control's effective bounds and step.
 `control_numbers.ts` aligns those bounds with the HTML input's zero-based step.
@@ -1143,7 +1203,10 @@ outline until the next hover. A Layers row under the pointer takes the place
 of the frame's hover: `canvas_hover.ts` gives what a press of the row
 selects, its own copy or its element, whatever Highlight components does,
 under the hover's own rules, and a `geometry` event of the row's frame
-measures it again, because the row still names the same layer. A workspace reads the outline through
+measures it again, because the row still names the same layer. The tree of
+`@mokly/ui` reports the row again after each change of its rows, which
+`workspace_layers.tsx` maps through the new rows, so a row that goes ends its
+outline and the frame's hover shows again. A workspace reads the outline through
 `workspace_element.ts`, in the canvas mode that its clicks read, and draws it
 over its frame beside the selection, cut to the frame's edges.
 `selected_element.ts` gives what Selection says of a selected element: its
@@ -1186,12 +1249,20 @@ path-keyed identity, readiness, validated usage revisions and disposal cannot cr
 independent embedded viewer. `frame_mount_hook.ts` mounts each frame and mounts
 it again when the reader presses Try again after a failed load. After a mount
 resolves, its session calls `watchSameOriginRemount` from `@mokly/frame/internal`.
-The helper listens for frame loads only when a built-in mount owns the frame
-at registration. It ends the shell session at the first later load after that
-ownership ends. The shell rejects readiness, aborts the session signal, drops
-the subscription and mount, removes the registry session, and sends
-`canvas-blur`, while its rendered status stays ready. The effect's signal
-keeps the watch alive for recovery. A custom adapter gets no recovery watch.
+The helper works only when a built-in mount owns the frame at registration.
+It tells the shell of each end of that mount at once, with the code of the
+end. Only an end at a `pagehide` that drops the host page waits for the next
+load. A host page that the browser keeps in its cache keeps its mounts, so the
+shell does nothing at the return. When a frame does not answer after the
+return, the helper tells the shell of the end, empties the frame, and then tells the
+shell to mount it again. At
+an end, the shell rejects readiness, aborts the session signal, drops the
+subscription and mount, removes the registry session, and sends
+`canvas-blur`, while its rendered status stays ready or becomes ready. A
+`timeout` end changes none of this: its error event has failed the frame, and
+the failed session stays until the next load, so markers and inspection
+report the failure. The effect's signal keeps the watch alive for recovery.
+A custom adapter gets no recovery watch.
 The watch starts a fresh mount when no built-in mount owns the frame and its
 same-origin document matches the assignment again, such as after Back. Another
 resource stays visible without a status change. An adopted reload ends nothing,
@@ -1200,7 +1271,21 @@ adopts changed usage. A mount reports ready in the same
 step as its last usage-revision check, so usage adopted during mounting always
 reaches the frame. A failure that a frame event reports stays until a new
 mount: usage that reaches the frame later does not make it ready. Public-handle inspection and
-`workspace_inspection.tsx` coordinate through the registry's inspection owner.
+`workspace_inspection.tsx` coordinate through the registry's inspection owner,
+`frame_inspection_controller.ts`, over the claims of
+`frame_inspection_claims.ts`. A host pick ends at another owner, a host's
+clear included, only through the `onTaken` of its claim. An operation takes its
+claim at its call, and the
+highlight before it stays in the snapshot as `kept`. `settle` commits the
+operation once the frames have their modes, and `fail` gives them and the claim
+back through `frame_highlight_restore.ts`, under the
+[frame mode rules](../../../../docs/protocol/mokly-viewer-selection.md#frame-modes).
+The host bridge keeps what its highlight draws in
+`inspection_geometry_ownership.ts` while a clear or a pick takes its place, and
+draws it again when the claim comes back.
+`frame_modes.ts` alone sends each instance mode and each element pick stop. It
+records per frame the mode that the frame can still answer in, so an operation
+waits only for the frames that it names and the ones whose mode it replaces.
 The owner's highlight modes of `frame_highlight_modes.ts` give the frames of
 the highlight that shows their frame mode, under the
 [highlight rule](../../../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use).
@@ -1208,9 +1293,10 @@ While the Browse tab shows, every highlight only draws, so its frames stay in
 mode `off`, the page keeps its links, and hover and click report any
 component. In Inspect, Highlight components gives its frames mode
 `pick` and a host's instance highlight mode `highlight`. A host pick keeps
-mode `pick` in every tab. `right_panel.tsx` tells the owner whether the
-Browse tab shows for every entry, as it tells the element controller whether
-Inspect shows, and a change of the tab gives the frames their new mode. A
+mode `pick` in every tab. `right_panel.tsx` tells the owner whether the canvas
+follows the Browse tab's rules, as it tells the element controller whether it
+follows Inspect's, and a change of the tab gives the frames their new mode. A
+host tab follows the Browse tab's rules where the entry has no Inspect. A
 frame in mode `off` forwards its Escape, and the workspace's root ends
 Highlight components on it once the canvas's own Escape has heard it, so that
 Escape does nothing more. In the Browse tab an Escape that ends the highlight
@@ -1259,13 +1345,22 @@ snapshot for each session. The first list, and a list after a failed one,
 show the pending state; a list while the session holds layers keeps them
 until it settles. At most one list runs, and a change that arrives during it
 lists once more after it. Element interactions await `prepare`, which lists
-the layers unless the frame holds them, and waits for a list that runs. The
+the layers unless the frame holds them, and waits for a list that runs. An
+interaction that waited for the frame's next list awaits `latest` instead,
+which leaves a failed list failed, so the call rejects with `unavailable`. The
+geometry refresh of markers and highlights reads `latest` too. The
 registry hands the frame's `layers` event to the controller, which lists
 again while the session holds layers or after a failed list, and a `hover`
 or `click` that names an element that the held layers lack, which lists
-again too. A `geometry` event lists nothing. When an element pick starts, it
-registers its frames with `watchPick`, which reports a later failed list to
-the pick.
+again too. A `geometry` event lists nothing. While an element pick starts, it
+registers the frames that show with `watchPickStart` before it lists them,
+which reports a failed list to the pick at once, and the pick leaves that
+frame out.
+`picksElements` stays false until `onPickStart`. The pick then registers the
+frames that it started with `watchPick`, which draws the hover outline under a
+pointer that rests, and which reports a later failed list and
+a request error, and each ends the pick. A failed list reports to the watch of
+the moment, also when the list began before that watch.
 When a registry session ends, its element controller publishes the unavailable
 state and cancels its lists before registry consumers refresh their
 selection, markers, highlights and picks. A later session lists the layers of
@@ -1344,8 +1439,12 @@ the smallest rectangle of its boxes, from the frame's listed layers.
 `elementBoundaryBox` of `instance_box_sizes.ts` gives that rectangle to this
 reader and to the hover outline. Both readers share the reading type
 `BoxReading` and the core of `frame_box_reader.ts`, which measures again after
-each `geometry` event, coalesces the requests, and rejects stale session
-results. A rectangle of boxes needs a boundary list, which measures the whole
+each `geometry` event, coalesces the requests of one target, and rejects stale
+session results. A new target ends the wait for the measurement before it. The
+waits on a frame go through `ShellFrameElementController.inspect`, and
+`frame_requests.ts` ends each one when its frame leaves or its caller aborts,
+whatever a custom adapter does. It also limits the requests that nobody waits
+for in one frame. A rectangle of boxes needs a boundary list, which measures the whole
 page. `frame_boundary_lists.ts` holds the latest list of each mounted frame. The
 box readers and the instance scheduler take it when it started after the change
 that they answer, so several outlines, the markers and the labels of one frame
@@ -1361,8 +1460,15 @@ its element markers become `unavailable` at once. A read uses the frame's last
 good list and never waits for a running one, whose new state starts the next
 read. A read that the frame answers with `missing-instance`, because its page
 removed a listed element, is no error: the read waits for the frame's next
-list, whose refresh reads again. Another failed read hides an element highlight
-on its frame until the next good read, as it hides an instance highlight.
+list, whose refresh reads again. `frame_element_reads.ts` sends the lists of
+one read, one at a time. It splits a list that the frame rejects with `limit`,
+so that the error reaches only the elements over the limit, and it measures
+each of them alone at the later reads of the same usage revision, until one
+fits. A split leaves out the elements that no consumer needs any more. An empty list
+tells such an element from a frame with too many pending requests, whose error
+fails the whole read. Another failed read, and a failed element of the
+highlight, hide an element highlight on its frame until the next good read, as
+a failed read hides an instance highlight.
 A host keeps an element by a description, under the
 [element references contract](../../../../docs/protocol/mokly-element-references.md).
 `element_description.ts` gives the parts of a description that a list of the
@@ -1689,7 +1795,10 @@ frame adapter.
   [`use_label_measures.ts`](./use_label_measures.ts) the drawn sizes of the
   labels, the place of the selection's name tag, and the areas of its marks.
 - [`frame_highlight_modes.ts`](./frame_highlight_modes.ts) gives the frames
-  of the highlight that shows the frame mode of the shown tab.
+  of the highlight that shows the frame mode of the shown tab, and
+  [`frame_modes.ts`](./frame_modes.ts) sends every mode and pick stop.
+- [`frame_inspection_claims.ts`](./frame_inspection_claims.ts) owns the claims
+  of the inspection operations, and gives a highlight back after a failed one.
 - [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
   frame registry its element state, the layer lists of each frame, the
   preparation of an element interaction, and the pick's failed lists.

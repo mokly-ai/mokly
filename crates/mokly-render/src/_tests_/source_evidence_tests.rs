@@ -22,6 +22,7 @@ fn repository_witnesses_bypass_dependency_root_aliases() {
         repository_roots:vec!["/repo".into()], aliases:BTreeMap::new(),
         sources:Arc::new(Unimock::new(SourceTreeMock::observe_inputs.next_call(matching!((path, _) if *path == Path::new("/repo/node_modules/workspace/tokens.txt"))).returns(Ok(())))),
         dependencies:Arc::new(Unimock::new(())),usage:Arc::new(Unimock::new(())),
+        pinned: true,
     };
     tree.observe_input(
         &Path::new("/repo").join(format!(
@@ -43,6 +44,7 @@ fn secondary_package_roots_keep_a_virtual_parent_without_a_primary_installation(
         sources: Arc::new(Unimock::new(())),
         dependencies: Arc::new(Unimock::new(())),
         usage: Arc::new(Unimock::new(())),
+        pinned: false,
     };
     for path in ["/repo/node_modules", "/repo/node_modules/.mokly-roots"] {
         let node = tree.project(Path::new(path)).unwrap().unwrap();
@@ -194,6 +196,7 @@ fn observe_on_base(dependencies: Unimock, usage: Unimock, name: &str, read: Read
         ),
         dependencies: Arc::new(dependencies),
         usage: Arc::new(usage),
+        pinned: true,
     };
     let path = Path::new("/head").join(name);
     tree.observe_inputs(&path, &BTreeSet::from([read])).unwrap();

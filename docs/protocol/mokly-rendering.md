@@ -129,6 +129,26 @@ stylesheets instead.` A stylesheet reaches the CSS evidence only through an
   A renderer that throws or returns a value that is not a React node fails
   the render with `render-failed` under the sidecar contract.
 
+An error of Mokly's own code fails the render of a screen, a component, a page,
+or a story with the first such error. Mokly's own code includes the `Component`
+wrapper of a registered component, `MockLink`, `mockLink`, and `ReviewIgnore`.
+The render fails also when the error never leaves the author's code: when a
+`Suspense` boundary shows its fallback in place of the error, when the author's
+code catches it, or when it stays in a nested `renderToStaticMarkup` call. The
+rule covers all synchronous work of the render, also an event listener that runs
+in another async context. A helper in such a listener belongs to the render that
+runs, so a valid link works there, and an error names the entry of that render.
+A listener that an earlier compile left in the process keeps the definitions of
+that compile. For a story, the rule covers the React render, not its loaders and
+hooks. An error of the author's own code inside a `Suspense` boundary keeps the
+fallback, under the [instance rules](./mokly-instances.md).
+An error that a getter in the props of one of these helpers throws is an error
+of the author's own code. So is an error of a getter in the props of a story
+component, or in the props of an element that those props hold.
+
+Decision: a caught error of Mokly's own code fails the render too, because it
+names a fault of the catalogue, and the fallback would hide that fault.
+
 ## Document Assembly
 
 The core assembles one document per view from the composed tree; nothing is

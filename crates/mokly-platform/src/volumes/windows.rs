@@ -1,13 +1,19 @@
-//! Bounded fixed-volume enumeration with NTFS and ReFS mount roots.
+//! Bounded fixed-volume enumeration with NTFS and ReFS mount roots, and the free
+//! space of one volume.
+
+use std::io;
+use std::path::Path;
 
 use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
 use windows_sys::Win32::Storage::FileSystem::{
-    FindFirstVolumeW, FindNextVolumeW, FindVolumeClose, GetDriveTypeW, GetVolumeInformationW,
-    GetVolumePathNamesForVolumeNameW,
+    FindFirstVolumeW, FindNextVolumeW, FindVolumeClose, GetDiskFreeSpaceExW, GetDriveTypeW,
+    GetVolumeInformationW, GetVolumePathNamesForVolumeNameW,
 };
 use windows_sys::Win32::System::WindowsProgramming::DRIVE_FIXED;
 
 use super::LocalVolume;
+use crate::error::{self, Error};
+use crate::windows::wide_path;
 
 pub(super) fn local() -> Vec<LocalVolume> {
     let mut name = vec![0u16; 32768];
@@ -79,4 +85,24 @@ fn volume(name: &[u16]) -> Option<LocalVolume> {
         .collect::<Result<Vec<_>, _>>()
         .ok()?;
     Some(LocalVolume::Windows { serial, roots })
+}
+
+/// Reads the free bytes of the volume, not the smaller quota of the user.
+pub(super) fn free_bytes(path: &Path) -> error::Result<u64> {
+    let path = wide_path(path)?;
+    let mut free = 0;
+    // SAFETY: the path is a live NUL-terminated string, the two null pointers
+    // leave out values that the caller does not read, and free is writable.
+    let read = unsafe {
+        GetDiskFreeSpaceExW(
+            path.as_ptr(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &mut free,
+        )
+    };
+    if read == 0 {
+        return Err(Error::io(io::Error::last_os_error()));
+    }
+    Ok(free)
 }

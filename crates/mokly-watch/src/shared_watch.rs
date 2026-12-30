@@ -173,6 +173,13 @@ impl DirectoryWatch for SharedWatch {
             None => Ok(attached),
         }
     }
+
+    /// The platform watches paths, so only another target of a link leaves the watch behind.
+    fn current(&self, path: &Path) -> bool {
+        self.targets
+            .get(path)
+            .is_some_and(|target| self.real(path) == *target)
+    }
 }
 
 #[cfg(test)]

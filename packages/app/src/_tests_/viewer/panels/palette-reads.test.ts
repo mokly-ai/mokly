@@ -184,7 +184,7 @@ async function projectPages() {
     await import("../../../../app/[workspace]/[project]/_layout");
   const { routed } = await import("../../press-doubles");
   const tabs = {
-    switcher: await palette("switcher"),
+    threads: await palette("threads"),
     history: await palette("history"),
     historyOfNext: await palette("history", undefined, "a".repeat(40)),
   };
@@ -196,11 +196,11 @@ async function projectPages() {
 
 test("a palette that opens again lists the last branches while it reads again", async () => {
   const page = await projectPages();
-  const waiting = () => screen.queryAllByText(/Loading branches/).length > 0;
+  const waiting = () => screen.queryAllByText(/Loading threads/).length > 0;
   branches = async () => [branchRow("main")];
   const view = render(page());
   try {
-    view.rerender(page("switcher"));
+    view.rerender(page("threads"));
     assert.ok(waiting(), "the first read waits");
     await waitFor(() => screen.getByRole("option", { name: /main/ }));
 
@@ -209,7 +209,7 @@ test("a palette that opens again lists the last branches while it reads again", 
     branches = () => new Promise((resolve) => (answer = resolve));
     view.rerender(page());
     assert.equal(screen.queryAllByRole("option").length, 0);
-    view.rerender(page("switcher"));
+    view.rerender(page("threads"));
     screen.getByRole("option", { name: /main/ });
     assert.equal(waiting(), false);
     await waitFor(() => assert.ok(answer, "the palette reads again"));
@@ -220,10 +220,10 @@ test("a palette that opens again lists the last branches while it reads again", 
     // A failed read forgets the answer, so the next palette waits.
     branches = async () => undefined;
     view.rerender(page());
-    view.rerender(page("switcher"));
-    await waitFor(() => screen.getByText("Branches couldn’t load"));
+    view.rerender(page("threads"));
+    await waitFor(() => screen.getByText("Threads couldn’t load"));
     view.rerender(page());
-    view.rerender(page("switcher"));
+    view.rerender(page("threads"));
     assert.ok(waiting(), "no answer is kept after a failure");
   } finally {
     view.unmount();

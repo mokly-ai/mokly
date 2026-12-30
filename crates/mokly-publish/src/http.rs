@@ -1,15 +1,15 @@
 //! HTTP request boundary and a bounded reqwest/rustls adapter.
 
-use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 
 use bytes::Bytes;
 use futures_util::future::BoxFuture;
+use mokly_login::{DirectLoopback, HttpClients};
 use mokly_model::output::validation::RESPONSE_LIMIT;
+use reqwest::Method;
 use reqwest::header::{
     ACCEPT, AUTHORIZATION, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE, HeaderValue, RETRY_AFTER,
 };
-use reqwest::{Certificate, Client, Method, redirect, retry};
 use thiserror::Error;
 use url::Url;
 
@@ -97,48 +97,15 @@ pub trait Http: Send + Sync {
 }
 
 /// Host HTTP adapter; no cookies, decompression, or implicit retries.
-pub struct ReqwestHttp {
-    client: Client,
-}
+/// Each request to a loopback receiver connects directly. Any other request follows the
+/// environment proxies.
+pub struct ReqwestHttp(HttpClients);
 
 impl ReqwestHttp {
     /// Verify TLS with both the operating system store and bundled Mozilla roots.
     pub fn new() -> std::result::Result<Self, TransportError> {
-        Self::build(false)
-    }
-
-    /// Connect to a loopback receiver without proxies and resolve localhost locally.
-    pub fn direct_loopback() -> std::result::Result<Self, TransportError> {
-        Self::build(true)
-    }
-
-    fn build(direct_loopback: bool) -> std::result::Result<Self, TransportError> {
-        let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
-            .iter()
-            .map(|certificate| Certificate::from_der(certificate.as_ref()))
-            .collect::<std::result::Result<Vec<_>, _>>();
-        let Ok(roots) = roots else {
-            return Err(TransportError::Failed);
-        };
-        let builder = Client::builder()
-            .tls_certs_merge(roots)
-            .redirect(redirect::Policy::none())
-            .retry(retry::never())
-            .referer(false)
-            .timeout(Duration::from_secs(120));
-        let builder = if direct_loopback {
-            builder.no_proxy().resolve_to_addrs(
-                "localhost",
-                &[
-                    SocketAddr::from((Ipv6Addr::LOCALHOST, 0)),
-                    SocketAddr::from((Ipv4Addr::LOCALHOST, 0)),
-                ],
-            )
-        } else {
-            builder
-        };
-        match builder.build() {
-            Ok(client) => Ok(Self { client }),
+        match HttpClients::new(DirectLoopback::HttpAndHttps, Duration::from_secs(120)) {
+            Ok(clients) => Ok(Self(clients)),
             Err(_) => Err(TransportError::Failed),
         }
     }
@@ -163,7 +130,8 @@ impl Http for ReqwestHttp {
                 Step::Blob => Method::PUT,
             };
             let mut outgoing = self
-                .client
+                .0
+                .client(&request.url)
                 .request(method, request.url.clone())
                 .header(AUTHORIZATION, authorization)
                 .header(CONTENT_LENGTH, request.body.len())

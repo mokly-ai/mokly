@@ -9,7 +9,8 @@ use mokly_model::axes::EntryKind;
 use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
-use crate::build::{BuildError, BuildSummary, strict_count};
+use crate::build::{BuildError, BuildSummary};
+use crate::build_attempt::strict_count;
 use crate::changes_diagnostics;
 use crate::codes::Code;
 use crate::error_blocks::{self, ErrorBlock};
@@ -71,7 +72,7 @@ pub fn catalogue_summary(style: &Style, summary: &BuildSummary) -> SafeText {
     text.bounded(style.columns) + &SafeText::from(fixed!("\n"))
 }
 
-/// Report retained warnings first, then the command's typed failure.
+/// Report the command's typed failure. The build attempt printed its warnings.
 pub fn failure(style: &Style, failure: &BuildError, redactor: &Redactor, cwd: &Path) -> SafeText {
     failure_detail(style, failure, redactor) + &recovery_output::build(failure, cwd, redactor)
 }
@@ -80,16 +81,13 @@ fn failure_detail(style: &Style, failure: &BuildError, redactor: &Redactor) -> S
     if pre_installation::cancelled(failure) && !matches!(failure, BuildError::Shutdown { .. }) {
         return style.error(Code::BuildInvalid, BUILD_CANCELLED, redactor);
     }
-    warnings(style, &warning_records(failure), redactor)
-        + &failure_diagnostics(style, failure, redactor)
+    failure_diagnostics(style, failure, redactor)
 }
 
-/// Retained warnings from one failed preparation attempt.
+/// The warnings that the error of a failed preparation holds.
 pub fn warning_records(failure: &BuildError) -> Vec<Warning> {
     let mut records = match failure {
-        BuildError::Strict { warnings } | BuildError::Comparison { warnings, .. } => {
-            warnings.clone()
-        }
+        BuildError::Strict { warnings } => warnings.clone(),
         BuildError::Catalogue {
             source: CatalogueError::Invalid { warnings, .. },
         } => warnings.clone(),
@@ -169,6 +167,16 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
             fixed!("Build or reinstall the matching @mokly/viewer package and retry."),
             redactor,
         ),
+        BuildError::Static {
+            source: mokly_static::error::Error::UploadField { source },
+        } => {
+            let problem = Message::new().text(&source.problem());
+            let recovery = source.recovery();
+            ErrorBlock {
+                code: Code::ExportInvalid,
+                text: style.error_with_recovery(Code::ExportInvalid, problem, recovery, redactor),
+            }
+        }
         BuildError::Static { source } => style.block(
             static_errors::code(source),
             static_errors::detail(source, LineFeeds::Keep),

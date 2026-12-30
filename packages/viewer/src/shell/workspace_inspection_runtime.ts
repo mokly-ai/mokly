@@ -4,10 +4,7 @@ import type { ReactNode, RefObject } from "react";
 
 import type { FrameEvent } from "@mokly/frame";
 
-import type { GeneratedComponentView } from "../components/views.js";
-
 import type { ShellFrameGeometryController } from "./frame_geometry_controller.js";
-import { ignoreFrameOperation } from "./frame_highlight_modes.js";
 import type { ShellInspectionClaim } from "./frame_inspection_types.js";
 import {
   captureFrame,
@@ -24,16 +21,16 @@ import {
   type HighlightCanvas,
   type HighlightFocus,
 } from "./highlight_focus.js";
-import type { WorkspaceData } from "./workspace_data.js";
+import type { InspectedEntry, InspectedView } from "./workspace_data.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 
 export const WAITING_REASON = "Waiting for the component preview.";
 
 export interface WorkspaceInspectionContext {
   comparisonActive: boolean;
-  data: WorkspaceData;
+  data: InspectedEntry;
   invalidSelection: boolean;
-  views: readonly GeneratedComponentView[];
+  views: readonly InspectedView[];
 }
 
 export interface WorkspaceInspectionInput extends WorkspaceInspectionContext {
@@ -155,34 +152,27 @@ export async function presentWorkspaceInspection(
   geometry: ShellFrameGeometryController | undefined,
 ): Promise<void> {
   const captures = input.sessions.map(captureFrame);
-  const ready = await Promise.all(captures.map(({ session }) => session.ready));
-  const stopping = input.registry.elements.waitForPickStop();
-  if (stopping) await stopping;
-  checkPresentation(input.registry, captures, current);
+  await Promise.all(captures.map(({ session }) => session.ready));
+  const { inspection } = input.registry;
+  const check = () => checkPresentation(input.registry, captures, current);
+  check();
   if (
     captures.some(
       ({ session }) => session.status !== "ready" || !validFrameUsage(session),
     )
   )
     throw new Error("Frame inspection is unavailable.");
-  const selected = new Map(
-    input.sessions.map((session, index) => [
+  const frames = new Map(
+    input.sessions.map((session) => [
       session,
-      { keys: highlightKeys(session, input.focus), mounted: ready[index]! },
+      highlightKeys(session, input.focus),
     ]),
   );
-  for (const session of input.registry.values()) {
-    if (!selected.has(session))
-      ignoreFrameOperation(() => session.mounted?.highlight([], "off"));
-  }
-  await input.registry.inspection.highlightModes.present(
-    input.claim,
-    selected,
-    "pick",
-  );
-  checkPresentation(input.registry, captures, current);
+  await inspection.highlightModes.present(input.claim, frames, "pick", check);
+  // The highlight before this one stays until this one can draw.
   if (geometry) await geometry.refresh(input.sessions);
   checkPresentation(input.registry, captures, current);
+  inspection.settle(input.claim);
 }
 
 function checkPresentation(

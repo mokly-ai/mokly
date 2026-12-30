@@ -18,14 +18,27 @@ its events with manual rebuild requests. `mokly-graph` owns render keys and
 `Plan` classifies events and exposes effective targets. Source roots and
 PostCSS directory recipes observe additions and removals. Required file
 ancestors keep atomic saves and missing resources observable. The deepest
-explicit root defines the denial boundary. The configuration file and each
+explicit root defines the denial boundary. Below it, the plan also leaves
+out the reservation folder of a build at any depth. The configuration file and each
 local Storybook configuration input of `ResolvedConfig::storybook_inputs` are
 exact inputs with the `config` action. A root from `main.*` matches only
 stories files.
 An ancestor move schedules the strongest action of its required descendants.
 A move of a module resolution directory, or of its ancestor, schedules a
-rebuild. `Plan::targets` names each exact input that the scan of a root does
-not reach, such as one in the output directory.
+rebuild. `Plan::moved` gives the action of a folder that was made, removed, or
+renamed at a root or above one. The platform names only that folder, so Serve
+takes this action when it is stronger than the one of `classify`.
+`Plan::only_leads_to` says whether a folder event matters only for exact inputs
+that the caller knows.
+`Plan::link_rules` takes the real folder of each rule folder behind a link and
+makes it a root with the action of the rule. `Plan::behind_link` gives the match
+of the rules for the written path of an event in such a folder, or for a move of
+it. Serve finds the real folders, because the plan reads no disk.
+`Plan::same_roots` ignores these real folders. A new target of a rule link then
+keeps the observer, and Serve does not prepare twice. `Plan::only_linked` names
+a directory that only such a link watches, where an unmatched file is no input.
+`Plan::targets` names each exact input that the scan of a root does not reach,
+such as one in the output directory.
 The native observer watches each confined ancestor so repaired directories
 remain observable.
 
@@ -39,8 +52,11 @@ look.
 A link can replace a directory in the same time, and the registration follows
 the link. So the observer checks the real path of each directory that it
 registered. It keeps a directory only when its path leads through no link, or
-when it is a root or lies below one and each link is above that root. A batch
-of its own removes each other watch.
+when it is a root or lies below one and each link is above that root. The real
+path of such a root must be in the repository. Only a PostCSS directory can lie
+outside it. A batch of its own removes each other watch, and the observer then
+drops the pending events that only this watch reported. It keeps them when an
+earlier watch of the directory can have reported them.
 It replaces the native observer only when effective roots change.
 `covers` reports whether its registrations already hold every directory that
 the roots of a plan need. Serve uses it to decide whether a candidate with
@@ -51,6 +67,9 @@ the root walk.
 `Plan::resolution` adds the resolution files of stylesheets, and the files and
 directories of modules. An input outside the repository needs the dependency
 folder that admits it, outside the cache locations.
+`Plan::block` watches the place of a file that blocks the way to a folder. No
+event there has an action. `Plan::replaced` names the blocking files that an
+event can have replaced, and Serve then looks for a directory or a link there.
 
 `dyn WatchFactory` and `dyn DirectoryWatch` own native handle creation and
 batched updates. Existing paths remain attached. The observer renews replaced
@@ -85,12 +104,20 @@ registration, the handle registers its new target one time. A removal follows
 a link at its path. So the handle keeps an unused watch while its path leads
 through a link.
 
-Unspecified directory writes are discarded before classification. Unknown
+Unspecified directory writes and new metadata of a directory are discarded before
+classification. Unknown
 platform create and remove kinds use node lookup. An event with the rescan
 flag, or with no path, queues a repository-root change and reports one
 warning per observer. `close` prevents later attachment. The observer inbox
-keeps one latest descriptor per path. Access notifications never schedule
-work. `Batch` retains every accepted candidate and selects `reload`,
+keeps one latest descriptor per path. When a later change of a path hides a move
+of a folder there, `Event::moved` keeps the move, and the next registration renews
+the watches of the moved folders. `Kind::Metadata` stays apart from an unspecified
+write, because the platform names a new mode, owner, or time of a required folder.
+An atomic save also moves its path, so `take` clears the mark where no folder is or was
+watched. `Observer::recover` scans for such a hidden move. `Event::source` is `Recovered` for
+an event that no watch would give without this recovery. `DirectoryWatch::current` tells
+whether a watch still tells of the directory at its path. Access notifications never
+schedule work. `Batch` retains every accepted candidate and selects `reload`,
 `rebuild`, or `config` in increasing impact order.
 
 The CLI owns debounce, serialized preparation, last-good recovery, and
@@ -148,10 +175,23 @@ a later release.
   [`src/plan/setup.rs`](./src/plan/setup.rs) holds `Plan::new`, which
   compiles the source roots, the exact configuration inputs, and the watch
   rules of one resolved configuration.
+  [`src/plan/moves.rs`](./src/plan/moves.rs) holds the rules for moved folders
+  and blocking files, and [`src/plan/links.rs`](./src/plan/links.rs) holds
+  those for rule folders behind a link.
+  [`src/plan/templates.rs`](./src/plan/templates.rs) holds the folders that
+  template imports read. `Plan::matched_anew` finds an event after which a
+  lookup matches other files. A failed watch of such a folder only warns.
+  [`src/plan/template_ways.rs`](./src/plan/template_ways.rs) holds the links that
+  lead to these folders, with the same kind of watch.
 - [`src/observer.rs`](./src/observer.rs) defines `Observer`, the boundary that
   callers use to replace plans, rescan, wait, drain events, and close.
 - [`src/native.rs`](./src/native.rs) defines `NativeObserver`, the `Observer`
   implementation over the platform `notify` backend.
+  [`src/native/events.rs`](./src/native/events.rs) looks at the path of each raw
+  event. [`src/native/moves.rs`](./src/native/moves.rs) renews the watches of
+  moved folders, and notes which of them need the recovery of a hidden move.
+  [`src/native/registration.rs`](./src/native/registration.rs) gives the watcher
+  the directories of a plan, and those that only template imports need last.
 - [`src/backend.rs`](./src/backend.rs) defines `WatchFactory` and
   `DirectoryWatch`, which own native handle creation and batched updates,
   and their platform `notify` adapter `NotifyFactory`.

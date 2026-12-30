@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import type { ViewerLiveStart } from "@mokly/viewer";
 
 import type { Project, Publication } from "../../api/types";
@@ -8,6 +10,11 @@ import { catalogueReadiness } from "../../viewer/catalogue-readiness";
 import type { ShownScreens } from "../../viewer/cloud-machine";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { HostedCatalogue } from "../../viewer/host";
+import {
+  liveScreenSandbox,
+  liveScreensKey,
+} from "../../viewer/live-screen-access";
+import type { LiveScreens } from "../../viewer/live-screens";
 import { shortSha } from "../../viewer/resolution";
 import type { StageCatalogue } from "../../viewer/stage-view";
 import { useCatalogueSource } from "../../viewer/use-catalogue-source";
@@ -97,11 +104,13 @@ function usePublishedCatalogue(
  * stored catalogue on the stage until their access is granted; a refused or
  * blocked access, or a version failure, keeps the stored screens and fails
  * the live start, whose Try again exchanges a new grant and starts again.
+ * `liveScreens` hears whose live screens the viewer installed.
  */
 export function useViewerCatalogue(
   project: Project,
   entry: ViewerEntry,
   holdReady: boolean,
+  liveScreens: LiveScreens,
   liveStart?: ViewerLiveStart,
   address?: {
     key: string;
@@ -109,7 +118,13 @@ export function useViewerCatalogue(
     handoff?: SourceHandoff;
   },
 ): ViewerCatalogue {
-  const requested = useRequestedCatalogue(project, entry, holdReady, liveStart);
+  const requested = useRequestedCatalogue(
+    project,
+    entry,
+    holdReady,
+    liveScreens,
+    liveStart,
+  );
   const shownEntry =
     entry.kind === "view-sandbox" &&
     requested.hosted?.kind !== "live" &&
@@ -121,12 +136,13 @@ export function useViewerCatalogue(
     { entry: shownEntry, publicationRef: address?.reference },
     address?.handoff,
   );
-  const installed = source.installed?.scope.entry;
+  const { installed } = source;
+  const shown = installed && liveScreenSandbox(installed.scope.entry);
+  const shownKey = shown && liveScreensKey(shown);
+  useEffect(() => liveScreens.install(shownKey), [liveScreens, shownKey]);
   useViewSandboxReader(
     project.id,
-    installed?.kind === "view-sandbox" && installed.sandbox.kind === "live"
-      ? installed.sandbox.sandbox.id
-      : undefined,
+    shown && "viewSandboxId" in shown ? shown.viewSandboxId : undefined,
   );
   return { ...requested, source };
 }
@@ -143,18 +159,13 @@ function useRequestedCatalogue(
   project: Project,
   entry: ViewerEntry,
   holdReady: boolean,
+  liveScreens: LiveScreens,
   liveStart?: ViewerLiveStart,
 ): ViewerCatalogue {
-  const stage = entry.kind === "agent-branch" ? entry.stage : entry;
   const publication = entryPublication(entry);
-  const sandbox =
-    entry.kind === "agent-branch" && stage.kind === "live"
-      ? { branchId: entry.branch.id }
-      : entry.kind === "view-sandbox" && entry.sandbox.kind === "live"
-        ? { viewSandboxId: entry.sandbox.sandbox.id }
-        : undefined;
+  const sandbox = liveScreenSandbox(entry);
   const published = usePublishedCatalogue(project, publication);
-  const live = useLiveScreenAccess(project.id, sandbox, holdReady);
+  const live = useLiveScreenAccess(project.id, sandbox, holdReady, liveScreens);
   const { state, retry, report, failure, failSource } = live;
   const granted =
     sandbox !== undefined && state.status === "granted" && !failure

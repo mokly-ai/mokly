@@ -185,7 +185,12 @@ test("text length counts code points, like the schema", () => {
 });
 
 test("props that fail together name no field", () => {
-  assert.deepEqual(validateControlDraft(target, draft({ label: undefined })), {
+  const undeclared = {
+    ...target,
+    props: encodeProps({ label: "Save", wide: true }),
+  };
+  const label = { supplied: true, value: "Go" };
+  assert.deepEqual(validateControlDraft(undeclared, { label }), {
     edited: new Set(["label"]),
     errors: { [WHOLE_PROPS_ERROR]: "These values are not valid together." },
   });

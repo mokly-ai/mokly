@@ -9,7 +9,7 @@ import type { OnResolveArgs } from "esbuild";
 import { detail } from "./errors.js";
 import { bareSpecifier } from "./specifier.js";
 import { context } from "./vite-config-context.js";
-import { viteConfigError, viteConfigMap } from "./vite-config-errors.js";
+import { bundleSources, viteConfigError } from "./vite-config-errors.js";
 import { viteConfigSource } from "./vite-config-source.js";
 import { externalType } from "./vite-external.js";
 import { ConfigImportProbes, pathImport } from "./vite-import-probes.js";
@@ -168,16 +168,16 @@ export async function bundleViteConfig(
       ],
     });
   } catch (error) {
-    throw viteConfigError(error, file);
+    throw viteConfigError(error, record, file);
   } finally {
     await environment.close();
   }
   const output = compiled.outputFiles!.find((output) =>
     output.path.endsWith(".js"),
   )!;
-  const map = viteConfigMap(
-    compiled.outputFiles!.find((output) => output.path.endsWith(".map"))!.text,
-  );
+  const map = compiled.outputFiles!.find((output) =>
+    output.path.endsWith(".map"),
+  )!;
   const prefix =
     format === "esm"
       ? `import { context as __moklyViteContext } from ${JSON.stringify(runtime)}; const require = __moklyViteContext(${JSON.stringify(file)}, "esm").require;\n`
@@ -186,8 +186,8 @@ export async function bundleViteConfig(
     prefix +
     output.text.replace(/^#![^\n]*/, "") +
     `\n//# sourceURL=${pathToFileURL(file).href}\n`;
-  const locate = (error: unknown) =>
-    viteConfigError(error, file, map, prefix ? 1 : 0);
+  // A later error of the config or of its hooks can then name its import.
+  record.bundles.set(file, bundleSources(map.text, directory, prefix ? 1 : 0));
   let exported: unknown;
   try {
     if (format === "esm") {
@@ -211,7 +211,7 @@ export async function bundleViteConfig(
           : value;
     }
   } catch (error) {
-    throw locate(error);
+    throw viteConfigError(error, record, file);
   }
-  return { exported, locate };
+  return exported;
 }

@@ -2,21 +2,24 @@ import type { Plugin, ResolvedConfig } from "vite";
 
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
-import { fileDigest, metadataDigest } from "./file-digests.js";
+import { metadataDigest } from "./file-digests.js";
 import type { LayoutFact } from "./layout-facts.js";
-import { metadataPath } from "./resolution-inputs.js";
+import { metadataPath, skippedDigest } from "./resolution-inputs.js";
 import type { LookupRecord } from "./resolution-lookups.js";
 import { viteCssPath, ViteCssUrls } from "./vite-css-paths.js";
 import { recordViteInput } from "./vite-inputs.js";
 import { invalidateViteModule } from "./vite-invalidation.js";
-import { settleLayouts } from "./vite-layout-inputs.js";
+import { endStates, settleLayouts } from "./vite-layout-inputs.js";
 import { settleDirectories } from "./vite-lookup-listings.js";
 import { viteMetadata } from "./vite-metadata.js";
+import { recordNestedInputs } from "./vite-nested-inputs.js";
+import type { CheckedSetup } from "./vite-nested-inputs.js";
 import { keepViteLookups } from "./vite-owner-aliases.js";
+import { keepViteReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
+import type { RequestWrites } from "./vite-request-writes.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
-import type { ViteSetup } from "./vite-setup.js";
-import { ViteStylesheetValues } from "./vite-stylesheet-values.js";
+import { inlineText, ViteStylesheetValues } from "./vite-stylesheet-values.js";
 import { viteFile } from "./vite-urls.js";
 
 export interface ViteStylesheetSnapshot {
@@ -149,10 +152,11 @@ export class ViteCssTransform {
   }
 
   async run(
-    setup: ViteSetup,
+    setup: CheckedSetup,
     input: ViteInputs,
     stylesheet: string,
     physical: string,
+    writes: RequestWrites | undefined,
   ): Promise<{ result: ViteCssResult; snapshot: ViteStylesheetSnapshot }> {
     const { server } = setup;
     const file = await input.paths.resolve(physical);
@@ -170,7 +174,12 @@ export class ViteCssTransform {
       const graph = environment.moduleGraph;
       const prior = graph.getModuleById(active.id);
       if (prior) graph.invalidateModule(prior);
-      await environment.transformRequest(`/@fs/${active.id}`);
+      try {
+        await environment.transformRequest(`/@fs/${active.id}`);
+      } catch (error) {
+        keepViteReports(setup.pluginReports, input, environment, active.id);
+        throw error;
+      }
       const dependencies: ViteCssResult["dependencies"] = {};
       const importedBy: ViteCssResult["importedBy"] = {};
       const reported = new Set<string>();
@@ -208,10 +217,17 @@ export class ViteCssTransform {
         setup,
         new Set([stylesheet, ...Object.keys(dependencies)]),
       );
+      const nested = await recordNestedInputs(
+        setup,
+        input,
+        active.id,
+        dependencyDigests,
+        writes,
+      );
       const metadata = await viteMetadata(
         input,
         setup.state,
-        new Set([file, ...inputs]),
+        new Set([file, ...inputs, ...nested.rewritten]),
       );
       const sourceDigest = await metadataDigest(
         file,
@@ -222,7 +238,8 @@ export class ViteCssTransform {
         throw new Error("Vite did not return an inline stylesheet");
       for (const [name, digest] of Object.entries(metadata.inputs)) {
         if (input.paths.lookups.vacancies.has(name)) continue;
-        if ((await fileDigest(name)) !== digest)
+        if (nested.replaced.has(name) || nested.rewritten.has(name)) continue;
+        if ((await skippedDigest(input.paths, name)) !== digest)
           throw new Error(
             `${input.paths.metadataName(name)} changed during Vite compilation`,
           );
@@ -232,7 +249,7 @@ export class ViteCssTransform {
         this.changedDirectories.get(stylesheet),
       );
       this.changedDirectories.set(stylesheet, changed);
-      settleLayouts(metadata);
+      const changedLayouts = settleLayouts([metadata]);
       return {
         snapshot: {
           file,
@@ -248,6 +265,9 @@ export class ViteCssTransform {
           dependencies,
           importedBy,
           metadataInputs: metadata.metadataInputs,
+          ...(changedLayouts.length && {
+            changedLayouts: endStates(changedLayouts),
+          }),
           metadataDirectories: Object.fromEntries(
             [...metadata.lookups].map((directory) => [
               input.paths.metadataName(directory),
@@ -265,20 +285,4 @@ export class ViteCssTransform {
       if (delivered) invalidateViteModule(graph, delivered);
     }
   }
-}
-
-function inlineText(code: string): string {
-  const module = code.trim();
-  const start = "export default ";
-  const end = module.endsWith(";") ? -1 : undefined;
-  let text: unknown;
-  try {
-    if (module.startsWith(start))
-      text = JSON.parse(module.slice(start.length, end));
-  } catch {
-    // The text of a module that holds other code is no JSON.
-  }
-  if (typeof text !== "string")
-    throw new Error("Vite did not return an inline stylesheet");
-  return text;
 }

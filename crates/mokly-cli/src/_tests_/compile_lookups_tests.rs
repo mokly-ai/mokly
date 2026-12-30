@@ -8,6 +8,7 @@ use mokly_catalogue::diagnostic::{Code, Issue};
 use mokly_catalogue::error::{CatalogueError, InternalError};
 use mokly_cli::build::BuildError;
 use mokly_css::compile_lookups::CompileLookups;
+use mokly_css::dependencies::{DirectoryDependency, PluginInput};
 use mokly_css::error::CssError;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_graph::error::{self, GraphError};
@@ -17,7 +18,19 @@ use mokly_sidecar::error::Error;
 use mokly_source_interface::read_states::ReadStates;
 use unimock::Unimock;
 
-use super::of;
+use super::{of, with_bundle};
+
+fn folder() -> DirectoryDependency {
+    DirectoryDependency {
+        path: "rules/set".into(),
+        glob: "**/*.txt".into(),
+        origin: PluginInput {
+            plugin: "rules".into(),
+            stylesheet: "app/style.css".into(),
+            import: None,
+        },
+    }
+}
 
 fn lookups() -> Box<CompileLookups> {
     Box::new(CompileLookups {
@@ -25,6 +38,7 @@ fn lookups() -> Box<CompileLookups> {
             files: BTreeSet::from(["app/new/gone.css".into()]),
             ..WatchInputs::default()
         },
+        reported: BTreeSet::from([folder()]),
         reads: Arc::new(ReadStates::new(Arc::new(Unimock::new(())))),
     })
 }
@@ -116,6 +130,41 @@ fn a_failed_import_keeps_its_lookups_in_every_preparation_failure() {
             "{case}"
         );
     }
+}
+
+#[test]
+fn a_failure_after_a_good_bundle_has_the_files_of_the_bundle_and_its_own() {
+    let bundle = || {
+        let mut bundle = *lookups();
+        bundle.inputs.files = BTreeSet::from(["lib/new.ts".into()]);
+        bundle.reported.clear();
+        bundle
+    };
+    let files = |error, bundle| {
+        let lookups = with_bundle(&error, bundle)?.into_owned();
+        Some(Vec::from_iter(lookups.inputs.files))
+    };
+    let invalid = || BuildError::Catalogue {
+        source: CatalogueError::Invalid {
+            issues: Vec::new(),
+            warnings: Vec::new(),
+        },
+    };
+    let stylesheet = || {
+        attempt(GraphError::Css {
+            source: missing_import(None),
+        })
+    };
+    let both = ["app/new/gone.css", "lib/new.ts"]
+        .map(String::from)
+        .to_vec();
+    assert_eq!(files(invalid(), None), None);
+    assert_eq!(files(invalid(), Some(bundle())), Some(both[1..].to_vec()));
+    assert_eq!(files(stylesheet(), None), Some(both[..1].to_vec()));
+    assert_eq!(files(stylesheet(), Some(bundle())), Some(both));
+    let error = stylesheet();
+    let reported = &with_bundle(&error, Some(bundle())).unwrap().reported;
+    assert_eq!(reported, &BTreeSet::from([folder()]));
 }
 
 #[test]

@@ -55,20 +55,33 @@ measurements.
 An authored GET or HEAD takes foreground priority before it checks closure
 membership on a blocking thread. A request for a reached route waits for its
 async gate before it takes a render worker. The gate drops when no request
-holds it. Each admitted request opens a fresh confined handle and copies its
-bytes once into an unnamed temporary file while it computes the XXH3-128
-digest. Each `GraphDocuments` retains one record per served route of its
-public closure.
+holds it. Each admitted read opens a fresh confined handle and computes the
+XXH3-128 digest of its bytes. Each `GraphDocuments` retains one record per
+served route of its public closure.
 The record holds the length, digest, and SHA-256 `ETag` of the identity form.
 It also holds the gzip length and SHA-256 `ETag` once Serve encodes that form.
 The records drop with their render generation.
 
 Equal lengths and XXH3-128 digests reuse the record. A changed version gets
-a new SHA-256 tag. Serve hashes during the capture when it already knows
-the version changed. Otherwise it hashes the private copy after the digest
-shows a change. A 200 streams the request's copy, with no new read of the
-source and no file-size limit. A 304 discards staging before it replies.
-HEAD sends no bytes. The last owner of a response copy closes it.
+a new SHA-256 tag. Serve hashes during the read when it already knows
+the version changed. Otherwise it hashes the version in one more pass after
+the digest shows a change.
+
+A HEAD, and a GET with `If-None-Match`, first reads the file without a copy.
+The record of that read gives the headers of a HEAD and decides on a 304, so
+neither needs temporary storage. A gzip form without a recorded length and tag
+is encoded once more from the live file, and the encoded bytes are only counted
+and hashed. Each of these headers describes the bytes of one read. A GET that
+needs a body, also after a missed condition, reads the file into an unnamed
+temporary copy. Its tag is the tag of exactly these bytes. A 200 streams the
+copy, with no new read of the source and no file-size limit. The last owner of
+a response copy closes it.
+
+`FilePass` reads each whole file in chunks: the copy, the digests, and the gzip
+encode. `Workers::stop` sets the flag that it checks before each chunk, so the
+stop of Serve does not wait for the rest of a large file. A stopped pass drops
+its partial copy, records nothing, and prints nothing. The end of one request
+stops no pass.
 
 ## Cache headers
 
@@ -96,7 +109,7 @@ on the first request that accepts gzip. Concurrent requests wait for that one
 encoding and share its bytes. The bytes drop with their publication, after its
 last response ends. Each comparison, temporary preview, and build state
 JSON response uses its own encoding. The stores retain only the identity bytes. An authored
-JSON response uses a request-owned gzip file and takes its tag and length
+JSON body uses a request-owned gzip file and takes its tag and length
 from the matching record when available. A matching gzip validator returns
 304 without encoding again. Compression runs on a blocking thread and takes
 no render worker.

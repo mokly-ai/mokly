@@ -1,5 +1,6 @@
 import type { Project, PullRequest, Session, Workspace } from "../../api/types";
 import type { PagedItems, PublicationRef } from "../../data/publications";
+import type { Thread } from "../../data/threads";
 import type { Resource } from "../../data/use-resource";
 import type { ProjectRead } from "../app/project-route";
 
@@ -16,6 +17,8 @@ export interface ViewerScreenProps {
   publicationId?: string;
   /** The reference that the address names; a project address names none. */
   publicationRef?: PublicationRef;
+  /** The thread that the address names, whose branch `publicationRef` is. */
+  thread?: Thread;
   /** The one commit of `publicationRef` that the address names. */
   commit?: string;
   pullRequest?: PullRequest;

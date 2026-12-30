@@ -141,3 +141,37 @@ fn adding_the_dark_scheme_lists_new_views_without_affected_consumers() {
         );
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_failed_head_view_keeps_the_warning_of_an_unconverted_base_file() {
+    let root = base(&[
+        (
+            "mokly.config.json",
+            r#"{"roots":[{"dir":"specs"}],"review":{"base":"fixture-base"}}"#,
+        ),
+        (
+            "specs/page.mockup.ts",
+            "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',render:()=>'<!doctype html><html><head><title>Page</title></head><body>Page</body></html>'});",
+        ),
+        (".gitattributes", "notes.txt filter=broken\n"),
+        ("notes.txt", "Notes"),
+    ]);
+    git(
+        root.path(),
+        &["config", "filter.broken.smudge", "sh -c 'exit 42'"],
+    );
+    git(root.path(), &["config", "filter.broken.required", "true"]);
+    write(
+        root.path(),
+        "specs/home.screen.html",
+        "---\ntitle: Home\n---\n<img src=\"missing.svg\">",
+    );
+    let output = run(root.path(), &["build"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    let warning = "base resource notes.txt is unavailable";
+    assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
+    let failure = stderr.find("document links and resources are invalid");
+    assert!(stderr.find(warning) < failure, "{stderr}");
+}
