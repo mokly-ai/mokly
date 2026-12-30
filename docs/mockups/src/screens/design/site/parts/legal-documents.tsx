@@ -25,7 +25,7 @@ export interface LegalDocument {
 
 /** The Terms of Service. */
 export const TERMS: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-30",
   file: "legal/terms.md",
   introduction:
     "These Terms of Service govern your access to and use of Mokly Cloud.",
@@ -66,7 +66,7 @@ export const TERMS: LegalDocument = {
 
 /** The Privacy Policy. */
 export const PRIVACY: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-30",
   file: "legal/privacy.md",
   introduction: "This Privacy Policy explains how Mokly handles personal data.",
   sections: [
@@ -105,7 +105,7 @@ export const PRIVACY: LegalDocument = {
 
 /** The complaints process. */
 export const COMPLAINTS: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-30",
   file: "legal/complaints.md",
   introduction: "This page explains how to make a complaint about Mokly.",
   sections: [
@@ -142,7 +142,7 @@ export const COMPLAINTS: LegalDocument = {
 
 /** The security summary. */
 export const SECURITY: LegalDocument = {
-  effective: "2026-12-23",
+  effective: "2026-12-30",
   file: "legal/security.md",
   introduction:
     "This page summarises how Mokly protects account, project, repository and publication data.",
@@ -171,7 +171,9 @@ export const SECURITY: LegalDocument = {
       body: (
         <p>
           Each publication has its own origin. Private publications use a
-          short-lived host-only access cookie and never receive the app session.
+          host-only access cookie and never receive the app session. The cookie
+          lasts up to 30 days and stops working within five minutes after the
+          sign-in that opened the publication ends.
         </p>
       ),
       title: "3. Publication isolation",
