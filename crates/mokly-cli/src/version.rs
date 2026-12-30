@@ -9,8 +9,8 @@ use crate::redaction::Computed;
 pub const VERSION: &str = env!("MOKLY_VERSION");
 
 /// Fixed version of the contract fixture build, so that no release number
-/// reaches a fixture byte. A build without debug assertions, such as each
-/// release build, refuses the feature.
+/// reaches a fixture byte. A build without debug assertions, as a release
+/// build is, refuses the feature.
 #[cfg(feature = "placeholder-version")]
 pub const VERSION: &str = "0.0.0";
 

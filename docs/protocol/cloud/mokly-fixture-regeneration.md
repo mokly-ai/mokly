@@ -10,7 +10,8 @@ The procedure uses the workspace CLI that `npm run build` builds, a
 Fixtures live under `crates/mkc-mokly-contract/fixtures`, beside the consumer
 and its integration tests, so a Mokly change and its parser evidence share
 one review diff. `cargo xtask mokly-fixtures` regenerates them from the
-workspace CLI build and the frozen viewer client;
+[placeholder build](#placeholder-version) of the workspace CLI and the frozen
+viewer client;
 `cargo xtask mokly-fixtures --check` regenerates in isolated temporary storage,
 compares every byte and filename, and fails on missing, extra or changed files.
 The `cloud-fixtures` suite runs check mode unconditionally. Neither mode
@@ -78,8 +79,9 @@ reaches a fixture byte, and the generator recomputes no key.
 The build of the native binary uses the Cargo feature `placeholder-version`
 and reuses the compiled dependencies of the workspace build. The binary and
 the copy of the sidecar package exist only in the generator's private
-temporary storage. A build without debug assertions refuses the feature, so
-no release build can hold the placeholder.
+temporary storage. A build without debug assertions, as a release build is,
+refuses the feature. The release packing also refuses a binary whose version
+is not the package version.
 
 ## Reproducible Output
 

@@ -217,7 +217,7 @@ They do not validate content. The receiver checks the content, as
 ## Fixture Ownership
 
 The contract fixtures are committed golden files beside their consumer.
-`cargo xtask mokly-fixtures` uses the workspace CLI and a frozen viewer client.
+`cargo xtask mokly-fixtures` uses a placeholder build of the workspace CLI and a frozen viewer client.
 `--check` fails on byte or filename drift. The `cloud-fixtures` suite always
 runs this check. Both modes leave the product catalogue untouched and publish
 nothing. Preserve producer bytes. Never hide a decoder mismatch by normalizing drift.
