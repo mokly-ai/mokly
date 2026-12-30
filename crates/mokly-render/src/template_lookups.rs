@@ -30,11 +30,10 @@ pub(crate) struct TemplateLookup {
 
 impl TemplateLookup {
     pub(crate) fn new(import: &TemplateImport, repository: &Path) -> Self {
-        let directory = Path::new(&import.directory);
         let links = import.links.iter();
         Self {
             links: links
-                .map(|(name, target)| (directory.join(name), target.into()))
+                .map(|(link, target)| (link.into(), target.into()))
                 .collect(),
             name: import.name.clone(),
             directory: repository.join(&import.name),

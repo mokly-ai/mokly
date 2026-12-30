@@ -103,9 +103,9 @@ function inOrder(files: ReadonlyMap<string, string>): string[] {
 
 /**
  * The files of the names that esbuild lists for a pattern, or none without a clear table. The disk
- * can change after esbuild read it, so that a name leads to no module. Such a name gets an empty
- * path, and the lookup records a name that no file can have. So no reuse check accepts it. A name
- * that the table leads to another module than the disk does gets the same record.
+ * can change after esbuild read it, so the code gives the module of a name. Without one, a name can
+ * lead to no module. Such a name gets an empty path, and the lookup records a name that no file can
+ * have. So no reuse check accepts it.
  */
 async function listedFiles(
   text: string,
@@ -135,9 +135,10 @@ async function listedFiles(
     const reached = new Map<string, string>();
     for (const name of below) {
       const named = path.join(directory, name);
-      const at = found.has(named) ? named : await real(named);
-      const loaded = table.modules.get(prefix + name) ?? at;
-      const file = at === loaded ? found.get(at) : undefined;
+      const at =
+        table.modules.get(prefix + name) ??
+        (found.has(named) ? named : await real(named));
+      const file = found.get(at);
       recorded.push(file === undefined ? `${name}/` : name);
       if (file !== undefined) {
         files.set(name, file);

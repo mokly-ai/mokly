@@ -179,10 +179,11 @@ impl Look<'_> {
         {
             return None;
         }
-        // A module can give a link another target in each run.
-        if action.is_some()
+        // A module can give a link another target in each run. A weaker action leaves the count to
+        // `template`.
+        if action == Some(Action::Rebuild)
             && self.retry.is_none()
-            && let Some(place) = self.moved.relinked(self.plan, &event.path, self.files)
+            && let Some(place) = self.moved.relinked(self.plan, event, self.files)
             && !self.once(Way::Template, &place, event)
         {
             return None;

@@ -5,15 +5,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::os::unix::fs::symlink;
 
+use mokly_catalogue::config_types::{WatchAction, WatchConfig, WatchRule};
 use mokly_watch::event::{Action, Kind};
 
-use super::serve_watch_ways_tests::{Project, project};
+use super::serve_watch_ways_tests::{Project, ruled};
 use super::ways;
 
 /// The bundle holds the files of `v1` and `v2`, and `kit/z.js` leads to `v1/a.js`. `beside` tells
 /// whether it also holds a file of `kit`, so that each name there is an input.
-fn linked(beside: bool) -> Project {
-    let project = project("nowhere");
+fn linked(beside: bool, rules: Option<WatchConfig>) -> Project {
+    let project = ruled("nowhere", rules);
     fs::create_dir(project.at("kit")).unwrap();
     for folder in ["v1", "v2", "v3", "v4", "v5"] {
         fs::create_dir_all(project.at(folder)).unwrap();
@@ -49,7 +50,7 @@ fn during(project: &Project, folder: &str) -> [bool; 2] {
 #[test]
 fn a_link_that_each_rebuild_moves_counts_once_for_each_bundled_file() {
     for beside in [true, false] {
-        let project = linked(beside);
+        let project = linked(beside, None);
         assert_eq!(during(&project, "v2"), [true, false], "{beside}");
         assert_eq!(during(&project, "v2"), [false, false], "{beside}");
         assert_eq!(during(&project, "v3"), [true, false], "{beside}");
@@ -63,7 +64,7 @@ fn a_link_that_each_rebuild_moves_counts_once_for_each_bundled_file() {
 
 #[test]
 fn another_change_beside_a_moved_link_counts_each_time() {
-    let project = linked(true);
+    let project = linked(true, None);
     for _ in 0..2 {
         during(&project, "v2");
         fs::write(project.at("kit/new.js"), "").unwrap();
@@ -81,4 +82,48 @@ fn another_change_beside_a_moved_link_counts_each_time() {
         let action = project.action("kit/z.js", Kind::Membership);
         assert_eq!(action, Some(Action::Rebuild), "the name is gone");
     }
+}
+
+fn rule(path: &str, action: WatchAction) -> Option<WatchConfig> {
+    Some(WatchConfig {
+        debounce_ms: None,
+        rules: Some(vec![WatchRule {
+            action,
+            paths: vec![path.into()],
+        }]),
+    })
+}
+
+#[test]
+fn a_reload_rule_leaves_a_moved_link_its_rebuild() {
+    for beside in [true, false] {
+        let project = linked(beside, rule("kit/z.js", WatchAction::Reload));
+        fs::remove_file(project.at("kit/z.js")).unwrap();
+        symlink("../v2/a.js", project.at("kit/z.js")).unwrap();
+        for expected in [Action::Rebuild, Action::Reload] {
+            project.state.lock().unwrap().ended = true;
+            let action = project.action("kit/z.js", Kind::File);
+            assert_eq!(action, Some(expected), "{beside}");
+        }
+    }
+}
+
+#[test]
+fn a_removed_file_of_a_rule_beside_a_moved_link_counts_each_time() {
+    let project = linked(false, rule("kit/*.txt", WatchAction::Rebuild));
+    for _ in 0..2 {
+        during(&project, "v2");
+        project.state.lock().unwrap().ended = true;
+        let action = project.action("kit/notes.txt", Kind::Membership);
+        assert_eq!(action, Some(Action::Rebuild));
+    }
+}
+
+#[test]
+fn a_link_to_a_file_that_only_reloads_counts_as_a_link_to_a_new_file() {
+    let project = linked(true, None);
+    let resources = BTreeSet::from(["v3/a.js".into(), "v4/a.js".into()]);
+    project.state.lock().unwrap().plan.resources(&resources);
+    assert_eq!(during(&project, "v3"), [true, false]);
+    assert_eq!(during(&project, "v4"), [false, false]);
 }

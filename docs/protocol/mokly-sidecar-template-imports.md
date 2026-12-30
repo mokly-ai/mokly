@@ -20,7 +20,8 @@ also reads each folder below it. A compiled recipe records each lookup:
 - the real path of the start folder, and its name in the source tree;
 - the pattern, as a rule for a path below the start folder;
 - each file that esbuild bundled for the pattern;
-- the real path of the file behind each of these names that is a link.
+- the physical path of each of these files that is a link, with the real path of
+  the file behind it.
 
 The recipe also records the start folder as the import writes it, with its real
 path. A link can lead to the start folder, or to a folder above it. A start
@@ -58,9 +59,11 @@ are an input of the
 each entry module whose closure holds the importing module.
 
 A name that is the path of its own file is no linked name. Its file is in the
-imports of the module. The names are those that esbuild bundled. When a name leads
-to no module after the compile, because the disk changed, the graph holds it
-without a path, and the compilation is not reused.
+imports of the module. The names are those that esbuild bundled, each with the
+file that esbuild loaded, also when the disk changes during the compile. The
+compiled code tells that file. When it does not, and the name leads to no module
+after the compile, the graph holds the name without a path, and the compilation
+is not reused.
 
 ## Watched Folders
 

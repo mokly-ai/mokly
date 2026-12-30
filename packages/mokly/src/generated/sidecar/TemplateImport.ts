@@ -23,6 +23,7 @@ nested: boolean,
  */
 files: Array<string>,
 /**
- * Each of these paths that is a link, with the real path of the file that esbuild loaded.
+ * The physical path of each of these files that is a link, with the real path of the file that
+ * esbuild loaded.
  */
 links?: Array<[string, string]>, };

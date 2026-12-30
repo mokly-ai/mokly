@@ -230,7 +230,8 @@ pub struct TemplateImport {
     pub nested: bool,
     /// The matched paths below the folder, without those in a `.git` or `node_modules` folder.
     pub files: Vec<String>,
-    /// Each of these paths that is a link, with the real path of the file that esbuild loaded.
+    /// The physical path of each of these files that is a link, with the real path of the file that
+    /// esbuild loaded.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<(String, String)>>")]
     pub links: Vec<(String, String)>,

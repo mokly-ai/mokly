@@ -33,9 +33,13 @@ export function templateEvidence(
       const name = paths.metadataName(directory);
       const recorded = (file: string) =>
         !file.split("/").slice(0, -1).some(skipped);
+      const folder = real(directory);
       const targets = links
         .filter(([file]) => recorded(file))
-        .map(([file, at]): [string, string] => [file, real(at)]);
+        .map(([file, at]): [string, string] => [
+          path.join(folder, file),
+          real(at),
+        ]);
       const value = { directory, name, expression, nested };
       imports.set(key, {
         ...value,
@@ -89,8 +93,8 @@ async function currentTemplate({
 }: TemplateImport): Promise<boolean> {
   const names: string[] = [];
   const targets = new Map(links);
-  const leads = (name: string) => real(path.join(directory, name));
-  if (links.some(([name, target]) => leads(name) !== target)) return false;
+  if (links.some(([link, target]) => real(link) !== target)) return false;
+  const folder = real(directory);
   for (const [name, entry] of await matchedEntries(
     directory,
     pattern,
@@ -99,7 +103,7 @@ async function currentTemplate({
   ))
     if (!entry.isSymbolicLink()) names.push(name);
     else if (reachesFile(path.join(directory, name))) {
-      if (!targets.has(name)) return false;
+      if (!targets.has(path.join(folder, name))) return false;
       names.push(name);
     }
   return JSON.stringify(names.sort()) === JSON.stringify(files);

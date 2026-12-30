@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use mokly_catalogue::config::normalize;
-use mokly_watch::event::{Event, Kind};
+use mokly_watch::event::{Action, Event, Kind};
 use mokly_watch::observer::Observer;
 use mokly_watch::plan::{Plan, TemplateWay, TemplateWays};
 
@@ -123,15 +123,16 @@ impl MovedWays {
             .clone()
     }
 
-    /// The place that counts a change of `path` when only a link that a template import matches moved
-    /// there. The names of the folder are then the same as in the last bundle. A module can make the
-    /// link beside its place first, and that name is gone again.
+    /// The place that counts `event` when only a link that a template import matches moved there. The
+    /// names of the folder are then the same as in the last bundle. A module can make the link beside
+    /// its place first. In a folder whose names are an input, that name is new, and it is gone again.
     pub(super) fn relinked(
         &self,
         plan: &Plan,
-        path: &Path,
+        event: &Event,
         files: &dyn Observers,
     ) -> Option<PathBuf> {
+        let path = event.path.as_path();
         if plan.requires(path) {
             return None;
         }
@@ -142,14 +143,16 @@ impl MovedWays {
             return still.then(|| place(path, &target, plan));
         }
         let (folder, name) = (path.parent()?, path.file_name()?.to_str()?);
+        let known = plan.resolution_directories.get(folder)?.contains(name);
+        if known || event.kind == Kind::Directory {
+            return None;
+        }
         let ways = plan.template_ways().iter();
         let mut beside = ways
             .filter(|(link, _)| link.parent() == Some(folder))
             .peekable();
         beside.peek()?;
-        let names = plan.resolution_directories.get(folder);
-        let known = names.is_some_and(|names| names.contains(name));
-        if known || files.link(path).is_some() || files.identity(path).ok()?.is_some() {
+        if files.link(path).is_some() || files.identity(path).ok()?.is_some() {
             return None;
         }
         beside
@@ -159,11 +162,12 @@ impl MovedWays {
 }
 
 /// The place that counts a change after which `written` leads to `target`. Each file that the bundle
-/// holds counts by itself. A module can make new files without end, so all of these count as one.
+/// holds counts by itself. A module can make new files without end, so all of these count as one. No
+/// path holds the separator.
 fn place(written: &Path, target: &Path, plan: &Plan) -> PathBuf {
     let mut place = written.as_os_str().to_owned();
-    if plan.exact.contains_key(target) {
-        place.push("\n");
+    if plan.exact.get(target) == Some(&Action::Rebuild) {
+        place.push("\0");
         place.push(target);
     }
     place.into()

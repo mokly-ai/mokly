@@ -14,9 +14,12 @@ const heading = /^\/\/ (?:import|require)\((".*")\) in (.+)\n/gm;
 const table =
   /(?:var \S+ = __glob\d*|var \S+;\nvar \S+ = __esm\d*\(\{\n {2}.+\(\) \{\n {4}\S+ = __glob\d*)\(\{(?:\n([^]*?)\n *)?\}\);\n/y;
 const row = /^ +("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'): \(\) => (.*)/;
-/** The function that runs a module, and the name of that module. A row of a table calls it. */
+/**
+ * The function that runs a module, and the name of that module. A row of a table calls it. A name
+ * that is an identifier has no quotes.
+ */
 const runner =
-  /^var (\S+) = __(?:esm|commonJS)\d*\(\{\n {2}(?:async )?("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\(/gm;
+  /^var (\S+) = __(?:esm|commonJS)\d*\(\{\n {2}(?:async )?([\w$]+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\(/gm;
 const call = /[\w$]+(?=\(\))/g;
 
 /** The names of one pattern of a module, or none when the code gives no clear answer. */
@@ -106,7 +109,7 @@ function runners(code: string, file: (module: string) => string) {
   const twice = new Set<string>();
   for (const [, name, module] of code.matchAll(runner)) {
     if (runs.has(name!)) twice.add(name!);
-    const text = quoted(module!);
+    const text = /^["']/.test(module!) ? quoted(module!) : module;
     if (text !== undefined) runs.set(name!, file(text));
   }
   for (const name of twice) runs.delete(name);
