@@ -9,7 +9,12 @@ import { missingFile } from "./file-digests.js";
 import { bareSpecifier } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
-import { mappedSide, resolveNodeFile, sideModule } from "./vite-node-files.js";
+import {
+  mappedSide,
+  nativeRequire,
+  resolveNodeFile,
+  sideModule,
+} from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
 import { recordNodeImport } from "./vite-node-loads.js";
 import type { ViteLookup } from "./vite-resolution.js";
@@ -94,6 +99,13 @@ function installHooks(): void {
       } else result = next(specifier, context);
       recordLocalModule(result.url);
       return result;
+    },
+    load(url, context, nextLoad) {
+      const paths = viteConfigLookup()?.paths;
+      const loaded = nextLoad(url, context);
+      return paths && mappedSide(paths)
+        ? nativeRequire(context, loaded)
+        : loaded;
     },
   });
   installed = true;
