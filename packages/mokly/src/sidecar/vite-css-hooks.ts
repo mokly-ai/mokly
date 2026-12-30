@@ -5,6 +5,7 @@ import { stripVTControlCharacters } from "node:util";
 
 import type { Plugin, ResolvedConfig } from "vite";
 
+import { OutsideRootsError } from "./module-path-errors.js";
 import { recordLookups } from "./resolution-lookups.js";
 import {
   viteCssModule,
@@ -82,19 +83,10 @@ export function configureViteCss(
     // Vite's Sass and Less lookups never read the public directory.
     const plain = options.extensions?.join() === ".css";
     return async (source, importer, aliasOnly, ...rest) => {
-      const { current } = css;
-      if (!current || aliasOnly)
-        return original(source, importer, aliasOnly, ...rest);
+      if (aliasOnly) return original(source, importer, aliasOnly, ...rest);
       const file = source.startsWith("file:") ? fileURLToPath(source) : source;
-      const resolved = await recordLookups(current.lookups, async () => {
-        // Vite lists the public files once, so a kept setup misses a new one.
-        if (
-          plain &&
-          recordVitePublicFile(lookup, source, config.publicDir) &&
-          lookup.paths !== setupPaths
-        )
-          css.stalePublicFiles = true;
-        return resolveViteStylesheet(
+      const resolve = () =>
+        resolveViteStylesheet(
           lookup,
           file,
           importer,
@@ -102,6 +94,23 @@ export function configureViteCss(
           (target, from) => packages(target, from, aliasOnly, ...rest),
           options,
         );
+      const { current } = css;
+      // The hook of a plugin, such as Tailwind's, reports its own files. It can
+      // read a file outside the roots, which is then no input.
+      if (!current)
+        return resolve().catch((error: unknown) => {
+          if (!(error instanceof OutsideRootsError)) throw error;
+          return original(source, importer, aliasOnly, ...rest);
+        });
+      const resolved = await recordLookups(current.lookups, () => {
+        // Vite lists the public files once, so a kept setup misses a new one.
+        if (
+          plain &&
+          recordVitePublicFile(lookup, source, config.publicDir) &&
+          lookup.paths !== setupPaths
+        )
+          css.stalePublicFiles = true;
+        return resolve();
       });
       if (resolved) await current.read(resolved, importer);
       return resolved;

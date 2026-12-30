@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import type { TestContext } from "node:test";
+
+import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
+
+import { viteFixture, viteFixtureWorker } from "./fixtures/vite/support.js";
+import { pkg, probe, sides, workspace } from "./fixtures/vite_workspace.js";
+import {
+  build,
+  git,
+  staticComparisonRoots,
+  write,
+} from "./helpers/static_changes.js";
+
+const tailwind =
+  'import tailwindcss from "@tailwindcss/vite"; export default { plugins: [tailwindcss()] };';
+const stylesheet = "src/site.css";
+
+const screen = (columns: number) => `
+  import { defineScreen } from "@mokly/mokly";
+  import "./site.css";
+  export const screen = defineScreen({
+    path: "vite", title: "Vite", description: "",
+    render: () => <p className="grid-cols-${columns}">Columns</p>,
+  });
+`;
+
+test("Changes renders a base whose stylesheet imports Tailwind from the selected installation", async (context) => {
+  const { root } = await viteFixture(context);
+  await fs.rm(path.join(root, "src"), { recursive: true });
+  for (const [file, text] of [
+    [".gitignore", "node_modules\n.context\n"],
+    [
+      "mokly.config.json",
+      JSON.stringify({
+        compiler: "vite",
+        roots: [{ dir: "src" }],
+        review: { base: "fixture-base" },
+      }),
+    ],
+    ["vite.config.ts", tailwind],
+    [stylesheet, '@import "tailwindcss" source(none);\n@source "./";'],
+    ["src/screen.mockup.tsx", screen(3)],
+  ] as const)
+    await write(root, file, text);
+  await git(root, "init", "-q");
+  await git(root, "config", "user.name", "Mokly Test");
+  await git(root, "config", "user.email", "test@example.com");
+  await git(root, "add", ".");
+  await git(root, "commit", "-qm", "three columns");
+  await git(root, "branch", "fixture-base");
+  await write(root, "src/screen.mockup.tsx", screen(4));
+  await git(root, "commit", "-qam", "four columns");
+
+  const { index, output, stderr } = await build(root);
+  assert.ok(index.comparisonUrl, stderr);
+  assert.deepEqual(
+    index.screens.map(({ path, changes }) => ({ path, ...changes })),
+    [{ path: "vite", status: "ready", included: true, kind: "changed" }],
+  );
+  const roots = staticComparisonRoots(index.comparisonUrl);
+  for (const [side, columns] of [
+    ["before", 3],
+    ["after", 4],
+  ] as const) {
+    const css = await fs.readFile(
+      path.join(output, roots[side], "styles/src/screen.mockup.tsx.css"),
+      "utf8",
+    );
+    assert.deepEqual(css.match(/\.grid-cols-\d/gu), [`.grid-cols-${columns}`]);
+  }
+});
+
+async function transform(
+  context: TestContext,
+  { params }: Awaited<ReturnType<typeof workspace>>,
+  side: (typeof sides)[number],
+) {
+  const setup = { ...params(side), entryFiles: [] };
+  const { sidecar } = await viteFixtureWorker(context, setup.sourceRoot);
+  const result = await sidecar.call<ViteCssResult>("transformViteCss", {
+    setup,
+    stylesheet,
+    file: path.join(setup.sourceRoot, stylesheet),
+  });
+  await sidecar.call("shutdown");
+  return result;
+}
+
+for (const side of sides)
+  test(`Tailwind on the ${side} imports the source of a workspace stylesheet`, async (context) => {
+    const fixture = await workspace(context, probe);
+    await fixture.write(side, "vite.config.mjs", tailwind);
+    await fixture.write(
+      side,
+      stylesheet,
+      '@import "local/theme.css";\n.site { @apply underline; }\n@import "tailwindcss" source(none);',
+    );
+    const { text, dependencies } = await transform(context, fixture, side);
+    assert.match(text, new RegExp(`\\.source-${side} `, "u"));
+    assert.match(text, /text-decoration-line: underline/u);
+    assert.ok(Object.hasOwn(dependencies, `${pkg}/src/theme.css`));
+  });
+
+test("Tailwind keeps its import of a stylesheet outside the roots", async (context) => {
+  const fixture = await workspace(context, probe);
+  await fixture.write("head", "vite.config.mjs", tailwind);
+  await fs.writeFile(
+    path.join(fixture.roots.head, "../outside.css"),
+    ".outside { color: teal }",
+  );
+  await fixture.write(
+    "head",
+    stylesheet,
+    '@import "../../outside.css";\n@import "tailwindcss" source(none);',
+  );
+  const { text } = await transform(context, fixture, "head");
+  assert.match(text, /\.outside /u);
+});
