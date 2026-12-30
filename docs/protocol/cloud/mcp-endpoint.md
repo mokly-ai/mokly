@@ -95,15 +95,15 @@ request, then the entries of its publication and its comments.
 
 ## Tools
 
-| Tool                 | Scope               | Reads                                                           |
-| -------------------- | ------------------- | --------------------------------------------------------------- |
-| `list_projects`      | `projects:read`     | The projects of the person                                      |
-| `list_branches`      | `publications:read` | The branches of a project                                       |
-| `list_pull_requests` | `publications:read` | The pull requests of a project                                  |
-| `list_entries`       | `publications:read` | The entries of a publication, and what changed against its base |
-| `read_entry`         | `publications:read` | The HTML of one view of an entry, and its address in the viewer |
-| `list_comments`      | `reviews:read`      | The comment threads of a branch or a pull request               |
-| `read_thread`        | `reviews:read`      | The comments of one thread                                      |
+| Tool                  | Scope               | Reads                                                           |
+| --------------------- | ------------------- | --------------------------------------------------------------- |
+| `list_projects`       | `projects:read`     | The projects of the person                                      |
+| `list_branches`       | `publications:read` | The branches of a project                                       |
+| `list_pull_requests`  | `publications:read` | The pull requests of a project                                  |
+| `list_entries`        | `publications:read` | The entries of a publication, and what changed against its base |
+| `read_entry`          | `publications:read` | The HTML of one view of an entry, and its address in the viewer |
+| `list_comments`       | `reviews:read`      | The comment threads of a branch or a pull request               |
+| `read_comment_thread` | `reviews:read`      | The comments of one comment thread                              |
 
 `tools/list` gives the tools whose scope the credential holds, in this order.
 Each tool is marked as read only.
@@ -124,19 +124,19 @@ Tool arguments are a JSON object. A tool refuses a name that it does not know.
 A tool error is a result with `isError`, so that the agent can correct its
 call:
 
-| Case                                                          | Text                                                                                |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Invalid arguments                                             | Invalid arguments: {cause}.                                                         |
-| A project that does not exist, or that the person cannot open | Project not found. Call list_projects to see the projects.                          |
-| A publication that is missing, not ready or expired           | Publication not found. Call list_branches to see the current publications.          |
-| A publication of an older index version                       | This publication has an older format. Publish the branch again to read its entries. |
-| An entry that the publication does not hold                   | Entry not found. Call list_entries to see the entries.                              |
-| An entry without HTML                                         | A use case has no HTML. Read the screens of its steps.                              |
-| A removed entry                                               | This entry was removed, so this publication holds no HTML for it.                   |
-| A view that the entry does not have                           | This entry has no such view. Its views are {views}.                                 |
-| A branch or a pull request that the project does not list     | Reference not found. Call list_branches or list_pull_requests to see them.          |
-| Comments of a project of which the person is no member        | Only members of this project can read its comments.                                 |
-| A thread that does not exist, or that the person cannot read  | Thread not found. Call list_comments to see the threads of a branch.                |
+| Case                                                                 | Text                                                                                 |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Invalid arguments                                                    | Invalid arguments: {cause}.                                                          |
+| A project that does not exist, or that the person cannot open        | Project not found. Call list_projects to see the projects.                           |
+| A publication that is missing, not ready or expired                  | Publication not found. Call list_branches to see the current publications.           |
+| A publication of an older index version                              | This publication has an older format. Publish the branch again to read its entries.  |
+| An entry that the publication does not hold                          | Entry not found. Call list_entries to see the entries.                               |
+| An entry without HTML                                                | A use case has no HTML. Read the screens of its steps.                               |
+| A removed entry                                                      | This entry was removed, so this publication holds no HTML for it.                    |
+| A view that the entry does not have                                  | This entry has no such view. Its views are {views}.                                  |
+| A branch or a pull request that the project does not list            | Reference not found. Call list_branches or list_pull_requests to see them.           |
+| Comments of a project of which the person is no member               | Only members of this project can read its comments.                                  |
+| A comment thread that does not exist, or that the person cannot read | Comment thread not found. Call list_comments to see the comment threads of a branch. |
 
 ### Lists Of Projects And References
 
@@ -201,8 +201,9 @@ branch name, and `pullRequest` is a number. It gives `items`, the threads in the
 [scope](./screen-comments.md#scope) of that reference, newest first, and a
 nullable `nextCursor`. The threads of a pull request are not in the list of its
 branch. `path` keeps the threads on one entry. Without `state`,
-the list holds the threads of both states. `read_thread` takes `thread`, the
-ID of a thread, and an optional `cursor`.
+the list holds the threads of both states. `read_comment_thread` takes
+`commentThread`, the ID of a comment thread, and an optional `cursor`. In this
+section, a thread is a comment thread, not a [thread](./threads.md) of work.
 
 A thread has these fields:
 
@@ -232,7 +233,7 @@ because most people keep the default name.
 
 When the threads do not fit, the list keeps the first that fit, and
 `nextCursor` continues after them. A thread that does not fit alone gives the
-first of its comments that fit, and `read_thread` continues after them with the
+first of its comments that fit, and `read_comment_thread` continues after them with the
 `nextCursor` of that thread. A comment that is deleted between two calls hides
 no other comment.
 
