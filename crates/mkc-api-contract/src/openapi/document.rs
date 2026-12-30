@@ -11,7 +11,7 @@ use super::{
     agent_logins, agent_pull_requests, agent_session_tabs, agent_sessions, api_keys, approvals,
     billing, builds, catalogue_access, comments, configuration, connect, feedback, github, grants,
     health, live, members, oauth, projects, publications, publish_targets, screen_grants,
-    start_branches, uploads, view_sandboxes, workspaces,
+    start_branches, threads, uploads, view_sandboxes, workspaces,
 };
 
 /// Root metadata for the complete Rust-owned HTTP contract.
@@ -25,7 +25,7 @@ use super::{
         (name = "Account", description = "Sessions, identity, installation selection and feedback."),
         (name = "Connect", description = "Code exchange for mokly connect."),
         (name = "Workspace", description = "Workspaces, projects, settings, billing and publications."),
-        (name = "Review", description = "Screen threads and publication approvals."),
+        (name = "Review", description = "Screen comment threads and publication approvals."),
     ),
     security(("session" = [])),
     components(responses(ErrorResponse)),
@@ -64,6 +64,7 @@ impl OpenApi for ApiDoc {
             screen_grants::Doc::openapi(),
             agent_session_tabs::Doc::openapi(),
             start_branches::Doc::openapi(),
+            threads::Doc::openapi(),
             view_sandboxes::Doc::openapi(),
             live::Doc::openapi(),
             publications::Doc::openapi(),

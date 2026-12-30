@@ -4,15 +4,15 @@ import type { AgentDiscovery } from "../../data/agent-discovery";
 import { everyBranch, everyPullRequest } from "../../data/publications";
 import type { PagedItems, PublicationRef } from "../../data/publications";
 import { referenceRowState } from "../build-state";
+import { rowTarget, sameReference } from "../ref-row";
+import type { RefRow } from "../ref-row";
 import { shortSha } from "../resolution";
-import { rowTarget, sameReference } from "../switcher-row";
-import type { RefRow } from "../switcher-row";
 
 import { branchEntries } from "./branch-entries";
 import type { BranchEntry } from "./branch-entries";
 import type { PanelRow } from "./panel-rows";
 
-/** Everything the switcher shows, read so that no row states another's facts. */
+/** Everything the command palette shows, read so that no row states another's facts. */
 export interface Refs {
   /** The Branches group: the branch list, with the agent branches among it. */
   branches: readonly BranchEntry[];
@@ -35,11 +35,11 @@ const noAgentBranches: PagedItems<AgentBranch> = {
  * row itself, so nothing here asks a reference for its history. What scales is
  * pages rather than references — one read per page of each list, bounded by
  * `referencePageLimit`. Each list is followed to its last page, because a
- * switcher that showed only the first fifty branches would leave a reader
+ * palette that showed only the first fifty branches would leave a reader
  * unable to reach the rest and say nothing about it, and a list that stopped
  * at the cap makes the whole read capped. The agent branches are read only
  * with `discovery`, the leave of a deployment that runs branch sandboxes, so
- * elsewhere the switcher makes only the reads of a project without them. A
+ * elsewhere the command palette makes only the reads of a project without them. A
  * read of the agent branches that fails, such as for a reader without member
  * access, lists none, so the other rows show as they do on a project without
  * them.
@@ -59,6 +59,7 @@ export async function readRefs(
   const branchRows = branches.items.map((branch): RefRow => ({
     ref: { kind: "branch", name: branch.name },
     title: branch.name,
+    branch: branch.name,
     ready: branch.latestPublicationId,
     newest: branch.newestPublication,
     newestBuild: branch.newestBuild,
@@ -68,6 +69,7 @@ export async function readRefs(
     pullRequests: pullRequests.items.map((pull) => ({
       ref: { kind: "pull-request", number: pull.number },
       title: "#" + pull.number + " " + pull.title,
+      branch: pull.fork ? undefined : pull.branch,
       author: pull.author ?? undefined,
       ready: pull.latestPublicationId,
       newest: pull.newestPublication,

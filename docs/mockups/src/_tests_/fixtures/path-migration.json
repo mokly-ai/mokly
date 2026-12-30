@@ -1838,44 +1838,6 @@
     "module": "docs/mockups/src/entries/app/viewer/branch/unreadable.mockup.tsx"
   },
   {
-    "oldId": "viewer-switcher",
-    "path": "app/viewer/menus/switcher",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx"
-  },
-  {
-    "oldId": "viewer-switcher-empty",
-    "path": "app/viewer/menus/switcher/empty",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx",
-    "parent": "app/viewer/menus/switcher",
-    "slug": "empty"
-  },
-  {
-    "oldId": "viewer-switcher-loading",
-    "path": "app/viewer/menus/switcher/loading",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx",
-    "parent": "app/viewer/menus/switcher",
-    "slug": "loading"
-  },
-  {
-    "oldId": "viewer-switcher-error",
-    "path": "app/viewer/menus/switcher/error",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx",
-    "parent": "app/viewer/menus/switcher",
-    "slug": "error"
-  },
-  {
-    "oldId": "viewer-switcher-no-branches",
-    "path": "app/viewer/menus/switcher/no-branches",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx",
-    "parent": "app/viewer/menus/switcher",
-    "slug": "no-branches"
-  },
-  {
     "oldId": "design-site-tour",
     "path": "marketing-site/tour",
     "kind": "use-case",

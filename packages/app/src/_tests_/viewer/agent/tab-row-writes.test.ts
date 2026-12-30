@@ -25,6 +25,7 @@ import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
 import { noFiles } from "./files-fixture";
+import { madeBranch } from "./made-branch-fixture";
 
 /*
  * The tab row of the Agent tab in a DOM: the × of the shown tab and the
@@ -145,7 +146,7 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
     view: agentView({
       access,
       follow,
-      start: { status: "loading" },
+      shown: madeBranch,
       readerId: reader.id,
       choice: tab.choice,
       refusal: undefined,
@@ -154,7 +155,8 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
     apply: () => undefined,
     refresh: () => undefined,
     onRetryWorkspace: () => undefined,
-    onRetryStart: () => undefined,
+    onRetryListed: () => undefined,
+    onNewThread: () => undefined,
     tab,
     field: { current: null },
     exits: {

@@ -24,6 +24,8 @@ import {
   agentSession,
 } from "../../data/agent-fixtures";
 
+import { madeBranch } from "./made-branch-fixture";
+
 /*
  * The line of a skipped login over the reader's composer: which login it
  * names, and when the tab reads the logins again, through the real API
@@ -122,7 +124,7 @@ test("the key of a failed turn is the end of the newest failed turn of the reade
         spent: null,
       },
       follow,
-      start: { status: "loading" },
+      shown: madeBranch,
       readerId: reader.id,
       choice: { selected: shown, draft: false },
       refusal: undefined,

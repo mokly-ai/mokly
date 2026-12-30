@@ -9,7 +9,7 @@ The site's separate tour belongs to Design at
   email/sign-in → app/account/create-workspace → app/account/install-app →
   app/account/choose-repository → app/account/project-created →
   app/viewer/branch/live/starting.
-- `app/flows/browse`: app/viewer/branch → app/viewer/menus/switcher →
+- `app/flows/browse`: app/viewer/branch → app/viewer/menus/command-palette/threads →
   app/viewer/pull-request → app/viewer/menus/command-palette/history →
   app/viewer/menus/share.
 
@@ -25,9 +25,12 @@ The site's separate tour belongs to Design at
   app/account/choose-repository/private → app/account/choose-repository/private/opening →
   app/settings/billing/repository-step → app/account/choose-repository/private/team →
   app/account/project-created/private → app/viewer/branch/live/starting.
-- `app/flows/agent`: app/viewer/branch →
-  app/viewer/branch/agent/new-branch → app/viewer/branch/agent/loading →
+- `app/flows/agent`: app/viewer/branch/agent/loading →
   app/viewer/branch/agent/working → app/viewer/branch/agent.
+
+- `app/flows/threads`: app/viewer/threads → app/viewer/threads/new →
+  app/viewer/threads/starting → app/viewer/threads/menu →
+  app/viewer/menus/command-palette/threads.
 
 The two email steps use the Design screens in [Email](./email.md). A journey
 may include a Design screen when that document is what the reader sees next.
@@ -35,10 +38,11 @@ may include a Design screen when that document is what the reader sees next.
 Onboarding ends inside the new project's viewer, where its Open project action
 reaches the default branch's first build running in the stage; a journey may
 use a named state entry as a step when that state is part of its scenario, and
-the entry is still the owning screen for it. Browse follows Cal from the branch he is reading, through the switcher
-into a pull request, then its history and its link. Agent follows Cal from the
-branch he reads, through the + and the New branch dialog, the start of the new
-branch's sandbox and a working turn, to a finished turn. The private project journey follows a Free owner through
+the entry is still the owning screen for it. Browse follows Cal from the branch he is reading, through the palette's Threads tab into a pull request, then its history and its link. Agent follows Cal from the
+start of a thread's sandbox through a working turn to a finished turn, and then
+through a message with files and one with a selection. Threads follows Cal from
+the panel through the New thread box, the start and a thread's menu to the
+palette. The private project journey follows a Free owner through
 Upgrade and the Checkout landing to the repository step on Team and the first
 build. The steps omit Stripe's Checkout page.
 

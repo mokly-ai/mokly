@@ -15,6 +15,7 @@ import type {
   AgentAccess,
   AgentTab,
   CommentsView,
+  ThreadsView,
   InspectTab,
 } from "./published-viewer-types";
 
@@ -64,9 +65,12 @@ type ViewerScreenProps = {
       comments?: CommentsView;
       /** Whether the reader has the Comments tab, a reader with member access. */
       commentsTab?: boolean;
+      /** The Threads panel above the catalogue. */
+      threads?: ThreadsView;
       /** The view that the address names, such as `desktop-light`. */
       addressedView?: string;
       publication?: never;
+      rail?: never;
       cloud?: never;
       children?: never;
       waiting?: never;
@@ -74,6 +78,8 @@ type ViewerScreenProps = {
   | ({
       published?: false;
       publication: ReactNode;
+      /** The Threads panel beside a stage with no catalogue. */
+      rail?: ReactNode;
       /** What the cloud machine behind the reference does, where it has one. */
       cloud?: CloudState;
       publishedSubject?: never;
@@ -84,6 +90,7 @@ type ViewerScreenProps = {
       inspect?: never;
       comments?: never;
       commentsTab?: never;
+      threads?: never;
       addressedView?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
@@ -119,8 +126,10 @@ export function ViewerScreen({
   inspect,
   comments,
   commentsTab,
+  threads,
   addressedView,
   publication,
+  rail,
   cloud,
   waiting,
   children,
@@ -153,6 +162,7 @@ export function ViewerScreen({
           {...(inspect === undefined ? {} : { inspect })}
           {...(comments === undefined ? {} : { comments })}
           {...(commentsTab === undefined ? {} : { commentsTab })}
+          {...(threads === undefined ? {} : { threads })}
           {...(addressedView === undefined ? {} : { addressedView })}
         />
       ) : (
@@ -165,6 +175,7 @@ export function ViewerScreen({
             workspace={workspace}
             project={project}
             waiting={waiting}
+            rail={rail}
             {...(cloud === undefined ? {} : { cloud })}
           >
             {children}

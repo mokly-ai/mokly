@@ -8,7 +8,8 @@ use utoipa::openapi::{RefOr, Schema};
 
 use crate::error_data::{
     ActiveBuild, AgentLoginRequired, AgentMinutesSpent, AgentSandboxLimit, BuildIneligible,
-    DuplicateProject, PlanRequired, PublishedBuild, SlugConflict, VersionConflict,
+    DuplicateProject, PlanRequired, PublishedBuild, SlugConflict, ThreadBranchTaken,
+    VersionConflict,
 };
 
 use super::reasons;
@@ -48,7 +49,7 @@ impl ReasonData {
 }
 
 /// Every reason with typed `data`; the envelope of every other reason omits it.
-pub(super) const REASON_DATA: [ReasonData; 10] = [
+pub(super) const REASON_DATA: [ReasonData; 11] = [
     ReasonData::of::<VersionConflict>(&[reasons::VERSION_CONFLICT]),
     ReasonData::of::<DuplicateProject>(&[reasons::DUPLICATE_PROJECT]),
     ReasonData::of::<PlanRequired>(&[reasons::PLAN_REQUIRED]),
@@ -62,4 +63,5 @@ pub(super) const REASON_DATA: [ReasonData; 10] = [
     ]),
     ReasonData::of::<ActiveBuild>(&[reasons::BUILD_ALREADY_ACTIVE]),
     ReasonData::of::<PublishedBuild>(&[reasons::BUILD_ALREADY_PUBLISHED]),
+    ReasonData::of::<ThreadBranchTaken>(&[reasons::THREAD_BRANCH_TAKEN]),
 ];

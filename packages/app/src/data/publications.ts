@@ -42,7 +42,7 @@ export const defaultPageSize = 50;
 /**
  * How many pages of one viewer reference or Share screen list are read.
  *
- * The switcher shows every branch and pull request, so it follows the cursor
+ * The command palette shows every branch and pull request, so it follows the cursor
  * until the list is exhausted. The cap is what keeps a pathological repository
  * from being an unbounded read. Share follows the same bound: twenty pages is
  * `referencePageLimit` times `defaultPageSize` rows, which these reads request — the API's

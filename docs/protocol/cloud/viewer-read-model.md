@@ -219,13 +219,12 @@ excluded. Admission and listing use one projection and one bound.
 
 Return the configured app origin plus
 `/:workspaceSlug/:projectSlug/publications/:publicationId`, with optional query
-keys in the order `catalogueScreen`, `viewport`, `scheme`, `thread`, encoded
-once. Access is `public` for a public project and `members` otherwise; no grant,
+keys in the order `catalogueScreen`, `viewport`, `scheme`, `commentThread`, encoded once. Access is `public` for a public project and `members` otherwise; no grant,
 membership, cookie or token is created. Require a ready, unexpired publication.
 
 Only these four optional keys are accepted. `screen` is rejected. `view`,
 `panel`, unknown keys, duplicates and empty values are rejected with
-`validation-failed`. A `thread` that is not a UUID, that the caller cannot read,
+`validation-failed`. A `commentThread` that is not a UUID, that the caller cannot read,
 or that is not in the [scope](./screen-comments.md#scope) of the publication is
 rejected with `validation-failed` too. Screen paths must exist in the
 comparison-backed publication's current screen views, meet the entry-path

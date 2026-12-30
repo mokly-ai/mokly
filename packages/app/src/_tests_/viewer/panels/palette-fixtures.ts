@@ -6,6 +6,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import type { ViewerScheme, ViewerView } from "../../../viewer/host";
 import type { BranchEntry } from "../../../viewer/panels/branch-entries";
+import type { ThreadOpening } from "../../../viewer/panels/open-thread";
 import type { PaletteActionInput } from "../../../viewer/panels/palette-actions";
 import { repositoryRoot } from "../../root";
 import { attempt } from "../build-fixtures";
@@ -58,13 +59,22 @@ export function branch(name: string, time?: string): BranchEntry {
   };
 }
 
+/** No open of a reference as a thread runs or failed. */
+export const noOpening: ThreadOpening = {
+  open: () => undefined,
+  restore: () => undefined,
+  opening: undefined,
+  error: undefined,
+  cause: undefined,
+};
+
 /** What the actions read, with every control offered unless a case says. */
 export function actionInput(
   over: Partial<PaletteActionInput> = {},
 ): PaletteActionInput {
   const nothing = () => undefined;
   return {
-    newBranch: nothing,
+    newThread: nothing,
     share: nothing,
     copyLink: async () => true,
     view: "all" as ViewerView,

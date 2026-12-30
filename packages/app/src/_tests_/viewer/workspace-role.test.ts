@@ -63,6 +63,7 @@ const refused: Project = {
   publishingAllowed: false,
   automaticBuilds: false,
   repositoryConnected: true,
+  defaultBranch: "main",
   buildsAvailable: true,
   canRequestBuilds: true,
   canStartAgents: true,

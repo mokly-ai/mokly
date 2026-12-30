@@ -36,7 +36,7 @@ export function ViewerStandaloneScreen({ viewport }: { viewport: Viewport }) {
 /**
  * The branch with nothing published, read by Sam, a reviewer, in a deployment
  * that runs no branch sandboxes: the stage starts no sandbox and reads one
- * line, and his bar has no New branch's +.
+ * line, and his Threads panel has no +.
  */
 export function ViewerStandaloneEmptyScreen({
   viewport,
@@ -216,7 +216,7 @@ export function ViewerStandaloneCatalogueErrorScreen({
 /**
  * The same branch in a private project the free plan publishes nothing to.
  * A private project on Free starts no branch either, so this page and the
- * other pages of that project draw no New branch's +.
+ * other pages of that project draw no + in the Threads panel.
  */
 export function ViewerStandalonePlanScreen({
   viewport,
@@ -255,7 +255,7 @@ export function ViewerStandalonePlanReaderScreen({
  * The same private project while its workspace ownership cannot be read.
  * The project capability already refused publishing; the ownership read only
  * decides whether this reader is offered Upgrade. The stage names the failed
- * read and keeps the switcher the chrome already holds.
+ * read and keeps the pill the chrome already holds.
  */
 export function ViewerStandaloneWorkspaceUnreadableScreen({
   viewport,

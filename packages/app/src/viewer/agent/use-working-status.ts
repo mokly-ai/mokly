@@ -25,8 +25,8 @@ const saidMs = 5_000;
 /**
  * The starts of work of the viewer's Agent tab, which outlive the tab's
  * content, and the follow's `apply`, through which they hear the writes of the
- * tab. `started` is what a start from the default branch or the New branch
- * dialog made.
+ * tab. `started` is what a start from a draft or the New thread
+ * box made.
  */
 export function useWorkingStarts(
   apply: (write: AgentFollowWrite) => void,

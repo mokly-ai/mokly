@@ -22,6 +22,7 @@ import { project } from "../stage-view-fixtures";
 
 import { noContext } from "./context-fixture";
 import { noFiles } from "./files-fixture";
+import { madeBranch } from "./made-branch-fixture";
 
 /*
  * The lines over the reader's own composer, in a DOM: the line of a skipped
@@ -127,7 +128,7 @@ async function drawn(
           view: agentView({
             access,
             follow,
-            start: { status: "loading" },
+            shown: madeBranch,
             readerId: reader.id,
             choice: tab.choice,
             refusal: undefined,
@@ -137,7 +138,8 @@ async function drawn(
           refresh: nothing,
           skipped,
           onRetryWorkspace: nothing,
-          onRetryStart: nothing,
+          onRetryListed: nothing,
+          onNewThread: nothing,
           tab,
           field: { current: null },
           exits: {

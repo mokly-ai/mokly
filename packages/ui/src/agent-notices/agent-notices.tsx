@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { AgentGlyph, filled } from "../agent-shared/agent-shared.js";
 
 /**
- * Where a notice stands: `panel` under the log with the panel's inset, or
+ * Where a notice or a line stands: `panel` under the log with the panel's inset, or
  * `plain` without one, in a host's frame that keeps its own, such as a
  * dialog's body.
  */
@@ -65,11 +65,13 @@ export function AgentNotice({
  * words, which take the room and wrap where they must, and the host's
  * optional control at its end, such as Replace. The `warning` tone draws the
  * glyph in the warning ink, such as for low credits or a skipped login. A
- * line under another joins it as one group.
+ * line under another joins it as one group. A `plain` line stands without the
+ * hairline and the inset, in line with the host's own text.
  */
 export function AgentLine({
   action,
   children,
+  frame = "panel",
   glyph,
   tone,
 }: {
@@ -77,6 +79,7 @@ export function AgentLine({
   action?: ReactNode;
   /** The line's words. */
   children: ReactNode;
+  frame?: AgentNoticeFrame | undefined;
   /** The host's glyph, which assistive technology skips. */
   glyph: ReactNode;
   tone?: "warning" | undefined;
@@ -85,6 +88,7 @@ export function AgentLine({
     <div
       className="mbk-agent-line mbk-reset"
       data-action={filled(action) ? "" : undefined}
+      data-frame={frame}
       data-tone={tone}
       role="status"
     >

@@ -1,6 +1,6 @@
 import { CommentGlyph } from "../../components/comment-icons";
 import type { CommentGlyphName } from "../../components/comment-icons";
-import type { Thread } from "../../data/comments";
+import type { CommentThread } from "../../data/comments";
 
 import { commentCopy } from "./copy";
 import { commentPerson, partAway, partName, viewName } from "./parts";
@@ -30,7 +30,10 @@ export function CommentAvatar({
 }
 
 /** The glyph of a thread's part: its kind, or the absent part's. */
-function partGlyph(thread: Thread, place: ThreadPlace): CommentGlyphName {
+function partGlyph(
+  thread: CommentThread,
+  place: ThreadPlace,
+): CommentGlyphName {
   return partAway(place) ? "away" : thread.anchor.part.kind;
 }
 
@@ -44,7 +47,7 @@ function PartWhere({
   place,
   row,
 }: {
-  thread: Thread;
+  thread: CommentThread;
   place: ThreadPlace;
   row: boolean;
 }) {
@@ -86,7 +89,7 @@ export function PartLine({
   place,
   heading = false,
 }: {
-  thread: Thread;
+  thread: CommentThread;
   place: ThreadPlace;
   heading?: boolean;
 }) {
@@ -108,7 +111,13 @@ export function PartLine({
 }
 
 /** The faces of the people who replied, each once, and the reply count. */
-export function Replies({ thread, count }: { thread: Thread; count: string }) {
+export function Replies({
+  thread,
+  count,
+}: {
+  thread: CommentThread;
+  count: string;
+}) {
   const seen = new Map<string, CommentPerson>();
   for (const comment of thread.comments.slice(1))
     if (!comment.deleted && comment.authorId !== null)

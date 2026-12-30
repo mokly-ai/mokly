@@ -8,14 +8,14 @@ import type { PanelId } from "../../viewer/selection";
 /*
  * The cloud gives the viewer four keys, which its key sheet lists in the
  * Project group: `c` makes the Comments tab current and `a` the Agent tab.
- * Shift+B and Shift+H open the Branches and History tabs through their panel
+ * Shift+B and Shift+H open the Threads and History tabs through their panel
  * values. Each only shows a part of the viewer, so each also acts from a
  * canvas frame. A key that the reader's controls do not offer is absent.
  */
 
 /** The keys under the given controls, and each action that a key ran. */
 function keysOf(
-  offered: Pick<HostKeyActions, "switcher"> & {
+  offered: Pick<HostKeyActions, "threads"> & {
     comments: boolean;
     agent: boolean;
   },
@@ -24,7 +24,7 @@ function keysOf(
   const keys = viewerHostKeys({
     showComments: offered.comments ? () => ran.push("comments tab") : undefined,
     showAgent: offered.agent ? () => ran.push("agent tab") : undefined,
-    switcher: offered.switcher,
+    threads: offered.threads,
     onPanel: (panel: PanelId) => ran.push("panel " + panel),
   });
   const shown = keys.map(({ run: _run, ...key }) => key);
@@ -33,7 +33,7 @@ function keysOf(
 }
 
 test("a reader with both host tabs and a named reference has the four keys, in the sheet's order, and each runs its control's action", () => {
-  assert.deepEqual(keysOf({ comments: true, agent: true, switcher: true }), {
+  assert.deepEqual(keysOf({ comments: true, agent: true, threads: true }), {
     shown: [
       {
         id: "comments",
@@ -43,15 +43,15 @@ test("a reader with both host tabs and a named reference has the four keys, in t
         frames: true,
       },
       { id: "agent", key: "a", label: "Agent", tab: "agent", frames: true },
-      { id: "switcher", key: "Shift+b", label: "Switch branch", frames: true },
+      { id: "threads", key: "Shift+b", label: "Switch branch", frames: true },
       { id: "history", key: "Shift+h", label: "History", frames: true },
     ],
-    ran: ["comments tab", "agent tab", "panel switcher", "panel history"],
+    ran: ["comments tab", "agent tab", "panel threads", "panel history"],
   });
 });
 
 test("a reader without the Agent tab has no `a` key", () => {
-  assert.deepEqual(keysOf({ comments: true, agent: false, switcher: true }), {
+  assert.deepEqual(keysOf({ comments: true, agent: false, threads: true }), {
     shown: [
       {
         id: "comments",
@@ -60,15 +60,15 @@ test("a reader without the Agent tab has no `a` key", () => {
         tab: "comments",
         frames: true,
       },
-      { id: "switcher", key: "Shift+b", label: "Switch branch", frames: true },
+      { id: "threads", key: "Shift+b", label: "Switch branch", frames: true },
       { id: "history", key: "Shift+h", label: "History", frames: true },
     ],
-    ran: ["comments tab", "panel switcher", "panel history"],
+    ran: ["comments tab", "panel threads", "panel history"],
   });
 });
 
 test("a reader without the Comments tab has no `c` key, and while the pill names no reference, Shift+B is absent", () => {
-  assert.deepEqual(keysOf({ comments: false, agent: true, switcher: false }), {
+  assert.deepEqual(keysOf({ comments: false, agent: true, threads: false }), {
     shown: [
       { id: "agent", key: "a", label: "Agent", tab: "agent", frames: true },
       { id: "history", key: "Shift+h", label: "History", frames: true },

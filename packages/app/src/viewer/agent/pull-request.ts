@@ -15,7 +15,7 @@ export type PullRequestOffer =
 
 /**
  * The offer of the branch line. An open pull request is linked. Else Open
- * pull request shows once the branch is on GitHub, to a reader who can add a
+ * pull request shows once the branch has a commit on GitHub, to a reader who can add a
  * session, while the API can use the reader's GitHub token: a press without
  * it can only fail, and the sign-in notice is the tab's one prompt.
  */
@@ -32,8 +32,8 @@ export function pullRequestOffer(input: {
       url: branch.pullRequest.url,
     };
   }
-  if (!branch.onGitHub || !input.canAdd || input.signInRequired)
-    return { kind: "none" };
+  const ready = branch.onGitHub && branch.commits > 0;
+  if (!ready || !input.canAdd || input.signInRequired) return { kind: "none" };
   return { kind: "open" };
 }
 

@@ -4,7 +4,7 @@ import type { ElementRef, InstanceRef, ViewerMarker } from "@mokly/viewer";
 
 import { Action } from "../../components/action";
 import { CommentGlyph } from "../../components/comment-icons";
-import type { Thread, ThreadAnchor } from "../../data/comments";
+import type { CommentThread, CommentThreadAnchor } from "../../data/comments";
 
 import { filtered } from "./list";
 import type { ThreadFilter } from "./list";
@@ -50,7 +50,7 @@ function Pin({
   before,
   onOpen,
 }: {
-  thread: Thread;
+  thread: CommentThread;
   place: ThreadPlace;
   selected: boolean;
   before: number;
@@ -111,7 +111,7 @@ function DraftPin({
 }
 
 /** The scope of an anchor: its screen, step, viewport and scheme. */
-function scope(anchor: ThreadAnchor): Omit<InstanceRef, "key"> {
+function scope(anchor: CommentThreadAnchor): Omit<InstanceRef, "key"> {
   return {
     screenPath: anchor.screenPath,
     ...(anchor.stepIndex === undefined ? {} : { stepIndex: anchor.stepIndex }),
@@ -122,7 +122,7 @@ function scope(anchor: ThreadAnchor): Omit<InstanceRef, "key"> {
 
 /** The target of a marker on an anchor's part, or nothing for the screen. */
 export function anchorTarget(
-  anchor: ThreadAnchor,
+  anchor: CommentThreadAnchor,
 ): { instance: InstanceRef } | { element: ElementRef } | undefined {
   const { part } = anchor;
   if (part.kind === "screen") return undefined;
@@ -148,12 +148,12 @@ export function anchorTarget(
  * places its part, and reports each marker's state.
  */
 export function commentMarkers(input: {
-  threads: readonly Thread[];
+  threads: readonly CommentThread[];
   filter: ThreadFilter;
-  places: (thread: Thread) => ThreadPlace;
+  places: (thread: CommentThread) => ThreadPlace;
   selected: string | undefined;
   onOpen: (threadId: string) => void;
-  draft: { anchor: ThreadAnchor; reader: CommentPerson } | undefined;
+  draft: { anchor: CommentThreadAnchor; reader: CommentPerson } | undefined;
 }): ViewerMarker[] {
   const pins = new Map<string, number>();
   /** The count of the pins that already stand on the target's part. */

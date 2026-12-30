@@ -5,64 +5,71 @@ import { setImmediate } from "node:timers/promises";
 
 import { ApiError } from "../../api/errors";
 import type { ApiReason } from "../../api/reasons";
-import type { Thread } from "../../data/comments";
 import type { LiveSubscription } from "../../data/live-client";
 import { watchThreads } from "../../data/thread-watch";
-import type { Resource } from "../../data/use-resource";
+import type { ThreadsShown } from "../../data/thread-watch";
+import type { Thread } from "../../data/threads";
 
 import { agentSchedule } from "./agent-fixtures";
-import { comment, thread, threadScope } from "./comment-fixtures";
+import { thread } from "./thread-fixtures";
+
+const pollMs = 15_000;
 
 const refused = (reason: ApiReason) =>
   new ApiError({
-    code: "not-found",
+    code: "unavailable",
     reason,
     message: "Refused",
     requestId: "request",
-    status: 404,
+    status: 503,
   });
 
-/** A watch whose list and thread reads answer from `stored`. */
-function watcher(t: TestContext, refusal?: ApiReason) {
-  const listed = [thread()];
+const older = thread({ id: "older", activityAt: "2026-12-08T12:00:00Z" });
+const newer = thread({ id: "newer", activityAt: "2026-12-09T12:00:00Z" });
+
+/** A watch of the threads in `api.listed`, whose reads and writes a test holds. */
+async function watcher(t: TestContext, refusal?: ApiReason) {
   const clock = agentSchedule();
-  let subscription: LiveSubscription = {};
-  let shown: Resource<readonly Thread[]> = { status: "loading" };
-  const stored = {
-    listed,
-    threads: new Map(listed.map((item) => [item.id, item])),
+  let subscription: LiveSubscription | undefined;
+  let shown: ThreadsShown | undefined;
+  const api = {
+    listed: [older, newer],
     refusal,
+    reads: 0,
+    /** Holds the answer of a list read that has started. */
     hold: undefined as Promise<void> | undefined,
-    broken: false,
+    write: async (): Promise<Thread> => older,
+    /** Whether the answer of a write is the thread that the server has now. */
+    keeps: true,
   };
-  const calls = { list: 0, threads: [] as string[], left: false };
   const watch = watchThreads({
-    ...threadScope,
+    projectId: "project",
     schedule: clock.schedule,
     live: {
       send: () => false,
-      subscribe: (_projectId, sub) => {
-        subscription = sub;
+      subscribe: (_projectId, next) => {
+        subscription = next;
         return () => {
-          calls.left = true;
+          subscription = undefined;
         };
       },
     },
     reads: {
-      listScreenThreads: async () => {
-        calls.list += 1;
-        const { refusal } = stored;
-        const answer = [...stored.listed];
-        await stored.hold;
+      everyThread: async () => {
+        api.reads += 1;
+        const { refusal } = api;
+        const items = [...api.listed];
+        await api.hold;
         if (refusal) throw refused(refusal);
-        return answer;
+        return { items, truncated: false };
       },
-      getThread: async (id) => {
-        calls.threads.push(id);
-        if (stored.broken) throw refused("unavailable");
-        const found = stored.threads.get(id);
-        if (!found) throw refused("not-found");
-        return found;
+      updateThread: async () => {
+        const answer = await api.write();
+        if (!api.keeps) return answer;
+        api.listed = api.listed.map((item) =>
+          item.id === answer.id ? answer : item,
+        );
+        return answer;
       },
     },
     show: (next) => {
@@ -70,199 +77,145 @@ function watcher(t: TestContext, refusal?: ApiReason) {
     },
   });
   t.after(watch.stop);
+  await setImmediate();
   return {
+    api,
     clock,
-    stored,
-    calls,
     watch,
-    shown: () => shown,
-    ids: () =>
-      shown.status === "ready" ? shown.value.map(({ id }) => id) : shown.status,
-    async notice(id: string) {
-      subscription.onNotice?.({
-        type: "notice",
-        kind: "thread",
-        id,
-        sequence: 2,
-      });
-      await setImmediate();
+    subscription: () => subscription,
+    ids: () => {
+      const state = shown?.threads;
+      return state?.status === "ready"
+        ? state.value.map(({ id }) => id)
+        : state?.status;
     },
-    async resync() {
-      subscription.onResync?.();
-      await setImmediate();
+    title: (id: string) => {
+      const state = shown?.threads;
+      return state?.status === "ready"
+        ? state.value.find((item) => item.id === id)?.title
+        : undefined;
     },
-    socket: (state: "up" | "down") => subscription.onState?.(state),
+    failure: (id: string) => shown?.failures.get(id)?.reason,
   };
 }
 
-test("a notice of a shown thread replaces that thread alone", async (t) => {
-  const page = watcher(t);
-  await setImmediate();
-  page.stored.threads.set(
-    "thread-1",
-    thread({ version: 2, state: "resolved" }),
-  );
-  await page.notice("thread-1");
-  const shown = page.shown();
-  assert.equal(shown.status === "ready" && shown.value[0].state, "resolved");
-  assert.equal(page.calls.list, 1);
+test("the newest activity comes first, also after a write moves a thread", async (t) => {
+  const page = await watcher(t);
+  assert.deepEqual(page.ids(), ["newer", "older"]);
+  page.watch.put({ ...older, activityAt: "2026-12-10T12:00:00Z" });
+  assert.deepEqual(page.ids(), ["older", "newer"]);
 });
 
-test("a notice of a deleted thread removes it", async (t) => {
-  const page = watcher(t);
-  await setImmediate();
-  page.stored.threads.delete("thread-1");
-  await page.notice("thread-1");
-  assert.deepEqual(page.ids(), []);
+test("a change shows at once, and a refusal takes it back and stands until the next change", async (t) => {
+  const page = await watcher(t);
+  const answer = Promise.withResolvers<Thread>();
+  page.api.write = () => answer.promise;
+  const change = page.watch.change("older", { title: "Cards" });
+  assert.equal(page.title("older"), "Cards");
+  answer.reject(refused("unavailable"));
+  await change;
+  assert.equal(page.title("older"), older.title);
+  assert.equal(page.failure("older"), "unavailable");
+
+  page.api.write = async () => ({ ...older, title: "Cards" });
+  const again = page.watch.change("older", { title: "Cards" });
+  assert.equal(page.failure("older"), undefined);
+  await again;
+  assert.equal(page.title("older"), "Cards");
 });
 
-test("a new thread of the screen shows after one list read, and a thread outside the scope is read once", async (t) => {
-  const page = watcher(t);
-  await setImmediate();
-  const added = thread({ id: "thread-2" });
-  page.stored.listed = [added, thread()];
-  page.stored.threads.set("thread-2", added);
-  page.stored.threads.set("other-screen", thread({ id: "other-screen" }));
-  page.stored.threads.set(
-    "other-branch",
-    thread({ id: "other-branch", branch: "main" }),
-  );
-  page.stored.threads.set(
-    "other-pull",
-    thread({ id: "other-pull", pullRequest: 7 }),
-  );
-  await page.notice("thread-2");
-  assert.deepEqual(page.ids(), ["thread-2", "thread-1"]);
-
-  await page.notice("other-screen");
-  await page.notice("other-screen");
-  await page.notice("other-branch");
-  await page.notice("other-branch");
-  await page.notice("other-pull");
-  await page.notice("other-pull");
-  assert.deepEqual(page.calls.threads, [
-    "thread-2",
-    "other-screen",
-    "other-branch",
-    "other-pull",
-  ]);
-  assert.equal(page.calls.list, 3);
-  assert.deepEqual(page.ids(), ["thread-2", "thread-1"]);
+test("an archived thread leaves the list at once and comes back after a refusal", async (t) => {
+  const page = await watcher(t);
+  const answer = Promise.withResolvers<Thread>();
+  page.api.write = () => answer.promise;
+  const change = page.watch.change("newer", { archived: true });
+  assert.deepEqual(page.ids(), ["older"]);
+  answer.reject(refused("unavailable"));
+  await change;
+  assert.deepEqual(page.ids(), ["newer", "older"]);
 });
 
-test("each resync reads the list, and those during a read share one later read", async (t) => {
-  const page = watcher(t);
-  const first = Promise.withResolvers<void>();
+test("the answer of a write wins over a list read that started before it", async (t) => {
+  const page = await watcher(t);
+  const hold = Promise.withResolvers<void>();
+  page.api.hold = hold.promise;
+  page.watch.refresh();
+  const next = Promise.withResolvers<void>();
+  page.api.hold = next.promise;
+  page.watch.put({ ...older, title: "Cards" });
+  hold.resolve();
   await setImmediate();
-  page.stored.hold = first.promise;
-  await page.resync();
-  await page.resync();
-  await page.resync();
-  assert.equal(page.calls.list, 2);
-  first.resolve();
-  await setImmediate();
-  assert.equal(page.calls.list, 3);
-});
-
-test("a visible tab reads the list every 15 seconds only while no socket is open", async (t) => {
-  const page = watcher(t);
-  await setImmediate();
-  page.clock.tick(15_000);
-  await setImmediate();
-  assert.equal(page.calls.list, 2);
-  page.clock.show(false);
-  page.clock.tick(15_000);
-  await setImmediate();
-  assert.equal(page.calls.list, 2);
-  page.clock.show(true);
-  await setImmediate();
-  assert.equal(page.calls.list, 3);
-  page.socket("up");
-  page.clock.tick(15_000);
-  await setImmediate();
-  assert.equal(page.calls.list, 3);
-});
-
-test("a notice whose read fails for a while is caught up by the poll, also with an open socket", async (t) => {
-  const page = watcher(t);
-  await setImmediate();
-  page.socket("up");
-  page.stored.listed = [thread({ version: 2, state: "resolved" })];
-  page.stored.broken = true;
-  await page.notice("thread-1");
-  page.stored.refusal = "unavailable";
-  page.clock.tick(15_000);
-  await setImmediate();
-  assert.equal(page.calls.list, 2);
-  page.stored.refusal = undefined;
-  page.clock.tick(15_000);
-  await setImmediate();
-  const shown = page.shown();
-  assert.equal(shown.status === "ready" && shown.value[0].state, "resolved");
-  page.clock.tick(15_000);
-  await setImmediate();
-  assert.equal(page.calls.list, 3);
-});
-
-test("a failed list keeps the threads that asked for it", async (t) => {
-  const page = watcher(t);
-  await setImmediate();
-  page.socket("up");
-  page.stored.threads.set("elsewhere", thread({ id: "elsewhere" }));
-  page.stored.refusal = "unavailable";
-  await page.notice("elsewhere");
-  page.stored.refusal = undefined;
-  page.clock.tick(15_000);
-  await setImmediate();
-  await page.notice("elsewhere");
-  assert.deepEqual(page.calls.threads, ["elsewhere"]);
-});
-
-test("a failed first read shows its error, and a failed later read keeps the threads", async (t) => {
-  const page = watcher(t, "unavailable");
-  await setImmediate();
-  const failed = page.shown();
-  assert.equal(failed.status === "error" && failed.error.reason, "unavailable");
-
-  page.stored.refusal = undefined;
+  assert.equal(page.title("older"), "Cards");
+  // The read that the write starts is the newer answer.
+  assert.equal(page.api.reads, 3);
+  page.api.listed = [{ ...older, title: "Cards again" }];
+  next.resolve();
   page.watch.refresh();
   await setImmediate();
-  assert.deepEqual(page.ids(), ["thread-1"]);
-  page.stored.refusal = "unavailable";
-  await page.resync();
-  assert.deepEqual(page.ids(), ["thread-1"]);
+  assert.equal(page.title("older"), "Cards again");
+  assert.deepEqual(page.ids(), ["older"]);
 });
 
-test("a list read that refuses the reader takes the threads away", async (t) => {
-  const page = watcher(t);
+test("a late answer of a change gives way to a newer change of another tab", async (t) => {
+  const page = await watcher(t);
+  const answer = Promise.withResolvers<Thread>();
+  page.api.write = () => answer.promise;
+  const change = page.watch.change("older", { title: "Cards" });
+  const newest = { ...older, title: "Cards of another tab" };
+  page.api.listed = [newest, newer];
+  page.watch.refresh();
   await setImmediate();
-  page.stored.refusal = "not-found";
-  await page.resync();
-  const shown = page.shown();
-  assert.equal(shown.status === "error" && shown.error.reason, "not-found");
+  // The server stored this answer before the change of the other tab.
+  page.api.keeps = false;
+  answer.resolve({ ...older, title: "Cards" });
+  await change;
+  await setImmediate();
+  assert.equal(page.title("older"), newest.title);
 });
 
-test("a new comment shows before the read of its thread answers", async (t) => {
-  const page = watcher(t);
+test("a notice reads the list again, and the poll reads only while no socket is open", async (t) => {
+  const page = await watcher(t);
+  assert.deepEqual(page.subscription()?.kinds, ["thread"]);
+  page.api.listed = [newer];
+  page.subscription()?.onNotice?.({
+    type: "notice",
+    kind: "thread",
+    id: "older",
+    sequence: 1,
+  });
   await setImmediate();
-  const reply = comment({ id: "comment-2", body: "Yes" });
-  page.stored.threads.set(
-    "thread-1",
-    thread({ version: 2, comments: [comment(), reply] }),
-  );
-  const read = page.watch.startComment("thread-1")(reply);
-  const before = page.shown();
-  assert.equal(before.status === "ready" && before.value[0].comments.length, 2);
-  await read;
-  const after = page.shown();
-  assert.equal(after.status === "ready" && after.value[0].version, 2);
+  assert.deepEqual(page.ids(), ["newer"]);
+  assert.equal(page.api.reads, 2);
+
+  page.subscription()?.onState?.("up");
+  page.clock.tick(pollMs);
+  await setImmediate();
+  assert.equal(page.api.reads, 2);
+  page.subscription()?.onState?.("down");
+  page.clock.tick(pollMs);
+  await setImmediate();
+  assert.equal(page.api.reads, 3);
 });
 
-test("a stopped watch leaves the project and shows nothing more", async (t) => {
-  const page = watcher(t);
-  page.watch.stop();
+test("a failed read keeps a good list, and the poll reads it again with the socket open", async (t) => {
+  const page = await watcher(t);
+  page.subscription()?.onState?.("up");
+  page.api.refusal = "unavailable";
+  page.watch.refresh();
   await setImmediate();
-  assert.equal(page.calls.left, true);
-  assert.deepEqual(page.clock.intervals(), []);
-  assert.equal(page.ids(), "loading");
+  assert.deepEqual(page.ids(), ["newer", "older"]);
+  page.api.refusal = undefined;
+  page.api.listed = [older];
+  page.clock.tick(pollMs);
+  await setImmediate();
+  assert.deepEqual(page.ids(), ["older"]);
+});
+
+test("a reader without member access hears no notice and polls nothing", async (t) => {
+  const page = await watcher(t, "permission-denied");
+  assert.equal(page.ids(), "error");
+  assert.equal(page.subscription(), undefined);
+  page.clock.tick(pollMs);
+  await setImmediate();
+  assert.equal(page.api.reads, 1);
 });

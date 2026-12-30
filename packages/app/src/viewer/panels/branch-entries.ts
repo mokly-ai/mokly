@@ -1,8 +1,8 @@
 import type { AgentBranch } from "../../data/agent-branches";
-import type { RefRow } from "../switcher-row";
+import type { RefRow } from "../ref-row";
 
 /**
- * The entries of the switcher's Branches group, as `viewer-chrome-agent.md`
+ * The entries of the palette's branches, as `viewer-chrome-agent.md`
  * gives them: one entry for each branch name, the branch list's rows and the
  * project's agent branches, in the branch list's order.
  */
@@ -34,7 +34,7 @@ function compareBytewise(left: string, right: string): number {
 }
 
 /** The name of an entry's branch. */
-function nameOf(entry: BranchEntry): string {
+export function nameOf(entry: BranchEntry): string {
   return entry.kind === "agent" ? entry.branch.name : entry.row.title;
 }
 

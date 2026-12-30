@@ -35,7 +35,7 @@ const pullRequestCards = [
   },
 ] as const;
 
-test("a closed, merged or fork pull request names why and offers only the switcher", () => {
+test("a closed, merged or fork pull request names why and offers only another thread", () => {
   for (const card of pullRequestCards) {
     for (const { where, view, page } of views(card.path)) {
       // The chrome names the pull request and no state, as every pull
@@ -57,7 +57,7 @@ test("a closed, merged or fork pull request names why and offers only the switch
       );
       // The stage names why, with a line only where the reader can do
       // something else, no alert and no way to publish: its one action is the
-      // switcher, with no one to ask and no CI guide.
+      // list of threads, with no one to ask and no CI guide.
       const canvas = byClass(page, "fo-stage-canvas")[0];
       assert.deepEqual(byClass(canvas, "fo-state-title").map(label), [
         card.title,
@@ -76,9 +76,9 @@ test("a closed, merged or fork pull request names why and offers only the switch
         buttons(canvas),
         [
           [
-            "Choose another branch",
+            "Choose another thread",
             "firna-button-primary",
-            "app/viewer/menus/switcher",
+            "app/viewer/menus/command-palette/threads",
           ],
         ],
         where,

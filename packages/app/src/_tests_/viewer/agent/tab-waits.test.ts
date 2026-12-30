@@ -90,7 +90,8 @@ async function drawTab(view: AgentView): Promise<{ reads: number }> {
       asked.reads += 1;
     },
     onRetryWorkspace: () => undefined,
-    onRetryStart: () => undefined,
+    onRetryListed: () => undefined,
+    onNewThread: () => undefined,
     tab: tabState(),
     field: { current: null },
     exits: {

@@ -6,10 +6,10 @@ import { Action } from "../../components/action";
 import {
   deleteComment,
   editComment,
-  setThreadState,
+  setCommentThreadState,
 } from "../../data/comments";
-import type { Comment, Thread } from "../../data/comments";
-import type { ThreadWatchRead } from "../../data/use-thread-watch";
+import type { Comment, CommentThread } from "../../data/comments";
+import type { ThreadWatchRead } from "../../data/use-comment-thread-watch";
 import { useWrite } from "../../settings/write";
 
 import { DeleteQuestion, EditField } from "./change-fields";
@@ -21,12 +21,16 @@ import type { CommentChanges } from "./thread";
 
 /** The writes of an open thread, which a test replaces. */
 export interface ThreadCalls {
-  setThreadState: typeof setThreadState;
+  setCommentThreadState: typeof setCommentThreadState;
   editComment: typeof editComment;
   deleteComment: typeof deleteComment;
 }
 
-const apiCalls: ThreadCalls = { setThreadState, editComment, deleteComment };
+const apiCalls: ThreadCalls = {
+  setCommentThreadState,
+  editComment,
+  deleteComment,
+};
 
 /** Whether a write failed because the thread changed since its last read. */
 function conflicted(caught: unknown): boolean {
@@ -37,7 +41,7 @@ type Change =
   { kind: "edit"; comment: Comment } | { kind: "delete"; comment: Comment };
 
 /** Whether the comment of an open edit was deleted, which ends the edit. */
-function editGone(thread: Thread, change: Change | undefined): boolean {
+function editGone(thread: CommentThread, change: Change | undefined): boolean {
   if (change?.kind !== "edit") return false;
   const known = thread.comments.find(({ id }) => id === change.comment.id);
   return known === undefined || known.deleted;
@@ -56,7 +60,7 @@ function editGone(thread: Thread, change: Change | undefined): boolean {
  * asked before it goes.
  */
 export function useThreadWrites(input: {
-  thread: Thread;
+  thread: CommentThread;
   watch: Pick<ThreadWatchRead, "put" | "startComment" | "refreshThread">;
   drafts: Pick<Drafts, "edit" | "setEdit">;
   calls?: ThreadCalls;
@@ -102,7 +106,7 @@ export function useThreadWrites(input: {
   const changeState = () =>
     void lifecycle.run(async () => {
       try {
-        const next = await calls.setThreadState(thread.id, {
+        const next = await calls.setCommentThreadState(thread.id, {
           state: resolved ? "open" : "resolved",
           version: thread.version,
         });

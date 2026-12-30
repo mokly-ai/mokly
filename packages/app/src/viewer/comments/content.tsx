@@ -2,13 +2,13 @@ import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import type {
-  createThread,
-  replyToThread,
-  Thread,
-  ThreadAnchor,
-  ThreadReference,
+  createCommentThread,
+  replyToCommentThread,
+  CommentThread,
+  CommentThreadAnchor,
+  CommentThreadReference,
 } from "../../data/comments";
-import type { ThreadWatchRead } from "../../data/use-thread-watch";
+import type { ThreadWatchRead } from "../../data/use-comment-thread-watch";
 
 import type { Command, Commands } from "./commands";
 import { DiscardQuestion, NewComposer, ReplyComposer } from "./composer";
@@ -27,8 +27,8 @@ export const newThreadDraft = "new";
 
 /** The writes of the tab, which a test replaces. */
 export interface CommentCalls extends ThreadCalls {
-  createThread: typeof createThread;
-  replyToThread: typeof replyToThread;
+  createCommentThread: typeof createCommentThread;
+  replyToCommentThread: typeof replyToCommentThread;
 }
 
 /** The composer of a new thread, as the viewer gives it. */
@@ -36,15 +36,15 @@ export interface NewThreadInput {
   /** The field's words: Comment on the screen, or Add a comment. */
   name: string;
   /** The part that the reader chose, or nothing for the whole screen. */
-  part: ThreadAnchor | undefined;
+  part: CommentThreadAnchor | undefined;
   /** The whole screen, in the view that shows at the moment of the post. */
-  screenAnchor: () => ThreadAnchor;
+  screenAnchor: () => CommentThreadAnchor;
   /** Whether the post waits until the picked part is known. */
   waiting?: boolean;
   choice?: ReactNode;
   pick?: ReactNode;
   /** Hears the thread that the server made. */
-  onPosted?: (thread: Thread) => void;
+  onPosted?: (thread: CommentThread) => void;
 }
 
 export interface CommentsContentProps extends Omit<
@@ -52,10 +52,11 @@ export interface CommentsContentProps extends Omit<
   "foot" | "open" | "column"
 > {
   projectId: string;
-  reference: ThreadReference;
+  reference: CommentThreadReference;
   watch: Pick<ThreadWatchRead, "put" | "startComment" | "refreshThread">;
   /** The open thread, with its way back and its note. */
-  open: { thread: Thread; onBack: () => void; note?: ReactNode } | undefined;
+  open:
+    { thread: CommentThread; onBack: () => void; note?: ReactNode } | undefined;
   drafts: Drafts;
   /** The composers' writes, which outlive the composer that sent them. */
   commands: Commands;
@@ -135,7 +136,9 @@ function OpenThreadContent(
           intent: body,
           work: async (key) => {
             const take = watch.startComment(thread.id);
-            await take(await calls.replyToThread(thread.id, { body }, key));
+            await take(
+              await calls.replyToCommentThread(thread.id, { body }, key),
+            );
           },
         }))}
       />
@@ -176,7 +179,7 @@ function ListContent(props: ColumnProps) {
             return {
               intent: { part: part ?? null, body },
               work: async (key) => {
-                const made = await calls.createThread(
+                const made = await calls.createCommentThread(
                   props.projectId,
                   request,
                   key,
