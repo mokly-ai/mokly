@@ -15,6 +15,7 @@ use crate::identity::RepoPath;
 use crate::repository::{GitRepository, Repository, WorkingPathStatus};
 
 const RECORDS: &str = "100644\ttheme/Skin.css\0\
+    100644\ttheme/Skin.css\0\
     100644\ttwo/SKIN.css\0\
     100644\ttwo/Skin.css\0\
     100644\tboth/Skin.css\0\

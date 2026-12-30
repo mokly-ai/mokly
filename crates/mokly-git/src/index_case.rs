@@ -1,6 +1,6 @@
 //! Index records whose names differ from a requested path only in letter case.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 use crate::error::Result;
 use crate::identity::RepoPath;
@@ -9,11 +9,19 @@ use crate::path_spellings::PathSpellings;
 use crate::repository::{GitRepository, WorkingPathStatus};
 use crate::stored_names::{Folders, ignore_case};
 
-/// Keeps each record that has the name of a requested path, or of a folder on
-/// it, in any case. A listing gives each record once, so the check of a record
+/// The records of one name in any case. The spelling of several records is no
+/// use, so an index with many of them needs no more memory.
+enum Found {
+    None,
+    One { record: String, submodule: bool },
+    Several,
+}
+
+/// Keeps the only record that has the name of a requested path, or of a folder
+/// on it, in any case. A listing gives each record once, so the check of a record
 /// must stay cheap: most of them already differ in their length.
 pub(crate) struct CaseRecords {
-    records: HashMap<Vec<u8>, BTreeMap<String, bool>>,
+    records: HashMap<Vec<u8>, Found>,
     /// Whether a requested ASCII name has the length of the index.
     lengths: Vec<bool>,
     /// Whether a requested name is not ASCII.
@@ -33,7 +41,7 @@ impl CaseRecords {
             } else {
                 letters = true;
             }
-            records.insert(index_case(path).into_bytes(), BTreeMap::new());
+            records.insert(index_case(path).into_bytes(), Found::None);
         }
         Self {
             records,
@@ -57,19 +65,27 @@ impl CaseRecords {
         } else {
             return;
         }
-        if let Some(records) = self.records.get_mut(&self.name)
+        if let Some(found) = self.records.get_mut(&self.name)
             && let Ok(path) = std::str::from_utf8(path)
         {
-            records.insert(path.to_owned(), submodule);
+            *found = match found {
+                Found::None => Found::One {
+                    record: path.to_owned(),
+                    submodule,
+                },
+                // An unmerged file has several records of one name.
+                Found::One { record, .. } if record == path => return,
+                _ => Found::Several,
+            };
         }
     }
 
     /// The only record of `path`, and whether it is a submodule.
     fn only(&self, path: &str) -> Option<(&str, bool)> {
-        let records = self.records.get(index_case(path).as_bytes())?;
-        let mut records = records.iter();
-        let (record, submodule) = records.next()?;
-        records.next().is_none().then_some((record, *submodule))
+        match self.records.get(index_case(path).as_bytes())? {
+            Found::One { record, submodule } => Some((record, *submodule)),
+            Found::None | Found::Several => None,
+        }
     }
 }
 
