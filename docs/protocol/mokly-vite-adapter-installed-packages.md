@@ -40,3 +40,7 @@ of the base [document keys](./mokly-shell-delivery.md#document-keys) that hold
 their installed module. The files are no imports of the module graph, so a
 stylesheet among them links to no document. The head keys do not hold them, and
 the comparison renders both sides of such a document.
+
+Before Node 24.15, a base file that `require.resolve` finds for another base file
+is an input only when Node also loads it. A module can create and remove such a
+file while it runs.

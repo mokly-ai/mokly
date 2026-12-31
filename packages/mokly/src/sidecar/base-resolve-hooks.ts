@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
+import { nodeFile } from "./vite-node-files.js";
 
 /** The paths of the base that a hook serves now, or nothing on another side. */
 type BasePaths = () => ModulePaths | undefined;
@@ -44,35 +45,68 @@ type FilenameArguments = [
   options?: ResolveOptions,
 ];
 
-type Find = (request: string, options?: ResolveOptions) => string;
-
 interface Request {
   request: string;
   importer: string;
   options: ResolveOptions | undefined;
   /** The answer of Node alone. */
-  find: Find;
+  find: (request: string, options?: ResolveOptions) => string;
 }
 
 /** The registered hooks, with the newest one first, as Node runs them. */
 const hooks: BaseHook[] = [];
-let installed = false;
+let answered = false;
 
-/**
- * Register module hooks. In a release where `require.resolve` runs no module
- * hook, the resolve hook also answers that call, but only on the base. Node
- * alone finds no package there, because the base sources hold no installation.
- */
+/** Register module hooks, which `answerBaseResolve` also uses on a base. */
 export function registerBaseHooks(
   basePaths: BasePaths,
   { resolve, load }: { resolve: ResolveHookSync; load: LoadHookSync },
 ): void {
   registerHooks({ resolve, load });
   hooks.unshift({ resolve, basePaths });
-  if (installed) return;
-  installed = true;
+}
+
+/**
+ * Let the resolve hooks answer `require.resolve` on a base, in a release where
+ * that call runs no module hook. Node alone finds no package there, because the
+ * base sources hold no installation. The working tree never needs this.
+ */
+export function answerBaseResolve(): void {
+  if (answered) return;
+  answered = true;
   const conditions = resolveConditions();
-  if (conditions) answerResolve(conditions);
+  const native: unknown = Reflect.get(nodeModule, "_resolveFilename");
+  if (!conditions || typeof native !== "function") return;
+  Reflect.set(nodeModule, "_resolveFilename", (...args: FilenameArguments) => {
+    const active = activeHooks();
+    const [request, parent, isMain, options] = args;
+    const importer = parent?.filename;
+    if (
+      !active.length ||
+      !importer ||
+      isBuiltin(request) ||
+      !publicResolve(args)
+    )
+      return Reflect.apply(native, nodeModule, args);
+    return baseFile(active, conditions, {
+      request,
+      importer,
+      options,
+      find: (request, options) =>
+        String(
+          Reflect.apply(native, nodeModule, [request, parent, isMain, options]),
+        ),
+    });
+  });
+}
+
+/**
+ * Whether the call comes from `require.resolve`. It always gives four arguments,
+ * with `false` as the third one. The load of a module gives the conditions too,
+ * and a tool that calls the function itself gives fewer arguments.
+ */
+function publicResolve(args: FilenameArguments): boolean {
+  return args.length > 3 && args[2] === false && !args[3]?.conditions;
 }
 
 /**
@@ -87,6 +121,7 @@ function resolveConditions(): string[] | undefined {
       conditions = Array.from(context.conditions);
       return { url: "node:module", format: "builtin", shortCircuit: true };
     },
+    load: () => ({ format: "builtin", source: "", shortCircuit: true }),
   });
   try {
     const require = createRequire(import.meta.url);
@@ -103,25 +138,6 @@ function resolveConditions(): string[] | undefined {
   }
 }
 
-function answerResolve(conditions: string[]): void {
-  const native: unknown = Reflect.get(nodeModule, "_resolveFilename");
-  if (typeof native !== "function") return;
-  Reflect.set(nodeModule, "_resolveFilename", (...args: FilenameArguments) => {
-    const [request, parent, isMain, options] = args;
-    // Only `require.resolve` gives `false` without the conditions of the hooks.
-    const active =
-      isMain === false && !options?.conditions ? activeHooks() : [];
-    const importer = parent?.filename;
-    if (!active.length || !importer || isBuiltin(request))
-      return Reflect.apply(native, nodeModule, args);
-    const find: Find = (request, options) =>
-      String(
-        Reflect.apply(native, nodeModule, [request, parent, false, options]),
-      );
-    return baseFile(active, conditions, { request, importer, options, find });
-  });
-}
-
 function activeHooks(): ActiveHook[] {
   return hooks.flatMap(({ resolve, basePaths }) => {
     const paths = basePaths();
@@ -130,9 +146,10 @@ function activeHooks(): ActiveHook[] {
 }
 
 /**
- * The file that an importer gets on the base. For an importer in the base
- * sources, the hooks answer first. With `paths`, and for another importer, Node
- * finds the file, and the hooks only map a repository file that the base has.
+ * The file that an importer gets on the base. Node answers first, and the hooks
+ * map a repository file of another side that the base has. An importer in the base
+ * sources gets a package of the installation from the hooks. A folder above the
+ * base can also have that package, so another answer of Node does not count.
  */
 function baseFile(
   active: readonly ActiveHook[],
@@ -140,51 +157,55 @@ function baseFile(
   call: Request,
 ): string {
   const { request, importer, options, find } = call;
-  let found: string | undefined;
-  if (
-    options?.paths ||
-    !active.some(({ paths }) => baseSource(paths, importer))
-  ) {
-    found = options?.paths ? findInPaths(active, call) : find(request, options);
-    const real = realFile(found);
-    if (!active.some(({ paths }) => hasBaseFile(paths, real))) return found;
-  }
+  // With options, the caller tells where to search, and the hooks do not know them.
+  const hooked =
+    !options && active.some(({ paths }) => baseSource(paths, importer));
+  let found: string;
   try {
-    // The hooks do not know `paths`, so they only get the file.
-    return runHooks(active, conditions, {
-      ...call,
-      request: (options?.paths && found) || request,
-    });
-  } catch {
-    // The error of Node names the request. A load of the file has its own check.
-    return found ?? find(request, options);
-  }
-}
-
-/** Search the folders of the installation when the folders of the base have no result. */
-function findInPaths(
-  active: readonly ActiveHook[],
-  { request, options, find }: Request,
-): string {
-  try {
-    return find(request, options);
+    found = find(request, options);
   } catch (error) {
     if (!viteMissingImport(error)) throw error;
-    const folders = options?.paths?.map((folder) => {
-      for (const { paths } of active)
-        if (paths.dependencyRoot && inside(paths.sourceRoot, folder))
-          return path.join(
-            paths.dependencyRoot,
-            logical(paths.sourceRoot, folder),
-          );
-      return folder;
-    });
     try {
-      return find(request, { ...options, paths: folders ?? [] });
+      if (hooked) return runHooks(active, conditions, call);
+      found = findInInstallation(active, call);
     } catch {
+      // The error of Node names the request, and not the installation.
       throw error;
     }
   }
+  if (isBuiltin(found)) return found;
+  const real = realFile(found);
+  if (active.some(({ paths }) => inside(paths.sourceRoot, real))) return found;
+  const mapped = active.some(({ paths }) => hasBaseFile(paths, real));
+  if (!mapped && !hooked) return found;
+  try {
+    return runHooks(
+      active,
+      conditions,
+      mapped ? { ...call, request: found, find: () => found } : call,
+    );
+  } catch {
+    // A load of the file has its own check.
+    return found;
+  }
+}
+
+/** Search the folders of the installation for the folders of the base in `paths`. */
+function findInInstallation(
+  active: readonly ActiveHook[],
+  { request, options, find }: Request,
+): string {
+  const folders = options?.paths?.map((folder) => {
+    for (const { paths } of active)
+      if (paths.dependencyRoot && inside(paths.sourceRoot, folder))
+        return path.join(
+          paths.dependencyRoot,
+          logical(paths.sourceRoot, folder),
+        );
+    return folder;
+  });
+  if (!folders) throw new Error("no folders to search");
+  return find(request, { ...options, paths: folders });
 }
 
 function runHooks(
@@ -214,8 +235,9 @@ function runHooks(
   return url === foundUrl ? name : fileURLToPath(url);
 }
 
-/** The real path of a file, or the name itself when only a loader knows it. */
-function realFile(file: string): string {
+/** The real path of a file without the query of `tsx`, or the name itself without a file. */
+function realFile(name: string): string {
+  const file = nodeFile(pathToFileURL(name).href) ?? name;
   try {
     return realpathSync.native(file);
   } catch {

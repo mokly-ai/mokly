@@ -119,8 +119,11 @@ test("`require.resolve` on a Vite base keeps the conditions, the caller, and the
     preload,
     `const Module = require("node:module");
 const native = Module._resolveFilename;
-Module._resolveFilename = (request, ...rest) =>
-  request === "alias" ? "fs" : native.call(Module, request, ...rest);`,
+Module._resolveFilename = (request, parent, ...rest) => {
+  // tsx keeps its query in the name of a file.
+  const [query] = /[?]namespace=.*/.exec(parent?.filename) ?? [""];
+  return request === "alias" ? "fs" : native.call(Module, request, parent, ...rest) + query;
+};`,
   );
   const fixture = await baseFixture(context, {
     ...process.env,
@@ -146,8 +149,14 @@ module.exports = [
   // A tool that calls the internal function itself, such as an instrumentation, gets its answer.
   await write(
     path.join(fixture.modules, "installed/index.js"),
-    `const file = require("node:module")._resolveFilename("color", module);
-module.exports = [require("color"), require("node:path").relative(${JSON.stringify(path.dirname(fixture.modules))}, file)].join();`,
+    `const Module = require("node:module");
+const files = [
+  Module._resolveFilename("color", module),
+  Module._resolveFilename("color", module, false),
+  Module.createRequire(__filename + "?namespace=1").resolve("color"),
+];
+const root = ${JSON.stringify(path.dirname(fixture.modules))};
+module.exports = [require("color"), ...files.map((file) => require("node:path").relative(root, file))].join();`,
   );
   await fixture.write(
     "src/review.mockup.ts",
@@ -155,10 +164,11 @@ module.exports = [require("color"), require("node:path").relative(${JSON.stringi
   );
   const { html } = await fixture.render(await fixture.compile());
   await fixture.sidecar.call("shutdown");
-  assert.match(
-    html,
-    /<body>size\/index\.js,color\/own\.js,fs,packages\/color\/index\.js<\/body>/,
-  );
+  const color = "packages/color/index.js";
+  const mapped = `../${path.basename(fixture.root)}/${color}?namespace=1`;
+  const files = [color, color, mapped].map((file) => path.normalize(file));
+  const expected = ["size/index.js,color/own.js,fs", ...files].join();
+  assert.ok(html.includes(`<body>${expected}</body>`), html);
 });
 
 const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
@@ -168,7 +178,21 @@ test(
   "`require.resolve` on a Vite base keeps an answer of Node that the base cannot replace",
   { skip: major > 24 || (major === 24 && minor >= 15) },
   async (context) => {
-    const fixture = await baseFixture(context);
+    const preload = path.join(await nativeRoot(context), "preload.cjs");
+    // A resolver of the project with its own option, which must not get a found file again.
+    await write(
+      preload,
+      `const Module = require("node:module");
+const native = Module._resolveFilename;
+Module._resolveFilename = (request, parent, main, options) => {
+  if (/shade.index/.test(request)) throw new Error("asked again");
+  return options?.file ?? native.call(Module, request, parent, main, options);
+};`,
+    );
+    const fixture = await baseFixture(context, {
+      ...process.env,
+      NODE_OPTIONS: `--require=${preload}`,
+    });
     const [head] = fixture.params.repositoryRoots;
     assert.ok(head);
     await write(path.join(head, "packages/color/dist/late.js"), "");
@@ -187,9 +211,16 @@ test(
       await write(path.join(root, "packages/shade/index.js"), "");
     await fixture.write(
       "vite.config.mjs",
-      `import { createRequire } from "node:module";
+      `import fs from "node:fs";
+import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const files = [require.resolve("color", { paths: [${JSON.stringify(other)}] })];
+const files = [
+  require.resolve("color", { paths: [${JSON.stringify(other)}] }),
+  require.resolve("color", { file: ${JSON.stringify(path.join(fixture.modules, "size/index.js"))} }),
+];
+fs.writeFileSync("made.json", "{}");
+require.resolve(fs.realpathSync("made.json"));
+fs.rmSync("made.json");
 try {
   files.push(require.resolve("size", { paths: ["/no-folder"] }));
 } catch (error) {
@@ -209,13 +240,14 @@ export default { define: { FILES: JSON.stringify(files) } };`,
     const expected = [
       path.join(head, "packages/color/dist/late.js"),
       path.join(fixture.root, "packages/shade/index.js"),
+      path.join(fixture.modules, "size/index.js"),
       "MODULE_NOT_FOUND",
     ].join("|");
     assert.ok(html.includes(`<body>${expected}</body>`), html);
   },
 );
 
-test("a hook of the project that refuses a request does not fail the start of a Vite head", async (context) => {
+test("a hook of the project that refuses a request does not fail the start of a Vite base", async (context) => {
   const preload = path.join(await nativeRoot(context), "preload.mjs");
   await write(
     preload,
@@ -229,12 +261,12 @@ registerHooks({
   },
 });`,
   );
-  const fixture = await reviewFixture(context, "head", "vite", {
+  const fixture = await baseFixture(context, {
     ...process.env,
     NODE_OPTIONS: `--import=${pathToFileURL(preload).href}`,
   });
-  await fixture.write("src/review.mockup.ts", reviewPage('"head"'));
+  await fixture.write("src/review.mockup.ts", reviewPage('"base"'));
   const { html } = await fixture.render(await fixture.compile());
   await fixture.sidecar.call("shutdown");
-  assert.match(html, /<body>head<\/body>/);
+  assert.match(html, /<body>base<\/body>/);
 });

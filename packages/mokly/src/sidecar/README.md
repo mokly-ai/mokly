@@ -1307,14 +1307,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the file gets the selected React as it does there.
   Both hooks register through `registerBaseHooks` of
   [`base-resolve-hooks.ts`](./base-resolve-hooks.ts). Node before 24.15 runs no
-  hook for `require.resolve`. There, `registerBaseHooks` replaces the internal
-  `Module._resolveFilename`, and on a base the same resolve hooks answer. For an
-  importer in the base sources, the hooks answer first. For another importer, and
-  for a call with `paths`, Node finds the file, and the hooks only map a
-  repository file that the base has. When `paths` names a folder of the base that
-  finds nothing, the matching folder of the installation is tried. Another caller
-  of `_resolveFilename`, such as an instrumentation of `require`, gets the answer
-  of Node. A probe finds such a release, so a later one keeps its own function.
+  hook for `require.resolve`. When a base starts there, `answerBaseResolve`
+  replaces the internal `Module._resolveFilename`. A probe finds such a release,
+  so a later one keeps its own function. Node still answers first, and an answer
+  inside the base stays. The resolve hooks map a repository file that the base
+  has, and they find a package of the installation for an importer in the base
+  sources. For a call with `paths`, the folders of the base also stand for the
+  matching folders of the installation. Another caller of `_resolveFilename`, such
+  as an instrumentation of `require`, gets the answer of Node.
   [`vite-node-loads.ts`](./vite-node-loads.ts) records what each importer
   selected for the life of the process, because Node resolves an import once. It
   records a `require` under the folder of its importer, because Node shares that

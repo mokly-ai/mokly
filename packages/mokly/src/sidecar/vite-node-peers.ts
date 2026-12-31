@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { pathToFileURL } from "node:url";
 
-import { registerBaseHooks } from "./base-resolve-hooks.js";
+import { answerBaseResolve, registerBaseHooks } from "./base-resolve-hooks.js";
 import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { installStateFiles } from "./install-state-files.js";
@@ -124,6 +124,7 @@ export function withViteNodePeers<T>(
     });
     installed = true;
   }
+  if (mappedPaths(generation)) answerBaseResolve();
   return active.run(generation, run);
 }
 

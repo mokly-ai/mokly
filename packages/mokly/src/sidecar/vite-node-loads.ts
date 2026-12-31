@@ -37,7 +37,8 @@ export function recordNodeImport(
   const parent = nodeFile(parentURL);
   const file = nodeFile(url);
   if (parent === undefined || file === undefined) return;
-  if (!fs.existsSync(file)) fileless.add(file);
+  if (fs.existsSync(file)) fileless.delete(file);
+  else fileless.add(file);
   const importer = required(conditions) ? path.dirname(parent) : parent;
   const files = imports.get(importer);
   if (files) files.add(file);
