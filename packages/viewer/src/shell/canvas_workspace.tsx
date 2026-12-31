@@ -47,6 +47,8 @@ export interface WorkspaceCanvas {
   onEscape?: (() => boolean) | undefined;
   /** Makes each frame's name a button that selects the frame. */
   onFrameSelect?: ((plan: CanvasFramePlan) => void) | undefined;
+  /** Whether the frames run live screens: the Browse tab with no compare. */
+  liveScreens?: boolean | undefined;
   /** Hears of each measured size of a component frame. */
   onFrameSize?: ((key: string, size: CanvasFrameSize) => void) | undefined;
   /** What lies over a frame of a size, such as the canvas selection. */
@@ -120,6 +122,7 @@ export function CanvasWorkspaceStage({
               // only that entry's frames open there, not the set's other rows.
               fragment={plan.entry.path === entry.path ? fragment : undefined}
               hasDarkFragments={catalogue.hasDarkFragments}
+              liveScreens={canvas.liveScreens}
               onSelect={
                 onFrameSelect === undefined
                   ? undefined

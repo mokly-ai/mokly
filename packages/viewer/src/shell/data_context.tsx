@@ -42,6 +42,7 @@ interface RenderContextValue {
   capabilities?: ViewerCapabilities;
   editingStart?: LiveEditingStart;
   liveDeployment: string | undefined;
+  livePort?: number;
 }
 
 interface RouteDeliveryContextValue {
@@ -93,13 +94,16 @@ export function ShellDataBoundary({
           : { status: "preparing" },
     [capabilities, editing, retry],
   );
+  // The live port of Serve, once its descriptor installs.
+  const livePort = descriptor?.livePort ?? undefined;
   const renderValue = useMemo(
     () => ({
       liveDeployment: source ? index.deploymentId : undefined,
       ...(capabilities ? { capabilities } : {}),
       ...(editingStart ? { editingStart } : {}),
+      ...(livePort === undefined ? {} : { livePort }),
     }),
-    [capabilities, editingStart, index.deploymentId, source],
+    [capabilities, editingStart, index.deploymentId, livePort, source],
   );
   const routeValue = useMemo(
     () => ({
@@ -128,6 +132,14 @@ export function useInstalledCatalogue(): ShellDataSnapshot | undefined {
 /** The installed Serve deployment, even while its descriptor loads. */
 export function useLiveDeployment(): string | undefined {
   return useContext(RenderContext).liveDeployment;
+}
+
+/**
+ * The live port that Serve's installed descriptor names, and absent
+ * elsewhere, also while the descriptor loads.
+ */
+export function useLivePort(): number | undefined {
+  return useContext(RenderContext).livePort;
 }
 
 /** The render capability of a viewer that follows Serve. */

@@ -43,8 +43,8 @@ import { useFrameLate } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import type { FrameReadyListener } from "./frame_mount_hook.js";
 import { useShellRoot } from "./root_context.js";
-import { useViewFrame, viewSources } from "./stage_frame.js";
-import { generatedView } from "./stage_sources.js";
+import { useViewFrame } from "./stage_frame.js";
+import { generatedView, viewSources } from "./stage_sources.js";
 
 /** The documents of a frame's view in both schemes, for its adapter. */
 function frameSources(
@@ -150,6 +150,7 @@ function useFrameMeasure(
 export function CanvasLiveFrame({
   fragment,
   hasDarkFragments,
+  liveScreens,
   onSelect,
   onSize,
   overlay,
@@ -158,6 +159,8 @@ export function CanvasLiveFrame({
 }: {
   fragment?: string | undefined;
   hasDarkFragments: boolean;
+  /** Whether the canvas runs live screens: the Browse tab with no compare. */
+  liveScreens?: boolean | undefined;
   /** Receives each press of the frame's name, which then is a button. */
   onSelect?: (() => void) | undefined;
   /** Receives a component frame's nominal size after each load of its document. */
@@ -183,6 +186,7 @@ export function CanvasLiveFrame({
     entry,
     forwardScroll: input.forwardScroll,
     fragment,
+    liveScreens,
     onCanvasInput: input.listener,
     onReady: measure.onReady,
     preview: plan.preview,

@@ -22,11 +22,16 @@
  * a page that loads, the frame starts no standby, and a standby that the
  * switch did not take goes. A standby that failed ends in this frame only,
  * and the frame starts no new one for its key.
+ *
+ * A frame of a live screen opens each live document in its own element,
+ * under `live_screen_frame.ts`, because a frame takes its origin and its
+ * sandbox at its first load. A change of that document, such as to the
+ * static document of Inspect and back, keeps the old element as a picture
+ * as a switch does.
  */
 
-import { useEffect, useReducer, useRef } from "react";
+import { useReducer, useRef } from "react";
 
-import type { ShellFrameStatus } from "./frame_session_usage.js";
 import {
   nextFrameGeneration,
   type FrameGeneration,
@@ -49,6 +54,8 @@ interface FrameElements {
   frame: FrameGeneration;
   /** The highest number that the frame gave to an element. */
   issued: number;
+  /** The live document of the live element, or `undefined` while static. */
+  screen: string | undefined;
   /** The frame registry of the elements: another one replaces each element. */
   owner: object | undefined;
   live: FrameElement;
@@ -80,6 +87,8 @@ export interface FrameElementsInput {
   target: FrameStandbyTarget | undefined;
   /** The `detailId` of the family of `page` in the index. */
   family: string | undefined;
+  /** The live document that the frame opens, or `undefined` for a static one. */
+  screen?: string | undefined;
 }
 
 /** The first elements of a frame. */
@@ -93,6 +102,7 @@ function firstFrameElements(input: FrameElementsInput): FrameElements {
       generation: 0,
     },
     issued: 0,
+    screen: input.screen,
     owner: input.owner,
     live: newFrameElement(0, input.page),
     picture: undefined,
@@ -115,9 +125,10 @@ function nextPicture(
   let picture = state.picture;
   if (live !== old) {
     const switched =
-      old.page !== undefined &&
-      input.page !== undefined &&
-      old.page !== input.page;
+      state.screen !== input.screen ||
+      (old.page !== undefined &&
+        input.page !== undefined &&
+        old.page !== input.page);
     const samePage = old.page !== undefined && old.page === input.page;
     picture = switched
       ? shownElement(old)
@@ -162,20 +173,24 @@ function nextFrameElements(
     input.page,
   );
   const replaced = state.owner !== input.owner;
+  const screened = state.screen !== input.screen;
   const held = replaced ? undefined : state.standby;
   const kept =
     held &&
     standbyUsable(held) &&
     !(input.refused && !held.adopted) &&
     ((input.page === held.page && !held.claimed) ||
-      (input.target?.key === held.key && input.target.source === held.source))
+      (input.target?.key === held.key &&
+        input.target.source === held.source &&
+        input.target.screen?.key === held.screen?.key))
       ? held
       : undefined;
   const takes = (standby: FrameStandby | undefined): standby is FrameStandby =>
     standby !== undefined &&
     standbyUsable(standby) &&
     input.page === standby.page &&
-    input.wanted === standby.source;
+    input.wanted === standby.source &&
+    input.screen === standby.screen?.key;
   let generation = next.generation;
   let check = state.check;
   let live = state.live;
@@ -184,7 +199,7 @@ function nextFrameElements(
     check = undefined;
     live = newFrameElement(generation, input.page);
   };
-  if (replaced || generation !== state.frame.generation) {
+  if (replaced || screened || generation !== state.frame.generation) {
     if (!replaced && takes(kept)) {
       generation = kept.generation;
       check = { detailId: kept.detailId };
@@ -220,6 +235,7 @@ function nextFrameElements(
     away: input.away,
     frame: { ...next, generation },
     issued,
+    screen: input.screen,
     owner: input.owner,
     live,
     picture,
@@ -254,35 +270,4 @@ export function useFrameElements(input: FrameElementsInput): {
     picture: current.picture,
     standby: current.standby,
   };
-}
-
-/**
- * Follow the load of the live element from the status of its session: a
- * ready page has painted two animation frames later, and a page that fails
- * or that the frame cannot show has failed. A new mount of the element sets
- * its state back to loading, in `frame_mount_hook.ts`.
- */
-export function useLivePaint(
-  live: FrameElement,
-  status: ShellFrameStatus,
-  changed: () => void,
-): void {
-  useEffect(() => {
-    if (status === "loading" || live.state === "painted") return;
-    if (status !== "ready") {
-      if (live.state === "failed") return;
-      live.state = "failed";
-      changed();
-      return;
-    }
-    live.state = "ready";
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        if (live.state !== "ready") return;
-        live.state = "painted";
-        changed();
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [changed, live, status]);
 }

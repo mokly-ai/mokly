@@ -17,7 +17,8 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 
-import { useFrameElements, useLivePaint } from "../src/shell/frame_elements.js";
+import { useFrameElements } from "../src/shell/frame_elements.js";
+import { useLivePaint } from "../src/shell/frame_paint.js";
 import type { ShellFrameStatus } from "../src/shell/frame_session_usage.js";
 import {
   newFrameElement,
@@ -34,6 +35,8 @@ interface FramePictureInput {
   away: boolean;
   generation: number;
   page: string | undefined;
+  /** The live document of the frame, if it runs live. */
+  screen?: string | undefined;
   src: string;
   status: ShellFrameStatus;
 }
@@ -52,6 +55,7 @@ function usePicture(input: FramePictureInput) {
     refused: false,
     target: undefined,
     family: undefined,
+    screen: input.screen,
   });
   useLivePaint(elements.live, input.status, elements.changed);
   // As the stage frame does, the live element opens with its source.
@@ -131,6 +135,18 @@ test("a switch to another screen keeps the painted page as the picture until the
   assert.equal(frame.picture(), 0);
   frame.frame();
   assert.equal(frame.picture(), undefined);
+});
+
+test("a change between the live and the static document of the shown screen keeps the painted page as the picture", (t) => {
+  const frame = paintedHome(t);
+  frame.set({ screen: "live /home.html", status: "loading" });
+  assert.equal(frame.picture(), 0);
+  frame.set({ status: "ready" });
+  frame.frame();
+  frame.frame();
+  assert.equal(frame.picture(), undefined);
+  frame.set({ screen: undefined, status: "loading" });
+  assert.equal(frame.picture(), 1);
 });
 
 test("a load of the same screen in a new element keeps no picture", (t) => {

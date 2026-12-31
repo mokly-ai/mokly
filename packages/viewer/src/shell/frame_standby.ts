@@ -8,7 +8,10 @@
  * it until the switch. A mount that fails, that a later load ends, or that
  * reports a failure ends the standby of its frame only, with no message,
  * and the frame loads no new one for that load. The standby is ready
- * when its mount is, and it has painted two animation frames later.
+ * when its mount is, and it has painted two animation frames later. The
+ * page of a live view opens as the frame would open it after the switch,
+ * under `live_screen_frame.ts`, so the frame can take it, and it starts
+ * only once the session takes it.
  */
 
 import { useLayoutEffect, useReducer } from "react";
@@ -30,6 +33,7 @@ import {
   type FrameStandby,
   type FrameStandbyTarget,
 } from "./frame_standby_record.js";
+import type { LiveScreenChoice } from "./live_screen_frame.js";
 import { frameSource, resolvedFrameSource } from "./stage_sources.js";
 import type { StandbyScreen } from "./standby_owner.js";
 import { currentScreen } from "./standby_request.js";
@@ -50,6 +54,12 @@ export interface StandbyFrame {
   /** The frame registry that mounts the frame's pages. */
   registry: object | undefined;
   scheme: "dark" | "light";
+  /** The live screen of the frame's view of the screen `next`, if any. */
+  screen?(
+    next: string,
+    view: ShellCatalogueScreen["views"][number],
+    source: string,
+  ): LiveScreenChoice;
   viewport: "desktop" | "mobile";
 }
 
@@ -82,13 +92,16 @@ export function standbyTarget(
       candidate.colorScheme === frame.scheme,
   );
   const source = next && frameSource(next, view, screen.fragment);
-  if (!next || !source || !shownAfterClick(screen, frame, next)) return;
+  if (!next || !view || !source || !shownAfterClick(screen, frame, next))
+    return;
+  const live = frame.screen?.(next.path, view, source);
   return {
     key: `${screen.id}:${screen.load}`,
     id: screen.id,
     page: next.path,
     source,
     detailId: screen.detailId,
+    ...(live ? { screen: live } : {}),
   };
 }
 
@@ -130,12 +143,14 @@ export function shownStandby(
     frame.page !== standby.page ||
     (frame.generation === standby.generation && frame.source === undefined);
   if (!waits) return;
-  const opening = standbyOpening(standby, adapter, baseUrl);
+  const live = standby.screen;
+  const base = live ? live.baseUrl : baseUrl;
+  const opening = standbyOpening(standby, live?.adapter ?? adapter, base);
   return {
     generation: standby.generation,
     ref: standby.ref,
     sandbox: opening?.sandbox,
-    src: opening?.src ?? resolvedFrameSource(standby.source, baseUrl),
+    src: opening?.src ?? resolvedFrameSource(standby.source, base),
   };
 }
 
@@ -152,6 +167,7 @@ function standbyOpening(
     value: adapter?.opening?.(
       new URL(standby.source, baseUrl ?? document.baseURI),
       window.location.origin,
+      standby.screen ? { live: true } : undefined,
     ),
   };
   return standby.opening.value;
@@ -175,7 +191,10 @@ export function useStandbyMount(
   input: StandbyMountInput,
 ): void {
   const [, changed] = useReducer((value: number) => value + 1, 0);
-  const { adapter, baseUrl, canvas } = input;
+  const { canvas } = input;
+  const live = standby?.screen;
+  const adapter = input.adapter && (live?.adapter ?? input.adapter);
+  const baseUrl = live ? live.baseUrl : input.baseUrl;
   useLayoutEffect(() => {
     if (!standby) return;
     standby.holders += 1;

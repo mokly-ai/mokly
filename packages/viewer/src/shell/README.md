@@ -551,8 +551,9 @@ It advances too when the frame registry of another source replaces the
 frame's registry, so the frame opens a new element on that source's origin.
 `useFrameElements` of `frame_elements.ts` keeps one record for each element
 number with the state of its load: loading, ready, painted, or failed.
-`useLivePaint` marks the live element painted two animation frames after its
-session is ready, and each new mount of the element sets it back to loading.
+`useLivePaint` of `frame_paint.ts` marks the live element painted two
+animation frames after its session is ready, and each new mount of the
+element sets it back to loading.
 The old element stays as a picture, which `canvas_live_frame.tsx` renders
 with the `picture` prop of `@mokly/ui/preview-frame`, until the live element
 has painted. It keeps a picture only of a page that the canvas showed after the
@@ -611,6 +612,25 @@ shows with no picture; one that still loads goes on behind the picture. A
 released standby reports nothing, so the late end of a cancelled mount
 leaves the standby that replaced it. `canvas_live_frame.tsx` renders the
 standby with the `standby` prop of `@mokly/ui/preview-frame`.
+
+A canvas frame of a live view runs its
+[live screen](../../../../docs/protocol/mokly-live-screens.md) in the Browse
+tab with no compare. `live_screens.ts` holds the `ShellLiveScreens` of the
+frame registry: the delivery of live frames, which is the shell's own adapter
+when it has an `opening`, or else a `postMessageAdapter` of Serve's
+[live port](../../../../docs/protocol/mokly-serve-live-port.md) at the page's
+loopback host name, and the frames whose live screen did not start, by
+document key, with `retry`. `runsLive` of `live_screen_frame.ts` is the one
+rule that decides which frame runs live, and `useLiveScreens` gives each frame
+of `stage_frame.tsx` its live document or `pending` while the live descriptor
+loads. Each live document opens in its own element, with the live opening,
+because a frame takes its origin and its sandbox at its first load, so a
+change to the static document of Inspect and back keeps the old element as a
+picture, as a switch does. A standby of a live view opens live too.
+`live_screen_start.ts` starts the frame once for each mount when its session
+is ready and the canvas shows it, measures a component frame again after
+`ready`, and records each failure, after which the frame opens its static
+document.
 
 A use case stands on the canvas at every width, under the
 [use-case rule](../../../../docs/protocol/mokly-shell-canvas-stage.md#use-case)

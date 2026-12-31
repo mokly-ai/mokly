@@ -196,6 +196,7 @@ export function ComponentWorkspace({
         fitKey: canvas.fitKey,
         // Each frame is marked when the canvas draws it selected.
         frames: views.frames,
+        liveScreens: tab === "browse" && !comparing && !data.removed,
         status: headStatus,
       }}
       catalogue={catalogue}

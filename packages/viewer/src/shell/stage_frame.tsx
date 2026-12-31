@@ -2,7 +2,8 @@
  * The mount of a view's frame over the transport adapters: its source, its
  * identity in the shell's registry, and the documents of its view in each
  * scheme. A canvas frame of `canvas_live_frame.tsx` and a use case's step
- * frame of `canvas_use_case_frame.tsx` mount through it.
+ * frame of `canvas_use_case_frame.tsx` mount through it. A frame of a live
+ * view runs live under `live_screen_frame.ts` and `live_screen_start.ts`.
  */
 
 import { useMemo } from "react";
@@ -20,12 +21,13 @@ import type { CanvasInputListener } from "./canvas_input.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import { useRouteDelivery } from "./data_context.js";
 import { framesWait } from "./data_requests.js";
-import { useFrameElements, useLivePaint } from "./frame_elements.js";
+import { useFrameElements } from "./frame_elements.js";
 import type { FrameAway } from "./frame_layout_context.js";
 import {
   useMountedShellFrame,
   type FrameReadyListener,
 } from "./frame_mount_hook.js";
+import { useLivePaint } from "./frame_paint.js";
 import {
   useOptionalShellFrameRegistry,
   type ShellFrameIdentity,
@@ -40,6 +42,8 @@ import {
   standbyTarget,
   useStandbyMount,
 } from "./frame_standby.js";
+import { useLiveScreens } from "./live_screen_frame.js";
+import { useLiveScreenStart } from "./live_screen_start.js";
 import { useRetryContent } from "./retry_focus.js";
 import { useCanvasKeys } from "./shell_key_sheet.js";
 import {
@@ -71,6 +75,8 @@ export interface ViewFrameInput {
    * because the frame is not the canvas's active frame.
    */
   forwardScroll?: boolean | undefined;
+  /** Whether the frame's canvas runs live screens: Browse with no compare. */
+  liveScreens?: boolean | undefined;
   /** Receives the canvas input of the frame's document, on a canvas. */
   onCanvasInput?: CanvasInputListener | undefined;
   /** Hears once for each document that the frame mounts, when it is ready. */
@@ -128,10 +134,22 @@ export function useViewFrame(input: ViewFrameInput) {
   // While the route's delivery holds the frames, the frame keeps its
   // document of the same entry with that document's identity and usage.
   const delivery = useRouteDelivery();
+  const documentKey = stageDocumentKey(view, preview);
+  const liveScreens = useLiveScreens();
+  const canvasLive = input.liveScreens ?? false;
+  const wantedScreen = liveScreens({
+    canvas: canvasLive,
+    documentKey,
+    identity: wantedIdentity,
+    source: wanted,
+    temporary: temporaryView(preview),
+    view,
+  });
   const load = useLoadSource(
     {
-      documentKey: stageDocumentKey(view, preview),
+      documentKey,
       identity: wantedIdentity,
+      screen: wantedScreen,
       source: wanted,
       sources: input.sources,
       temporary: temporaryView(preview),
@@ -140,6 +158,7 @@ export function useViewFrame(input: ViewFrameInput) {
     framesWait(delivery),
     registry,
   );
+  const screen = load?.screen;
   const source = load?.source;
   const temporary = load?.temporary ?? false;
   const waiting = source !== wanted;
@@ -158,6 +177,15 @@ export function useViewFrame(input: ViewFrameInput) {
     entry,
     registry,
     scheme: input.standby?.scheme ?? "light",
+    screen: (next, view, source) =>
+      liveScreens({
+        canvas: canvasLive,
+        documentKey: undefined,
+        identity: { entryPath: next, viewport, colorScheme: view.colorScheme },
+        source,
+        temporary: false,
+        view,
+      }),
     viewport,
   });
   const { changed, generation, live, picture, standby } = useFrameElements({
@@ -170,18 +198,25 @@ export function useViewFrame(input: ViewFrameInput) {
     refused: delivery?.status === "replaced",
     target,
     family: page ? screenFamily(store.catalogue, page)?.detailId : undefined,
+    screen: screen?.key,
   });
   // The live element of the standby's number takes the standby's page.
   const taken =
     standby?.generation === generation && standby.source === source
       ? standby
       : undefined;
+  const baseUrl = screen ? screen.baseUrl : registry?.baseUrl;
   const opening = useFrameOpening(
-    mounts ? (temporary ? previewAdapter : registry.adapter) : undefined,
+    mounts
+      ? temporary
+        ? previewAdapter
+        : (screen?.adapter ?? registry.adapter)
+      : undefined,
     source,
-    registry?.baseUrl,
+    baseUrl,
     generation,
     standby,
+    screen !== undefined,
   );
   const behind = shownStandby(
     standby,
@@ -190,6 +225,12 @@ export function useViewFrame(input: ViewFrameInput) {
     registry?.baseUrl,
   );
   const canvasKeys = useCanvasKeys();
+  const start = useLiveScreenStart({
+    onReady: input.onReady,
+    screen,
+    screens: registry?.liveScreens,
+    shown: input.away === undefined,
+  });
   // The mount lives while the frame renders the standby or takes it.
   useStandbyMount(behind || taken ? standby : undefined, {
     adapter: mounts ? registry.adapter : undefined,
@@ -200,6 +241,7 @@ export function useViewFrame(input: ViewFrameInput) {
   });
   const mounted = useMountedShellFrame({
     ...(temporary ? { adapter: previewAdapter } : {}),
+    ...(screen && !screen.own ? { adapter: screen.adapter, baseUrl } : {}),
     element: live,
     enabled: store.interactive,
     generation,
@@ -207,7 +249,8 @@ export function useViewFrame(input: ViewFrameInput) {
     forwardScroll: input.forwardScroll,
     layout: { away: input.away, stage: input.stage },
     onCanvasInput: input.onCanvasInput,
-    onReady: input.onReady,
+    onEvent: start.onEvent,
+    onReady: start.onReady,
     sources: load?.sources ?? input.sources,
     source,
     standby: taken,
@@ -217,7 +260,7 @@ export function useViewFrame(input: ViewFrameInput) {
   const initialSource = useFrameSource(
     mounted.frameRef,
     source,
-    registry?.baseUrl,
+    baseUrl,
     temporary || Boolean(store.interactive && registry),
     generation,
   );
@@ -242,27 +285,4 @@ export function useViewFrame(input: ViewFrameInput) {
     target: wanted,
     waiting,
   };
-}
-
-/**
- * The documents of one viewport's view in each scheme: a live edit's render
- * where one exists, else the saved view.
- */
-export function viewSources(
-  entry: ViewEntry,
-  light: ShellCatalogueView | undefined,
-  dark: ShellCatalogueView | undefined,
-  previewLight: GeneratedComponentView | undefined,
-  previewDark: GeneratedComponentView | undefined,
-  fragment: string | undefined,
-  stepIndex?: number,
-): readonly string[] {
-  return [
-    previewLight
-      ? generatedFrameSource(previewLight, fragment, stepIndex)
-      : frameSource(entry, light, fragment, stepIndex),
-    previewDark
-      ? generatedFrameSource(previewDark, fragment, stepIndex)
-      : frameSource(entry, dark, fragment, stepIndex),
-  ].filter((value): value is string => value !== undefined);
 }

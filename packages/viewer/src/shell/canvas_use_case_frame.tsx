@@ -9,6 +9,9 @@
  * because the head holds the step's number, link and description. Its
  * document's canvas input moves the canvas, as a screen's frame's does. A
  * step frame whose page is not ready in time is late, under `frame_late.ts`.
+ * A step that shows a live view runs live while the Browse tab shows, and
+ * the old page stays as a picture while a new element of the step loads, as
+ * on a screen's frame.
  */
 
 import { useContext, type ReactNode } from "react";
@@ -27,7 +30,9 @@ import type { UseCaseFramePlan } from "./canvas_use_case_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { useFrameLate } from "./frame_late.js";
 import { FrameStageContext } from "./frame_layout_context.js";
-import { useViewFrame, viewSources } from "./stage_frame.js";
+import { useShownPanelTab } from "./right_panel.js";
+import { useViewFrame } from "./stage_frame.js";
+import { viewSources } from "./stage_sources.js";
 
 /**
  * A step's link, which opens its screen. Its accessible name holds the
@@ -76,6 +81,8 @@ export function CanvasUseCaseFrame({
     entry,
     forwardScroll: input.forwardScroll,
     fragment,
+    // A use case has no Inspect, so only a host's tab takes the Browse tab.
+    liveScreens: useShownPanelTab(false) === "browse",
     onCanvasInput: input.listener,
     preview: undefined,
     sources: hasDarkFragments
@@ -95,7 +102,8 @@ export function CanvasUseCaseFrame({
     viewport,
   });
   const retry = useHeldFrameRetry(frame);
-  const late = useFrameLate(frame, away === undefined);
+  const picture = frame.picture;
+  const late = useFrameLate(frame, away === undefined, picture !== undefined);
   const name = headed
     ? {
         label: viewportFrameLabel(viewport, scheme),
@@ -126,6 +134,14 @@ export function CanvasUseCaseFrame({
       width={size.width}
       wheelPans={input.forwardScroll}
     >
+      {picture ? (
+        <PreviewIframe
+          key={picture.generation}
+          picture
+          sandbox={picture.sandbox}
+          src={picture.src}
+        />
+      ) : null}
       {frame.source ? (
         <PreviewIframe
           busy={frame.status === "loading"}

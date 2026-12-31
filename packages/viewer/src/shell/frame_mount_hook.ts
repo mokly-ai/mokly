@@ -156,7 +156,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     if (standby) standby.forward = receive;
     const url = new URL(
       input.source,
-      registry.baseUrl ?? element.ownerDocument.baseURI,
+      input.baseUrl ?? registry.baseUrl ?? element.ownerDocument.baseURI,
     );
     let mountedUsageRevision = session.usageRevision;
     let mountedSettings = standby?.settings ?? canvasSettings.current;

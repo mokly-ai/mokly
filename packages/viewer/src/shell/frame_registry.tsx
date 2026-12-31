@@ -30,6 +30,7 @@ import { ShellInspectionController } from "./frame_inspection_controller.js";
 import type { ShellInspectionKind } from "./frame_inspection_types.js";
 import type { FrameLayout } from "./frame_layout_context.js";
 import { HostInstanceScrolls } from "./host_instance_scrolls.js";
+import { ShellLiveScreens } from "./live_screens.js";
 
 /** Complete identity of one frame rendered by the current shell route. */
 export interface ShellFrameIdentity {
@@ -108,12 +109,15 @@ export class ShellFrameRegistry {
   /** Each mount's Inspect state, which follows the shown tab, and the hold. */
   readonly inspectState: ShellFrameInspectState;
   readonly hostScrolls = new HostInstanceScrolls();
+  /** Where live frames mount, and which of them did not start. */
+  readonly liveScreens: ShellLiveScreens;
 
   constructor(
     readonly adapter: FrameAdapter,
     readonly baseUrl?: string | URL,
     readonly previewAdapter?: FrameAdapter,
   ) {
+    this.liveScreens = new ShellLiveScreens(adapter, baseUrl);
     this.geometry = new ShellFrameGeometryController(this);
     this.elementGeometry = new ShellFrameElementGeometry(this);
     this.inspection = new ShellInspectionController(this);

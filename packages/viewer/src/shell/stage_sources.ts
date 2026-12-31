@@ -108,3 +108,26 @@ export function stageDocumentKey(
     ? undefined
     : key.value;
 }
+
+/**
+ * The documents of one viewport's view in each scheme: a live edit's render
+ * where one exists, else the saved view.
+ */
+export function viewSources(
+  entry: { path: string; kind: "component" | "screen" },
+  light: ShellCatalogueView | undefined,
+  dark: ShellCatalogueView | undefined,
+  previewLight: GeneratedComponentView | undefined,
+  previewDark: GeneratedComponentView | undefined,
+  fragment: string | undefined,
+  stepIndex?: number,
+): readonly string[] {
+  return [
+    previewLight
+      ? generatedFrameSource(previewLight, fragment, stepIndex)
+      : frameSource(entry, light, fragment, stepIndex),
+    previewDark
+      ? generatedFrameSource(previewDark, fragment, stepIndex)
+      : frameSource(entry, dark, fragment, stepIndex),
+  ].filter((value): value is string => value !== undefined);
+}

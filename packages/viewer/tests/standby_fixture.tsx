@@ -3,7 +3,8 @@
  * for the test, for the tests of the standby. Each mount records the usage
  * with which it mounted, the usage updates, its listeners and its disposal,
  * and the test can send its events. An `opening` makes the adapter open
- * each frame as an adapter of another origin does, and `updateUsage: false`
+ * each frame as an adapter of another origin does, and records each live
+ * opening in `liveOpenings`. `updateUsage: false`
  * gives mounts without that method. Each mount records the canvas input
  * that it asked for and the canvas settings that result from its later
  * `canvasScroll` and `canvasKeys` calls. As the built-in adapters do, a
@@ -66,10 +67,18 @@ export function standbyAdapter(
 ) {
   const mounts: StandbyMount[] = [];
   const openings: string[] = [];
-  const opening = (url: URL): FrameOpening => {
+  const liveOpenings: string[] = [];
+  const opening: NonNullable<FrameAdapter["opening"]> = (
+    url,
+    _host,
+    live,
+  ): FrameOpening => {
     openings.push(url.href);
+    if (live?.live) liveOpenings.push(url.href);
     return {
-      sandbox: "allow-same-origin allow-scripts",
+      sandbox: live?.live
+        ? "allow-same-origin allow-scripts allow-forms"
+        : "allow-same-origin allow-scripts",
       src: `${url.href}?mokly-host=https%3A%2F%2Fcatalogue.test`,
     };
   };
@@ -124,6 +133,7 @@ export function standbyAdapter(
                 mount.calls.push("canvasScroll");
                 mount.canvas = { ...mount.canvas, canvasScroll: forward };
               },
+              startLive: async () => void mount.calls.push("startLive"),
               canvasKeys: async (keys) => {
                 mount.calls.push("canvasKeys");
                 mount.canvas = { ...mount.canvas, canvasKeys: keys };
@@ -145,7 +155,7 @@ export function standbyAdapter(
         mounts.push(mount);
       }),
   };
-  return { adapter, mounts, openings };
+  return { adapter, liveOpenings, mounts, openings };
 }
 
 /** Whether `element` is a standby: no input, no focus, no name, no state. */
@@ -179,7 +189,7 @@ export async function standbyShell(
     updateUsage,
     ...shellOptions
   } = options;
-  const { adapter, mounts, openings } = standbyAdapter({
+  const { adapter, liveOpenings, mounts, openings } = standbyAdapter({
     ...(lateResults === undefined ? {} : { lateResults }),
     ...(opening === undefined ? {} : { opening }),
     ...(updateUsage === undefined ? {} : { updateUsage }),
@@ -211,6 +221,7 @@ export async function standbyShell(
   if (painted) await paint("product/browse/home");
   return {
     ...shell,
+    liveOpenings,
     mounts,
     openings,
     link,

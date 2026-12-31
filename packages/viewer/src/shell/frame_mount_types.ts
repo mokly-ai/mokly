@@ -8,6 +8,8 @@ import type { FrameElement, FrameStandby } from "./frame_standby_record.js";
 
 export interface MountedFrameInput {
   adapter?: FrameAdapter;
+  /** The base of the frame's source with `adapter`, else the registry's. */
+  baseUrl?: string | URL | undefined;
   /** The record of the frame's element, whose load a new mount starts. */
   element?: FrameElement | undefined;
   enabled: boolean;

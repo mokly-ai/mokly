@@ -18,6 +18,7 @@ import { cancelFrameMount } from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
 import { runCleanup } from "./cleanup.js";
+import type { LiveScreenFrame } from "./live_screens.js";
 
 /** The state of the current load of an element's page. */
 export type FrameLoadState = "failed" | "loading" | "painted" | "ready";
@@ -106,6 +107,8 @@ export interface FrameStandbyTarget {
   source: string;
   /** The `detailId` of the page's family when the standby loaded. */
   detailId: string | undefined;
+  /** The live document of the page, where the frame runs it live. */
+  screen?: LiveScreenFrame | undefined;
 }
 
 /** The canvas settings with which a document forwards its input. */

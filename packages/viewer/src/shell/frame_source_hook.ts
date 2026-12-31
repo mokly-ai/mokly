@@ -95,6 +95,7 @@ export function useFrameGeneration(
  * element's first navigation is the navigation of its mount. They stay as
  * they are for the life of the element, because a new `src` would navigate it.
  * The element of a `standby` keeps the attributes with which it opened.
+ * The element of a live screen opens with the adapter's live opening.
  */
 export function useFrameOpening(
   adapter: FrameAdapter | undefined,
@@ -102,6 +103,7 @@ export function useFrameOpening(
   baseUrl: string | URL | undefined,
   generation: number,
   standby?: Pick<FrameStandby, "generation" | "opening">,
+  live = false,
 ): FrameOpening | undefined {
   const element = useRef<{
     generation: number;
@@ -119,6 +121,7 @@ export function useFrameOpening(
         : adapter?.opening?.(
             new URL(source, baseUrl ?? document.baseURI),
             window.location.origin,
+            live ? { live } : undefined,
           ),
     };
   return element.current?.opening;
