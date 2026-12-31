@@ -38,6 +38,8 @@ import { contentInputs, toolchainIdentity } from "./toolchain.js";
 
 /** One finished compile and the state that its plugins recorded. */
 export interface CompiledBundle {
+  /** The time before the first compile attempt. */
+  started: bigint;
   params: BundleParams;
   paths: ModulePaths;
   require: ConsumerRequire;
@@ -54,6 +56,7 @@ export interface CompiledBundle {
 /** The module graph, consumed digests, resolution inputs, and the recipe. */
 export async function bundleRecipe(
   {
+    started,
     params,
     paths,
     require,
@@ -162,11 +165,7 @@ export async function bundleRecipe(
   const directories = await measurements.run(
     "sidecar.bundle.resolution",
     async () => {
-      await recordBundlePackages(
-        compiled.metafile!,
-        paths,
-        path.resolve(params.sourceRoot, params.configurationDirectory),
-      );
+      await recordBundlePackages(compiled.metafile!, paths, started);
       return resolutionInputs(
         paths,
         physical.values(),

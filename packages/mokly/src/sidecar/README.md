@@ -863,6 +863,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordLookupPlace`, which records one such place. An absent place goes to
   `LookupRecord.vacancies`, which keeps it absent for the request without a
   second read. An esbuild bundle records its places after the compile.
+- [`src/sidecar/package-copies.ts`](./package-copies.ts) holds the copies of a
+  package on the search of an import. `packageCopies` lists the files of each
+  copy that can supply the import. `recordPassedCopies` records each absent one
+  in the copies that the search passed, for the Vite lookups and for
+  `recordBundlePackages`. A Vite lookup lists the copies before it runs. An
+  esbuild bundle lists them after the compile, up to the copy that supplied the
+  file, with one `BundleCopies` for all its lookups. That object holds the start
+  time of the bundle. A file that came later counts as absent, and the next check
+  finds it. It also stops the record at 8 MiB of paths, so that a bundle still
+  fits the frame limit.
 
 ### Package Folder and PnP Evidence
 
@@ -1717,9 +1727,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
   For a package import, both use `recordVitePackage`, which calls
-  `recordNearerPackages`, and `recordPassedCopies` of
-  [`vite-package-copies.ts`](./vite-package-copies.ts), which records each absent
-  file that can supply the import in the copies that the search passed. `viteProbe` leaves out a place that a link puts
+  `recordNearerPackages`, and `recordPassedCopies`. The copies come from
+  `vitePackageCopies` in [`vite-package-copies.ts`](./vite-package-copies.ts),
+  which gives `packageCopies` the folders of the plan. `viteProbe` leaves out a place that a link puts
   outside the allowed roots or that cannot be read, so such a place fails no
   request. For Vite's plain CSS resolver, `recordVitePublicFile` records the
   public file of a path from the root. Vite asks this resolver only for a path

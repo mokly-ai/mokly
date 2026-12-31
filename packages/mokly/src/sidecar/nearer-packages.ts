@@ -6,6 +6,8 @@ import { cooperativeYield } from "./cooperative-yield.js";
 import { lookupPlace, recordLookupPlace } from "./lookup-places.js";
 import { MetafileEdges } from "./metafile-edges.js";
 import type { ModulePaths } from "./module-paths.js";
+import { packageCopies, recordPassedCopies } from "./package-copies.js";
+import type { BundleCopies } from "./package-copies.js";
 import { packageDirectories } from "./package-lookup.js";
 import { inside } from "./path-scope.js";
 import { namedPackage } from "./specifier.js";
@@ -46,26 +48,40 @@ export function recordNearerPackages(
   for (const manifest of manifests) recordLookupPlace(paths, manifest);
 }
 
-/** Record the nearer places of each package import of an esbuild bundle. */
+/**
+ * Record, for each package import of an esbuild bundle, where a nearer copy or a
+ * file of a passed copy can win the next lookup. The bundle started at `since`.
+ */
 export async function recordBundlePackages(
   metafile: Metafile,
   paths: ModulePaths,
-  configuration: string,
+  since: bigint,
 ): Promise<void> {
   const aliases = Object.entries(paths.settings.aliases).sort(
     ([a], [b]) => b.length - a.length,
   );
   const edges = new MetafileEdges(metafile, paths.sourceRoot);
-  for (const { request, selected } of edges.requests(aliases, configuration)) {
+  const recorded = new Set<string>();
+  const bundle: BundleCopies = { since, states: new Map(), bytes: 0 };
+  for (const { request, selected } of edges.requests(
+    aliases,
+    paths.configurationDirectory,
+  )) {
     const pause = cooperativeYield();
     if (pause) await pause;
     const selection = edges.selection(selected);
-    if (selection.kind === "physical")
-      recordNearerPackages(
-        paths,
-        request.name,
-        [request.directory],
-        selection.file,
-      );
+    if (selection.kind !== "physical") continue;
+    const { name, directory } = request;
+    const lookup = JSON.stringify([name, directory, selection.file]);
+    if (recorded.has(lookup)) continue;
+    recorded.add(lookup);
+    const folders = [directory];
+    recordNearerPackages(paths, name, folders, selection.file);
+    const { file } = selection;
+    const copies = packageCopies(paths, folders, name, paths.settings, {
+      bundle,
+      selected: file,
+    });
+    recordPassedCopies(paths, copies, file, bundle);
   }
 }
