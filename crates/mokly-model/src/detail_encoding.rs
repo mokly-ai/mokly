@@ -190,6 +190,9 @@ fn project(
                 fixed!("member schema or controls are misplaced or differ from its family"),
             ));
         }
+        if historical && detail.views.iter().any(|view| view.live.is_some()) {
+            return Err(placement(path, fixed!("a historical view cannot be live")));
+        }
         let owns_fields = owns_head_fields(kind, position);
         let own_controls = detail
             .controls
@@ -277,6 +280,7 @@ fn file_view<'a>(view: &'a DetailView, table: &mut TableWriter<'a>) -> DetailFil
         ignored_ids: view.ignored_ids.clone(),
         resource_evidence: view.resource_evidence.clone(),
         same_document: view.same_document.clone(),
+        live: view.live.clone(),
     }
 }
 

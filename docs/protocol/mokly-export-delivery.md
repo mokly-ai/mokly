@@ -1,6 +1,6 @@
 # Static Delivery
 
-Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the unread snapshots item (`plans/follow-ups/unread-comparison-snapshots.md`). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the pane deployment item (`plans/follow-ups/static-pane-deployment-mix.md`) records. The frames of the Current stage can too, as the stage frame deployment item (`plans/follow-ups/static-stage-frame-deployment-mix.md`) records. The live opening and the browser output wait for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`) and Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`) of the live screens plan.
+Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the unread snapshots item (`plans/follow-ups/unread-comparison-snapshots.md`). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the pane deployment item (`plans/follow-ups/static-pane-deployment-mix.md`) records. The frames of the Current stage can too, as the stage frame deployment item (`plans/follow-ups/static-stage-frame-deployment-mix.md`) records. The viewer's live opening waits for Milestone 8 of the live screens plan (`plans/live-screens.md#milestone-8-viewer-and-frames`).
 
 ## Hosting Contract
 

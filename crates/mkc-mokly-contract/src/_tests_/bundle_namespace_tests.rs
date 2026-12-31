@@ -58,6 +58,19 @@ fn generated_dependency_assets_and_authored_underscores_are_public() {
 }
 
 #[test]
+fn accepts_a_live_module_and_chunk_in_the_plan_inventory() {
+    let module = "static/mokly-generated/mokly.live/view-TEST.js";
+    let chunk = "static/mokly-generated/mokly.live/chunk-TEST.js";
+    let bundle = validate(plan(&[
+        entry(module, b"export { start } from './chunk-TEST.js';"),
+        entry(chunk, b"export function start() {}"),
+    ]))
+    .unwrap();
+    assert!(bundle.inventory().entry(module).is_some());
+    assert!(bundle.inventory().entry(chunk).is_some());
+}
+
+#[test]
 fn source_manifests_are_private_at_every_depth() {
     for path in [
         "MOKLY-MANIFEST.JSON",

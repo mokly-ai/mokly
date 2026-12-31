@@ -15,16 +15,17 @@ use mokly_model::namespace;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::projection::{self, Publication, ViewKey};
 use mokly_model::public_metadata::ChangesStatus;
-use mokly_model::usage::CatalogueUsage;
 use mokly_model::{projection_usage, shell, versions};
 use mokly_source_interface::error::SourceError;
 
 use crate::assembly_pass::{PassChanges, ViewOutput, WrittenViews};
+use crate::assembly_views::WrittenDocument;
 use crate::changes::PublicationInput;
 use crate::comparison_pass_files::BeforeFiles;
 use crate::error::{Error, InternalError, Result};
 use crate::fingerprint::{InputTree, source};
 use crate::identity;
+use crate::live_build::LiveBuild;
 use crate::stage_writer::StageWriter;
 use crate::{assembly_views, comparison_details, comparison_output, resource_bytes};
 
@@ -40,6 +41,8 @@ pub struct Assembly<'a> {
     pub viewer: Vec<File>,
     /// Publication identity, excluded from browser identity.
     pub publication: Option<PublicationInput>,
+    /// Browser compile of the head, when any part can produce live views.
+    pub live: Option<&'a LiveBuild>,
     /// Receive file-size warnings through the command's warning path.
     pub warnings: &'a dyn Fn(Warning),
 }
@@ -81,7 +84,7 @@ impl Assembler for CatalogueAssembler {
             input,
             writer,
             Documents {
-                usage: None,
+                written: None,
                 base: unavailable_base,
                 comparison: None,
             },
@@ -95,7 +98,14 @@ impl Assembler for CatalogueAssembler {
         views: ViewOutput,
         changes: PassChanges<'_>,
     ) -> Result<Artifact> {
-        let (writer, WrittenViews { usage, before }) = views.finish();
+        let (
+            writer,
+            WrittenViews {
+                documents,
+                before,
+                live,
+            },
+        ) = views.finish();
         let (base, comparison) = match changes {
             PassChanges::Ready(result) => (
                 result.snapshot.base_ref.as_str(),
@@ -104,10 +114,13 @@ impl Assembler for CatalogueAssembler {
             PassChanges::Unavailable(base) => (base, None),
         };
         self.write(
-            input,
+            Assembly {
+                live: live.as_deref(),
+                ..input
+            },
             writer,
             Documents {
-                usage: Some(usage),
+                written: Some(documents),
                 base: Some(base),
                 comparison,
             },
@@ -116,7 +129,7 @@ impl Assembler for CatalogueAssembler {
 }
 
 struct Documents<'a> {
-    usage: Option<BTreeMap<String, CatalogueUsage>>,
+    written: Option<BTreeMap<String, WrittenDocument>>,
     base: Option<&'a str>,
     comparison: Option<(&'a ComparisonResult, BeforeFiles)>,
 }
@@ -169,10 +182,13 @@ impl CatalogueAssembler {
         for file in &input.viewer {
             writer.write(&file.path, &file.bytes)?;
         }
-        if let Some(mut usage) = documents.usage {
-            assembly_views::apply_staged_usage(input.generation, &mut details, &mut usage)?;
+        if let Some(mut written) = documents.written {
+            assembly_views::apply_staged(input.generation, &mut details, &mut written)?;
         } else {
-            assembly_views::write(input.generation, &mut details, &writer)?;
+            assembly_views::write(input.generation, &mut details, &writer, input.live)?;
+        }
+        if let Some(live) = input.live {
+            live.write(&mut writer)?;
         }
         for route in input.generation.resource_routes() {
             writer.checkpoint()?;

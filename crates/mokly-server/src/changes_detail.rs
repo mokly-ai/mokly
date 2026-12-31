@@ -185,11 +185,13 @@ fn same_source(record: &EntryDetail, source: &EntryDetail) -> bool {
                 ignored_ids: _,
                 resource_evidence: _,
                 same_document: _,
+                live,
             } = view;
             *viewport == source.viewport
                 && *color_scheme == source.color_scheme
                 && document_key == &source.document_key
                 && usage == &source.usage
+                && live == &source.live
         })
 }
 

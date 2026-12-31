@@ -182,7 +182,7 @@ impl ResolvedConfig {
     }
 
     /// The name of a field of a part in messages.
-    pub(crate) fn part_setting(&self, part: usize, field: impl Into<MessageText>) -> MessageText {
+    pub fn part_setting(&self, part: usize, field: impl Into<MessageText>) -> MessageText {
         part_setting(self.input.parts.is_some(), part, field)
     }
 

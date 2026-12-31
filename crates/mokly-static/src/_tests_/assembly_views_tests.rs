@@ -18,7 +18,7 @@ use crate::stage_support::{active, writer};
 fn writes_documents_in_route_order_when_they_render_out_of_order() {
     let graph = generation(&ROUTES, &[], Arc::new(reversed));
     let (stage, writes) = writer(active());
-    write(&graph, &mut BTreeMap::new(), &stage).unwrap();
+    write(&graph, &mut BTreeMap::new(), &stage, None).unwrap();
     let writes = writes.lock().unwrap();
     let order: Vec<_> = writes.files.iter().map(|file| file.path.clone()).collect();
     let expected: Vec<_> = ROUTES
@@ -37,7 +37,7 @@ fn writes_documents_in_route_order_when_they_render_out_of_order() {
 fn returns_the_first_failed_render_in_route_order_and_skips_later_renders() {
     let graph = generation(&ROUTES[..3], &["b/index.html"], Arc::new(windowed));
     let (stage, writes) = writer(active());
-    let error = write(&graph, &mut BTreeMap::new(), &stage).unwrap_err();
+    let error = write(&graph, &mut BTreeMap::new(), &stage, None).unwrap_err();
     assert!(
         matches!(&error, Error::Render { source } if matches!(**source, GraphError::InputsChanged { .. })),
         "{error:?}"
@@ -56,7 +56,7 @@ fn a_stream_that_ends_early_fails_instead_of_writing_a_partial_catalogue() {
     }
     let graph = generation(&ROUTES[..2], &[], Arc::new(short));
     let (stage, _writes) = writer(active());
-    let error = write(&graph, &mut BTreeMap::new(), &stage).unwrap_err();
+    let error = write(&graph, &mut BTreeMap::new(), &stage, None).unwrap_err();
     assert!(
         matches!(&error, Error::Internal(InternalError::IncompleteDocuments)),
         "{error:?}"
@@ -98,7 +98,7 @@ fn returns_the_earliest_failed_route_whatever_order_the_renders_finish_in() {
         });
         let graph = generation(&ROUTES, &["b/index.html", "c/index.html"], schedule);
         let (stage, writes) = writer(active());
-        let error = write(&graph, &mut BTreeMap::new(), &stage).unwrap_err();
+        let error = write(&graph, &mut BTreeMap::new(), &stage, None).unwrap_err();
         assert!(
             matches!(&error, Error::Render { source }
                 if matches!(&**source, GraphError::InputsChanged { path } if path == &PathBuf::from("b/index.html"))),

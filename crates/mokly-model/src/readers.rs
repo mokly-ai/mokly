@@ -115,7 +115,7 @@ fn detail_wire(text: &str, mode: Mode) -> Result<EntryDetailV6, ReadError> {
     let boundary = "entry detail";
     let mut value = payload(text, boundary, versions::ENTRY_DETAIL, mode)?;
     detail_decode::check_placement(&value)?;
-    detail_decode::place_own_controls(&mut value, mode == Mode::Lenient)?;
+    detail_decode::place_optional_fields(&mut value, mode == Mode::Lenient)?;
     shape(value, boundary, mode)
 }
 

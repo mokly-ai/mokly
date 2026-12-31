@@ -214,6 +214,7 @@ pub(crate) fn assert_reads_as(file: &DetailFileRead, members: &[&EntryDetail]) {
                 ignored_ids,
                 resource_evidence,
                 same_document,
+                live,
             } = expected;
             let records = table_records(usage);
             assert_eq!(
@@ -225,6 +226,7 @@ pub(crate) fn assert_reads_as(file: &DetailFileRead, members: &[&EntryDetail]) {
                     view.ignored_ids(),
                     view.resource_evidence(),
                     view.same_document(),
+                    view.live(),
                     view.usage(),
                 ),
                 (
@@ -235,6 +237,7 @@ pub(crate) fn assert_reads_as(file: &DetailFileRead, members: &[&EntryDetail]) {
                     ignored_ids.as_deref(),
                     resource_evidence.as_ref(),
                     same_document.is_some(),
+                    live.is_some(),
                     expected_read(usage, &records),
                 ),
                 "{path}: view {position}"

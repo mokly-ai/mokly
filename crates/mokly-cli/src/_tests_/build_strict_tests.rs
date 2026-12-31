@@ -1,4 +1,4 @@
-//! Strict mode counts every warning except `base-dependencies`, which still prints.
+//! Strict mode excludes base dependencies and live fallback from the count.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -73,6 +73,7 @@ fn strict_build(head: Vec<Warning>, base: Vec<Warning>) -> Result<BuildSummary, 
         config: config(),
         generation: generation.clone(),
         counts: Default::default(),
+        live: None,
     };
     let mut warnings = head;
     let mut options = options();

@@ -11,6 +11,7 @@ use mokly_compare::comparison_steps::Step;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::output::upload::Publication;
 use mokly_model::output::upload_fields::ConfigPath;
+use mokly_sidecar::pool::SidecarPool;
 use mokly_static::assembly::{Assembler, Assembly};
 use mokly_static::assembly_pass::PassChanges;
 use mokly_static::changes::PublicationInput;
@@ -18,7 +19,7 @@ use mokly_static::error;
 use mokly_static::fingerprint::InputTree;
 use mokly_static::transaction::Transaction;
 
-use crate::build::{BuildChanges, BuildError, BuildService};
+use crate::build::{BuildChanges, BuildError, BuildService, PreparedBuild};
 use crate::build_attempt::check_strict;
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
@@ -135,6 +136,8 @@ pub struct Builder {
     pub cancellation: Arc<dyn Cancellation>,
     /// Sidecar lifecycle.
     pub drain: Arc<dyn Drain>,
+    /// Shared render sidecars for the head browser compile.
+    pub live_pool: Option<Arc<dyn SidecarPool>>,
     /// Publication finalization clock.
     pub timestamp: Arc<dyn Timestamp>,
     /// Command output phases.
@@ -210,12 +213,32 @@ impl Builder {
             transaction,
             root: &request.config.repo_root,
             cancellation: self.cancellation.clone(),
+            live_pool: self.live_pool.clone(),
         };
         let attempt = self
             .render
             .prepare(request.cwd, request.options, Some(&mut stage));
         *warnings = attempt.warnings;
         let rendered = attempt.outcome?;
+        let live = rendered.live.clone();
+        let artifact = self.write(request, &mut stage, rendered, warnings);
+        if let Some(live) = live {
+            warnings.extend(live.warnings(request.config));
+        }
+        normalize_warnings(warnings);
+        let artifact = artifact?;
+        check_strict(request.options.strict, warnings)?;
+        static_result(self.inputs.verify())?;
+        Ok(artifact)
+    }
+
+    fn write(
+        &self,
+        request: &Request<'_>,
+        stage: &mut ProtectedStage<'_>,
+        rendered: PreparedBuild,
+        warnings: &mut Vec<Warning>,
+    ) -> Result<Artifact, BuildError> {
         if rendered.views.is_some() {
             self.drain.release_idle();
         } else {
@@ -240,6 +263,7 @@ impl Builder {
             config_path: relative(&request.config.file, &request.config.repo_root),
             viewer: request.viewer.clone(),
             publication,
+            live: rendered.live.as_deref(),
             warnings: &|warning| written.borrow_mut().push(warning),
         };
         let artifact = match (rendered.views, &rendered.changes) {
@@ -261,11 +285,7 @@ impl Builder {
             _ => Err(error::InternalError::IncompleteDocuments.into()),
         };
         warnings.extend(written.into_inner());
-        normalize_warnings(warnings);
-        let artifact = static_result(artifact)?;
-        check_strict(request.options.strict, warnings)?;
-        static_result(self.inputs.verify())?;
-        Ok(artifact)
+        static_result(artifact)
     }
 }
 

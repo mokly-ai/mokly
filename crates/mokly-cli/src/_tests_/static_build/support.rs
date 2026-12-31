@@ -88,6 +88,7 @@ pub(super) fn prepared(
         documents: 1,
         counts: BTreeMap::new(),
         views,
+        live: None,
     })
 }
 

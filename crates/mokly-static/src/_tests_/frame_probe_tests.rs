@@ -128,6 +128,19 @@ fn check_reports_the_first_reserved_attribute_before_a_missing_head() {
 }
 
 #[test]
+fn authored_live_map_is_reserved_even_when_the_writer_has_no_live_map() {
+    let route = "home/index.html";
+    let document = document("<template data-mokly-live-map></template>");
+    assert!(matches!(
+        inject(&document, route),
+        Err(Error::FrameProbe {
+            route: rejected,
+            reason: FrameProbeFailure::Reserved { attribute },
+        }) if rejected == route && attribute.as_str() == "data-mokly-live-map"
+    ));
+}
+
+#[test]
 fn check_requires_a_head_in_the_html_namespace() {
     let mut document = document("<p>Body</p>");
     check(&document, "home/index.html").unwrap();

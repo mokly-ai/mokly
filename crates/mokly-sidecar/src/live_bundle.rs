@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use mokly_model::data::Props;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use ts_rs::TS;
 
 use crate::bindings::EntryBinding;
@@ -73,7 +73,7 @@ pub struct LiveRenderData {
     /// Effective parent or variant identity.
     pub entry: EntryBinding,
     /// Saved JSON data props.
-    pub props: BTreeMap<String, Value>,
+    pub props: Props,
     /// Effective viewport identifier.
     pub viewport: String,
     /// Effective colour scheme.

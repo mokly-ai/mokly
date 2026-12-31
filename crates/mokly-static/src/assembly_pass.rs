@@ -8,11 +8,11 @@ use mokly_compare::build_comparison::PassSink;
 use mokly_compare::comparison_types::{ComparisonResult, ViewKey, ViewSink};
 use mokly_graph::cache::Artifact;
 use mokly_graph::types::RenderGeneration;
-use mokly_model::usage::CatalogueUsage;
 
-use crate::assembly_views;
+use crate::assembly_views::{self, WrittenDocument};
 use crate::comparison_pass_files::BeforeFiles;
 use crate::error::{Error, Result};
+use crate::live_build::LiveBuild;
 use crate::stage_writer::StageWriter;
 
 /// The comparison outcome of a build that wrote its views during the pass.
@@ -27,7 +27,8 @@ pub enum PassChanges<'a> {
 pub struct ViewOutput {
     writer: StageWriter,
     head: Arc<dyn RenderGeneration>,
-    usage: RefCell<BTreeMap<String, CatalogueUsage>>,
+    documents: RefCell<BTreeMap<String, WrittenDocument>>,
+    live: Option<Arc<LiveBuild>>,
     before: RefCell<Option<BeforeFiles>>,
 }
 
@@ -42,9 +43,16 @@ impl ViewOutput {
         Ok(Self {
             writer,
             head,
-            usage: RefCell::default(),
+            documents: RefCell::default(),
+            live: None,
             before: RefCell::new(Some(before)),
         })
+    }
+
+    /// Use the same head compile that the closing assembly writes.
+    pub fn with_live(mut self, live: Option<Arc<LiveBuild>>) -> Self {
+        self.live = live;
+        self
     }
 
     /// Leave the head writes and discard the provisional comparison and deferred scratch.
@@ -57,8 +65,9 @@ impl ViewOutput {
 
     pub(crate) fn finish(self) -> (StageWriter, WrittenViews) {
         let views = WrittenViews {
-            usage: self.usage.into_inner(),
+            documents: self.documents.into_inner(),
             before: self.before.into_inner(),
+            live: self.live,
         };
         (self.writer, views)
     }
@@ -74,10 +83,11 @@ impl ViewOutput {
                 .plans()
                 .get(route)
                 .ok_or_else(|| Error::Invalid { path: route.into() })?;
-            let usage = assembly_views::write_document(&self.writer, route, artifact)?;
-            self.usage
+            let document =
+                assembly_views::write_document(&self.writer, plan, artifact, self.live.as_deref())?;
+            self.documents
                 .borrow_mut()
-                .insert(plan.route.clone(), usage.clone());
+                .insert(plan.route.clone(), document);
         }
         if let Some((route, artifact)) = before
             && let Some(files) = self.before.borrow_mut().as_mut()
@@ -115,6 +125,7 @@ fn write_error(source: Error) -> mokly_compare::error::Error {
 }
 
 pub(crate) struct WrittenViews {
-    pub(crate) usage: BTreeMap<String, CatalogueUsage>,
+    pub(crate) documents: BTreeMap<String, WrittenDocument>,
     pub(crate) before: Option<BeforeFiles>,
+    pub(crate) live: Option<Arc<LiveBuild>>,
 }

@@ -72,6 +72,7 @@ fn view(viewport: Viewport, label: &str) -> DetailView {
         ignored_ids: None,
         resource_evidence: None,
         same_document: None,
+        live: None,
     }
 }
 

@@ -108,9 +108,13 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
     write_views(&output, &before_views, &head_views);
     let (mut stage, mut written) = output.finish();
     assert_eq!(stage.entries().len(), head_views.len());
-    assembly_views::apply_staged_usage(comparison.after.as_ref(), &mut details, &mut written.usage)
-        .unwrap();
-    assert_eq!(written.usage.len(), 0);
+    assembly_views::apply_staged(
+        comparison.after.as_ref(),
+        &mut details,
+        &mut written.documents,
+    )
+    .unwrap();
+    assert_eq!(written.documents.len(), 0);
     comparison_output::Output {
         index: &mut index,
         current_details: &mut details,

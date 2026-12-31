@@ -195,6 +195,12 @@ impl InternalError {
                 fixed!(": "),
             )
             .input(source),
+            Self::LiveMap { route, source } => around(
+                fixed!("live map could not be encoded for "),
+                route,
+                fixed!(": "),
+            )
+            .input(source),
             Self::Io {
                 operation,
                 path,

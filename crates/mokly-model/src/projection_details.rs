@@ -83,6 +83,7 @@ fn detail(
                 ignored_ids: None,
                 resource_evidence: None,
                 same_document: None,
+                live: None,
             })
         })
         .collect();

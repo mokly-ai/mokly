@@ -1,15 +1,15 @@
 //! The outcome of one `build` or `publish` preparation beside its warnings, and the one
 //! strict decision over them.
 
-use mokly_catalogue::diagnostic::Warning;
+use mokly_catalogue::diagnostic::{LIVE_UNAVAILABLE, Warning};
 
 use crate::build::{BuildError, BuildSummary, PreparedBuild};
 
-/// Warnings that fail `--strict`: every producer except `base-dependencies`, which only prints.
+/// Warnings that fail `--strict`. Base dependency and live fallback warnings only print.
 pub(crate) fn strict_count(warnings: &[Warning]) -> usize {
     warnings
         .iter()
-        .filter(|warning| warning.code != "base-dependencies")
+        .filter(|warning| !matches!(warning.code, "base-dependencies" | LIVE_UNAVAILABLE))
         .count()
 }
 

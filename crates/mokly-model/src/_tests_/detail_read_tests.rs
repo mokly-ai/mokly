@@ -6,7 +6,8 @@ use crate::detail_keys::key_computations;
 use crate::detail_records::props_decodes;
 use crate::detail_usage_read::UsageRead;
 use crate::family_validation::FamilyValidation;
-use crate::readers;
+use crate::read_contract::ContractViolation;
+use crate::readers::{self, ReadError};
 use crate::usage::ComponentInputOwner;
 use crate::usage_schemas::schema_validations;
 
@@ -33,6 +34,41 @@ fn family() -> Value {
         }
     }
     family
+}
+
+#[test]
+fn a_live_marker_describes_only_the_named_current_view() {
+    let mut family = fixtures()["current"]["product/browse/home"].clone();
+    family["entries"][0]["views"][0]["live"] = json!(true);
+    let text = family.to_string();
+    for read in [readers::detail, readers::detail_lenient] {
+        let file = read(&text).unwrap();
+        let mut views = file.entries().flat_map(|entry| entry.views());
+        assert!(views.next().unwrap().live());
+        assert!(!views.any(|view| view.live()));
+    }
+}
+
+#[test]
+fn a_live_marker_is_unknown_on_a_historical_view() {
+    let mut historical = fixtures()["removed"]
+        .as_object()
+        .unwrap()
+        .values()
+        .find(|file| file["path"] == "product/browse/home/retired")
+        .unwrap()
+        .clone();
+    let expected = readers::detail(&historical.to_string()).unwrap();
+    historical["entries"][0]["views"][0]["live"] = json!(true);
+    let text = historical.to_string();
+    assert!(matches!(
+        readers::detail(&text),
+        Err(ReadError::Contract {
+            message: ContractViolation::UnknownField,
+            ..
+        })
+    ));
+    assert_eq!(readers::detail_lenient(&text).unwrap(), expected);
 }
 
 #[test]

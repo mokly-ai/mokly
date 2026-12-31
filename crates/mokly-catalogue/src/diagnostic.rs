@@ -11,6 +11,9 @@ use mokly_model::message_text::MessageText;
 /// A saved Storybook view displays its render failure.
 pub const STORY_RENDER_FAILED: &str = "story-render-failed";
 
+/// A part or some of its views can only run as static documents.
+pub const LIVE_UNAVAILABLE: &str = "live-unavailable";
+
 /// Stable catalogue diagnostic code. Automation can branch on this enum.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Code {

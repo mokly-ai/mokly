@@ -179,6 +179,7 @@ fn prepare(
         inputs: captured,
         cancellation: context.cancellation.clone(),
         drain: drain.clone(),
+        live_pool: Some(services.pool),
         phases: context.phases.clone(),
         timestamp: Arc::new(SystemTimestamp),
     };

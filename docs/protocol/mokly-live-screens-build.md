@@ -1,6 +1,6 @@
 # Live Screen Builds
 
-Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The Vite and Storybook compiles wait for Milestone 4 (`plans/live-screens.md#milestone-4-browser-compile-with-vite-and-storybook`), and the files of the static build, the upload, and the warning wait for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`).
+Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The Vite and Storybook compiles wait for Milestone 4 (`plans/live-screens.md#milestone-4-browser-compile-with-vite-and-storybook`). Serve delivery waits for Milestone 7 (`plans/live-screens.md#milestone-7-serve`).
 
 This continues the [live screens contract](./mokly-live-screens.md). It
 defines the browser compile of a part, the files that it gives, and the
@@ -75,8 +75,9 @@ and no [entry path segment](./mokly-paths.md#segment-grammar) does, so the
 route cannot collide with an entry. Decision: a dotted segment, because a new
 reserved word would break the catalogues that already use it as a folder.
 
-Only the head side compiles. A build without a live view writes no
-`mokly.live` folder. The files enter the
+Only the head side compiles. The browser compile starts when the head graph
+is ready and can run on an available sidecar while the document renders run.
+A build without a live view writes no `mokly.live` folder. The files enter the
 [output inventory](./mokly-export-public-files.md#output-inventory), the
 [ownership marker](./mokly-export-ownership.md), and the upload, as every
 other file under `static/mokly-generated/` does. Byte-identical files of two
@@ -110,26 +111,25 @@ returns the files in its reply, so a part whose output passes the
 
 ## The Warning
 
-`live-unavailable` is a [build warning](./mokly-build-warnings.md). It has
-three causes:
+`live-unavailable` is a [build warning](./mokly-build-warnings.md). A build
+reports one warning per part with views that stay static for these causes:
 
-| Cause                                     | Message                                                                                         |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| The browser compile of the part fails     | `the browser compile of {part} failed, so its screens stay static: {diagnostic}`                |
-| A view reaches a Node built-in            | `the browser compile of {view} reached a Node built-in, so the view stays static: {diagnostic}` |
-| The live map of one view passes the limit | `the live map of {view} is too large, so the view stays static`                                 |
+- The browser compile of the part fails, is unsupported, or gives no module
+  for a view.
+- A view reaches a Node built-in.
+- The live map of a view is too large.
 
-`{part}` is the [setting name](./mokly-configuration-parts.md#checks-and-messages):
-`live` or `parts[{index}].live`. `{diagnostic}` is the source diagnostic, with
-its logical path, as `bundle-failed` gives it. `{view}` names the entry, the
-viewport, and the colour scheme.
+The warning starts with the [setting name](./mokly-configuration-parts.md#checks-and-messages):
+`live` or `parts[{index}].live`. For each cause it gives the number of views
+and up to three document routes in route order. Each route gives the entry,
+viewport, and colour scheme. The warning also gives the first available
+diagnostic for each cause, with its logical source path when known.
 
 Each view that a cause names stays static, and its detail carries no live
 marker. The static render and every other output stay unchanged.
-[Strict mode](./mokly-build-warnings.md#strict-mode) counts the warning.
-Decision: strict mode counts it, because the cause lies in the catalogue's own
-sources, as for `story-render-failed`. Strict mode leaves out only the warning
-whose cause lies outside the catalogue, `base-dependencies`.
+[Strict mode](./mokly-build-warnings.md#strict-mode) prints the warning but
+does not count it. Decision: live screens are on by default, and a correct
+static fallback must not make an existing strict build fail after an update.
 
 ## Related Docs
 

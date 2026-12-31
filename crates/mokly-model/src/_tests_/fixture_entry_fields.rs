@@ -127,6 +127,7 @@ pub(super) fn views(
                 resources: vec![],
             }),
             same_document: None,
+            live: None,
         }
     })
 }

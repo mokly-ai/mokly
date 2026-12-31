@@ -15,6 +15,7 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 - Write the before generation, removed records, and preview metadata.
 - Insert the frame probe script at the start and its bounded metadata at the end
   of current document heads.
+- Publish the browser modules and inert live maps of eligible current views.
 - Validate package module requests against the exact browser inventory.
 - Compute deterministic deployment identities and finalize the ownership marker.
 - Reserve output and use exclusive moves for capture, installation, and recovery.
@@ -32,9 +33,13 @@ and the document route. A head-only build writes its documents in route order
 through the assembly's ordered stream. A build with Changes sends each
 compared view to `ViewOutput`, which stages both sides. Closing assembly
 uses the staged views' usage to build the canonical index and one entry detail
-file for each current family, a parent entry with its variants, with revision
-zero and no live capability. Then it writes the static deployment file after
-computing the deployment identity. The
+file for each current family, a parent entry with its variants. A current
+detail file has revision zero and marks each view that holds a live map.
+The static index has no Serve capability descriptor. The `live_document` and
+`frame_probe` modules provide the shared live document composition.
+Assembly writes each used browser file once. Historical documents and details
+never carry live maps or markers.
+Then assembly writes the static deployment file after computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
 versions. The detail encoder of `mokly-model`, which Serve also uses, encodes
 each family file and gives its content id. A family file above 32 MiB sends a

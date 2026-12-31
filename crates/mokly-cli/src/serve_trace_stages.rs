@@ -16,6 +16,7 @@ pub(super) fn stage(name: &str) -> bool {
             | "graph.prepare.resources"
             | "graph.prepare.stylesheet-roots"
             | "graph.prepare.routing-records"
+            | "live.compile"
             | "render.inputs"
             | "render.inputs.seed"
             | "render.document"

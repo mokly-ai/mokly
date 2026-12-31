@@ -1,6 +1,6 @@
 //! Strict, data-only authored configuration shapes.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use mokly_model::axes::ColorScheme;
@@ -254,6 +254,10 @@ pub struct ResolvedModules {
     /// Working override map attached when the base configuration loads.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub working_source_packages: Option<SourcePackages>,
+    /// Internal part overrides for browser compilation. Every part is on
+    /// unless listed here. Authored configuration cannot set this.
+    #[serde(skip)]
+    pub disabled_live_parts: BTreeSet<usize>,
 }
 
 /// One root with its projected physical identity.

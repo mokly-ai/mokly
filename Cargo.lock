@@ -3042,6 +3042,7 @@ dependencies = [
  "mokly-html",
  "mokly-model",
  "mokly-platform",
+ "mokly-sidecar",
  "mokly-source-interface",
  "oxc_allocator",
  "oxc_ast",

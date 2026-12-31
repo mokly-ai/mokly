@@ -16,6 +16,7 @@ mokly-platform = { workspace = true }
 mokly-catalogue = { workspace = true }
 mokly-graph = { workspace = true }
 mokly-html = { workspace = true }
+mokly-sidecar = { workspace = true }
 mokly-source-interface = { workspace = true }
 thiserror = "2.0.21"
 serde_json = "1.0.154"

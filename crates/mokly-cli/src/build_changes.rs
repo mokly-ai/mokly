@@ -96,6 +96,7 @@ impl CatalogueBuild {
             let writer = stage.open(head.generation.as_ref())?;
             let output =
                 ViewOutput::new(writer, head.generation.clone(), base.generation().clone())
+                    .map(|output| output.with_live(head.live.clone()))
                     .map_err(|source| BuildError::Static { source })?;
             Some(output)
         } else {

@@ -101,6 +101,11 @@ test(
 
       const prefix = built.index.comparisonUrl + snapshotSidePath("before");
       const output = await files(built.output);
+      assert.ok(
+        [...output.keys()].every(
+          (name) => !name.replaceAll("\\", "/").includes("mokly.live/"),
+        ),
+      );
       const before = new Map(
         [...output]
           .map(([name, bytes]) => [name.replaceAll("\\", "/"), bytes] as const)

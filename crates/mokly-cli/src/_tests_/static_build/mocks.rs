@@ -211,6 +211,7 @@ fn build_mocks(
         inputs: Arc::new(inputs),
         cancellation,
         drain: Arc::new(drain),
+        live_pool: None,
         timestamp: Arc::new(timestamp),
         phases: Arc::new(phases),
     };

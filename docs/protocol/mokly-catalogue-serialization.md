@@ -164,8 +164,8 @@ because a new number makes the receiver refuse every released writer, and the
 removal breaks no reader of published bytes. A path inside a comparison
 generation is the exception, because the layout of a generation has no number
 of its own under the [layout rule](./mokly-format-versions.md#comparison-generation-layout).
-The detail's view `state`, `ignoredIds`, and `sameDocument` and its `before`
-address are additive optional fields, so they keep the detail's number. The
+The detail's view `state`, `ignoredIds`, `sameDocument`, and `live` and its
+`before` address are additive optional fields, so they keep the detail's number. The
 review result stays in memory under the
 [comparison contract](./mokly-comparison.md). The required `detailId` and the
 family and historical file shapes use the detail version in the

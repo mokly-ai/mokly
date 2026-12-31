@@ -29,6 +29,9 @@ mod comparison_usage;
 mod detail_files;
 pub mod frame_probe;
 mod identity;
+pub mod live_build;
+pub mod live_document;
+mod live_warnings;
 
 pub mod fingerprint;
 mod fingerprint_evidence;

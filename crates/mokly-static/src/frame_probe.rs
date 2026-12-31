@@ -12,6 +12,7 @@ use serde::Serialize;
 
 use crate::error::{Error, Result};
 use crate::frame_probe_error::FrameProbeFailure;
+use crate::live_document::{LiveMap, MAP_ATTRIBUTE};
 
 #[derive(Serialize)]
 struct Metadata {
@@ -43,9 +44,10 @@ enum Target {
 }
 
 /// The attributes that only the frame probe writes.
-const RESERVED: [Fixed; 2] = [
+const RESERVED: [Fixed; 3] = [
     fixed!("data-mokly-frame-probe"),
     fixed!("data-mokly-frame-probe-link"),
+    MAP_ATTRIBUTE,
 ];
 
 /// Check that a document can take the frame probe, without building the hosted copy:
@@ -79,6 +81,15 @@ pub fn check(document: &Composed, route: &str) -> Result<()> {
 
 /// Add bounded inert metadata and the packaged script without changing body positions.
 pub fn inject(document: &Composed, route: &str) -> Result<Vec<u8>> {
+    inject_with_live(document, route, None)
+}
+
+/// Add the frame probe and optional live nodes without changing body positions.
+pub fn inject_with_live(
+    document: &Composed,
+    route: &str,
+    live: Option<LiveMap>,
+) -> Result<Vec<u8>> {
     check(document, route)?;
     let mut nodes = document.tree.clone();
     let mut metadata = Metadata {
@@ -136,7 +147,7 @@ pub fn inject(document: &Composed, route: &str) -> Result<Vec<u8>> {
         &[("src", "/mokly-viewer/client/frame-probe.js")],
         Vec::new(),
     );
-    if !publish(&mut nodes, script, template) {
+    if !publish(&mut nodes, script, template, live) {
         return Err(Error::FrameProbe {
             route: route.into(),
             reason: FrameProbeFailure::Head,
@@ -210,7 +221,7 @@ fn clear_links(nodes: &mut [Node]) {
 /// Put the script before every authored node of the head, so that no authored base or
 /// policy acts on it, and the template after them, so that a long map does not push an
 /// authored charset out of the bytes that a browser scans for it.
-fn publish(nodes: &mut [Node], script: Node, template: Node) -> bool {
+fn publish(nodes: &mut [Node], script: Node, template: Node, live: Option<LiveMap>) -> bool {
     let mut pending: Vec<_> = nodes.iter_mut().rev().collect();
     while let Some(node) = pending.pop() {
         if let Node::Element(element) = node
@@ -218,6 +229,9 @@ fn publish(nodes: &mut [Node], script: Node, template: Node) -> bool {
             && element.name == "head"
         {
             element.children.insert(0, script);
+            if let Some(map) = live {
+                element.children.extend(map.nodes());
+            }
             element.children.push(template);
             return true;
         }

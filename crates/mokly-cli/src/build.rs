@@ -27,6 +27,7 @@ use crate::cancellation::Cancellation;
 use crate::changes_output::ChangeDiagnostic;
 use crate::grammar::Build;
 use crate::pre_installation;
+pub use crate::static_build_stage::PassStage;
 
 /// The tag at the start of the text of each [`BuildError`] of a build.
 pub const TAG: Fixed = fixed!("[mokly-cli/build] ");
@@ -166,15 +167,8 @@ pub struct PreparedBuild {
     pub counts: BTreeMap<EntryKind, usize>,
     /// Provisional view files ready for closing assembly.
     pub views: Option<mokly_static::assembly_pass::ViewOutput>,
-}
-
-/// Opens a protected stage for the view pass.
-pub trait PassStage {
-    /// Protect the prepared sources and open a private output stage.
-    fn open(
-        &mut self,
-        head: &dyn RenderGeneration,
-    ) -> Result<mokly_static::stage_writer::StageWriter, BuildError>;
+    /// Browser compile retained for current documents and files.
+    pub live: Option<Arc<mokly_static::live_build::LiveBuild>>,
 }
 
 /// Build command service, consumed through `dyn BuildService` at the CLI root.

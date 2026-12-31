@@ -74,6 +74,7 @@ pub(crate) fn view(
         ignored_ids: None,
         resource_evidence: None,
         same_document: None,
+        live: None,
     }
 }
 

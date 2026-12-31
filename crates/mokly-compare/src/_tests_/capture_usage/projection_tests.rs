@@ -84,6 +84,7 @@ fn captured_workspace_inputs_keep_literal_changes_and_order_without_restoring_do
         ignored_ids: None,
         resource_evidence: None,
         same_document: None,
+        live: None,
     }];
 
     for reused in [false, true] {

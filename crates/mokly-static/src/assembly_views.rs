@@ -11,10 +11,12 @@ use mokly_graph::workers::ComparisonTask;
 use mokly_model::catalogue::CatalogueModel;
 use mokly_model::namespace;
 use mokly_model::public_detail::EntryDetail;
+use mokly_model::public_index::True;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::error::{Error, InternalError, Result};
 use crate::frame_probe;
+use crate::live_build::LiveBuild;
 use crate::stage_writer::StageWriter;
 use crate::transaction::Cancellation;
 
@@ -26,6 +28,7 @@ pub(crate) fn write(
     generation: &dyn RenderGeneration,
     details: &mut BTreeMap<String, EntryDetail>,
     writer: &StageWriter,
+    live: Option<&LiveBuild>,
 ) -> Result<()> {
     let reads = Reads {
         generation,
@@ -39,6 +42,7 @@ pub(crate) fn write(
         model: &generation.catalogue().model,
         details,
         writer,
+        live,
         written: 0,
         outcome: Ok(()),
     };
@@ -95,6 +99,7 @@ struct Writes<'a, 'w> {
     model: &'a CatalogueModel,
     details: &'w mut BTreeMap<String, EntryDetail>,
     writer: &'w StageWriter,
+    live: Option<&'w LiveBuild>,
     written: usize,
     outcome: Result<()>,
 }
@@ -128,54 +133,66 @@ impl Writes<'_, '_> {
             }
             None => return Err(InternalError::IncompleteDocuments.into()),
         };
-        let usage = write_document(self.writer, &plan.route, &rendered)?;
+        let document = write_document(self.writer, plan, &rendered, self.live)?;
         if plan.viewport.is_some() {
-            apply_usage(self.model, self.details, plan, usage.clone());
+            apply_document(self.model, self.details, plan, document);
         }
         Ok(())
     }
 }
 
-/// Write the current document of one view with its frame probe. The head-only
-/// build and the view pass both write each current view here. Returns the usage
-/// of the document.
-pub(crate) fn write_document<'a>(
+/// Write the current document with its frame probe and any live nodes.
+pub(crate) fn write_document(
     writer: &StageWriter,
-    route: &str,
-    artifact: &'a Artifact,
-) -> Result<&'a CatalogueUsage> {
-    let document = artifact
-        .document
-        .as_ref()
-        .ok_or_else(|| Error::Invalid { path: route.into() })?;
+    plan: &DocumentPlan,
+    artifact: &Artifact,
+    live: Option<&LiveBuild>,
+) -> Result<WrittenDocument> {
+    let route = &plan.route;
+    let document = artifact.document.as_ref().ok_or_else(|| Error::Invalid {
+        path: route.clone(),
+    })?;
+    let map = match live {
+        Some(live) => live.map(plan)?,
+        None => None,
+    };
+    let is_live = map.is_some();
     writer.write_file(
         &namespace::generated(route),
-        &frame_probe::inject(document, route)?,
+        &frame_probe::inject_with_live(document, route, map)?,
     )?;
-    Ok(&document.usage)
+    Ok(WrittenDocument {
+        usage: document.usage.clone(),
+        live: is_live.then_some(True),
+    })
 }
 
-/// Attach the staged usage of every planned view before projecting the details.
-pub(crate) fn apply_staged_usage(
+pub(crate) struct WrittenDocument {
+    usage: CatalogueUsage,
+    live: Option<True>,
+}
+
+/// Attach the staged fields of every planned view before projecting the details.
+pub(crate) fn apply_staged(
     generation: &dyn RenderGeneration,
     details: &mut BTreeMap<String, EntryDetail>,
-    usage: &mut BTreeMap<String, CatalogueUsage>,
+    documents: &mut BTreeMap<String, WrittenDocument>,
 ) -> Result<()> {
     let model = &generation.catalogue().model;
     for plan in generation.plans().values() {
-        let usage = usage
+        let document = documents
             .remove(&plan.route)
             .ok_or(InternalError::IncompleteDocuments)?;
-        apply_usage(model, details, plan, usage);
+        apply_document(model, details, plan, document);
     }
     Ok(())
 }
 
-fn apply_usage(
+fn apply_document(
     model: &CatalogueModel,
     details: &mut BTreeMap<String, EntryDetail>,
     plan: &DocumentPlan,
-    usage: CatalogueUsage,
+    document: WrittenDocument,
 ) {
     let entry = &model.entries[plan.entry];
     if let Some(detail) = details.get_mut(&entry.metadata.path)
@@ -183,6 +200,7 @@ fn apply_usage(
             Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
         })
     {
-        view.usage = usage;
+        view.usage = document.usage;
+        view.live = document.live;
     }
 }

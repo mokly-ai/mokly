@@ -11,6 +11,7 @@ use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::types::{RenderGeneration, RenderSummary};
 use mokly_model::axes::EntryKind;
 use mokly_static::assembly_pass::ViewOutput;
+use mokly_static::live_build::LiveBuild;
 
 use crate::build::{BuildChanges, BuildError, CatalogueBuild, PassStage, PreparedBuild, rendering};
 use crate::grammar::Build;
@@ -19,6 +20,7 @@ pub(crate) struct PreparedHead {
     pub(crate) config: ResolvedConfig,
     pub(crate) generation: Arc<dyn RenderGeneration>,
     pub(crate) counts: BTreeMap<EntryKind, usize>,
+    pub(crate) live: Option<Arc<LiveBuild>>,
 }
 
 impl CatalogueBuild {
@@ -76,6 +78,7 @@ impl CatalogueBuild {
             config,
             generation,
             counts,
+            live: None,
         })
     }
 
@@ -105,7 +108,30 @@ impl CatalogueBuild {
         stage: Option<&mut dyn PassStage>,
         warnings: &mut Vec<Warning>,
     ) -> Result<PreparedBuild, BuildError> {
-        let head = self.prepare_head(cwd, options, warnings)?;
+        let mut head = self.prepare_head(cwd, options, warnings)?;
+        if let Some(pool) = stage.as_deref().and_then(PassStage::live_pool) {
+            let config = head.config.clone();
+            return LiveBuild::alongside(pool.as_ref(), &config, head.generation.clone(), |live| {
+                head.live.clone_from(&live);
+                let outcome = self.render_head(head, options, stage, warnings);
+                if outcome.is_err()
+                    && let Some(live) = live
+                {
+                    warnings.extend(live.warnings(&config));
+                }
+                outcome
+            });
+        }
+        self.render_head(head, options, stage, warnings)
+    }
+
+    fn render_head(
+        &self,
+        head: PreparedHead,
+        options: &Build,
+        stage: Option<&mut dyn PassStage>,
+        warnings: &mut Vec<Warning>,
+    ) -> Result<PreparedBuild, BuildError> {
         let prepared = if options.no_changes {
             let (generation, rendered) = self.capture_head(&head)?;
             warnings.extend(rendered.warnings);
@@ -136,6 +162,7 @@ impl PreparedHead {
             documents,
             counts: self.counts,
             views,
+            live: self.live,
         }
     }
 }

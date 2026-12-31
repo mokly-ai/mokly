@@ -78,13 +78,42 @@ struct LinkContext<'a> {
 
 impl<'a> LinkContext<'a> {
     fn index(&self) -> &BTreeMap<String, &'a ModelEntry> {
-        self.index.get_or_init(|| {
-            self.entries
-                .iter()
-                .map(|entry| (entry.metadata.path.to_ascii_lowercase(), entry))
-                .collect()
-        })
+        self.index.get_or_init(|| entry_index(self.entries))
     }
+}
+
+fn entry_index(entries: &[ModelEntry]) -> BTreeMap<String, &ModelEntry> {
+    entries
+        .iter()
+        .map(|entry| (entry.metadata.path.to_ascii_lowercase(), entry))
+        .collect()
+}
+
+/// Each canonical logical target and its generated route for these view axes.
+pub fn portable_routes(
+    entries: &[ModelEntry],
+    viewport: Viewport,
+    scheme: ColorScheme,
+) -> BTreeMap<String, String> {
+    let index = entry_index(entries);
+    entries
+        .iter()
+        .filter_map(|entry| {
+            let route = link_destination::route(entry, &index, viewport, scheme).ok()?;
+            Some((entry.metadata.path.clone(), route))
+        })
+        .collect()
+}
+
+/// The folder from which the root body resolves its relative logical links.
+pub fn view_link_base(entry: &ModelEntry, entries: &[ModelEntry]) -> String {
+    let metadata = &entry.metadata;
+    let body = metadata
+        .variant_of
+        .as_ref()
+        .and_then(|parent| entries.iter().find(|entry| &entry.metadata.path == parent))
+        .map_or(metadata, |entry| &entry.metadata);
+    crate::relative_links::base(body)
 }
 
 fn walk(

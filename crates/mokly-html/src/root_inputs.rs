@@ -15,7 +15,7 @@ use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 use crate::fragment::{FragmentRequest, RenderKind};
 use crate::javascript_request::{self, Invocation};
-use crate::relative_links;
+use crate::links::view_link_base;
 
 struct Inputs<'a> {
     schema: Cow<'a, PropSchema>,
@@ -75,22 +75,9 @@ pub(crate) fn kind(entry: &ModelEntry) -> RenderKind {
 pub(crate) fn context(request: &ComposeRequest<'_>) -> Result<Context> {
     let entry = request.entry;
     let inputs = inputs(entry)?;
-    let body_metadata = entry
-        .metadata
-        .variant_of
-        .as_ref()
-        .and_then(|parent| {
-            request
-                .catalogue
-                .model
-                .entries
-                .iter()
-                .find(|entry| &entry.metadata.path == parent)
-        })
-        .map_or(&entry.metadata, |entry| &entry.metadata);
     Ok(Context {
         raw_text: false,
-        link_base: relative_links::base(body_metadata),
+        link_base: view_link_base(entry, &request.catalogue.model.entries),
         replay: false,
         props: inputs.props.into_owned(),
         schema: inputs.schema.into_owned(),

@@ -23,6 +23,7 @@ export function decodeMembers(
   decodeUsage: DecodeUsage,
 ): EntryDetail[] {
   const { schemaVersion, identity, detailId, kind, usedBy, affected } = file;
+  const current = "revision" in file;
   // A member that owns the head holds a copy of the fields that it uses.
   const schema = memberControls(file);
   const lists = {
@@ -63,7 +64,7 @@ export function decodeMembers(
       details,
       ...(reasons === undefined ? {} : { reasons }),
       ...(before === undefined ? {} : { before }),
-      views: views.map((view) => decodeView(view, decodeUsage)),
+      views: views.map((view) => decodeView(view, decodeUsage, current)),
       ...(props === undefined ? {} : { props }),
       ...(ownsHead ? schema : own),
       ...(documentKey === undefined ? {} : { documentKey }),
@@ -86,6 +87,7 @@ export function decodeMembers(
 function decodeView(
   view: DetailFileView,
   decodeUsage: DecodeUsage,
+  current: boolean,
 ): DetailView {
   const {
     viewport,
@@ -96,6 +98,7 @@ function decodeView(
     ignoredIds,
     resourceEvidence,
     sameDocument,
+    live,
   } = view;
   return {
     viewport,
@@ -106,5 +109,6 @@ function decodeView(
     ...(ignoredIds === undefined ? {} : { ignoredIds }),
     ...(resourceEvidence === undefined ? {} : { resourceEvidence }),
     ...(sameDocument === undefined ? {} : { sameDocument }),
+    ...(current && live === true ? { live } : {}),
   };
 }

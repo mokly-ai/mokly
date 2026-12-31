@@ -39,28 +39,36 @@ fn reject_usage_lists(value: &Value) -> Result<(), ReadError> {
     Ok(())
 }
 
-/// Keep an entry's own controls only on a variant of a component family file. Elsewhere the
-/// strict reader refuses them as an unknown field, and the lenient reader drops them before
-/// decoding, as it drops every additive field.
-pub(crate) fn place_own_controls(value: &mut Value, lenient: bool) -> Result<(), ReadError> {
+/// Keep optional fields only on the records that publish them.
+pub(crate) fn place_optional_fields(value: &mut Value, lenient: bool) -> Result<(), ReadError> {
     let kind = value
         .get("kind")
         .and_then(|kind| EntryKind::deserialize(kind).ok());
+    let historical = value.get("snapshotId").is_some();
     let Some(entries) = value.get_mut("entries").and_then(Value::as_array_mut) else {
         return Ok(());
     };
     for (position, entry) in entries.iter_mut().enumerate() {
-        if kind.is_some_and(|kind| holds_own_controls(kind, position)) {
-            continue;
+        if !kind.is_some_and(|kind| holds_own_controls(kind, position)) {
+            omit_unknown(entry, "controls", lenient)?;
         }
-        if let Some(entry) = entry.as_object_mut()
-            && entry.contains_key("controls")
-        {
-            if !lenient {
-                return Err(invalid(ContractViolation::UnknownField));
+        if historical && let Some(views) = entry.get_mut("views").and_then(Value::as_array_mut) {
+            for view in views {
+                omit_unknown(view, "live", lenient)?;
             }
-            entry.remove("controls");
         }
+    }
+    Ok(())
+}
+
+fn omit_unknown(value: &mut Value, key: &str, lenient: bool) -> Result<(), ReadError> {
+    if let Some(object) = value.as_object_mut()
+        && object.contains_key(key)
+    {
+        if !lenient {
+            return Err(invalid(ContractViolation::UnknownField));
+        }
+        object.remove(key);
     }
     Ok(())
 }

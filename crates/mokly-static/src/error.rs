@@ -192,6 +192,13 @@ pub enum InternalError {
         /// Original codec failure.
         source: serde_json::Error,
     },
+    /// The saved inputs of a live view could not be encoded.
+    LiveMap {
+        /// Route of the document whose map failed.
+        route: String,
+        /// Original codec failure.
+        source: serde_json::Error,
+    },
     /// Filesystem operation failed.
     Io {
         /// Operation name, a word of Mokly's source.

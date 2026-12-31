@@ -1,6 +1,6 @@
 # Build Warnings
 
-Status: `build` and `publish` give no `detail-size` warning for a family file above the 64 MiB ceiling. The oversized family item (`plans/follow-ups/oversized-family-loses-size-warning.md`) adds that warning. Serve gives no `detail-size` warning for a family file that an attempt reuses with no new encode. The reused family item (`plans/follow-ups/serve-size-warning-for-reused-families.md`) adds that warning. `props-not-data` and `storybook-parameter-ignored` name a component entry with the `entry` subject, not the `component` subject that the record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes them. When Changes is unavailable, the list of a build or a Serve attempt can lack the `base-conversion` warning of a base file that Git could not convert. The unconverted base file item (`plans/follow-ups/passed-build-hides-an-unconverted-base-file.md`) decides how they report it. When the write of an entry detail file fails, a build does not print the `detail-size` warnings of the later families that it already encoded. The ordered results item (`plans/follow-ups/ordered-results-helper.md`) prints them. The `live-unavailable` warning waits for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`).
+Status: `build` and `publish` give no `detail-size` warning for a family file above the 64 MiB ceiling. The oversized family item (`plans/follow-ups/oversized-family-loses-size-warning.md`) adds that warning. Serve gives no `detail-size` warning for a family file that an attempt reuses with no new encode. The reused family item (`plans/follow-ups/serve-size-warning-for-reused-families.md`) adds that warning. `props-not-data` and `storybook-parameter-ignored` name a component entry with the `entry` subject, not the `component` subject that the record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes them. When Changes is unavailable, the list of a build or a Serve attempt can lack the `base-conversion` warning of a base file that Git could not convert. The unconverted base file item (`plans/follow-ups/passed-build-hides-an-unconverted-base-file.md`) decides how they report it. When the write of an entry detail file fails, a build does not print the `detail-size` warnings of the later families that it already encoded. The ordered results item (`plans/follow-ups/ordered-results-helper.md`) prints them. The `live-unavailable` warning in Serve waits for Milestone 7 of the live screens plan (`plans/live-screens.md#milestone-7-serve`).
 
 ## Scope
 
@@ -62,7 +62,7 @@ order, the operating system, or the absolute checkout path.
 | `html-ignore-attribute`          | An unknown attribute on an ignore wrapper in an authored body, a saved variant slot, or a page callback document ([HTML screens](./mokly-html-screens.md#links-and-markers))                                                                        |
 | `ignored-module`                 | A file that the head loads, when Changes runs, which Git ignores or which lies in a nested checkout or tracked submodule, or an ignored link to a root or a Storybook file ([package selection](./mokly-comparison-packages.md#ignored-modules))    |
 | `instance-numbered`              | An instance that takes a number for a repeated id ([instance ids](./mokly-instance-ids.md#numbered-ids))                                                                                                                                            |
-| `live-unavailable`               | A part whose browser compile failed, or a view that reaches a Node built-in or has a live map that is too large ([live screen builds](./mokly-live-screens-build.md#the-warning))                                                                   |
+| `live-unavailable`               | A part with views that cannot run live because of the browser compile or the live map ([live screen builds](./mokly-live-screens-build.md#the-warning))                                                                                             |
 | `link-control-ancestor`          | A styled link control inside a warning-tier ancestor ([link controls](./mokly-link-controls.md))                                                                                                                                                    |
 | `link-control-descendant`        | A styled link control containing a warning-tier descendant ([link controls](./mokly-link-controls.md))                                                                                                                                              |
 | `marker-in-raw-text`             | A marker inside raw text of a sidecar fragment ([comparison](./mokly-comparison.md#markers))                                                                                                                                                        |
@@ -188,8 +188,8 @@ cancellation has not been requested. Cancelled attempts emit no warnings.
 
 `--strict` is accepted by `build` and `publish` and refused by `serve` with
 `cli-invalid` and the message `--strict belongs to build or publish`. With
-`--strict`, the command counts every producer except `base-dependencies`,
-still prints every warning, and fails when it counted a warning. The failure
+`--strict`, the command counts every producer except `base-dependencies`
+and `live-unavailable`. It prints every warning and fails when it counted a warning. The failure
 has `build-invalid` and the message `1 build warning with --strict` for one
 counted warning or `<n> build warnings with --strict` otherwise. The command
 makes this check once, after output assembly, so the count includes the
@@ -197,11 +197,16 @@ makes this check once, after output assembly, so the count includes the
 The check comes before `build` installs its output directory and before
 `publish` uploads anything, so the existing output directory and the
 published catalogue stay unchanged. Without counted warnings, `--strict`
-changes nothing, so a build whose only warnings are `base-dependencies` exits
-`0`. A validation-only run is `build --strict` into a temporary directory.
+changes nothing, so a build with only `base-dependencies` or
+`live-unavailable` warnings exits `0`. A validation-only run is
+`build --strict` into a temporary directory.
 
 `base-dependencies` describes how the comparison prepared the base, not a
 fault in the catalogue, so `--strict` does not count it; counting it would
 make a valid catalogue fail a strict build because of its base preparation. A
 strict build therefore also passes after a failed base installation, and its
 comparison can then hide changes that packages cause.
+
+`live-unavailable` means that some views stay static. The static render stays
+correct. Because live screens are on by default, `--strict` does not count
+this warning.
