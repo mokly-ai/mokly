@@ -1,7 +1,5 @@
 # Shell Delivery And Read Model Routes
 
-Status: The Browse shell waits for Milestone 8 of the live screens plan (`plans/live-screens.md#milestone-8-viewer-and-frames`) to start frames from the live port.
-
 ## Purpose And Boundary
 
 The browser renders Browse from a stub, an index, and detail files. The index

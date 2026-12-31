@@ -1,6 +1,6 @@
 # Live Screens
 
-Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The viewer and Browse tab wait for Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`).
+Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). Try again for a frame that did not start waits for a decision on its place and its words in Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`): until then, such a frame shows its static render with no note.
 
 A live screen is a frame of the Browse tab that runs the team's own code for
 its view. Its state, its effects, and its event handlers run, so a reader can
@@ -186,7 +186,10 @@ origin.
   The host then loads the document again without a start.
 
 A frame of a live screen that did not start keeps its static render and
-offers Try again. Try again loads the document again and starts it again.
+offers Try again. The Browse shell loads that document again without a start,
+in a new element with the sandbox of a static frame. The frame stays static
+until the view gets a new document key or until Try again. Try again loads
+the document again and starts it again.
 
 ## Limits And Exclusions
 

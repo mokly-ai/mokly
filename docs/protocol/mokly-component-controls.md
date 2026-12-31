@@ -1,6 +1,6 @@
 # Component Controls
 
-Status: The select option builder (`plans/follow-ups/select-option-builder.md`) repairs duplicate or unusable select choices from Storybook and schema choices. Live screens in the Browse tab wait for Milestone 8 of the live screens plan (`plans/live-screens.md#milestone-8-viewer-and-frames`).
+Status: The select option builder (`plans/follow-ups/select-option-builder.md`) repairs duplicate or unusable select choices from Storybook and schema choices.
 
 ## Scope And User Behaviour
 

@@ -1,7 +1,5 @@
 # Serve Live Port
 
-Status: The Browse shell does not start live frames yet. It waits for Milestone 8 of the live screens plan (`plans/live-screens.md#milestone-8-viewer-and-frames`).
-
 The live port is a second loopback port of Serve. Serve's own Browse tab
 mounts the frames of [live screens](./mokly-live-screens.md) from it, so the
 team's code runs on another origin than the shell.
@@ -42,7 +40,9 @@ The [live descriptor](./mokly-shell-delivery.md#live-descriptor) names the
 live port, and Serve's shell reads it there. The plain output and the
 [JSON reporter](./mokly-serve-reporter.md#json-reporter) add no line for it,
 because no reader opens the port directly. The shell frames the live port
-with the host name of its own page, `127.0.0.1` or `localhost`. A browser can
+with the host name of its own page, `127.0.0.1` or `localhost`. A shell page
+on another host name, or on `https`, shows static frames, because the live
+port refuses that `Host` and that frame ancestor. A browser can
 run both ports in one process, because a site ignores the port, so a live
 screen that blocks its thread can also stop the shell.
 

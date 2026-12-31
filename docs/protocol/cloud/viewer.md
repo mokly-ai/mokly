@@ -1,6 +1,6 @@
 # Publication Viewer
 
-Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words. Live screens in the Browse tab, with `allow-forms` on their frames, wait for Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`) and Milestone 10 (`plans/live-screens.md#milestone-10-hosted-publications`) of the live screens plan.
+Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words. Live screens in the Browse tab, with `allow-forms` on their frames, wait for Milestone 10 of the live screens plan (`plans/live-screens.md#milestone-10-hosted-publications`).
 
 The viewer is the application: a user signed in with a project is always
 inside it, and so is a signed-out reader of a public project. One viewer

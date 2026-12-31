@@ -1,7 +1,5 @@
 # Runtime Browse Shell
 
-Status: The Browse shell waits for Milestone 8 of the live screens plan (`plans/live-screens.md#milestone-8-viewer-and-frames`) to start frames from the live port.
-
 This page continues the [runtime contract](./mokly-runtime.md) with the
 Browse shell that Serve and `build` deliver.
 
