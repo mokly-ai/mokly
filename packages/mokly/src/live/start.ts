@@ -1,4 +1,5 @@
 import {
+  Fragment,
   createElement,
   isValidElement,
   startTransition,
@@ -95,7 +96,7 @@ function mount(
         }
       });
     }
-    function CommittedView() {
+    function Commit() {
       useLayoutEffect(() => {
         if (state !== "starting") return;
         for (const child of content)
@@ -111,8 +112,12 @@ function mount(
           }
         });
       }, []);
-      return createPortal(node, body);
+      return null;
     }
-    startTransition(() => root.render(createElement(CommittedView)));
+    const portal = createPortal(
+      createElement(Fragment, null, createElement(Commit), node),
+      body,
+    );
+    startTransition(() => root.render(portal));
   });
 }

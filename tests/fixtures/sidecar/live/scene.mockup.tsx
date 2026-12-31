@@ -1,4 +1,4 @@
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -63,6 +63,14 @@ export const Scene = defineComponent({
     const [effectRan, runEffect] = useState(false);
     const [failed, fail] = useState(false);
     const [controlsDisabled, setControlsDisabled] = useState(false);
+    const article = useRef<HTMLElement>(null);
+    const [layoutReady, setLayoutReady] = useState(false);
+    useLayoutEffect(() => {
+      const main = document.querySelector("body > main");
+      setLayoutReady(
+        main !== null && main === article.current?.closest("main"),
+      );
+    }, []);
     useEffect(() => runEffect(true), []);
     if (typeof window !== "undefined" && window.liveFixtureGate) {
       window.dispatchEvent(new Event("live-fixture-suspended"));
@@ -72,7 +80,7 @@ export const Scene = defineComponent({
     return (
       <ReviewIgnoreScope enabled>
         <ReviewIgnore id="demo">
-          <article className={`${styles.screen} ${screen}`}>
+          <article className={`${styles.screen} ${screen}`} ref={article}>
             <h1>
               {label}: {viewport}/{colorScheme}
             </h1>
@@ -82,6 +90,11 @@ export const Scene = defineComponent({
             <p>{reviewMaterialKey({ label })}</p>
             <p>{renderToStaticMarkup(<b>React server peer</b>)}</p>
             <p>{effectRan ? "Effect ran" : "Effect did not run"}</p>
+            <p>
+              {layoutReady
+                ? "Layout saw the live body"
+                : "Layout did not see the live body"}
+            </p>
             <button onClick={() => open(true)}>Open links</button>
             <button onClick={() => fail(true)}>Fail the view</button>
             {opened && (
