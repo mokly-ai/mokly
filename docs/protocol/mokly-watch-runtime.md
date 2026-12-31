@@ -1,6 +1,6 @@
 # Watch Runtime And Recovery
 
-Status: A new folder in the place of a folder that a plugin reported, during the first failed build, starts no fresh attempt, until the replaced folder item (`plans/follow-ups/serve-misses-a-replaced-reported-folder.md`) fixes it. A new file at the target of a link that leads nowhere starts none, until the dangling link item (`plans/follow-ups/serve-misses-the-target-of-a-dangling-link.md`) does.
+Status: A new file at the target of a link that leads nowhere starts no fresh attempt during a failed build, until the dangling link item (`plans/follow-ups/serve-misses-the-target-of-a-dangling-link.md`) fixes it.
 
 Continuation of [Watched Catalogue Development](./mokly-watch.md).
 
@@ -18,17 +18,14 @@ of the [terminal output contract](./mokly-terminal-output.md#interactive-control
 
 ## Rebuilds
 
-A rebuild recomputes the graph nodes whose keys moved, re-runs discovery when
-the file set changed, and validates the candidate catalogue model. A valid
-candidate is adopted in one step with its documents: the model, the route
-set, and the cache entries of the moved nodes replace the old ones together,
-and one revision is published. A failed candidate keeps the last-good model,
-route set, cache, and comparison evidence serving; the error is reported
-through the watch failure line and the
-[build state](./mokly-serve-build-state.md#rebuilds) of Serve. After a failed
-attempt, a regular-file event in any watched, non-denied directory starts a
-fresh attempt. This includes a newly created import target that the accepted
-inventory does not name.
+A rebuild recomputes the graph nodes whose keys moved, re-runs discovery when the file set changed,
+and validates the candidate catalogue model. A valid candidate is adopted in one step with its
+documents: the model, the route set, and the cache entries of the moved nodes replace the old ones
+together, and one revision is published. A failed candidate keeps the last-good model, route set,
+cache, and comparison evidence serving; the error is reported through the watch failure line and the
+[build state](./mokly-serve-build-state.md#rebuilds) of Serve. After a failed attempt, a
+regular-file event in any watched, non-denied directory starts a fresh attempt. This includes a
+newly created import target that the accepted inventory does not name.
 
 After these failures, Serve also watches the files that the failed step read or
 looked for:
@@ -106,22 +103,25 @@ a move of it or of a folder above it, starts the action of the rule. The rule ma
 written path, and the terminal line names that path. A rule never watches the default
 output directory `mokly-static` through a link.
 
-A plugin can move such a folder in each compile, and a person can move it while a
-rebuild runs. Serve cannot tell the two apart. So the first move of a folder during
-a rebuild starts the next rebuild. A later move of the same folder during a rebuild
-starts none, unless the platform also reports a change of the root itself. A move
-outside a rebuild always starts one. The same limit holds for three other changes during
-a rebuild. The first is a move that a new mode, owner, or time of the folder hides, for
-each watch root. The second is a change that Serve sees only at the real folder of a rule,
-for each rule folder. The third is a write in a folder that Serve sees only because it
-found one of these moves, for each watch root. The third limit ends when the platform names
-a later move of the folder or of one above it. For a new folder, it also ends with the next
-named change of any watched folder. The first limit does not hold for a folder above a used
-file when the platform names the new mode, owner, or time. Each kind of change counts by
-itself. The times that a plugin gives to its files do not matter for these three, but a file
-time ahead of the clock always counts as one during a rebuild. After a failed attempt, the
-rules of [Rebuilds](#rebuilds) apply too, and a file beside the real folder of a rule starts
-no attempt.
+A plugin can move such a folder in each compile, and a person can move it while a rebuild runs.
+Serve cannot tell the two apart. So the first move of a folder during a rebuild starts the next
+rebuild. A later move of the same folder during a rebuild starts none, unless the platform also
+reports a change of the root itself. A move outside a rebuild always starts one. The same limit
+holds for three other changes during a rebuild. The first is a move that a new mode, owner, or time
+of the folder hides, for each watch root. The second is a change that Serve sees only at the real
+folder of a rule, for each rule folder. The third is a write in a folder that Serve sees only
+because it found one of these moves, for each watch root. The third limit ends when the platform
+names a later move of the folder or of one above it. For a new folder, it also ends with the next
+named change of any watched folder. The first limit does not hold for a folder above a used file
+when the platform names the new mode, owner, or time. Each kind of change counts by itself. The
+times that a plugin gives to its files do not matter for these three, but a file time ahead of the
+clock always counts as one during a rebuild. After a failed attempt, the rules of
+[Rebuilds](#rebuilds) apply too, and a file beside the real folder of a rule starts no attempt.
+A failed attempt can report a folder that had no watch. When another folder or link takes the place
+of that folder, or of one above it, during the attempt, Serve starts one more attempt. A later one
+at the same place starts none, because a plugin can replace its folder in each run. Serve compares
+the change time of the new folder and the modification time of its parent with the attempt. Windows
+gives only the second time, so there another change of the names beside the folder counts too.
 Decision: the first move counts as an edit. Rejected: each move counts as an edit,
 because such a plugin then starts rebuilds without end when Serve cannot reuse its
 stylesheet. Rejected: no move during a rebuild counts, because Serve then misses the

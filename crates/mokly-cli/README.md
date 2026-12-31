@@ -735,7 +735,7 @@ changed.
   path that it misses. `ServePreparation::bundle_repairs` gives the files of a good
   bundle when a later step fails, or those of a failed read of `main.*`.
   [`src/serve_watch_reports.rs`](./src/serve_watch_reports.rs) finds the changes in
-  the reported folders during the failed attempt. `State::repeats` finds an expected write of the failure,
+  the reported folders during the failed attempt, and the folders that took their place. `State::repeats` finds an expected write of the failure,
   which starts no attempt.
   [`src/serve_watch_attempts.rs`](./src/serve_watch_attempts.rs) defines
   `Attempts`, which stops a failed rebuild whose own writes start the next one.

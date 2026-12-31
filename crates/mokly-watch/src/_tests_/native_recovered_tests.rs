@@ -287,7 +287,8 @@ fn a_replayed_event_keeps_what_gave_it() {
         watched.observer.take().remove(0).unwrap().source
     };
     let [named, recovered] = [Source::Named, Source::Recovered];
-    assert_eq!(source(vec![event(recovered)]), recovered);
+    let kept = [recovered, Source::Inferred];
+    assert_eq!(kept.map(|given| source(vec![event(given)])), kept);
     assert_eq!(source(vec![event(recovered), event(named)]), named);
     // The new observer sees the same file by itself too.
     watched.observer.replay(vec![event(recovered)]);

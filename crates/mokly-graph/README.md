@@ -100,8 +100,9 @@ retention disabled.
   starts their early renders. `RenderGeneration::schedule_capture_window` runs
   the capture window with the limit of `RenderGeneration::capture_parallelism`.
   `RenderGeneration::module_imports` gives the `ModuleImports` of a generation,
-  its module graph edges and stylesheet inputs, which `mokly-compare` checks
-  for the `ignored-module` warning. `RenderGeneration::kept_stylesheet` gives
+  its module graph edges, its stylesheet inputs, and the links to them, which
+  `mokly-compare` checks for the `ignored-module` warning.
+  `RenderGeneration::kept_stylesheet` gives
   the comparison capture the `KeptStylesheet` of a generated stylesheet route.
   Its default gives none, and a prepared generation gives its kept text. A
   wrapper generation that a comparison capture reads through must forward this

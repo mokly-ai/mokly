@@ -7,6 +7,7 @@ mod linked_read_tests;
 mod module_link_tests;
 mod module_watch_tests;
 mod preparation_warning_tests;
+mod replaced_folder_tests;
 mod support;
 mod warning_tests;
 mod watch_tests;

@@ -198,18 +198,19 @@ cannot load. These loads count:
 - a link that Git ignores on the path of a configured root, a Storybook folder,
   a preview file, or a `main.*` file
 
-A reported path through a symbolic link uses the status of its first link.
-When a PostCSS load reports both the written path and its target, Mokly checks
-both paths separately. It also checks both paths of a configured renderer or
-PostCSS module. A bundled import that reaches its file through a symbolic link
-outside `node_modules` gives a warning with the written path when Git ignores
-the link. In a chain of links, Mokly checks the path at each link. The import
-gives no warning when it also finds the file without the link, such as by a
-later target of a `paths` pattern or as an installed package. It also gives none
-when Mokly cannot tell how the compiler found the file, such as when a Vite
-plugin answers the import itself, or when one module imports the file both
-through the link and without it with Vite. A link in a nested checkout or
-submodule gives no such warning.
+A reported path through a symbolic link uses the status of its first link. Mokly
+checks the written path and its target separately when a PostCSS load reports
+both, and for a configured renderer or PostCSS module. A bundled import, or an
+import of a stylesheet that Vite transforms, that reaches its file through a
+symbolic link outside `node_modules` gives a warning with the written path when
+Git ignores the link. In a chain of links, Mokly checks the path at each link.
+The import gives no warning when it also finds the file without the link, such
+as by a later `paths` target or as an installed package. It also gives none when
+Mokly cannot tell how the compiler found the file, such as for an import in a
+Stylus file, for a file that Sass finds in a folder of `loadPaths`, for a `.css`
+name that Sass or Less looks up, or when a Vite plugin answers the import. With
+Vite, a JavaScript import gives none when its module also imports the file
+without the link. A link in a nested checkout or submodule gives none.
 
 Mokly checks the path of a root or a Storybook folder as it checks the path of
 an import, also at each link of a chain. The roots include the folders that a

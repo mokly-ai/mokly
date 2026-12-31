@@ -1898,10 +1898,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) records
   the name that reaches the lookup of Vite, so an import that a plugin answers
   itself gives no path.
+  `recordStylesheetLinks` in
+  [`src/sidecar/vite-stylesheet-links.ts`](./vite-stylesheet-links.ts) gives
+  them for each stylesheet lookup of Vite and of a plugin such as Tailwind, and
+  `recordPublicLinks` for a stylesheet of the public directory. The
+  `LookupRecord` keeps these paths, and a transform returns those of its inputs.
+  Stylus reads its files without a lookup of Vite, so its imports give no path.
   `storybookFileLinks` in
   [`src/sidecar/storybook-file-links.ts`](./storybook-file-links.ts) gives the
   paths to the preview files and to the `main.*` files that the compile read.
-  `CompiledGeneration` keeps the paths as `importLinks`.
+  `CompiledGeneration` and `ViteCssResult` keep the paths as `importLinks`.
 - [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
   `failedLookups`, the files that a failed request puts into the `lookups` of its
   error, so that Serve can watch them. `digestStates` gives the state of a file

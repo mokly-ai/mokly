@@ -699,8 +699,9 @@ dependencies, and no test uses the internet.
   and packed inputs from [`src/pass_lead_buffer.rs`](./src/pass_lead_buffer.rs).
 - The private [`src/ignored_modules.rs`](./src/ignored_modules.rs) builds the
   `ignored-module` warnings from exact path statuses in `mokly-git`. It adds
-  each path of `JavaScriptGeneration::import_links` that Git ignores. It uses
-  the workspace layout rule in `mokly-css` to check source recovery and
+  each path of `JavaScriptGeneration::import_links` and of
+  `ModuleImports::stylesheet_links` that Git ignores. It uses the workspace
+  layout rule in `mokly-css` to check source recovery and
   select the override hint for ignored files.
   [`src/ignored_modules/configured_paths.rs`](./src/ignored_modules/configured_paths.rs)
   gives the modules that the configuration names. Its `configured_links` gives
