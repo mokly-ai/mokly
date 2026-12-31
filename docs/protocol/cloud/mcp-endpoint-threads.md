@@ -61,7 +61,7 @@ These cases add to the [tool errors](./mcp-endpoint.md#tools) of the endpoint:
 | The person is a reviewer or no member                        | Only project members who can edit can create threads.                                          |
 | A new branch, and the person has no connected GitHub account | Connect a GitHub account in Mokly, then try again.                                             |
 | Mokly cannot use the GitHub sign-in of the person            | Sign in to GitHub again in Mokly, then try again.                                              |
-| A private project of a workspace without the Team plan       | Threads in a private project need the Team plan.                                               |
+| A new branch in a private project without the Team plan      | A new branch in a private project needs the Team plan.                                         |
 | A `branch` that the project does not list                    | Mokly does not have this branch. Push it and try again, or leave out branch to make a new one. |
 | A `branch` that is the default branch                        | The default branch cannot have a thread. Leave out branch to make a new one.                   |
 | A `startBranch` that GitHub does not have                    | GitHub does not have this start branch. Call list_branches to see the branches.                |

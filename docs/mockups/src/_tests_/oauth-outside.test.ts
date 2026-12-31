@@ -119,7 +119,7 @@ test("before the server names the app, the page waits in its own layout with eve
       [["Loading your account…", "visible"]],
       where,
     );
-    // The name and the domain are not known yet; the three reads are.
+    // The name and the domain are not known yet; the access is.
     assert.deepEqual(
       facts(drawing).map(([term]) => term),
       ["App", "Sends access to", "Access"],

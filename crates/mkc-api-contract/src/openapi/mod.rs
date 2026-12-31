@@ -70,6 +70,10 @@ mod feedback_tests;
 mod shape_tests;
 
 #[cfg(test)]
+#[path = "_tests_/thread_tests.rs"]
+mod thread_tests;
+
+#[cfg(test)]
 #[path = "_tests_/tagged_tests.rs"]
 mod tagged_tests;
 
