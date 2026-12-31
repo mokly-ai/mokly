@@ -140,3 +140,40 @@ test("both sides of Changes take a plugin of Tailwind from the Vite root", async
   });
   assert.match(css, /font-family: site/u);
 });
+
+test("a base starts the lookup of a plugin at the folder that it names", async (context) => {
+  const fixture = await reviewFixture(context, "base");
+  for (const [file, text] of Object.entries({
+    ...copy("site", "tools"),
+    ...copy("src", "tools"),
+  }))
+    await write(path.join(fixture.parent, "app"), file, text);
+  await fixture.write("site/index.html", "");
+  await fixture.write(
+    "vite.config.mjs",
+    `import path from "node:path";
+     let resolve;
+     export default { root: "site", plugins: [{
+       name: "lookups",
+       configResolved(config) { resolve = config.createResolver(); },
+       resolveId: (id) => id === "virtual:lookups" ? "\\0lookups" : undefined,
+       async load(id) {
+         if (id !== "\\0lookups") return;
+         const files = [];
+         for (const name of ["*", "absent.js"]) {
+           const importer = path.join(import.meta.dirname, "src", name);
+           const file = await resolve("tools/plugin.js", importer);
+           files.push(name + " " + path.basename(path.resolve(file, "../../..")));
+         }
+         return "export default " + JSON.stringify(files.join(", "));
+       },
+     }] };`,
+  );
+  await fixture.write(
+    "src/review.mockup.ts",
+    reviewPage("lookups", 'import lookups from "virtual:lookups";'),
+  );
+  const { html } = await fixture.render(await fixture.compile());
+  assert.match(html, /\* src, absent\.js site/u);
+  await fixture.sidecar.call("shutdown");
+});

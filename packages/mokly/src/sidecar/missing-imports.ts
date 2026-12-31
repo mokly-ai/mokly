@@ -89,14 +89,8 @@ export class MissingImports {
   /** Record each file that can give the absolute path `base` a target. */
   recordPath(base: string, lookup: PathLookup): void {
     if (!this.accepts([base, lookup])) return;
-    this.keep(this.module(base, lookup));
-    if (lookup.prefix)
-      this.keep(
-        this.module(
-          path.join(path.dirname(base), lookup.prefix + path.basename(base)),
-          lookup,
-        ),
-      );
+    for (const written of spellings(base, lookup))
+      this.keep(this.module(written, lookup));
   }
 
   /**
@@ -107,7 +101,9 @@ export class MissingImports {
     const subpath = "." + name.slice(packageName(name).length);
     const manifest = this.manifest(pkg);
     if (!manifest?.values("exports").length)
-      return [...this.module(path.join(pkg, subpath), lookup)];
+      return spellings(path.join(pkg, subpath), lookup).flatMap((written) => [
+        ...this.module(written, lookup),
+      ]);
     return manifest
       .values("exports")
       .flatMap((value) =>
@@ -225,4 +221,11 @@ export class MissingImports {
       true,
     );
   }
+}
+
+/** A path, and the path with the prefix that a Sass import can omit. */
+function spellings(base: string, { prefix }: PathLookup): string[] {
+  return prefix
+    ? [base, path.join(path.dirname(base), prefix + path.basename(base))]
+    : [base];
 }

@@ -87,10 +87,11 @@ export function viteSearchPlan(
     ...[...later].map((importer) => ({ importer, keeps: anywhere })),
   ];
   const deduped = dedupe.includes(name);
-  if (node || !(deduped || (root && !existsSync(from))))
+  if (node || !(deduped || (root && fromRoot(from))))
     return plain(from, candidates);
   const own = path.resolve(root);
-  const folders = [own, folder];
+  // The record of a lookup without dedupe keeps its folders, and so its keys.
+  const folders = deduped ? [own, folder] : [folder];
   const rooted = { importer: from, root: own, keeps };
   const installed = importerDirectory(paths, source, own);
   if (installed === own) {
@@ -114,6 +115,12 @@ export function viteSearchPlan(
     yields,
     folders,
   };
+}
+
+/** Whether Vite looks from its root, because the importer names no place. */
+function fromRoot(importer: string): boolean {
+  // A plugin asks for a lookup from a folder with a `*` at the end.
+  return !importer.endsWith("*") && !existsSync(importer);
 }
 
 function plain(

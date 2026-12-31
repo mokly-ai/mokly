@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 
 import { lookupPlace } from "./lookup-places.js";
 import { missingImports } from "./missing-imports.js";
@@ -17,7 +17,9 @@ interface PackageCopy {
   /** The real folder of the copy. */
   readonly folder: string;
   /** The absent files of the copy that can each supply the import. */
-  readonly places: readonly string[];
+  readonly absent: readonly string[];
+  /** The files and folders that are at these places. */
+  readonly present: readonly string[];
 }
 
 /**
@@ -46,18 +48,21 @@ export function vitePackageCopies(
     ...(tryPrefix && { prefix: tryPrefix }),
   };
   try {
-    return [...copies.values()].map((folder, index) => ({
-      folder: realpathSync(folder),
-      places:
-        index === copies.size - 1
-          ? []
-          : missingImports(paths)
-              .copyPlaces(folder, target, lookup)
-              .flatMap((file) => {
-                const place = lookupPlace(paths, file);
-                return place?.missing ? [place.file] : [];
-              }),
-    }));
+    return [...copies.values()].map((folder) => {
+      const absent: string[] = [];
+      const present: string[] = [];
+      for (const file of missingImports(paths).copyPlaces(
+        folder,
+        target,
+        lookup,
+      )) {
+        const place = lookupPlace(paths, file);
+        if (!place?.missing) present.push(file);
+        // A base can hold a file that the installation lacks.
+        else if (!existsSync(place.file)) absent.push(place.file);
+      }
+      return { folder: realpathSync(folder), absent, present };
+    });
   } catch {
     // The lookup itself gives the error of a copy that cannot be read.
     return [];
@@ -73,9 +78,22 @@ export function recordPassedCopies(
   copies: readonly PackageCopy[],
   selected: string,
 ): void {
-  const supplier = copies.findIndex(({ folder }) => inside(folder, selected));
-  for (const { places } of copies.slice(0, Math.max(supplier, 0)))
-    for (const place of places) paths.lookups.vacancy(place);
+  let supplier = copies.findIndex(({ folder }) => inside(folder, selected));
+  // A file of a copy can be a link that leads out of the copy.
+  if (supplier < 0)
+    supplier = copies.findIndex(({ present }) =>
+      present.some((file) => realPath(file) === selected),
+    );
+  for (const { absent } of copies.slice(0, Math.max(supplier, 0)))
+    for (const place of absent) paths.lookups.vacancy(place);
+}
+
+function realPath(file: string): string | undefined {
+  try {
+    return realpathSync(file);
+  } catch {
+    return undefined;
+  }
 }
 
 /** The state before a lookup of a module import that decides its inputs. */
