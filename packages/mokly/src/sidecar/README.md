@@ -1225,7 +1225,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   format and its `#` imports. Under
   `recordStorybookSetup`, it also records each module that Node resolves in a dependency directory, such as a preset
   module. Its `load` hook only keeps Node's own `require`, as `storybook-load.ts`
-  above describes.
+  above describes. When a file that `tsx` loads with its `require` requires a package,
+  [`vite-tsx-packages.ts`](./vite-tsx-packages.ts) first lets Node load it without the
+  query that `tsx` adds to file names. When Node cannot load it, the file requires it again
+  with the query, because this `require` compiles only files with its query. An error that
+  the package throws itself goes to the file at once.
   [`vite-config-source.ts`](./vite-config-source.ts) records the bytes of each
   bundled file and sets each script's values for `__dirname`, `__filename`, and
   `import.meta`.
