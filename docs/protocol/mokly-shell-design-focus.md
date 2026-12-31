@@ -17,6 +17,8 @@ box. A drawn control under a transparent native control, such as the
 Appearance select, shows the glow. The split separators keep their accent grip,
 as the [navigation design](./mokly-shell-design-navigation.md#catalogue-panel)
 says. Forced-colors mode drops shadows, so there focus takes a 2px `Highlight`
-outline. Decision 38: the viewer takes the focus design of the site and the
-cloud app, so that focus looks the same on every surface, and the 2px outline
-with a 2px offset was rejected.
+outline. The main region takes focus after a navigation, from the skip link and
+from F6. It is a region, not a control, so it shows no focus mark. Decision 38:
+the viewer takes the focus design of the site and the cloud app, so that focus
+looks the same on every surface, and the 2px outline with a 2px offset was
+rejected.
