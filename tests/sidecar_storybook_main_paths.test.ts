@@ -4,6 +4,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
+import type { MainLoad } from "../packages/mokly/src/generated/sidecar/MainLoad.js";
+
 import { consumer } from "./helpers/mokly_serve.js";
 import { bundleParams, startSidecar } from "./helpers/sidecar.js";
 import { write } from "./helpers/static_changes.js";
@@ -35,10 +37,18 @@ test("A load of main with a process names what changed at the paths of the reque
   const at = (name: string) => path.join(root, name);
   const sidecar = startSidecar(context, root);
   await sidecar.call("hello");
-  const load = async (change: string, paths: string[]) => {
+  const load = async (
+    change: string,
+    paths: string[],
+    roots: string[] = ["specs"],
+  ) => {
     for (const folder of ["specs", "ruled"])
       await fs.rm(at(folder), { recursive: true, force: true });
-    for (const file of files) await write(root, file, "old");
+    for (const file of files) {
+      await write(root, file, "old");
+      // A program can set a whole second exactly.
+      await fs.utimes(at(file), 1_700_000_000, 1_700_000_000);
+    }
     await fs.symlink(outside, at("ruled/way"), "junction");
     await fs.writeFile(at(".storybook/main.mjs"), main(change));
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -50,7 +60,7 @@ test("A load of main with a process names what changed at the paths of the reque
       repositoryRoots: [],
       moduleResolution: bundleParams().moduleResolution,
       optional: true,
-      mainFolders: { roots: ["specs"], known: [], paths },
+      mainFolders: { roots, known: [], paths },
     });
     const found = sidecar.mainLoads[0];
     assert.ok(found, change);
@@ -132,6 +142,15 @@ test("A load of main with a process names what changed at the paths of the reque
     assert.deepEqual(Object.keys(found.folders).sort(), folders, label);
     assert.deepEqual(Object.keys(found.entries ?? {}).sort(), entries, label);
   }
+
+  // The folder of the path also leads to a source root.
+  const names = (load: MainLoad) => load.written.map(({ path }) => path).sort();
+  const change = `fs.rmSync("ruled/d.txt"); ${save("ruled/new")}`;
+  for (const paths of [["ruled/d.txt"], ["ruled"]])
+    assert.deepEqual(names(await load(change, paths, ["ruled/kept"])), [
+      "ruled/d.txt",
+      "ruled/new",
+    ]);
 
   const [file] = (await load(save("ruled/d.txt"), ["ruled/d.txt"])).written;
   assert.equal(

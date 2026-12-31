@@ -12,6 +12,7 @@ import {
 import type { PathContent } from "./storybook-main-folders.js";
 import {
   allowed,
+  contentIn,
   entryStat,
   outputFolder,
   reachable,
@@ -116,6 +117,7 @@ function comparedFolders(
     else if (now?.isDirectory() && !sameFolder(now, before.stat)) made(folder);
   }
   for (const [folder, before] of walk.beside) {
+    if (settled.has(folder)) continue;
     const now = entryStat(folder);
     if (!now?.isDirectory()) gone(folder);
     else if (!sameFolder(now, before.stat)) made(folder);
@@ -123,7 +125,7 @@ function comparedFolders(
       for (const name of entriesChanged(folder, before, now)) {
         const file = path.join(folder, name);
         if (before.names.has(name) || entryStat(file)?.isDirectory()) continue;
-        const content = pathContent(file);
+        const content = contentIn(root, file);
         if (content !== undefined) changes.contents.set(file, content);
       }
   }
@@ -155,7 +157,11 @@ function comparedFolders(
         const last = walk.folders.get(file)?.stat ?? walk.inner.get(file);
         const watched = !skipped.has(name) && file !== outputFolder(root);
         if (watched && !(last && sameFolder(last, stat))) made(file);
-      } else if (!before.names.has(name) || changedAt(stat) >= started) {
+      } else if (
+        !before.names.has(name) ||
+        // The comparison of `paths` below needs no clock.
+        (!walk.paths.has(file) && changedAt(stat) >= started)
+      ) {
         const content = pathContent(file);
         if (content !== undefined) changes.contents.set(file, content);
       }
@@ -169,7 +175,7 @@ function comparedFolders(
       if (!before?.isDirectory()) made(file);
       continue;
     }
-    const content = pathContent(file);
+    const content = contentIn(root, file);
     const same =
       before?.ino === now?.ino &&
       before?.mtimeNs === now?.mtimeNs &&

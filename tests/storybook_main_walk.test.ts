@@ -55,6 +55,30 @@ test("A folder that changes in one step of the clock is compared again", async (
   assert.deepEqual([...(await changes).contents.keys()].sort(), [a, b]);
 });
 
+test("A look at a path compares its exact state inside the repository", async (context) => {
+  const root = await fs.realpath(
+    await consumer(context, { "ruled/a.txt": "a", "ruled/b.txt": "b" }),
+  );
+  const outside = await consumer(context, { "secret.txt": "old" });
+  const secret = path.join(outside, "secret.txt");
+  const [a, b, link, made] = ["a.txt", "b.txt", "lnk", "new"].map((name) =>
+    path.join(root, "ruled", name),
+  ) as [string, string, string, string];
+  await fs.symlink(secret, link);
+  // The clock of another computer can be ahead.
+  const later = new Date(Date.now() + 60_000);
+  for (const file of [a, b]) await fs.utimes(file, later, later);
+  const paths = [path.join(root, "ruled"), a, b, link];
+  const walk = walkFolders(root, { roots: [], known: [], paths });
+  const started = Date.now();
+  await fs.writeFile(secret, "a longer text");
+  await fs.writeFile(b, "new");
+  await fs.writeFile(made, "new");
+  const { contents } = await changedFolders(walk, root, started);
+  assert.deepEqual([...contents.keys()].sort(), [b, made]);
+  assert.equal(walk.contents.has(link), false);
+});
+
 test("A load that changed too much for one frame names only its reads", () => {
   const load: MainLoad = {
     sourceRoot: "/repo",

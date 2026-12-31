@@ -77,17 +77,18 @@ Serve names the path until ten rebuilds in a row left it alone.
   holds the path: a name that appeared, left, or came and went there, but not a
   new folder.
 
-A save of a person before the load, or after its end, leaves another state than
-the load found or left, so it is an edit. The rule compares no time with a
-clock. So a clock that jumps, a file system with coarse times, and a process
-that outlives its load hide no save. A program that writes a text of equal
-length and sets each time of the file back hides its own write only on Windows,
-where a program can set the change time too. Serve then takes the change as an
-edit.
+A save of a person after the end of the load leaves another state than the load
+left, so it is an edit. A save before the load is an edit too, unless the
+process writes over it. The rebuild of that load then already shows what the
+process made of it. The rule compares no time with a clock. So a clock that
+jumps, a file system with coarse times, and a process that outlives its load
+hide no save. A program that writes a text of equal length and sets each time of
+the file back hides its own write only on Windows, where a program can set the
+change time too. Serve then takes the change as an edit.
 
-The load looks at no path outside the repository, also not behind a link. When a
-load changed more paths than one message to the core can hold, Serve takes each
-of its changes as an edit.
+The load reads no file and no folder outside the repository, also not behind a
+link. When a load changed more paths than one message to the core can hold,
+Serve takes each of its changes as an edit.
 
 Decision: a load compares folders and their names. Rejected: it compares the
 state of each file in the source roots, because this takes more than a tenth of
