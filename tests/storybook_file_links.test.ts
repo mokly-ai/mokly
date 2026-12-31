@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
+import type { BundleParams } from "../packages/mokly/src/generated/sidecar/BundleParams.js";
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 
 import { reactViteMain } from "./fixtures/storybook_vite.js";
@@ -18,6 +19,7 @@ async function importLinks(
   vite: boolean,
   files: Record<string, string>,
   links: Record<string, string>,
+  sources: Partial<BundleParams> = { storiesFiles: ["one.stories.jsx"] },
 ): Promise<string[] | undefined> {
   const root = await fs.realpath(await nativeRoot(context));
   await write(path.join(root, "one.stories.jsx"), "export const One = {};");
@@ -37,12 +39,32 @@ async function importLinks(
       ...(vite && { vite }),
       sourceRoot: root,
       entryFiles: [],
-      storiesFiles: ["one.stories.jsx"],
+      ...sources,
       parts: [{ storybook: ".storybook" }],
     }),
   );
   return compiled.importLinks;
 }
+
+test("Vite names no preview file that no story uses", async (context) => {
+  assert.deepEqual(
+    await importLinks(
+      context,
+      true,
+      {
+        "config/main.mjs": reactViteMain,
+        "config/preview.jsx": preview,
+        "entry.mjs": "export default 1;",
+      },
+      {
+        ".storybook/main.mjs": "config/main.mjs",
+        ".storybook/preview.jsx": "config/preview.jsx",
+      },
+      { entryFiles: ["entry.mjs"], storiesFiles: [] },
+    ),
+    [".storybook/main.mjs"],
+  );
+});
 
 for (const vite of [false, true]) {
   const compiler = vite ? "Vite" : "esbuild";

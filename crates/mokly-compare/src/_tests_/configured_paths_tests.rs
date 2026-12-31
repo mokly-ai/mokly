@@ -105,7 +105,7 @@ fn a_parent_step_after_a_link_leaves_the_folder_to_which_the_link_leads() {
 }
 
 #[test]
-fn a_main_file_that_discovery_reads_counts_when_its_folder_needs_the_link() {
+fn a_main_file_that_discovery_reads_counts_with_each_name_of_the_same_file() {
     let main = "/repo/.storybook/main.js";
     let config =
         |tree: &dyn SourceTree| {
@@ -129,7 +129,7 @@ fn a_main_file_that_discovery_reads_counts_when_its_folder_needs_the_link() {
 
     let linked = tree(&[(main, "../shared/main.js")], &["/repo/shared/main.js"]);
     assert_eq!(
-        checked(&config(&linked), &linked),
+        checked(&config(&linked, ""), &linked),
         [".storybook/main.js: .storybook/main.js"]
     );
 
@@ -137,7 +137,13 @@ fn a_main_file_that_discovery_reads_counts_when_its_folder_needs_the_link() {
         &[(main, "main.ts")],
         &["/repo/.storybook/main.js", "/repo/.storybook/main.ts"],
     );
-    assert_eq!(checked(&config(&twin), &twin), [""; 0]);
+    assert_eq!(
+        checked(&config(&twin, ""), &twin),
+        [".storybook/main.js: .storybook/main.js, .storybook/main.ts"]
+    );
+
+    // This root needs the file only for the names of its stories, and it has none.
+    assert_eq!(checked(&config(&linked, "specs"), &linked), [""; 0]);
 }
 
 #[test]
@@ -147,7 +153,10 @@ fn a_file_in_a_nested_folder_tells_whether_git_ignores_a_storybook_folder() {
     config.roots.clear();
     let tree = tree(
         &[("/repo/setup", "shared/setup")],
-        &["/repo/shared/setup/main.js/index.js"],
+        &[
+            "/repo/shared/setup/node_modules/kit/index.js",
+            "/repo/shared/setup/main.js/index.js",
+        ],
     );
     assert_eq!(checked(&config, &tree), ["setup: setup/main.js/index.js"]);
 }

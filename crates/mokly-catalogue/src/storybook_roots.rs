@@ -52,9 +52,10 @@ impl ResolvedRoot {
         self.storybook.configured_index.unwrap_or(effective_index)
     }
 
-    /// The path of the main file that discovery read for this root.
+    /// The path of the main file whose entries select this root or name its stories.
     pub fn storybook_main(&self) -> Option<&str> {
-        Some(&self.storybook.main.as_ref()?.path)
+        let main = self.storybook.main.as_ref()?;
+        (!main.entries.is_empty()).then_some(&main.path)
     }
 
     /// Main file path and authored stories index of an expanded root.

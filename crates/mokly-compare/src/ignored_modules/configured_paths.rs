@@ -5,7 +5,8 @@ use std::ffi::OsString;
 use std::path::Path;
 
 use mokly_catalogue::config::relative;
-use mokly_catalogue::config_types::{ResolvedConfig, ResolvedRoot};
+use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::discovery::SourceKind;
 use mokly_git::identity::RepoPath;
 use mokly_graph::comparison_input::ModuleImports;
 use mokly_graph::types::RenderGeneration;
@@ -82,31 +83,44 @@ pub(super) fn configured_links(
             });
         }
     }
-    let mains = config.roots.iter().filter_map(ResolvedRoot::storybook_main);
+    let has_stories = |index| {
+        let mut files = head.catalogue().inventory.files.iter();
+        files.any(|file| file.root_index == index && file.kind == SourceKind::Stories)
+    };
+    let mains = config.roots.iter().enumerate().filter_map(|(index, root)| {
+        // A main file that only names stories has no effect without one.
+        root.storybook_main()
+            .filter(|_| root.from_storybook_main() || has_stories(index))
+    });
     for main in mains.collect::<BTreeSet<_>>() {
         // The warning of the folder already names the link.
-        let named = links.keys().any(|path| Path::new(main).starts_with(path));
-        if !named && !needs_no_link(tree, root, main) {
+        if !links.keys().any(|path| Path::new(main).starts_with(path)) {
             add(&mut links, main, &|| files_below(tree, &root.join(main)));
+            let twins = unlinked_twins(tree, root, main);
+            links
+                .entry(main.to_owned())
+                .and_modify(|files| files.extend(twins));
         }
     }
     links
 }
 
-/// Whether a base without the links on its path reads the same `main.*` file, or also none.
-fn needs_no_link(tree: &dyn SourceTree, root: &Path, main: &str) -> bool {
+/// The other names by which the folder of a `main.*` file selects the same file without a link. A
+/// base that has one of them needs no link.
+fn unlinked_twins(tree: &dyn SourceTree, root: &Path, main: &str) -> Vec<String> {
     let target = |path: &Path| Some(tree.project(path).ok()??.identity);
     let main = root.join(main);
     let (Some(folder), Some(selected)) = (main.parent(), target(&main)) else {
-        return true;
+        return Vec::new();
     };
-    children(tree, folder).into_iter().any(|child| {
-        let path = folder.join(child.name);
-        path != main
-            && path.file_stem() == main.file_stem()
-            && target(&path).as_ref() == Some(&selected)
-            && linked_paths(tree, root, &relative(&path, root)).is_empty()
-    })
+    children(tree, folder)
+        .into_iter()
+        .map(|child| folder.join(child.name))
+        .filter(|path| *path != main && path.file_stem() == main.file_stem())
+        .filter(|path| target(path).as_ref() == Some(&selected))
+        .map(|path| relative(&path, root))
+        .filter(|path| linked_paths(tree, root, path).is_empty())
+        .collect()
 }
 
 /// A path that Git can classify: inside the repository, and not installed.
@@ -117,10 +131,12 @@ pub(super) fn repository_path(path: &str) -> Option<RepoPath> {
     RepoPath::parse(path).ok()
 }
 
-/// The files directly in a folder, or else those of its first folder that holds one.
+/// The files directly in a folder, or else those of its first folder that holds one. Installed
+/// files tell nothing about the folder.
 fn files_below(tree: &dyn SourceTree, folder: &Path) -> Vec<String> {
     let (folders, files): (Vec<_>, Vec<_>) = children(tree, folder)
         .into_iter()
+        .filter(|child| child.name != "node_modules")
         .partition(|child| child.kind == FileKind::Directory);
     if !files.is_empty() {
         return files.into_iter().map(|child| child.name).collect();

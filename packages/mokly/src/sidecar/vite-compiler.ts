@@ -10,8 +10,8 @@ import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import type { Bundled } from "./bundle.js";
 import { bundleResult, restore } from "./compiled.js";
-import { logical } from "./path-scope.js";
 import { storybookFileLinks } from "./storybook-file-links.js";
+import { storybookFolders } from "./storybook-folders.js";
 import { storybookLinks } from "./storybook-links.js";
 import type { StorybookLinks } from "./storybook-links.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
@@ -159,15 +159,16 @@ export class ViteCompiler {
           probes,
           links,
         );
-        const mains = [...main.keys()].map((file) => [
-          logical(params.sourceRoot, path.dirname(file)),
-          file,
+        const mains = [...main].map(([file, read]) => [
+          path.dirname(file),
+          read,
         ]);
         importLinks.push(
           ...storybookFileLinks(
             paths,
             compiled.storybookPreviews,
             Object.fromEntries(mains),
+            storybookFolders(params),
           ),
         );
         if (importLinks.length) compiled.importLinks = importLinks;
