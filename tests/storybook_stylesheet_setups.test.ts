@@ -28,7 +28,7 @@ import {
   generated,
   htmlScreen,
 } from "./fixtures/vite_stylesheets.js";
-import { completed, consumer, serve } from "./helpers/mokly_serve.js";
+import { consumer } from "./helpers/mokly_serve.js";
 import { link } from "./helpers/native_resolution.js";
 import { bundleParams } from "./helpers/sidecar.js";
 import { build } from "./helpers/static_changes.js";
@@ -204,27 +204,14 @@ for (const [owner, others] of [
       "postcss.config.cjs": postcss("olive"),
       ".context/new-storybook/main.ts": postcssMain("navy"),
     });
-    const running = await serve(context, root, process.env, [], true);
-    const url = await running.ready();
-    const read = async () => {
-      const response = await fetch(
-        `${url}/static/mokly-generated/styles/${stylesheet}`,
-        { signal: running.signal },
-      );
-      assert.equal(response.status, 200);
-      return response.text();
-    };
-    const before = await completed(url, running.signal, "home");
-    assert.match(await read(), /color:\s*olive/u);
+    const served = await servedStyles(context, root);
+    await served.shows(/color:\s*olive/u);
     await fs.rename(
       path.join(root, ".context/new-storybook"),
       path.join(root, ".storybook"),
     );
-    await completed(url, running.signal, "home", fetch, {
-      afterRevision: before.index.revision,
-    });
-    assert.match(await read(), /color:\s*navy/u);
-    await running.close();
+    await served.shows(/color:\s*navy/u);
+    await served.close();
   });
 
 test("Serve changes the setup of an imported stylesheet when the link of the only default folder moves", async (context) => {
