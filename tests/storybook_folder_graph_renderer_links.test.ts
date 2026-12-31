@@ -202,17 +202,23 @@ test("editing a linked renderer stylesheet moves the HTML document key in Serve"
   const running = await serve(context, root, process.env, [], true);
   const url = await running.ready();
   const read = (route: string) => readServedView(url, route, running.signal);
-  const before = await completed(url, running.signal, "embedded");
+  let before = await completed(url, running.signal, "embedded");
   const beforeLinks = stylesheetLinks(await read(view("embedded")));
   await write(root, uiInk, ".renderer-ink { color: olive }");
-  const after = await completed(url, running.signal, "embedded", fetch, {
-    afterRevision: before.index.revision,
-  });
+  // Serve can rebuild once after its start, before the edit. So `before` moves
+  // to the last revision that still has the old stylesheet.
+  let after = before;
+  while (!/color: olive/u.test(await read(uiRoute))) {
+    before = after;
+    after = await completed(url, running.signal, "embedded", fetch, {
+      afterRevision: before.index.revision,
+    });
+  }
+  after = await completed(url, running.signal, "embedded");
   const keys = ({ detail }: typeof before) =>
     detail.views.map(({ documentKey }) => documentKey);
   assert.notDeepEqual(keys(after), keys(before));
   assert.deepEqual(beforeLinks, [legacyRoute, uiRoute]);
   assert.deepEqual(stylesheetLinks(await read(view("embedded"))), beforeLinks);
-  assert.match(await read(uiRoute), /color: olive/u);
   await running.close();
 });

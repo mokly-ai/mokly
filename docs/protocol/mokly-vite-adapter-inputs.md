@@ -133,8 +133,8 @@ compile, because a file that lands at the start then ends Serve.
 These files are also lookup inputs, present or absent, because each can win the
 next lookup. A file that appears later counts as absent until the next check:
 
-- for a JavaScript or stylesheet import of a package, the `package.json` of the
-  package in each nearer `node_modules` directory that Vite searches;
+- for a JavaScript or stylesheet import of a package, the files of a
+  [nearer copy](./mokly-vite-adapter-packages.md#nearer-copies-of-a-package);
 - for a CSS `@import` of a path from the root, such as `/theme.css`, that a
   source file supplies, the file at exactly that path in the public directory of
   the setup. The file is an input of the request, not of its setup. When a

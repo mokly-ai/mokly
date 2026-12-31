@@ -1227,13 +1227,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Setup loads, the Mokly plugin, runner fetches, stylesheet imports, React
   peers, and external imports use it on both sides. Its `withOwnerAlias`
   applies an owner alias first, when `ownerAliases` gives one. It then applies
-  its own aliases, and tries each importer from
-  [`vite-lookup-paths.ts`](./vite-lookup-paths.ts): the original path, its mapped
+  its own aliases, and tries each candidate of `viteSearchPlan` in
+  [`vite-search-plan.ts`](./vite-search-plan.ts): the original path, its mapped
   installation path, then `node_modules` at each package root. On a side whose
-  selected installation is not its source root, such as the base,
-  `viteKeepsResult` checks a result of the original path, in the config,
-  module, external, and stylesheet lookups alike. A repository importer keeps
-  it only inside the source root. An installed importer keeps it only inside
+  selected installation is not its source root, such as the base, the `keeps`
+  rule of the first candidate checks a result of the original path, in the
+  config, module, external, and stylesheet lookups alike. A repository importer
+  keeps it only inside the source root. An installed importer keeps it only inside
   the roots that `ModulePaths.location` accepts: the source root, the
   repository mapping, and the selected dependency roots. Any other result
   counts as not found, so the lookup goes on to the next importer and the
@@ -1245,10 +1245,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   configured root that is not an ancestor of the configuration folder. The
   lookup from the installation root walks up through each parent
   `node_modules` folder, so it finds the copy above the installation. The
-  boundary check of `ModulePaths.location` then rejects that copy. It records
-  package root candidates. `nodeEntry` asks Vite's server environment for the
+  boundary check of `ModulePaths.location` then rejects that copy. For a lookup
+  that Vite starts at its root, the plan of such a side asks from the mapped
+  Vite root before the importer, under the
+  [copy rules](../../../../docs/protocol/mokly-vite-adapter-packages.md#the-copy-that-a-lookup-selects).
+  The `folders` of a plan give the order of its search to the record of its
+  inputs. A plan also records the package root candidates. `nodeEntry` asks Vite's server environment for the
   file that Node will load, from an existing importer at or above each
-  candidate. Config imports, React peers, and external resolution use it,
+  candidate, or through `viteRootedFetch` from the Vite root of the candidate. Config imports, React peers, and external resolution use it,
   including when `resolve` receives an external result without a file.
   `mockPackages` and `mockFiles` hold the packages and the files that the
   selected Storybook preview mocks. An import of one of them resolves to a
@@ -1304,7 +1308,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-node-files.ts`](./vite-node-files.ts) for the other imports of installed
   packages and of the repository files that Node loads. It maps a file of the
   working tree or of the base installation to the base sources, and starts a
-  package import of a mapped file at its folder in the installation. The hook of
+  package import of a mapped file at its folder in the installation. `loaderQuery`
+  gives the query that `tsx` adds to the name of a file, and each mapped name
+  keeps it. A module without a file, which only a hook of the project knows,
+  stays as it is. The hook of
   [`vite-config-resolution.ts`](./vite-config-resolution.ts) maps through it
   too, because a page shares the packages that the setup loaded. `linkedFile`
   tells whether the working tree has a mapped file below `node_modules`, so that
@@ -1486,9 +1493,23 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Mokly's virtual entry is the `entry module`. A load failure names the module
   that failed to load, and an import that does not resolve names its importer.
   Vite adds no plugin name to a load error, so the message then says `vite`.
-  The formatters rewrite absolute paths to logical names. `pathEnd` of
-  [`diagnostic-paths.ts`](./diagnostic-paths.ts) gives them and the failure
-  reasons of [`story-reason.ts`](./story-reason.ts) one rule for the end of a path.
+  The formatters rewrite absolute paths to logical names with `viteDetail` of
+  [`vite-diagnostics.ts`](./vite-diagnostics.ts), which also labels the ids of
+  virtual modules. A quoted path keeps its spaces only where Node writes the path
+  alone in its quotes, because other quotes can hold a sentence or a command.
+  [`diagnostic-text.ts`](./diagnostic-text.ts) holds the parts that each
+  diagnostic shares. `thrownText` gives the text of a thrown value and never
+  throws. `detail` of [`errors.ts`](./errors.ts) and `storyReason` of
+  [`story-reason.ts`](./story-reason.ts) call it. `replacePaths` finds each path
+  of a text once, in linear time. Its `PathRules` give the paths that a caller
+  accepts and the name that it writes, so a story reason writes `…` for a path
+  outside the roots, and a Vite diagnostic writes the base name. `KnownRoots`
+  of [`known-roots.ts`](./known-roots.ts) holds the folders whose names can hold a
+  space.
+  [`diagnostic-paths.ts`](./diagnostic-paths.ts) holds the patterns for the start
+  and the end of a path and for a closing tag, which is no path. A name
+  with other characters, such as `</motion.div>`, is a closing tag only when the
+  text names its opening tag, because it can also be a file.
   A `ViteSetupError` already names its place, so a stylesheet request reports it
   unchanged. `viteStylesheetFailure` uses the requested stylesheet path instead. When the
   failure has a line and a column in a file inside the side's source root, it
@@ -1690,7 +1711,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
   For a package import, both use `recordVitePackage`, which calls
-  `recordNearerPackages`. `viteProbe` leaves out a place that a link puts
+  `recordNearerPackages`, and `recordPassedCopies` of
+  [`vite-package-copies.ts`](./vite-package-copies.ts), which records each absent
+  file that can supply the import in the copies that the search passed. `viteProbe` leaves out a place that a link puts
   outside the allowed roots or that cannot be read, so such a place fails no
   request. For Vite's plain CSS resolver, `recordVitePublicFile` records the
   public file of a path from the root. Vite asks this resolver only for a path
@@ -1719,7 +1742,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`vite-plugin-lookup.ts`](./vite-plugin-lookup.ts) gives the package lookups
   that a plugin makes with its own resolver, such as Tailwind's for `@plugin`
   and `@config`, the selected installation and the package roots after Vite's
-  lookup. A repository file comes from the side that compiles. The workspace
+  lookup. A repository file comes from the side that compiles, unless the plan
+  gives its place to a copy of the Vite root. The workspace
   source step does not apply to these names. `viteRenamed` finds an alias to a
   package that Vite's own lookup misses. Each other result without a file, such
   as an excluded module, stays.
@@ -1888,13 +1912,23 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) records
   the name that reaches the lookup of Vite, so an import that a plugin answers
   itself gives no path.
-  `CompiledGeneration` keeps the paths as `importLinks`.
+  `recordStylesheetLinks` in
+  [`src/sidecar/vite-stylesheet-links.ts`](./vite-stylesheet-links.ts) gives
+  them for each stylesheet lookup of Vite and of a plugin such as Tailwind, and
+  `recordPublicLinks` for a stylesheet of the public directory. The
+  `LookupRecord` keeps these paths, and a transform returns those of its inputs.
+  Stylus reads its files without a lookup of Vite, so its imports give no path.
+  `storybookFileLinks` in
+  [`src/sidecar/storybook-file-links.ts`](./storybook-file-links.ts) gives the
+  paths to the preview files and to the `main.*` files that the compile read.
+  `CompiledGeneration` and `ViteCssResult` keep the paths as `importLinks`.
 - [`src/sidecar/failed-lookups.ts`](./failed-lookups.ts) holds
   `failedLookups`, the files that a failed request puts into the `lookups` of its
   error, so that Serve can watch them. `digestStates` gives the state of a file
-  whose read left only a digest. The names stay below a byte limit, so that the
-  message of the error always fits its frame. `recordFailedReads` adds the files
-  of a failed framework lookup of `main.*`.
+  whose read left only a digest. `recordFailedReads` adds the files of a failed
+  framework lookup of `main.*`. The files that are gone since their read come last,
+  so they take no place from another repair. The names stay below a byte limit, so
+  that the message of the error always fits its frame.
   [`src/sidecar/missing-imports.ts`](./missing-imports.ts) holds
   `MissingImports`, which lists each path that can give a failed import a target.
   `resolveRecorded` fills it for the imports of an esbuild bundle, and
@@ -1904,7 +1938,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   there does the same for a file that Vite selects and that does not exist.
   [`src/sidecar/postcss-lookups.ts`](./postcss-lookups.ts) holds
   `postcssLookups`, the files of a failed PostCSS request. A file that changed after
-  the last read of a plugin gets no state, so Serve sees the change.
+  the last read of a plugin gets no state, and one that is gone gets the state `gone`,
+  so Serve sees the change.
   [`src/sidecar/postcss-reports.ts`](./postcss-reports.ts) holds `PostcssReports`,
   the files and folders in the messages of a PostCSS run, also of a failed one. A
   failed run gives its folders to the `folders` of the error.

@@ -7,24 +7,21 @@ use crate::postcss_cache::{CssCache, CssRecord};
 use crate::postcss_scan::Scan;
 
 fn record(text: &str, reads: usize) -> CssRecord {
-    CssRecord {
-        result: Css {
-            read_evidence: Evidence {
-                reads: (0..reads)
-                    .map(|index| Read::WholeFile {
-                        identity: None,
-                        path: format!("/repo/module-{index}.js"),
-                        digest: "a".repeat(64),
-                    })
-                    .collect(),
-                ..Default::default()
-            },
-            unmapped_dependency_directories: None,
-            text: text.into(),
-            dependencies: Vec::new(),
+    CssRecord::from(Css {
+        read_evidence: Evidence {
+            reads: (0..reads)
+                .map(|index| Read::WholeFile {
+                    identity: None,
+                    path: format!("/repo/module-{index}.js"),
+                    digest: "a".repeat(64),
+                })
+                .collect(),
+            ..Default::default()
         },
-        processed: None,
-    }
+        unmapped_dependency_directories: None,
+        text: text.into(),
+        dependencies: Vec::new(),
+    })
 }
 
 fn recount(cache: &CssCache) -> usize {

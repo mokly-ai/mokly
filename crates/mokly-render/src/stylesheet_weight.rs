@@ -35,6 +35,7 @@ pub(crate) fn bundle(value: &Bundle) -> usize {
     for path in value
         .repository_aliases
         .iter()
+        .chain(&value.import_links)
         .chain(&value.resolution_files)
         .chain(&value.delivered)
     {

@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { createRequire, isBuiltin } from "node:module";
 import type { ResolveFnOutput, ResolveHookContext } from "node:module";
 import path from "node:path";
@@ -57,7 +57,9 @@ export function sideModule(
   result: ResolveFnOutput,
 ): ResolveFnOutput {
   const file = nodeFile(result.url);
-  if (file === undefined) return result;
+  // A loader of the project can name a module that has no file.
+  if (file === undefined || !existsSync(file)) return result;
+  const query = loaderQuery(result.url);
   // Node keeps the path through a package link with `--preserve-symlinks`.
   const real = realpathSync.native(file);
   const installed = (file: string) =>
@@ -68,7 +70,7 @@ export function sideModule(
     installed(file) ||
     (/^\.\.?\//.test(specifier) && parent !== undefined && linked.has(parent));
   if (inside(paths.sourceRoot, real)) {
-    if (link) linked.add(real);
+    if (link) linked.add(real).add(file);
     return result;
   }
   const root = paths.repositoryRoots.find((root) => inside(root, real));
@@ -77,12 +79,12 @@ export function sideModule(
     mappedTargetHint: true,
   });
   const [target, source] = [logical(root, real), paths.name(mapped)];
-  if (source !== target && !loadable(mapped))
+  if (source !== target && !query && !loadable(mapped))
     throw new Error(
       `module ${target} has no build in this side, and Node cannot load its source ${source}`,
     );
   if (link) linked.add(mapped);
-  const url = pathToFileURL(mapped);
+  const url = pathToFileURL(mapped + query);
   ({ search: url.search, hash: url.hash } = new URL(result.url));
   // The package of this side decides the format, not the package that Node selected.
   return { url: url.href, shortCircuit: true };
@@ -105,12 +107,14 @@ function select(
   )
     return next(specifier, context);
   const require = required(context.conditions);
+  const query = loaderQuery(context.parentURL);
   try {
     const local = next(specifier, context);
     const file = nodeFile(local.url);
     if (file === undefined || inside(paths.sourceRoot, file)) return local;
     // Another result than the default one comes from the `paths` of `require.resolve`.
-    if (require && native(() => defaultFile(parent, specifier)) !== file)
+    const name = parent + query;
+    if (require && native(() => defaultFile(name, specifier)) !== file)
       return local;
   } catch (error) {
     if (!viteMissingImport(error)) throw error;
@@ -136,7 +140,8 @@ function select(
   );
   // Node ignores another parent URL in the hook of a `require`.
   if (require) {
-    const file = native(() => createRequire(importer).resolve(specifier));
+    const parent = importer + query;
+    const file = native(() => createRequire(parent).resolve(specifier));
     return { url: pathToFileURL(file).href, shortCircuit: true };
   }
   const parentURL = pathToFileURL(importer).href;
@@ -145,7 +150,8 @@ function select(
 
 function defaultFile(parent: string, specifier: string): string | undefined {
   try {
-    return createRequire(parent).resolve(specifier);
+    const file = createRequire(parent).resolve(specifier);
+    return nodeFile(pathToFileURL(file).href);
   } catch {
     return undefined;
   }
@@ -157,7 +163,20 @@ function loadable(file: string): boolean {
   return !/\.[cm]?ts$/.test(file) || !!process.features.typescript;
 }
 
-/** The file of a module URL without its query, or nothing for another module. */
+/** The file of a module URL without its queries, or nothing for another module. */
 export function nodeFile(url: string | undefined): string | undefined {
-  return url?.startsWith("file:") ? fileURLToPath(url) : undefined;
+  if (!url?.startsWith("file:")) return undefined;
+  const name = fileURLToPath(url);
+  return name.slice(0, name.length - loaderQuery(url).length);
+}
+
+/**
+ * The query that `tsx` adds to the name of each file that it loads with `require`.
+ * It is a part of the path of the URL. Without it, `tsx` does not load the file.
+ */
+export function loaderQuery(url: string | undefined): string {
+  if (!url?.startsWith("file:")) return "";
+  const name = fileURLToPath(url);
+  const [query] = /\?(?:[^/]*&)?namespace=[^/]*$/.exec(name) ?? [""];
+  return query && !existsSync(name) ? query : "";
 }

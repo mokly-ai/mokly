@@ -16,6 +16,8 @@ import { mappedSide, nodeFile } from "./vite-node-files.js";
  * asks the hook for the first one alone, so the folder is the importer of a `require`.
  */
 const imports = new Map<string, Set<string>>();
+/** The names of modules without a file, which only a module hook of the project knows. */
+const fileless = new Set<string>();
 const sides = new WeakMap<Generation, ModulePaths | null>();
 
 /** The paths of a generation on a mapped side. A working tree needs no mapping. */
@@ -36,6 +38,7 @@ export function recordNodeImport(
   const parent = nodeFile(parentURL);
   const file = nodeFile(url);
   if (parent === undefined || file === undefined) return;
+  if (!fs.existsSync(file)) fileless.add(file);
   const importer = required(conditions) ? path.dirname(parent) : parent;
   const files = imports.get(importer);
   if (files) files.add(file);
@@ -70,7 +73,7 @@ export function repositoryLoads(
     const entry = "externalize" in result && nodeFile(result.externalize);
     if (!entry || loads[paths.name(entry)]) continue;
     const files = [...reached(entry)]
-      .filter((file) => paths.repositoryOwned(file))
+      .filter((file) => paths.repositoryOwned(file) && !fileless.has(file))
       .sort();
     if (files.length)
       loads[paths.name(entry)] = Object.fromEntries(

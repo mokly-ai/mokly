@@ -29,6 +29,11 @@ dependencies: { [key in string]: string | null },
  */
 importedBy: { [key in string]: string },
 /**
+ * The paths through a symbolic link by which the imports of this transform reached a
+ * dependency, and each path to which those links lead.
+ */
+importLinks?: Array<string>,
+/**
  * Setup and resolution inputs, including missing watch candidates.
  */
 metadataInputs: { [key in string]: string | null },

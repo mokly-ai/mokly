@@ -23,6 +23,8 @@ and a computed name, also when the Vite setup loads the package first.
   is. A `.tsx` or `.jsx` source, or a TypeScript source in a Node release
   without type stripping, fails with
   `module {path} has no build in this side, and Node cannot load its source {source}`.
+  A source that the project loads with the `require` of `tsx` does not fail,
+  because `tsx` compiles it.
 - The base never loads the file of the working tree in place of a missing one.
 
 ## Key Inputs

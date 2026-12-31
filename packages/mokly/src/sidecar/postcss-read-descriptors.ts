@@ -10,7 +10,7 @@ import {
   vectorInputs,
 } from "./postcss-read-arguments.js";
 import { mutateDescriptor, observeHandle } from "./postcss-read-handles.js";
-import { filename } from "./postcss-read-options.js";
+import { openedFile } from "./postcss-read-options.js";
 import {
   begin,
   finish,
@@ -55,14 +55,14 @@ export function observeDescriptors(
     if (onReadOpen && readOnly(flags)) onReadOpen(fd, file);
   }
   function opening(name: unknown, flags: unknown): void {
-    const file = onWriteOpen && !readOnly(flags) ? filename(name) : undefined;
+    const file = onWriteOpen && !readOnly(flags) ? openedFile(name) : undefined;
     if (file) onWriteOpen?.(file);
   }
   const openSync = fs.openSync;
   fs.openSync = (...args) => {
     opening(args[0], args[1]);
     const fd = openSync(...args);
-    const file = filename(args[0]);
+    const file = openedFile(args[0]);
     if (file) track(fd, file, args[1]);
     return fd;
   };
@@ -75,7 +75,7 @@ export function observeDescriptors(
       return Reflect.apply(open, fs, [
         ...args.slice(0, -1),
         function (this: unknown, ...values: unknown[]) {
-          const file = filename(args[0]);
+          const file = openedFile(args[0]);
           if (!values[0] && typeof values[1] === "number" && file)
             track(values[1], file, args.length === 2 ? undefined : args[1]);
           return Reflect.apply(done, this, values);
@@ -87,7 +87,7 @@ export function observeDescriptors(
   promises.open = async (...args) => {
     opening(args[0], args[1]);
     const handle = await promiseOpen(...args);
-    const file = filename(args[0]);
+    const file = openedFile(args[0]);
     if (file) {
       track(handle.fd, file, args[1]);
       observeHandle(handle);

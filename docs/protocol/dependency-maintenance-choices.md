@@ -37,8 +37,9 @@ needed and how to write it.
 - `glob` 13.0.7 serves `@expo/config-plugins`, `@expo/config`,
   `@expo/fingerprint`, `@expo/metro-config`, and `@expo/cli` in Expo SDK 56.
   All of them declare `glob` `^13.0.0`. Private-app exceptions through
-  `packages/app` cover GHSA-qxr8-q827-836c and GHSA-ph72-6qx5-m2gq at the five
-  locations. Remove the records with the move to Expo SDK 58.
+  `packages/app` cover GHSA-qxr8-q827-836c, GHSA-ph72-6qx5-m2gq, and
+  GHSA-w4g8-mp59-hhc3 at the five locations. Remove the records with the move
+  to Expo SDK 58.
 
 - Hoisted `glob` 7.2.3 serves `rimraf`, `code-suggester`, and `@electron/asar`
   under `app-builder-lib`. All three use the `glob` 7 callback API, which

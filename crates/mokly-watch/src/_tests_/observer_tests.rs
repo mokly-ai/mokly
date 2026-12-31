@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use crate::event::{Event, Kind};
+use crate::event::{Event, Kind, Source};
 use crate::observer::Inbox;
 
 #[test]
@@ -40,6 +40,49 @@ fn a_later_change_of_a_path_keeps_the_mark_of_a_move_before_it() {
         }
         let event = inbox.take().remove(0).unwrap();
         assert_eq!((event.kind, event.moved), (kind, moved), "{kinds:?}");
+    }
+}
+
+/// A change that needs no recovery is enough, and so is one that needs no limit.
+#[test]
+fn two_changes_of_a_path_keep_the_stronger_source() {
+    use Source::{Inferred, Named, Recovered, Replayed};
+    let order = [Recovered, Inferred, Named, Replayed];
+    for (weak, first) in order.iter().enumerate() {
+        for (strong, second) in order.iter().enumerate() {
+            let inbox = Inbox::default();
+            for source in [first, second] {
+                let mut event = Event::new("/repo/folder".into(), Kind::Directory);
+                event.source = *source;
+                inbox.send(Ok(event));
+            }
+            let event = inbox.take().remove(0).unwrap();
+            assert_eq!(
+                event.source,
+                order[weak.max(strong)],
+                "{first:?} {second:?}"
+            );
+        }
+    }
+}
+
+/// Such a later change starts nothing by itself, and a real move must stay one.
+#[test]
+fn a_move_that_the_caller_infers_never_marks_a_later_change() {
+    use Kind::{Directory, Membership, Metadata, Modify, Rename};
+    let path = PathBuf::from("/repo/folder");
+    let inferred = Event::inferred(path.clone());
+    for kind in [Modify, Metadata, Directory, Membership, Rename] {
+        let inbox = Inbox::default();
+        let later = Event::new(path.clone(), kind);
+        inbox.send(Ok(inferred.clone()));
+        inbox.send(Ok(later.clone()));
+        let kept = if matches!(kind, Modify | Metadata) {
+            &inferred
+        } else {
+            &later
+        };
+        assert_eq!(inbox.take().remove(0).unwrap(), *kept, "{kind:?}");
     }
 }
 

@@ -16,11 +16,11 @@ use crate::serve_watch::serve_watch_state_tests::lookups;
 use crate::serve_watch::serve_watch_tests::watch;
 use crate::serve_watch_files::ObserversMock;
 
-fn at(seconds: u64) -> SystemTime {
+pub(super) fn at(seconds: u64) -> SystemTime {
     SystemTime::UNIX_EPOCH + Duration::from_secs(seconds) + Duration::from_nanos(1)
 }
 
-fn failure() -> CompileLookups {
+pub(super) fn failure() -> CompileLookups {
     let folder = DirectoryDependency {
         path: "rules/set".into(),
         glob: "**/*.txt".into(),
@@ -114,6 +114,9 @@ async fn replayed(disk: Disk) -> (Vec<Event>, bool) {
                 path.ends_with(disk.file.0).then(|| at(disk.file.1))
             })),
         ObserversMock::renamed
+            .each_call(matching!(_))
+            .returns(at(disk.folder)),
+        ObserversMock::placed
             .each_call(matching!(_))
             .returns(at(disk.folder)),
         ObserversMock::touched

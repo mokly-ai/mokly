@@ -182,7 +182,7 @@ impl CapturingCompiler {
         let mut bundle = match bundled {
             Ok(bundle) => bundle,
             Err(error) => {
-                return Err(self.with_lookups(error, || {
+                return Err(self.with_lookups(error, |sources, states| {
                     let plugins = postcss.as_ref().map(|postcss| postcss.lookups());
                     let (mut files, mut failed) = plugins.unwrap_or_default();
                     files.extend(self.captured(&capture));
@@ -190,10 +190,14 @@ impl CapturingCompiler {
                     files.extend(transformed.files);
                     failed.extend(transformed.failed);
                     let folders = postcss.as_ref().map(|postcss| postcss.folders());
+                    let replaced = postcss.map(|postcss| postcss.replaced(sources, states));
+                    let mut replaced = replaced.unwrap_or_default();
+                    replaced.extend(transformed.replaced);
                     TransformedInputs {
                         files,
                         failed,
                         reported: folders.unwrap_or_default(),
+                        replaced,
                         ..transformed
                     }
                 }));
@@ -250,17 +254,14 @@ impl CapturingCompiler {
     /// Give a failure the watch paths of its compile. Only a Serve head records them.
     /// The failure stays as it is when its paths cannot be mapped.
     /// `inputs` gives the files that the compile read or looked for, and those of a failed
-    /// sidecar request with their states, and the files that changed after a transform.
+    /// sidecar request with their states, and the files that changed after a transform. It reads
+    /// the current files from its first argument, and records their states in the second one.
     fn with_lookups(
         &self,
         error: CssError,
-        inputs: impl FnOnce() -> TransformedInputs,
+        inputs: impl FnOnce(&dyn SourceTree, &ReadStates) -> TransformedInputs,
     ) -> CssError {
-        let Some(reads) = self
-            .read_states
-            .as_ref()
-            .filter(|_| self.watch_sources.is_some())
-        else {
+        let (Some(reads), Some(sources)) = (&self.read_states, &self.watch_sources) else {
             return error;
         };
         let TransformedInputs {
@@ -269,7 +270,7 @@ impl CapturingCompiler {
             failed,
             reported,
             replaced,
-        } = inputs();
+        } = inputs(sources.as_ref(), reads);
         if failed.is_empty() && !error.repairable() {
             return error;
         }

@@ -1,6 +1,6 @@
 //! Retained-only inputs never read a source or report a speculative restore failure.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::Arc;
 
@@ -21,15 +21,25 @@ pub struct ModuleImports<'a> {
     pub javascript: Option<&'a JavaScriptGeneration>,
     /// Loaded stylesheet and PostCSS inputs, with their repository aliases.
     pub stylesheet_inputs: &'a BTreeMap<String, ImportKind>,
+    /// Paths through a link by which Vite's stylesheet imports reached a file.
+    pub stylesheet_links: &'a BTreeSet<String>,
     /// Source tree of this generation for package manifest lookup.
     pub tree: &'a dyn SourceTree,
 }
 
+/// The files that the stylesheets of a generation loaded, and the links to them.
+#[derive(Clone, Default)]
+pub(crate) struct StylesheetImports {
+    pub(crate) inputs: BTreeMap<String, ImportKind>,
+    pub(crate) links: BTreeSet<String>,
+}
+
 pub(crate) fn stylesheet_imports(
-    imports: &mut BTreeMap<String, ImportKind>,
+    imports: &mut StylesheetImports,
     root: &StylesheetRoot,
     bundle: &Bundle,
 ) {
+    imports.links.extend(bundle.import_links.iter().cloned());
     let stylesheets = bundle.inputs.keys().map(|path| {
         let package = bundle
             .imported_by
@@ -52,6 +62,7 @@ pub(crate) fn stylesheet_imports(
         .filter_map(|(path, origin)| origin.import.map(|kind| (path, kind)));
     for (path, kind) in stylesheets.chain(plugins) {
         imports
+            .inputs
             .entry(path.clone())
             .and_modify(|present| *present = (*present).max(kind))
             .or_insert(kind);
