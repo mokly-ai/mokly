@@ -7,6 +7,7 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use mokly_catalogue::config_types::WatchConfig;
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_watch::event::{Action, Event, Kind};
 use mokly_watch::observer::ObserverMock;
@@ -21,16 +22,20 @@ use crate::serve_watch_files::{NativeObservers, Observers};
 use crate::serve_watch_state::{self, State};
 
 /// A repository whose template import writes `links/cur`, which leads to `v1`.
-struct Project {
+pub(super) struct Project {
     folder: TempDir,
-    root: PathBuf,
-    files: NativeObservers,
-    state: Arc<Mutex<State>>,
+    pub(super) root: PathBuf,
+    pub(super) files: NativeObservers,
+    pub(super) state: Arc<Mutex<State>>,
     events: Arc<Mutex<Vec<Event>>>,
 }
 
 /// The observer watches each folder, apart from those that `gap` names.
-fn project(gap: &'static str) -> Project {
+pub(super) fn project(gap: &'static str) -> Project {
+    ruled(gap, None)
+}
+
+pub(super) fn ruled(gap: &'static str, rules: Option<WatchConfig>) -> Project {
     let folder = tempfile::tempdir().unwrap();
     let root = folder.path().canonicalize().unwrap().join("repo");
     for name in ["links", "v1", "v2", "specs"] {
@@ -72,6 +77,7 @@ fn project(gap: &'static str) -> Project {
     config.file = root.join("mokly.config.json");
     config.roots[0].directory = root.join("specs");
     config.roots[0].identity = root.join("specs");
+    config.input.watch = rules;
     let mut plan = Plan::new(&config, &[], &[], &BTreeSet::new()).unwrap();
     let starts = BTreeMap::from([(root.join("links/cur"), root.join("v1"))]);
     plan.follow_templates(&ways(&starts, &files));
@@ -86,7 +92,7 @@ fn project(gap: &'static str) -> Project {
 }
 
 impl Project {
-    fn at(&self, path: &str) -> PathBuf {
+    pub(super) fn at(&self, path: &str) -> PathBuf {
         self.root.join(path)
     }
 
@@ -96,7 +102,7 @@ impl Project {
     }
 
     /// The action that a change of `path` starts.
-    fn action(&self, path: &str, kind: Kind) -> Option<Action> {
+    pub(super) fn action(&self, path: &str, kind: Kind) -> Option<Action> {
         let event = Event::new(self.at(path), kind);
         self.events.lock().unwrap().push(event);
         self.drained()

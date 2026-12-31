@@ -18,6 +18,7 @@ use crate::graph_names::GraphNames;
 use crate::postcss_owners::PostcssOwners;
 use crate::render_environment::ClassMaps;
 use crate::renderer_copies::RendererRoots;
+use crate::source_paths::keyed_name;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheets;
 
@@ -124,17 +125,15 @@ impl BundleStyles {
     fn add(&mut self, bundle: CssBundle, scope: InputScope<'_>) {
         self.maps.extend(bundle.css_modules);
         self.named_exports.extend(bundle.css_module_named_exports);
+        let setup = matches!(scope, InputScope::FolderSetup);
         let inputs = bundle
             .read_evidence
             .inputs
             .into_iter()
-            .filter(|(path, _)| {
-                !matches!(scope, InputScope::FolderSetup)
-                    || !bundle.dependency_digests.contains_key(path)
-            })
-            .map(|(path, versions)| {
+            .filter(|(path, _)| !(setup && bundle.dependency_digests.contains_key(path)))
+            .filter_map(|(path, versions)| {
                 let hash = digest(format!("{versions:?}").as_bytes());
-                (path, hash)
+                Some((keyed_name(&path)?.to_owned(), hash))
             });
         match scope {
             InputScope::Ignore => {}

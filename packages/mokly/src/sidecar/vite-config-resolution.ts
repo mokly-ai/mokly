@@ -12,6 +12,7 @@ import { probeNodeImport } from "./vite-import-probes.js";
 import { mappedSide, resolveNodeFile, sideModule } from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
 import { recordNodeImport } from "./vite-node-loads.js";
+import { PostcssLoad } from "./vite-postcss-load.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import type { SetupRecord } from "./vite-setup-record.js";
 
@@ -19,6 +20,7 @@ interface Scope {
   lookup: ViteLookup;
   record?: SetupRecord;
   storybook?: boolean;
+  postcss?: PostcssLoad;
 }
 
 /** Include installed preset modules in a Storybook setup's input record. */
@@ -74,26 +76,52 @@ export async function recordViteConfigResolution<T>(
   }
 }
 
+/**
+ * Give the imports of the PostCSS `configs` a record of their own until the returned function
+ * joins it to the record of the setup.
+ */
+export function recordPostcssLoad(configs: ReadonlySet<string>): () => void {
+  const scope = active.getStore();
+  const { record } = scope ?? {};
+  if (!scope || !record) return () => {};
+  const load = new PostcssLoad(configs, scope.lookup.paths);
+  scope.postcss = load;
+  return () => {
+    if (scope.postcss === load) load.join(record);
+    delete scope.postcss;
+  };
+}
+
 function installHooks(): void {
   if (installed) return;
   registerHooks({
     resolve(specifier, context, nextResolve) {
-      const next: NodeResolve["next"] = (specifier, context) =>
-        resolveConfigModule(specifier, context, nextResolve);
-      const paths = viteConfigLookup()?.paths;
-      let result: ResolveFnOutput;
-      if (paths && mappedSide(paths)) {
-        // Node keeps these modules, so a page gets the instance that the setup loaded.
-        result = specifier.startsWith("#")
-          ? resolveNodeFile(paths, specifier, context, {
-              next,
-              native: (run) => active.exit(run),
-            })
-          : sideModule(paths, specifier, context, next(specifier, context));
-        recordNodeImport(context, result.url);
-      } else result = next(specifier, context);
-      recordLocalModule(result.url);
-      return result;
+      const scope = active.getStore();
+      const imported =
+        scope?.record && scope.postcss?.imports(specifier, context.parentURL);
+      const setup = scope?.record;
+      if (scope && imported) scope.record = scope.postcss!.record;
+      try {
+        const next: NodeResolve["next"] = (specifier, context) =>
+          resolveConfigModule(specifier, context, nextResolve);
+        const paths = viteConfigLookup()?.paths;
+        let result: ResolveFnOutput;
+        if (paths && mappedSide(paths)) {
+          // Node keeps these modules, so a page gets the instance that the setup loaded.
+          result = specifier.startsWith("#")
+            ? resolveNodeFile(paths, specifier, context, {
+                next,
+                native: (run) => active.exit(run),
+              })
+            : sideModule(paths, specifier, context, next(specifier, context));
+          recordNodeImport(context, result.url);
+        } else result = next(specifier, context);
+        recordLocalModule(result.url);
+        if (imported) scope?.postcss?.add(result.url);
+        return result;
+      } finally {
+        if (scope && setup) scope.record = setup;
+      }
     },
   });
   installed = true;
