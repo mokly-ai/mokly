@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { createRequire, isBuiltin } from "node:module";
 import type {
   LoadFnOutput,
@@ -82,7 +82,9 @@ export function sideModule(
   result: ResolveFnOutput,
 ): ResolveFnOutput {
   const file = nodeFile(result.url);
-  if (file === undefined) return result;
+  // A loader of the project can name a module that has no file.
+  if (file === undefined || !existsSync(file)) return result;
+  const query = fileURLToPath(result.url).slice(file.length);
   // Node keeps the path through a package link with `--preserve-symlinks`.
   const real = realpathSync.native(file);
   const installed = (file: string) =>
@@ -102,12 +104,12 @@ export function sideModule(
     mappedTargetHint: true,
   });
   const [target, source] = [logical(root, real), paths.name(mapped)];
-  if (source !== target && !loadable(mapped))
+  if (source !== target && !query && !loadable(mapped))
     throw new Error(
       `module ${target} has no build in this side, and Node cannot load its source ${source}`,
     );
   if (link) linked.add(mapped);
-  const url = pathToFileURL(mapped);
+  const url = pathToFileURL(mapped + query);
   ({ search: url.search, hash: url.hash } = new URL(result.url));
   // The package of this side decides the format, not the package that Node selected.
   return { url: url.href, shortCircuit: true };
@@ -182,7 +184,16 @@ function loadable(file: string): boolean {
   return !/\.[cm]?ts$/.test(file) || !!process.features.typescript;
 }
 
-/** The file of a module URL without its query, or nothing for another module. */
+/**
+ * The file of a module URL without its query, or nothing for another module. For a
+ * module that `tsx` loads with `require`, the query is a part of the file name.
+ */
 export function nodeFile(url: string | undefined): string | undefined {
-  return url?.startsWith("file:") ? fileURLToPath(url) : undefined;
+  if (!url?.startsWith("file:")) return undefined;
+  const file = fileURLToPath(url);
+  const name = path.basename(file);
+  const query = name.indexOf("?");
+  return query === -1 || existsSync(file)
+    ? file
+    : file.slice(0, query - name.length);
 }

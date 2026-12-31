@@ -1297,7 +1297,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-node-files.ts`](./vite-node-files.ts) for the other imports of installed
   packages and of the repository files that Node loads. It maps a file of the
   working tree or of the base installation to the base sources, and starts a
-  package import of a mapped file at its folder in the installation. The hook of
+  package import of a mapped file at its folder in the installation. A name that
+  `tsx` gives to a file with a query keeps the query. A module without a file,
+  which only a hook of the project knows, stays as it is. The hook of
   [`vite-config-resolution.ts`](./vite-config-resolution.ts) maps through it
   too, because a page shares the packages that the setup loaded. `linkedFile`
   tells whether the working tree has a mapped file below `node_modules`, so that
