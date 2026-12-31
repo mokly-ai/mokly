@@ -84,6 +84,12 @@ impl ServerError {
 /// Original source types retained across the internal boundary.
 #[derive(Debug, Error)]
 pub enum InternalError {
+    /// A live document map could not be prepared.
+    #[error("could not prepare the live view")]
+    LiveDocument {
+        /// The map encoding failure.
+        source: Box<mokly_static::error::Error>,
+    },
     /// A declared document rendered without its composed tree.
     #[error("{route}: the rendered document has no composed tree")]
     MissingDocument {

@@ -148,10 +148,12 @@ pub(super) fn run(
                 *slot = watching.clone();
                 watching
             };
-            let states = serve_delivery::states(StateInputs {
+            let initial_port = options.port.unwrap_or(4173);
+            let (states, live) = serve_delivery::states(StateInputs {
                 services: &services,
                 common,
                 host_origin: options.host_origin.clone(),
+                automatic_live_port: initial_port == 0,
                 style,
                 entropy: entropy.clone(),
                 git,
@@ -189,6 +191,9 @@ pub(super) fn run(
             if *receiver.borrow() {
                 return Ok(ExitCode::SUCCESS);
             }
+            let server = TokioServer.bind(initial_port).await?;
+            let url = ServeUrl(server.address());
+            live.main_bound(url.0.port());
             let snapshot = states.create(&prepared, 1, attempt.clone())?;
             let (configuration, summary) = serve_preparation::summary(prepared);
             let base = snapshot.index.base.clone().unwrap_or_default();
@@ -202,11 +207,6 @@ pub(super) fn run(
                 &services,
             );
             let publications = delivery.publications;
-            let background = delivery.background;
-            let app = delivery.app;
-            let transport: &dyn ServerRuntime = &TokioServer;
-            let server = transport.bind(options.port.unwrap_or(4173)).await?;
-            let url = ServeUrl(server.address());
             let interactive =
                 style.mode == Mode::Rich && !options.no_watch && std::io::stdin().is_terminal();
             let layout = serve_output::ready(
@@ -266,15 +266,15 @@ pub(super) fn run(
                 cwd: cwd.clone(),
                 options: common.clone(),
             };
-            let background_stop = receiver.clone();
-            let background = tokio::spawn(async move {
-                background.run(background_stop).await;
-            });
-            let result = actions
-                .run(Box::pin(server.run(app, receiver, candidates)), requests)
-                .await;
-            stop.send_replace(true);
-            let _ = background.await;
+            let result = serve_delivery::serve(
+                actions,
+                Box::pin(server.run(delivery.app.clone(), receiver, candidates)),
+                requests,
+                delivery.background,
+                delivery.app,
+                stop.clone(),
+            )
+            .await;
             if let Some(controls) = controls {
                 let _ = controls.await;
             }

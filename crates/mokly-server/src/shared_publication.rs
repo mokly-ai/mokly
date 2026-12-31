@@ -41,6 +41,10 @@ impl Publications for SharedPublication {
         self.publish_usage(None, &routes)
     }
 
+    fn live_availability(&self, origin: &Snapshot) -> Result<()> {
+        self.revise_live(origin)
+    }
+
     fn changes(
         &self,
         origin: &Snapshot,
@@ -149,7 +153,11 @@ impl SharedPublication {
                 }
                 let value = match current.documents.probe_usage(route) {
                     Some(usage) => evidence::UsageValue::Probe(usage),
-                    None if completed => return None,
+                    None if completed
+                        && !crate::live_publication::marker_changed(&current, route) =>
+                    {
+                        return None;
+                    }
                     None => {
                         evidence::UsageValue::First(Cow::Owned(current.documents.usage(route)?))
                     }

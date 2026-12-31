@@ -1,6 +1,7 @@
 //! In-memory entry details, their public parts, and the live descriptor v3 contract.
 
 use std::collections::BTreeMap;
+use std::num::NonZeroU16;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -261,6 +262,10 @@ pub struct LiveDescriptorV3 {
     pub schema_version: u32,
     /// Equal to the installed index live generation.
     pub generation: String,
+    /// The separately bound loopback port for live frames, when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub live_port: Option<NonZeroU16>,
     /// Private render capability.
     pub render: RenderCapability,
 }

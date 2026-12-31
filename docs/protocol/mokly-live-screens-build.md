@@ -1,6 +1,6 @@
 # Live Screen Builds
 
-Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). Serve delivery waits for Milestone 7 (`plans/live-screens.md#milestone-7-serve`).
+Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`).
 
 This continues the [live screens contract](./mokly-live-screens.md). It
 defines the browser compile of a part, the files that it gives, and the
@@ -109,14 +109,24 @@ each `sb.mock()` that the server compile applies.
 
 ## Serve
 
-Serve compiles the browser output of a part at the first request for a live
-file of that part, on its live port or, with a host origin, on its main port.
-Decision: a compile at the first request, because the start of Serve then
-stays as fast as without live screens. An edit that changes the compiled
-modules of a part gives a new compile at the next request. The sidecar
-compiles under the [`bundleLive` method](./mokly-sidecar.md#methods), and it
-returns the files in its reply, so a part whose output passes the
-[frame limit](./mokly-sidecar.md#transport) stays static with the warning.
+Serve assigns each eligible definition a module address in the current
+generation before it compiles. The first request for one of these modules
+starts the browser compile of its part. Concurrent requests share the
+result. Requests for the shared link tables do not start a compile. This
+keeps compilation off the startup path.
+
+Serve uses its live port or, with a host origin, its main port. The module
+address answers with the bytes of the compiled entry file from the same
+directory as its imports. A new generation uses new addresses when its
+inputs change and compiles on the next module request. Serve does not serve
+the replaced generation's addresses. The sidecar compiles under the
+[`bundleLive` method](./mokly-sidecar.md#methods) and returns the files in its
+reply. A part whose output exceeds the [frame limit](./mokly-sidecar.md#transport)
+stays static with the warning.
+
+Serve keeps a failed compile result until a replacement installs. It reports
+the causes once, refuses unavailable modules, and publishes the affected
+details without their live markers. Subsequent renders omit those live maps.
 
 ## The Warning
 

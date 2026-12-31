@@ -5,12 +5,14 @@ the CLI to serve the browser shell, the public read model, graph documents,
 and temporary prop previews. `mokly-graph` owns rendering and resource closure.
 `mokly-model` owns public shapes, canonical JSON, and path names.
 `mokly-compare` owns Changes classification and its shared projections.
-`mokly-static` owns the frame probe that Serve adds to documents for a host
-origin.
+`mokly-static` owns the frame probe and live nodes. Serve adds them to
+documents on its live port or, with a host origin, on the main port.
 
 ## Responsibilities
 
-- Bind IPv4 loopback and select one stable port.
+- Bind the main port on IPv4 loopback and keep its address stable.
+- Keep live frames on a separate loopback port unless Serve has a host
+  origin. Compile browser files only when a frame requests a module.
 - Serve one data-free stub on each declared shell route.
 - Deliver an atomic index, one current detail file for each family, and the
   live descriptor.
@@ -108,8 +110,18 @@ accepts a render call from that origin when the call has the render token.
 document and to the HTML document of each temporary preview. A current document
 that cannot take the probe is a failed render of its view, under the
 [frame probe rules](../../docs/protocol/mokly-serve-host.md#frame-probe), as
-the build state paragraph below says. Without a host origin, Serve adds none
-of these headers, checks no document for the probe, and adds no probe.
+the build state paragraph below says. Without a host origin, the main port
+adds no CORS headers or probe.
+
+The [live port contract](../../docs/protocol/mokly-serve-live-port.md) defines
+the isolated frame listener. `LivePort` reserves the socket. The current
+publication owns the reservation and supplies its number in `livePort`.
+The listener starts when that publication installs. Its router serves the
+current documents and resources, the probe, and the browser output. It has no
+access to shell routes or the render capability. `LiveViews` prepares the
+live maps and tables without compiling. Its per-part gate shares the first
+compile across module requests. The live listener closes its connections at
+shutdown. The main listener still owns worker and sidecar shutdown.
 
 The build state route answers the
 [build state](../../docs/protocol/mokly-serve-build-state.md) of Serve. It
@@ -117,7 +129,7 @@ reads one consistent pair of the rebuild record and the publication, as
 [Serve modules](./code.md) says. `Documents::render_state` gives the newest
 render result of a route. A failure keeps the plain errors that the injected
 `dyn FailureText` gives for it. `NoFailureText` keeps none, for library
-consumers without a reporter. With a host origin, a probe refusal is a failed
+consumers without a reporter. When Serve uses a probe, its refusal is a failed
 render, under the
 [on-demand usage rules](../../docs/protocol/mokly-on-demand.md#startup-and-completeness).
 A probe verdict that changes the usage of a route queues that route for

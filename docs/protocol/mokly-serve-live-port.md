@@ -1,6 +1,6 @@
 # Serve Live Port
 
-Status: The live port is not built yet. It waits for Milestone 7 of the live screens plan (`plans/live-screens.md#milestone-7-serve`).
+Status: The Browse shell does not start live frames yet. It waits for Milestone 8 of the live screens plan (`plans/live-screens.md#milestone-8-viewer-and-frames`).
 
 The live port is a second loopback port of Serve. Serve's own Browse tab
 mounts the frames of [live screens](./mokly-live-screens.md) from it, so the

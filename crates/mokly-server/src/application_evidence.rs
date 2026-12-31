@@ -79,7 +79,8 @@ impl EvidencePublisher for CompletionQueue {
         }
         let current = self.publications.current();
         if !Arc::ptr_eq(&current.generation, &origin.generation)
-            || current.completed.contains_key(&route)
+            || (current.completed.contains_key(&route)
+                && !crate::live_publication::marker_changed(&current, &route))
         {
             return;
         }

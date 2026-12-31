@@ -16,6 +16,7 @@ pub(crate) async fn route(
     snapshot: &Arc<Snapshot>,
     route: &str,
     headers: &HeaderMap,
+    live_port: bool,
 ) -> Response {
     if route.starts_with("assets/") {
         return match app
@@ -49,10 +50,14 @@ pub(crate) async fn route(
         };
     }
 
-    let result = app
-        .work
-        .generated(snapshot.documents.clone(), route.into())
-        .await;
+    let documents = snapshot.documents.clone();
+    let result = if live_port {
+        app.work
+            .generated_on_live_port(documents, route.into())
+            .await
+    } else {
+        app.work.generated(documents, route.into()).await
+    };
     app.publisher.completed(snapshot.clone(), route.into());
     match result {
         Ok(Some(file)) => response::bytes(StatusCode::OK, &file.content_type, file.bytes),

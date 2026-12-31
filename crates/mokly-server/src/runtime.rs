@@ -5,7 +5,7 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpSocket};
 use tokio::sync::watch;
 
 use crate::accept::{
@@ -49,9 +49,16 @@ struct Listener {
 #[async_trait]
 impl ServerRuntime for TokioServer {
     async fn bind(&self, starting_port: u16) -> Result<Box<dyn BoundServer>> {
+        Self::reserve(starting_port)
+    }
+}
+
+impl TokioServer {
+    /// Reserve loopback synchronously while projecting a Serve publication.
+    pub fn reserve(starting_port: u16) -> Result<Box<dyn BoundServer>> {
         let mut port = starting_port;
         loop {
-            match TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await {
+            match bind_loopback(port) {
                 Ok(socket) => {
                     let address = match socket.local_addr() {
                         Ok(address) => address,
@@ -75,6 +82,14 @@ impl ServerRuntime for TokioServer {
             }
         }
     }
+}
+
+fn bind_loopback(port: u16) -> io::Result<TcpListener> {
+    let socket = TcpSocket::new_v4()?;
+    #[cfg(unix)]
+    socket.set_reuseaddr(true)?;
+    socket.bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port)))?;
+    socket.listen(1024)
 }
 
 /// Whether the error means that this port is unavailable, so that Serve tries the

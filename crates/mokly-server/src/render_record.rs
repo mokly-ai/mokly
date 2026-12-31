@@ -1,6 +1,7 @@
 //! The settled usage of a view, which a rebuild can share between two generations, and
 //! the newest render result of the view in one generation.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_model::build_state::BuildDiagnostic;
@@ -26,6 +27,7 @@ pub enum RenderState {
 pub struct RenderRecord {
     pub(crate) gate: Mutex<()>,
     settled: Mutex<Option<SettledUsage>>,
+    pub(crate) live_declined: AtomicBool,
 }
 
 #[derive(Clone)]
@@ -54,6 +56,10 @@ impl SettledUsage {
 }
 
 impl RenderRecord {
+    pub(crate) fn accepts_live(&self) -> bool {
+        !self.live_declined.load(Ordering::Acquire)
+    }
+
     fn settled(&self) -> MutexGuard<'_, Option<SettledUsage>> {
         self.settled
             .lock()

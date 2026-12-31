@@ -2976,6 +2976,7 @@ dependencies = [
  "mokly-graph",
  "mokly-html",
  "mokly-model",
+ "mokly-sidecar",
  "mokly-source-interface",
  "mokly-static",
  "mokly-test-support",

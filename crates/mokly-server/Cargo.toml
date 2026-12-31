@@ -16,6 +16,7 @@ mokly-content-types = { workspace = true }
 mokly-model = { workspace = true }
 mokly-catalogue = { workspace = true }
 mokly-graph = { workspace = true }
+mokly-sidecar = { workspace = true }
 mokly-source-interface = { workspace = true }
 mokly-static = { workspace = true }
 async-stream = "0.3.6"
