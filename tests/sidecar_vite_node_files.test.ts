@@ -196,8 +196,7 @@ for (const side of ["head", "base"] as const)
   test(`a repository file of the Vite ${side} keeps its own lookup options and the selected React`, async (context) => {
     const fixture = await installedPackages(context, side, {
       ...process.env,
-      // Node 22 drops the lookup options of a head under a custom `require` condition.
-      NODE_OPTIONS: `--preserve-symlinks${side === "base" ? " --conditions=require" : ""}`,
+      NODE_OPTIONS: "--preserve-symlinks --conditions=require",
     });
     const modules = path.join(fixture.head, "node_modules");
     const other = path.join(fixture.head, "other");

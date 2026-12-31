@@ -6,12 +6,7 @@ import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { inside, repositoryOwned } from "./path-scope.js";
 import { FreshViteWorker } from "./vite-errors.js";
-import {
-  linkedFile,
-  nativeRequire,
-  nodeFile,
-  resolveNodeFile,
-} from "./vite-node-files.js";
+import { linkedFile, nodeFile, resolveNodeFile } from "./vite-node-files.js";
 import { mappedPaths, recordNodeImport } from "./vite-node-loads.js";
 
 const active = new AsyncLocalStorage<Generation | undefined>();
@@ -96,13 +91,6 @@ export function withViteNodePeers<T>(
         const { href } = pathToFileURL(peer);
         if (paths) recordNodeImport(context, href);
         return { url: href, shortCircuit: true };
-      },
-      load(url, context, nextLoad) {
-        const generation = active.getStore();
-        const loaded = nextLoad(url, context);
-        return generation && mappedPaths(generation)
-          ? nativeRequire(context, loaded)
-          : loaded;
       },
     });
     installed = true;

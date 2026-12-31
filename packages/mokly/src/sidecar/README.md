@@ -321,10 +321,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
     `nextDirectory`. It first calls `refreshNextEnv`, and it passes its plugins
     through `withNextFonts`, both with that directory.
 
-  On Node 22, the load hook also reads the source of a CommonJS module that
-  the asynchronous loader leaves empty, and it keeps Node's own `require` for
-  a CommonJS module that an ES module imports. The guard changes no
-  environment value, so presets and stories read the environment of the
+  The load hook also reads the source of a CommonJS module that Node's default
+  loader leaves empty, because some Node releases reject such a module. Through
+  `nativeRequire` in [`src/sidecar/node-require.ts`](./node-require.ts), it
+  keeps Node's own `require` for a CommonJS module with a source that an ES
+  module imports. Some releases otherwise look up the packages of that module
+  before a resolve hook runs. Both steps run in every release. The guard changes
+  no environment value, so presets and stories read the environment of the
   process.
 
 ### esbuild Compilation and Reuse
@@ -1187,8 +1190,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   file that was absent changes the setup when it appears, and the manifests above
   each module, which decide its format and its `#` imports. Under
   `recordStorybookSetup`, it also records each module that Node resolves in a dependency directory, such as a preset
-  module. It adds no `load` hook, because a process-wide `load` hook breaks
-  some CommonJS imports on Node 22.
+  module. It adds no `load` hook, because the one of `storybook-load.ts` already
+  runs for the whole process.
   [`vite-config-source.ts`](./vite-config-source.ts) records the bytes of each
   bundled file and sets each script's values for `__dirname`, `__filename`, and
   `import.meta`.

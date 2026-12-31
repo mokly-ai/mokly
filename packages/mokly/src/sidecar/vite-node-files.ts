@@ -1,15 +1,11 @@
 import { realpathSync } from "node:fs";
 import { createRequire, isBuiltin } from "node:module";
-import type {
-  LoadFnOutput,
-  LoadHookContext,
-  ResolveFnOutput,
-  ResolveHookContext,
-} from "node:module";
+import type { ResolveFnOutput, ResolveHookContext } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { ModulePaths } from "./module-paths.js";
+import { required } from "./node-require.js";
 import { packageImport } from "./package-import-target.js";
 import { nearestPackage } from "./package-lookup.js";
 import { inside, logical } from "./path-scope.js";
@@ -26,27 +22,6 @@ export interface NodeResolve {
 /** Whether a side reads its repository files from another folder than the working tree. */
 export function mappedSide(paths: ModulePaths): boolean {
   return paths.repositoryRoots.some((root) => root !== paths.sourceRoot);
-}
-
-/** Whether a `require` asks for the module. Node lists its own conditions before custom ones. */
-export function required(conditions: Iterable<string>): boolean {
-  const [first] = conditions;
-  return first === "require";
-}
-
-/**
- * Keep the native `require` of a CommonJS module that an `import` loads. When a
- * hook gives the source, Node before 22.24 and 24.12 otherwise looks up its
- * packages before any hook runs. Without a source, Node uses the native one.
- */
-export function nativeRequire(
-  { conditions }: LoadHookContext,
-  loaded: LoadFnOutput,
-): LoadFnOutput {
-  const { format, source } = loaded;
-  return format === "commonjs" && source != null && !required(conditions)
-    ? { ...loaded, format: "commonjs-sync" }
-    : loaded;
 }
 
 /** The files of a side that the working tree loads by a path below `node_modules`. */

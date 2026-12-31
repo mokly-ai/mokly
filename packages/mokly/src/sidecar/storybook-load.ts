@@ -4,6 +4,7 @@ import type { LoadHookSync } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { nativeRequire } from "./node-require.js";
 import { inside } from "./path-scope.js";
 import { filename } from "./postcss-read-options.js";
 import { resolveStorybookNextIo } from "./storybook-vite-next-io.js";
@@ -39,7 +40,6 @@ function installHooks(): void {
 }
 
 const originalModule = "mokly-original";
-const node22 = process.versions.node.startsWith("22.");
 
 const loadStorybookModule: LoadHookSync = (url, context, next) => {
   if (!url.startsWith("file:")) return next(url, context);
@@ -57,9 +57,8 @@ const loadStorybookModule: LoadHookSync = (url, context, next) => {
   try {
     loaded = next(url, context);
   } catch (error) {
-    // Node 22's asynchronous loader can leave CommonJS source for Node to read.
+    // Some Node releases reject CommonJS that the default loader leaves for Node to read.
     if (
-      !node22 ||
       (context.format != null && context.format !== "commonjs") ||
       !(error instanceof Error) ||
       !("code" in error) ||
@@ -75,14 +74,7 @@ const loadStorybookModule: LoadHookSync = (url, context, next) => {
       shortCircuit: true,
     };
   }
-  // Keep the native require and its cache for CommonJS imported by ESM on Node 22.
-  if (
-    node22 &&
-    loaded.format === "commonjs" &&
-    !Array.from(context.conditions).includes("require")
-  )
-    loaded = { ...loaded, format: "commonjs-sync" };
-  return loaded;
+  return nativeRequire(context, loaded);
 };
 
 function storybookModuleSource(
