@@ -14,12 +14,13 @@ export const nextFontModulePrefix = "\0virtual:next-font:";
 const localFontTarget = /(?:^|[/\\])next[/\\]font[/\\]local[/\\]target\.css$/u;
 const localFontUrls = /(^[ \t]*src: url\()(\/@fs\/[^\r\n]*)(?=\);[ \t]*$)/gmu;
 
-/** Keep the framework's font resolution and default export in the server graph. */
+/** Keep the framework's font resolution and default export in both compiles. */
 export function withNextFonts(
   plugins: PluginOption[],
   directory = process.cwd(),
 ): PluginOption[] {
   const project = path.resolve(directory);
+  const paths = viteConfigLookup()?.paths;
   return plugins.map((plugin) => {
     if (
       !plugin ||
@@ -51,7 +52,6 @@ export function withNextFonts(
             this.environment.mode !== "build")
         )
           return result;
-        const paths = viteConfigLookup()?.paths;
         const declaration =
           paths &&
           (await portableLocalFont(result.meta?.fontFaceDeclaration, paths));

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import type { BundleLiveResult } from "../../packages/mokly/src/generated/sidecar/BundleLiveResult.js";
+import type { BundleParams } from "../../packages/mokly/src/generated/sidecar/BundleParams.js";
 import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { LivePartResult } from "../../packages/mokly/src/generated/sidecar/LivePartResult.js";
 
@@ -63,4 +64,29 @@ export function compiledPart(
 ): Extract<LivePartResult, { status: "compiled" }> {
   assert.equal(part?.status, "compiled", JSON.stringify(part));
   return part;
+}
+
+export async function restoredLivePart(
+  context: Parameters<typeof startSidecar>[0],
+  params: BundleParams,
+  bundle: BundleResult,
+  environment: NodeJS.ProcessEnv,
+): Promise<ReturnType<typeof compiledPart>> {
+  const worker = startSidecar(context, params.sourceRoot, environment);
+  await worker.call("hello");
+  const { generation, compiled, modules } = bundle;
+  await worker.call("restoreGeneration", {
+    generation,
+    params,
+    compiled,
+    modules,
+  });
+  await worker.call("cssModules", { generation, classMaps: {} });
+  await installBindings(worker, generation);
+  const { parts } = await worker.call<BundleLiveResult>("bundleLive", {
+    generation,
+    parts: [0],
+  });
+  await worker.call("shutdown");
+  return compiledPart(parts[0]);
 }

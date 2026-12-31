@@ -57,7 +57,7 @@ export function storySource(
 }
 
 export function storyProject(
-  context: TestContext,
+  context: Parameters<typeof consumer>[0],
   files: Record<string, string> = {},
   defaultFolder = false,
 ) {

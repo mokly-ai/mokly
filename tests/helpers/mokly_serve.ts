@@ -21,7 +21,7 @@ export const shim = path.join(workspace, "packages/mokly/bin/mokly.mjs");
 const processCleanups = new Map<string, (() => Promise<void>)[]>();
 
 export async function consumer(
-  context: TestContext,
+  context: { after(cleanup: () => void | Promise<void>): void },
   files: Record<string, string>,
 ) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-js-serve-"));

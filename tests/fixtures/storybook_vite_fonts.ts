@@ -1,5 +1,4 @@
 import path from "node:path";
-import type { TestContext } from "node:test";
 
 import { folder, story, storyProject } from "./storybook_vite.js";
 
@@ -14,7 +13,10 @@ export const fontSources = {
 const googleCss = (family: string, file: string) =>
   `@font-face { font-family: '${family}'; font-weight: 400; src: url(https://fonts.gstatic.com/${file}.woff2); }`;
 
-export function fontFixture(context: TestContext) {
+export function fontFixture(
+  context: Parameters<typeof storyProject>[0],
+  variables = false,
+) {
   return storyProject(context, {
     [`${folder}/main.ts`]: `import { fileURLToPath } from 'node:url';
       export default {
@@ -37,7 +39,9 @@ export function fontFixture(context: TestContext) {
     [`${specs}/fonts.tsx`]: `import React from 'react';
       import { Open_Sans, Roboto_Mono, Roboto } from 'next/font/google';
       import localFont from 'next/font/local';
-      const google = Open_Sans({ weight: '400', subsets: ['latin'] });
+      const google = Open_Sans({ weight: '400', subsets: ['latin']${
+        variables ? ", variable: '--fixture-google-font'" : ""
+      } });
       const inline = Roboto_Mono({ weight: '400', subsets: ['latin'] });
       const unused = Roboto({ weight: '400', subsets: ['latin'] });
       const local = localFont({
@@ -45,7 +49,7 @@ export function fontFixture(context: TestContext) {
         variable: '--fixture-font',
       });
       export const Fonts = () => <section>
-        <p className={google.className}>Google</p>
+        <p className={${variables ? "google.className + ' ' + google.variable" : "google.className"}}>Google</p>
         <p className={local.className + ' ' + local.variable} style={local.style}>Local</p>
       </section>;
       export const Inline = () => <p style={inline.style}>Inline</p>;
