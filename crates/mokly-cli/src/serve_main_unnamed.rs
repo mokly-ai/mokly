@@ -6,8 +6,11 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use mokly_sidecar::storybook::MainLoad;
+use mokly_watch::event::{Event, Kind};
+use mokly_watch::plan::Plan;
 
 use crate::serve_main_limits::REBUILD_LIMIT;
+use crate::serve_watch_files::Observers;
 
 /// The paths of the last changes, each with the rebuilds that began since.
 #[derive(Default)]
@@ -43,10 +46,24 @@ impl Unnamed {
         }
     }
 
-    /// `path` changed, and no load named the change.
-    pub(super) fn changed(&mut self, path: &Path) {
-        if self.helped {
-            self.paths.insert(path.to_owned(), 0);
+    /// `event` tells of a change that no load named.
+    pub(super) fn changed(&mut self, event: &Event, plan: &Plan, files: &dyn Observers) {
+        if !self.helped {
+            return;
+        }
+        self.paths.insert(event.path.clone(), 0);
+        // A process can make a folder with another name in each load.
+        let parent = event.path.parent();
+        let mut above = event.path.ancestors().skip(1);
+        let folder = match event.kind {
+            Kind::Directory => parent,
+            Kind::Membership => above
+                .find(|folder| files.entry(folder).folder)
+                .filter(|folder| Some(*folder) != parent),
+            _ => None,
+        };
+        if let Some(folder) = folder.filter(|folder| plan.enters(folder)) {
+            self.paths.insert(folder.to_owned(), 0);
         }
     }
 
