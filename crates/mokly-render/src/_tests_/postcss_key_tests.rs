@@ -118,7 +118,7 @@ fn retiring_a_context_purges_its_results_and_keeps_those_of_another_context() {
     let texts = cache
         .records
         .values()
-        .map(|record| record.result.text.as_str())
+        .map(|record| record.text.as_str())
         .collect::<Vec<_>>();
     assert_eq!(texts, ["/* kept */"]);
 }

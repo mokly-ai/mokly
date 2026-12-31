@@ -6,7 +6,8 @@ use crate::results::Dependency;
 
 /// Each file that a failed request read or looked for, by its logical name. The value is the
 /// state of the file before the read, as `device:file:length:modified`, or none for a file that
-/// the request did not find.
+/// the request did not find. A file that a PostCSS plugin read and that is gone has the state
+/// `gone`, which no file has.
 pub type FailedLookups = BTreeMap<String, Option<String>>;
 
 /// What can repair a failed PostCSS request.
