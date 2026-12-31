@@ -69,10 +69,12 @@ says.
 
 Every response of the live port carries `X-Content-Type-Options: nosniff` and
 the `Content-Security-Policy`
-`frame-ancestors http://127.0.0.1:{port} http://localhost:{port}; form-action 'none'`,
+`frame-ancestors 'self' http://127.0.0.1:{port} http://localhost:{port}; form-action 'none'`,
 with the main port as `{port}`. Decision: Serve sets only these two
 directives, because Serve's frames load other resources today, and the
-decision on forms names only the form rule.
+decision on forms names only the form rule. Decision: `'self'` lets a live
+document frame its own resources, such as a local nested page, because such
+a frame gets no access that the live document does not already have.
 
 ## What It Refuses
 

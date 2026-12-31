@@ -22,10 +22,16 @@ struct Frames {
     policy: HeaderValue,
 }
 
+/// The policy of every live port response: Serve's shell and the live port
+/// itself may frame it, and no form request leaves it.
+fn frame_policy(main_port: u16) -> String {
+    format!(
+        "frame-ancestors 'self' http://127.0.0.1:{main_port} http://localhost:{main_port}; form-action 'none'"
+    )
+}
+
 pub(crate) fn router(app: Arc<Application>, main_port: u16, live_port: u16) -> Router {
-    let policy = format!(
-        "frame-ancestors http://127.0.0.1:{main_port} http://localhost:{main_port}; form-action 'none'"
-    );
+    let policy = frame_policy(main_port);
     let state = Frames {
         app,
         numeric_host: format!("127.0.0.1:{live_port}"),
@@ -117,3 +123,7 @@ pub(crate) async fn browser_file(
         ),
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/live_routes_tests.rs"]
+mod live_routes_tests;

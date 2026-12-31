@@ -62,7 +62,7 @@ test(
     const frames = (response: Response) => {
       assert.equal(
         response.headers.get("content-security-policy"),
-        `frame-ancestors ${main} http://localhost:${new URL(main).port}; form-action 'none'`,
+        `frame-ancestors 'self' ${main} http://localhost:${new URL(main).port}; form-action 'none'`,
       );
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");
       assert.equal(response.headers.has("access-control-allow-origin"), false);
