@@ -89,7 +89,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the definition references and the links of each graph there. It walks each
   stories file once. After the stories files register their components, it
   adds the registration records of `StoryComponents` to the definitions as
-  `storyRegistrations`. Its local
+  `storyRegistrations`. It adds the `repositoryLoads` of a Vite base. Its local
   `withSource` helper turns the error of one step into `bundle-failed` that names the
   failing source, else the entry and stories files.
 - [`src/sidecar/export-order.ts`](./export-order.ts) holds `orderedExports`,
@@ -742,8 +742,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the other imports of the module.
   [`src/sidecar/template-tables.ts`](./template-tables.ts) reads the names that
   the import can reach from the compiled code, where esbuild writes one table for
-  each pattern of a module, inside a function for a module that loads later. A later
-  read of the disk can see other files.
+  each pattern of a module, inside a function for a module that loads later. It also
+  reads the module of each name there. A later read of the disk can see other files.
   `matchedFiles` leads each name to its module, and keeps the names that go
   through a link for `linkedNames` of the graph. `compiledGraph` replaces the edge
   in the graph only, so the metafile keeps the pattern for the reuse evidence.
@@ -755,7 +755,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   changes the form of a table.
   `matchedFiles` also gives each lookup to
   [`src/sidecar/template-evidence.ts`](./template-evidence.ts), which records its
-  folder, its pattern, and its bundled files as `templateImports`. Its
+  folder, its pattern, its bundled files, and the target of each linked one as
+  `templateImports`. Its
   `templateStarts` hold the real path of each written start folder, also of one
   outside the roots. A reuse check calls `currentTemplates`, which follows each
   written folder again and repeats each lookup on the disk. The
@@ -1155,7 +1156,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-setup-input.ts`](./vite-setup-input.ts) digests a candidate, present or absent.
   A candidate for which `loopedLink` is true counts as absent.
   [`vite-postcss-lookup.ts`](./vite-postcss-lookup.ts) tracks the candidates of
-  Vite's PostCSS config lookup inside the side's roots.
+  Vite's PostCSS config lookup inside the side's roots. It also waits for the end
+  of the config load that Vite starts: `observeLoad` takes the promise from the
+  private `WeakMap` where Vite keeps it. During that load,
+  [`vite-postcss-load.ts`](./vite-postcss-load.ts) gives the imports of the config
+  a record of their own. Then it joins that record to the record of the setup,
+  without the files that changed during the load.
   [`vite-working-env.ts`](./vite-working-env.ts) serves one dotenv byte snapshot
   per candidate during setup. Its `ViteEnv.storybook` also serves these
   snapshots while the presets of a folder load, and it records the `.env`
@@ -1279,6 +1285,27 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   It keeps the peer paths of evaluated generations. It also keeps the digests
   and directory membership of recorded inputs that the repository ownership rule
   treats as unowned. A conflict returns `fresh-worker-required` before evaluation.
+  [`vite-install-state.ts`](./vite-install-state.ts) reads the
+  [state files of the installation](../../../../docs/protocol/mokly-vite-adapter-packages.md)
+  at the start of each Vite request and keeps their digests there too. It gives the state files to
+  `viteMetadata`, `viteLookups`, and the setup digest, and it reports those that changed during the
+  request through `reportMainLoad`.
+  [`install-state-files.ts`](./install-state-files.ts) lists the files and tells which parts of
+  them do not depend on the folder of the checkout.
+  On a base, the same hook uses `resolveNodeFile` of
+  [`vite-node-files.ts`](./vite-node-files.ts) for the other imports of installed
+  packages and of the repository files that Node loads. It maps a file of the
+  working tree or of the base installation to the base sources, and starts a
+  package import of a mapped file at its folder in the installation. The hook of
+  [`vite-config-resolution.ts`](./vite-config-resolution.ts) maps through it
+  too, because a page shares the packages that the setup loaded. `linkedFile`
+  tells whether the working tree has a mapped file below `node_modules`, so that
+  the file gets the selected React as it does there.
+  [`vite-node-loads.ts`](./vite-node-loads.ts) records what each importer
+  selected for the life of the process, because Node resolves an import once. It
+  records a `require` under the folder of its importer, because Node shares that
+  lookup in the folder. Its `repositoryLoads` gives the repository files behind
+  each installed module of a generation.
   [`vite-react-peers.ts`](./vite-react-peers.ts) builds that table after setup
   using the setup's aliases. A selected copy whose manifest links to itself gives
   `null` for the manifest and the known subpaths. Mokly's first resolver claims React imports and
@@ -1681,6 +1708,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   records no import, because the plugin reports its own files. It keeps Vite's
   choice for a file outside the allowed roots, for an alias to a missing path,
   and for a lookup without an importer.
+- [`vite-plugin-lookup.ts`](./vite-plugin-lookup.ts) gives the package lookups
+  that a plugin makes with its own resolver, such as Tailwind's for `@plugin`
+  and `@config`, the selected installation and the package roots after Vite's
+  lookup. A repository file comes from the side that compiles. The workspace
+  source step does not apply to these names. `viteRenamed` finds an alias to a
+  package that Vite's own lookup misses. Each other result without a file, such
+  as an excluded module, stays.
 - [`vite-css-paths.ts`](./vite-css-paths.ts) decides which files are Vite
   stylesheets and CSS Modules. `viteStylesheetValue` finds the queries for
   which Vite gives a value and applies no CSS. Its `ViteCssUrls` keeps each authored relative

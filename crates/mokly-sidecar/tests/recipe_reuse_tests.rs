@@ -227,3 +227,43 @@ fn released_recipes_reject_an_added_earlier_absolute_paths_target() {
     assert_eq!(counts.0.load(Ordering::SeqCst), 2);
     pool.shutdown().unwrap();
 }
+
+#[test]
+fn a_matched_link_keeps_the_letter_case_of_the_disk() {
+    let folder = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(folder.path()).unwrap();
+    let kit = root.join("kit");
+    fs::create_dir(&kit).unwrap();
+    for name in ["a.js", "b.js"] {
+        fs::write(kit.join(name), "export default 1;").unwrap();
+    }
+    let lead = |target: &str| {
+        let link = kit.join("z.js");
+        let _ = fs::remove_file(&link);
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(target, link).unwrap();
+        #[cfg(windows)]
+        std::os::windows::fs::symlink_file(target, link).unwrap();
+    };
+    lead("a.js");
+    let ignores_case = root.join("Kit").exists();
+    let written = if ignores_case { "Kit" } else { "kit" };
+    let entry =
+        format!("const n = 'z'; export const load = () => import(`./{written}/${{n}}.js`);");
+    fs::write(root.join("entry.ts"), entry).unwrap();
+    let counts = Arc::new(Counts::default());
+    let pool = pool(&root, counts.clone());
+    let params = settings(&root);
+    for (target, compiles) in [("a.js", 1), ("b.js", 2)] {
+        lead(target);
+        for _ in 0..2 {
+            let result = bundle(&pool, &params);
+            let path = |name: &str| kit.join(name).to_string_lossy().into_owned();
+            let links = &result.compiled.template_imports[0].links;
+            assert_eq!(*links, [(path("z.js"), path(target))]);
+            assert_eq!(counts.0.load(Ordering::SeqCst), compiles);
+            pool.release_generation(&result.generation, result.epoch);
+        }
+    }
+    pool.shutdown().unwrap();
+}

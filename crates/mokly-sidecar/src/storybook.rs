@@ -99,6 +99,8 @@ pub struct ReadStorybookResult {
 }
 
 /// What one load of `main.*` read and changed, so that Serve can tell its writes from an edit.
+/// A Vite request reports the state files of the installation that changed while it ran in the same
+/// way, without inputs.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct MainLoad {

@@ -759,8 +759,9 @@ changed.
   so Serve sees when that folder appears.
   [`src/serve_watch_ways.rs`](./src/serve_watch_ways.rs) follows the links on the
   way to a folder, with each `..` in the order of the platform. It also compares
-  the present way to the folder of a template import with the one of the last
-  bundle, and follows these ways again after a failed rebuild.
+  the present way to the folder of a template import, or to a linked file of one,
+  with the one of the last bundle, and follows these ways again after a failed
+  rebuild. Its `MovedWays` stops a module that moves such a link in each run.
 - [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
   printed error with its `Code`. `Style::block` renders it, and
   `error_blocks::records` turns the blocks of the plain style into the
