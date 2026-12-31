@@ -35,7 +35,7 @@ pub(crate) fn request(
     );
     let _scope = span.enter();
     let layouts = runtime.changed_layouts.as_deref();
-    let call = Call::Bundle(BundleRequest {
+    let result = runtime.pool.request(Call::Bundle(BundleRequest {
         preparation,
         plan: plan_inputs::edit(runtime, params),
         params: params.clone(),
@@ -43,11 +43,9 @@ pub(crate) fn request(
         end_service: runtime.end_service,
         expected_writes: layouts.map(|layouts| layouts.expected(&LayoutRequest::Bundle)),
         main_folders: None,
-    });
-    let result = runtime.pool.request(call);
-    let mut result = result
-        .map_err(|source| RenderError::Sidecar { source })?
-        .into_bundle();
+    }));
+    let result = result.map_err(|source| RenderError::Sidecar { source });
+    let mut result = result?.into_bundle();
     span.record(
         "cache",
         result.cache.unwrap_or(CacheOutcome::Unavailable).as_str(),

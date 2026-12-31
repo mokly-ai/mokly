@@ -133,10 +133,8 @@ fn seed(pool: &Arc<Pool>, client: &Mutex<Client>, seed: Seed) -> Storage {
 fn disk_store() -> (Unimock, Storage) {
     let (compiled, modules) = (Arc::new(compilation("source", true)), graph());
     let storage = weak(&compiled, &modules);
-    let recipe = DurableRecipe::new(
-        ReusableRecipe::new("source".into(), params(), modules, compiled).unwrap(),
-    )
-    .unwrap();
+    let recipe = ReusableRecipe::new("source".into(), params(), modules, compiled).unwrap();
+    let recipe = DurableRecipe::new(recipe).unwrap();
     let loaded = Mutex::new(Some(ReadOutcome::Hit {
         recipe: Box::new(recipe),
         token: RecordToken::new([7; 32]),
