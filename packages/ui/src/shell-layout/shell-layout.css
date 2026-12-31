@@ -92,6 +92,12 @@
   min-height: 0;
 }
 
+/* The region takes focus from a script or the skip link, never from Tab, and
+   it is no control, so it shows no focus mark. */
+.mbk-main:focus {
+  outline: none;
+}
+
 /* The Canvas layout: the main region is the canvas below the top bar, full
    bleed under the floating panels, and a view without a section, such as
    the home, stands on its dot grid too. The canvas's stage keeps clear of
