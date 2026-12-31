@@ -18,6 +18,7 @@ export function splitBundleRequest(request: BundleRequest) {
     preparation,
     endService = false,
     expectedWrites,
+    mainFolders,
     ...settings
   } = request;
   return {
@@ -27,6 +28,7 @@ export function splitBundleRequest(request: BundleRequest) {
     preparation,
     endService,
     expectedWrites,
+    mainFolders,
   };
 }
 

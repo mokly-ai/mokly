@@ -1,0 +1,21 @@
+import type { MainField, MainResults } from "./load-storybook-main.js";
+import type { PathContent } from "./storybook-main-folders.js";
+import type { FolderWalk } from "./storybook-main-walk.js";
+
+/** What the worker of one `main.*` load tells its parent, at the time that it happens. */
+export type MainMessage<Field extends MainField = MainField> =
+  /** A module, a lookup, or a file that the load opened for reading. */
+  | { kind: "input"; file: string; digest: string | null }
+  /** The names of one file that the load read whole. */
+  | { kind: "read"; files: string[]; digest: string }
+  /** A path that the load changes, and its path behind the links at that time. */
+  | { kind: "write"; files: string[] }
+  /** What a path held before the load first changed it. */
+  | { kind: "found"; contents: ReadonlyMap<string, PathContent> }
+  /** What a path holds directly after a call that changed it or a folder above it. */
+  | { kind: "left"; contents: ReadonlyMap<string, PathContent> }
+  /** The folders of the source roots directly before the first process or thread of the load. */
+  | { kind: "walk"; walk: FolderWalk }
+  /** The load started or ended a process or a thread, which can write files too. */
+  | { kind: "helper"; running: boolean }
+  | { kind: "result"; result: Omit<MainResults[Field], "inputs"> };

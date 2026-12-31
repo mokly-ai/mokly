@@ -1,9 +1,17 @@
 //! What is at a path after a load of a Storybook `main.*`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::io::ErrorKind;
+#[cfg(unix)]
+use std::os::unix::fs::MetadataExt;
+use std::path::Path;
+use std::time::SystemTime;
 
-use mokly_sidecar::storybook::FoundPath;
+use mokly_sidecar::storybook::{FolderLink, FoundPath, MainLoad};
 use mokly_source_interface::read_states::FileState;
+
+use crate::serve_watch_files::Observers;
 
 /// What a load left at a path.
 pub(super) enum Content {
@@ -16,6 +24,8 @@ pub(super) enum Content {
     },
     /// The names in a folder.
     Folder(BTreeSet<String>),
+    /// A link to a folder, or a link that leads nowhere.
+    Link(FolderLink),
 }
 
 impl Default for Content {
@@ -34,7 +44,7 @@ impl Content {
     pub(super) fn digest(&self) -> Option<&String> {
         match self {
             Self::File { digest, .. } => digest.as_ref(),
-            Self::Folder(_) => None,
+            Self::Folder(_) | Self::Link(_) => None,
         }
     }
 
@@ -47,6 +57,7 @@ impl Content {
         match (self, other) {
             (Self::File { digest: left, .. }, Self::File { digest: right, .. }) => left == right,
             (Self::Folder(left), Self::Folder(right)) => left == right,
+            (Self::Link(left), Self::Link(right)) => leads_as(left, right),
             _ => false,
         }
     }
@@ -59,7 +70,78 @@ impl Content {
                 *state == Some(FileState::from(found.clone()))
             }
             (Self::Folder(names), Some(FoundPath::Folder(found))) => names == found,
+            (Self::Link(link), Some(FoundPath::Link(found))) => leads_as(link, found),
             _ => false,
         }
     }
+
+    /// Whether this content is still at `path`, without the paths below a folder. `made` tells
+    /// that a load made the folder of `path`.
+    pub(super) fn holds(&self, path: &Path, made: bool, files: &dyn Observers) -> bool {
+        match self {
+            Self::File {
+                digest,
+                state,
+                link,
+            } => {
+                // A load can move a file into a folder that it made without a look at the file.
+                let kept = || !made || state.is_none() || files.link(path).is_some() == *link;
+                files.holds(path, state.as_ref(), digest.as_deref()) && kept()
+            }
+            Self::Folder(names) => {
+                files.entry(path).folder && files.entries(path).is_ok_and(|now| now == *names)
+            }
+            Self::Link(FolderLink { target, folder }) => {
+                let target = dunce::simplified(Path::new(target));
+                files.link(path).is_some_and(|now| now == target)
+                    && (folder.is_none() || files.folder(path) == *folder)
+            }
+        }
+    }
+}
+
+/// The identity of the folder at `path` or behind its links, as `Observers::folder` gives it.
+/// Windows gives the number of a folder in more than one form.
+pub(super) fn folder_identity(path: &Path) -> Option<String> {
+    let folder = match fs::metadata(path) {
+        Ok(folder) => folder,
+        Err(error) => return (error.kind() == ErrorKind::NotFound).then(String::new),
+    };
+    if !folder.is_dir() {
+        return None;
+    }
+    let born = folder.created().ok();
+    let born = born.and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok());
+    let born = born.unwrap_or_default().as_nanos();
+    #[cfg(unix)]
+    return Some(format!("{}:{}:{born}", folder.dev(), folder.ino()));
+    #[cfg(not(unix))]
+    Some(born.to_string())
+}
+
+/// Whether `link` leads as `last` did. A load made the folder that `last` does not name, so another
+/// one there is no edit.
+fn leads_as(last: &FolderLink, link: &FolderLink) -> bool {
+    last.target == link.target
+        && (last.folder.is_none() || link.folder.is_none() || last.folder == link.folder)
+}
+
+/// What `load` left at each path that it changed, relative to the source root.
+pub(super) fn left_by(load: &MainLoad) -> BTreeMap<String, Content> {
+    let mut contents = BTreeMap::new();
+    for (folder, names) in &load.folders {
+        contents.insert(folder.clone(), Content::Folder(names.clone()));
+    }
+    for (path, link) in &load.folder_links {
+        contents.insert(path.clone(), Content::Link(link.clone()));
+    }
+    for file in &load.written {
+        let content = Content::File {
+            digest: file.digest.clone(),
+            state: file.state.clone().map(FileState::from),
+            link: load.links.contains(&file.path),
+        };
+        contents.insert(file.path.clone(), content);
+    }
+    contents
 }

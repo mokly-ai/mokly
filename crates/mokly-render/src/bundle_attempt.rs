@@ -35,17 +35,19 @@ pub(crate) fn request(
     );
     let _scope = span.enter();
     let layouts = runtime.changed_layouts.as_deref();
-    let mut result = match runtime.pool.request(Call::Bundle(BundleRequest {
+    let call = Call::Bundle(BundleRequest {
         preparation,
         plan: plan_inputs::edit(runtime, params),
         params: params.clone(),
         capture: Some(runtime.bundle_capture),
         end_service: runtime.end_service,
         expected_writes: layouts.map(|layouts| layouts.expected(&LayoutRequest::Bundle)),
-    })) {
-        Ok(result) => result.into_bundle(),
-        Err(source) => return Err(RenderError::Sidecar { source }),
-    };
+        main_folders: None,
+    });
+    let result = runtime.pool.request(call);
+    let mut result = result
+        .map_err(|source| RenderError::Sidecar { source })?
+        .into_bundle();
     span.record(
         "cache",
         result.cache.unwrap_or(CacheOutcome::Unavailable).as_str(),

@@ -252,6 +252,7 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
             plan: None,
             end_service: false,
             expected_writes: None,
+            main_folders: None,
         }))
     });
     started.recv().unwrap();

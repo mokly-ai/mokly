@@ -743,8 +743,13 @@ changed.
   which records the `mainLoad` events of the sidecars and applies the rules
   for [files that a load of `main.*` changes](../../docs/protocol/mokly-storybook-main.md#files-that-a-load-changes).
   Its `Records` in [`src/serve_main_records.rs`](./src/serve_main_records.rs)
-  hold what the last load left at each path. `Count` and `FolderCounts` in
+  hold what the last load left at each path. `Content` in
+  [`src/serve_main_content.rs`](./src/serve_main_content.rs) tells whether it is still there. `Entries` in
+  [`src/serve_main_entries.rs`](./src/serve_main_entries.rs) finds the paths that came and went
+  in a load. `Count` and `FolderCounts` in
   [`src/serve_main_limits.rs`](./src/serve_main_limits.rs) count the rebuilds that changed it.
+  `MainLoads::folders` gives the source roots, and `ServePool` puts them into
+  each head request that can load `main.*`.
   [`src/serve_watch_moves.rs`](./src/serve_watch_moves.rs) defines `Moves`, which
   does the same after a good rebuild for a folder that moved at a watch root or
   above one, for a change behind the link of a rule folder, for a write that only

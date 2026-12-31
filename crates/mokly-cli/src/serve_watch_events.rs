@@ -48,7 +48,7 @@ pub(super) fn drain(
     let mut scan = None;
     let mut accept = |event: Event, (action, written): Found| -> Option<(Event, Found)> {
         let origin = loads.origin(&event, &plan, files);
-        let Some(origin) = origin.or_else(|| loads.retry(&event, retry.is_some())) else {
+        let Some(origin) = origin.or_else(|| loads.retry(&event, retry.is_some(), files)) else {
             return Some((event, (action, written)));
         };
         if retry

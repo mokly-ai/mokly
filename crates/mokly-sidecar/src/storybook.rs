@@ -27,6 +27,21 @@ pub struct ReadStorybookParams {
     #[serde(default, skip_serializing_if = "crate::methods::disabled")]
     #[ts(optional, as = "Option<bool>")]
     pub optional: bool,
+    /// The folders of this load. None for a side without rebuilds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub main_folders: Option<MainFolders>,
+}
+
+/// Where a load of `main.*` that starts a process or a thread finds what these change, because it
+/// sees none of their calls.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq, TS)]
+pub struct MainFolders {
+    /// The folders of the source roots, relative to the source root.
+    pub roots: BTreeSet<String>,
+    /// The folders in which an earlier load changed a path, relative to the source root. The load
+    /// keeps the state of each file there. A state for each file of `roots` would take too long.
+    pub known: BTreeSet<String>,
 }
 
 /// The outcome of loading a Storybook main file for discovery.
@@ -102,6 +117,34 @@ pub struct MainLoad {
     /// What the load found at each path of `written` and `folders` before it changed the path the
     /// first time, or null for nothing. A path without a known content is left out.
     pub found: BTreeMap<String, Option<FoundPath>>,
+    /// Each path that the load left as a link to a folder or as a link that leads nowhere.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, FolderLink>>")]
+    pub folder_links: BTreeMap<String, FolderLink>,
+    /// Each folder whose entries changed during a load that started a process or a thread. A
+    /// temporary path that came and went there is in no other field.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, FolderEntries>>")]
+    pub entries: BTreeMap<String, FolderEntries>,
+}
+
+/// A link that leads to a folder or nowhere.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+pub struct FolderLink {
+    /// The target as the link writes it.
+    pub target: String,
+    /// The identity of the folder that the link reaches, an empty text for nothing, or null for a
+    /// folder that the load made itself.
+    pub folder: Option<String>,
+}
+
+/// When an entry of a folder last appeared, left, or got another name, in nanoseconds since 1970.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+pub struct FolderEntries {
+    /// The time that the load found, or null for a folder that the load made.
+    pub found: Option<String>,
+    /// The time that the load left.
+    pub left: String,
 }
 
 /// A path before a load of `main.*` changed it.
@@ -112,6 +155,8 @@ pub enum FoundPath {
     File(String),
     /// The names in a folder.
     Folder(BTreeSet<String>),
+    /// A link to a folder, or a link that leads nowhere.
+    Link(FolderLink),
 }
 
 /// A file as a load of `main.*` left it.

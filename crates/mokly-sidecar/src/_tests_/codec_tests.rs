@@ -134,6 +134,26 @@ fn a_main_load_keeps_absent_files() {
 }
 
 #[test]
+fn a_main_load_keeps_its_links_and_folder_times() {
+    let link = json!({"target":"../real","folder":"1:2:3"});
+    let frame = json!({"event":"mainLoad","params":{
+        "sourceRoot":"/repo",
+        "inputs":{},
+        "written":[],
+        "links":[],
+        "folders":{},
+        "found":{"specs/link":link},
+        "folderLinks":{"specs/link":link, "specs/made":{"target":"made","folder":null}},
+        "entries":{"specs":{"found":"1","left":"2"}, "specs/gen":{"found":null,"left":"2"}},
+    }});
+    let frames = Decoder::default()
+        .push(format!("{frame}\n").as_bytes())
+        .unwrap();
+    assert_eq!(frames.len(), 1);
+    assert_eq!(serde_json::to_value(&frames[0]).unwrap(), frame);
+}
+
+#[test]
 fn exact_frame_limit_is_accepted_and_excess_is_rejected_before_buffering() {
     let envelope = b"{\"id\":1,\"result\":\"\"}";
     let mut bytes = b"{\"id\":1,\"result\":\"".to_vec();

@@ -8,7 +8,7 @@ import path from "node:path";
 import workerThreads from "node:worker_threads";
 
 import { filename } from "./postcss-read-options.js";
-import { physical } from "./storybook-main-reads.js";
+import { physical } from "./storybook-main-paths.js";
 
 /**
  * The calls of `fs` that change a path, with the place of each path among their
@@ -206,9 +206,9 @@ export function observeHelpers(onHelper: (running: boolean) => void): void {
   const { Worker } = workerThreads;
   workerThreads.Worker = class extends Worker {
     constructor(...args: ConstructorParameters<typeof Worker>) {
-      super(...args);
       onHelper(true);
       onHelper(false);
+      super(...args);
     }
   };
   for (const name of ["execFileSync", "execSync", "spawnSync"] as const) {

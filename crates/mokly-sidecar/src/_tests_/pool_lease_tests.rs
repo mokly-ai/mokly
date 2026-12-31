@@ -34,6 +34,7 @@ fn bundle() -> Call {
         capture: None,
         end_service: false,
         expected_writes: None,
+        main_folders: None,
     })
 }
 

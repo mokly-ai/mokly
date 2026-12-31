@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 
+import type { MainFolders } from "../generated/sidecar/MainFolders.js";
 import type { MainLoad } from "../generated/sidecar/MainLoad.js";
 import type { ReadStorybookParams } from "../generated/sidecar/ReadStorybookParams.js";
 import type { StorybookEntry } from "../generated/sidecar/StorybookEntry.js";
@@ -13,21 +14,29 @@ import { logical } from "./path-scope.js";
 import { observeStorybookInput } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { withStorybookIo } from "./storybook-load.js";
+import type { MainMessage } from "./storybook-main-messages.js";
 import { MainReads } from "./storybook-main-reads.js";
-import type { MainMessage } from "./storybook-main-reads.js";
+import type { FolderWalk } from "./storybook-main-walk.js";
 
 // The workspace devDependency pins the Storybook versions used by the tests.
 export const testedStorybookRange = "^10.6.2";
 
 export const testedViteRange = "^8.1.7";
 
-export type MainSide = Omit<ReadStorybookParams, "folder" | "optional">;
+export type MainSide = Omit<
+  ReadStorybookParams,
+  "folder" | "optional" | "mainFolders"
+>;
 
 export interface MainRequest {
   common: string;
   base: string;
   side: MainSide;
   field: MainField;
+  /** The absolute folders of `watchMainFolders`. */
+  folders?: MainFolders;
+  /** What the last walk of these folders found. */
+  walked?: FolderWalk["folders"];
 }
 
 export interface MainResult {
@@ -94,6 +103,13 @@ export async function loadMain<Field extends MainField>(
       moduleResolution,
     },
     field,
+    ...(mainFolders && {
+      folders: {
+        roots: mainFolders.roots.map((folder) => path.join(root, folder)),
+        known: mainFolders.known.map((folder) => path.join(root, folder)),
+      },
+      ...(lastWalk && { walked: lastWalk.folders }),
+    }),
   });
   observeStorybookInput(
     result.inputs,
@@ -105,6 +121,17 @@ export async function loadMain<Field extends MainField>(
   if ("storiesError" in result && result.storiesError !== undefined)
     result.storiesError = failure(result.storiesError, result.main);
   return result;
+}
+
+let mainFolders: MainFolders | undefined;
+let lastWalk: FolderWalk | undefined;
+
+/**
+ * Take the folders in which each later load finds what its processes and threads change. Without
+ * them, Serve sees no such change apart from the files that the load reads.
+ */
+export function watchMainFolders(folders: MainFolders | undefined): void {
+  mainFolders = folders;
 }
 
 async function runMain<Field extends MainField>(
@@ -152,6 +179,7 @@ async function runMain<Field extends MainField>(
     });
   } finally {
     await worker.terminate();
+    lastWalk = reads.walk ?? lastWalk;
     if (onLoad) onLoad(await reads.load(request.side.sourceRoot));
   }
 }

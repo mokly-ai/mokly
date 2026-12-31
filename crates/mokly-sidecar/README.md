@@ -792,6 +792,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   directories, and the repository-relative read evidence. The evidence
   includes each whole-file digest and the absent and unreadable candidates.
   `ReadStorybookFailure` gives the same evidence with the reason of a failed read.
+  `MainLoad` gives what one load of `main.*` read and changed. `MainFolders` names the
+  folders in which a load finds the changes of its processes. Only a head request of a
+  watched Serve has it.
   `PreviewSelection` keeps the selected candidate and absent candidates.
   `PreviewModule` gives the selected candidate's real file and graph name.
   `CompiledGeneration::storybook_previews` keeps one selection
