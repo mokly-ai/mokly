@@ -67,6 +67,11 @@ test("a Vite base maps the repository files that a loader of the project names",
     path.join(modules, "inner/index.ts"),
     'enum Inner { Main = "inner" } export const inner: string = Inner.Main;',
   );
+  // Only `tsx` finds this copy above the base, and the installation comes first.
+  await write(
+    path.join(path.dirname(fixture.root), "node_modules/inner/index.ts"),
+    'export const inner: string = "above";',
+  );
   // The hook supplies its module, and not this file.
   await fixture.write("virtual.cjs", 'module.exports = "file";');
   await fixture.write(

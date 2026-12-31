@@ -13,7 +13,9 @@ Under the Vite adapter, Node loads each
 On the base, the repository mapping also applies to these imports. When Node
 selects a file of another repository root, it loads the file with the same
 relative path in the base sources. This covers `import`, `import()`, `require`,
-and a computed name, also when the Vite setup loads the package first.
+`require.resolve`, and a computed name, also when the Vite setup loads the
+package first. So the base also loads a PostCSS plugin that the config names as
+text, which Vite looks up with `require.resolve`.
 
 - A package import of a file in the base sources uses a result inside these
   sources first. Otherwise, it starts at the matching folder of the selected
@@ -25,6 +27,7 @@ and a computed name, also when the Vite setup loads the package first.
   `module {path} has no build in this side, and Node cannot load its source {source}`.
   A source that the project loads with the `require` of `tsx` does not fail,
   because `tsx` compiles it.
+- A package that no installation has keeps the error of Node.
 - The base never loads the file of the working tree in place of a missing one.
 
 ## Key Inputs
