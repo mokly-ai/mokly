@@ -115,7 +115,7 @@ export function withViteNodePeers<T>(
         const loaded = nextLoad(url, context);
         return generation &&
           (!mixedLoadHooksSupported || mappedPaths(generation))
-          ? nativeRequire(context, loaded)
+          ? nativeRequire(url, context, loaded)
           : loaded;
       },
     });

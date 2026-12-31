@@ -78,7 +78,7 @@ const loadStorybookModule: LoadHookSync = (url, context, next) => {
     };
   }
   // The hooks of Vite do this in the other releases, for the modules of Vite only.
-  return node22 ? nativeRequire(context, loaded) : loaded;
+  return node22 ? nativeRequire(url, context, loaded) : loaded;
 };
 
 function storybookModuleSource(

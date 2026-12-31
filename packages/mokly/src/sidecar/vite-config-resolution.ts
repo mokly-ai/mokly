@@ -129,7 +129,7 @@ function installHooks(): void {
       const paths = viteConfigLookup()?.paths;
       const loaded = nextLoad(url, context);
       return paths && (!mixedLoadHooksSupported || mappedSide(paths))
-        ? nativeRequire(context, loaded)
+        ? nativeRequire(url, context, loaded)
         : loaded;
     },
   });

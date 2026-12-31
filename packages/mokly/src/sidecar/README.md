@@ -323,19 +323,20 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 
   `mixedLoadHooksSupported` in
   [`src/sidecar/postcss-loader-options.ts`](./postcss-loader-options.ts) tells
-  the Node releases that load CommonJS right when a hook takes part: 22.23,
-  24.12, 25.1, and later releases of each line. In the other releases, the load
-  hook reads the source of a CommonJS module that an asynchronous loader leaves
-  empty, such as the one of Storybook. There, Node also looks up the packages of
-  an imported CommonJS module before any resolve hook runs. `nativeRequire` in
-  [`src/sidecar/node-require.ts`](./node-require.ts) keeps Node's own `require`
-  for such a module, which has no such fault. The hook applies it to every load
-  on Node 22. The Vite hooks of `vite-node-peers.ts` and
-  `vite-config-resolution.ts` apply it in the other affected releases, and on a
-  base in every release. They run outside the hooks that a setup registers. Node's
-  own `require` skips the asynchronous loaders of a project, so no other load gets
-  it. The guard changes no environment value, so presets and stories read the
-  environment of the process.
+  the Node releases that load CommonJS right when a hook takes part: 22.22.3,
+  24.11.1, 25.1, and later releases of each line. In the other releases, the
+  load hook reads the source of a CommonJS module that an asynchronous loader
+  leaves empty, such as the one of Storybook. There, Node also looks up the
+  packages of an imported CommonJS module before any resolve hook runs.
+  `nativeRequire` in [`src/sidecar/node-require.ts`](./node-require.ts) keeps
+  Node's own `require` for such a module, which has no such fault. The hook
+  applies it to every load on Node 22. The Vite hooks of `vite-node-peers.ts`
+  and `vite-config-resolution.ts` apply it in the other affected releases, and
+  on a base in every release. The hook of `vite-node-peers.ts` runs outside the
+  hooks that a setup registers. Node's own `require` skips the asynchronous
+  loaders of a project, so no other load gets it. It also needs a file, so a
+  module that only a hook knows stays as it is. The guard changes no environment
+  value, so presets and stories read the environment of the process.
 
 ### esbuild Compilation and Reuse
 
