@@ -1,20 +1,32 @@
 //! A byte-accounted cache shares generation scans and bounded processor results.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use mokly_css::types::ProcessedCss;
 use mokly_model::material::digest;
 use mokly_sidecar::methods::ProcessCss;
-use mokly_sidecar::results::Css;
+use mokly_sidecar::postcss_evidence::Evidence;
+use mokly_sidecar::results::{Css, Dependency};
 
 use crate::error::{InternalError, Result};
 use crate::postcss_scan::Scan;
 
 #[derive(Clone)]
 pub(crate) struct CssRecord {
-    pub(crate) result: Css,
+    pub(crate) text: String,
+    /// Each root that used the result holds this too, also after the cache dropped the record.
+    pub(crate) evidence: Arc<CssEvidence>,
     pub(crate) processed: Option<ProcessedCss>,
+}
+
+/// What a plugin result says about its inputs, without its CSS.
+pub(crate) struct CssEvidence {
+    pub(crate) dependencies: Vec<Dependency>,
+    pub(crate) read_evidence: Evidence,
+    /// The charge of this value for each owner that bounds its memory.
+    pub(crate) retained_bytes: usize,
 }
 
 pub(crate) struct CssCache {
@@ -103,22 +115,22 @@ impl CssCache {
     }
 }
 
-impl CssRecord {
-    fn retained_bytes(&self) -> usize {
-        let result = self.result.read_evidence.retained_bytes()
-            + self
-                .result
-                .unmapped_dependency_directories
-                .as_ref()
-                .map_or(0, |directories| {
-                    directories.capacity() * size_of::<String>()
-                        + directories.iter().map(String::capacity).sum::<usize>()
-                })
-            + self.result.text.capacity()
-            + self.result.dependencies.capacity() * size_of::<mokly_sidecar::results::Dependency>()
-            + self
-                .result
-                .dependencies
+impl From<Css> for CssRecord {
+    fn from(result: Css) -> Self {
+        Self {
+            text: result.text,
+            evidence: Arc::new(CssEvidence::new(result.dependencies, result.read_evidence)),
+            processed: None,
+        }
+    }
+}
+
+impl CssEvidence {
+    fn new(dependencies: Vec<Dependency>, read_evidence: Evidence) -> Self {
+        let retained_bytes = size_of::<Self>()
+            + read_evidence.retained_bytes()
+            + dependencies.capacity() * size_of::<Dependency>()
+            + dependencies
                 .iter()
                 .map(|value| {
                     value.path.capacity()
@@ -126,6 +138,17 @@ impl CssRecord {
                         + value.glob.as_ref().map_or(0, String::capacity)
                 })
                 .sum::<usize>();
+        Self {
+            dependencies,
+            read_evidence,
+            retained_bytes,
+        }
+    }
+}
+
+impl CssRecord {
+    fn retained_bytes(&self) -> usize {
+        let result = self.text.capacity() + self.evidence.retained_bytes;
         let processed = self.processed.as_ref().map_or(0, |value| {
             value.read_evidence.retained_bytes()
                 + value.text.capacity()

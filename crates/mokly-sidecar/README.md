@@ -782,7 +782,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   generated types name them `TransformViteCssParams` and `ViteCssResult`. The
   `imported_by` field, `ViteCssResult.importedBy` on the wire, maps each input
   that the stylesheet resolver resolved without a plugin report to the logical
-  path of its direct importer. `ViteCssModuleMaps` holds the class maps and
+  path of its direct importer. Its `import_links` give each path by which an
+  import reached one of its inputs through a symbolic link. `ViteCssModuleMaps`
+  holds the class maps and
   the named bindings of one graph, and the `folder_graphs` of `CssModules`
   install them for each folder.
 - [`src/storybook.rs`](./src/storybook.rs) defines `ReadStorybookParams` and

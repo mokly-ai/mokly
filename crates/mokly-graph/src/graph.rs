@@ -106,7 +106,7 @@ impl Graph {
         let mut imported_by = BTreeMap::new();
         let mut plugin_inputs = BTreeMap::new();
         let mut directories = BTreeSet::new();
-        let mut stylesheet_imports = BTreeMap::new();
+        let mut stylesheet_imports = comparison_input::StylesheetImports::default();
         let mut stylesheet_resolution = WatchInputs::default();
         let mut stylesheet_text = StylesheetTexts::default();
         let roots = styles::roots(&config, &self.inputs);

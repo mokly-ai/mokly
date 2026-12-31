@@ -57,19 +57,19 @@ pub(crate) fn warnings(
             (path, PackagePaths { target, source })
         })
         .collect();
-    let links = imports
+    let links: BTreeSet<_> = imports
         .javascript
-        .map_or(&[][..], |generation| &generation.import_links);
+        .iter()
+        .flat_map(|generation| &generation.import_links)
+        .chain(imports.stylesheet_links)
+        .map(String::as_str)
+        .collect();
     let folders = configured_links(config, head, imports.tree);
     let candidates: BTreeSet<_> = loaded
         .keys()
         .copied()
-        .chain(
-            links
-                .iter()
-                .chain(folders.values().flatten())
-                .map(String::as_str),
-        )
+        .chain(links.iter().copied())
+        .chain(folders.values().flatten().map(String::as_str))
         .chain(packages.values().flat_map(|paths| {
             [paths.target.as_deref(), paths.source.as_deref()]
                 .into_iter()
@@ -101,8 +101,8 @@ pub(crate) fn warnings(
             .to_string_lossy()
             .replace('\\', "/"),
     );
-    let ignored = |path: &String| {
-        let status = statuses.get(path.as_str()).map(|path| &path.status);
+    let ignored = |path: &str| {
+        let status = statuses.get(path).map(|path| &path.status);
         status == Some(&WorkingPathStatus::Ignored)
     };
     let mut warnings = BTreeMap::new();
@@ -140,14 +140,14 @@ pub(crate) fn warnings(
             add(path, kind, named);
         }
     }
-    let links: Vec<_> = links.iter().filter(|link| ignored(link)).collect();
-    for link in &links {
+    let links: Vec<_> = links.into_iter().filter(|link| ignored(link)).collect();
+    for &link in &links {
         add(link, ImportKind::File, link);
     }
     let folders = folders.iter().filter(|(folder, files)| {
         // The warning of a file below the folder already names the link.
         let named = links.iter().any(|link| Path::new(link).starts_with(folder));
-        !named && files.iter().all(ignored)
+        !named && files.iter().all(|file| ignored(file))
     });
     let folders = folders.map(|(folder, _)| (folder.as_str(), &WorkingPathStatus::Ignored, None));
     let modules = warnings.into_values().filter_map(|(path, kind, named)| {

@@ -278,6 +278,7 @@ fn bundle(css: &str) -> Bundle {
         inputs: BTreeMap::from([("a.css".into(), b"p { color: inherit; }".to_vec())]),
         imported_by: Default::default(),
         repository_aliases: Default::default(),
+        import_links: Default::default(),
         delivered: Default::default(),
         dependency_digests: Default::default(),
         plugin_inputs: Default::default(),

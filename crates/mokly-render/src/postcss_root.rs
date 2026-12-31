@@ -9,11 +9,12 @@ use mokly_css::resolver::ImportResolver;
 use mokly_css::types::{CssProcessor, ProcessedCss};
 use mokly_sidecar::failed_lookups::FailedLookups;
 use mokly_sidecar::results::Dependency;
+use mokly_source_interface::read_states::ReadStates;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::postcss::PostCss;
 use crate::postcss_folders::Report;
-use crate::postcss_lookups::{RootLookups, names};
+use crate::postcss_lookups::RootLookups;
 
 /// The PostCSS processor of one stylesheet root.
 pub(crate) struct RootPostCss {
@@ -29,23 +30,25 @@ impl RootPostCss {
     /// The files that the plugins read or looked for: those of the good results, and those of
     /// the failed requests with their states.
     pub(crate) fn lookups(&self) -> (BTreeSet<String>, FailedLookups) {
-        let shared = &self.shared;
-        let root = &shared.side.source_root;
-        let requests = self.lookups.stylesheets();
-        let results = requests.iter().filter_map(|(key, path)| {
-            let result = shared.cached(key)?.result;
-            Some(names(&result, path, root))
-        });
-        (results.flatten().collect(), self.lookups.failures())
+        let good = self.lookups.files(&self.shared.side.source_root);
+        (good, self.lookups.failures())
+    }
+
+    /// The files that changed after the plugins of a good result read them.
+    pub(crate) fn replaced(
+        &self,
+        sources: &dyn SourceTree,
+        states: &ReadStates,
+    ) -> BTreeSet<String> {
+        let root = &self.shared.side.source_root;
+        self.lookups.reads(root).replaced(root, sources, states)
     }
 
     /// The folders that the plugins reported, in a good result or before a failure.
     pub(crate) fn folders(&self) -> BTreeSet<DirectoryDependency> {
         let mut folders = self.lookups.folders();
-        for (key, path) in self.lookups.stylesheets() {
-            if let Some(record) = self.shared.cached(&key) {
-                folders.extend(self.shared.folders(&path, &record.result.dependencies));
-            }
+        for (path, folder) in self.lookups.reports(&self.shared.side.source_root) {
+            folders.extend(self.shared.folders(&path, &[folder]));
         }
         folders
     }
@@ -85,12 +88,16 @@ impl PostCss {
         tree: Arc<dyn SourceTree>,
         resolver: Arc<dyn ImportResolver>,
     ) -> Arc<RootPostCss> {
+        let limit = {
+            let cache = self.cache.lock().unwrap_or_else(|error| error.into_inner());
+            cache.limit
+        };
         Arc::new(RootPostCss {
             shared: self.clone(),
             module: module.into(),
             tree,
             resolver,
-            lookups: RootLookups::default(),
+            lookups: RootLookups::new(limit),
         })
     }
 }

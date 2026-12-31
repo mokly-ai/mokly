@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { canonicalCandidate } from "./resolution-inputs.js";
+import { bareSpecifier } from "./specifier.js";
 import { listVitePath, recordVitePath } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
@@ -12,6 +13,8 @@ import { viteRenamed } from "./vite-plugin-lookup.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { recordPackageRoots, recordVitePackage } from "./vite-search-plan.js";
 import type { ViteCandidate } from "./vite-search-plan.js";
+import { recordStylesheetLinks } from "./vite-stylesheet-links.js";
+import type { StylesheetWay } from "./vite-stylesheet-links.js";
 import { viteFile } from "./vite-urls.js";
 
 type StylesheetResolve = (
@@ -26,6 +29,7 @@ export async function resolveViteStylesheet(
   importer: string | undefined,
   preferRelative: StylesheetResolve,
   resolvePackage: StylesheetResolve,
+  way: StylesheetWay,
   options: VitePathOptions,
 ): Promise<string | undefined> {
   const { paths } = lookup;
@@ -33,6 +37,13 @@ export async function resolveViteStylesheet(
   const target = await lookup.aliased(source, importer);
   const plan = lookup.plan(target, importer, { probe: false });
   const { from } = plan;
+  const recordLinks = (selected: string) =>
+    recordStylesheetLinks(
+      lookup,
+      { source, target, from, selected },
+      way,
+      options,
+    );
   const local = await listVitePath(lookup, target, from, true);
   const copies = vitePackageCopies(paths, plan, target, options);
   const preferred = await preferRelative(source, from);
@@ -43,13 +54,13 @@ export async function resolveViteStylesheet(
   if (preferred && !chosen && !renamed) return preferred;
   if (chosen) {
     const packageId = await resolvePackage(source, from).catch(() => undefined);
-    if (!packageId || viteFile(packageId) !== chosen)
-      return (
-        (await paths
-          .resolve(chosen)
-          .catch(missingTarget(lookup, chosen, from, options))) +
-        preferred.slice(chosen.length)
-      );
+    if (!packageId || viteFile(packageId) !== chosen) {
+      const confined = await paths
+        .resolve(chosen)
+        .catch(missingTarget(lookup, chosen, from, options));
+      await recordLinks(confined);
+      return confined + preferred.slice(chosen.length);
+    }
   }
   // Without dedupe, only the first candidate ends the record, which keeps its keys.
   const rooted = plan.folders.length > 1;
@@ -75,6 +86,8 @@ export async function resolveViteStylesheet(
       .resolveFile(file, target, selected)
       .catch(missingTarget(lookup, file, from, options));
     await paths.dependencyUsage.resolved(source, path.dirname(from), confined);
+    // A name that also selects a package needs no link beside the stylesheet.
+    if (!bareSpecifier(target)) await recordLinks(confined);
     return confined + resolved.slice(file.length);
   };
   try {

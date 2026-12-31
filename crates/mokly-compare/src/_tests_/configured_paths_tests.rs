@@ -1,7 +1,7 @@
 //! Git for Windows reads a junction as a folder. So the files below a configured link tell
 //! whether Git ignores the link.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -35,6 +35,7 @@ fn a_configured_link_gets_a_warning_only_when_git_ignores_each_file_below_it() {
                 }),
         )));
         let inputs: &'static BTreeMap<String, ImportKind> = Box::leak(Box::default());
+        let links: &'static BTreeSet<String> = Box::leak(Box::default());
         let head = Unimock::new((
             RenderGenerationMock::module_imports
                 .each_call(matching!())
@@ -42,6 +43,7 @@ fn a_configured_link_gets_a_warning_only_when_git_ignores_each_file_below_it() {
                     Some(ModuleImports {
                         javascript: None,
                         stylesheet_inputs: inputs,
+                        stylesheet_links: links,
                         tree,
                     })
                 })),

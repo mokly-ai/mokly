@@ -93,16 +93,22 @@ test("Vite Serve refreshes a kept base when a shared dotenv file changes", async
     );
     return parsed.revision;
   };
-  try {
-    const previous = await current(0);
-    await write(root, "env/.env.local", "VITE_TRACK_D_LOCAL=edited-local\n");
-    await current(previous);
+  const read = async () => {
     const response = await fetch(
       `${url}/static/mokly-generated/local/index.mobile.html`,
       { signal },
     );
     assert.equal(response.status, 200);
-    assert.match(await response.text(), /<h1>edited-local<\/h1>/);
+    return response.text();
+  };
+  try {
+    let revision = await current(0);
+    await write(root, "env/.env.local", "VITE_TRACK_D_LOCAL=edited-local\n");
+    // Serve can rebuild once after its start, before the edit.
+    while (!/<h1>edited-local<\/h1>/.test(await read()))
+      revision = await current(revision);
+    // The loop can end before Changes compares the edited page.
+    await current(0);
   } finally {
     await server.close();
   }

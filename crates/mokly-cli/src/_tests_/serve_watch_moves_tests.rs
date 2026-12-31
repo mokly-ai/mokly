@@ -155,6 +155,11 @@ impl Moving {
         self.change(event);
     }
 
+    /// A move of the folder at `path` that Serve concludes from its times.
+    pub(super) fn inferred(&self, path: &str) {
+        self.change(Event::inferred(format!("/repo/{path}").into()));
+    }
+
     /// The last generation uses the file `path`.
     pub(super) fn uses(&self, path: &str) {
         let resource = BTreeSet::from([path.into()]);
