@@ -150,6 +150,7 @@ export type FrameEvent =
       scrollX: number;
       scrollY: number;
     }
+  | { type: "live"; state: "ready" | "failed" }
   | { type: "error"; code: FrameErrorCode };
 export interface MountedFrame {
   /** Refresh validated usage for the same document without replacing its session. */
@@ -164,6 +165,8 @@ export interface MountedFrame {
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   /** Measure the document's content in CSS pixels from its origin. */
   contentBox?(): Promise<Box | null>;
+  /** Request one live start. The start outcome arrives as a `live` event. */
+  startLive?(): Promise<void>;
   /** List the element layers of the document, by session id. */
   listElements?(): Promise<ElementLayers>;
   listElementBoundaries?(
@@ -203,7 +206,9 @@ export interface MountedFrame {
 }
 /** The attributes with which a host creates the `<iframe>` of a mount. */
 export interface FrameOpening {
-  sandbox: "allow-same-origin allow-scripts";
+  sandbox:
+    | "allow-same-origin allow-scripts"
+    | "allow-same-origin allow-scripts allow-forms";
   src: string;
 }
 export interface FrameAdapter {
@@ -215,6 +220,10 @@ export interface FrameAdapter {
    * frame's one navigation is then the navigation of the mount. An adapter
    * without this method navigates each frame itself.
    */
-  opening?(url: URL, hostOrigin: string): FrameOpening | undefined;
+  opening?(
+    url: URL,
+    hostOrigin: string,
+    options?: { live?: boolean },
+  ): FrameOpening | undefined;
   mount(frame: HTMLIFrameElement, view: FrameMount): Promise<MountedFrame>;
 }

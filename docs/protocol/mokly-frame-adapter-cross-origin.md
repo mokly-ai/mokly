@@ -15,6 +15,14 @@ its mount, its handshake with the frame probe, its wire protocol, and its
 [frame probe contract](./mokly-frame-probe.md) defines the frame probe script
 that the static build injects.
 
+`postMessageAdapter` mounts only current documents. An embedded viewer that
+follows a Serve on another origin, as
+[live sources](./mokly-viewer-live.md#following-serve) say, mounts each edited
+preview of the render route with the same handshake. That mount accepts only
+a document of one render bundle on Serve's origin. The viewer reads the
+render response and checks preview expiry under the
+[host transport rules](./mokly-shell-fences.md#host-transport).
+
 ## State Channel
 
 The state channel of a mount holds five kinds of state: the instance
@@ -41,7 +49,7 @@ so a state change never rejects with `limit`. States that wait for a slot go
 out in the order of their calls. While the mount has no listener, a
 `canvasScroll` call sends no request and resolves at once. A `canvasKeys` call
 on a session of version 9 or earlier updates the host's key filter and
-resolves at once. The adapter sends the version 10 mount's initial key list
+resolves at once. In version 10 and later, the adapter sends the initial key list
 before it subscribes to events. A subscription
 request carries the newest event set when it goes out. That set follows the
 newest listeners, usage, and `canvasScroll` choice. When the mount is disposed

@@ -16,8 +16,8 @@ consumer hrefs or labels. Only an [external link](#external-links) carries a
 URL. The host revalidates the
 destination against its catalogue and owns the navigation action; the frame
 probe never reads or changes `window.top` or `parent.location`. Cross-origin
-hosts grant `allow-same-origin allow-scripts` only under that explicit
-contract; default local Browse and all comparison snapshot restrictions apply.
+hosts use the [cross-origin sandbox](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake).
+Default local Browse and all comparison snapshot restrictions apply.
 
 ## Forwarded Activations
 

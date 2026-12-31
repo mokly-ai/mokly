@@ -5,7 +5,7 @@ import { minify } from "terser";
 
 import { probePool, probePrivateProperties } from "./probe-pool.mjs";
 
-/** The result is one ordinary IIFE: no evaluator, compressed code or runtime imports. */
+/** The result is one ordinary IIFE. Only an accepted live start imports a module. */
 export async function bundleProbe(entryPoint, outfile) {
   const result = await build({
     bundle: true,

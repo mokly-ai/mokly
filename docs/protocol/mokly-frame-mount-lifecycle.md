@@ -1,6 +1,6 @@
 # Frame Mount Lifecycle
 
-Status: In Firefox, some changes of the viewer can wait after a return from the browser's cache until a later change shows them, until the stopped render item (`plans/follow-ups/firefox-stops-viewer-renders-after-a-cached-return.md`) removes the cause. The live opening waits for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
+Status: In Firefox, some changes of the viewer can wait after a return from the browser's cache until a later change shows them, until the stopped render item (`plans/follow-ups/firefox-stops-viewer-renders-after-a-cached-return.md`) removes the cause.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#mount-lifecycle).
 It defines how a mount loads its document, how a host opens a frame for its

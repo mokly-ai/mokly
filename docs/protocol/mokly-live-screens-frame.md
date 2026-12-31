@@ -1,6 +1,6 @@
 # Live Screen Frames
 
-Status: Live screen frames are not built yet. The live map and the live runtime wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`), the live nodes of the static build for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`), and the probe and the adapter for Milestone 5 (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
+Status: The browser compile and its runtime wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). Writing the live nodes waits for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`) and Milestone 7 (`plans/live-screens.md#milestone-7-serve`).
 
 This continues the [live screens contract](./mokly-live-screens.md). It
 defines the live nodes of a live document, the module that the probe starts,
@@ -30,9 +30,10 @@ interface LiveMap {
 - `version` is the version of the live map. A probe starts each version that
   its release or an earlier release writes, and it refuses every other
   version.
-- `module` is a relative URL. Against the document's URL, it resolves to a
-  file under `static/mokly-generated/mokly.live/` of the document's own
-  origin. The probe refuses every other value.
+- `module` is a URL with a relative or root-relative path, without a scheme
+  or authority. Against the document's URL, not an authored `<base>`, it
+  resolves to a file under `/static/mokly-generated/mokly.live/` of the
+  document's own origin. The probe refuses every other value.
 - `data` is the input of the live runtime. It holds only data that the entry
   details already publish: the entry's path and title, the saved props, the
   view axes, the saved slot content, the story id, args and globals, and the
@@ -111,6 +112,14 @@ grammar. A link whose path, fragment, or target fails that grammar keeps its
 portable `href`. The probe of a live session takes the identity of a link from
 the live runtime, not from the probe map.
 
+The runtime writes `data-mokly-link="path/to/entry#Section"` on the native
+link, without the `mock:` scheme. It uses the full catalogue path and omits
+`#Section` when there is no fragment. It writes the effective target in
+`data-mokly-target`: `_self`, `_parent`, `_top`, `_blank`, or a name from the
+target grammar. It can omit `data-mokly-target` for `_self`. It leaves the
+portable `href` in place and does not write a `data-mokly-frame-probe-link`
+index. The probe uses the same markers if a failure restores the static body.
+
 Decision: the team's code runs in the same document as the probe, so a link
 identity there proves no authorship. The host checks each path against its
 catalogue, as it does for every navigation, so a false identity can open only
@@ -151,8 +160,8 @@ type FrameEvent = { type: "live"; state: "ready" | "failed" };
 - `startLive()` sends `live-start` once in a version 11 session. It resolves
   at the `ack`. It rejects with `unavailable` in an earlier session, at a
   refusal of the frame, and at a second call on the same mount.
-- After the `ack`, each `live-state` message reaches the listeners as a
-  `live` event.
+- After the `ack`, each accepted `live-state` message reaches the listeners
+  as a `live` event, under the [wire rules](./mokly-frame-probe-wire-v11.md#live-start).
 - The start limit is 15,000 ms from the `ack` to the first `live-state`. At
   the limit, the adapter sends a `live` event with `failed` and ends the mount
   as disposal does. Decision: 15,000 ms, the budget of the

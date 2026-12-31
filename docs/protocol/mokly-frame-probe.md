@@ -1,6 +1,6 @@
 # Frame Probe
 
-Status: A copy that a page script stamps from a template at another place still breaks the order of the start markers and disables inspection for the view, until the copied template item (`plans/follow-ups/copied-template-markers-break-order.md`) decides how such a copy holds its region. The live nodes and the start of a live runtime wait for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
+Status: A copy that a page script stamps from a template at another place still breaks the order of the start markers and disables inspection for the view, until the copied template item (`plans/follow-ups/copied-template-markers-break-order.md`) decides how such a copy holds its region. Writing the live nodes waits for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-static-build-and-publish`) and Milestone 7 (`plans/live-screens.md#milestone-7-serve`).
 
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The
@@ -130,7 +130,7 @@ adapter's inspection even when published copies contain the inert script.
 No React, server module, cookie, or host-specific integration is included in
 the IIFE. Its one network request is the import of a live runtime at an
 [accepted start](./mokly-frame-probe-wire-v11.md#live-start). The built `client/frame-probe.js` stays within its
-script budget of **29,440 bytes, minified and uncompressed**. A change that
+script budget of **31,744 bytes, minified and uncompressed**. A change that
 needs more room raises the budget to the measured size of the built probe,
 rounded up to the next 256 bytes, and the unit stays minified, uncompressed
 bytes. Decision: the budget follows the probe's measured size, because the

@@ -5,6 +5,7 @@ import { elementInspection } from "./elements.js";
 import { inspectionError } from "./inspection.js";
 import { probeNavigation } from "./links.js";
 import { sendList } from "./list_reply_parts.js";
+import { liveInspectionReply, liveSession } from "./live_session.js";
 import { readMetadata, unavailableMetadata } from "./metadata.js";
 import { probeRuntime } from "./runtime.js";
 import {
@@ -31,6 +32,7 @@ const host =
 let nonce: string | undefined;
 let version: WireVersion = WIRE_VERSION;
 let runtime: ReturnType<typeof probeRuntime> | undefined;
+let live: ReturnType<typeof liveSession> | undefined;
 let lastRequest = 0;
 const post = (json: string) => parent.postMessage(json, host!);
 const encode = (body: MessageBody) => encodeMessage(nonce!, body, version);
@@ -86,30 +88,46 @@ const receive = (event: MessageEvent<unknown>): void => {
       nonce = message.nonce;
       version = spoken;
       const accepted = metadata ?? unavailableMetadata("unavailable");
+      const session = (live = liveSession(win, doc, send));
       runtime = probeRuntime(
         win,
         accepted,
         win,
-        probeNavigation(win.document, accepted),
+        probeNavigation(win.document, accepted, () => session.__active),
         (event) =>
           send(event.type === "error" ? { ...event, requestId: null } : event),
         {
           elements: elementInspection(doc),
-          earlierCanvasKeys: version !== WIRE_VERSION,
-          onDispose: () => win.removeEventListener("message", receive),
+          earlierCanvasKeys: version < 10,
+          onDispose: () => {
+            session.__dispose();
+            win.removeEventListener("message", receive);
+          },
         },
       );
     }
     send({ type: "ready" });
     return;
   }
-  if (!runtime) return;
+  if (!runtime || !live) return;
   if (type === "dispose") return runtime.__dispose();
   if (type === "scroll-by") return runtime.__scrollBy(message.deltaY);
   const { requestId } = message;
   if (requestId <= lastRequest) return;
   lastRequest = requestId;
   try {
+    if (type === "live-start") {
+      const map = live.__accept();
+      if (!map) return send({ type: "error", requestId, code: "unavailable" });
+      runtime.__disableInspection();
+      send({ type: "ack", requestId });
+      void live.__start(map);
+      return;
+    }
+    if (live.__active) {
+      const reply = liveInspectionReply(message);
+      if (reply) return send(reply);
+    }
     let reply: MessageBody = { type: "ack", requestId };
     switch (type) {
       case "highlight":

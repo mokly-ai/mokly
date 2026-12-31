@@ -7,6 +7,7 @@ import {
   type CanvasKeysRequest,
   type ElementRequest,
   type InspectRequest,
+  type LiveStartRequest,
   type Message,
   type MessageBody,
   type WireVersion,
@@ -40,6 +41,7 @@ export type Request =
   | ElementRequest
   | InspectRequest
   | CanvasKeysRequest
+  | LiveStartRequest
   | { type: "list" | "measure-content" }
   | {
       type: "highlight";
@@ -157,7 +159,7 @@ export function messageTransport(
       if (!envelope(raw, nonce, version)) return;
       const id = typeof raw.requestId === "number" ? raw.requestId : undefined;
       let reply = validMessage(raw, nonce, version) ? raw : undefined;
-      if (id === undefined) return reply;
+      if (id === undefined || raw.type === "live-state") return reply;
       const item = pending.get(id);
       if (!item) return;
       if (

@@ -57,6 +57,8 @@ export type CanvasKeysRequest = {
   type: "canvas-keys";
   keys: readonly string[];
 };
+export type LiveStartRequest = { type: "live-start" };
+export type LiveState = Extract<FrameEvent, { type: "live" }>["state"];
 export type MessageBody =
   | {
       type: "hello";
@@ -87,9 +89,12 @@ export type MessageBody =
       boundaries: readonly InstanceBoundary[];
       more?: true;
     }
-  | ((ElementRequest | InspectRequest | CanvasKeysRequest) & {
+  | ((
+      ElementRequest | InspectRequest | CanvasKeysRequest | LiveStartRequest
+    ) & {
       requestId: number;
     })
+  | { type: "live-state"; state: LiveState }
   | {
       type: "element-boundaries";
       requestId: number;
@@ -157,16 +162,17 @@ export type HostMessage = Message & {
     | "measure"
     | "measure-content"
     | "subscribe"
+    | LiveStartRequest["type"]
     | CanvasKeysRequest["type"]
     | InspectRequest["type"]
     | ElementRequest["type"];
 };
 /** The current and earlier wire versions supported in a mounted session. */
-export type WireVersion = 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type WireVersion = 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 /** The wire version of this probe. */
-export const WIRE_VERSION = 10;
+export const WIRE_VERSION = 11;
 /** Every version of a viewer that this probe answers. */
-export const ANSWERED_WIRE_VERSIONS = [WIRE_VERSION, 9, 8] as const;
+export const ANSWERED_WIRE_VERSIONS = [WIRE_VERSION, 10, 9, 8] as const;
 /** The event names that a `subscribe` of wire `version` may hold. */
 export function subscriptionNames(
   version: WireVersion,
@@ -219,7 +225,8 @@ const validHostFields = (
   if (
     type === "list" ||
     type === "measure-content" ||
-    (version >= 7 && type === "list-layers")
+    (version >= 7 && type === "list-layers") ||
+    (version >= 11 && type === "live-start")
   )
     return shape(value, 5);
   if (type === "highlight")

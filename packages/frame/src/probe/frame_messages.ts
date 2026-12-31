@@ -131,6 +131,12 @@ export const validFrameMessage = (
       return version >= 7 && messageFields(value, 0);
     case "ack":
       return messageFields(value, 0, true);
+    case "live-state":
+      return (
+        version >= 11 &&
+        messageFields(value, 1) &&
+        (value.state === "ready" || value.state === "failed")
+      );
     case "boundaries":
       return (
         listFields(value, version, 1, length(value.boundaries)) &&

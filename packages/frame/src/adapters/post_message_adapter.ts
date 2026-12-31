@@ -1,13 +1,9 @@
-import type {
-  FrameAdapter,
-  FrameEvent,
-  MountedFrame,
-} from "../frame_adapter.js";
+import type { FrameAdapter, MountedFrame } from "../frame_adapter.js";
 import { origin } from "../probe/values.js";
 
 import { earlierReady } from "./earlier_probe.js";
 import { FrameError } from "./frame_error.js";
-import { notifyFrameListeners } from "./frame_event_listeners.js";
+import { mountedFrameListeners } from "./frame_event_listeners.js";
 import { frameUrl, ownFrame } from "./frame_mount.js";
 import {
   frameOpening,
@@ -25,6 +21,7 @@ import { messageCanvasKeys } from "./message_canvas_keys.js";
 import { elementPickState, messageElements } from "./message_elements.js";
 import { messageHandshake, sessionNonce } from "./message_handshake.js";
 import { messageInspect, messageInspection } from "./message_inspection.js";
+import { messageLive } from "./message_live.js";
 import { messageReturn } from "./message_return.js";
 import { messageStateChannel } from "./message_state_channel.js";
 import { messageTransport } from "./message_transport.js";
@@ -64,10 +61,6 @@ export function createPostMessageAdapter(
         );
       let allowedEvents: ReturnType<typeof permitted> = [];
       const nonce = sessionNonce(win);
-      const listeners = new Set<(event: FrameEvent) => void>(
-        view.onEvent ? [view.onEvent] : [],
-      );
-      let initialSubscription = view.onEvent;
       let loaded = false,
         ready = false,
         disposed = false;
@@ -78,8 +71,13 @@ export function createPostMessageAdapter(
         resolveReady = resolve;
         rejectReady = reject;
       });
-      const notify = (event: FrameEvent) =>
-        notifyFrameListeners(win, listeners, event);
+      const listeners = mountedFrameListeners(
+        win,
+        view.onEvent,
+        () => subscribed(),
+        () => disposed,
+      );
+      const { notify } = listeners;
       const elementPick = elementPickState();
       const dispose = (
         code: "disposed" | "timeout" | "version" = "disposed",
@@ -98,6 +96,7 @@ export function createPostMessageAdapter(
         view.signal?.removeEventListener("abort", unload);
         handshake.end();
         returned.end();
+        live.clear();
         win.removeEventListener("message", receive);
         frame.removeEventListener("load", load);
         transport.dispose(code);
@@ -105,7 +104,6 @@ export function createPostMessageAdapter(
         if (!ready) rejectReady(new FrameError(code));
         if (code === "timeout") notify({ type: "error", code });
         listeners.clear();
-        initialSubscription = undefined;
       };
       const post = (json: string) => {
         if (!frame.contentWindow) throw new FrameError("unavailable");
@@ -118,12 +116,16 @@ export function createPostMessageAdapter(
         () => (returned.open ? lost() : dispose("timeout")),
         {
           sent: elementPick.sent,
-          replied: elementPick.replied,
+          replied(type, id, reply): void {
+            elementPick.replied(type, id, reply);
+            live.replied(type, reply);
+          },
           settled: (): void => channel.flush(),
           disposed: (code): void => channel.dispose(code),
         },
       );
       const lost = () => dispose("disposed", true);
+      const live = messageLive(win, transport, () => disposed, notify, dispose);
       // The document may load for as long as the server needs.
       const handshake = messageHandshake(win, nonce, transport, post, dispose);
       const returned = messageReturn(win, transport, lost);
@@ -153,7 +155,7 @@ export function createPostMessageAdapter(
         subscription(() => ({
           body: {
             type: "subscribe",
-            events: listeners.size ? allowedEvents : [],
+            events: listeners.listening ? allowedEvents : [],
           },
         }));
       const reportFailure = (error: unknown) => {
@@ -189,28 +191,14 @@ export function createPostMessageAdapter(
           if (disposed) throw new FrameError("disposed");
           canvasScroll = forward;
           allowedEvents = permitted();
-          const response = listeners.size ? await subscribeEvents() : undefined;
+          const response = listeners.listening
+            ? await subscribeEvents()
+            : undefined;
           if (response && disposed) throw new FrameError("disposed");
         },
         canvasKeys: canvasKeys.update,
-        subscribe(listener) {
-          if (disposed) throw new FrameError("disposed");
-          if (initialSubscription === listener) {
-            initialSubscription = undefined;
-            return () => {
-              if (listeners.delete(listener) && !listeners.size && !disposed)
-                subscribed();
-            };
-          }
-          const subscription = (event: FrameEvent) => listener(event);
-          const first = !listeners.size;
-          listeners.add(subscription);
-          if (first) subscribed();
-          return () => {
-            if (listeners.delete(subscription) && !listeners.size && !disposed)
-              subscribed();
-          };
-        },
+        startLive: live.start,
+        subscribe: listeners.subscribe,
         dispose: () => dispose(),
       };
       const receive = (event: MessageEvent<unknown>) => {
@@ -250,17 +238,18 @@ export function createPostMessageAdapter(
               mounted.scrollBy = async (deltaY) =>
                 transport.send({ type: "scroll-by", deltaY });
             void canvasKeys.start().catch(reportFailure);
-            if (listeners.size) subscribed();
+            if (listeners.listening) subscribed();
             resolveReady(mounted);
           }
           return;
         }
+        if (message.type === "live-state") return live.receive(message.state);
         if (message.type === "pick-end" || message.type === "error")
           elementPick.ended();
         if (message.type === "error" && message.requestId === null)
           notify({ type: "error", code: message.code });
         const frameEvent = deliveredFrameEvent(message, {
-          listening: listeners.size > 0,
+          listening: listeners.listening,
           allowed: allowedEvents,
           canvasKeys: canvasKeys.current(),
           usage,

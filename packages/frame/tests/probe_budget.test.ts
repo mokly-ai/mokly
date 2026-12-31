@@ -8,7 +8,7 @@ test("the built probe stays within the publication budget", async () => {
     path.resolve(import.meta.dirname, "../dist/browser/frame-probe.js"),
   );
   assert.ok(
-    probe.length <= 29_440,
-    `Probe exceeds 29,440-byte budget: ${probe.length} bytes`,
+    probe.length <= 31_744,
+    `Probe exceeds 31,744-byte budget: ${probe.length} bytes`,
   );
 });

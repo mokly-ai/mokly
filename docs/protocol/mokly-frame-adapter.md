@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint. The live opening, `startLive`, and the `live` event wait for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
+Status: A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint.
 
 ## Public Interface
 
@@ -90,6 +90,7 @@ interface MountedFrame {
   scrollTo(key: string): Promise<void>;
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   contentBox?(): Promise<Box | null>;
+  startLive?(): Promise<void>;
   canvasScroll?(forward: boolean): Promise<void>;
   canvasKeys?(keys: readonly string[]): Promise<void>;
   scrollBy?(deltaY: number): Promise<void>;
@@ -98,7 +99,11 @@ interface MountedFrame {
   dispose(): void;
 }
 interface FrameAdapter {
-  opening?(url: URL, hostOrigin: string): FrameOpening | undefined;
+  opening?(
+    url: URL,
+    hostOrigin: string,
+    options?: { live?: boolean },
+  ): FrameOpening | undefined;
   mount(frame: HTMLIFrameElement, view: FrameMount): Promise<MountedFrame>;
 }
 declare function sameOriginAdapter(): FrameAdapter;
@@ -229,16 +234,8 @@ defines how it authenticates, reuses and replaces them, and which viewer-owned d
 
 ## Cross-Origin Adapter
 
-`postMessageAdapter` mounts a frame on a separate origin.
-The [cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md) contract defines its state channel and links the contracts of its mount and its wire.
-
-`postMessageAdapter` mounts only current documents. An embedded viewer that
-follows a Serve on another origin, as
-[live sources](./mokly-viewer-live.md#following-serve) say, mounts each edited
-preview of the render route with the same handshake. That mount accepts only
-a document of one render bundle on Serve's origin. The viewer reads the
-render response and checks preview expiry under the
-[host transport rules](./mokly-shell-fences.md#host-transport).
+The [cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md)
+defines the state channel and mounts of `postMessageAdapter`.
 
 ## Related Docs
 
