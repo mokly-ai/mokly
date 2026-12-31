@@ -10,7 +10,10 @@ import {
   type FrameElementHighlight,
 } from "../shell/frame_element_inspection.js";
 import { NEXT_LIST_LIMIT } from "../shell/frame_element_latest.js";
-import { matchesFrameElement } from "../shell/frame_element_targets.js";
+import {
+  lostElements,
+  matchesFrameElement,
+} from "../shell/frame_element_targets.js";
 import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import type {
   ShellFrameRegistry,
@@ -146,7 +149,8 @@ export function useHostBridgeElementHighlight({
       } catch (error) {
         // A call that took over but never showed gives the inspection back.
         if (taken) {
-          await registry.inspection.fail(taken);
+          const end = lostElements(registry, [...pending]);
+          await registry.inspection.fail(taken, end);
           if (operation.current === request) geometry.giveBack(publish);
         }
         throw report(error);

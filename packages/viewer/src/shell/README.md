@@ -1807,6 +1807,9 @@ frame adapter.
   [`frame_modes.ts`](./frame_modes.ts) sends every mode and pick stop.
 - [`frame_inspection_claims.ts`](./frame_inspection_claims.ts) owns the claims
   of the inspection operations, and gives a highlight back after a failed one.
+  [`inspection_operation.ts`](./inspection_operation.ts) keeps why each
+  operation ended, so that an element scroll beside it can tell the failed
+  list of its own frame from other work.
 - [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
   frame registry its element state, the layer lists of each frame, the
   preparation of an element interaction, and the pick's failed lists.

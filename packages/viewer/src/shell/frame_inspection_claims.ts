@@ -6,17 +6,14 @@ import { runInspection } from "./frame_inspection_run.js";
 import type {
   ShellClaimOptions,
   ShellInspectionClaim,
+  ShellInspectionEnd,
   ShellInspectionKind,
   ShellInspectionSnapshot,
 } from "./frame_inspection_types.js";
 import { FrameModes } from "./frame_modes.js";
 import type { ShellFrameRegistry } from "./frame_registry.js";
-import { InspectionWork } from "./inspection_work.js";
-
-interface InspectionOperation {
-  readonly cancellation: AbortController;
-  readonly id: number;
-}
+import { InspectionOperation } from "./inspection_operation.js";
+import { InspectionWork, ObsoleteInspection } from "./inspection_work.js";
 
 type InspectionListener = () => void;
 
@@ -30,10 +27,7 @@ const SERVER_SNAPSHOT: ShellInspectionSnapshot = { revision: 0 };
  */
 export class ShellInspectionClaims {
   private readonly listeners = new Set<InspectionListener>();
-  private operation: InspectionOperation = {
-    cancellation: new AbortController(),
-    id: 0,
-  };
+  private operation = new InspectionOperation(0);
   private sequence = 0;
   /**
    * The `onTaken` of the newest claim. It stays when its owner gives the
@@ -83,7 +77,7 @@ export class ShellInspectionClaims {
     const kept = restores ? undefined : this.keptClaim();
     const taken = this.onTaken;
     this.onTaken = onTaken;
-    const claim = { id: this.replaceOperation().id, kind };
+    const claim = { id: this.replaceOperation({ kind: "taken" }).id, kind };
     this.publish(claim, kept);
     if (taken !== onTaken) taken?.();
     return claim;
@@ -123,8 +117,11 @@ export class ShellInspectionClaims {
    * its claim back, and the frames end clear when it cannot come back. A
    * newer operation ends the wait, and keeps that highlight for itself.
    */
-  async fail(claim: ShellInspectionClaim): Promise<void> {
-    if (this.newestClaim(claim)) await this.failOperation();
+  async fail(
+    claim: ShellInspectionClaim,
+    end: ShellInspectionEnd = { kind: "failed" },
+  ): Promise<void> {
+    if (this.newestClaim(claim)) await this.failOperation(end);
   }
 
   /** Run `action` under `claim`; the end of the claim aborts `signal`. */
@@ -138,36 +135,48 @@ export class ShellInspectionClaims {
     return runInspection(work, action);
   }
 
-  release(claim: ShellInspectionClaim): void {
-    if (this.newestClaim(claim)) void this.clear();
-    else this.forget(claim);
+  release(claim: ShellInspectionClaim, end?: ShellInspectionEnd): void {
+    if (this.newestClaim(claim)) void this.clear(end);
+    else this.forget(claim, end);
   }
 
   /**
    * Bring the highlight of `claim` not back when the operation that keeps it
    * fails. The operation goes on, unless it failed already.
    */
-  forget(claim: ShellInspectionClaim): void {
+  forget(claim: ShellInspectionClaim, end?: ShellInspectionEnd): void {
     if (this.snapshot.kept?.id !== claim.id) return;
-    if (this.restoring()) void this.clear();
+    if (this.restoring()) void this.clear(end);
     else this.publish(this.snapshot.active);
   }
 
   /** End every inspection, also the highlight that an operation keeps. */
-  clear(): Promise<void> {
-    this.replaceOperation();
+  clear(end: ShellInspectionEnd = { kind: "released" }): Promise<void> {
+    this.replaceOperation(end);
     this.publish();
     return this.modes.clear();
   }
 
-  /** Fence work to the current inspection operation without claiming it. */
-  runCurrent<T>(action: (current: () => boolean) => Promise<T>): Promise<T> {
+  /**
+   * Fence work to the current inspection operation without claiming it.
+   * `ended` can give the error of work that the end of the operation stops.
+   */
+  runCurrent<T>(
+    action: (current: () => boolean) => Promise<T>,
+    ended?: (end: ShellInspectionEnd) => Error | undefined,
+  ): Promise<T> {
     const operation = this.operation;
     const work = new InspectionWork(
       operation.cancellation.signal,
       () => operation === this.operation,
     );
-    return runInspection(work, action);
+    const run = runInspection(work, action);
+    if (!ended) return run;
+    return run.catch((error: unknown) => {
+      const { end } = operation;
+      const obsolete = error instanceof ObsoleteInspection;
+      throw (obsolete && end && ended(end)) || error;
+    });
   }
 
   /**
@@ -179,7 +188,7 @@ export class ShellInspectionClaims {
     const kept = this.keptClaim();
     const taken = this.onTaken;
     this.onTaken = undefined;
-    const operation = this.replaceOperation();
+    const operation = this.replaceOperation({ kind: "taken" });
     this.publish(undefined, kept);
     taken?.();
     const work = new InspectionWork(
@@ -197,7 +206,7 @@ export class ShellInspectionClaims {
       });
       work.check();
     } catch (error) {
-      if (work.current()) await this.failOperation();
+      if (work.current()) await this.failOperation({ kind: "failed" });
       throw error;
     }
     if (kept) this.publish();
@@ -216,23 +225,20 @@ export class ShellInspectionClaims {
   }
 
   /** End the failed operation once, also when two of its parts report it. */
-  private failOperation(): Promise<void> {
+  private failOperation(end: ShellInspectionEnd): Promise<void> {
     const { failing } = this;
     if (failing?.operation === this.operation) return failing.ended;
     const { kept } = this.snapshot;
     // The end of the caller waits for no frame.
     if (!kept) {
-      void this.clear();
+      void this.clear(end);
       return Promise.resolve();
     }
     // The late work of the failed operation ends, and its claim stays until
     // the frames have their earlier modes.
-    this.operation.cancellation.abort();
+    this.operation.stop(end);
     this.modes.abandon();
-    const operation = {
-      cancellation: new AbortController(),
-      id: this.operation.id,
-    };
+    const operation = new InspectionOperation(this.operation.id);
     this.operation = operation;
     const next = { operation, ended: Promise.resolve() };
     this.failing = next;
@@ -255,25 +261,21 @@ export class ShellInspectionClaims {
         ),
       );
     } catch {
-      if (operation === this.operation) void this.clear();
+      if (operation === this.operation) void this.clear({ kind: "failed" });
       return;
     }
     if (operation !== this.operation) return;
-    this.operation = { cancellation: new AbortController(), id: kept.id };
+    this.operation = new InspectionOperation(kept.id);
     this.settled = kept.id;
     this.modes.commit();
     this.publish(kept);
   }
 
-  private replaceOperation(): InspectionOperation {
-    this.operation.cancellation.abort();
+  private replaceOperation(end: ShellInspectionEnd): InspectionOperation {
+    this.operation.stop(end);
     if (this.settled !== this.operation.id) this.modes.abandon();
-    const operation = {
-      cancellation: new AbortController(),
-      id: ++this.sequence,
-    };
-    this.operation = operation;
-    return operation;
+    this.operation = new InspectionOperation(++this.sequence);
+    return this.operation;
   }
 
   private publish(

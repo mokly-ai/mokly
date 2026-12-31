@@ -2,6 +2,7 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { PickEnd } from "../host/types.js";
 import type { ElementMountedFrame } from "../shell/frame_element_session.js";
+import { lostElements } from "../shell/frame_element_targets.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -79,7 +80,7 @@ export class ViewerElementPick {
   async activate({
     clear,
     current,
-    end,
+    end: endPick,
     focus,
     registry,
     scope: readScope,
@@ -107,6 +108,12 @@ export class ViewerElementPick {
     emptied.catch(() => undefined);
     let failure: { error: unknown } | undefined;
     let started = false;
+    /** Whether the pick ended because its frames cannot give an element. */
+    let lost = false;
+    const end: ElementPickInput["end"] = (reason, error) => {
+      lost = reason.reason === "evidence";
+      endPick(reason, error);
+    };
     // Until `onPickStart`, a frame that fails leaves only itself out, and
     // the call rejects when no frame is left.
     const leaveOut = (session: ShellFrameSession) => {
@@ -131,8 +138,10 @@ export class ViewerElementPick {
         unsubscribeRegistry();
         for (const [session, mounted] of enabled)
           inspection.modes.stopPick(session, mounted);
-        if (failed) await inspection.fail(claim);
-        else inspection.release(claim);
+        const cause =
+          failed || lost ? lostElements(registry, scope) : undefined;
+        if (failed) await inspection.fail(claim, cause);
+        else inspection.release(claim, cause);
       },
       restart(sessions) {
         for (const session of sessions)
