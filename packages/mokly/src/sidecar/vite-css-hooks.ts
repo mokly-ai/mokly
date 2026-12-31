@@ -86,6 +86,7 @@ export function configureViteCss(
       { ...options, preferRelative: false },
       ...rest,
     );
+    const linked = createResolver({ ...options, preserveSymlinks: true });
     // Vite's Sass and Less lookups never read the public directory.
     const plain = options.extensions?.join() === ".css";
     return async (source, importer, aliasOnly, ...rest) => {
@@ -103,6 +104,7 @@ export function configureViteCss(
           importer,
           (target, from) => original(target, from, aliasOnly, ...rest),
           (target, from) => packages(target, from, aliasOnly, ...rest),
+          linked,
           options,
         );
       const { current } = css;

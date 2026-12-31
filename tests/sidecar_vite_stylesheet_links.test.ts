@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
@@ -79,7 +80,9 @@ for (const transformer of ["postcss", "lightningcss"])
 @import "/url/e.css";
 @import "/f.css";
 @import "../one.css";
+@import "#mapped";
 @import "./nested.css";`,
+        "package.json": '{ "imports": { "#mapped": "./mapped/h.css" } }',
         "styles/nested.css": '@import "../deep/g.css";',
       },
       [
@@ -90,11 +93,13 @@ for (const transformer of ["postcss", "lightningcss"])
         "url",
         "public",
         "deep",
+        "mapped",
       ],
     );
     assert.deepEqual(await links("styles/main.css"), [
       "aliased/d.css",
       "deep/g.css",
+      "mapped/h.css",
       "media/b.css",
       "one.css",
       "public/f.css",
@@ -125,22 +130,35 @@ test("a stylesheet import that needs no link names none", async (context) => {
 });
 
 test("a Sass stylesheet names the file that a link leads to", async (context) => {
-  const { links } = await project(
+  const { root, links } = await project(
     context,
     {
       "lib/_part.scss": ".part { color: red }",
       "lib/_index.scss": ".index { color: red }",
+      // Vite rewrites the CSS imports of a file in another folder, also in its comments.
+      "nested/_part.scss": `// @import "../unused/b.css";
+/* @import "../unused/c.css"; */
+@import "../rewritten/d.css";`,
+      "packed/package.json": '{ "style": "theme.scss" }',
+      "packed/theme.scss": ".theme { color: red }",
       "styles/main.scss": `// @use "../unused/a";
+@use "../nested/part" as nested;
+@use "../lib/b.css" as direct;
+@use "../packed";
 @use "../partial/part";
 @use "../folder";
 @use "../plain/a";`,
     },
-    ["partial", "folder", "plain", "unused"],
+    ["partial", "folder", "plain", "rewritten", "unused"],
   );
+  await fs.rename(path.join(root, "packed"), path.join(root, "real"));
+  await link(path.join(root, "real"), path.join(root, "packed"));
   assert.deepEqual(await links("styles/main.scss"), [
     "folder/_index.scss",
+    "packed/theme.scss",
     "partial/_part.scss",
     "plain/a.css",
+    "rewritten/d.css",
   ]);
 });
 
@@ -151,12 +169,18 @@ test("Tailwind names each way of its own stylesheet imports", async (context) =>
       "vite.config.mjs": `import tailwindcss from "@tailwindcss/vite";
 export default {
   plugins: [tailwindcss()],
-  resolve: { alias: { "@lib": import.meta.dirname + "/aliased" } },
+  resolve: { alias: {
+    "@lib": import.meta.dirname + "/aliased",
+    "./plain.css": import.meta.dirname + "/unused/plain.txt",
+  } },
 };`,
+      "lib/plain.txt": ".plain { color: red }",
+      "styles/plain.css": '@import "../lib/plain.txt";',
       "styles/main.css": `/* @import "../unused/a.css"; */
 @import "../media/b.css" layer(base);
 @import "@lib/c.css";
 @import "../lib/d.css";
+@import "./plain.css";
 @reference "../reference/e.css";
 @tailwind utilities;`,
     },

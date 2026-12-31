@@ -206,10 +206,10 @@ links, Mokly checks the path at each link. The import
 gives no warning when it also finds the file without the link, such as by a
 later target of a `paths` pattern or as an installed package. It also gives none
 when Mokly cannot tell how the compiler found the file, such as for an import in
-a Stylus file, when a Vite plugin answers the import itself, or when one module
-imports the file both through the link and without it with Vite. A link in a
-nested checkout or
-submodule gives no such warning. Two
+a Stylus file, for a file that Sass finds in a folder of `loadPaths`, or when a
+Vite plugin answers the import itself. With Vite, a JavaScript import gives none
+when its module also imports the file without the link. A link in a nested
+checkout or submodule gives no such warning. Two
 [spellings of one file](./mokly-git.md#file-listings) give one warning. Changes
 runs in `build` and `publish` without `--no-changes`, and in Serve when it
 classifies Changes.
