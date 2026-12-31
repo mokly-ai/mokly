@@ -23,6 +23,8 @@ impl Message {
     /// character prints as it is.
     ///
     /// Each other path prints exactly between `./$'` and `'`, after its root.
+    /// A root that is not plain text, such as a share name with a control
+    /// character, prints between the marks too.
     /// Bash reads this form as the same path. A name holds no `/` and a
     /// normalized path has no `.` part, so no path that prints as it is
     /// starts, after its root, with this mark. Two normalized paths thus
@@ -35,15 +37,13 @@ impl Message {
             Separators::Native => text.to_owned(),
             Separators::Slash => text.replace(is_separator, "/"),
         };
-        if let Some(text) = path.to_str()
-            && !text.contains(char::is_control)
-        {
+        if let Some(text) = path.to_str().filter(|text| is_plain(text)) {
             return self.input(spelled(text));
         }
         let mut pieces = pieces(path);
         let root = root_length(path);
         let root: String = match pieces.first_mut() {
-            Some(Piece::Text(first)) if first.is_char_boundary(root) => {
+            Some(Piece::Text(first)) if first.get(..root).is_some_and(is_plain) => {
                 first.drain(..root).collect()
             }
             _ => String::new(),
@@ -59,6 +59,11 @@ impl Message {
             })
             .part(Part::Layout(fixed!("'")))
     }
+}
+
+/// Whether a text prints as it is, without the quoted form.
+fn is_plain(text: &str) -> bool {
+    !text.contains(char::is_control)
 }
 
 /// The length in bytes of the root of a path, such as `/` or `C:\`.

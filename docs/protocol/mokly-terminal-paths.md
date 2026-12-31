@@ -20,7 +20,8 @@ of bytes that are not UTF-8.
 
 A path that is valid Unicode without a control character prints as it is. Each
 other path prints in the quoted form: after its root, if any, between `./$'`
-and `'`. The text between these marks gives the path exactly:
+and `'`. A Windows root whose share name is not such text prints between the
+marks too. The text between these marks gives the path exactly:
 
 | Part of the path                             | Text                                                  |
 | -------------------------------------------- | ----------------------------------------------------- |
@@ -39,7 +40,7 @@ and `'`. The text between these marks gives the path exactly:
 | `C:\site-` and the surrogate `d800`, with `\` kept | `C:\./$'site-\u{d800}'`   |
 
 A printed path has no `.` part, and no name holds a `/`. So no path that prints
-as it is has the mark `./$'` after its root, also when a name holds quotes or the
+as it is has the mark `./$'` at its start or after its root, also when a name holds quotes or the
 text `\xFF`. Two different paths thus print different texts, except where the
 [token exposure rule](./mokly-upload.md#token-exposure) hides a secret or the
 [width rule](./mokly-terminal-output.md#colour-glyphs-and-width) cuts the rich

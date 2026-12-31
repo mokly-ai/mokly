@@ -125,6 +125,12 @@ fn a_secret_across_a_recovery_path_is_hidden_on_its_line() {
             "  Recovery path: /tmp/[redacted]\n",
         ),
         (
+            "a secret that ends after a quoted path",
+            output(reserved("/tmp/a\u{85}ken")),
+            "ken. Confirm no writer",
+            "  Recovery path: /./$'tmp/a\\xC2\\x85[redacted]\n",
+        ),
+        (
             "a secret across the directory that the line leaves out",
             output(reserved("/repo/ken")),
             "at /repo/ken",

@@ -80,6 +80,29 @@ fn a_quoted_path_keeps_its_drive_and_its_separators() {
     }
 }
 
+#[cfg(windows)]
+#[test]
+fn a_share_name_that_is_not_plain_text_prints_between_the_marks() {
+    let cases = [
+        (
+            OsString::from("\\\\server\\team\u{85}\\site"),
+            "./$'\\\\\\\\server\\\\team\\xC2\\x85\\\\site'",
+        ),
+        (
+            with_unit("\\\\server\\team", "\\site"),
+            "./$'\\\\\\\\server\\\\team\\u{d800}\\\\site'",
+        ),
+        (
+            with_unit("\\\\server\\team\\", ""),
+            "\\\\server\\team\\./$'\\u{d800}'",
+        ),
+    ];
+    for (path, expected) in cases {
+        let text = printed(Path::new(&path), Separators::Native, &Redactor::default());
+        assert_eq!(text, expected, "{path:?}");
+    }
+}
+
 #[test]
 fn a_secret_in_a_quoted_path_is_hidden() {
     let path = with_unit("/tmp/to\tken-", "-end");

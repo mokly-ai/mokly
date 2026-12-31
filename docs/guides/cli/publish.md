@@ -119,8 +119,8 @@ at most once every 10 seconds. The result lines follow the progress lines.
 ## Upload and retry
 
 Publish prints `Mokly publish build: {directory}` before it builds. A path that
-holds a control character or bytes that are not UTF-8 prints in a quoted form
-that Bash reads, such as `/./$'tmp/a-\xFF/site'`.
+holds a control character, such as a line feed, prints in a quoted form that
+Bash reads, such as `/./$'tmp/my\x0Afolder/site'`.
 After the build and the final checkout check, Mokly sends the Plan request
 with the upload metadata and ownership inventory. The receiver
 returns the content digests it needs. Publish sends the bytes of those files
