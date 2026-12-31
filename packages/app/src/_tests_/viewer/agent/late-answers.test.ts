@@ -61,6 +61,21 @@ test("a reader who chose no tab after the return stays on their own new session 
   assert.equal(current, "Cards");
 });
 
+test("a draft that Mokly takes after a return shows its session also when a first session started before it", async (t) => {
+  const page = await branchesTab(t, { one: [], two: [ownSession("Other")] });
+  await page.write("First");
+  await page.send();
+  await page.take();
+  await page.openDraft();
+  await page.write("Second");
+  await page.send();
+  await page.go("two", "one");
+  assert.equal(page.shown().current, "First");
+  await page.take();
+  const { tabs, current } = page.shown();
+  assert.deepEqual([tabs, current], [["First", "Second"], "Second"]);
+});
+
 for (const [visit, moves, current] of [
   ["a return", ["two", "one"], "Untitled"],
   ["the send, with no move", [], "Cards"],

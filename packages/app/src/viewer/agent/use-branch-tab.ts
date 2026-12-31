@@ -54,16 +54,20 @@ export function useBranchTab(scope: string): BranchTabState {
   const changes = useMemo(
     (): Omit<BranchTabState, "held"> => ({
       select: (key) =>
-        change((tab) => ({ choice: { ...tab.choice, selected: key } })),
+        change((tab) => ({
+          choice: { ...tab.choice, selected: key },
+          chosen: true,
+        })),
       selectStarted: (sessionId) =>
-        change(({ choice }) =>
-          choice.selected === undefined
-            ? { choice: { ...choice, selected: sessionId } }
-            : {},
+        change(({ choice, chosen }) =>
+          chosen ? {} : { choice: { ...choice, selected: sessionId } },
         ),
       openDraft: () =>
-        change(() => ({ choice: { selected: draftKey, draft: true } })),
-      closeDraft: () => change(() => ({ choice: noChoice })),
+        change(() => ({
+          choice: { selected: draftKey, draft: true },
+          chosen: true,
+        })),
+      closeDraft: () => change(() => ({ choice: noChoice, chosen: false })),
       setText: (key, next) =>
         change((tab) => ({ texts: { ...tab.texts, [key]: next } })),
       setRest: (key, rest = []) =>
