@@ -219,6 +219,7 @@ export class MainReads {
       folders,
       found: this.#foundAt(root, files),
       folderLinks,
+      ...(this.#helped && { helped: true }),
       entries: Object.fromEntries(
         [...(changes?.entries ?? [])].map(([folder, entries]) => [
           logical(root, folder),

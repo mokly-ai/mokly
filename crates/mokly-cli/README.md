@@ -748,8 +748,10 @@ changed.
   [`src/serve_main_entries.rs`](./src/serve_main_entries.rs) finds the paths that came and went
   in a load. `Count` and `FolderCounts` in
   [`src/serve_main_limits.rs`](./src/serve_main_limits.rs) count the rebuilds that changed it.
-  `MainLoads::folders` gives the source roots, and `ServePool` puts them into
-  each head request that can load `main.*`.
+  `Unnamed` in [`src/serve_main_unnamed.rs`](./src/serve_main_unnamed.rs) keeps
+  the changed paths that no load named. `MainLoads::folders` gives them with the
+  source roots, and `ServePool` puts both into each head request that can load
+  `main.*`.
   [`src/serve_watch_moves.rs`](./src/serve_watch_moves.rs) defines `Moves`, which
   does the same after a good rebuild for a folder that moved at a watch root or
   above one, for a change behind the link of a rule folder, for a write that only

@@ -61,7 +61,7 @@ test("A load of main with a process names what changed below the source roots", 
     sidecar.mainLoads.length = 0;
     await sidecar.call("readStorybook", {
       ...params(root),
-      ...(known && { mainFolders: { roots: ["specs"], known } }),
+      ...(known && { mainFolders: { roots: ["specs"], known, paths: [] } }),
     });
     const found = sidecar.mainLoads[0];
     assert.ok(found, change);
@@ -161,7 +161,7 @@ test("A load of main names each link to a folder that it made again", async (con
     sidecar.mainLoads.length = 0;
     await sidecar.call("readStorybook", {
       ...params(root),
-      mainFolders: { roots: ["specs"], known: ["specs"] },
+      mainFolders: { roots: ["specs"], known: ["specs"], paths: [] },
     });
     const found = sidecar.mainLoads[0];
     assert.ok(found, change);
@@ -252,7 +252,7 @@ test("A load of main never looks behind a link that leaves the repository", asyn
     sidecar.mainLoads.length = 0;
     await sidecar.call("readStorybook", {
       ...params(root),
-      mainFolders: { roots: ["way/specs"], known: ["way/specs"] },
+      mainFolders: { roots: ["way/specs"], known: ["way/specs"], paths: [] },
     });
     const text = JSON.stringify(sidecar.mainLoads);
     assert.ok(text.includes('"way"'), "the link itself is named");

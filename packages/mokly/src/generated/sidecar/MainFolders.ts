@@ -10,4 +10,10 @@ roots: Array<string>,
  * The folders in which an earlier load changed a path, relative to the source root. The load
  * keeps the state of each file there. A state for each file of `roots` would take too long.
  */
-known: Array<string>, };
+known: Array<string>,
+/**
+ * The paths that changed lately although no load named them, relative to the source root. A
+ * process can write into such a file and leave it in its place, and each can lie outside
+ * `roots`. The load compares each of them and the names beside it.
+ */
+paths: Array<string>, };

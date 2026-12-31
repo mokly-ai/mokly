@@ -42,6 +42,10 @@ pub struct MainFolders {
     /// The folders in which an earlier load changed a path, relative to the source root. The load
     /// keeps the state of each file there. A state for each file of `roots` would take too long.
     pub known: BTreeSet<String>,
+    /// The paths that changed lately although no load named them, relative to the source root. A
+    /// process can write into such a file and leave it in its place, and each can lie outside
+    /// `roots`. The load compares each of them and the names beside it.
+    pub paths: BTreeSet<String>,
 }
 
 /// The outcome of loading a Storybook main file for discovery.
@@ -128,6 +132,10 @@ pub struct MainLoad {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, FolderEntries>>")]
     pub entries: BTreeMap<String, FolderEntries>,
+    /// Whether the load started a process or a thread, so that it can have changed other paths too.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub helped: bool,
 }
 
 /// A link that leads to a folder or nowhere.

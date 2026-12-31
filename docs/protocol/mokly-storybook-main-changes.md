@@ -61,16 +61,44 @@ starts the next rebuild, up to the limit of ten. After a failed rebuild, it
 starts one more.
 
 A process or a thread can also write into a file and leave the file in its
-place, or change a folder outside the source roots. Mokly sees such a change
-only at a path that the load read or in a folder that holds one. Each other one
-is an edit. The load looks at no folder outside the repository, also not behind
-a link. When a load changed more paths than one message to the core can hold,
-Serve takes each of its changes as an edit.
+place, or change a path outside the source roots, such as a file of a watch rule
+or an imported file. The load sees such a change at a path that it read and at
+each path that changed lately. So Serve takes the first such change as an edit
+and names its path for the next loads. Each of these loads compares the path
+with its state directly before the first process or thread, and the change is
+then a write of the load. The rules for files, folders, and links hold for it.
+Serve names the path until ten rebuilds in a row left it alone.
+
+- For a file, the load compares its place, its state, and its change time. A
+  file with an equal state and change time did not change.
+- For a folder, it compares the folder and the names in it. A folder that was
+  made again gives each path below it.
+- For each such path outside the source roots, it also compares the folder that
+  holds the path: a name that appeared, left, or came and went there, but not a
+  new folder.
+
+A save of a person after the end of the load leaves another state than the load
+left, so it is an edit. A save before the load is an edit too, unless the
+process writes over it. The rebuild of that load then already shows what the
+process made of it. The rule compares no time with a clock. So a clock that
+jumps, a file system with coarse times, and a process that outlives its load
+hide no save. A program that writes a text of equal length and sets each time of
+the file back hides its own write only on Windows, where a program can set the
+change time too. Serve then takes the change as an edit.
+
+The load looks at no folder outside the repository, also not behind a link. When
+a load changed more paths than one message to the core can hold, Serve takes
+each of its changes as an edit.
 
 Decision: a load compares folders and their names. Rejected: it compares the
 state of each file in the source roots, because this takes more than a tenth of
 the time of a rebuild with 20,000 files. Rejected: a load waits for a process
 that outlives it, because the process can run for as long as Serve does.
+
+Decision: Serve names the paths that had an event. Rejected: each change whose
+time lies between the start and the end of a load is a write of the load,
+because a clock can jump, a network folder can keep whole seconds, and Windows
+gives no change time that a program cannot set.
 
 ## Related Docs
 

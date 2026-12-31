@@ -4,42 +4,35 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use mokly_catalogue::working_tree::WorkingTree;
-use mokly_server::changes::{ChangeCancellation, ChangeToken};
-use mokly_sidecar::methods::Call;
-use mokly_sidecar::pool::PoolMock;
-use mokly_sidecar::storybook::{FolderEntries, MainFolders, MainLoad, ReadStorybookParams};
+use mokly_sidecar::storybook::{FolderEntries, MainLoad};
 #[cfg(unix)]
 use mokly_sidecar::storybook::{FolderLink, FoundPath};
-use mokly_sidecar::wire::MethodResult;
 use mokly_watch::event::{Action, Event, Kind};
 use mokly_watch::plan::Plan;
 use tempfile::TempDir;
-use unimock::{MockFn, Unimock, matching};
 
 use super::{MainLoads, Origin};
 use crate::serve_main_limits::REBUILD_LIMIT;
-use crate::serve_pool::serve_pool_support::capacity;
-use crate::serve_pool::{PoolScheduling, ServePool};
 use crate::serve_watch::serve_watch_tests::config;
 use crate::serve_watch_files::{NativeObservers, Observers};
 
 const TEMPORARY: &str = "specs/tmp.stories.tsx";
 
 /// A repository with the source root `specs`.
-struct Place {
+pub(super) struct Place {
     _folder: TempDir,
-    root: PathBuf,
+    pub(super) root: PathBuf,
     plan: Plan,
-    loads: Arc<MainLoads>,
-    files: NativeObservers,
+    pub(super) loads: Arc<MainLoads>,
+    pub(super) files: NativeObservers,
 }
 
 impl Place {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let folder = tempfile::tempdir().unwrap();
         let root = dunce::canonicalize(folder.path()).unwrap();
         fs::create_dir(root.join("specs")).unwrap();
@@ -61,13 +54,13 @@ impl Place {
     }
 
     /// A rebuild with one load.
-    fn load(&self, load: MainLoad) {
+    pub(super) fn load(&self, load: MainLoad) {
         self.loads.begin(true, &self.files);
         self.ends(load);
     }
 
     /// The end of a load.
-    fn ends(&self, load: MainLoad) {
+    pub(super) fn ends(&self, load: MainLoad) {
         self.loads.record(&MainLoad {
             source_root: self.root.to_str().unwrap().into(),
             ..load
@@ -90,7 +83,7 @@ impl Place {
     }
 
     /// A process of the load changes an entry of `specs`, and the load found `found` before.
-    fn changes(&self, found: Option<String>) {
+    pub(super) fn changes(&self, found: Option<String>) {
         self.changed(|| {
             fs::write(self.root.join(TEMPORARY), "").unwrap();
             fs::remove_file(self.root.join(TEMPORARY)).unwrap();
@@ -106,7 +99,7 @@ impl Place {
     }
 
     /// Take the event of `path`, and give its origin when it starts a rebuild.
-    fn takes(&self, path: &str) -> Option<Origin> {
+    pub(super) fn takes(&self, path: &str) -> Option<Origin> {
         let path = self.root.join(path);
         let event = Event::new(path.clone(), Kind::Membership);
         let origin = self.loads.origin(&event, &self.plan, &self.files);
@@ -244,57 +237,5 @@ fn a_link_to_a_folder_that_a_load_makes_again_settles() {
     assert_eq!(
         crate::serve_main_content::folder_identity(&link),
         Some(String::new())
-    );
-}
-
-#[test]
-fn only_a_request_of_the_working_tree_names_the_folders_of_main() {
-    let place = Place::new();
-    place.changes(None);
-    fs::create_dir_all(place.root.join("specs/gen/deep")).unwrap();
-    place.load(MainLoad {
-        folders: BTreeMap::from([("specs/gen".into(), BTreeSet::from(["deep".into()]))]),
-        ..MainLoad::default()
-    });
-    let named = Arc::new(Mutex::new(None));
-    let request = |loads: &Arc<MainLoads>, base: Option<Arc<dyn ChangeCancellation>>| {
-        let named = named.clone();
-        let inner = PoolMock::request
-            .next_call(matching!(_))
-            .answers_arc(Arc::new({
-                let named = named.clone();
-                move |_, call| {
-                    let Call::ReadStorybook(params) = call else {
-                        panic!("another call")
-                    };
-                    *named.lock().unwrap() = params.main_folders;
-                    Ok(MethodResult::Empty)
-                }
-            }));
-        let inner = Arc::new(Unimock::new(inner));
-        let pool = ServePool::new(inner, capacity(1)).with_main_loads(loads.clone());
-        let call = Call::ReadStorybook(ReadStorybookParams {
-            source_root: place.root.to_str().unwrap().into(),
-            configuration_directory: ".".into(),
-            folder: ".storybook".into(),
-            repository_roots: vec![],
-            module_resolution: Default::default(),
-            optional: false,
-            main_folders: None,
-        });
-        pool.pool(base).request(call).unwrap();
-        named.lock().unwrap().take()
-    };
-    let folders = MainFolders {
-        roots: BTreeSet::from(["specs".into()]),
-        known: BTreeSet::from(["specs".into(), "specs/gen".into()]),
-    };
-    assert_eq!(request(&place.loads, None), Some(folders));
-    let base = Arc::new(ChangeToken::default());
-    assert_eq!(request(&place.loads, Some(base)), None);
-    assert_eq!(
-        request(&Arc::default(), None),
-        None,
-        "Serve watches nothing"
     );
 }
