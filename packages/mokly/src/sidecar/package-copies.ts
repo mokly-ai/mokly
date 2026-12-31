@@ -132,14 +132,14 @@ export function recordPassedCopies(
 
 /**
  * Whether a file came to its place in a copy at or after `since`, also with a
- * folder that moved there. The manifest of the copy has its own record.
+ * folder of the copy that moved there. The manifest of the copy has its own
+ * record, also when the whole copy came.
  */
 function cameSince(file: string, copy: string, since: bigint): boolean {
   if (path.basename(file) === "package.json") return false;
   try {
     if (!statSync(file).isFile()) return false;
-    const top = path.dirname(copy);
-    for (let at = file; inside(top, at); at = path.dirname(at))
+    for (let at = file; at !== copy && inside(copy, at); at = path.dirname(at))
       if (statSync(at, { bigint: true }).ctimeNs >= since) return true;
   } catch {
     // The next check finds a file that cannot be read now.
