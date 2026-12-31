@@ -117,6 +117,7 @@ fn a_compile_without_events_ranks_and_a_reuse_with_events_does_not() {
                     capture: None,
                     end_service: false,
                     expected_writes: None,
+                    main_folders: None,
                 }))
                 .unwrap()
                 .into_bundle();

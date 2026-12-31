@@ -7,8 +7,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_cli::redaction::Message;
 use mokly_model::message_text::MessageText;
+use mokly_model::paths::slash_separated;
 use mokly_sidecar::operations::Operation;
-use mokly_sidecar::storybook::MainLoad;
+use mokly_sidecar::storybook::{MainFolders, MainLoad};
 use mokly_sidecar::workers::Diagnostics;
 use mokly_watch::error::Result;
 use mokly_watch::event::{Action, Event, Kind};
@@ -30,6 +31,9 @@ struct Memory {
     /// The inputs of each load.
     inputs: BTreeSet<PathBuf>,
     records: Records,
+    /// The repository, and the folder of each source root in it.
+    repository: PathBuf,
+    roots: BTreeSet<PathBuf>,
     /// A write of a load starts the next rebuild.
     follows: bool,
     /// A failure after the last edit started the next rebuild.
@@ -72,6 +76,33 @@ impl MainLoads {
         memory.records.left(&root, load);
     }
 
+    /// Serve watches `plan` from now on.
+    pub(super) fn watch(&self, plan: &Plan) {
+        let mut memory = self.memory();
+        memory.repository.clone_from(&plan.repository);
+        memory.roots = plan.source_folders();
+    }
+
+    /// The folders in which a load finds what its processes and threads change, or none when Serve
+    /// watches nothing.
+    pub(super) fn folders(&self) -> Option<MainFolders> {
+        let memory = self.memory();
+        let inside = |folder: &Path| {
+            let folder = folder.strip_prefix(&memory.repository).ok()?;
+            Some(slash_separated(folder))
+        };
+        let roots: BTreeSet<_> = memory
+            .roots
+            .iter()
+            .filter_map(|root| inside(root))
+            .collect();
+        let known = memory.records.folders().into_iter().filter_map(inside);
+        (!roots.is_empty()).then(|| MainFolders {
+            known: known.collect(),
+            roots,
+        })
+    }
+
     /// A preparation begins, which is the first one of its rebuild when `first` is true.
     pub(super) fn begin(&self, first: bool, files: &dyn Observers) {
         let mut memory = self.memory();
@@ -95,12 +126,20 @@ impl MainLoads {
             .collect()
     }
 
-    /// The origin of the event of a folder that the last rebuild made and then left as it was. When
-    /// that rebuild `failed`, a file that came and went there can be the reason. So the event starts
-    /// one more rebuild.
-    pub(super) fn retry(&self, event: &Event, failed: bool) -> Option<Origin> {
+    /// The origin of the event of a folder that the last rebuild made and then left as it was, or of
+    /// a path that came and went in it. When that rebuild `failed`, such a path can be the reason.
+    /// So the event starts one more rebuild.
+    pub(super) fn retry(
+        &self,
+        event: &Event,
+        failed: bool,
+        files: &dyn Observers,
+    ) -> Option<Origin> {
         let mut memory = self.memory();
-        let starts = failed && !memory.retried && memory.records.remade(&event.path);
+        let starts = failed
+            && !memory.retried
+            && (memory.records.remade(&event.path)
+                || memory.records.temporary(&event.path, files).is_some());
         memory.retried |= starts;
         starts.then_some(Origin::Load)
     }
@@ -123,7 +162,11 @@ impl MainLoads {
             None => Vec::new(),
         };
         if written.is_empty() {
-            return Some(Origin::Edit);
+            let temporary = records.temporary(&event.path, files);
+            return match temporary {
+                None => Some(Origin::Edit),
+                Some(starts) => starts.then_some(Origin::Load),
+            };
         }
         let written: Vec<_> = written
             .into_iter()
@@ -183,6 +226,9 @@ impl DiagnosticLines for ObservedLoads {
 #[cfg(test)]
 #[path = "_tests_/serve_main_edits_tests.rs"]
 mod serve_main_edits_tests;
+#[cfg(test)]
+#[path = "_tests_/serve_main_entries_tests.rs"]
+mod serve_main_entries_tests;
 #[cfg(test)]
 #[path = "_tests_/serve_main_folders_support.rs"]
 mod serve_main_folders_support;

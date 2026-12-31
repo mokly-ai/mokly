@@ -68,7 +68,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/bundle-request.ts`](./bundle-request.ts) holds
   `splitBundleRequest`, which splits a `bundle` request into its bundle
   settings and its request-only `capture`, `plan`, `preparation`, `endService`,
-  and `expectedWrites` values. An omitted `capture` selects `full`. The type check
+  `expectedWrites`, and `mainFolders` values. An omitted `capture` selects `full`. The type check
   fails when the request has a key that is neither a setting nor one of these
   values, so a new request-only value cannot reach the settings.
 - [`src/sidecar/paths.ts`](./paths.ts) holds `consumerRequire`, which resolves
@@ -265,9 +265,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `MainChanges` in [`src/sidecar/storybook-main-changes.ts`](./storybook-main-changes.ts) takes
   what each such path held before the first call and directly after each one, with every path
   below a folder that the load made. A copy into a folder with files counts only for the files
-  that it changed. After each load,
+  that it changed. Before the first process or thread of the load starts, the worker waits while
+  the parent looks with `walkFolders` in
+  [`src/sidecar/storybook-main-walk.ts`](./storybook-main-walk.ts) at the folders
+  that `watchMainFolders` took from the request. At the end of the load, `changedFolders` in
+  [`src/sidecar/storybook-main-walk-changes.ts`](./storybook-main-walk-changes.ts)
+  compares them with the disk. After each load,
   `MainReads.load` gives what the load read and these files and folders as the load left them, and
-  `src/sidecar.ts` sends both as a `mainLoad` event through `observeMainLoads`. The worker takes
+  `src/sidecar.ts` sends both as the `mainLoad` event of `mainLoadFrame` through `observeMainLoads`. The worker takes
   the digest of each repository file that the load opens for reading, from the descriptor
   before the caller reads, and it returns the resolved name of a read through
   a link beside the authored name. The request names the one field that the

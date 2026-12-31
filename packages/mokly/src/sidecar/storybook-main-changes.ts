@@ -5,11 +5,12 @@ import {
   copiedContents,
   folderNames,
   pathContent,
+  sameContent,
   treeContents,
 } from "./storybook-main-folders.js";
 import type { PathContent } from "./storybook-main-folders.js";
-import { physical } from "./storybook-main-reads.js";
-import type { MainMessage } from "./storybook-main-reads.js";
+import type { MainMessage } from "./storybook-main-messages.js";
+import { physical } from "./storybook-main-paths.js";
 
 /** A folder with entries before the first of the running copies into it. */
 interface Merge {
@@ -107,7 +108,7 @@ export class MainChanges {
       const same =
         content instanceof Set
           ? last instanceof Set && last.size > 0
-          : last === content && !this.#seen.has(file);
+          : sameContent(last, content) && !this.#seen.has(file);
       if (!same) changed.set(file, content);
     }
     this.#post({ kind: "write", files: [...changed.keys()] });

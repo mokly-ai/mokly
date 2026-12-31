@@ -134,6 +134,7 @@ fn failed_bundle_requests_never_publish_the_unserved_live_recipe() {
         capture: None,
         end_service: false,
         expected_writes: None,
+        main_folders: None,
     }));
     assert!(matches!(
         result,
@@ -199,6 +200,7 @@ fn edit_requests_never_offer_even_captured_results_and_full_requests_still_offer
             capture: Some(BundleCapture::ServeEdit),
             end_service: false,
             expected_writes: None,
+            main_folders: None,
         }))
         .unwrap()
         .into_bundle();

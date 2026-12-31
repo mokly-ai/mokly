@@ -25,7 +25,7 @@ import { resolutionMetadata } from "./postcss-resolution-evidence.js";
 import { withStorybookIo } from "./storybook-load.js";
 import { evaluatedMain } from "./storybook-main-candidate.js";
 import { MainChanges } from "./storybook-main-changes.js";
-import type { MainMessage } from "./storybook-main-reads.js";
+import type { MainMessage } from "./storybook-main-messages.js";
 import {
   observeHelpers,
   observeWrites,
@@ -73,7 +73,7 @@ function moduleDigest(file: string): string | null {
 }
 
 async function read(
-  { common, base, field }: MainRequest,
+  { common, base, field, walks }: MainRequest,
   paths: ModulePaths,
 ): Promise<Outcome> {
   const changes = new MainChanges(paths.sourceRoot, post);
@@ -98,7 +98,16 @@ async function read(
     },
   });
   observeWrites(changes);
-  observeHelpers((running) => post({ kind: "helper", running }));
+  let helped = false;
+  observeHelpers((running) => {
+    if (!helped && walks) {
+      const done = new Int32Array(new SharedArrayBuffer(4));
+      post({ kind: "walk", done });
+      Atomics.wait(done, 0, 0);
+    }
+    helped = true;
+    post({ kind: "helper", running });
+  });
   observeDescriptors(
     (fd, file) => {
       if (!paths.repositoryOwned(file)) return;

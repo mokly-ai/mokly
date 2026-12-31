@@ -40,6 +40,7 @@ impl StorybookReader for Runtime {
             module_resolution: side.module_resolution,
             folder: folder.into(),
             optional: !required,
+            main_folders: None,
         };
         let result = match self.pool.request(Call::ReadStorybook(params)) {
             Ok(MethodResult::Storybook(ReadStorybookReply::Loaded(result))) => result,
