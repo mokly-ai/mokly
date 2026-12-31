@@ -5,40 +5,49 @@ import type { ApiError } from "../../api/errors";
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
 
-import { sendRefusal, useNotedSend } from "./refusals";
-import type { PlacedRefusal, Spent } from "./state";
+import { holdsNotice, sendRefusal, useNotedSend } from "./refusals";
+import type { Refusals, Spent } from "./state";
 
-/** A refused send, with the branch and the key of the place that sent it. */
-interface Refused {
+/** The refusals of one branch's tab, which a branch change resets. */
+interface BranchRefusals {
   scope: string;
-  key: string;
-  error: ApiError;
-}
-
-/** The sends of one branch's tab, which a branch change resets. */
-interface Sends {
-  scope: string;
-  /** The place of the last send. */
-  key?: string;
-  /** A refusal of another place that stands through a send after it. */
-  stood?: Refused | undefined;
+  refusals: Refusals;
 }
 
 /** The one write of the Agent tab, which each of its places sends through. */
 export interface TabWrite {
-  /** The write, with the refusal that stands. */
+  /** The write, which holds no refusal itself. */
   send: Write;
-  /** The place that the refusal or failure of `send` belongs to. */
-  sentKey: string | undefined;
-  /** The refusal that the tab answers in its own way, with its place. */
-  refusal: PlacedRefusal | undefined;
+  /** The refusal or failure of the last send of each place. */
+  refusals: Refusals;
   /**
    * Send from the place of the key, and answer whether the send began: nothing
-   * goes while another send works. A send that waited for its files, as
-   * `later` says, leaves the refusal of another place in view, because the
-   * reader may not have seen it.
+   * goes while another send works. `seen` are the refusals at the reader's
+   * press. The place's own goes as its send begins, and those of the other
+   * places stay. `work` calls `taken` for each message that Mokly takes, which
+   * ends the notices of the other places, because a login or a sandbox can run
+   * the message. A refusal that came after the press stays through both,
+   * because the reader may not have seen it.
    */
-  write: (key: string, work: () => Promise<void>, later?: boolean) => boolean;
+  write: (
+    key: string,
+    work: (taken: () => void) => Promise<void>,
+    seen: Refusals,
+  ) => boolean;
+  /** Forget the refusal of a place. */
+  forget: (key: string) => void;
+  /** Forget the refusal of each place whose message no login could run. */
+  forgetNoLogin: () => void;
+}
+
+/** The refusals that `stays` keeps. */
+function keep(
+  refusals: Refusals,
+  stays: (error: ApiError, key: string) => boolean,
+): Refusals {
+  return Object.fromEntries(
+    Object.entries(refusals).filter(([key, error]) => stays(error, key)),
+  );
 }
 
 export function useTabWrite(
@@ -47,66 +56,76 @@ export function useTabWrite(
 ): TabWrite {
   const noted = useNotedSend(onSpent);
   // Send refuses a blank message itself, so the write can always be sent.
-  const write = useWrite(nothingToDo, alwaysSendable);
-  const { run, clearError } = write;
-  const [stored, setStored] = useState<Sends>({ scope });
-  const sends = stored.scope === scope ? stored : { scope };
-  const refused = useRef<Refused>(undefined);
+  const send = useWrite(nothingToDo, alwaysSendable);
+  const { run } = send;
+  const [stored, setStored] = useState<BranchRefusals>({ scope, refusals: {} });
+  // The visit of the branch, so that the answer to a send of an earlier visit
+  // changes nothing.
+  const visit = useRef({});
 
-  useEffect(
-    () =>
-      setStored((current) => (current.scope === scope ? current : { scope })),
+  useEffect(() => {
+    visit.current = {};
+    setStored((current) =>
+      current.scope === scope ? current : { scope, refusals: {} },
+    );
+  }, [scope]);
+
+  const change = useCallback(
+    (next: (refusals: Refusals) => Refusals) =>
+      setStored((current) => ({
+        scope,
+        refusals: next(current.scope === scope ? current.refusals : {}),
+      })),
     [scope],
+  );
+  const forget = useCallback(
+    (key: string) => change((all) => keep(all, (_, other) => other !== key)),
+    [change],
+  );
+  const forgetNoLogin = useCallback(
+    () =>
+      change((all) =>
+        keep(all, (error) => sendRefusal(error)?.kind !== "no-login"),
+      ),
+    [change],
   );
 
   // Every send and start of the tab runs here, so none leaves out the report
   // of its refusal.
-  const send = useCallback<TabWrite["write"]>(
-    (key, work, later = false) => {
+  const write = useCallback<TabWrite["write"]>(
+    (key, work, seen) => {
       let began = false;
       void run(async () => {
         began = true;
-        const last = refused.current;
-        refused.current = undefined;
-        setStored((current) => ({
-          scope,
-          key,
-          stood: later
-            ? last?.scope === scope
-              ? last
-              : current.stood
-            : undefined,
-        }));
+        const from = visit.current;
+        const answered: typeof change = (next) => {
+          if (visit.current === from) change(next);
+        };
+        const taken = () =>
+          answered((all) =>
+            keep(
+              all,
+              (error, other) => !holdsNotice(error) || seen[other] !== error,
+            ),
+          );
+        change((all) =>
+          keep(all, (error, other) => other !== key || seen[key] !== error),
+        );
         try {
-          await noted(work());
+          await noted(work(taken));
         } catch (caught) {
           const error = asApiError(caught) ?? unexpectedError();
-          refused.current = { scope, key, error };
-          throw caught;
+          answered((all) => ({ ...all, [key]: error }));
         }
       });
       return began;
     },
-    [run, noted, scope],
+    [run, noted, change],
   );
-  const clear = useCallback(() => {
-    refused.current = undefined;
-    setStored((current) => ({ ...current, stood: undefined }));
-    clearError();
-  }, [clearError]);
 
-  const { stood } = sends;
-  const error = write.error ?? stood?.error;
-  const sentKey = write.error ? sends.key : (stood?.key ?? sends.key);
-  const shown = useMemo(
-    () => ({ ...write, error, clearError: clear }),
-    [write, error, clear],
+  const refusals = useMemo(
+    () => (stored.scope === scope ? stored.refusals : {}),
+    [stored, scope],
   );
-  const refusal = useMemo(() => {
-    const answered = error && sendRefusal(error);
-    return answered && sentKey !== undefined
-      ? { key: sentKey, refusal: answered }
-      : undefined;
-  }, [error, sentKey]);
-  return { send: shown, sentKey, refusal, write: send };
+  return { send, refusals, write, forget, forgetNoLogin };
 }

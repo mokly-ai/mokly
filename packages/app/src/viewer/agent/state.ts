@@ -6,13 +6,14 @@ import type { Resource } from "../../data/use-resource";
 import type { AgentAccess } from "../agent-access";
 
 import type { LoginRequired } from "./no-login";
+import { sendRefusal } from "./refusals";
 import { closeChangesRow, currentTab, draftKey, rowTabs } from "./row-tabs";
 import type { RowTab, TabChoice } from "./row-tabs";
 
 /**
  * The rules of the Agent tab: what the body shows and what stands under the
  * log, over the row's rules of `row-tabs.ts`. They read the access rule, the
- * followed branch, the reader's choice and the last refusal of a send, and
+ * followed branch, the reader's choice and the refusals of the sends, and
  * they hold no state of their own.
  */
 
@@ -139,18 +140,18 @@ export function sheetHeight(foot: AgentFoot): "compact" | "expanded" {
   }
 }
 
-/** The key of a place, which a send's refusal belongs to. */
+/** The key of a place, which the refusal of its last send belongs to. */
 export function placeKey(place: FootPlace): string {
   if (place.kind === "session") return place.session.id;
   if (place.kind === "draft") return draftKey;
   return "branch:" + place.branch;
 }
 
-/** A refusal of the last send, with the key of the place that sent it. */
-export interface PlacedRefusal {
-  key: string;
-  refusal: SendRefusal;
-}
+/**
+ * Why Mokly did not take the last message of a place, by the key of the place.
+ * Each stands until the next send of its place.
+ */
+export type Refusals = Readonly<Record<string, ApiError>>;
 
 /** What the tab's body shows. */
 export type AgentView =
@@ -199,7 +200,7 @@ export function agentView(input: {
   follow: AgentFollowState | undefined;
   readerId: string;
   choice: TabChoice;
-  refusal: PlacedRefusal | undefined;
+  refusals: Refusals;
 }): AgentView {
   const { access, follow, shown } = input;
   if (access.kind === "loading") return { kind: "wait" };
@@ -215,16 +216,15 @@ export function agentView(input: {
   if (branch.status === "loading") return { kind: "wait" };
   if (branch.status === "error")
     return { kind: "error", error: branch.error, read: "branch" };
-  const foot = (place: FootPlace) =>
-    agentFoot({
+  const foot = (place: FootPlace) => {
+    const error = input.refusals[placeKey(place)];
+    return agentFoot({
       access,
       readerId: input.readerId,
       place,
-      refusal:
-        input.refusal?.key === placeKey(place)
-          ? input.refusal.refusal
-          : undefined,
+      refusal: error && sendRefusal(error),
     });
+  };
   if (branch.value === null) {
     const { name, listed } = shown;
     if (!canStart || shown.isDefault) return outside;

@@ -75,10 +75,10 @@ test("Try again after a day sends a refused message once, with a new upload", as
   await page.write(draft, "Look", "old");
   await page.send(draft);
   await page.answer(refused("unavailable"));
-  assert.equal(page.tab.current.send.error?.reason, "unavailable");
+  assert.equal(page.tab.current.refusals["draft"]?.reason, "unavailable");
   page.clocks(24 * hour);
   await page.send(draft);
-  assert.equal(page.tab.current.send.error, undefined);
+  assert.equal(page.tab.current.refusals["draft"], undefined);
   await page.accept(1, "new");
   await page.answer(created(agentSession({ id: "new" })));
   assert.deepEqual(await page.sent(), [["old"], ["new"]]);

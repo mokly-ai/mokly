@@ -20,7 +20,7 @@ import { forgetSettled } from "./refusals";
 import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
-import type { FootPlace, PlacedRefusal, Spent } from "./state";
+import type { FootPlace, Refusals, Spent } from "./state";
 import { useDraftFiles } from "./use-draft-files";
 import type { ComposerFiles } from "./use-draft-files";
 import type { MessageContextState } from "./use-message-context";
@@ -43,7 +43,7 @@ export interface AgentTabState {
   files: (place: FootPlace) => ComposerFiles;
   model: ModelChoice;
   setModel: (next: ModelChoice) => void;
-  /** The send of the place that the tab shows. */
+  /** The one send of every place, whose refusals are in `refusals`. */
   send: Write;
   /** Send this place's text with its files. */
   sendFrom: (place: FootPlace) => void;
@@ -61,10 +61,10 @@ export interface AgentTabState {
   rest: (session: AgentSession) => readonly SentMessage[] | undefined;
   /** The context that each send of the composer gives, and its chip. */
   context: MessageContextState;
-  /** The refusal of the last send, with its place. */
-  refusal: PlacedRefusal | undefined;
-  /** The key of the place whose send the last refusal or failure belongs to. */
-  sentKey: string | undefined;
+  /** The refusal or failure of the last send of each place. */
+  refusals: Refusals;
+  /** Forget the refusal of each place whose message no login could run. */
+  forgetNoLogin: () => void;
 }
 
 export function useAgentTab(input: {
@@ -91,8 +91,8 @@ export function useAgentTab(input: {
   const shownScope = useRef(scope);
   const filesOf = useDraftFiles(projectId, scope);
   const [model, setModel] = useState(defaultModelChoice);
-  const { send, sentKey, refusal, write } = useTabWrite(scope, input.onSpent);
-  const { clearError } = send;
+  const sends = useTabWrite(scope, input.onSpent);
+  const { send, refusals, write, forget, forgetNoLogin } = sends;
 
   useEffect(() => {
     shownScope.current = scope;
@@ -136,7 +136,7 @@ export function useAgentTab(input: {
   // Send messages to a session one at a time, oldest first: each waits for
   // the answer to the one before it, so the first starts a turn or waits,
   // and each later one steers that turn or waits with it. `sent` hears the
-  // messages left after each one that went. Each message and each start
+  // messages left after each one that Mokly took. Each message and each start
   // carries the composer's model and effort, and its context.
   const toSession = useCallback(
     async (
@@ -168,9 +168,9 @@ export function useAgentTab(input: {
       const message = texts[key] ?? "";
       const files = filesOf(key);
       if (message.trim().length === 0 || files.held) return;
-      clearError();
+      forget(key);
       const { model: chosen, effort } = model;
-      const sendWith = async (ids: readonly string[]) => {
+      const sendWith = async (ids: readonly string[], taken: () => void) => {
         const given = { ...withContext(shown), ...withAttachments(ids) };
         if (place.kind === "session") {
           const attachments = ids.map((attachmentId) => ({ attachmentId }));
@@ -200,11 +200,14 @@ export function useAgentTab(input: {
             }),
           );
         }
+        taken();
         change(scope, (tab) => ({ texts: { ...tab.texts, [key]: "" } }));
         files.sent();
         contextSent();
       };
-      files.send((ids, later) => write(key, () => sendWith(ids), later));
+      files.send((ids) =>
+        write(key, (taken) => sendWith(ids, taken), refusals),
+      );
     },
     [
       texts,
@@ -213,7 +216,8 @@ export function useAgentTab(input: {
       scope,
       model,
       write,
-      clearError,
+      refusals,
+      forget,
       toSession,
       projectId,
       branchId,
@@ -236,14 +240,20 @@ export function useAgentTab(input: {
       const works = send.pending || filesOf(key).renewing;
       if (messages.length === 0 || works) return;
       setRest(key, messages);
-      write(key, () =>
-        forgetSettled(
-          toSession(session.id, messages, (rest) => setRest(key, rest)),
-          () => setRest(key),
-        ),
+      write(
+        key,
+        (taken) =>
+          forgetSettled(
+            toSession(session.id, messages, (rest) => {
+              taken();
+              setRest(key, rest);
+            }),
+            () => setRest(key),
+          ),
+        refusals,
       );
     },
-    [setRest, filesOf, send.pending, write, toSession],
+    [setRest, filesOf, send.pending, write, refusals, toSession],
   );
 
   return {
@@ -272,7 +282,7 @@ export function useAgentTab(input: {
     sendAgain,
     rest: (session) => held.rests[session.id],
     context,
-    refusal,
-    sentKey,
+    refusals,
+    forgetNoLogin,
   };
 }

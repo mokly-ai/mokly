@@ -15,7 +15,6 @@ import type { Configuration } from "../../../api/types";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
 import { defaultModelChoice } from "../../../viewer/agent/model";
-import { sendRefusal } from "../../../viewer/agent/refusals";
 import { agentView } from "../../../viewer/agent/state";
 import type { TabAccess } from "../../../viewer/agent/state";
 import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
@@ -74,7 +73,6 @@ const paused = new ApiError({
 /** The tab's state on the reader's own session, with a draft in the field. */
 function tabState(error: ApiError | undefined): AgentTabState {
   const nothing = () => undefined;
-  const refused = error && sendRefusal(error);
   return {
     choice: { selected: "own", draft: false },
     select: nothing,
@@ -86,7 +84,7 @@ function tabState(error: ApiError | undefined): AgentTabState {
     setModel: nothing,
     send: {
       pending: false,
-      error,
+      error: undefined,
       sendable: true,
       working: false,
       run: async () => undefined,
@@ -100,8 +98,8 @@ function tabState(error: ApiError | undefined): AgentTabState {
     sendAgain: nothing,
     rest: nothing,
     context: noContext,
-    refusal: refused && { key: "own", refusal: refused },
-    sentKey: error ? "own" : undefined,
+    refusals: error ? { own: error } : {},
+    forgetNoLogin: nothing,
   };
 }
 
@@ -143,7 +141,7 @@ async function drawn(
               shown: madeBranch,
               readerId: reader.id,
               choice: tab.choice,
-              refusal: tab.refusal,
+              refusals: tab.refusals,
             }),
             follow,
             apply: nothing,
