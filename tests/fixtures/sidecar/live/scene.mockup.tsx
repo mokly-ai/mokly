@@ -1,4 +1,5 @@
 import { use, useEffect, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import {
   MockLink,
@@ -78,6 +79,7 @@ export const Scene = defineComponent({
             <img alt="CommonJS monitor" src={`${commonJsAsset}?scale=2#icon`} />
             <p>{process.env.NODE_ENV ?? "Unset mode"}</p>
             <p>{reviewMaterialKey({ label })}</p>
+            <p>{renderToStaticMarkup(<b>React server peer</b>)}</p>
             <p>{effectRan ? "Effect ran" : "Effect did not run"}</p>
             <button onClick={() => open(true)}>Open links</button>
             <button onClick={() => fail(true)}>Fail the view</button>

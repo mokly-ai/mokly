@@ -91,8 +91,10 @@ export function bundleOptions({
   } satisfies Parameters<typeof build>[0];
 }
 
-/** Keep the server's package conditions and loaders for both output targets. */
-export function consumerOptions(params: BundleParams) {
+export function consumerOptions(
+  params: BundleParams,
+  platform: "node" | "browser" = "node",
+) {
   const settings = params.moduleResolution;
   return {
     absWorkingDir: path.resolve(
@@ -102,7 +104,7 @@ export function consumerOptions(params: BundleParams) {
     absPaths: ["metafile", "log"],
     bundle: true,
     write: false,
-    platform: "node",
+    platform,
     jsx: "automatic",
     metafile: true,
     logLevel: "silent",

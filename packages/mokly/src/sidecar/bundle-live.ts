@@ -18,7 +18,7 @@ import { planNative } from "./native-plan.js";
 import { nativeLogOverride, nativeResolveFilter } from "./native-resolution.js";
 import type { Resolution } from "./native-resolution.js";
 import { partOfFile } from "./part-renderers.js";
-import { consumerRequire } from "./paths.js";
+import { consumerDirectory } from "./paths.js";
 import { consumerPlugins } from "./plugins.js";
 import type { BundleInputs } from "./plugins.js";
 import { PlanLookup } from "./resolution-plan.js";
@@ -102,12 +102,12 @@ async function compilePart(
   };
   let paths: ModulePaths | undefined;
   try {
+    await consumerDirectory(params);
     const sources = (paths = await ModulePaths.create(params));
-    const require = await consumerRequire(params, sources);
     function build(resolution: Resolution) {
       const native = resolution.mode === "native";
       return compile({
-        ...consumerOptions(params),
+        ...consumerOptions(params, "browser"),
         format: "esm",
         target: "es2022",
         minify: true,
@@ -125,7 +125,7 @@ async function compilePart(
         logOverride: nativeLogOverride,
         plugins: [
           moduleFiles(inputs, undefined, params.moduleResolution.aliases),
-          ...consumerPlugins(params, inputs, require, sources, {
+          ...consumerPlugins(params, inputs, undefined, sources, {
             resolution,
             ...(native && { resolveFilters: [nativeResolveFilter] }),
             browser: liveModules(
@@ -133,7 +133,6 @@ async function compilePart(
               sources,
               handles,
               params.parts?.[part]?.renderer,
-              native,
             ),
           }),
         ],

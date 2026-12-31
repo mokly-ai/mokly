@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
-import { isBuiltin } from "node:module";
 import path from "node:path";
 
 import type { Generation } from "./bundle.js";
@@ -42,7 +41,6 @@ export function liveModules(
   paths: ModulePaths,
   handles: readonly string[],
   renderer: string | undefined,
-  native: boolean,
 ): BrowserModules {
   const bindings = bindingFiles(generation);
   const registered = new Set<string>();
@@ -60,14 +58,6 @@ export function liveModules(
   const rendererPath = renderer && path.resolve(paths.sourceRoot, renderer);
   const clientSource = () =>
     fs.readFile(new URL("../live/client.bundle.mjs", import.meta.url), "utf8");
-  const nodeImport = (name: string) =>
-    native
-      ? { path: name, external: true }
-      : {
-          errors: [
-            { text: `browser compile cannot import Node built-in ${name}` },
-          ],
-        };
   return {
     css(file) {
       const map = generation.maps?.[file];
@@ -144,16 +134,9 @@ export function liveModules(
             return { path: await paths.resolve(args.path) };
         },
       );
-      build.onResolve({ filter: /^(node:|mokly:)/ }, (args) =>
-        args.path.startsWith("node:")
-          ? nodeImport(args.path)
-          : {
-              errors: [{ text: "Mokly's generation runtime is reserved" }],
-            },
-      );
-      build.onResolve({ filter: /^[^./]/ }, (args) => {
-        if (isBuiltin(args.path)) return nodeImport(args.path);
-      });
+      build.onResolve({ filter: /^mokly:/ }, () => ({
+        errors: [{ text: "Mokly's generation runtime is reserved" }],
+      }));
     },
   };
 }

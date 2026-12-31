@@ -23,15 +23,24 @@ const requireKinds: ReadonlySet<ImportKind> = new Set([
   "require-resolve",
 ] as const);
 
-/** The selection of a Node-platform esbuild bundle for one kind of import. */
+/** The selection of an esbuild bundle for one kind of import. */
 export function bundleSelection(
-  options: Pick<BuildOptions, "conditions" | "mainFields">,
+  options: Pick<BuildOptions, "conditions" | "mainFields" | "platform">,
   kind: ImportKind | undefined,
 ): Required<PackageSelection> {
-  const conditions = new Set(["node", ...(options.conditions ?? ["module"])]);
+  const browser = options.platform === "browser";
+  const conditions = new Set([
+    browser ? "browser" : "node",
+    ...(options.conditions ?? ["module"]),
+  ]);
   if (kind && importKinds.has(kind)) conditions.add("import");
   if (kind && requireKinds.has(kind)) conditions.add("require");
-  return { mainFields: options.mainFields ?? ["main", "module"], conditions };
+  return {
+    mainFields:
+      options.mainFields ??
+      (browser ? ["browser", "module", "main"] : ["main", "module"]),
+    conditions,
+  };
 }
 
 /** The `exports` that esbuild uses. A top-level `null` counts as no `exports`. */

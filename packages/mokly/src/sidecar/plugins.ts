@@ -8,6 +8,10 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import { assetModule, assetType, consumerLoader } from "./asset-imports.js";
 import { resolveBesideCopy } from "./base-copies.js";
 import type { BaseCopies } from "./base-copies.js";
+import {
+  browserResolution,
+  disabledBrowserModule,
+} from "./browser-resolution.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
 import { detail } from "./errors.js";
 import { fileState } from "./file-states.js";
@@ -55,7 +59,7 @@ interface ConsumerPluginOptions {
 export function consumerPlugins(
   params: BundleParams,
   inputs: BundleInputs,
-  require: ConsumerRequire,
+  require: ConsumerRequire | undefined,
   paths: ModulePaths,
   {
     runtimeKey = "mokly:runtime",
@@ -68,7 +72,7 @@ export function consumerPlugins(
 ): Plugin[] {
   const storyUses = !browser && params.storiesFiles.length > 0;
   return [
-    require.peerPlugin,
+    ...(require ? [require.peerPlugin] : []),
     ...(browser
       ? []
       : [
@@ -166,27 +170,30 @@ export function consumerPlugins(
             loader: loader as Loader,
           };
         });
-        if (browser) browser.setup(build);
-        else serverModules(build, params, paths, runtimeKey);
-        build.onResolve(
-          { filter: /^(react|react-dom)(\/.*)?$/ },
-          async (args) => {
-            if (args.pluginData === "consumer-peer") return;
-            try {
-              const peer = await require.resolvePeer(args.path);
-              if (browser && !path.isAbsolute(peer))
-                throw new Error(
-                  `browser compile cannot import Node built-in ${peer}`,
-                );
-              return {
-                path: browser ? inputs.copies.resolved(peer) : peer,
-                external: !browser,
-              };
-            } catch (error) {
-              return { errors: [{ text: detail(error) }] };
-            }
-          },
-        );
+        if (browser) {
+          browser.setup(build);
+          browserResolution(
+            build,
+            paths,
+            inputs.copies,
+            resolution.mode === "native",
+          );
+        } else serverModules(build, params, paths, runtimeKey);
+        if (require)
+          build.onResolve(
+            { filter: /^(react|react-dom)(\/.*)?$/ },
+            async (args) => {
+              if (args.pluginData === "consumer-peer") return;
+              try {
+                return {
+                  path: await require.resolvePeer(args.path),
+                  external: true,
+                };
+              } catch (error) {
+                return { errors: [{ text: detail(error) }] };
+              }
+            },
+          );
         build.onResolve({ filter: /\.css$/ }, async (args) => {
           if (args.pluginData === "css-resolved") return;
           const { resolved, directory } = await resolveBesideCopy(
@@ -197,6 +204,7 @@ export function consumerPlugins(
             inputs.copies,
           );
           if (resolved.errors.length) return { errors: resolved.errors };
+          if (browser && disabledBrowserModule(resolved)) return;
           try {
             const file = await importPath(
               paths,
@@ -251,6 +259,7 @@ export function consumerPlugins(
                 { text: `browser compile cannot import ${resolved.path}` },
               ],
             };
+          if (browser && disabledBrowserModule(resolved)) return;
           if (
             resolved.errors.length ||
             resolved.external ||

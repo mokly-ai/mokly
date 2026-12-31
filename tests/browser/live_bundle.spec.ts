@@ -38,6 +38,7 @@ test("the live render replaces the static view after commit and restores it on f
     await expect(rendered.getByText("Effect ran")).toBeVisible();
     await expect(rendered.getByText("Saved slot")).toBeVisible();
     await expect(rendered.getByText("production")).toBeVisible();
+    await expect(rendered.getByText("<b>React server peer</b>")).toBeVisible();
     await expect(heading).toHaveCSS("color", "rgb(128, 0, 128)");
     await expect(heading.locator("..")).toHaveClass(host.className);
     await expect(monitor).toHaveAttribute("src", host.assetUrl);

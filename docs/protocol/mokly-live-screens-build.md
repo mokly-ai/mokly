@@ -22,7 +22,8 @@ the same side:
 - the same compiler, under the
   [compiler configuration](./mokly-configuration-compiler.md): esbuild or the
   [Vite adapter](./mokly-vite-adapter.md);
-- the same module resolution, import rules, and dependency installation;
+- the same import rules and dependency installation, with browser package
+  resolution for the esbuild compile, including for React and React DOM;
 - the same class maps of the CSS Modules, so the classes of the live render
   match the collected styles;
 - the same [asset addresses](./mokly-imported-assets.md#asset-tokens), so an
@@ -31,6 +32,12 @@ the same side:
   annotations and mocks of the part's Storybook folder;
 - the same defined values, such as `process.env.NODE_ENV`, and the same public
   environment values that the server compile gives.
+
+The esbuild browser compile selects the `browser` export condition in place of
+`node`. Its default package field order is `browser`, `module`, then `main`.
+It applies browser field maps. It keeps the authored conditions, field order,
+aliases, TypeScript paths, extensions, and loaders. All parts of a view share
+the React runtime selected from the configuration directory.
 
 A stylesheet import gives no browser code, because the document already holds
 the collected styles. In the browser, `@mokly/mokly` resolves to a browser

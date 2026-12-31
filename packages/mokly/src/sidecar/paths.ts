@@ -34,6 +34,18 @@ export interface ConsumerRequire extends NodeJS.Require {
   storybook(): Awaited<ReturnType<typeof storybookFrameworks>> | undefined;
 }
 
+export async function consumerDirectory(
+  params: Pick<BundleParams, "sourceRoot" | "configurationDirectory">,
+): Promise<string> {
+  const directory = path.resolve(
+    params.sourceRoot,
+    params.configurationDirectory,
+  );
+  if (!inside(params.sourceRoot, await fs.realpath(directory)))
+    throw new Error("configuration directory is outside sourceRoot");
+  return directory;
+}
+
 /**
  * Resolve peers from the configuration directory under this side's policy.
  * `observers` hold the plugins that record the lookups of the compile.
@@ -44,12 +56,7 @@ export async function consumerRequire(
   mainLoad?: StorybookMainCache | "deferred",
   observers: readonly Plugin[] = [],
 ): Promise<ConsumerRequire> {
-  const directory = path.resolve(
-    params.sourceRoot,
-    params.configurationDirectory,
-  );
-  if (!inside(params.sourceRoot, await fs.realpath(directory)))
-    throw new Error("configuration directory is outside sourceRoot");
+  const directory = await consumerDirectory(params);
   const native = sideRequire(paths, path.join(directory, "package.json"));
   const peers = new Map<string, string | Error>();
   let resolver: PluginBuild | undefined;
