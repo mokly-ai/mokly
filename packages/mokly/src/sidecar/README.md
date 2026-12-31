@@ -1356,7 +1356,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   selected for the life of the process, because Node resolves an import once. It
   records a `require` under the folder of its importer, because Node shares that
   lookup in the folder. Its `repositoryLoads` gives the repository files behind
-  each installed module of a generation.
+  each installed module of a generation. On both sides, it also keeps the digest
+  of each repository file from the moment that Node loads it, because a later
+  edit does not change the module. A load for a file that Node did not load, such
+  as the path that a `createRequire` names, has no known caller, so `loadedFiles`
+  adds it to each render.
+  [`vite-render-loads.ts`](./vite-render-loads.ts) adds the files behind the
+  modules of a render to its result. It follows the module graph from the module
+  of the handle, its renderer, and its preview, and returns at once in a process
+  that loaded no repository file.
   [`vite-react-peers.ts`](./vite-react-peers.ts) builds that table after setup
   using the setup's aliases. A selected copy whose manifest links to itself gives
   `null` for the manifest and the known subpaths. Mokly's first resolver claims React imports and

@@ -71,6 +71,7 @@ fn a_base_store_hit_with_the_head_generation_keeps_its_extraction_root() {
                 resources: vec![],
                 components: vec![],
                 links: vec![],
+                repository_loads: Default::default(),
             }),
         });
         let document = saved.clone();

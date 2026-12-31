@@ -1,5 +1,7 @@
 //! Package-owned error documents for saved Storybook views.
 
+use std::collections::BTreeMap;
+
 use mokly_catalogue::diagnostic::{STORY_RENDER_FAILED, Warning, WarningSubject};
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
@@ -97,6 +99,7 @@ pub(crate) fn compose(
         resources: Vec::new(),
         components: vec![parent.into()],
         links: Vec::new(),
+        repository_loads: BTreeMap::new(),
     })
 }
 

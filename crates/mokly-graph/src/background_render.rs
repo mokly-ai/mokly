@@ -11,10 +11,9 @@ use tracing::{Span, field};
 use crate::background::{BackgroundMiss, BackgroundRead, BackgroundWorker, Completion};
 use crate::cache::Artifact;
 use crate::closure::{Closure, ClosureBuilder};
-use crate::document_store::StoreKey;
 use crate::error::{GraphError, InternalError, Result};
 use crate::session::Session;
-use crate::session_lookup::DocumentRead;
+use crate::session_lookup::{DocumentMiss, DocumentRead};
 use crate::session_render::Finish;
 use crate::types::RenderGeneration;
 use crate::workers::ArtifactWorker;
@@ -81,10 +80,10 @@ impl BackgroundWorker for Read<'_> {
                 .session
                 .finish_artifact(route, read, Finish::Background)
                 .map(BackgroundRead::Complete),
-            DocumentRead::Miss(key) => Ok(BackgroundRead::Miss(Box::new(Miss {
+            DocumentRead::Miss(miss) => Ok(BackgroundRead::Miss(Box::new(Miss {
                 session: self.session.clone(),
                 route: route.into(),
-                key,
+                miss,
                 eligible: self.session.background_root_eligible(route),
                 span: Span::current(),
             }))),
@@ -95,7 +94,7 @@ impl BackgroundWorker for Read<'_> {
 struct Miss {
     session: Session,
     route: String,
-    key: Option<StoreKey>,
+    miss: DocumentMiss,
     eligible: bool,
     span: Span,
 }
@@ -129,7 +128,7 @@ impl Miss {
             let bytes = prepared
                 .input_bytes()
                 .saturating_add(prepared.fragment().map_or(0, fragment_weight::retained))
-                .saturating_add(self.key.as_ref().map_or(0, |key| key.0.capacity()))
+                .saturating_add(self.miss.capacity())
                 .saturating_add(self.route.capacity())
                 .saturating_add(mem::size_of::<Self>())
                 .saturating_add(mem::size_of::<Prepared<'_>>())
@@ -139,12 +138,12 @@ impl Miss {
         let Miss {
             session,
             route,
-            key,
+            miss,
             ..
         } = self;
         let job = Prepared {
             session: &session,
-            attempt: Mutex::new(Some(Attempt { prepared, key })),
+            attempt: Mutex::new(Some(Attempt { prepared, miss })),
         };
         session.state.workers.document(&route, &job)
     }
@@ -157,7 +156,7 @@ struct Prepared<'a> {
 
 struct Attempt {
     prepared: Option<PreparedRoot>,
-    key: Option<StoreKey>,
+    miss: DocumentMiss,
 }
 
 impl ArtifactWorker for Prepared<'_> {
@@ -170,7 +169,7 @@ impl ArtifactWorker for Prepared<'_> {
             .ok_or(InternalError::PreparedRootConsumed)?;
         let composed = self
             .session
-            .compose_miss(route, attempt.key, attempt.prepared)?;
+            .compose_miss(route, attempt.miss, attempt.prepared)?;
         self.session
             .finish_artifact(route, composed, Finish::Background)
     }

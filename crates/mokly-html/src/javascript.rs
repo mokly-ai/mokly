@@ -104,6 +104,8 @@ impl Engine<'_> {
         let tokens = request.slots;
         self.styles.extend(result.styles.clone());
         self.resources.extend(result.resources.clone());
+        self.repository_loads
+            .extend(std::mem::take(&mut result.repository_loads));
         self.warnings.extend(result.warnings.clone());
         let page = entry.content.kind() == EntryKind::Page;
         let html = if page {

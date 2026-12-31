@@ -114,6 +114,7 @@ fn instance(key: &str, component: &str, slot: Option<(&str, bool)>) -> Composed 
         resources: vec![],
         components: vec![component.into()],
         links: vec![],
+        repository_loads: Default::default(),
     }
 }
 

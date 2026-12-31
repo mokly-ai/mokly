@@ -61,9 +61,11 @@ impl Session {
     ) -> Result<RenderRead> {
         match self.raw_lookup(route, fallback)? {
             DocumentRead::Hit(read) => Ok(read),
-            DocumentRead::Miss(key) => match fallback {
-                Some(artifact) => Ok(RenderRead::local(artifact.clone())),
-                None => self.compose_miss(route, key, None),
+            DocumentRead::Miss(miss) => match fallback {
+                Some(artifact) if !self.state.cache.is_base() => {
+                    Ok(RenderRead::local(artifact.clone()))
+                }
+                _ => self.compose_miss(route, miss, None),
             },
         }
     }

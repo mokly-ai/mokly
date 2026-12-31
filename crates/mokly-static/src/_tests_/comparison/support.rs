@@ -77,6 +77,7 @@ pub(super) fn historical_page() -> Arc<Artifact> {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     })
 }

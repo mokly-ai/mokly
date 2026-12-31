@@ -47,6 +47,7 @@ pub(super) fn records(count: usize) -> Vec<Record> {
             components: vec![],
             links: vec![],
             warnings: vec![],
+            repository_loads: Default::default(),
         }),
     };
     let document = Arc::new(EncodedView::encode(&artifact).unwrap());

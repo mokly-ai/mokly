@@ -63,7 +63,7 @@ that reduces room for fitting catalogues, a scan-resistant order that still miss
 the bound, and a Serve head capture read by the base, because it only serves Changes and adds a copy.
 
 In Serve and in a build with Changes, render sharing goes one way, from the head to the base. Under an equal
-document or fragment key, the base can reuse a head render. A head read takes only renders that the head made. The
+document or fragment key, the base can reuse a head render, unless the render [loaded a repository file](./mokly-vite-adapter-installed-packages.md#loads-during-a-render) that differs on the base. A head read takes only renders that the head made. The
 base keeps its own entries. When the base renders an item first, the head renders the item when it needs it.
 Stylesheets share entries by output identity. On a head cache miss, Serve reads the
 [render store](./mokly-render-store.md) or renders on the head root. The

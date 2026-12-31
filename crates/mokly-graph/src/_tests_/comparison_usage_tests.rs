@@ -37,6 +37,7 @@ fn comparison_usage_preserves_document_metadata_absence_and_source_errors() {
                 resources: vec![],
                 components: vec![],
                 links: vec![],
+                repository_loads: Default::default(),
             })))),
         RenderGenerationMock::comparison_document
             .some_call(matching!("absent/index.html"))

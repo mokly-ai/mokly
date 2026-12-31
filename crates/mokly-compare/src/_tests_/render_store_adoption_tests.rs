@@ -34,6 +34,7 @@ fn buffer(documents: &[(&str, &[u8])]) -> SegmentBuffer {
                 components: vec![],
                 links: vec![],
                 warnings: vec![],
+                repository_loads: Default::default(),
             }),
         };
         let document = EncodedView::encode(&artifact).unwrap();

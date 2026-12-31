@@ -176,7 +176,7 @@ pub(super) fn head(
                         "<!doctype html><html><head><title>Page</title></head><body>{}</body></html>",
                         call.generation
                     ),
-                    resources: vec![],
+                    resources: vec![], repository_loads: Default::default(),
                 }))
             })),
         PoolMock::record_served_render

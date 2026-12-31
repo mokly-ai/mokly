@@ -1,21 +1,32 @@
 //! Every base runtime shares renders one way, from the head, and keeps the `end_service` mark of
 //! its head.
 
+use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
+use mokly_graph::base_files::BaseFiles;
 use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::runtime::Runtime;
 use crate::side::BaseSide;
 
+static BASES: AtomicU64 = AtomicU64::new(1);
+
 impl Runtime {
     /// This side's access to the render cache. A base reads head renders under equal keys and
-    /// keeps its own renders apart, so a head read never takes a render that a base made.
-    pub(crate) fn cache_handle(&self) -> RenderCacheHandle {
+    /// keeps its own renders apart, so a head read never takes a render that a base made. The
+    /// files at `root` prove that a head render loaded the same repository files. A key of Vite
+    /// can miss a file that only the render loads, so each of its bases keeps its own renders.
+    pub(crate) fn cache_handle(&self, root: &Path, vite: bool) -> RenderCacheHandle {
         let cache = RenderCacheHandle::new(self.cache.clone());
         match &self.head_styles {
-            Some(_) => cache.for_base(),
+            Some(_) => cache.for_base(Arc::new(BaseFiles::new(
+                self.tree.clone(),
+                root.to_path_buf(),
+                vite.then_some(self.base_number),
+            ))),
             None => cache,
         }
     }
@@ -41,6 +52,7 @@ impl Runtime {
             base,
             self.style_references.clone(),
         );
+        runtime.base_number = BASES.fetch_add(1, Ordering::Relaxed);
         runtime.end_service = self.end_service;
         runtime.document_store = self.document_store.clone();
         runtime.from_serve_head = self.serve_head();

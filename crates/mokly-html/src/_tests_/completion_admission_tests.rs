@@ -87,6 +87,7 @@ fn custom_composer_default_never_prepares_a_root_or_bypasses_its_composition() {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         },
     )));
     let catalogue = support::prepared("");

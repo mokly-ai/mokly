@@ -39,6 +39,7 @@ fn packing_keeps_views_with_usage_larger_than_the_capture_bound() {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     });
     assert!(EncodedView::encode(&artifact).unwrap().retained_bytes() > BOUND);

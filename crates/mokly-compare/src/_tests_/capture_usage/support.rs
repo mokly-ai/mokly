@@ -58,6 +58,7 @@ pub(super) fn captured(
                         resources: vec![],
                         components: vec![],
                         links: vec![],
+                        repository_loads: Default::default(),
                     }),
                 };
                 (

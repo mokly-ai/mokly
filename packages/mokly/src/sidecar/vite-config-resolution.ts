@@ -21,7 +21,7 @@ import {
   sideModule,
 } from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
-import { recordNodeImport } from "./vite-node-loads.js";
+import { recordNodeImport, recordNodeLoad } from "./vite-node-loads.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { SetupLoad } from "./vite-setup-load.js";
 import type { SetupRecord } from "./vite-setup-record.js";
@@ -138,8 +138,8 @@ function registerSetupHooks(): void {
                 native: (run) => active.exit(run),
               })
             : sideModule(paths, specifier, context, next(specifier, context));
-          recordNodeImport(context, result.url);
         } else result = next(specifier, context);
+        if (scope) recordNodeImport(context, result.url);
         recordLocalModule(result.url);
         if (setup) load?.add(result.url, setup);
         return result;
@@ -148,6 +148,7 @@ function registerSetupHooks(): void {
       }
     },
     load(url, context, nextLoad) {
+      if (active.getStore()) recordNodeLoad(url);
       const paths = viteConfigLookup()?.paths;
       const loaded = nextLoad(url, context);
       return paths && (!mixedLoadHooksSupported || mappedSide(paths))

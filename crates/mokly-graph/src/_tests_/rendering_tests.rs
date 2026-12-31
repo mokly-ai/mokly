@@ -74,6 +74,7 @@ fn injected_unsafe_markdown_output_keeps_its_file_and_exact_reason() {
         resources: Vec::new(),
         components: Vec::new(),
         links: Vec::new(),
+        repository_loads: Default::default(),
     };
     let plan = DocumentPlan {
         resource_key: "test".into(),

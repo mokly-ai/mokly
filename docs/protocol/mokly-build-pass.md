@@ -86,7 +86,7 @@ they would also render the base side of each equal-key view.
 
 Each side of a build with Changes has a handle on the same
 [render cache](./mokly-runtime.md#render-graph-and-cache). Under equal document
-and fragment keys, the base can reuse a head render. The head reads only head
+and fragment keys, the base can reuse a head render, under the rule for [loads during a render](./mokly-vite-adapter-installed-packages.md#loads-during-a-render). The head reads only head
 renders. If move pairing or an earlier comparison renders an item on the base
 first, the head renders the item when it needs it. Stylesheets share entries
 by output identity.
@@ -97,16 +97,15 @@ then enter the current output. Rejected: a side marker in every key, because
 the base would then render every unchanged view again.
 
 The view pass reads the head and then the base of each view. The slot makes
-both reads, unless a [lead read](#lead-reads) already read the head. For an
-equal-key view, the base uses the head composition from the cache. When that
-entry leaves the cache, the base uses the head composition held by the slot.
-Each side resolves its resource closure from its own sources and keeps its own
-warnings and link facts.
+both reads, unless a [lead read](#lead-reads) already read the head. When the
+base can reuse the head render and its entry left the cache, the base uses the
+head composition held by the slot. Each side resolves its resource closure from
+its own sources and keeps its own warnings and link facts.
 
-Decision: an equal-key base read that misses the render cache takes the head
-composition of its slot. Rejected: a hold of the documents of each slot in the
-render cache, because it changes the eviction rule of the render cache that
-Serve shares, and the held documents push other documents out.
+Decision: a base read that can reuse the head render and misses the render cache
+takes the head composition of its slot. Rejected: a hold of the documents of
+each slot in the render cache, because it changes the eviction rule of the
+render cache that Serve shares, and the held documents push other documents out.
 
 ## Window
 

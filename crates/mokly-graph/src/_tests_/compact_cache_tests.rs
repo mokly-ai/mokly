@@ -50,6 +50,7 @@ pub(super) fn document() -> Arc<Artifact> {
             resources: vec!["image.svg".into()],
             components: vec!["card".into()],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     })
 }

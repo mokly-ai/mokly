@@ -47,6 +47,7 @@ pub(super) fn artifact() -> Arc<Artifact> {
             components: vec!["card".into()],
             warnings: vec![collection_support::warning("stored")],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     })
 }
