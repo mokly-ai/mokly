@@ -76,7 +76,7 @@ test("`require.resolve` on a Vite base gives the repository files of the base", 
   const files = `[
   require.resolve("color"),
   require.resolve("color", { paths: ["/no-folder", __dirname] }),
-  require.resolve("size"),
+  require.resolve("size", { paths: undefined }),
 ]`;
   await write(
     path.join(fixture.modules, "installed/index.js"),
@@ -216,6 +216,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const files = [
   require.resolve("color", { paths: [${JSON.stringify(other)}] }),
+  require.resolve("color/dist/late.js", { paths: [import.meta.dirname] }),
   require.resolve("color", { file: ${JSON.stringify(path.join(fixture.modules, "size/index.js"))} }),
 ];
 fs.writeFileSync("made.json", "{}");
@@ -240,6 +241,7 @@ export default { define: { FILES: JSON.stringify(files) } };`,
     const expected = [
       path.join(head, "packages/color/dist/late.js"),
       path.join(fixture.root, "packages/shade/index.js"),
+      path.join(fixture.root, "packages/color/src/late.js"),
       path.join(fixture.modules, "size/index.js"),
       "MODULE_NOT_FOUND",
     ].join("|");

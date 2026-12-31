@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
-import { nodeFile } from "./vite-node-files.js";
+import { nodeFile, sideModule } from "./vite-node-files.js";
 
 /** The paths of the base that a hook serves now, or nothing on another side. */
 type BasePaths = () => ModulePaths | undefined;
@@ -157,17 +157,19 @@ function baseFile(
   call: Request,
 ): string {
   const { request, importer, options, find } = call;
-  // With options, the caller tells where to search, and the hooks do not know them.
+  // With an option, the caller tells where to search, and the hooks do not know it.
+  const chosen = Object.values(options ?? {}).some((value) => value != null);
   const hooked =
-    !options && active.some(({ paths }) => baseSource(paths, importer));
+    !chosen && active.some(({ paths }) => baseSource(paths, importer));
   let found: string;
   try {
     found = find(request, options);
   } catch (error) {
     if (!viteMissingImport(error)) throw error;
     try {
-      if (hooked) return runHooks(active, conditions, call);
-      found = findInInstallation(active, call);
+      return hooked
+        ? runHooks(active, conditions, call)
+        : mapFile(active, conditions, call, findInInstallation(active, call));
     } catch {
       // The error of Node names the request, and not the installation.
       throw error;
@@ -179,11 +181,9 @@ function baseFile(
   const mapped = active.some(({ paths }) => hasBaseFile(paths, real));
   if (!mapped && !hooked) return found;
   try {
-    return runHooks(
-      active,
-      conditions,
-      mapped ? { ...call, request: found, find: () => found } : call,
-    );
+    return mapped
+      ? mapFile(active, conditions, call, found)
+      : runHooks(active, conditions, call);
   } catch {
     // A load of the file has its own check.
     return found;
@@ -208,11 +208,39 @@ function findInInstallation(
   return find(request, { ...options, paths: folders });
 }
 
+/** The base file for a file that Node found. The hooks only record it. */
+function mapFile(
+  active: readonly ActiveHook[],
+  conditions: string[],
+  call: Request,
+  found: string,
+): string {
+  const context = requestContext(conditions, call);
+  let url = pathToFileURL(found).href;
+  for (const { paths } of active)
+    ({ url } = sideModule(paths, call.request, context, { url }));
+  const file = fileURLToPath(url);
+  return runHooks(active, conditions, {
+    ...call,
+    request: file,
+    find: () => file,
+  });
+}
+
+function requestContext(
+  conditions: string[],
+  { importer }: Request,
+): ResolveHookContext {
+  const parentURL = pathToFileURL(importer).href;
+  return { conditions, importAttributes: {}, parentURL };
+}
+
 function runHooks(
   active: readonly ActiveHook[],
   conditions: string[],
-  { request, importer, options, find }: Request,
+  call: Request,
 ): string {
+  const { request, options, find } = call;
   let [name, foundUrl] = ["", ""];
   const next = (
     [hook, ...rest]: readonly ActiveHook[],
@@ -227,11 +255,7 @@ function runHooks(
     foundUrl = isBuiltin(name) ? `node:${name}` : pathToFileURL(name).href;
     return { url: foundUrl };
   };
-  const { url } = next(active, request, {
-    conditions,
-    importAttributes: {},
-    parentURL: pathToFileURL(importer).href,
-  });
+  const { url } = next(active, request, requestContext(conditions, call));
   return url === foundUrl ? name : fileURLToPath(url);
 }
 
