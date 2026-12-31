@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 
 import { cooperativeYield } from "./cooperative-yield.js";
-import { openedState } from "./file-states.js";
+import { openedVersion } from "./file-states.js";
+import type { FileVersion } from "./file-states.js";
 
 const digestBuffer = Buffer.allocUnsafe(64 * 1024);
 const INPUT_WORKERS = 4;
@@ -37,8 +38,9 @@ function failedWith(error: unknown, codes: string[]): boolean {
 export async function fileDigest(
   file: string,
   states?: Map<string, string>,
+  versions?: Map<string, FileVersion>,
 ): Promise<string | null> {
-  return digestFile(file, digestBuffer, false, states);
+  return digestFile(file, digestBuffer, false, states, versions);
 }
 
 /** Hash up to `length` bytes of a file from `offset`, or the rest of it without a length. */
@@ -81,6 +83,7 @@ async function digestFile(
   buffer: Buffer,
   overlapFirstRead: boolean,
   states?: Map<string, string>,
+  versions?: Map<string, FileVersion>,
 ): Promise<string | null> {
   const pause = cooperativeYield();
   if (pause) await pause;
@@ -93,8 +96,11 @@ async function digestFile(
       const stat = fs.fstatSync(handle);
       if (stat.isDirectory()) return null;
       if (!stat.isFile()) throw new Error("not a regular file");
-      const state = states && openedState(handle);
-      if (state) states.set(file, state);
+      const version = (states || versions) && openedVersion(handle);
+      if (version) {
+        states?.set(file, version.state);
+        versions?.set(file, version);
+      }
       const hash = createHash("sha256");
       let first = overlapFirstRead;
       for (;;) {

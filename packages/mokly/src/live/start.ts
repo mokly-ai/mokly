@@ -29,8 +29,8 @@ interface LiveDefinition {
 
 export function startView(definition: LiveDefinition, renderer?: Renderer) {
   return async ({ data, failed }: LiveStart): Promise<void> => {
-    const { entry, props, viewport, colorScheme, variant, linkBase, links } =
-      liveRenderData(data);
+    const input = liveRenderData(data);
+    const { props, viewport, colorScheme, variant } = input;
     const context: RenderContext = { viewport, colorScheme };
     const slots = definition.variants?.find(
       ({ slug }) => slug === variant,
@@ -40,28 +40,41 @@ export function startView(definition: LiveDefinition, renderer?: Renderer) {
     function View() {
       return adapter(supplied, context);
     }
-    const node = createElement(View);
-    const output = renderer
-      ? renderer({
-          ...context,
-          node,
-          props,
-          entry: { ...entry, kind: definition.kind },
-        })
-      : node;
-    const rendered =
-      output &&
-      typeof output === "object" &&
-      !isValidElement(output) &&
-      "node" in output
-        ? output.node
-        : output;
-    await mount(
-      createElement(viewContext.Provider, { value: context }, rendered),
-      liveLinkAddress(linkBase, links),
-      failed,
-    );
+    await renderLiveView(View, input, definition.kind, renderer, failed);
   };
+}
+
+export async function renderLiveView(
+  View: () => ReactNode,
+  {
+    entry,
+    props,
+    viewport,
+    colorScheme,
+    linkBase,
+    links,
+  }: ReturnType<typeof liveRenderData>,
+  kind: LiveDefinition["kind"],
+  renderer: Renderer | undefined,
+  failed: () => void,
+): Promise<void> {
+  const context = { viewport, colorScheme };
+  const node = createElement(View);
+  const output = renderer
+    ? renderer({ ...context, node, props, entry: { ...entry, kind } })
+    : node;
+  const rendered =
+    output &&
+    typeof output === "object" &&
+    !isValidElement(output) &&
+    "node" in output
+      ? output.node
+      : output;
+  await mount(
+    createElement(viewContext.Provider, { value: context }, rendered),
+    liveLinkAddress(linkBase, links),
+    failed,
+  );
 }
 
 function mount(

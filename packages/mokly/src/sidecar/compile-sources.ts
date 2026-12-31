@@ -1,12 +1,8 @@
 import fs from "node:fs";
 
-import { statState } from "./file-states.js";
+import { openedVersion } from "./file-states.js";
+import type { FileVersion } from "./file-states.js";
 import { EsbuildTransforms } from "./source-transform.js";
-
-interface SourceState {
-  state: string;
-  changed: bigint;
-}
 
 function readLater(file: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -25,7 +21,7 @@ export class CompileSources {
   readonly states = new Map<string, string>();
   readonly transforms: EsbuildTransforms;
   bytes = 0;
-  private readonly versions = new Map<string, SourceState>();
+  private readonly versions = new Map<string, FileVersion>();
   private readonly pending = new Map<string, Promise<Uint8Array>>();
 
   constructor(
@@ -65,6 +61,13 @@ export class CompileSources {
     return bytes;
   }
 
+  remember(file: string, bytes: Uint8Array, version: FileVersion): void {
+    const prior = this.reads.get(file);
+    if (prior) this.bytes -= prior.byteLength;
+    this.keep(file, bytes);
+    this.versions.set(file, version);
+  }
+
   private readOpened(file: string): Uint8Array {
     const old = this.previous?.versions.get(file);
     if (!old && !this.recordVersions) return fs.readFileSync(file);
@@ -73,15 +76,13 @@ export class CompileSources {
       fs.constants.O_RDONLY | fs.constants.O_NONBLOCK,
     );
     try {
-      const stat = fs.fstatSync(handle, { bigint: true });
-      const state = statState(stat);
+      const version = openedVersion(handle);
       const shared =
-        old && old.state === state && old.changed === stat.ctimeNs
+        old && old.state === version?.state && old.changed === version.changed
           ? this.previous?.reads.get(file)
           : undefined;
       const bytes = shared ?? fs.readFileSync(handle);
-      if (state !== undefined)
-        this.versions.set(file, { state, changed: stat.ctimeNs });
+      if (version) this.versions.set(file, version);
       return bytes;
     } finally {
       fs.closeSync(handle);

@@ -16,13 +16,37 @@ export async function lookupStorybookMock(
   specifier: string,
   file: string,
 ) {
+  const { target, redirect, installed } = storybookMockTarget(
+    utils,
+    root,
+    specifier,
+    file,
+  );
+  await recordMockLookup(
+    input,
+    root,
+    target,
+    installed ? specifier : null,
+    redirect,
+  );
+  return { redirect, installed };
+}
+
+export function storybookMockTarget(
+  utils: StorybookMockingUtils,
+  root: string,
+  specifier: string,
+  file: string,
+) {
   const target = utils.getRealPath(file, true);
   const installed =
     !path.isAbsolute(specifier) && utils.isModuleDirectory(target);
-  const name = installed ? specifier : null;
-  const redirect = utils.findMockRedirect(root, target, name);
-  await recordMockLookup(input, root, target, name, redirect);
-  return { redirect, installed };
+  const redirect = utils.findMockRedirect(
+    root,
+    target,
+    installed ? specifier : null,
+  );
+  return { target, redirect, installed };
 }
 
 /** A local redirect probes one filename. Package redirects search directories. */

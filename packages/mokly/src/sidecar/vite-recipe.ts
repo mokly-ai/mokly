@@ -9,6 +9,9 @@ import type { Module } from "../generated/sidecar/Module.js";
 import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
+import { retainCompileSources } from "./bundle-capture.js";
+import { CompileSources } from "./compile-sources.js";
+import { restore } from "./compiled.js";
 import type { ConsumerRequire } from "./paths.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookCandidates } from "./storybook-folders.js";
@@ -18,12 +21,40 @@ import type { OpenViteGraph, SettledLookups } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
 import type { GraphCompile } from "./vite-graph-compile.js";
 import { endStates } from "./vite-layout-inputs.js";
+import { retainLiveViteSetups } from "./vite-live-setup.js";
 import { mergedPlaces, withPlaces } from "./vite-missing-places.js";
 
 export interface CompiledViteGraph {
   plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
   open: OpenViteGraph;
   compile: GraphCompile;
+}
+
+export function restoreVite(
+  params: BundleParams,
+  { compiled, modules }: { compiled: CompiledGeneration; modules: Module[] },
+  graphs: CompiledViteGraph[],
+) {
+  const generation = restore(params, compiled, modules);
+  const sources = new CompileSources();
+  for (const { compile, open } of graphs)
+    for (const [file, version] of compile.versions)
+      sources.remember(
+        path.normalize(file),
+        open.input.files.get(file)!,
+        version,
+      );
+  retainCompileSources(generation, sources);
+  retainLiveViteSetups(
+    generation,
+    new Map(
+      graphs.map(({ plan, open }) => [
+        plan.setup.key,
+        { ...open.setup.liveConfig, aliases: open.input.lookup },
+      ]),
+    ),
+  );
+  return generation;
 }
 
 /** Keep per-graph render edges and the combined inventory that drives watching. */

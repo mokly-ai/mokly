@@ -5,6 +5,7 @@ import type { ViteImportResolution } from "../generated/sidecar/ViteImportResolu
 
 import { rootModules } from "./bundle-entry.js";
 import type { entryModule } from "./bundle-entry.js";
+import type { FileVersion } from "./file-states.js";
 import { namePreviews } from "./storybook-folders.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { prepareStorybookMocks } from "./storybook-vite-mocks.js";
@@ -83,7 +84,8 @@ export async function compileViteGraph(
     (id) => imports.get(id)?.reads ?? [],
     mocks?.codeSources,
   );
-  await verifyViteInputs(input);
+  const versions = new Map<string, FileVersion>();
+  await verifyViteInputs(input, versions);
   await verifySetup(setup, paths);
   const pluginSources = [...input.pluginInputs].flatMap(([file, digest]) =>
     digest === null ? [] : [paths.name(file)],
@@ -111,6 +113,7 @@ export async function compileViteGraph(
     .digest("hex");
   return {
     recipe,
+    versions,
     renderers,
     missingPlaces: places,
     modules,

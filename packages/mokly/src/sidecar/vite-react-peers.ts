@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import { missingFile, skippedMetadata } from "./file-digests.js";
@@ -60,16 +61,42 @@ export async function captureReactPeers(
     const manifest: unknown = JSON.parse(
       await fs.readFile(manifestFile, "utf8"),
     );
-    const exports =
-      manifest && typeof manifest === "object" && "exports" in manifest
-        ? manifest.exports
-        : undefined;
+    const fields = manifest as { name?: unknown; exports?: unknown } | null;
+    const exports = fields?.exports;
+    const selectedName = typeof fields?.name === "string" ? fields.name : name;
     const names = new Set([`${name}/package.json`, ...known]);
     if (exports && typeof exports === "object" && !Array.isArray(exports))
       for (const key of Object.keys(exports))
         if (key.startsWith("./")) names.add(name + key.slice(1));
     for (const specifier of names) {
       if (specifier.endsWith("/package.json")) continue;
+      if (
+        selectedName !== name &&
+        (await lookup.aliased(specifier, manifestFile)) === specifier &&
+        exports &&
+        typeof exports === "object" &&
+        Object.hasOwn(exports, `.${specifier.slice(name.length)}`)
+      ) {
+        try {
+          const selected = createRequire(manifestFile).resolve(
+            selectedName + specifier.slice(name.length),
+          );
+          peers[specifier] = lookup.resolveFileSync(selected, specifier);
+        } catch (error) {
+          if (
+            !missingFile(error) &&
+            !(
+              error instanceof Error &&
+              "code" in error &&
+              (error.code === "MODULE_NOT_FOUND" ||
+                error.code === "ERR_PACKAGE_PATH_NOT_EXPORTED")
+            )
+          )
+            throw error;
+          peers[specifier] = null;
+        }
+        continue;
+      }
       const result = await lookup.nodeEntry(specifier, manifestFile);
       const file = result && viteFile(result.resolved.id);
       peers[specifier] =

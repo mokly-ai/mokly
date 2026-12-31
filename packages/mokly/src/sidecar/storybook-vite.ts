@@ -22,8 +22,8 @@ import {
 } from "./storybook-vite-mocks.js";
 import {
   storybookBrowserPlugins,
+  storybookConditions,
   storybookEnvPlugin,
-  storybookServerConditions,
 } from "./storybook-vite-plugins.js";
 import { repairNextPostcss } from "./storybook-vite-postcss.js";
 import {
@@ -170,7 +170,7 @@ export async function loadStorybookVite(
               return {
                 config: {
                   ...merged,
-                  plugins: [...adapted, storybookServerConditions(vite)],
+                  plugins: [...adapted, storybookConditions(vite)],
                 },
                 source: folder,
                 main,

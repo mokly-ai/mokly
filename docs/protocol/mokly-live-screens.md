@@ -1,6 +1,6 @@
 # Live Screens
 
-Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The Vite and Storybook compiles wait for Milestone 4 (`plans/live-screens.md#milestone-4-browser-compile-with-vite-and-storybook`), the files of the static build for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`), the live port of Serve for Milestone 7 (`plans/live-screens.md#milestone-7-serve`), and the viewer and Browse tab for Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`).
+Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The files of the static build wait for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`), the live port of Serve waits for Milestone 7 (`plans/live-screens.md#milestone-7-serve`), and the viewer and Browse tab wait for Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`).
 
 A live screen is a frame of the Browse tab that runs the team's own code for
 its view. Its state, its effects, and its event handlers run, so a reader can
@@ -118,9 +118,9 @@ with the [`live-start` request](./mokly-frame-probe-wire-v11.md#live-start).
 At the start, the frame loads its live runtime. The runtime renders the view
 with the inputs of its static render: the saved props of the entry or the
 variant, the viewport, the colour scheme, the entry context, the saved slot
-content, and the renderer module of the part. A story composes as the
-[live stories rule](./mokly-storybook.md#live-stories) says. Then the frame
-reports `ready` or `failed`.
+content, and the renderer module when its static render uses one. A story
+composes as the [live stories rule](./mokly-storybook.md#live-stories) says.
+Then the frame reports `ready` or `failed`.
 
 ## The Replacement Of The Body
 

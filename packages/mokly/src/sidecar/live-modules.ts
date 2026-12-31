@@ -4,6 +4,11 @@ import path from "node:path";
 
 import type { Generation } from "./bundle.js";
 import { namedClasses } from "./css-modules.js";
+import {
+  liveEntrySource,
+  liveStoryFiles,
+  splitHandle,
+} from "./live-entry-source.js";
 import type { ModulePaths } from "./module-paths.js";
 import type { BrowserModules } from "./plugins.js";
 import { authoringExports } from "./virtual-modules.js";
@@ -15,11 +20,6 @@ export const liveEntryNamespace = `${prefix}-view`;
 
 export function liveEntry(index: number): string {
   return `${liveEntryNamespace}:${index}`;
-}
-
-export function splitHandle(handle: string): [file: string, name: string] {
-  const separator = handle.lastIndexOf("#");
-  return [handle.slice(0, separator), handle.slice(separator + 1)];
 }
 
 function bindingFiles(generation: Generation) {
@@ -40,6 +40,7 @@ export function liveModuleInputs(generation: Generation) {
   let source: Promise<string> | undefined;
   return {
     bindings: bindingFiles(generation),
+    stories: liveStoryFiles(generation),
     assets: new Set(
       generation.modules.flatMap((module) =>
         module.importedAsset ? [module.path] : [],
@@ -54,8 +55,27 @@ export function liveModuleInputs(generation: Generation) {
   };
 }
 
+export function liveCssSource(
+  map: Record<string, string>,
+  named: Record<string, string>,
+): string {
+  return [
+    `export default JSON.parse(${JSON.stringify(JSON.stringify(map))});`,
+    ...Object.entries(named).flatMap(([name, value], index) => [
+      `const css${index} = ${JSON.stringify(value)};`,
+      `export { css${index} as ${JSON.stringify(name)} };`,
+    ]),
+  ].join("\n");
+}
+
 export function liveModules(
-  { bindings, assets, maps, clientSource }: ReturnType<typeof liveModuleInputs>,
+  {
+    bindings,
+    stories,
+    assets,
+    maps,
+    clientSource,
+  }: ReturnType<typeof liveModuleInputs>,
   paths: ModulePaths,
   handles: readonly string[],
   renderer: string | undefined,
@@ -67,17 +87,12 @@ export function liveModules(
   const selfPath = `${prefix}:self:${key}`;
   const runtime = JSON.stringify(runtimePath);
   const self = JSON.stringify(selfPath);
-  const roots = handles.map((handle) => splitHandle(handle));
-  const rendererPath = renderer && path.resolve(paths.sourceRoot, renderer);
   return {
     nodeImports,
     css(file) {
       const map = maps?.[file];
       if (!map) throw new Error(`no server CSS Module class map for ${file}`);
-      const named = Object.entries(namedClasses(map)).map(
-        ([name, value]) => `export const ${name} = ${JSON.stringify(value)};`,
-      );
-      return `export default JSON.parse(${JSON.stringify(JSON.stringify(map))});\n${named.join("\n")}`;
+      return liveCssSource(map, namedClasses(map));
     },
     asset(file) {
       if (!assets.has(file))
@@ -124,18 +139,19 @@ export function liveModules(
         };
       });
       build.onLoad({ filter: /.*/, namespace: liveEntryNamespace }, (args) => {
-        const [file, name] = roots[Number(args.path)]!;
-        const source = JSON.stringify(path.resolve(paths.sourceRoot, file));
+        const handle = handles[Number(args.path)]!;
+        const story = stories.get(handle);
         return {
-          contents: [
-            `import { ${JSON.stringify(name)} as definition } from ${source};`,
-            `import { startView } from ${runtime};`,
-            ...(rendererPath
-              ? [`import renderer from ${JSON.stringify(rendererPath)};`]
-              : []),
-            `export const start = startView(definition${rendererPath ? ", renderer" : ""});`,
-          ].join("\n"),
-          resolveDir: paths.configurationDirectory,
+          contents: liveEntrySource(
+            stories,
+            paths.sourceRoot,
+            handle,
+            runtimePath,
+            renderer,
+          ),
+          resolveDir: story
+            ? path.dirname(story.peer)
+            : paths.configurationDirectory,
           loader: "js",
         };
       });

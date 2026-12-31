@@ -214,7 +214,7 @@ async function loadSetup(
     rebuild,
     postcss,
   };
-  return { server, files, main };
+  return { server, files, main, liveConfig: { config, root } };
 }
 
 /** The present files that the setup must read, without a read in its record. */

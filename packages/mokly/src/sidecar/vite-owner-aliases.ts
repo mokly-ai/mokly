@@ -13,13 +13,16 @@ import { aliasMatches } from "./vite-plugin-lookup.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
+export type ViteAliasScope = Pick<ViteLookup, "aliases" | "aliased">;
+type Owner = ViteAliasScope | (() => Promise<ViteAliasScope>);
+
 /** Share only alias lookup across folder graphs. */
 export class ViteOwnerAliases {
-  private readonly owners = new Map<string, ViteLookup | null>();
+  private readonly owners = new Map<string, Owner | null>();
   private readonly apps = new Map<ViteLookup, string>();
 
   /** Add the graph of the Storybook folder whose parent is `parent`. */
-  async add(parent: string, lookup: ViteLookup): Promise<void> {
+  async add(parent: string, lookup: Owner): Promise<void> {
     parent = await fs.realpath(parent);
     this.owners.set(parent, this.owners.has(parent) ? null : lookup);
   }
@@ -46,13 +49,10 @@ export class ViteOwnerAliases {
         workspace.root
     )
       return;
-    const owner = await this.owner(workspace.root, paths.sourceRoot);
-    if (
-      !owner ||
-      owner === lookup ||
-      !owner.aliases.some(({ find }) => aliasMatches(find, source))
-    )
-      return;
+    const selected = await this.owner(workspace.root, paths.sourceRoot);
+    if (!selected || selected === lookup) return;
+    const owner = typeof selected === "function" ? await selected() : selected;
+    if (!owner.aliases.some(({ find }) => aliasMatches(find, source))) return;
     const name = namedPackage(source);
     if (
       name &&

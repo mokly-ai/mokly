@@ -47,7 +47,8 @@ export function withNextFonts(
           !local ||
           typeof result !== "object" ||
           !result ||
-          this.environment.config.consumer !== "server"
+          (this.environment.config.consumer !== "server" &&
+            this.environment.mode !== "build")
         )
           return result;
         const paths = viteConfigLookup()?.paths;
@@ -66,10 +67,13 @@ export function withNextFonts(
         if (
           typeof result !== "string" ||
           !id.startsWith(nextFontModulePrefix) ||
-          this.environment.config.consumer !== "server"
+          (this.environment.config.consumer !== "server" &&
+            this.environment.mode !== "build")
         )
           return result;
-        return serverFontSource(result) ?? result;
+        return (
+          serverFontSource(result, this.environment.mode === "build") ?? result
+        );
       },
     };
   });
@@ -138,7 +142,10 @@ async function portableLocalFont(declaration: unknown, paths: ModulePaths) {
 }
 
 /** Read the CSS literals and export from the installed plugin's generated module. */
-function serverFontSource(source: string): string | undefined {
+function serverFontSource(
+  source: string,
+  browser: boolean,
+): string | undefined {
   const { body } = parse(source, { sourceType: "module" }).program;
   const block = body.find((node) => node.type === "IfStatement")?.consequent;
   const exported = body.find(
@@ -150,6 +157,7 @@ function serverFontSource(source: string): string | undefined {
     exported.end == null
   )
     return;
+  if (browser) return source.slice(exported.start, exported.end);
   const literals = new Map<string, string>();
   for (const node of block.body) {
     if (node.type !== "VariableDeclaration") continue;

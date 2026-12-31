@@ -1,15 +1,20 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { DevEnvironment, Plugin } from "vite";
+import type { DevEnvironment, Plugin, PluginOption, Rollup } from "vite";
 
+import type { CompileSources } from "./compile-sources.js";
+import type { ModulePaths } from "./module-paths.js";
 import { logical } from "./path-scope.js";
 import { confinedFile } from "./paths.js";
 import { bareSpecifier } from "./specifier.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookMockCalls } from "./storybook-vite-mock-calls.js";
 import type { StorybookMockingUtils } from "./storybook-vite-mock-calls.js";
-import { lookupStorybookMock } from "./storybook-vite-mock-inputs.js";
+import {
+  lookupStorybookMock,
+  storybookMockTarget,
+} from "./storybook-vite-mock-inputs.js";
 import {
   storybookMockRuntime,
   storybookMockRuntimeSource,
@@ -41,6 +46,12 @@ interface MockTarget {
   redirect: string | null;
 }
 
+interface BrowserMocks {
+  paths: ModulePaths;
+  preview: string | undefined;
+  sources: CompileSources;
+}
+
 class StorybookMocks {
   private targets = new Map<string, MockTarget>();
   private readonly codeSources = new Map<string, string>();
@@ -51,7 +62,49 @@ class StorybookMocks {
     private readonly manifest: string,
     private readonly folder: string,
     private readonly utils: StorybookMockingUtils,
+    private readonly browser?: BrowserMocks,
   ) {}
+
+  forBrowser(input: BrowserMocks): Plugin[] {
+    return new StorybookMocks(
+      this.manifest,
+      this.folder,
+      this.utils,
+      input,
+    ).plugins();
+  }
+
+  private async prepareBrowser(
+    context: Pick<Rollup.PluginContext, "resolve" | "environment">,
+  ): Promise<void> {
+    const browser = this.browser!;
+    const preview = browser.preview;
+    if (!preview) return;
+    this.preview = await browser.paths.resolve(
+      path.resolve(browser.paths.sourceRoot, preview),
+    );
+    const root = context.environment.config.root;
+    const calls = storybookMockCalls(
+      this.utils,
+      this.folder,
+      this.preview,
+      root,
+    );
+    for (const { specifier, spy } of calls) {
+      const resolved = await context.resolve(specifier, this.preview, {
+        skipSelf: true,
+      });
+      const file = resolved && viteFile(resolved.id);
+      if (!file || this.targets.has(file)) continue;
+      const { redirect } = storybookMockTarget(
+        this.utils,
+        root,
+        specifier,
+        file,
+      );
+      this.targets.set(file, { spy, redirect });
+    }
+  }
 
   async prepare(
     environment: DevEnvironment,
@@ -114,12 +167,22 @@ class StorybookMocks {
 
   plugins(): Plugin[] {
     const load = this.load.bind(this);
+    const prepare = this.prepareBrowser.bind(this);
+    const browser = this.browser;
+    const manifest = this.manifest;
     return [
       {
         name: loaderName,
         api: this,
-        resolveId(source, importer) {
+        ...(browser && {
+          async buildStart(this: Rollup.PluginContext) {
+            await prepare(this);
+          },
+        }),
+        resolveId(source, importer, options) {
           const id = viteId(source);
+          if (browser && importer === storybookMockRuntime)
+            return this.resolve(source, fileURLToPath(manifest), options);
           if (
             id === storybookMockRuntime ||
             (importer === storybookMockRuntime && viteExternalFile(id))
@@ -159,6 +222,7 @@ class StorybookMocks {
       },
       {
         name: previewName,
+        api: this,
         transform: (code, id) => {
           if (id !== this.preview || !this.targets.size) return;
           try {
@@ -173,9 +237,15 @@ class StorybookMocks {
 
   private async load(id: string, watch: (file: string) => void) {
     if (id === storybookMockRuntime)
-      return storybookMockRuntimeSource(this.manifest);
+      return storybookMockRuntimeSource(this.manifest, !!this.browser);
     const file = viteFile(id);
     const redirect = file && this.targets.get(file)?.redirect;
+    if (redirect && this.browser) {
+      const replacement = await this.browser.paths.resolve(redirect);
+      return Buffer.from(await this.browser.sources.read(replacement)).toString(
+        "utf8",
+      );
+    }
     const input = this.input;
     if (!input || !file || !redirect) return;
     const replacement = await input.paths.resolve(redirect);
@@ -185,6 +255,22 @@ class StorybookMocks {
     watch(replacement);
     return Buffer.from(input.files.get(replacement)!).toString("utf8");
   }
+}
+
+export async function browserStorybookPlugins(
+  options: readonly PluginOption[],
+  input: BrowserMocks,
+): Promise<PluginOption[]> {
+  return Promise.all(
+    options.map(async (option) => {
+      const plugin = await option;
+      if (Array.isArray(plugin)) return browserStorybookPlugins(plugin, input);
+      if (!plugin) return plugin;
+      const api: unknown = "api" in plugin ? plugin.api : undefined;
+      if (!(api instanceof StorybookMocks)) return plugin;
+      return plugin.name === loaderName ? api.forBrowser(input) : false;
+    }),
+  );
 }
 
 export async function prepareStorybookMocks(

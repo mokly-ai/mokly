@@ -1,6 +1,6 @@
 # Live Screen Builds
 
-Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The Vite and Storybook compiles wait for Milestone 4 (`plans/live-screens.md#milestone-4-browser-compile-with-vite-and-storybook`), and the files of the static build, the upload, and the warning wait for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`).
+Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The files of the static build, the upload, and the warning wait for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`).
 
 This continues the [live screens contract](./mokly-live-screens.md). It
 defines the browser compile of a part, the files that it gives, and the
@@ -23,13 +23,13 @@ the same side:
   [compiler configuration](./mokly-configuration-compiler.md): esbuild or the
   [Vite adapter](./mokly-vite-adapter.md);
 - the same import rules and dependency installation, with browser package
-  resolution for the esbuild compile, including for React and React DOM;
+  resolution for both compilers, including for React and React DOM;
 - the same class maps of the CSS Modules, so the classes of the live render
   match the collected styles;
 - the same [asset addresses](./mokly-imported-assets.md#asset-tokens), so an
   imported asset loads from the file that the static build writes;
-- the same renderer module of the part, and, for stories, the same preview
-  annotations and mocks of the part's Storybook folder;
+- the same renderer module for screens and components, and the same preview
+  annotations and mocks for stories;
 - the same defined values, such as `process.env.NODE_ENV`, and the same public
   environment values that the server compile gives.
 
@@ -38,6 +38,10 @@ The esbuild browser compile selects the `browser` export condition in place of
 It applies browser field maps. It keeps the authored conditions, field order,
 aliases, TypeScript paths, extensions, and loaders. All parts of a view share
 the React runtime selected from the configuration directory.
+
+The Vite adapter uses the part's plugins with Vite's client build. It keeps
+the files in memory and returns only JavaScript modules. The browser needs
+neither a Vite server nor a Storybook server.
 
 A stylesheet import gives no browser code, because the document already holds
 the collected styles. In the browser, `@mokly/mokly` resolves to a browser
@@ -92,10 +96,11 @@ Serve writes them only into the documents of its
 ## Storybook Stories
 
 The browser compile of a stories file composes each included story as the
-[live stories rule](./mokly-storybook.md#live-stories) says. Under the Vite
-adapter, the browser compile keeps the Storybook plugins that the composition
-needs in the browser, and it applies each `sb.mock()` of the part as the
-server compile does.
+[live stories rule](./mokly-storybook.md#live-stories) says. The module
+exports `start` for the parent definition. The `variant` is the story's export
+name. With no `variant`, the module starts the first included story. The Vite
+adapter keeps the Storybook plugins that the composition needs, and applies
+each `sb.mock()` that the server compile applies.
 
 ## Serve
 

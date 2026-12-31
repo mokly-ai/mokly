@@ -23,11 +23,11 @@ test("the sidecar returns browser files only for requested esbuild parts", async
   assert.deepEqual(Object.keys(compiled.modules), [scene]);
   assert.deepEqual(compiled.unavailable, {});
   assert.deepEqual((await compile([0])).parts, [compiled]);
-  assert.deepEqual(parts[0], {
-    part: 3,
-    status: "unsupported",
-    diagnostic: "browser compile does not support Storybook",
-  });
+  const stories = compiledPart(parts[0]);
+  assert.deepEqual(Object.keys(stories.modules), [
+    "button.stories.tsx#default",
+  ]);
+  assert.deepEqual(stories.unavailable, {});
   assert.deepEqual(parts[2], {
     part: 2,
     status: "compiled",
@@ -57,29 +57,92 @@ test("the sidecar returns browser files only for requested esbuild parts", async
   }
 });
 
-test("the sidecar reports an unsupported browser compile for Vite", async (context) => {
+test("the sidecar compiles a Vite part and leaves its Node definition static", async (context) => {
   const sidecar = startSidecar(context);
   await sidecar.call("hello");
   const { generation } = await sidecar.call<BundleResult>(
     "bundle",
     bundleParams({
       vite: true,
-      entryFiles: ["live/target.mockup.tsx"],
+      entryFiles: ["live/target.mockup.tsx", "live/builtin.mockup.tsx"],
       storiesFiles: [],
       parts: [{}],
     }),
   );
+  await installBindings(sidecar, generation);
   const result = await sidecar.call<BundleLiveResult>("bundleLive", {
     generation,
     parts: [0],
   });
-  assert.deepEqual(result.parts, [
-    {
-      part: 0,
-      status: "unsupported",
-      diagnostic: "browser compile does not support Vite",
-    },
+  const compiled = compiledPart(result.parts[0]);
+  assert.deepEqual(Object.keys(compiled.modules), [
+    "live/target.mockup.tsx#Target",
   ]);
+  assert.match(
+    compiled.unavailable["live/builtin.mockup.tsx#default"] ?? "",
+    /^live\/builtin\.mockup\.tsx:.*Node built-in node:path/u,
+  );
+});
+
+test("Vite browser failures stay in their part through recipe restore", async (context) => {
+  const root = await nativeRoot(context);
+  const files = ["good.mockup.ts", "broken.mockup.ts"];
+  await Promise.all([
+    write(
+      path.join(root, "vite.config.mjs"),
+      `export default { plugins: [{
+      name: "browser-check", apply: "build",
+      transform(code, id) {
+        if (id.endsWith("/broken.mockup.ts")) this.error("fixture browser transform failed");
+      },
+    }] };`,
+    ),
+    ...files.map((file) =>
+      write(
+        path.join(root, file),
+        `
+      import { defineComponent } from "@mokly/mokly";
+      export const Card = defineComponent({
+        title: "Card", description: "A card.", render: () => ${JSON.stringify(file)},
+      });
+    `,
+      ),
+    ),
+  ]);
+  const params = bundleParams({
+    sourceRoot: root,
+    vite: true,
+    entryFiles: files,
+    storiesFiles: [],
+    parts: [{}, {}],
+    fileParts: { [files[0]!]: 0, [files[1]!]: 1 },
+  });
+  const worker = startSidecar(context, root);
+  await worker.call("hello");
+  const bundle = await worker.call<BundleResult>("bundle", params);
+  const { generation, compiled, modules } = bundle;
+  await installBindings(worker, generation);
+  const request = { generation, parts: [1, 0] };
+  const live = await worker.call<BundleLiveResult>("bundleLive", request);
+  const [failed, good] = live.parts;
+  assert.equal(failed?.status, "failed", JSON.stringify(failed));
+  assert.match(
+    failed.diagnostic,
+    /broken\.mockup\.ts.*fixture browser transform failed/su,
+  );
+  assert.deepEqual(Object.keys(compiledPart(good).modules), [
+    "good.mockup.ts#Card",
+  ]);
+  const restored = startSidecar(context, root);
+  await restored.call("hello");
+  await restored.call("restoreGeneration", {
+    generation,
+    params,
+    compiled,
+    modules,
+  });
+  await installBindings(restored, generation);
+  assert.deepEqual(await restored.call("bundleLive", request), live);
 });
 
 test("browser exports and field maps keep the server's authored import settings", async (context) => {

@@ -1,6 +1,7 @@
 import type { Plugin } from "vite";
 
 import { assetToken, assetType } from "./asset-imports.js";
+import { nextImageAssetQuery } from "./storybook-vite-next-images.js";
 import { recordViteInput } from "./vite-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { viteFile } from "./vite-urls.js";
@@ -10,7 +11,11 @@ export function viteAssetFile(id: string): string | undefined {
   const file = viteFile(id);
   if (!file || !assetType(file)) return;
   const suffix = id.match(/[?#].*$/u)?.[0];
-  if (!suffix || /^\?(?:url|no-inline)(?:&(?:url|no-inline))*$/u.test(suffix))
+  if (
+    !suffix ||
+    suffix === nextImageAssetQuery ||
+    /^\?(?:url|no-inline)(?:&(?:url|no-inline))*$/u.test(suffix)
+  )
     return file;
 }
 
