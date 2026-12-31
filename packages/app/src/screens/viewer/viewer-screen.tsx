@@ -174,10 +174,12 @@ export function ViewerScreen({
   });
   const { agent, comments } = tabs;
   const newThread = newThreadPlace(agent.newThread, box, refs.newThread);
+  const ownRef = ownReference(named, publicationRef);
   const threadsHost = useThreadsHost({
     session,
     project,
     shown: threads,
+    addressRef: ownRef,
     newThread,
     follow: guard.follow,
     onFollowAgent: agent.onFollowAgent,
@@ -266,7 +268,7 @@ export function ViewerScreen({
           shownCommit={stageCommit(entry, build.read)}
           publicationRef={publicationRef ?? subject.ref}
           commit={commit}
-          addressRef={ownReference(named, publicationRef)}
+          addressRef={ownRef}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}
