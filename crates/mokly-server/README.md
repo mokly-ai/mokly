@@ -56,11 +56,11 @@ publications.
 
 Evidence revisions share the generation's assets, routes, backend, and shell.
 Unchanged family payloads and index bytes also stay shared. Source
-replacements retain published ready usage when its document key is equal. With
-a host origin, the new backend shares the render record of the route, through
-`GraphDocuments::with_replaced`, and the replacement publishes the ready usage
-of that record. A probe verdict that either generation settles then reaches
-both, also after the replacement. The record holds no render service, so it
+replacements retain published ready usage when its document key is equal.
+With a host origin or a live port, `GraphDocuments::with_replaced` shares
+the render record of the route. Frame probe verdicts and saved story error
+documents affect both generations. An ordinary render failure affects only
+the generation that rendered it. The record holds no render service, so it
 keeps no replaced generation in memory. Public
 membership reads that document's shared closure records with the replacement's
 own policy. This includes a render that completes after the replacement is

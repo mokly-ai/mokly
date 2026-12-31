@@ -17,10 +17,10 @@ use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::workers::{SpawnFailure, Spawned, WorkerFactory};
 use serde_json::Value;
 use tokio::sync::broadcast::error::TryRecvError;
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::application::Application;
-use crate::backend::{Documents, GraphDocuments};
+use crate::backend::GraphDocuments;
 use crate::comparison_support::history;
 use crate::diagnostics::DiagnosticsMock;
 use crate::error::ServerError;
@@ -36,6 +36,9 @@ use crate::work::Workers;
 
 use super::catalogue_and_plans;
 
+#[path = "live_reuse_tests.rs"]
+mod live_reuse_tests;
+
 const ROUTE: &str = "home/index.mobile.html";
 
 struct NoWorker;
@@ -46,10 +49,14 @@ impl WorkerFactory for NoWorker {
     }
 }
 
-fn live_snapshot() -> Arc<Snapshot> {
-    let (mut catalogue, plans) = catalogue_and_plans("Tour");
+fn live_generation(
+    title: &str,
+    key: &'static str,
+    render: impl Clause,
+) -> Arc<dyn RenderGeneration> {
+    let (mut catalogue, plans) = catalogue_and_plans(title);
     catalogue.javascript.generation = Some(JavaScriptGeneration {
-        id: "head".into(),
+        id: key.into(),
         ..Default::default()
     });
     catalogue.javascript.entries.insert(
@@ -59,7 +66,7 @@ fn live_snapshot() -> Arc<Snapshot> {
             ..Default::default()
         },
     );
-    let generation: Arc<dyn RenderGeneration> = Arc::new(Unimock::new((
+    Arc::new(Unimock::new((
         RenderGenerationMock::catalogue
             .each_call(matching!())
             .returns(catalogue),
@@ -68,22 +75,25 @@ fn live_snapshot() -> Arc<Snapshot> {
             .returns(plans),
         RenderGenerationMock::generation_key
             .each_call(matching!())
-            .returns("d".repeat(64)),
-        RenderGenerationMock::render
-            .each_call(matching!("home/index.mobile.html"))
-            .answers(&|_, _| Ok(history()))
-            .once()
-            .then()
-            .answers(&|_, _| {
-                Err(GraphError::Runtime {
-                    source: RuntimeDiagnostic {
-                        code: RuntimeCode::Render,
-                        message: fixed!("the saved render failed").into(),
-                    },
-                })
-            })
-            .once(),
-    )));
+            .returns(key.repeat(64)),
+        render,
+    )))
+}
+
+fn saved_render_error() -> GraphError {
+    GraphError::Runtime {
+        source: RuntimeDiagnostic {
+            code: RuntimeCode::Render,
+            message: fixed!("the saved render failed").into(),
+        },
+    }
+}
+
+fn live_input(
+    generation: &Arc<dyn RenderGeneration>,
+    revision: u64,
+    previous: Option<&Snapshot>,
+) -> SnapshotInput {
     let config = ResolvedConfig {
         input: Default::default(),
         file: "mokly.config.json".into(),
@@ -115,22 +125,41 @@ fn live_snapshot() -> Arc<Snapshot> {
     let documents = GraphDocuments::new(generation.clone(), empty.clone(), warnings, empty)
         .with_host_origin(Some(HostHeaders::new(&origin).unwrap()))
         .with_live(None, live);
-    assert!(documents.generated(ROUTE).unwrap().is_some());
+    let documents = match previous {
+        Some(previous) => documents.with_replaced(previous),
+        None => documents,
+    };
+    SnapshotInput {
+        documents: Arc::new(documents),
+        revision,
+        config_path: config.file.to_str().unwrap().into(),
+        base: None,
+        assets: BTreeMap::new(),
+    }
+}
+
+fn projector() -> Projector {
     Projector {
         deployment_id: "a".repeat(64),
         render_token: "b".repeat(64),
     }
-    .create(
-        generation,
-        SnapshotInput {
-            documents: Arc::new(documents),
-            revision: 1,
-            config_path: config.file.to_str().unwrap().into(),
-            base: None,
-            assets: BTreeMap::new(),
-        },
-    )
-    .unwrap()
+}
+
+fn live_snapshot() -> Arc<Snapshot> {
+    let generation = live_generation(
+        "Tour",
+        "d",
+        RenderGenerationMock::render
+            .each_call(matching!("home/index.mobile.html"))
+            .answers(&|_, _| Ok(history()))
+            .once()
+            .then()
+            .answers(&|_, _| Err(saved_render_error()))
+            .once(),
+    );
+    let input = live_input(&generation, 1, None);
+    assert!(input.documents.generated(ROUTE).unwrap().is_some());
+    projector().create(generation, input).unwrap()
 }
 
 #[tokio::test]

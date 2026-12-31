@@ -192,7 +192,7 @@ impl Documents for GraphDocuments {
     fn accepts_live(&self, route: &str) -> bool {
         self.slots
             .get(route)
-            .is_some_and(|slot| slot.record.accepts_live())
+            .is_some_and(|slot| slot.accepts_live())
     }
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {
         self.read_stylesheet(route)

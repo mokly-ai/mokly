@@ -1,6 +1,6 @@
 //! Declared document renders and the settlement of each result.
 
-use std::sync::{Arc, atomic::Ordering};
+use std::sync::Arc;
 
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::cache::Artifact;
@@ -37,8 +37,8 @@ impl Renders {
     /// Each caller holds the route gate from rendering through settlement and delivery.
     /// Settle writes the usage and the newest result before delivery starts.
     /// A probe usage change also records a completion notice here. A generation that
-    /// shares the record reads the usage and a refusal. Every other failure stays in
-    /// the slot of the generation that rendered it.
+    /// shares the record reads the usage, the probe verdict, and the saved story result.
+    /// Every other failure stays in the slot of the generation that rendered it.
     pub(crate) fn settle(
         &self,
         route: &str,
@@ -49,15 +49,16 @@ impl Renders {
             Ok(artifact) => self.check_artifact(route, artifact),
             Err(source) => Err(ServerError::Render { source }),
         };
-        if self.hosted {
-            let live = result.as_ref().is_ok_and(|artifact| {
-                artifact
-                    .document
-                    .as_ref()
-                    .is_some_and(|document| document.story_render_failure().is_none())
-            });
-            slot.record.live_declined.store(!live, Ordering::Release);
-        }
+        let story_failed = if self.hosted
+            && let Ok(artifact) = &result
+        {
+            artifact
+                .document
+                .as_ref()
+                .map(|document| document.story_render_failure().is_some())
+        } else {
+            None
+        };
         let previous = slot.settled();
         let mut failure = None;
         let usage = match &result {
@@ -77,7 +78,7 @@ impl Renders {
         };
         let probe_changed = usage.is_probe_verdict()
             && previous.is_none_or(|old| !Arc::ptr_eq(&old.value, &usage.value));
-        let store = || slot.store(usage, failure);
+        let store = || slot.store(usage, failure, story_failed);
         if probe_changed {
             self.probes.record(route, store);
         } else {
