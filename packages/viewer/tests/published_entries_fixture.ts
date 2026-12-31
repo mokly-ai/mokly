@@ -10,12 +10,15 @@ import type {
   CatalogueScreenParent,
   CatalogueScreenVariant,
   CatalogueUseCase,
+  CatalogueView,
   RemovedCatalogueRecord,
   RemovedEntry,
 } from "@mokly/model";
 
 /** The Changes state of one published entry. */
 export type ScreenChange = "changed" | "removed" | "unmodified";
+
+type WithStaticViews<T> = Omit<T, "views"> & { views: CatalogueView<never>[] };
 
 /** A stable 64-digit hash for a test identity. */
 function hash(seed: string): string {
@@ -49,7 +52,7 @@ export function publishedScreen(
   path: string,
   title: string,
   change: ScreenChange = "unmodified",
-): CatalogueScreenParent {
+): WithStaticViews<CatalogueScreenParent> {
   return {
     changes: readyChanges(change),
     colorSchemes: ["light"],
@@ -139,7 +142,7 @@ export function publishedComponent(
   path: string,
   title: string,
   change: ScreenChange = "unmodified",
-): CatalogueComponentParent {
+): WithStaticViews<CatalogueComponentParent> {
   return {
     changes: readyChanges(change),
     colorSchemes: ["light"],

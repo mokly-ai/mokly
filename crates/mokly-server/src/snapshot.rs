@@ -197,8 +197,8 @@ impl Projector {
             .iter()
             .map(|(route, plan)| (route.clone(), plan.key.0.clone()))
             .collect();
+        live_publication::mark(&mut index, input.documents.as_ref());
         let mut details = projection::pending_details(&generation.catalogue().model, &index, &keys);
-        live_publication::mark(&mut details, input.documents.as_ref());
         let completed = replacement::reuse_usage(
             &mut details,
             &index,

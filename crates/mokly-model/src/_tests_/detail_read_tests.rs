@@ -37,16 +37,19 @@ fn family() -> Value {
 }
 
 #[test]
-fn a_live_marker_describes_only_the_named_current_view() {
+fn a_live_marker_is_unknown_on_a_current_detail_view() {
     let mut family = fixtures()["current"]["product/browse/home"].clone();
+    let expected = readers::detail(&family.to_string()).unwrap();
     family["entries"][0]["views"][0]["live"] = json!(true);
     let text = family.to_string();
-    for read in [readers::detail, readers::detail_lenient] {
-        let file = read(&text).unwrap();
-        let mut views = file.entries().flat_map(|entry| entry.views());
-        assert!(views.next().unwrap().live());
-        assert!(!views.any(|view| view.live()));
-    }
+    assert!(matches!(
+        readers::detail(&text),
+        Err(ReadError::Contract {
+            message: ContractViolation::UnknownField,
+            ..
+        })
+    ));
+    assert_eq!(readers::detail_lenient(&text).unwrap(), expected);
 }
 
 #[test]

@@ -17,7 +17,7 @@ const USED: &str = "badge";
 const CONSUMER: &str = "consumer";
 const LIGHT: ColorScheme = ColorScheme::Light;
 
-fn view_selections(visual: &CatalogueVisual) -> Vec<(Viewport, ComparisonSelection)> {
+fn view_selections<L>(visual: &CatalogueVisual<L>) -> Vec<(Viewport, ComparisonSelection)> {
     visual
         .views
         .iter()

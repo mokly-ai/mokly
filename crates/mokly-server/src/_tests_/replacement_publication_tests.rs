@@ -23,6 +23,9 @@ use crate::publication::{PublicationWriter, Publications, SharedPublication};
 use crate::publication_support::ready;
 use crate::snapshot::{Projector, SnapshotFactory, SnapshotInput};
 
+#[path = "live_completion_tests.rs"]
+mod live_completion_tests;
+
 fn metadata(path: &str, title: &str) -> EntryMetadata {
     EntryMetadata {
         path: path.into(),
@@ -43,7 +46,7 @@ fn metadata(path: &str, title: &str) -> EntryMetadata {
     }
 }
 
-fn generation(title: &str) -> Arc<dyn RenderGeneration> {
+fn catalogue_and_plans(title: &str) -> (PreparedCatalogue, BTreeMap<String, DocumentPlan>) {
     let catalogue = PreparedCatalogue {
         model: CatalogueModel {
             entries: vec![
@@ -109,7 +112,12 @@ fn generation(title: &str) -> Arc<dyn RenderGeneration> {
                 },
             )
         })
-        .collect::<BTreeMap<_, _>>();
+        .collect();
+    (catalogue, plans)
+}
+
+fn generation(title: &str) -> Arc<dyn RenderGeneration> {
+    let (catalogue, plans) = catalogue_and_plans(title);
     Arc::new(Unimock::new((
         RenderGenerationMock::catalogue
             .each_call(matching!())

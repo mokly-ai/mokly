@@ -15,11 +15,11 @@ use mokly_model::namespace;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::projection::{self, Publication, ViewKey};
 use mokly_model::public_metadata::ChangesStatus;
+use mokly_model::usage::CatalogueUsage;
 use mokly_model::{projection_usage, shell, versions};
 use mokly_source_interface::error::SourceError;
 
 use crate::assembly_pass::{PassChanges, ViewOutput, WrittenViews};
-use crate::assembly_views::WrittenDocument;
 use crate::changes::PublicationInput;
 use crate::comparison_pass_files::BeforeFiles;
 use crate::error::{Error, InternalError, Result};
@@ -129,7 +129,7 @@ impl Assembler for CatalogueAssembler {
 }
 
 struct Documents<'a> {
-    written: Option<BTreeMap<String, WrittenDocument>>,
+    written: Option<BTreeMap<String, CatalogueUsage>>,
     base: Option<&'a str>,
     comparison: Option<(&'a ComparisonResult, BeforeFiles)>,
 }
@@ -188,7 +188,7 @@ impl CatalogueAssembler {
             assembly_views::write(input.generation, &mut details, &writer, input.live)?;
         }
         if let Some(live) = input.live {
-            live.write(&mut writer)?;
+            live.write(&mut writer, &mut index)?;
         }
         for route in input.generation.resource_routes() {
             writer.checkpoint()?;

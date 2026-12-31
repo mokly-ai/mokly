@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { liveMarkers } from "./helpers/live_catalogue.js";
 import { completed, serve } from "./helpers/mokly_serve.js";
 import { editSteps, reactEditFixture } from "./helpers/react_edit_fixture.js";
 import {
@@ -36,6 +37,7 @@ test("React edits preserve the complete publication of a fresh full comparison",
       settledUsage: true,
       requireReady: true,
     });
+    assert.deepEqual(liveMarkers(current.index, "home"), [true, true]);
     revision = current.index.revision;
     const actual = await publication(url, context.signal);
     const work = running.output.stderr.slice(offset);

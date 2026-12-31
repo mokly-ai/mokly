@@ -220,6 +220,7 @@ fn project_with(
         },
     );
     index.identity = current.index.identity.clone();
+    crate::live_publication::mark(&mut index, current.documents.as_ref());
     if let Some((accepted, ids)) = ready {
         projection_index::apply(&mut index, &accepted.result);
         let historical = comparison_metadata::base(accepted, current);

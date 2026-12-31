@@ -9,6 +9,8 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_model::fixed;
+use mokly_model::public_index::CatalogueReadModel;
+use mokly_model::routes;
 use mokly_sidecar::live_bundle::{BundleLiveParams, LivePartResult};
 use mokly_sidecar::pool::SidecarPool;
 
@@ -31,6 +33,7 @@ pub struct LiveBuild {
 #[derive(Default)]
 struct Views {
     used_parts: BTreeSet<u32>,
+    live_routes: BTreeSet<String>,
     fallbacks: BTreeMap<String, (usize, u32)>,
 }
 
@@ -139,6 +142,7 @@ impl LiveBuild {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if is_live {
             state.used_parts.insert(part);
+            state.live_routes.insert(plan.route.clone());
         } else {
             state
                 .fallbacks
@@ -151,7 +155,11 @@ impl LiveBuild {
         self.members.get(&plan.entry).copied()
     }
 
-    pub(crate) fn write(&self, writer: &mut StageWriter) -> Result<()> {
+    pub(crate) fn write(
+        &self,
+        writer: &mut StageWriter,
+        index: &mut CatalogueReadModel,
+    ) -> Result<()> {
         let Ok(parts) = self.outcomes() else {
             return Ok(());
         };
@@ -187,6 +195,11 @@ impl LiveBuild {
                 })?;
             writer.write(&path, &bytes)?;
         }
+        index.mark_live_views(|path, viewport, scheme| {
+            state
+                .live_routes
+                .contains(&routes::view(path, viewport, scheme))
+        });
         Ok(())
     }
 

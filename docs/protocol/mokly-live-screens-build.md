@@ -126,7 +126,8 @@ stays static with the warning.
 
 Serve keeps a failed compile result until a replacement installs. It reports
 the causes once, refuses unavailable modules, and publishes the affected
-details without their live markers. Subsequent renders omit those live maps.
+index views without their live markers. The detail files stay unchanged.
+Subsequent renders omit those live maps.
 
 ## The Warning
 
@@ -144,8 +145,8 @@ and up to three document routes in route order. Each route gives the entry,
 viewport, and colour scheme. The warning also gives the first available
 diagnostic for each cause, with its logical source path when known.
 
-Each view that a cause names stays static, and its detail carries no live
-marker. The static render and every other output stay unchanged.
+Each view that a cause names stays static, and its index record carries no
+live marker. The static render and every other output stay unchanged.
 [Strict mode](./mokly-build-warnings.md#strict-mode) prints the warning but
 does not count it. Decision: live screens are on by default, and a correct
 static fallback must not make an existing strict build fail after an update.

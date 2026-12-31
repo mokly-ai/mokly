@@ -12,7 +12,11 @@ import {
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 import { snapshotSidePath } from "../packages/viewer/src/navigation/routes.js";
 
-import { currentDetail, readDetailEntry } from "./helpers/detail_files.js";
+import {
+  detailWithoutLiveMarker,
+  liveMarkers,
+  staticLiveIndex,
+} from "./helpers/live_catalogue.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { verifyInventory } from "./helpers/receiver/ownership.js";
 import { build, git, write } from "./helpers/static_changes.js";
@@ -108,14 +112,13 @@ test(
       JSON.parse(text("mokly-viewer/index.json")),
     );
     assert.ok(index.comparisonUrl, result.stderr);
-    const current = readDetailEntry(
-      JSON.parse(text(familyDetailPath("current"))),
-    );
+    const current = detailWithoutLiveMarker(text(familyDetailPath("current")));
+    assert.deepEqual(liveMarkers(index, "current"), [true, true]);
     assert.deepEqual(
-      current.views.map((view) => [view.state, view.sameDocument, view.live]),
+      current.views.map((view) => [view.state, view.sameDocument]),
       [
-        ["unchanged", true, true],
-        ["unchanged", true, true],
+        ["unchanged", true],
+        ["unchanged", true],
       ],
     );
     const document = text(currentDocumentPath("current/index.desktop.html"));
@@ -144,11 +147,15 @@ test(
       text(currentDocumentPath("page/index.html")),
       /data-mokly-live-map/u,
     );
-    const historical = readDetailEntry(
-      JSON.parse(text(removedEntryDetailPath(index.comparisonUrl, "retired"))),
+    const historical = detailWithoutLiveMarker(
+      text(removedEntryDetailPath(index.comparisonUrl, "retired")),
     );
     assert.equal(historical.views.length, 2);
-    assert.ok(historical.views.every(({ live }) => live === undefined));
+    const removed = index.removedEntries.find(
+      ({ entry }) => entry.path === "retired",
+    )?.entry;
+    assert.ok(removed?.kind === "screen");
+    assert.ok(removed.views.every((view) => !Object.hasOwn(view, "live")));
     const retired = `${index.comparisonUrl}${snapshotSidePath("before")}mokly-generated/retired/index.desktop.html`;
     assert.match(text(retired), /Retired/u);
     assert.doesNotMatch(text(retired), /data-mokly-live-map|form-action/u);
@@ -206,16 +213,18 @@ test("one strict warning groups the views that stay static for each cause", asyn
     (warnings[0]!.match(/oversized\/index[^, )]*\.html/gu) ?? []).length,
     3,
   );
+  const index = await staticLiveIndex(result.output);
   for (const [entry, marker, label] of [
     ["builtin", undefined, "Built-in"],
     ["oversized", undefined, "Oversized"],
     ["working", true, "Working"],
   ] as const) {
-    const detail = await currentDetail(result.output, entry);
-    assert.deepEqual(
-      detail.views.map(({ live }) => live),
-      [marker, marker, marker, marker],
-    );
+    assert.deepEqual(liveMarkers(index, entry), [
+      marker,
+      marker,
+      marker,
+      marker,
+    ]);
     const document = await fs.readFile(
       path.join(
         result.output,
@@ -243,11 +252,8 @@ test("a Vite screen writes a live module in a strict build", async (context) => 
   const files = await fs.readdir(path.join(result.output, liveDir));
   assert.ok(files.some((file) => /\.(?:m?js)$/u.test(file)));
   assert.ok(files.every((file) => /\.(?:m?js|json)$/u.test(file)));
-  const detail = await currentDetail(result.output, "screen");
-  assert.deepEqual(
-    detail.views.map(({ live }) => live),
-    [true, true],
-  );
+  const index = await staticLiveIndex(result.output);
+  assert.deepEqual(liveMarkers(index, "screen"), [true, true]);
 });
 
 test("a failed browser compile keeps only its own part static", async (context) => {
@@ -286,14 +292,7 @@ test("a failed browser compile keeps only its own part static", async (context) 
     /parts\[0\]\.live: the browser compile failed, so 2 views stay static/u,
   );
   assert.match(warnings[0]!, /browser\.js:1:/u);
-  const broken = await currentDetail(result.output, "broken");
-  const ready = await currentDetail(result.output, "ready");
-  assert.deepEqual(
-    broken.views.map(({ live }) => live),
-    [undefined, undefined],
-  );
-  assert.deepEqual(
-    ready.views.map(({ live }) => live),
-    [true, true],
-  );
+  const index = await staticLiveIndex(result.output);
+  assert.deepEqual(liveMarkers(index, "broken"), [undefined, undefined]);
+  assert.deepEqual(liveMarkers(index, "ready"), [true, true]);
 });

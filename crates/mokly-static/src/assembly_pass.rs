@@ -8,8 +8,9 @@ use mokly_compare::build_comparison::PassSink;
 use mokly_compare::comparison_types::{ComparisonResult, ViewKey, ViewSink};
 use mokly_graph::cache::Artifact;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::usage::CatalogueUsage;
 
-use crate::assembly_views::{self, WrittenDocument};
+use crate::assembly_views;
 use crate::comparison_pass_files::BeforeFiles;
 use crate::error::{Error, Result};
 use crate::live_build::LiveBuild;
@@ -27,7 +28,7 @@ pub enum PassChanges<'a> {
 pub struct ViewOutput {
     writer: StageWriter,
     head: Arc<dyn RenderGeneration>,
-    documents: RefCell<BTreeMap<String, WrittenDocument>>,
+    documents: RefCell<BTreeMap<String, CatalogueUsage>>,
     live: Option<Arc<LiveBuild>>,
     before: RefCell<Option<BeforeFiles>>,
 }
@@ -83,11 +84,11 @@ impl ViewOutput {
                 .plans()
                 .get(route)
                 .ok_or_else(|| Error::Invalid { path: route.into() })?;
-            let document =
+            let usage =
                 assembly_views::write_document(&self.writer, plan, artifact, self.live.as_deref())?;
             self.documents
                 .borrow_mut()
-                .insert(plan.route.clone(), document);
+                .insert(plan.route.clone(), usage);
         }
         if let Some((route, artifact)) = before
             && let Some(files) = self.before.borrow_mut().as_mut()
@@ -125,7 +126,7 @@ fn write_error(source: Error) -> mokly_compare::error::Error {
 }
 
 pub(crate) struct WrittenViews {
-    pub(crate) documents: BTreeMap<String, WrittenDocument>,
+    pub(crate) documents: BTreeMap<String, CatalogueUsage>,
     pub(crate) before: Option<BeforeFiles>,
     pub(crate) live: Option<Arc<LiveBuild>>,
 }

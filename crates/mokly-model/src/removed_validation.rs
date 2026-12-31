@@ -86,3 +86,18 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     }
     Ok(())
 }
+
+pub(crate) fn check_live_placement(value: &serde_json::Value) -> Result<(), ReadError> {
+    if value
+        .get("removedEntries")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|record| record["entry"]["views"].as_array())
+        .flatten()
+        .any(|view| view.get("live").is_some())
+    {
+        return Err(invalid(ContractViolation::UnknownField));
+    }
+    Ok(())
+}

@@ -21,7 +21,7 @@ fails the build. A computed dynamic expression is not evaluated and not
 treated as a path. A script that does not parse as a module fails the build
 and names the script.
 
-The bundle detects a static build from the index, which has no `live` field.
+The bundle detects a static build from the index, which has no top-level `live` field.
 In a static build the shell never requests the live descriptor, the event
 stream, or a render; controls are read-only. It fetches the index and the
 details and checks `mokly-viewer/deployment.json` under the

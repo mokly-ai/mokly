@@ -5,7 +5,7 @@ use ts_rs::TS;
 
 use crate::public_metadata::CatalogueEntry;
 use crate::public_records::{CatalogueDocument, CataloguePage, CatalogueUseCase};
-use crate::public_visual::{CatalogueComponentFields, CatalogueScreenFields};
+use crate::public_visual::{Absent, CatalogueComponentFields, CatalogueScreenFields};
 
 /// Removed screen, including a former variant.
 #[derive(Clone, Debug, Serialize, TS)]
@@ -13,7 +13,7 @@ use crate::public_visual::{CatalogueComponentFields, CatalogueScreenFields};
 pub struct RemovedCatalogueScreen {
     /// Shared screen fields.
     #[serde(flatten)]
-    pub fields: CatalogueScreenFields,
+    pub fields: CatalogueScreenFields<Absent>,
     /// Content id of the historical detail file.
     pub detail_id: String,
     /// Base parent path, when this was a variant.
@@ -28,7 +28,7 @@ pub struct RemovedCatalogueScreen {
 pub struct RemovedCatalogueComponent {
     /// Shared component fields.
     #[serde(flatten)]
-    pub fields: CatalogueComponentFields,
+    pub fields: CatalogueComponentFields<Absent>,
     /// Content id of the historical detail file.
     pub detail_id: String,
     /// Base parent path, when this was a variant.

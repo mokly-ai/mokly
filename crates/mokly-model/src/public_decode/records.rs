@@ -1,6 +1,6 @@
 //! Public entry records check their kind before reading shared flattened fields.
 
-use serde::de::Error;
+use serde::de::{DeserializeOwned, Error};
 use serde::{Deserialize, Deserializer};
 
 use crate::public_metadata::CatalogueEntry;
@@ -24,14 +24,14 @@ fn entry<E: Error>(raw: &mut Record) -> Result<CatalogueEntry, E> {
     })
 }
 
-fn visual<E: Error>(raw: &mut Record) -> Result<CatalogueVisual, E> {
+fn visual<L: DeserializeOwned, E: Error>(raw: &mut Record) -> Result<CatalogueVisual<L>, E> {
     Ok(CatalogueVisual {
         color_schemes: raw.required("colorSchemes")?,
         views: raw.required("views")?,
     })
 }
 
-fn screen<E: Error>(raw: &mut Record) -> Result<CatalogueScreenFields, E> {
+fn screen<L: DeserializeOwned, E: Error>(raw: &mut Record) -> Result<CatalogueScreenFields<L>, E> {
     raw.reject(&[
         "slots",
         "suppliedSlots",
@@ -49,7 +49,9 @@ fn screen<E: Error>(raw: &mut Record) -> Result<CatalogueScreenFields, E> {
     })
 }
 
-fn component<E: Error>(raw: &mut Record) -> Result<CatalogueComponentFields, E> {
+fn component<L: DeserializeOwned, E: Error>(
+    raw: &mut Record,
+) -> Result<CatalogueComponentFields<L>, E> {
     raw.reject(&[
         "address",
         "useCasePaths",

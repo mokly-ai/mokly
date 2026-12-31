@@ -2,10 +2,11 @@
 
 import type { ColorScheme } from "./ColorScheme.js";
 import type { ComparisonSelection } from "./ComparisonSelection.js";
+import type { True } from "./True.js";
 import type { Viewport } from "./Viewport.js";
 
 // prettier-ignore
-export type CatalogueView = {
+export type CatalogueView<L = True> = {
 /**
  * Viewport axis.
  */
@@ -17,4 +18,8 @@ colorScheme: ColorScheme,
 /**
  * View comparison availability.
  */
-comparison: ComparisonSelection, };
+comparison: ComparisonSelection,
+/**
+ * Present as true only on a current view that can run live.
+ */
+live?: L, };

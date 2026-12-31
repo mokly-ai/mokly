@@ -7,6 +7,7 @@ import type { CatalogueStory } from "./CatalogueStory.js";
 import type { CatalogueView } from "./CatalogueView.js";
 import type { ColorScheme } from "./ColorScheme.js";
 import type { ComparisonSelection } from "./ComparisonSelection.js";
+import type { True } from "./True.js";
 
 // prettier-ignore
 export type CatalogueComponentParent = {
@@ -69,4 +70,4 @@ colorSchemes: Array<ColorScheme>,
 /**
  * Views in viewport and scheme order.
  */
-views: Array<CatalogueView>, };
+views: Array<CatalogueView<True>>, };

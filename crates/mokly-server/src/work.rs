@@ -217,7 +217,7 @@ impl Work for Workers {
         self.file_delivery(move || {
             let _gate = gate;
             if live.compile(number, &part) {
-                publications.live_availability(&snapshot)?;
+                publications.live_availability(&snapshot);
             }
             Ok(live.file(&name))
         })

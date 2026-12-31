@@ -1,7 +1,5 @@
 # Live Screen Frames
 
-Status: Writing the live nodes in Serve waits for Milestone 7 of the live screens plan (`plans/live-screens.md#milestone-7-serve`).
-
 This continues the [live screens contract](./mokly-live-screens.md). It
 defines the live nodes of a live document, the module that the probe starts,
 the links of a live document, and the adapter interface of a start. The

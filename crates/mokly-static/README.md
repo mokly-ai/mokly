@@ -34,11 +34,13 @@ through the assembly's ordered stream. A build with Changes sends each
 compared view to `ViewOutput`, which stages both sides. Closing assembly
 uses the staged views' usage to build the canonical index and one entry detail
 file for each current family, a parent entry with its variants. A current
-detail file has revision zero and marks each view that holds a live map.
+detail file has revision zero. The
+[live screens contract](../../docs/protocol/mokly-live-screens.md#which-views-run-live)
+gives the live marker rule.
 The static index has no Serve capability descriptor. The `live_document` and
 `frame_probe` modules provide the shared live document composition.
-Assembly writes each used browser file once. Historical documents and details
-never carry live maps or markers.
+Assembly writes each used browser file once. Historical documents never carry
+live maps.
 Then assembly writes the static deployment file after computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
 versions. The detail encoder of `mokly-model`, which Serve also uses, encodes

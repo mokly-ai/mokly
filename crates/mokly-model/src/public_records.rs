@@ -5,7 +5,9 @@ use ts_rs::TS;
 
 use crate::axes::{ColorScheme, Viewport};
 use crate::catalogue::UseCaseStep;
+use crate::public_index::True;
 use crate::public_metadata::{CatalogueEntry, ComparisonSelection};
+use crate::public_visual::Absent;
 
 pub use crate::public_removed::{
     RemovedCatalogueComponent, RemovedCatalogueRecord, RemovedCatalogueScreen,
@@ -19,23 +21,60 @@ pub use crate::public_visual::{
 /// The index axes and comparison state of one view.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct CatalogueView {
+#[serde(bound(deserialize = "L: Deserialize<'de>"))]
+pub struct CatalogueView<L = True> {
     /// Viewport axis.
     pub viewport: Viewport,
     /// Color scheme axis.
     pub color_scheme: ColorScheme,
     /// View comparison availability.
     pub comparison: ComparisonSelection,
+    /// Present as true only on a current view that can run live.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "read_live"
+    )]
+    #[ts(optional)]
+    pub live: Option<L>,
+}
+
+fn read_live<'de, L: Deserialize<'de>, D: serde::Deserializer<'de>>(
+    value: D,
+) -> Result<Option<L>, D::Error> {
+    L::deserialize(value).map(Some)
 }
 
 /// Public view axes.
+pub type CatalogueVisual<L = True> = VisualFields<L>;
+
+/// Public view axes for the record's marker type.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct CatalogueVisual {
+#[ts(rename = "CatalogueVisual")]
+pub struct VisualFields<L> {
     /// Effective schemes, light first.
     pub color_schemes: Vec<ColorScheme>,
     /// Views in viewport and scheme order.
-    pub views: Vec<CatalogueView>,
+    pub views: Vec<CatalogueView<L>>,
+}
+
+impl CatalogueVisual {
+    pub(crate) fn historical(self) -> CatalogueVisual<Absent> {
+        CatalogueVisual {
+            color_schemes: self.color_schemes,
+            views: self
+                .views
+                .into_iter()
+                .map(|view| CatalogueView {
+                    viewport: view.viewport,
+                    color_scheme: view.color_scheme,
+                    comparison: view.comparison,
+                    live: None,
+                })
+                .collect(),
+        }
+    }
 }
 
 /// The story rendered by one component page.

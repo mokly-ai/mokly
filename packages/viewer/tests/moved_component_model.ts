@@ -58,7 +58,11 @@ export function movedComponentModel(): ShellCatalogueReadModel {
       title: "Secondary",
       changes: { ...READY, included: true, kind: "removed" },
       comparison: removed,
-      views: variant.views.map((view) => ({ ...view, comparison: removed })),
+      views: variant.views.map(({ viewport, colorScheme }) => ({
+        viewport,
+        colorScheme,
+        comparison: removed,
+      })),
     },
     folderTitles: ["Components"],
     parentTitle: parent.title,

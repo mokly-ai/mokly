@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::axes::{ColorScheme, Viewport};
 use crate::nullable::Nullable;
 use crate::public_metadata::{CatalogueIdentity, ChangesStatus};
 use crate::public_records::{
@@ -148,4 +149,30 @@ pub struct CatalogueReadModel {
     pub components: Vec<CatalogueComponent>,
     /// Historical entries in canonical order.
     pub removed_entries: Vec<RemovedEntry>,
+}
+
+impl CatalogueReadModel {
+    /// Project live eligibility onto the current views. Return whether a marker changed.
+    pub fn mark_live_views(
+        &mut self,
+        mut eligible: impl FnMut(&str, Viewport, ColorScheme) -> bool,
+    ) -> bool {
+        let mut changed = false;
+        let screens = self.screens.iter_mut().map(|record| {
+            let fields = record.fields_mut();
+            (&fields.entry.path, &mut fields.visual)
+        });
+        let components = self.components.iter_mut().map(|record| {
+            let fields = record.fields_mut();
+            (&fields.entry.path, &mut fields.visual)
+        });
+        for (path, visual) in screens.chain(components) {
+            for view in &mut visual.views {
+                let live = eligible(path, view.viewport, view.color_scheme).then_some(True);
+                changed |= view.live != live;
+                view.live = live;
+            }
+        }
+        changed
+    }
 }

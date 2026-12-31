@@ -25,7 +25,7 @@ impl ChangeKind {
     }
 }
 
-impl CatalogueComponentFields {
+impl<L> CatalogueComponentFields<L> {
     /// Whether any of the component's views has a ready, eligible comparison.
     pub fn has_eligible_comparison_view(&self) -> bool {
         self.visual.views.iter().any(|view| {
@@ -56,7 +56,7 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     Ok(())
 }
 
-fn component(entry: &CatalogueComponentFields) -> Result<(), ReadError> {
+fn component<L>(entry: &CatalogueComponentFields<L>) -> Result<(), ReadError> {
     if let ComparisonSelection::Ready { kind, eligible } = entry.comparison
         && (eligible != entry.has_eligible_comparison_view()
             || (eligible && !matches!(kind, ChangeKind::Changed | ChangeKind::Removed)))
@@ -66,7 +66,7 @@ fn component(entry: &CatalogueComponentFields) -> Result<(), ReadError> {
     views(&entry.visual, EntryKind::Component)
 }
 
-fn views(visual: &CatalogueVisual, entry_kind: EntryKind) -> Result<(), ReadError> {
+fn views<L>(visual: &CatalogueVisual<L>, entry_kind: EntryKind) -> Result<(), ReadError> {
     for view in &visual.views {
         if let ComparisonSelection::Ready { kind, eligible } = view.comparison
             && eligible != kind.view_comparison_eligible(entry_kind, Some(view.viewport))

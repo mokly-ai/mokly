@@ -105,21 +105,20 @@ pub(crate) fn project<'a>(
     updates: impl IntoIterator<Item = impl Into<UsageUpdate<'a>>>,
     encoder: &dyn DetailEncoder,
 ) -> Result<Option<CompletionPublication>> {
+    let mut marker_dirty = false;
     let changed: Vec<_> = updates
         .into_iter()
         .filter_map(|update| {
             let UsageUpdate { route, value } = update.into();
             let view = current.views.get(route)?;
+            marker_dirty = marker_dirty || live_publication::marker_changed(current, route);
             if current.completed.contains_key(route) {
                 let UsageValue::Probe(usage) = &value else {
-                    return live_publication::marker_changed(current, route)
-                        .then_some((view, value));
+                    return None;
                 };
                 let detail = current.details.get(&view.path)?;
                 let index = view_index(detail, view)?;
-                if detail.views[index].usage == **usage
-                    && !live_publication::marker_changed(current, route)
-                {
+                if detail.views[index].usage == **usage {
                     return None;
                 }
             }
@@ -127,12 +126,17 @@ pub(crate) fn project<'a>(
         })
         .collect();
     if changed.is_empty() {
-        return Ok(None);
+        return Ok(marker_dirty
+            .then(|| live_publication::index_revision(current))
+            .flatten()
+            .map(Into::into));
     }
     let probe_update = changed
         .iter()
         .any(|(_, value)| matches!(value, UsageValue::Probe(_)));
     let mut next = current.clone();
+    let live_dirty =
+        marker_dirty && live_publication::mark(&mut next.index, current.documents.as_ref());
     let mut written = BTreeSet::new();
     for (view, value) in changed {
         let usage = value.usage();
@@ -170,7 +174,7 @@ pub(crate) fn project<'a>(
             })
         })
         .collect();
-    if dirty.is_empty() {
+    if dirty.is_empty() && !live_dirty {
         return Ok(Some(Arc::new(next).into()));
     }
     let Some(revision) = current.index.revision.checked_add(1) else {
@@ -272,16 +276,9 @@ fn write_usage(next: &mut Snapshot, view: &RenderRoute, usage: &CatalogueUsage) 
     let Some(index) = view_index(detail, view) else {
         return false;
     };
-    let live = if next.generation.documents.live_views().is_some() {
-        live_publication::marker(next.generation.documents.as_ref(), &view.route)
-    } else {
-        detail.views[index].live.clone()
-    };
-    if detail.views[index].usage == *usage && detail.views[index].live == live {
+    if detail.views[index].usage == *usage {
         return false;
     }
-    let view = &mut Arc::make_mut(detail).views[index];
-    view.usage = usage.clone();
-    view.live = live;
+    Arc::make_mut(detail).views[index].usage = usage.clone();
     true
 }

@@ -5,6 +5,7 @@ import type { CatalogueDetails } from "./CatalogueDetails.js";
 import type { CatalogueScreenKind } from "./CatalogueScreenKind.js";
 import type { CatalogueView } from "./CatalogueView.js";
 import type { ColorScheme } from "./ColorScheme.js";
+import type { True } from "./True.js";
 
 // prettier-ignore
 export type CatalogueScreenVariant = {
@@ -59,4 +60,4 @@ colorSchemes: Array<ColorScheme>,
 /**
  * Views in viewport and scheme order.
  */
-views: Array<CatalogueView>, };
+views: Array<CatalogueView<True>>, };

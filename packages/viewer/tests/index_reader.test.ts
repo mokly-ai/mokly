@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
+import { shellCatalogueModel } from "../src/catalogue/shell_model.js";
 import {
   MoklyVersionError,
   VERSION_ERROR_MESSAGE,
@@ -50,6 +51,17 @@ test("the index reader accepts the protocol fixture field for field", () => {
     readCatalogueIndex(rawIndexFixture()).baseCommit,
     "b".repeat(40),
   );
+});
+
+test("the shell knows which current view is live before its detail arrives", () => {
+  const raw = rawIndexFixture();
+  raw.screens[0]!.views[0]!.live = true;
+  const index = readCatalogueIndex(raw);
+  const shell = shellCatalogueModel(index, new Map());
+  const [live, other] = shell.screens[0]!.views;
+  assert.equal(live?.live, true);
+  assert.deepEqual(live?.usage, { status: "omitted" });
+  assert.equal(other?.live, undefined);
 });
 
 test("the version gate runs before any other field is read", () => {
