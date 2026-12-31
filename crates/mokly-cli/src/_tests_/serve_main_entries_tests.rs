@@ -11,9 +11,9 @@ use mokly_catalogue::working_tree::WorkingTree;
 use mokly_server::changes::{ChangeCancellation, ChangeToken};
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
-use mokly_sidecar::storybook::{
-    FolderEntries, FolderLink, FoundPath, MainFolders, MainLoad, ReadStorybookParams,
-};
+use mokly_sidecar::storybook::{FolderEntries, MainFolders, MainLoad, ReadStorybookParams};
+#[cfg(unix)]
+use mokly_sidecar::storybook::{FolderLink, FoundPath};
 use mokly_sidecar::wire::MethodResult;
 use mokly_watch::event::{Action, Event, Kind};
 use mokly_watch::plan::Plan;
