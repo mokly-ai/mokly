@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 
 use crate::client_origins::Origins;
 use crate::compiled_fixture::compiled;
+use crate::live_bundle::LivePartResult;
 use crate::methods::{Call, Hello};
 use crate::wire::{MethodResult, Request, Response};
 
@@ -37,7 +38,7 @@ fn every_method_and_result_round_trips() {
             "bundleLive",
             json!({"generation":"g","parts":[0,2,1]}),
             json!({"parts":[
-                {"part":0,"status":"compiled","files":[{"name":"view-X.js","text":"export const start = () => {}"}],"modules":{"entry.tsx#Screen":"view-X.js"}},
+                {"part":0,"status":"compiled","files":[{"name":"view-X.js","text":"export const start = () => {}"}],"modules":{"entry.tsx#Screen":"view-X.js"},"unavailable":{}},
                 {"part":2,"status":"unsupported","diagnostic":"no browser compiler"},
                 {"part":1,"status":"failed","diagnostic":"entry.tsx: cannot bundle module"},
             ]}),
@@ -91,6 +92,37 @@ fn every_method_and_result_round_trips() {
             .decode_result(&request, &Origins::default())
             .unwrap();
     }
+}
+
+#[test]
+fn bundle_live_keeps_the_source_diagnostic_of_a_static_definition() {
+    let request: Request = serde_json::from_value(
+        json!({"id":1,"method":"bundleLive","params":{"generation":"g","parts":[0]}}),
+    )
+    .unwrap();
+    let diagnostic = "entry.tsx:1:22: browser compile cannot import Node built-in node:fs";
+    let response: Response = serde_json::from_str(
+        &json!({"id":1,"result":{"parts":[{
+            "part":0,"status":"compiled","files":[],"modules":{},"unavailable":{"entry.tsx#Screen":diagnostic}
+        }]}})
+        .to_string(),
+    )
+    .unwrap();
+    let MethodResult::BundleLive(result) = response
+        .decode_result(&request, &Origins::default())
+        .unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(result.parts.len(), 1);
+    let LivePartResult::Compiled { unavailable, .. } = &result.parts[0] else {
+        panic!()
+    };
+    assert_eq!(unavailable.len(), 1);
+    assert_eq!(
+        unavailable.get("entry.tsx#Screen").map(String::as_str),
+        Some(diagnostic)
+    );
 }
 
 #[test]

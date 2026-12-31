@@ -47,10 +47,15 @@ render the [live links](./mokly-live-screens-frame.md#links-in-a-live-document),
 writes a region marker.
 
 The output holds no source map, no absolute path, no source inventory, and no
-Node module. A module that imports a Node built-in module, such as `node:fs`,
-fails the compile of its part. Each file name holds a digest of its content.
+Node module. Each file name holds a digest of its content.
 
 Decision: no source map, because a source map holds the source text.
+
+A definition that reaches a Node built-in through a direct or transitive
+import stays static with all its variants. The browser compile omits those
+definitions and returns a source diagnostic for each one in `unavailable`.
+A browser field map can replace or disable the import before this rule
+applies. Other compile errors still fail the part.
 
 When a part's compiler or source kind has no browser compile, `bundleLive`
 gives an unsupported result. It does not use a different compiler.
@@ -105,18 +110,19 @@ returns the files in its reply, so a part whose output passes the
 
 ## The Warning
 
-`live-unavailable` is a [build warning](./mokly-build-warnings.md). It names
-the part by its [setting name](./mokly-configuration-parts.md#checks-and-messages),
-and it has two causes:
+`live-unavailable` is a [build warning](./mokly-build-warnings.md). It has
+three causes:
 
-| Cause                                     | Message                                                                          |
-| ----------------------------------------- | -------------------------------------------------------------------------------- |
-| The browser compile of the part fails     | `the browser compile of {part} failed, so its screens stay static: {diagnostic}` |
-| The live map of one view passes the limit | `the live map of {view} is too large, so the view stays static`                  |
+| Cause                                     | Message                                                                                         |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| The browser compile of the part fails     | `the browser compile of {part} failed, so its screens stay static: {diagnostic}`                |
+| A view reaches a Node built-in            | `the browser compile of {view} reached a Node built-in, so the view stays static: {diagnostic}` |
+| The live map of one view passes the limit | `the live map of {view} is too large, so the view stays static`                                 |
 
-`{part}` is `live` or `parts[{index}].live`. `{diagnostic}` is the diagnostic
-of the failed module, with its logical path, as `bundle-failed` gives it.
-`{view}` names the entry, the viewport, and the colour scheme.
+`{part}` is the [setting name](./mokly-configuration-parts.md#checks-and-messages):
+`live` or `parts[{index}].live`. `{diagnostic}` is the source diagnostic, with
+its logical path, as `bundle-failed` gives it. `{view}` names the entry, the
+viewport, and the colour scheme.
 
 Each view that a cause names stays static, and its detail carries no live
 marker. The static render and every other output stay unchanged.

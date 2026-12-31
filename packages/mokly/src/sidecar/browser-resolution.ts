@@ -8,6 +8,8 @@ import { detail } from "./errors.js";
 import { importPath, resolveImport } from "./importer-resolution.js";
 import type { ModulePaths } from "./module-paths.js";
 
+export const nodeImportDiagnostic = Symbol("live Node import");
+
 export function disabledBrowserModule(resolved: ResolveResult): boolean {
   return (
     !resolved.errors.length &&
@@ -21,7 +23,7 @@ export function browserResolution(
   build: PluginBuild,
   paths: ModulePaths,
   copies: BaseCopies,
-  native: boolean,
+  nodeImports: "record" | "reject",
 ): void {
   const peers = new Map<string, Promise<OnResolveResult>>();
   const peer = async (name: string): Promise<OnResolveResult> => {
@@ -62,14 +64,20 @@ export function browserResolution(
       pluginData: "repository-resolved",
     });
     if (!resolved.errors.length) return;
-    return native
-      ? { path: args.path, external: true }
-      : {
-          errors: [
+    const text = `browser compile cannot import Node built-in ${args.path}`;
+    return nodeImports === "record"
+      ? {
+          path: args.path,
+          external: true,
+          warnings: [
             {
-              text: `browser compile cannot import Node built-in ${args.path}`,
+              text,
+              detail: { kind: nodeImportDiagnostic, importer: args.importer },
             },
           ],
+        }
+      : {
+          errors: [{ text }],
         };
   });
 }

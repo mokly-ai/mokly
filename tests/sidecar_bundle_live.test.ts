@@ -21,6 +21,7 @@ test("the sidecar returns browser files only for requested esbuild parts", async
   const compiled = compiledPart(parts[1]);
   assert.equal(compiled.part, 0);
   assert.deepEqual(Object.keys(compiled.modules), [scene]);
+  assert.deepEqual(compiled.unavailable, {});
   assert.deepEqual((await compile([0])).parts, [compiled]);
   assert.deepEqual(parts[0], {
     part: 3,
@@ -29,9 +30,13 @@ test("the sidecar returns browser files only for requested esbuild parts", async
   });
   assert.deepEqual(parts[2], {
     part: 2,
-    status: "failed",
-    diagnostic:
-      "live/builtin.mockup.tsx:1:26: browser compile cannot import Node built-in node:path",
+    status: "compiled",
+    files: [],
+    modules: {},
+    unavailable: {
+      "live/builtin.mockup.tsx#default":
+        "live/builtin.mockup.tsx:1:26: browser compile cannot import Node built-in node:path",
+    },
   });
   const entry = compiled.files.find(
     ({ name }) => name === compiled.modules[scene],

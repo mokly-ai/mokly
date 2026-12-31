@@ -46,7 +46,7 @@ A view is a live view when each of these holds:
 - The [part](./mokly-configuration-parts.md#part-fields) of its source file
   has `live` on. `live` is on by default.
 - It is a view of a current entry of the head side.
-- The browser compile of its part succeeded, under the
+- The browser compile of its part produced a module for its definition, under the
   [live screen builds contract](./mokly-live-screens-build.md).
 - Its live map fits the [map limit](./mokly-live-screens-frame.md#the-live-map).
 
@@ -167,8 +167,9 @@ origin.
 
 - A browser compile that fails gives the
   [`live-unavailable` warning](./mokly-live-screens-build.md#the-warning), and
-  each view of that part stays static. Decision: a warning, because the static
-  render is still correct.
+  each view of that part stays static. A Node built-in import gives the same
+  warning, but only the views of definitions that reach it stay static.
+  Decision: a warning, because the static render is still correct.
 - A live runtime that does not load, or a render that fails before `ready`,
   keeps the static render, and the frame reports `failed`.
 - A failure that ends the live render after `ready` removes the live content,

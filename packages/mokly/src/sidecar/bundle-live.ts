@@ -11,6 +11,7 @@ import { bundleDetail } from "./bundle-errors.js";
 import { consumerOptions } from "./bundle-options.js";
 import type { Generation } from "./bundle.js";
 import { SidecarError } from "./errors.js";
+import { unavailableViews } from "./live-import-graph.js";
 import { liveEntry, liveModules, splitHandle } from "./live-modules.js";
 import { moduleFiles } from "./module-files.js";
 import { ModulePaths } from "./module-paths.js";
@@ -91,7 +92,13 @@ async function compilePart(
         partOfFile(params, splitHandle(handle)[0]) === part,
     );
   if (!handles.length)
-    return { part, status: "compiled", files: [], modules: {} };
+    return {
+      part,
+      status: "compiled",
+      files: [],
+      modules: {},
+      unavailable: {},
+    };
 
   const inputs: BundleInputs = {
     edits: new Map(),
@@ -104,7 +111,11 @@ async function compilePart(
   try {
     await consumerDirectory(params);
     const sources = (paths = await ModulePaths.create(params));
-    function build(resolution: Resolution) {
+    function build(
+      resolution: Resolution,
+      entries = handles,
+      nodeImports: "record" | "reject" = "record",
+    ) {
       const native = resolution.mode === "native";
       return compile({
         ...consumerOptions(params, "browser"),
@@ -121,7 +132,7 @@ async function compilePart(
         entryNames: "view-[hash]",
         chunkNames: "chunk-[hash]",
         outdir: path.resolve(params.sourceRoot, ".context/sidecar-live-output"),
-        entryPoints: handles.map((_, index) => liveEntry(index)),
+        entryPoints: entries.map((_, index) => liveEntry(index)),
         logOverride: nativeLogOverride,
         plugins: [
           moduleFiles(inputs, undefined, params.moduleResolution.aliases),
@@ -131,8 +142,9 @@ async function compilePart(
             browser: liveModules(
               generation,
               sources,
-              handles,
+              entries,
               params.parts?.[part]?.renderer,
+              nodeImports,
             ),
           }),
         ],
@@ -147,7 +159,7 @@ async function compilePart(
       Object.values(native.metafile.inputs).some(({ imports }) =>
         imports.some(({ external }) => external),
       );
-    const result =
+    const graph =
       native && plan?.exact && !external
         ? native
         : await build(
@@ -155,11 +167,32 @@ async function compilePart(
               ? { mode: "planned", plan: new PlanLookup(plan.plan) }
               : { mode: "full" },
           );
-    for (const file of Object.keys(result.metafile.inputs))
+    for (const file of Object.keys(graph.metafile.inputs))
       if (path.isAbsolute(file)) paths.name(file);
+    const unavailable = unavailableViews(graph, handles, params.sourceRoot, {
+      sources,
+      origins: inputs.virtualOrigins,
+      edits: inputs.edits,
+      reads: inputs.files,
+    });
+    const selected = handles.filter((handle) => !unavailable.has(handle));
+    if (!selected.length)
+      return {
+        part,
+        status: "compiled",
+        files: [],
+        modules: {},
+        unavailable: Object.fromEntries(unavailable),
+      };
+    const result = unavailable.size
+      ? await build({ mode: "full" }, selected, "reject")
+      : graph;
+    if (result !== graph)
+      for (const file of Object.keys(result.metafile.inputs))
+        if (path.isAbsolute(file)) paths.name(file);
     const modules = new Map<string, string>();
     const entries = new Map(
-      handles.map((handle, index) => [liveEntry(index), handle]),
+      selected.map((handle, index) => [liveEntry(index), handle]),
     );
     for (const [file, output] of Object.entries(result.metafile.outputs)) {
       if (output.imports.some(({ external }) => external))
@@ -167,7 +200,7 @@ async function compilePart(
       const handle = output.entryPoint && entries.get(output.entryPoint);
       if (handle) modules.set(handle, path.basename(file));
     }
-    if (modules.size !== handles.length)
+    if (modules.size !== selected.length)
       throw new Error(
         "browser compile did not produce a module for each definition",
       );
@@ -179,6 +212,7 @@ async function compilePart(
         text: file.text,
       })),
       modules: Object.fromEntries(modules),
+      unavailable: Object.fromEntries(unavailable),
     };
   } catch (error) {
     return {

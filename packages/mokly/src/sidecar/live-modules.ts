@@ -41,6 +41,7 @@ export function liveModules(
   paths: ModulePaths,
   handles: readonly string[],
   renderer: string | undefined,
+  nodeImports: BrowserModules["nodeImports"],
 ): BrowserModules {
   const bindings = bindingFiles(generation);
   const registered = new Set<string>();
@@ -59,6 +60,7 @@ export function liveModules(
   const clientSource = () =>
     fs.readFile(new URL("../live/client.bundle.mjs", import.meta.url), "utf8");
   return {
+    nodeImports,
     css(file) {
       const map = generation.maps?.[file];
       if (!map) throw new Error(`no server CSS Module class map for ${file}`);

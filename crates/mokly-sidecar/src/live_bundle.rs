@@ -38,6 +38,8 @@ pub enum LivePartResult {
         files: Vec<LiveBundleFile>,
         /// Definition handles to file names. Variants use the parent's module.
         modules: BTreeMap<String, String>,
+        /// Definition handles that stay static, with their source diagnostic.
+        unavailable: BTreeMap<String, String>,
     },
     /// The selected compiler or source kind does not have a browser compile.
     Unsupported {

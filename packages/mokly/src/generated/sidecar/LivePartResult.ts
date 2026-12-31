@@ -15,7 +15,11 @@ files: Array<LiveBundleFile>,
 /**
  * Definition handles to file names. Variants use the parent's module.
  */
-modules: { [key in string]: string }, } | { "status": "unsupported",
+modules: { [key in string]: string },
+/**
+ * Definition handles that stay static, with their source diagnostic.
+ */
+unavailable: { [key in string]: string }, } | { "status": "unsupported",
 /**
  * Requested part index.
  */

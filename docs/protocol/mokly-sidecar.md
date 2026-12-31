@@ -160,9 +160,9 @@ that Mokly reads when `@storybook/react` resolves only through the
 evaluation failure returns `bundle-failed` with its source and diagnostic.
 
 After `cssModules`, `describe`, and `bindings`, `bundleLive` compiles each
-selected part independently without evaluating its browser modules. The
-result keeps input order. If a part fails or is unsupported, the core gives
-the `live-unavailable` warning, not `build-invalid`.
+selected part independently, without evaluating its browser modules. The
+result keeps input order and gives files, per-definition diagnostics, or
+a part error. The core warns with `live-unavailable`, not `build-invalid`.
 
 ## Style Collection
 

@@ -41,6 +41,7 @@ export interface BundleInputs {
 }
 
 export interface BrowserModules {
+  nodeImports: "record" | "reject";
   setup(build: PluginBuild): void;
   css(file: string): string;
   asset(file: string): string;
@@ -172,12 +173,7 @@ export function consumerPlugins(
         });
         if (browser) {
           browser.setup(build);
-          browserResolution(
-            build,
-            paths,
-            inputs.copies,
-            resolution.mode === "native",
-          );
+          browserResolution(build, paths, inputs.copies, browser.nodeImports);
         } else serverModules(build, params, paths, runtimeKey);
         if (require)
           build.onResolve(
