@@ -25,7 +25,7 @@ impl Message {
     /// Each other path prints exactly between `./$'` and `'`, after its root.
     /// A root that is not plain text, such as a share name with a control
     /// character, prints between the marks too.
-    /// Bash reads this form as the same path. A name holds no `/` and a
+    /// On Linux and macOS, Bash reads this form as the same path. A name holds no `/` and a
     /// normalized path has no `.` part, so no path that prints as it is
     /// starts, after its root, with this mark. Two normalized paths thus
     /// never print the same text, except where the redactor hides a secret.

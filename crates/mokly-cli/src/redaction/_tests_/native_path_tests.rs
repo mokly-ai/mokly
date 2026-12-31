@@ -69,6 +69,16 @@ fn units_beside_each_other_print_each_byte() {
 
 #[cfg(windows)]
 #[test]
+fn units_beside_each_other_print_each_surrogate() {
+    let path = OsString::from_wide(&[0xdc00, 0xd800, 0x2d, 0xdbff]);
+    assert_eq!(
+        printed(Path::new(&path), Separators::Slash, &Redactor::default()),
+        "./$'\\u{dc00}\\u{d800}-\\u{dbff}'"
+    );
+}
+
+#[cfg(windows)]
+#[test]
 fn a_quoted_path_keeps_its_drive_and_its_separators() {
     let path = with_unit("C:\\a\\", "\\site");
     for (separators, expected) in [
