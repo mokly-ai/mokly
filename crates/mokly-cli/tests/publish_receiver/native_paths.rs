@@ -36,6 +36,8 @@ async fn the_build_stays_in_the_private_folder_of_a_temporary_folder_that_is_not
         .await
         .unwrap();
     assert_failure(&output, "upload-failed");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("/tmp-\\xFF/mokly-publish-"), "{stdout}");
     assert_eq!(entries(parent.path()), slice::from_ref(&temporary));
     let [private] = &entries(&temporary)[..] else {
         panic!("expected one private folder");

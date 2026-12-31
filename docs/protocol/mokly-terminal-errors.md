@@ -29,7 +29,8 @@ Mokly catalogue already published for this commit.
 
 The counted lines show the exact plural rule for any counted summary:
 singular only for one. `<outDir>` is the output directory relative to the
-repository. `Mokly publish build: <directory>` appears once, when `publish` has created its
+repository. [Printed paths](./mokly-terminal-paths.md) gives the exact text of `<outDir>` and of
+the publish directory. `Mokly publish build: <directory>` appears once, when `publish` has created its
 private directory and before its build starts. It names the output directory
 inside the private directory. A failure before that prints no such line. The
 [upload contract](./mokly-upload.md#cli) defines what a failed `publish`

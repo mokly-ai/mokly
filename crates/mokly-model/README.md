@@ -238,7 +238,9 @@ escaped input part: an `escaped_input::EscapedInput` holds the raw value and
 its `Escape` form. A reader that hides secrets matches the raw value, and
 `MessageText::joined` prints the escaped form. Each form reproduces the bytes
 of an earlier escape, such as the body of a JSON string, a Rust `Debug`
-string, or an attribute value on one line. `MessageText::debug_path` adds a
+string, or an attribute value on one line. Two forms have no earlier escape:
+`Escape::DollarQuoted` and `Escape::Unit` print the parts of a native path in
+the CLI's quoted form. `MessageText::debug_path` adds a
 native path in the `Debug` form: each run that is valid Unicode as an escaped
 value, and each other unit as input in the text of the standard library. A
 part that does not print, `MessagePart::LeftOut`, holds text that a reader
@@ -509,12 +511,16 @@ detail fixture as `EntryDetail` values, to tests.
   `MessageText::debug_path`, which adds a native path in Rust's `Debug` form
   between fixed quotes, and keeps the whole `Debug` text as input when its
   parts would not give the same bytes.
+- [`src/native_path.rs`](./src/native_path.rs) splits a native path into its
+  runs of valid Unicode and its other units, which gives each path exactly.
 - [`src/escaped_input.rs`](./src/escaped_input.rs) defines `EscapedInput`, an
   input value that keeps its raw text and prints escaped, and `Escape`, its
   forms: control characters, quotes and control characters, the body of a
   JSON string, the same body as `serde_json` writes it, a Rust `Debug`
-  string, and an attribute value on one line. `Escape::write_for_terminal`
-  also escapes each control character that a form keeps.
+  string, an attribute value on one line, the body of a `$'…'` string of
+  Bash, and the units of a native path that are not Unicode.
+  `Escape::write_for_terminal` also escapes each control character that a form
+  keeps.
 
 ### Related Docs
 

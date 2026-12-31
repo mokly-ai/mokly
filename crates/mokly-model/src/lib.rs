@@ -50,6 +50,7 @@ pub mod material;
 pub mod member_controls;
 pub mod message_text;
 pub mod namespace;
+pub mod native_path;
 pub mod nullable;
 mod numeric;
 pub mod output;
