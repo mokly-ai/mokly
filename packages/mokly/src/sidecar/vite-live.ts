@@ -242,7 +242,7 @@ function portableJsxLocations(code: string): string {
     key + JSON.stringify(path.win32.basename(file));
   return code
     .replace(
-      /(\b(?:var|let|const)\s+_jsxFileName\w*\s*=\s*)(["'`])((?:\/|[A-Za-z]:[\\/])[^"'`\n]+)\2/gu,
+      /(\b(?:var|let|const)\s+_jsxFileName\w*(?:\$\d+)?\s*=\s*)(["'`])((?:\/|[A-Za-z]:[\\/])[^"'`\n]+)\2/gu,
       shorten,
     )
     .replace(

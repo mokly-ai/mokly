@@ -67,9 +67,11 @@ export class Session {
         "generation" in request.params
           ? this.generations.get(request.params.generation)
           : undefined;
+      const nodePeers =
+        request.method === "bundleLive" ? undefined : generation;
       const run = () =>
         withStorybookIo(() =>
-          withViteNodePeers(generation, () => this.dispatch(request)),
+          withViteNodePeers(nodePeers, () => this.dispatch(request)),
         );
       const usesVite =
         request.method === "transformViteCss" ||

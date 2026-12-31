@@ -2,11 +2,15 @@ import { expect, test } from "@playwright/test";
 
 import { liveStoryHost } from "./live_story_fixture.js";
 
-for (const vite of [true, false]) {
-  test(`${vite ? "Next Storybook on Vite" : "Storybook on esbuild"} runs its saved view in Chromium`, async ({
+for (const [name, setup] of [
+  ["Next Storybook on Vite", "nextjs-vite"],
+  ["React Storybook on Vite", "react-vite"],
+  ["Storybook on esbuild", "esbuild"],
+] as const) {
+  test(`${name} runs its saved view after sidecar restore in Chromium`, async ({
     page,
   }) => {
-    const host = await liveStoryHost(vite);
+    const host = await liveStoryHost(setup);
     try {
       await page.goto(host.primary);
       const label = [
@@ -14,11 +18,12 @@ for (const vite of [true, false]) {
         "mapped tone/false/false",
         "mobile",
         "dark",
-        ...(vite
+        "dark language",
+        ...(setup !== "esbuild"
           ? [
               "mocked session",
               "undefined",
-              "/fixture",
+              setup === "nextjs-vite" ? "/fixture" : "no router",
               "consumer Vite plugin",
               "storyenv/viteenv",
             ]
@@ -33,15 +38,17 @@ for (const vite of [true, false]) {
       const flags = page.locator("html");
       await expect(flags).toHaveAttribute("data-state", "ready");
       await expect(card).toContainText(label);
-      await expect(
-        page.getByRole("region", { name: "dark language" }),
-      ).toBeVisible();
+      const region = page.getByRole("region", { name: "dark language" });
+      await expect(region).toBeVisible();
+      await expect(region).toHaveCSS("background-color", "rgb(19, 39, 59)");
       await expect(card).toHaveCSS("color", "rgb(23, 45, 67)");
       await expect(icon).toHaveAttribute("src", "../assets/card.svg");
       await expect(icon).toHaveJSProperty("naturalWidth", 8);
       await expect(before).toHaveCount(0);
       await page.getByRole("button", { name: "Count 0" }).click();
-      await expect(page.getByRole("button", { name: "Count 1" })).toBeVisible();
+      const count = page.getByRole("button", { name: "Count 1" });
+      await expect(count).toBeVisible();
+      await expect(count).toHaveCSS("border-top-color", "rgb(41, 61, 81)");
       const link = page.getByRole("link", { name: "Visit target" });
       await expect(link).toHaveAttribute("href", `${host.href}#Example`);
       await expect(link).toHaveAttribute("data-mokly-link", "target#Example");

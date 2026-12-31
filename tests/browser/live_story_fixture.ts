@@ -12,11 +12,14 @@ import {
   liveStoryProject,
   logo,
   logoFile,
+  previewCss,
+  previewStyleFile,
   storyFile,
   storyProps,
   styleFile,
   targetFile,
 } from "../fixtures/live_story_project.js";
+import type { LiveStorySetup } from "../fixtures/live_story_project.js";
 import { compiledPart } from "../helpers/live_bundle.js";
 import { installBindings, startSidecar } from "../helpers/sidecar.js";
 
@@ -24,17 +27,26 @@ const generated = "/static/mokly-generated/";
 const href = "../target/index.mobile.html";
 const storyHandle = `${storyFile}#default`;
 
-export async function liveStoryHost(vite: boolean) {
+export async function liveStoryHost(setup: LiveStorySetup) {
   const cleanup: Array<() => void | Promise<void>> = [];
   try {
     const context = {
       after: (fn: () => void | Promise<void>) => cleanup.push(fn),
     };
-    const { root, params } = await liveStoryProject(context, vite);
+    const { root, params } = await liveStoryProject(context, setup);
     const sidecar = startSidecar(context, root);
     await sidecar.call("hello");
-    const { generation } = await sidecar.call<BundleResult>("bundle", params);
-    const css = vite
+    const {
+      generation,
+      compiled,
+      modules: graph,
+    } = await sidecar.call<BundleResult>("bundle", params);
+    assert.ok(
+      graph
+        .find(({ path }) => path === ".storybook/preview.tsx")
+        ?.imports.includes(previewStyleFile),
+    );
+    const css = params.vite
       ? await sidecar.call<ViteCssResult>("transformViteCss", {
           setup: { ...params, entryFiles: [], storiesFiles: [] },
           stylesheet: styleFile,
@@ -45,21 +57,35 @@ export async function liveStoryHost(vite: boolean) {
           namedExports: {},
           text: ".scoped-panel { color: rgb(23, 45, 67) }",
         };
-    await sidecar.call("cssModules", {
+    const restored = startSidecar(context, root);
+    await restored.call("hello");
+    await restored.call("restoreGeneration", {
       generation,
-      classMaps: { [styleFile]: css.classMap },
-      namedExports: { [styleFile]: css.namedExports },
+      params,
+      compiled,
+      modules: graph,
     });
-    await installBindings(sidecar, generation, {
-      [storyHandle]: { path: "card", title: "Card" },
-      [`${targetFile}#Target`]: { path: "target", title: "Target" },
-    });
-    const { parts } = await sidecar.call<BundleLiveResult>("bundleLive", {
+    for (const worker of [sidecar, restored]) {
+      await worker.call("cssModules", {
+        generation,
+        classMaps: { [styleFile]: css.classMap },
+        namedExports: { [styleFile]: css.namedExports },
+      });
+      await installBindings(worker, generation, {
+        [storyHandle]: { path: "card", title: "Card" },
+        [`${targetFile}#Target`]: { path: "target", title: "Target" },
+      });
+    }
+    const { parts } = await restored.call<BundleLiveResult>("bundleLive", {
       generation,
       parts: [0],
     });
     const { files, modules, unavailable } = compiledPart(parts[0]);
     assert.deepEqual(unavailable, {});
+    assert.deepEqual(Object.keys(modules).sort(), [
+      storyHandle,
+      `${targetFile}#Target`,
+    ]);
     for (const { name, text } of files) {
       assert.match(name, /^(view|chunk)-[a-z0-9-]+\.js$/iu);
       assert.ok(!text.includes(root.replaceAll("\\", "/")), name);
@@ -98,13 +124,16 @@ export async function liveStoryHost(vite: boolean) {
       documents.set(
         `${generated}${variant ? "broken" : "card"}/index.html`,
         documentText(
-          css.text,
+          [css.text, previewCss, ...rendered.styles.map(({ css }) => css)].join(
+            "\n",
+          ),
           markup,
           JSON.stringify(view).replaceAll("<", "\\u003c"),
           module,
         ),
       );
     }
+    await restored.call("shutdown");
     await sidecar.call("shutdown");
     const chunks = new Map(
       files.map(({ name, text }) => [`${generated}mokly.live/${name}`, text]),

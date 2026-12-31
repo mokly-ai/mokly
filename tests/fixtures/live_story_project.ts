@@ -8,15 +8,20 @@ import { bundleParams } from "../helpers/sidecar.js";
 export const storyFile = "card.stories.tsx";
 export const targetFile = "target.mockup.tsx";
 export const styleFile = "card.module.css";
+export const previewStyleFile = "preview.css";
+export const previewCss =
+  'section[aria-label="dark language"] { background-color: rgb(19, 39, 59); }';
 export const logoFile = "card.svg";
 export const logo =
   '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>';
 export const storyProps = { label: "saved", tone: "green" };
+export type LiveStorySetup = "esbuild" | "react-vite" | "nextjs-vite";
 
 export async function liveStoryProject(
   context: { after(cleanup: () => void | Promise<void>): void },
-  vite: boolean,
+  setup: LiveStorySetup,
 ): Promise<{ root: string; params: BundleParams }> {
+  const vite = setup !== "esbuild";
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-live-story-"));
   context.after(() => fs.rm(root, { recursive: true, force: true }));
   await fs.mkdir(path.join(root, ".storybook"));
@@ -28,7 +33,7 @@ export async function liveStoryProject(
   );
   const files = {
     "package.json": '{"type":"module"}',
-    ".storybook/main.ts": `export default { framework: "@storybook/nextjs-vite", stories: ["../*.stories.tsx"] };`,
+    ".storybook/main.ts": `export default { framework: "@storybook/${vite ? setup : "nextjs-vite"}", stories: ["../*.stories.tsx"] };`,
     ".storybook/preview.tsx": preview(vite),
     ".env.development":
       "STORYBOOK_LIVE_LABEL=storyenv\nVITE_LIVE_LABEL=viteenv\n",
@@ -47,11 +52,14 @@ export async function liveStoryProject(
     "session.ts": `export const session = () => 'real session';`,
     "__mocks__/session.ts": `export const session = () => 'mocked session';`,
     "automatic.ts": `export const automatic = () => 'original';`,
+    "story-context.ts": `import { createContext } from "react";
+      export const Language = createContext("missing provider");`,
     [targetFile]: `import React from "react";
       import { defineComponent } from "@mokly/mokly";
       export const Target = defineComponent({ title: "Target", description: "", render: () => <p>Target</p> });`,
-    [storyFile]: stories(vite),
+    [storyFile]: stories(setup),
     [styleFile]: ".card-panel { color: rgb(23, 45, 67) }",
+    [previewStyleFile]: previewCss,
     [logoFile]: logo,
   };
   await Promise.all(
@@ -74,6 +82,8 @@ export async function liveStoryProject(
 function preview(vite: boolean): string {
   return `
     import React from "react";
+    import { Language } from "../story-context.ts";
+    import "../${previewStyleFile}";
     ${
       vite
         ? `import { sb } from "storybook/test";
@@ -89,7 +99,9 @@ function preview(vite: boolean): string {
     };
     export default {
       initialGlobals: { language: "preview language" },
-      decorators: [(Story, context) => <section aria-label={context.globals.language}><Story /></section>],
+      decorators: [(Story, context) => <Language.Provider value={context.globals.language}>
+        <section aria-label={context.globals.language}><Story /></section>
+      </Language.Provider>],
       beforeAll() {
         ready = true;
         return () => { ready = false; cleanup("all"); };
@@ -104,19 +116,23 @@ function preview(vite: boolean): string {
   `;
 }
 
-function stories(vite: boolean): string {
+function stories(setup: LiveStorySetup): string {
+  const vite = setup !== "esbuild";
+  const next = setup === "nextjs-vite";
   return `
-    import React, { useState } from "react";
+    import React, { useContext, useState } from "react";
     import { MockLink } from "@mokly/mokly";
+    import styled from "styled-components";
+    import { Language } from "./story-context.ts";
     import { session } from "./session.ts";
     import { automatic } from "./automatic.ts";
     import { Target } from "./target.mockup.tsx";
     import icon from "./card.svg";
+    ${next ? 'import { usePathname } from "next/navigation";' : ""}
     ${
       vite
         ? `
       import { cardPanel } from "./card.module.css";
-      import { usePathname } from "next/navigation";
       const plugin = "__LIVE_PLUGIN__";
       const env = [import.meta.env.STORYBOOK_LIVE_LABEL, import.meta.env.VITE_LIVE_LABEL].join("/");
     `
@@ -127,15 +143,19 @@ function stories(vite: boolean): string {
       const env = "plain";
     `
     }
+    const Counter = styled.button(({ $active }) => ({
+      borderColor: $active ? "rgb(41, 61, 81)" : "rgb(91, 111, 131)",
+    }));
     function Card({ args, globals, loaded }) {
       const [count, set] = useState(0);
-      const address = ${vite ? "usePathname()" : '"no router"'};
+      const language = useContext(Language);
+      const address = ${next ? "usePathname()" : '"no router"'};
       return <article className={cardPanel}>
         <p>{[args.label, loaded.message, globals.moklyViewport, globals.moklyColorScheme,
-          session(), String(automatic()), address, plugin, env].join("|")}</p>
-        <button onClick={() => set(count + 1)}>Count {count}</button>
+          language, session(), String(automatic()), address, plugin, env].join("|")}</p>
+        <Counter $active={count > 0} onClick={() => set(count + 1)}>Count {count}</Counter>
         {count > 0 && <MockLink to={Target} fragment="Example">Visit target</MockLink>}
-        <img src={${vite ? "icon.src" : "icon"}} alt="Card icon" />
+        <img src={${next ? "icon.src" : "icon"}} alt="Card icon" />
       </article>;
     }
     export default {
@@ -148,7 +168,7 @@ function stories(vite: boolean): string {
     export const Primary = {
       globals: { language: "story language" },
       loaders: [(context) => {
-        ${vite ? `usePathname.mockReturnValue("/fixture");` : ""}
+        ${next ? `usePathname.mockReturnValue("/fixture");` : ""}
         const args = context.args;
         return { message: [args.tone, "unset" in args, "hidden" in args].join("/") };
       }],
