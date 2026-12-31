@@ -9,6 +9,7 @@ import { ancestorNodeModules } from "./package-lookup.js";
 import { inside } from "./path-scope.js";
 import { bareSpecifier, packageName } from "./specifier.js";
 import { viteLookupImporter, withinRoots } from "./vite-lookup-paths.js";
+import { besideOwnPackage } from "./vite-own-packages.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -19,9 +20,10 @@ export interface ViteCandidate {
   readonly root?: string;
   /**
    * Whether a result counts, by its real path. A result that does not count is
-   * not found, so the lookup goes on to the next candidate.
+   * not found, so the lookup goes on to the next candidate. `reached` is the name
+   * that reached the lookup of Vite, when a plugin could answer or replace it.
    */
-  readonly keeps: (real: () => string) => boolean;
+  readonly keeps: (real: () => string, reached?: string) => boolean;
 }
 
 /**
@@ -39,7 +41,7 @@ export interface ViteSearchPlan {
    * Whether the file `real`, a result of the first candidate, is in a copy that
    * counts only when the root of the selected installation has none.
    */
-  readonly yields: (real: string) => boolean;
+  readonly yields: (real: string, reached?: string) => boolean;
   /** The folders from which the search goes up through `node_modules`, in order. */
   readonly folders: readonly string[];
 }
@@ -99,16 +101,31 @@ export function viteSearchPlan(
     const entries = deduped ? [entry] : candidates;
     return { from, candidates, entries, yields: never, folders };
   }
+  let replaces = false;
   const mapped = {
     importer: path.join(installed, "package.json"),
     root: installed,
-    keeps: (real: () => string) => withinRoots(paths, real()),
+    // A link of an installed package can lead to a file of the head.
+    keeps: (real: () => string) =>
+      withinRoots(paths, real()) &&
+      (!replaces || paths.dependencyDirectory(real()) !== undefined),
   };
-  const yields = (real: string) => besideRoot(name, own, folder, real);
+  // A plugin or an alias that chose the file does the same on the head.
+  const yields = (real: string, reached = source) => {
+    if (besideRoot(name, own, folder, real)) return true;
+    const search = { root: own, installed, folder };
+    const beside =
+      reached === source && besideOwnPackage(paths, name, search, real);
+    replaces ||= beside;
+    return beside;
+  };
   return {
     from,
     candidates: [
-      { importer: from, keeps: (real) => keeps(real) && !yields(real()) },
+      {
+        importer: from,
+        keeps: (real, reached) => keeps(real) && !yields(real(), reached),
+      },
       mapped,
       ...candidates,
     ],

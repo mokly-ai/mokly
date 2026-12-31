@@ -68,7 +68,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/bundle-request.ts`](./bundle-request.ts) holds
   `splitBundleRequest`, which splits a `bundle` request into its bundle
   settings and its request-only `capture`, `plan`, `preparation`, `endService`,
-  and `expectedWrites` values. An omitted `capture` selects `full`. The type check
+  `expectedWrites`, and `mainFolders` values. An omitted `capture` selects `full`. The type check
   fails when the request has a key that is neither a setting nor one of these
   values, so a new request-only value cannot reach the settings.
 - [`src/sidecar/paths.ts`](./paths.ts) holds `consumerRequire`, which resolves
@@ -265,9 +265,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `MainChanges` in [`src/sidecar/storybook-main-changes.ts`](./storybook-main-changes.ts) takes
   what each such path held before the first call and directly after each one, with every path
   below a folder that the load made. A copy into a folder with files counts only for the files
-  that it changed. After each load,
+  that it changed. Before the first process or thread of the load starts, the worker waits while
+  the parent looks with `walkFolders` in
+  [`src/sidecar/storybook-main-walk.ts`](./storybook-main-walk.ts) at the folders
+  that `watchMainFolders` took from the request. At the end of the load, `changedFolders` in
+  [`src/sidecar/storybook-main-walk-changes.ts`](./storybook-main-walk-changes.ts)
+  compares them with the disk. After each load,
   `MainReads.load` gives what the load read and these files and folders as the load left them, and
-  `src/sidecar.ts` sends both as a `mainLoad` event through `observeMainLoads`. The worker takes
+  `src/sidecar.ts` sends both as the `mainLoad` event of `mainLoadFrame` through `observeMainLoads`. The worker takes
   the digest of each repository file that the load opens for reading, from the descriptor
   before the caller reads, and it returns the resolved name of a read through
   a link beside the authored name. The request names the one field that the
@@ -321,11 +326,23 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
     `nextDirectory`. It first calls `refreshNextEnv`, and it passes its plugins
     through `withNextFonts`, both with that directory.
 
-  On Node 22, the load hook also reads the source of a CommonJS module that
-  the asynchronous loader leaves empty, and it keeps Node's own `require` for
-  a CommonJS module that an ES module imports. The guard changes no
-  environment value, so presets and stories read the environment of the
-  process.
+  `mixedLoadHooksSupported` in
+  [`src/sidecar/postcss-loader-options.ts`](./postcss-loader-options.ts) tells
+  the Node releases that load CommonJS right when a hook takes part: 22.22.3,
+  24.11.1, 25.1, and later releases of each line. In the other releases, the
+  load hook reads the source of a CommonJS module that an asynchronous loader
+  leaves empty, such as the one of Storybook. There, Node also looks up the
+  packages of an imported CommonJS module before any resolve hook runs.
+  `nativeRequire` in [`src/sidecar/vite-node-files.ts`](./vite-node-files.ts) keeps
+  Node's own `require` for such a module, which has no such fault. The hook
+  applies it to each module whose source it reads, and on Node 22 to every
+  load. The Vite hooks of `vite-node-peers.ts` and `vite-config-resolution.ts`
+  apply it in the other affected releases, and on a base in every release. The
+  hook of `vite-node-peers.ts` runs outside the hooks that a setup registers.
+  Node's own `require` skips the asynchronous loaders of a project, so no other
+  load gets it. It also needs a file, so a module that only a hook knows stays
+  as it is. The guard changes no environment value, so presets and stories read
+  the environment of the process.
 
 ### esbuild Compilation and Reuse
 
@@ -846,6 +863,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordLookupPlace`, which records one such place. An absent place goes to
   `LookupRecord.vacancies`, which keeps it absent for the request without a
   second read. An esbuild bundle records its places after the compile.
+- [`src/sidecar/package-copies.ts`](./package-copies.ts) holds the copies of a
+  package on the search of an import. `packageCopies` lists the files of each
+  copy that can supply the import. `recordPassedCopies` records each absent one
+  in the copies that the search passed, for the Vite lookups and for
+  `recordBundlePackages`. A Vite lookup lists the copies before it runs. An
+  esbuild bundle lists them after the compile, up to the copy that supplied the
+  file, with one `BundleCopies` for all its lookups. That object holds the start
+  time of the bundle. A file that came later counts as absent, and the next check
+  finds it. It also stops the record at 8 MiB of paths, so that a bundle still
+  fits the frame limit.
 
 ### Package Folder and PnP Evidence
 
@@ -1142,6 +1169,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   with the files. `verifySetup` does the same at the end of each request.
   [`vite-import-probes.ts`](./vite-import-probes.ts) records each candidate that
   esbuild, Node, or Next.js tries before the file that it selects.
+  For an import that `tsx` loads, `loaderImport` in `vite-node-files.ts` tells that the
+  query of the name is no part of a file, and the TypeScript names count too.
   `probeNextConfig` also samples the selected config before Next.js reads it,
   because Mokly cannot see that read in each Next.js version. For an import
   through a TypeScript configuration, it records each file of `ExtendsBases`,
@@ -1156,9 +1185,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Vite's PostCSS config lookup inside the side's roots. It also waits for the end
   of the config load that Vite starts: `observeLoad` takes the promise from the
   private `WeakMap` where Vite keeps it. During that load,
-  [`vite-postcss-load.ts`](./vite-postcss-load.ts) gives the imports of the config
+  [`vite-setup-load.ts`](./vite-setup-load.ts) gives the imports of the config
   a record of their own. Then it joins that record to the record of the setup,
-  without the files that changed during the load.
+  without the files that changed during the load. The files that `tsx` loads for a
+  setup outside that load get such a record too, until the end of the setup.
   [`vite-working-env.ts`](./vite-working-env.ts) serves one dotenv byte snapshot
   per candidate during setup. Its `ViteEnv.storybook` also serves these
   snapshots while the presets of a folder load, and it records the `.env`
@@ -1188,13 +1218,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `vite.js`.
   [`vite-config-resolution.ts`](./vite-config-resolution.ts)
   routes native config imports through that lookup. Its resolve hook records
-  each local file that Node resolves during setup, with the digest of the file
-  bytes at that moment. It also records each candidate of a path import, so a
-  file that was absent changes the setup when it appears, and the manifests above
-  each module, which decide its format and its `#` imports. Under
+  each local file that Node resolves during setup, without the query that `tsx`
+  adds to its name, and with the digest of the file bytes at that moment. It also
+  records each candidate of a path import, so a file that was absent changes the
+  setup when it appears, and the manifests above each module, which decide its
+  format and its `#` imports. Under
   `recordStorybookSetup`, it also records each module that Node resolves in a dependency directory, such as a preset
-  module. It adds no `load` hook, because a process-wide `load` hook breaks
-  some CommonJS imports on Node 22.
+  module. Its `load` hook only keeps Node's own `require`, as `storybook-load.ts`
+  above describes.
   [`vite-config-source.ts`](./vite-config-source.ts) records the bytes of each
   bundled file and sets each script's values for `__dirname`, `__filename`, and
   `import.meta`.
@@ -1238,6 +1269,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that Vite starts at its root, the plan of such a side asks from the mapped
   Vite root before the importer, under the
   [copy rules](../../../../docs/protocol/mokly-vite-adapter-packages.md#the-copy-that-a-lookup-selects).
+  The importer then keeps a file only when `yields` is false: a nearer copy gives
+  its place to the root, and
+  [`vite-own-packages.ts`](./vite-own-packages.ts) says when the own package of
+  the importer does. `keepsResult` keeps a file that a plugin chose, and
+  `customAlias` one that an alias chose. When the root then fails,
+  `SearchFailures` lets the importer answer again.
   The `folders` of a plan give the order of its search to the record of its
   inputs. A plan also records the package root candidates. `nodeEntry` asks Vite's server environment for the
   file that Node will load, from an existing importer at or above each
@@ -1305,6 +1342,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   too, because a page shares the packages that the setup loaded. `linkedFile`
   tells whether the working tree has a mapped file below `node_modules`, so that
   the file gets the selected React as it does there.
+  Both hooks register through `registerBaseHooks` of
+  [`base-resolve-hooks.ts`](./base-resolve-hooks.ts). Node before 24.15 runs no
+  hook for `require.resolve`. When a base starts there, `answerBaseResolve`
+  replaces the internal `Module._resolveFilename`. A probe finds such a release,
+  so a later one keeps its own function. Node still answers first, and an answer
+  inside the base stays. The resolve hooks map a repository file that the base
+  has, and they find a package of the installation for an importer in the base
+  sources. For a call with `paths`, the folders of the base also stand for the
+  matching folders of the installation. Another caller of `_resolveFilename`, such
+  as an instrumentation of `require`, gets the answer of Node.
   [`vite-node-loads.ts`](./vite-node-loads.ts) records what each importer
   selected for the life of the process, because Node resolves an import once. It
   records a `require` under the folder of its importer, because Node shares that
@@ -1700,9 +1747,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
   For a package import, both use `recordVitePackage`, which calls
-  `recordNearerPackages`, and `recordPassedCopies` of
-  [`vite-package-copies.ts`](./vite-package-copies.ts), which records each absent
-  file that can supply the import in the copies that the search passed. `viteProbe` leaves out a place that a link puts
+  `recordNearerPackages`, and `recordPassedCopies`. The copies come from
+  `vitePackageCopies` in [`vite-package-copies.ts`](./vite-package-copies.ts),
+  which gives `packageCopies` the folders of the plan. `viteProbe` leaves out a place that a link puts
   outside the allowed roots or that cannot be read, so such a place fails no
   request. For Vite's plain CSS resolver, `recordVitePublicFile` records the
   public file of a path from the root. Vite asks this resolver only for a path

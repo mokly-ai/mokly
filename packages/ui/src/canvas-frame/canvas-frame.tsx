@@ -2,11 +2,10 @@
  * One frame on the canvas: a bare rectangle at its nominal size times the
  * canvas's zoom, with a hairline ring and a soft shadow, and no bezel, notch
  * or browser bar. It paints the opaque preview surface of its own scheme
- * and holds its document at the nominal size, scaled by the zoom, so the
- * document lays out at the same size at every zoom. A mono label stands
- * above its left edge, the glyph of its kind and its name, and the size tag
- * above its right edge; a frame too narrow for both keeps the label. A
- * reading frame reflows its document instead, so it has no size tag.
+ * and holds its document at the nominal size, scaled by the zoom. A mono
+ * label stands above its left edge, the glyph of its kind and its name, and
+ * the size tag above its right edge; a frame too narrow for both keeps the
+ * label. A reading frame reflows its document instead and has no size tag.
  *
  * A use case's step frame leads its label with the step's number, its name
  * is the link that opens the step's screen, and the step's description reads
@@ -14,15 +13,13 @@
  * place, its size and its label, and holds a note in its place in place of
  * a document. In a comparison, a frame of Side by side leads its label with
  * the tag of its version, and what lies over the document, such as Swipe's
- * divider, keeps its size at every zoom. The frame's marks, such as the
- * canvas selection, stand over its document and outside its clip, so they can
- * reach beyond the frame's edges.
+ * divider, keeps its size at every zoom. The frame's marks stand unclipped.
  *
  * A late frame, whose page is not ready a while after its load started,
  * shows a small `Loading…` note in its middle, in the style of the error
  * note. It dims the earlier page that it still shows under the veil of a
  * dimmed frame, also while it is active. With no earlier page, it shows the
- * note alone, with no veil, also while another frame is active.
+ * note alone, with no veil.
  */
 
 import { useId, type CSSProperties, type ReactNode, type Ref } from "react";
@@ -40,6 +37,7 @@ import {
 } from "./frame-label.js";
 
 export type { CanvasFrameLink, CanvasFrameSide } from "./frame-label.js";
+export { CanvasStepHead } from "./step-head.js";
 
 /**
  * What a frame shows: a screen's `desktop` or `mobile` view, a `component`'s
@@ -106,6 +104,7 @@ export function CanvasFrame({
   selected = false,
   side,
   step,
+  under,
   unsized = false,
   wheelPans = false,
   width,
@@ -212,6 +211,8 @@ export function CanvasFrame({
   side?: CanvasFrameSide | undefined;
   /** The number of a use case's step, which leads the label in a dark tag. */
   step?: number | undefined;
+  /** The head that the frame stands under, such as `Step 1 Welcome`, for assistive technology. */
+  under?: string | undefined;
   /**
    * Whether the host does not know the frame's size yet, such as while it
    * measures a component's document that loaded out of sight. The frame keeps
@@ -268,6 +269,7 @@ export function CanvasFrame({
             : undefined
         }
         step={step}
+        under={under}
       />
       {description ? (
         <p

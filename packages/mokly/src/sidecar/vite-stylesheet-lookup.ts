@@ -1,16 +1,15 @@
 import path from "node:path";
 
+import { recordPassedCopies } from "./package-copies.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import { bareSpecifier } from "./specifier.js";
 import { listVitePath, recordVitePath } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
-import {
-  recordPassedCopies,
-  vitePackageCopies,
-} from "./vite-package-copies.js";
-import { viteRenamed } from "./vite-plugin-lookup.js";
+import { vitePackageCopies } from "./vite-package-copies.js";
+import { customAlias, viteRenamed } from "./vite-plugin-lookup.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import { SearchFailures } from "./vite-resolve-dispatch.js";
 import { recordPackageRoots, recordVitePackage } from "./vite-search-plan.js";
 import type { ViteCandidate } from "./vite-search-plan.js";
 import { recordStylesheetLinks } from "./vite-stylesheet-links.js";
@@ -64,6 +63,8 @@ export async function resolveViteStylesheet(
   }
   // Without dedupe, only the first candidate ends the record, which keeps its keys.
   const rooted = plan.folders.length > 1;
+  const reached = customAlias(lookup, source) ? "" : target;
+  const failures = new SearchFailures();
   let recorded = false;
   const record = (supplier?: string) => {
     if (!recorded) recordVitePackage(paths, plan, target, supplier, true);
@@ -79,7 +80,7 @@ export async function resolveViteStylesheet(
     const file = resolved && viteFile(resolved);
     if (!file) return resolved === target ? undefined : resolved;
     const selected = await canonicalCandidate(file);
-    if (!keeps(() => selected.file)) return;
+    if (failures.refuses(!keeps(() => selected.file, reached))) return;
     record(first || rooted ? file : undefined);
     recordPassedCopies(paths, copies, selected.file);
     const confined = await lookup
@@ -97,7 +98,7 @@ export async function resolveViteStylesheet(
       const selected = await select(candidate, first).catch(
         (error: unknown) => {
           // A plugin can handle the name that Vite gave back.
-          if (!renamed) throw error;
+          if (!renamed) failures.hold(error);
         },
       );
       if (selected) return selected;
@@ -105,6 +106,7 @@ export async function resolveViteStylesheet(
   } finally {
     record();
   }
+  failures.end();
   recordMissingVitePath(lookup, target, from, options, true);
   return renamed ? preferred : undefined;
 }

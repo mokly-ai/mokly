@@ -277,6 +277,7 @@ async function bundleAttempt(
     }
     return await bundleRecipe(
       {
+        started: capture.started,
         params,
         paths,
         require,

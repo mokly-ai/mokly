@@ -205,6 +205,38 @@ test("a restored Vite generation uses a fresh worker when an importer's nested p
   await fixture.sidecar.call("shutdown");
 });
 
+test("a Vite page keeps a CommonJS module that only a project loader knows", async (context) => {
+  const url = "virtual:fixture";
+  const loader = `import { registerHooks } from "node:module";
+    registerHooks({
+      resolve: (name, context, next) => name === "fixture-virtual"
+        ? { url: "${url}", format: "commonjs", shortCircuit: true } : next(name, context),
+      load: (name, context, next) => name === "${url}"
+        ? { format: "commonjs", source: "module.exports = 'supplied'", shortCircuit: true }
+        : next(name, context),
+    });`;
+  const fixture = await reviewFixture(context, "head", "vite", {
+    ...process.env,
+    NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(loader)}`,
+  });
+  const installed = "installed/node_modules/fixture-host";
+  fixture.params.moduleResolution.packageRoots.unshift(
+    path.join(fixture.root, "installed"),
+  );
+  await fixture.write(`${installed}/package.json`, '{"exports":"./index.mjs"}');
+  await fixture.write(
+    `${installed}/index.mjs`,
+    'export { default } from "fixture-virtual";',
+  );
+  await fixture.write(
+    "src/review.mockup.ts",
+    reviewPage("value", 'import value from "fixture-host";'),
+  );
+  const { html } = await fixture.render(await fixture.compile());
+  await fixture.sidecar.call("shutdown");
+  assert.match(html, /<body>supplied<\/body>/);
+});
+
 async function compileOnAnotherWorker(
   context: TestContext,
   fixture: ReviewFixture,

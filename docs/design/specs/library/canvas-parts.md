@@ -93,8 +93,7 @@ icons whose tooltips give their names and keys, and Scroll together and Refresh;
 `changes/changes-section`, the section that holds a host's content, the compare
 modes and the comparison details, whose fold `changes/comparison_fold.tsx`
 renders from the package; `inspector/frames-filter`, the viewport and scheme
-toggles with the Highlight components switch, which a use case draws as two
-pairs of radio buttons, one viewport and one scheme; and `inspector/box-model`,
+toggles with the Highlight components switch; and `inspector/box-model`,
 the selected instance's padding on each side around its content size inside the
 border and the padding; and `inspector/layers-tree`, the shipped `@mokly/ui`
 Layers tree of the frames that the canvas shows, drawn as a static depiction:
@@ -123,7 +122,10 @@ gives their sample root the Canvas palette scope that a Canvas artboard's
 root carries. A static artboard runs no script, so each control links to the
 Canvas artboard that shows its outcome, a control without one is a picture
 of itself, and the toggles, the switch, and the compact frame picker are
-native controls that the Canvas stylesheets read in place.
+native controls that the Canvas stylesheets read in place. A use case draws its
+stage, its frame count, and its zoom once for each state of the Frames filter
+through `../canvas/parts/filter_states.tsx`, and the stylesheet shows the state
+of the checked toggles.
 
 ## Tabs of the right panel
 

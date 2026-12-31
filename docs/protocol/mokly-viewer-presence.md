@@ -101,7 +101,7 @@ drawn position of the canvas as they are changes nothing and reports nothing.
 On the wide canvas, the Frames filter turns on the viewport and the scheme of
 the frame, and keeps its other toggles. A component's variant set turns on the
 scheme alone. In the compact layout, the entry bar's picker picks the frame. A
-use case takes the viewport and the scheme of the frame for each step. The
+use case turns on the viewport and the scheme of the frame in every step. The
 canvas then fits again, as after the reader's own choice. The call does not
 move the stage to a point, so a host calls `setStageView` or `showMarker` once
 the frame shows. A frame that the shown entry does not have changes nothing.

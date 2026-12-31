@@ -2,15 +2,23 @@ import { optional, useDesignInstance } from "../../../library/composition.js";
 import { framesFilter } from "../../../library/inspector/frames-filter.js";
 import type { PendingDetails } from "../../loading/parts/details.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
+import { FilterStates, type ShownFrames } from "../../parts/filter_states.js";
 import { InspectHead, InspectSection } from "../../parts/inspect.js";
 
 import { UseCaseChanges } from "./changes.js";
-import { TOUR_STEPS, type StepFrames } from "./steps.js";
+import { showsFrame, TOUR_STEPS } from "./steps.js";
+
+/** The number of the tour's frames that the Frames filter shows. */
+function shownCount(shown: ShownFrames): number {
+  return TOUR_STEPS.flatMap((step) => step.frames()).filter((frame) =>
+    showsFrame(shown, frame),
+  ).length;
+}
 
 /**
  * Browse for the Example tour: its head with its description, path and
- * source, its Changes section, and the Frames section, whose filter chooses one viewport and one
- * scheme for every step, with Highlight components available, because both
+ * source, its Changes section, and the Frames section, whose filter
+ * shows each viewport and scheme of every step, with Highlight components available, because both
  * step screens render registered components. A use case has no selection,
  * props, or usage of its own, so its panel has no Inspect tab. Until the
  * route's details arrive, the head holds their state in place of the
@@ -21,7 +29,7 @@ export function UseCaseBrowse({
   chosen,
   details,
 }: {
-  chosen: StepFrames;
+  chosen: ShownFrames;
   /** The route's details while they load or failed; they arrived by default. */
   details?: PendingDetails | undefined;
 }) {
@@ -37,15 +45,21 @@ export function UseCaseBrowse({
         source="specs/catalogue.tsx"
       />
       {details === undefined ? <UseCaseChanges /> : null}
-      <InspectSection count={TOUR_STEPS.length} title="Frames">
+      <InspectSection
+        count={
+          <FilterStates chosen={chosen} filtered inline>
+            {shownCount}
+          </FilterStates>
+        }
+        title="Frames"
+      >
         <framesFilter.Component
           moklyInstance={useDesignInstance("frames")}
           viewports
-          mobile={chosen.viewport === "mobile"}
-          desktop={chosen.viewport === "desktop"}
-          light={chosen.scheme === "light"}
-          dark={chosen.scheme === "dark"}
-          single
+          mobile={chosen.viewports.includes("mobile")}
+          desktop={chosen.viewports.includes("desktop")}
+          light={chosen.schemes.includes("light")}
+          dark={chosen.schemes.includes("dark")}
           highlight={false}
           {...optional("unavailable", waiting)}
         />

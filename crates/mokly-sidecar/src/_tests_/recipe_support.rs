@@ -222,6 +222,7 @@ impl Fixture {
                 capture: Some(capture),
                 end_service: false,
                 expected_writes: None,
+                main_folders: None,
             }))
             .unwrap()
         else {

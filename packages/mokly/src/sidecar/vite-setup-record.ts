@@ -46,6 +46,8 @@ export class SetupRecord {
   readonly env = new Map<string, EnvRead>();
   /** The authored sources of each config bundle, by its config file, until the setup starts. */
   readonly bundles = new Map<string, BundleSources>();
+  /** The modules of the loads that have a record of their own, for an error that names one. */
+  readonly loaded = new Set<string>();
   /** Each dotenv file that Storybook's setup can read. */
   readonly storybookEnv = new Set<string>();
   /** The first path whose reads gave different results. */
@@ -83,7 +85,9 @@ export class SetupRecord {
   authored(file: string, mapped: boolean): boolean {
     return (
       this.paths.repositoryOwned(file) &&
-      (this.wasRead(file) || (mapped && reached(file)?.kind === "file"))
+      (this.wasRead(file) ||
+        this.loaded.has(file) ||
+        (mapped && reached(file)?.kind === "file"))
     );
   }
 

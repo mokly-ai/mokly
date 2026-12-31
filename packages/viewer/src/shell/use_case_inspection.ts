@@ -3,8 +3,8 @@
  * shown step frame draws the outermost components of its step's screen. A use
  * case has no Inspect to select into, so its labels take no `onLabel`: they
  * only draw, and the clicks over them reach the page. The compact layout
- * shows one step frame, so the highlight follows the picked step. A step
- * whose screen has no view of the chosen viewport shows no page, so the
+ * shows one step frame, so the highlight follows the picked frame. A step
+ * whose screen has no view of a chosen viewport shows no page, so the
  * highlight leaves it out.
  */
 
@@ -16,9 +16,9 @@ import { generatedViews } from "../components/views.js";
 import {
   useCaseFrames,
   type UseCaseFramePlan,
-  type UseCaseFramesChoice,
 } from "./canvas_use_case_frames.js";
 import type { Catalogue } from "./catalogue.js";
+import type { FramesChoice } from "./frames_filter.js";
 import type { HighlightCanvas } from "./highlight_focus.js";
 import type { FramesHighlightControl } from "./inspect_frames.js";
 import { namedComponents } from "./public_workspace.js";
@@ -48,14 +48,14 @@ function stepView({ entry, step, view }: UseCaseFramePlan): InspectedView[] {
 
 export function useUseCaseInspection({
   catalogue,
-  choice: { scheme, viewport },
+  choice,
   entry,
   owner,
   picked,
 }: {
   catalogue: Catalogue;
-  /** The viewport and the scheme that every step frame shows. */
-  choice: UseCaseFramesChoice;
+  /** The viewports and the schemes that every step shows. */
+  choice: FramesChoice;
   /** The routed current entry. One that is no use case has no highlight. */
   entry: ShellCatalogueRoutedEntry | undefined;
   /** The path of the routed entry: another one ends the highlight. */
@@ -67,11 +67,12 @@ export function useUseCaseInspection({
   const shown = useMemo(
     () =>
       entry?.kind === "use-case"
-        ? useCaseFrames(model.screens, entry, { scheme, viewport }).filter(
-            ({ key }) => picked === undefined || key === picked,
+        ? useCaseFrames(model.screens, entry, choice).filter(
+            ({ hidden, key }) =>
+              !hidden && (picked === undefined || key === picked),
           )
         : [],
-    [entry, model, picked, scheme, viewport],
+    [choice, entry, model, picked],
   );
   const views = useMemo(() => shown.flatMap(stepView), [shown]);
   const data = useMemo<InspectedEntry>(

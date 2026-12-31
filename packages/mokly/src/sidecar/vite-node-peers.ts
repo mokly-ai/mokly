@@ -1,11 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 
+import { answerBaseResolve, registerBaseHooks } from "./base-resolve-hooks.js";
 import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { installStateFiles } from "./install-state-files.js";
+import type { ModulePaths } from "./module-paths.js";
 import { inside, repositoryOwned } from "./path-scope.js";
+import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import {
   linkedFile,
@@ -82,7 +84,7 @@ export function withViteNodePeers<T>(
 ): T {
   if (!generation?.compiled.vite) return active.run(undefined, run);
   if (!installed) {
-    registerHooks({
+    registerBaseHooks(basePaths, {
       resolve(specifier, context, nextResolve) {
         const generation = active.getStore();
         const react = /^(react|react-dom)(?:\/|$)/.test(specifier);
@@ -116,14 +118,21 @@ export function withViteNodePeers<T>(
       load(url, context, nextLoad) {
         const generation = active.getStore();
         const loaded = nextLoad(url, context);
-        return generation && mappedPaths(generation)
-          ? nativeRequire(context, loaded)
+        return generation &&
+          (!mixedLoadHooksSupported || mappedPaths(generation))
+          ? nativeRequire(url, context, loaded)
           : loaded;
       },
     });
     installed = true;
   }
+  if (mappedPaths(generation)) answerBaseResolve();
   return active.run(generation, run);
+}
+
+function basePaths(): ModulePaths | undefined {
+  const generation = active.getStore();
+  return generation && mappedPaths(generation);
 }
 
 function dependencyParent(generation: Generation, file: string): boolean {

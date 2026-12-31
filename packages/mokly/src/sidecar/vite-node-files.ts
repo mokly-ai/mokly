@@ -36,15 +36,23 @@ export function required(conditions: Iterable<string>): boolean {
 
 /**
  * Keep the native `require` of a CommonJS module that an `import` loads. When a
- * hook gives the source, Node before 22.24 and 24.12 otherwise looks up its
- * packages before any hook runs. Without a source, Node uses the native one.
+ * hook gives the source, a release without `mixedLoadHooksSupported` otherwise
+ * looks up its packages before any hook runs. Without a source, Node uses the
+ * native one. The native one skips asynchronous loaders of the project, and it
+ * cannot load a module that only a hook knows, without a file.
  */
 export function nativeRequire(
+  url: string,
   { conditions }: LoadHookContext,
   loaded: LoadFnOutput,
 ): LoadFnOutput {
   const { format, source } = loaded;
-  return format === "commonjs" && source != null && !required(conditions)
+  const file = nodeFile(url);
+  return format === "commonjs" &&
+    source != null &&
+    !required(conditions) &&
+    file !== undefined &&
+    existsSync(file)
     ? { ...loaded, format: "commonjs-sync" }
     : loaded;
 }
@@ -93,7 +101,9 @@ export function sideModule(
   const parent = nodeFile(context.parentURL);
   const link =
     installed(file) ||
-    (/^\.\.?\//.test(specifier) && parent !== undefined && linked.has(parent));
+    ((/^(\.|file:)/.test(specifier) || path.isAbsolute(specifier)) &&
+      parent !== undefined &&
+      linked.has(parent));
   if (inside(paths.sourceRoot, real)) {
     if (link) linked.add(real).add(file);
     return result;
@@ -202,6 +212,29 @@ export function nodeFile(url: string | undefined): string | undefined {
 export function loaderQuery(url: string | undefined): string {
   if (!url?.startsWith("file:")) return "";
   const name = fileURLToPath(url);
-  const [query] = /\?(?:[^/]*&)?namespace=[^/]*$/.exec(name) ?? [""];
+  const query = nameQuery(name);
   return query && !existsSync(name) ? query : "";
+}
+
+/** The query of `tsx` at the end of a name, or nothing. */
+export function nameQuery(name: string): string {
+  const [query] = /\?(?:[^/]*&)?namespace=[^/]*$/.exec(name) ?? [""];
+  return query;
+}
+
+/**
+ * Whether `tsx` loads the import. It adds its query to the first name itself, in its own
+ * module or without an importer, and the modules that it loads have the query. Its loader
+ * for ES modules has a query of its own. A name with a `?` in another module is a file name.
+ */
+export function loaderImport(
+  specifier: string,
+  parentURL: string | undefined,
+): boolean {
+  return (
+    loaderQuery(parentURL) !== "" ||
+    /[?&]tsx-namespace=/.test(parentURL ?? "") ||
+    (nameQuery(specifier) !== "" &&
+      (!parentURL || parentURL.includes("/node_modules/")))
+  );
 }

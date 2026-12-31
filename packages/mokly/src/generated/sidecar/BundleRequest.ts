@@ -3,6 +3,7 @@
 import type { BundleCapture } from "./BundleCapture.js";
 import type { BundlePart } from "./BundlePart.js";
 import type { ExpectedWrites } from "./ExpectedWrites.js";
+import type { MainFolders } from "./MainFolders.js";
 import type { ModuleResolution } from "./ModuleResolution.js";
 import type { PostcssPreparation } from "./PostcssPreparation.js";
 import type { ResolutionPlan } from "./ResolutionPlan.js";
@@ -32,6 +33,10 @@ endService?: boolean,
  * docs/protocol/mokly-vite-adapter-inputs.md for the rule. None for a side without rebuilds.
  */
 expectedWrites?: ExpectedWrites,
+/**
+ * The folders of the loads of `main.*` in this request. None for a side without rebuilds.
+ */
+mainFolders?: MainFolders,
 /**
  * Opt-in project Vite compilation; omission preserves esbuild settings bytes.
  */

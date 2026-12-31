@@ -1,3 +1,5 @@
+import { realpathSync } from "node:fs";
+
 import type { ResolvedConfig } from "vite";
 
 import { bareSpecifier } from "./specifier.js";
@@ -35,14 +37,15 @@ export function vitePackageResolver(
       probe: false,
       ...(!importer && { rooted: true }),
     });
-    if (own && !plan.yields(own)) return resolved;
+    const reached = customAlias(lookup, source) ? "" : target;
+    if (own && !plan.yields(own, reached)) return resolved;
     recordPackageRoots(lookup.paths, target);
     recordVitePackage(lookup.paths, plan, target, undefined, true);
-    for (const { importer: other } of plan.candidates.slice(1)) {
+    for (const { importer: other, root, keeps } of plan.candidates.slice(1)) {
       try {
         const id = await resolve(source, other, aliasOnly, ...rest);
         const file = id && viteFile(id);
-        if (file)
+        if (file && (!root || keeps(() => realpathSync(file))))
           return (await lookup.paths.resolve(file)) + id.slice(file.length);
       } catch {
         // The next importer can still select a file.
@@ -63,4 +66,20 @@ export function viteRenamed(
   resolved: string | undefined,
 ): boolean {
   return resolved === target && target !== source && bareSpecifier(target);
+}
+
+/**
+ * Whether an alias with code of its own chooses the file of `source`. The lookup
+ * of Vite then does not search for the package.
+ */
+export function customAlias({ aliases }: ViteLookup, source: string): boolean {
+  const alias = aliases.find(({ find }) => aliasMatches(find, source));
+  return alias?.customResolver != null;
+}
+
+/** Whether Vite applies the alias `find` to `source`. */
+export function aliasMatches(find: string | RegExp, source: string): boolean {
+  return typeof find === "string"
+    ? source === find || source.startsWith(find + "/")
+    : new RegExp(find).test(source);
 }

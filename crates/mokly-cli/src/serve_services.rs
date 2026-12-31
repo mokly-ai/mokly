@@ -110,10 +110,8 @@ impl ServeServices {
             cancellation: cancellation.clone(),
         });
         let loader = Arc::new(Loader { tree: tree.clone() });
-        let mut config = match loader.load(cwd, common.config.as_deref()) {
-            Ok(config) => config,
-            Err(source) => return Err(BuildError::Catalogue { source }),
-        };
+        let config = loader.load(cwd, common.config.as_deref());
+        let mut config = config.map_err(|source| BuildError::Catalogue { source })?;
         options::apply_base_install_scripts(&mut config, common.base_install_scripts_override());
         let documents = render_store_runtime::store(
             &config.repo_root,
@@ -147,6 +145,7 @@ impl ServeServices {
         let sidecars: Arc<dyn PoolScheduling> = Arc::new(
             ServePool::new(services.pool.clone(), services.pool)
                 .with_diagnostics(diagnostics.clone())
+                .with_main_loads(main_loads.clone())
                 .with_activity(documents.activity()),
         );
         let pool = sidecars.pool(None);

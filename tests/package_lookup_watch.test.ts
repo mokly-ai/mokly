@@ -75,6 +75,28 @@ test("Serve publishes an install behind a copy that esbuild passes", async (cont
   });
 });
 
+test("Serve returns to a file of a nearer package with the mokly compiler", async (context) => {
+  const near = "src/parts/deep/node_modules/script";
+  const manifest = '{"name":"script","type":"module"}';
+  const root = await consumer(context, {
+    "mokly.config.json": stylesheetConfig([], { compiler: "mokly" }),
+    "src/card.mockup.tsx": card,
+    "src/parts/deep/value.ts": 'export { default } from "script/dist/part.js";',
+    "src/node_modules/script/package.json": manifest,
+    "src/node_modules/script/dist/part.js": 'export default "far";',
+    [`${near}/package.json`]: manifest,
+    [`${near}/dist/part.js`]: 'export default "near";',
+  });
+  await withSetupWatch(context, root, async ({ reach, write }) => {
+    const page = "card/index.mobile.html";
+    await reach(page, /<p>near<\/p>/u);
+    await fs.rm(path.join(root, near, "dist"), { recursive: true });
+    await reach(page, /<p>far<\/p>/u);
+    await write(`${near}/dist/part.js`, 'export default "near again";');
+    await reach(page, /<p>near again<\/p>/u);
+  });
+});
+
 test("Serve publishes a nearer install that lands while Vite compiles", async (context) => {
   const root = await consumer(context, {
     "mokly.config.json": stylesheetConfig([]),

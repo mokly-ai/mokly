@@ -89,6 +89,7 @@ pub fn pool(root: &Path, counts: Arc<Counts>) -> Pool {
 pub fn bundle(pool: &Pool, root: &Path) -> results::Bundle {
     pool.request(Call::Bundle(BundleRequest {
         expected_writes: None,
+        main_folders: None,
         preparation: None,
         plan: None,
         params: Bundle {

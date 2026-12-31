@@ -13,7 +13,7 @@ use crate::capture_hint::CaptureHint;
 use crate::compiled::RestoreGeneration;
 use crate::postcss_preparation::{PostcssPreparation, PrepareContext};
 use crate::resolution_plan::ResolutionPlan;
-use crate::storybook::ReadStorybookParams;
+use crate::storybook::{MainFolders, ReadStorybookParams};
 use crate::vite_css::{TransformViteCss, ViteCssModuleMaps};
 
 pub mod renders;
@@ -123,6 +123,10 @@ pub struct BundleRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub expected_writes: Option<ExpectedWrites>,
+    /// The folders of the loads of `main.*` in this request. None for a side without rebuilds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub main_folders: Option<MainFolders>,
 }
 
 /// The files that Vite or a plugin can keep in memory and that a project plugin can write again

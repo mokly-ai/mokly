@@ -177,3 +177,72 @@ export default {
   await fixture.sidecar.call("shutdown");
   assert.match(html, /<body>body { --color: red; --size: 2; }<\/body>/);
 });
+
+test("a PostCSS config that `tsx` loads gives equal inputs with the real names of its files", async (context) => {
+  const fixture = await reviewFixture(context);
+  await fixture.write("src/review.css", "body { color: green; }");
+  await fixture.write(
+    "src/review.mockup.ts",
+    reviewPage("css", 'import css from "./review.css?inline";'),
+  );
+  // Node cannot load an enum itself, so Vite uses `tsx`.
+  await fixture.write("tools/kept.ts", 'export enum Color { Main = "red" }');
+  await fixture.write("tools/again.ts", "export const again: number = 1;");
+  await fixture.write(
+    "postcss.config.ts",
+    `import fs from "node:fs";
+import { Color } from "./tools/kept";
+import { again } from "./tools/again.js";
+try { require("./tools/later"); } catch {}
+fs.writeFileSync("tools/made.ts", "// " + process.hrtime.bigint() + "\\nexport const made: number = 2;");
+const { made } = require("./tools/made");
+enum Prefix { Name = "values" }
+export default {
+  plugins: [{
+    postcssPlugin: Prefix.Name,
+    Declaration(node: { value: string }) { node.value = [Color.Main, again, made].join(); },
+  }],
+};`,
+  );
+  const compiledInputs = async () => {
+    const bundle = await fixture.compile();
+    const { html } = await fixture.render(bundle);
+    assert.match(html, /<body>body { color: red,1,2; }<\/body>/);
+    await fixture.replaceWorker();
+    return bundle.compiled.metadataInputs;
+  };
+  const inputs = await compiledInputs();
+  assert.deepEqual(await compiledInputs(), inputs);
+  await fixture.sidecar.call("shutdown");
+  for (const file of ["postcss.config.ts", "tools/kept.ts", "tools/again.ts"])
+    assert.equal(inputs[file], await fileDigest(`${fixture.root}/${file}`));
+  // A new file with one of these names changes what `tsx` loads.
+  for (const file of ["tools/later.ts", "tools/later/index.ts"])
+    assert.equal(inputs[file], null);
+  assert.ok(!("tools/made.ts" in inputs));
+  assert.deepEqual(
+    Object.keys(inputs).filter((file) => file.includes("?")),
+    [],
+  );
+});
+
+test(
+  "a file with the query of `tsx` in its real name stays an input of the setup",
+  { skip: process.platform === "win32" && "Windows allows no ? in a name" },
+  async (context) => {
+    const fixture = await reviewFixture(context);
+    const name = "tools/plugins.cjs?namespace=1";
+    await fixture.write("src/review.mockup.ts", reviewPage('"entry"'));
+    await fixture.write(name, "module.exports = [];");
+    await fixture.write(
+      "postcss.config.cjs",
+      `module.exports = { plugins: require("./${name}") };`,
+    );
+    const { compiled } = await fixture.compile();
+    await fixture.sidecar.call("shutdown");
+    assert.equal(
+      compiled.metadataInputs[name],
+      await fileDigest(`${fixture.root}/${name}`),
+    );
+  },
+);

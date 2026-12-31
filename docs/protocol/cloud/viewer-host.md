@@ -60,12 +60,13 @@ read omits credentials for a public catalogue, includes them for a private
 catalogue only after its access exchange has been confirmed, and rejects
 redirects to another origin and unsuccessful responses. A
 private detail read that answers 401 runs the access exchange once more and
-repeats the read once, because the catalogue cookie lives 300 seconds and
-details load during navigation. Decision: the host reads the
-index and the details of a publication itself rather than passing their URLs,
-because a URL source would leave the detail reads without the host's access
-exchange and its repeat after a 401. It does so for
-a public catalogue too, so one credential policy covers both visibilities.
+repeats the read once, because the sign-in of the
+[catalogue cookie](./catalogue-access.md#private-access) can end while the
+reader signs in again in another tab. Decision: the host reads the index and
+the details of a publication itself rather than passing their URLs, because a
+URL source would leave the detail reads without the host's access exchange and
+its repeat after a 401. It does so for a public catalogue too, so one credential
+policy covers both visibilities.
 
 For a private catalogue, the host also passes the package's
 [host transport](../mokly-shell-fences.md#host-transport). The transport
@@ -75,8 +76,7 @@ answers 401 runs the access exchange once more and repeats the read once, as
 a private detail read does. Reads at the same time share one exchange. A public
 catalogue gets no transport, so the package reads its files without
 credentials. Decision: a transport that the host renews, not a credentials
-setting of the package, because the catalogue cookie lives 300 seconds and
-only the host can renew it.
+setting of the package, because only the host can renew the catalogue cookie.
 
 While the index read runs, the stage shows the same pending card as the
 access exchange. A failed index read shows a cloud error card

@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   BOTH_SCHEMES,
   canvasShownAxes,
-  chosenUseCase,
   framesChoice,
   hidesChangedView,
   shownSchemes,
@@ -113,18 +112,6 @@ test("a workspace describes the selection's viewport, and the compact layout its
     workspaceShownAxes(true, BOTH_SCHEMES, true, true, selection).viewport,
     "desktop",
   );
-});
-
-test("a use case's choice keeps one viewport and one scheme", () => {
-  const choice = { scheme: "light", viewport: "desktop" } as const;
-  assert.deepEqual(chosenUseCase(choice, "mobile"), {
-    scheme: "light",
-    viewport: "mobile",
-  });
-  assert.deepEqual(chosenUseCase(choice, "dark"), {
-    scheme: "dark",
-    viewport: "desktop",
-  });
 });
 
 test("the Frames section marks the toggle that hides a changed view and names its wording", () => {

@@ -109,6 +109,7 @@ fn prepared_bundle(context: &str) -> Call {
         }),
         end_service: false,
         expected_writes: None,
+        main_folders: None,
     })
 }
 

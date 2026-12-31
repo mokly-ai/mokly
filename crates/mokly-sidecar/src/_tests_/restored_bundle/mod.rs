@@ -101,6 +101,7 @@ fn bundle(id: u64) -> Request {
             preparation: None,
             end_service: false,
             expected_writes: None,
+            main_folders: None,
         }),
     )
 }

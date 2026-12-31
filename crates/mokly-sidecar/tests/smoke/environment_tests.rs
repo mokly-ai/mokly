@@ -84,6 +84,7 @@ fn child_checks_environment() {
             capture: None,
             end_service: false,
             expected_writes: None,
+            main_folders: None,
         }))
         .unwrap()
     else {
