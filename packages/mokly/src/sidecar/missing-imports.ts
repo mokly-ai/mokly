@@ -99,6 +99,24 @@ export class MissingImports {
       );
   }
 
+  /**
+   * Each file of the package copy at `pkg` that can supply the import `name`,
+   * without a record. An `exports` field allows only its own targets.
+   */
+  copyPlaces(pkg: string, name: string, lookup: PathLookup): string[] {
+    const subpath = "." + name.slice(packageName(name).length);
+    const manifest = this.manifest(pkg);
+    if (!manifest?.values("exports").length)
+      return [...this.module(path.join(pkg, subpath), lookup)];
+    return manifest
+      .values("exports")
+      .flatMap((value) =>
+        [...packageMapTargets(value, subpath, undefined, 0, true)]
+          .filter(({ target }) => target.startsWith("./"))
+          .map(({ target }) => packageTarget(pkg, target)),
+      );
+  }
+
   /** Whether the record has a place for an import that it does not hold yet. */
   private accepts(request: unknown[]): boolean {
     const key = JSON.stringify(request);

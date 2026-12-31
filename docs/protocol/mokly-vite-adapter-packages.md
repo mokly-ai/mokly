@@ -1,8 +1,45 @@
 # Vite Adapter Packages
 
 This page continues the [Vite adapter inputs](./mokly-vite-adapter-inputs.md).
-It defines how Mokly sees a change of the packages that Node loads for a Vite
-compile.
+It defines which copy of an installed package a Vite compile uses, and how Mokly
+sees a change of the packages.
+
+## The Copy That A Lookup Selects
+
+Vite looks for a package from the folder of the importer. It looks from its root
+first in two cases, and from the folder of the importer only when the root gives
+nothing:
+
+- the setup names the package in `resolve.dedupe`;
+- the importer does not exist, such as the one that Tailwind names for the
+  packages of `@plugin`, `@config`, and `@import`.
+
+Exception: Vite gives Node the file of a deduped package only from its root.
+
+A base has no installation of its own, so its lookups use the same folders in
+its [selected installation](./mokly-comparison-packages.md). A lookup that
+starts at the Vite root starts there at the same folder of that installation. So
+when both sides have the same installation, they take the same copy of each
+package.
+
+Decision: one search order gives the copy that a lookup selects and the inputs
+that it records, on both sides. Rejected: an order of its own for the inputs,
+because Changes then shows a page as changed, or finds no React, when only the
+two orders differ.
+
+## Nearer Copies Of A Package
+
+A package can have a copy in more than one folder of the search. When a nearer
+copy does not have the imported file, Vite takes the file of a farther copy. So
+these files are inputs of each package import, present or absent:
+
+- the `package.json` of the package in each nearer `node_modules` folder of the
+  search;
+- in each copy that is nearer than the selected one, each absent file that can
+  supply the import.
+
+So when a build of a workspace package deletes and writes a file, Serve comes
+back to that package.
 
 ## State Files Of The Installation
 
