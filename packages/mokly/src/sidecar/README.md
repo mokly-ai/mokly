@@ -1265,6 +1265,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that Vite starts at its root, the plan of such a side asks from the mapped
   Vite root before the importer, under the
   [copy rules](../../../../docs/protocol/mokly-vite-adapter-packages.md#the-copy-that-a-lookup-selects).
+  The importer then keeps a file only when `yields` is false: a nearer copy gives
+  its place to the root, and
+  [`vite-own-packages.ts`](./vite-own-packages.ts) says when the own package of
+  the importer does. `keepsResult` keeps a file that a plugin chose, and
+  `customAlias` one that an alias chose. When the root then fails,
+  `SearchFailures` lets the importer answer again.
   The `folders` of a plan give the order of its search to the record of its
   inputs. A plan also records the package root candidates. `nodeEntry` asks Vite's server environment for the
   file that Node will load, from an existing importer at or above each

@@ -9,6 +9,7 @@ import { skippedDigest } from "./resolution-inputs.js";
 import type { LookupRecord } from "./resolution-lookups.js";
 import { namedPackage } from "./specifier.js";
 import { viteLookupInput } from "./vite-lookup-paths.js";
+import { aliasMatches } from "./vite-plugin-lookup.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -49,11 +50,7 @@ export class ViteOwnerAliases {
     if (
       !owner ||
       owner === lookup ||
-      !owner.aliases.some(({ find }) =>
-        typeof find === "string"
-          ? source === find || source.startsWith(find + "/")
-          : new RegExp(find).test(source),
-      )
+      !owner.aliases.some(({ find }) => aliasMatches(find, source))
     )
       return;
     const name = namedPackage(source);

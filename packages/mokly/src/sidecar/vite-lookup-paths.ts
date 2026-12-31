@@ -155,6 +155,12 @@ export function viteMissingImport(error: unknown): boolean {
   );
 }
 
+export function viteMissingModule(source: string): Error {
+  return Object.assign(new Error(`could not resolve ${source}`), {
+    code: "MODULE_NOT_FOUND",
+  });
+}
+
 export async function viteExistingImporter(
   file: string,
 ): Promise<string | undefined> {
