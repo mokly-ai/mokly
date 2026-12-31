@@ -18,8 +18,9 @@ The local npm viewer shows no threads.
 - The row's tooltip gives the title and the branch.
 - A press on a row opens the thread's address.
 - The row of the shown branch is the current page, at a thread's address, a
-  branch's address and a pull request's address. An archived thread and a
-  branch with no thread have no current row.
+  branch's address, a pull request's address and the project's address, which
+  shows the default branch. An archived thread and a branch with no thread,
+  other than the default branch, have no current row.
 - A press on the current row does nothing, so the reader keeps the screen and
   the stage does not load again. At the address of one commit, publication or
   build, the press opens the row's address, which leads back to the branch.
