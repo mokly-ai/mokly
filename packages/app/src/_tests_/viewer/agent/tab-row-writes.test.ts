@@ -102,6 +102,7 @@ function tabState(): AgentTabState {
   return {
     choice: { selected: undefined, draft: false },
     select: nothing,
+    selectStarted: nothing,
     openDraft: nothing,
     closeDraft: nothing,
     text: () => "",

@@ -27,11 +27,12 @@ export interface TabWrite {
    * places stay. `work` calls `taken` for each message that Mokly takes, which
    * ends the notices of the other places, because a login or a sandbox can run
    * the message. A refusal that came after the press stays through both,
-   * because the reader may not have seen it.
+   * because the reader may not have seen it. `sameVisit` says whether the
+   * reader stayed on the branch since the press: a return is a new visit.
    */
   write: (
     key: string,
-    work: (taken: () => void) => Promise<void>,
+    work: (taken: () => void, sameVisit: () => boolean) => Promise<void>,
     seen: Refusals,
   ) => boolean;
   /** Forget the refusal of a place. */
@@ -98,8 +99,9 @@ export function useTabWrite(
       void run(async () => {
         began = true;
         const from = visit.current;
+        const sameVisit = () => visit.current === from;
         const answered: typeof change = (next) => {
-          if (visit.current === from) change(next);
+          if (sameVisit()) change(next);
         };
         const taken = () =>
           answered((all) =>
@@ -112,7 +114,7 @@ export function useTabWrite(
           keep(all, (error, other) => other !== key || seen[key] !== error),
         );
         try {
-          await noted(work(taken));
+          await noted(work(taken, sameVisit));
         } catch (caught) {
           const error = asApiError(caught) ?? unexpectedError();
           answered((all) => ({ ...all, [key]: error }));

@@ -76,6 +76,7 @@ function tabState(error: ApiError | undefined): AgentTabState {
   return {
     choice: { selected: "own", draft: false },
     select: nothing,
+    selectStarted: nothing,
     openDraft: nothing,
     closeDraft: nothing,
     text: () => draft,

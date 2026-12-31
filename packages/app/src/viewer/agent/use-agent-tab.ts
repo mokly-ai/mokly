@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { createAgentBranch } from "../../data/agent-branches";
@@ -10,17 +10,15 @@ import {
 } from "../../data/agent-sessions";
 import type { Write } from "../../settings/write";
 
-import { cleanTab } from "./branch-tab";
-import type { BranchTab } from "./branch-tab";
 import { withAttachments, withContext } from "./message-context";
 import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
 import { forgetSettled } from "./refusals";
-import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
 import type { FootPlace, Refusals, Spent } from "./state";
+import { useBranchTab } from "./use-branch-tab";
 import { useDraftFiles } from "./use-draft-files";
 import type { ComposerFiles } from "./use-draft-files";
 import type { MessageContextState } from "./use-message-context";
@@ -35,6 +33,8 @@ import { useTabWrite } from "./use-tab-write";
 export interface AgentTabState {
   choice: TabChoice;
   select: (key: string) => void;
+  /** Select a session that a send started, unless the reader chose a tab. */
+  selectStarted: (sessionId: string) => void;
   openDraft: () => void;
   closeDraft: () => void;
   text: (place: FootPlace) => string;
@@ -86,52 +86,13 @@ export function useAgentTab(input: {
   const { projectId, branchId, apply, context } = input;
   const { onStarted } = input;
   const scope = JSON.stringify([projectId, input.branchName ?? null]);
-  const [stored, setStored] = useState(() => cleanTab(scope));
-  const held = stored.scope === scope ? stored : cleanTab(scope);
-  const shownScope = useRef(scope);
+  const { held, select, selectStarted, openDraft, closeDraft, ...writes } =
+    useBranchTab(scope);
+  const { setText, setRest } = writes;
   const filesOf = useDraftFiles(projectId, scope);
   const [model, setModel] = useState(defaultModelChoice);
   const sends = useTabWrite(scope, input.onSpent);
   const { send, refusals, write, forget, forgetNoLogin } = sends;
-
-  useEffect(() => {
-    shownScope.current = scope;
-    setStored((current) =>
-      current.scope === scope ? current : cleanTab(scope),
-    );
-  }, [scope]);
-
-  // Change the state of one branch's tab. A send that answers after the
-  // reader moved to another branch changes nothing.
-  const change = useCallback(
-    (owner: string, next: (tab: BranchTab) => Partial<BranchTab>) =>
-      setStored((current) => {
-        const base =
-          current.scope === owner
-            ? current
-            : owner === shownScope.current
-              ? cleanTab(owner)
-              : undefined;
-        return base ? { ...base, ...next(base) } : current;
-      }),
-    [],
-  );
-
-  const setRest = useCallback(
-    (key: string, rest: readonly SentMessage[] = []) =>
-      change(scope, (tab) => ({
-        rests: { ...tab.rests, [key]: rest.length > 0 ? rest : undefined },
-      })),
-    [change, scope],
-  );
-
-  const setText = useCallback(
-    (place: FootPlace, next: string) =>
-      change(scope, (tab) => ({
-        texts: { ...tab.texts, [placeKey(place)]: next },
-      })),
-    [change, scope],
-  );
 
   // Send messages to a session one at a time, oldest first: each waits for
   // the answer to the one before it, so the first starts a turn or waits,
@@ -170,7 +131,11 @@ export function useAgentTab(input: {
       if (message.trim().length === 0 || files.held) return;
       forget(key);
       const { model: chosen, effort } = model;
-      const sendWith = async (ids: readonly string[], taken: () => void) => {
+      const sendWith = async (
+        ids: readonly string[],
+        taken: () => void,
+        sameVisit: () => boolean,
+      ) => {
         const given = { ...withContext(shown), ...withAttachments(ids) };
         if (place.kind === "session") {
           const attachments = ids.map((attachmentId) => ({ attachmentId }));
@@ -186,34 +151,40 @@ export function useAgentTab(input: {
             effort,
           });
           apply({ kind: "session", session });
-          change(scope, () => ({
-            choice: { selected: session.id, draft: false },
-          }));
+          if (sameVisit()) closeDraft();
+          selectStarted(session.id);
         } else {
-          onStarted(
-            await createAgentBranch(projectId, {
-              branch: place.branch,
-              message,
-              ...given,
-              model: chosen,
-              effort,
-            }),
-          );
+          const created = await createAgentBranch(projectId, {
+            branch: place.branch,
+            message,
+            ...given,
+            model: chosen,
+            effort,
+          });
+          onStarted(created);
+          if (sameVisit()) select(created.session.id);
         }
         taken();
-        change(scope, (tab) => ({ texts: { ...tab.texts, [key]: "" } }));
+        // The reader came back to an empty field, so the text there is new.
+        if (sameVisit()) setText(key, "");
         files.sent();
         contextSent();
       };
       files.send((ids) =>
-        write(key, (taken) => sendWith(ids, taken), refusals),
+        write(
+          key,
+          (taken, sameVisit) => sendWith(ids, taken, sameVisit),
+          refusals,
+        ),
       );
     },
     [
       texts,
       filesOf,
-      change,
-      scope,
+      closeDraft,
+      select,
+      selectStarted,
+      setText,
       model,
       write,
       refusals,
@@ -231,7 +202,8 @@ export function useAgentTab(input: {
   // The messages of a failed turn go again as they went at its start, and
   // the field keeps the reader's own text. Each message that goes leaves the
   // rest, which a refusal keeps for the composer's Try again, so no message
-  // goes twice.
+  // goes twice. An answer after the reader left the branch and came back sets
+  // the rest too, because nothing else then shows the messages that did not go.
   const sendAgain = useCallback(
     (session: AgentSession, messages: readonly SentMessage[]) => {
       // The log's Try again does not wait on the one send, so a press while
@@ -258,22 +230,15 @@ export function useAgentTab(input: {
 
   return {
     choice: held.choice,
-    select: useCallback(
-      (key: string) =>
-        change(scope, (tab) => ({ choice: { ...tab.choice, selected: key } })),
-      [change, scope],
-    ),
-    openDraft: useCallback(
-      () =>
-        change(scope, () => ({ choice: { selected: draftKey, draft: true } })),
-      [change, scope],
-    ),
-    closeDraft: useCallback(
-      () => change(scope, () => ({ choice: noChoice })),
-      [change, scope],
-    ),
+    select,
+    selectStarted,
+    openDraft,
+    closeDraft,
     text: (place) => texts[placeKey(place)] ?? "",
-    setText,
+    setText: useCallback(
+      (place: FootPlace, next: string) => setText(placeKey(place), next),
+      [setText],
+    ),
     files: (place) => filesOf(placeKey(place)),
     model,
     setModel,
