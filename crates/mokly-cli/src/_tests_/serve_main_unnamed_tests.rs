@@ -7,12 +7,15 @@ use std::sync::{Arc, Mutex};
 use mokly_server::changes::{ChangeCancellation, ChangeToken};
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
-use mokly_sidecar::storybook::{MainFolders, MainLoad, ReadStorybookParams, WrittenFile};
+use mokly_sidecar::storybook::{
+    FolderEntries, FoundPath, MainFolders, MainLoad, ReadStorybookParams, WrittenFile,
+};
 use mokly_sidecar::wire::MethodResult;
 use mokly_watch::event::{Action, Kind};
 use unimock::{MockFn, Unimock, matching};
 
 use super::serve_main_entries_tests::Place;
+use super::serve_main_folders_support::Lab as FolderLab;
 use super::serve_main_loads_tests::Lab;
 use super::{MainLoads, Origin};
 use crate::serve_main_limits::REBUILD_LIMIT;
@@ -157,4 +160,68 @@ fn serve_names_a_changed_path_for_ten_rebuilds() {
     left_alone(REBUILD_LIMIT);
     rebuild(&lab, None);
     assert_eq!(paths(&lab), [""; 0]);
+}
+
+#[test]
+fn serve_names_the_folder_in_which_each_load_makes_another_folder() {
+    let lab = Lab::new();
+    lab.loads.watch(&lab.plan);
+    rebuild(&lab, None);
+    let origin = lab.origin("specs/made-1", Kind::Directory);
+    assert_eq!(origin, Some(Origin::Edit));
+    for number in 0..=REBUILD_LIMIT {
+        assert!(paths(&lab).contains(&"specs".into()));
+        lab.begin(true);
+        let entries = FolderEntries {
+            found: Some(number.to_string()),
+            left: (number + 1).to_string(),
+        };
+        lab.loads.record(&MainLoad {
+            source_root: lab.root.to_str().unwrap().into(),
+            entries: BTreeMap::from([("specs".into(), entries)]),
+            helped: true,
+            ..MainLoad::default()
+        });
+    }
+    assert_eq!(paths(&lab), ["specs"]);
+}
+
+#[test]
+fn a_new_folder_of_each_load_starts_rebuilds_up_to_the_limit() {
+    let mut lab = FolderLab::new();
+    lab.save("specs/page.html", "page");
+    let rebuilds = |lab: &mut FolderLab| {
+        for number in 1..100 {
+            lab.begin();
+            let (last, made) = (format!("specs/{}", number - 1), format!("specs/{number}"));
+            let file = format!("{made}/file");
+            lab.remove(&last);
+            lab.save(&file, "same");
+            let state = lab.disk.lock().unwrap()[&file].1;
+            lab.loads.record(&MainLoad {
+                source_root: lab.root.to_str().unwrap().into(),
+                written: vec![
+                    WrittenFile {
+                        path: last.clone(),
+                        ..WrittenFile::default()
+                    },
+                    WrittenFile {
+                        path: file,
+                        digest: Some("same".into()),
+                        state: Some(format!("1:1:4:{state}")),
+                    },
+                ],
+                folders: BTreeMap::from([(made.clone(), BTreeSet::from(["file".into()]))]),
+                // A process made the folder, so the load knows no path in it.
+                found: BTreeMap::<_, Option<FoundPath>>::from([(made.clone(), None)]),
+                helped: true,
+                ..MainLoad::default()
+            });
+            if !lab.takes(&[(&last, Kind::Directory), (&made, Kind::Directory)]) {
+                return number;
+            }
+        }
+        panic!("the rebuilds never end")
+    };
+    assert_eq!(rebuilds(&mut lab), REBUILD_LIMIT);
 }

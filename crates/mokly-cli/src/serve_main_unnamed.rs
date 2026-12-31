@@ -34,6 +34,7 @@ impl Unnamed {
         let written = load.written.iter().map(|file| &file.path);
         let changed = written
             .chain(load.folders.keys())
+            .chain(load.entries.keys())
             .chain(load.folder_links.keys());
         for path in changed {
             if let Some(rebuilds) = self.paths.get_mut(&root.join(path)) {

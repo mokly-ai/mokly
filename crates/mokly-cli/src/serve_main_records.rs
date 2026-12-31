@@ -229,8 +229,12 @@ impl Records {
             let Some(record) = self.paths.get(path).filter(|record| record.changed) else {
                 continue;
             };
-            let folder = path.parent().filter(|_| record.moved);
-            let folder = folder.filter(|folder| !made(&self.paths, folder));
+            // A new folder is one new name, whatever the load made in it.
+            let above = path.ancestors().skip(1);
+            let above = above.take_while(|folder| made(&self.paths, folder));
+            let top = above.last().unwrap_or(path);
+            let moved = self.paths.get(top).is_some_and(|record| record.moved);
+            let folder = top.parent().filter(|_| moved);
             let mut around = path.ancestors();
             if record.count.limited()
                 || folder.is_some_and(|folder| self.folders.names_limited(folder))
