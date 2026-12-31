@@ -79,15 +79,17 @@ export function walkFolders(
   };
   const read = new Set(known);
   const output = outputFolder(root);
-  const visit = (folder: string, stat: fs.BigIntStats | undefined): void => {
+  /** `look` gives the state of a folder, and follows a link only for a source root. */
+  const visit = (folder: string, look: typeof entryStat): void => {
+    const stat = look(folder);
     if (!stat?.isDirectory() || folder === output || walk.folders.has(folder))
       return;
-    const walked = walkedFolder(folder, stat, last?.get(folder));
+    const walked = walkedFolder(folder, stat, look, last?.get(folder));
     if (!walked) return;
     walk.folders.set(folder, walked);
     for (const name of walked.inner) {
       const file = path.join(folder, name);
-      if (!skipped.has(name)) visit(file, entryStat(file));
+      if (!skipped.has(name)) visit(file, entryStat);
     }
     if (!read.has(folder)) return;
     const inner = new Set(walked.inner);
@@ -111,7 +113,7 @@ export function walkFolders(
       if (names)
         walk.above.set(file, { identity: folderIdentity(stat), names });
     }
-    if (allowed(root, folder)) visit(folder, rootStat(folder));
+    if (allowed(root, folder)) visit(folder, rootStat);
   }
   return walk;
 }
@@ -120,6 +122,7 @@ export function walkFolders(
 function walkedFolder(
   folder: string,
   stat: fs.BigIntStats,
+  look: typeof entryStat,
   last: WalkedFolder | undefined,
 ): WalkedFolder | undefined {
   if (last && unchanged(last, stat)) return last;
@@ -139,9 +142,9 @@ function walkedFolder(
         names: new Set(entries.map((entry) => entry.name)),
         inner: inner.map((entry) => entry.name),
       };
-      now = rootStat(folder);
+      now = look(folder);
     } while (now && !unchanged(read, now) && --tries > 0);
-    return read;
+    return now?.isDirectory() ? read : undefined;
   } catch {
     return undefined;
   }

@@ -269,7 +269,8 @@ export class MainReads {
     }
     if (!made) return link;
     const now = pathContent(file);
-    return { ...link, ...(isFolderLink(now) && now), made };
+    const held = isFolderLink(now) && now.target === link.target;
+    return { ...(held ? now : link), made };
   }
 
   /**

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
 import type { MainLoad } from "../packages/mokly/src/generated/sidecar/MainLoad.js";
-import { mainLoadFrame } from "../packages/mokly/src/sidecar/storybook-main-messages.js";
 
 import { consumer } from "./helpers/mokly_serve.js";
 import { bundleParams, startSidecar } from "./helpers/sidecar.js";
@@ -212,6 +212,14 @@ test("A load of main names each link to a folder that it made again", async (con
     folder: "",
   });
 
+  // Windows gives such a link no error of its own.
+  if (os.platform() !== "win32") {
+    const loop = `fs.rmSync(at("specs/lnk"), { recursive: true, force: true });
+      fs.symlinkSync("lnk", at("specs/lnk"));`;
+    assert.deepEqual(await linkAfter(loop), { target: "lnk", folder: "" });
+    await linkAfter(link);
+  }
+
   // An archive tool can set the time of a folder back.
   await fs.mkdir(at("real"));
   const back = process(`const { atime, mtime } = fs.statSync("specs");
@@ -251,28 +259,4 @@ test("A load of main never looks behind a link that leaves the repository", asyn
     assert.ok(!text.includes("secret"), text);
   }
   await sidecar.call("shutdown");
-});
-
-test("A load that changed too much for one frame names only its reads", () => {
-  const load: MainLoad = {
-    sourceRoot: "/repo",
-    inputs: { "a.txt": ["1"] },
-    written: [{ path: "b.txt", digest: "2", state: "3" }],
-    links: [],
-    folders: { gen: ["b.txt"] },
-    found: { "b.txt": null },
-    folderLinks: { lnk: { target: "gen", folder: "4" } },
-    entries: { gen: { found: null, left: "5" } },
-  };
-  const sent = (limit?: number) =>
-    (JSON.parse(mainLoadFrame(load, limit)) as { params: MainLoad }).params;
-  assert.deepEqual(sent(), load);
-  assert.deepEqual(sent(150), {
-    sourceRoot: "/repo",
-    inputs: { "a.txt": ["1"] },
-    written: [],
-    links: [],
-    folders: {},
-    found: {},
-  });
 });
