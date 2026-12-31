@@ -172,10 +172,16 @@ impl MainLoads {
                 None => {
                     memory.unnamed.changed(&event.path);
                     // A process can make a folder with another name in each load.
-                    if event.kind == Kind::Directory
-                        && let Some(folder) = event.path.parent()
-                        && plan.enters(folder)
-                    {
+                    let parent = event.path.parent();
+                    let mut above = event.path.ancestors().skip(1);
+                    let folder = match event.kind {
+                        Kind::Directory => parent,
+                        Kind::Membership => above
+                            .find(|folder| files.entry(folder).folder)
+                            .filter(|folder| Some(*folder) != parent),
+                        _ => None,
+                    };
+                    if let Some(folder) = folder.filter(|folder| plan.enters(folder)) {
                         memory.unnamed.changed(folder);
                     }
                     Some(Origin::Edit)

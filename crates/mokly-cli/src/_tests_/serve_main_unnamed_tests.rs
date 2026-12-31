@@ -225,3 +225,28 @@ fn a_new_folder_of_each_load_starts_rebuilds_up_to_the_limit() {
     };
     assert_eq!(rebuilds(&mut lab), REBUILD_LIMIT);
 }
+
+#[test]
+fn a_file_that_is_gone_with_its_folder_names_the_folder_above() {
+    for (event, folders) in [
+        (
+            "specs/made/deep/file",
+            &["specs", "specs/made/deep/file"][..],
+        ),
+        ("specs/file", &["specs/file"]),
+    ] {
+        let mut lab = FolderLab::new();
+        lab.loads.watch(&lab.plan);
+        lab.save("specs/page.html", "page");
+        lab.begin();
+        lab.loads.record(&MainLoad {
+            source_root: lab.root.to_str().unwrap().into(),
+            helped: true,
+            ..MainLoad::default()
+        });
+        let origin = lab.origin(event, Kind::Membership);
+        assert_eq!(origin, Some(Origin::Edit));
+        let named = lab.loads.folders().unwrap().paths;
+        assert_eq!(named.iter().collect::<Vec<_>>(), folders);
+    }
+}
