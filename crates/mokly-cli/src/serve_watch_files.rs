@@ -20,7 +20,6 @@ use mokly_watch::native::NativeObserver;
 use mokly_watch::observer::Observer;
 use mokly_watch::plan::{Entry, Plan};
 
-use crate::serve_main_content::folder_identity;
 use crate::serve_watch::watch_result;
 use crate::serve_watch_plan::Coverage;
 use crate::serve_watch_ways;
@@ -56,8 +55,6 @@ pub(super) trait Observers: Send + Sync {
     fn identity(&self, path: &Path) -> SourceResult<Option<PathBuf>>;
     /// The target of the link at `path` as it is written, also when it leads nowhere.
     fn link(&self, path: &Path) -> Option<PathBuf>;
-    /// The identity of the folder that `path` leads to, an empty text for nothing, else `None`.
-    fn folder(&self, path: &Path) -> Option<String>;
     /// The names directly in the real directory `path`, without its folders, as the sidecar
     /// records them. An absent directory has none.
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>>;
@@ -112,9 +109,6 @@ impl Observers for NativeObservers {
     fn link(&self, path: &Path) -> Option<PathBuf> {
         let target = fs::read_link(path).ok()?;
         Some(dunce::simplified(&target).to_owned())
-    }
-    fn folder(&self, path: &Path) -> Option<String> {
-        folder_identity(path)
     }
     fn names(&self, path: &Path) -> SourceResult<BTreeSet<String>> {
         names::files(self.0.as_ref(), path)

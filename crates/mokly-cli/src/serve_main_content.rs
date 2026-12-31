@@ -94,13 +94,13 @@ impl Content {
             Self::Link(FolderLink { target, folder, .. }) => {
                 let target = dunce::simplified(Path::new(target));
                 files.link(path).is_some_and(|now| now == target)
-                    && files.folder(path).as_ref() == Some(folder)
+                    && folder_identity(path).as_ref() == Some(folder)
             }
         }
     }
 }
 
-/// The identity of the folder at `path` or behind its links, as `Observers::folder` gives it.
+/// The identity of the folder at `path` or behind its links, an empty text for nothing, else none.
 /// Windows gives the number of a folder in more than one form.
 pub(super) fn folder_identity(path: &Path) -> Option<String> {
     let folder = match fs::metadata(path) {

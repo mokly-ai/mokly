@@ -110,10 +110,7 @@ impl Place {
         let path = self.root.join(path);
         let event = Event::new(path.clone(), Kind::Membership);
         let origin = self.loads.origin(&event, &self.plan, &self.files);
-        if let Some(origin) = origin {
-            self.loads.starts(&path, Action::Rebuild, origin);
-        }
-        origin
+        origin.inspect(|origin| self.loads.starts(&path, Action::Rebuild, *origin))
     }
 }
 
@@ -181,11 +178,11 @@ fn links(place: &Place, made: bool) {
     place.loads.begin(true, &place.files);
     let link = |target, made| FolderLink {
         target,
-        folder: place.files.folder(&path).unwrap(),
+        folder: crate::serve_main_content::folder_identity(&path).unwrap(),
         made,
     };
     let found = place.files.link(&path);
-    let found = found.map(|target| FoundPath::Link(link(target.to_str().unwrap().into(), false)));
+    let found = found.map(|to| FoundPath::Link(link(to.to_str().unwrap().into(), false)));
     let _ = fs::remove_file(&path);
     std::os::unix::fs::symlink("../real", &path).unwrap();
     if made {
@@ -244,7 +241,10 @@ fn a_link_to_a_folder_that_a_load_makes_again_settles() {
     settle(false);
     fs::write(place.root.join("file"), "").unwrap();
     relink("../file/deep");
-    assert_eq!(place.files.folder(&link), Some(String::new()));
+    assert_eq!(
+        crate::serve_main_content::folder_identity(&link),
+        Some(String::new())
+    );
 }
 
 #[test]
