@@ -1,6 +1,6 @@
 import {
   closingTag,
-  memberTags,
+  otherTags,
   pathCharacter,
   pathEnd,
   pathJoin,
@@ -93,7 +93,7 @@ export function replacePaths(
   const route = `(?:${urlStart.source}${urlAuthority.source}|(?=${rules.start.source}))\\/@fs\\/`;
   const leadingRoute = new RegExp(`^${route}`, "iu");
   const matcher = pathMatcher(roots.spellings, route, rules);
-  const isMemberTag = memberTags(text);
+  const isOtherTag = otherTags(text);
   const isQuoted = matchAt(rules.quoted.before);
   const isOther = matchAt(rules.other?.start ?? /(?!)/);
   const goesOn = matchAt(rules.afterRoot);
@@ -139,7 +139,7 @@ export function replacePaths(
       if (drive) index = match.index + drive.length;
       const { routeRoot, authorityRoot, bareRoot } = match.groups!;
       const known = routeRoot ?? authorityRoot ?? bareRoot;
-      if (known === undefined && isMemberTag(text, match.index)) {
+      if (known === undefined && isOtherTag(text, match.index)) {
         output += value;
         continue;
       }

@@ -46,10 +46,13 @@ const viteRules = {
   start: pathStart,
   quoted: {
     before: nodePath,
-    rest: /[^'\r\n\u2028\u2029?#]*/,
+    // A second path after a space or a delimiter ends the first one.
+    rest: new RegExp(
+      `(?:(?!(?<=[\\s"\x60<>«»,;)\\]])${pathStart.source})[^'\\r\\n\\u2028\\u2029?#])*`,
+    ),
   },
   url: new RegExp(
-    `\\bhttps?://(?=[^\\s/?#"'\x60<>«»,;])(?:(?![:=|([](?:${absoluteStart.source}|${urlStart.source}))[^\\s"'\x60<>«»,;])*`,
+    `\\bhttps?://(?:[^\\s/?#"'\x60<>«»@]*@)?(?=[^\\s/?#"'\x60<>«»,;])(?:(?![:=|([](?:${absoluteStart.source}|${urlStart.source}))[^\\s"'\x60<>«»,;])*`,
   ),
   hosts: true,
   // Punctuation can follow the name of a folder in a sentence.
@@ -93,8 +96,9 @@ export function viteDetail(
       name(file + position),
     nameUrl(value) {
       const url = withoutUser(value);
-      if (!/%(?:2f|5c)/iu.test(url)) return url;
-      // An encoded path stays hidden with the folders of its URL.
+      if (!/%(?:2f|5c)|\/(?:@|%40)fs\//iu.test(url)) return url;
+      // An encoded path, or a file route behind a base, stays hidden with the
+      // folders of its URL.
       const start = url.indexOf("//");
       const end = pathEnd(url, start + 2);
       return url.slice(0, start) + name(url.slice(start, end)) + url.slice(end);

@@ -99,8 +99,14 @@ test("Vite diagnostics keep closing tags and web links, and name the paths of a 
     [`${home}[draft]/src/b.ts`, "b.ts"],
     [`${home}:draft/src/b.ts`, "b.ts"],
     ["See http:///opt/private/key.json", "See http:key.json"],
+    ["See http://localhost/base/@fs/opt/private/key.json", "See http:key.json"],
+    [`Cannot find module '${outside}'`, "Cannot find module 'x.json'"],
     [
-      `See https://user:secret@vite.dev/config/ and http://user:secret@localhost${route}`,
+      `Cannot find module '${source} ${path.resolve("private", "b.ts")}'`,
+      "Cannot find module 'src/a.ts b.ts'",
+    ],
+    [
+      `See https://user:secret,1@vite.dev/config/ and http://user:secret@localhost${route}`,
       "See https://vite.dev/config/ and http://localhost/@fs/src/a.ts",
     ],
     [`Transform failed in ${source}:3:7`, "Transform failed in src/a.ts:3:7"],

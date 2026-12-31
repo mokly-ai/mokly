@@ -13,10 +13,9 @@ export const pathPrefix = new RegExp(
 export const urlStart =
   /\b(?<!\b[a-z][a-z\d+.-]*?)(?!file:)[a-z][a-z\d+.-]*:\/\//;
 export const urlAuthority = /[^/?#\s"'`<>«»),;]*/;
-/** A closing tag of quoted markup, from its slash. */
-export const closingTag = /(?<=<\\?)\/[\p{L}_$][\p{L}\p{N}_$:-]*\s*>/u;
-const memberTag =
-  /(?<=<\\?)\/([\p{L}_$][\p{L}\p{N}_$:-]*(?:\.[\p{L}\p{N}_$:-]+)+)\s*>/uy;
+/** A closing tag of quoted markup with a plain name, from its slash. */
+export const closingTag = /(?<=<\\?)\/[a-z][\w:-]*\s*>/;
+const otherTag = /(?<=<\\?)\/([\p{L}_$][\p{L}\p{N}_$:.-]*)\s*>/uy;
 const openingTag =
   /(?:<(?:\p{Cc}\[[\d;]*m)*|\btag (?:for )?["'`])([\p{L}_$][\p{L}\p{N}_$:.-]*)/gu;
 /** A character that can start the rest of a path. */
@@ -31,15 +30,15 @@ const quotedJoin = new RegExp(pathJoin.source, "giu");
 const partners: Record<string, string> = { ")": "(", "]": "[" };
 
 /**
- * Gives a check for a closing tag such as `</motion.div>` from its slash. The
- * same text can be a file, such as `</key.pem>`, so `text` must name the
- * opening tag.
+ * Gives a check for a closing tag with another name, such as `</motion.div>`,
+ * from its slash. The same text can be a file, such as `</key.pem>`, so `text`
+ * must name the opening tag.
  */
-export function memberTags(text: string) {
+export function otherTags(text: string) {
   let opened: Set<string> | undefined;
   return (part: string, index: number): boolean => {
-    memberTag.lastIndex = index;
-    const name = memberTag.exec(part)?.[1];
+    otherTag.lastIndex = index;
+    const name = otherTag.exec(part)?.[1];
     if (name === undefined) return false;
     opened ??= new Set(
       Array.from(text.matchAll(openingTag), ([, name]) => name!),

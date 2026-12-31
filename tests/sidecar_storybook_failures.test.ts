@@ -166,6 +166,7 @@ test("story reasons remove absolute paths and retain their delimiters", async (c
     ["Found </div>", "Found </div>"],
     ["<motion.div> needs </motion.div>", "<motion.div> needs </motion.div>"],
     ["Could not open </key.pem>", "Could not open <…>"],
+    ["Could not open </_work>", "Could not open <…>"],
     [`${longScheme}://host/a/b`, `${longScheme}://host/a/b`],
     [
       `Could not open ${inside("src", "[slug]", "page.ts")}:3:7`,

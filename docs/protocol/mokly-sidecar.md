@@ -233,8 +233,8 @@ define deadlines, process replacement, and shutdown grace.
 The error document of a [failed story view](./mokly-storybook-failures.md#failed-views)
 is the only fallback render or partial output. When `readStorybook` gives `mainError`, the configuration fails under the
 [`main.*` failure rules](./mokly-storybook-main.md#failures). Every other
-`readStorybook` failure keeps its code and presentation from the table. In each diagnostic, a
-thrown value reads as the [reason rules](./mokly-storybook-failures.md#the-reason) give its text, before their path rules.
+`readStorybook` failure keeps its code and presentation from the table. A diagnostic
+reads `Unknown error` for a thrown value that has no text, the name of an error without a message, and U+FFFD for a lone surrogate.
 
 Commands that need neither JavaScript, PostCSS, nor a
 [Vite stylesheet transform](./mokly-vite-adapter-styles.md#catalogues-without-javascript)

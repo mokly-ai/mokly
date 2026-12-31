@@ -1477,9 +1477,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   of [`known-roots.ts`](./known-roots.ts) holds the folders whose names can hold a
   space.
   [`diagnostic-paths.ts`](./diagnostic-paths.ts) holds the patterns for the start
-  and the end of a path and for a closing tag, which is no path. A dotted name,
-  such as `</motion.div>`, is a closing tag only when the text names its opening
-  tag, because it can also be a file.
+  and the end of a path and for a closing tag, which is no path. A name
+  with other characters, such as `</motion.div>`, is a closing tag only when the
+  text names its opening tag, because it can also be a file.
   A `ViteSetupError` already names its place, so a stylesheet request reports it
   unchanged. `viteStylesheetFailure` uses the requested stylesheet path instead. When the
   failure has a line and a column in a file inside the side's source root, it
