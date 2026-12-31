@@ -1,7 +1,7 @@
 import nodeFs from "node:fs";
 import path from "node:path";
 
-import type { Loader, OnResolveArgs, Plugin } from "esbuild";
+import type { Loader, OnResolveArgs, Plugin, PluginBuild } from "esbuild";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
@@ -12,23 +12,18 @@ import type { VirtualOrigin } from "./bundle-errors.js";
 import { detail } from "./errors.js";
 import { fileState } from "./file-states.js";
 import { importPath } from "./importer-resolution.js";
-import { jsxModuleSource } from "./jsx-module-source.js";
 import { jsxSourcesPlugin } from "./jsx-sources-plugin.js";
 import type { ModulePaths } from "./module-paths.js";
 import { plannedResult } from "./native-plan.js";
 import { importCallbackKey, nativeResolution } from "./native-resolution.js";
 import type { Resolution } from "./native-resolution.js";
 import type { ConsumerRequire } from "./paths.js";
+import { serverModules } from "./server-modules.js";
 import { attributeLoaders, sourceLoaders } from "./source-loaders.js";
 import { transformEsbuildSource } from "./source-transform.js";
 import type { Edit } from "./story-body-edits.js";
 import { styleAdaptersPlugin } from "./style-adapters-plugin.js";
-import { generatedNamespace, stylesheetLoader } from "./stylesheet-loader.js";
-import {
-  authoringModulePath,
-  authoringModuleSource,
-  runtimeImportAllowed,
-} from "./virtual-modules.js";
+import { stylesheetLoader } from "./stylesheet-loader.js";
 
 export interface BundleInputs {
   files: Map<string, Uint8Array>;
@@ -41,27 +36,55 @@ export interface BundleInputs {
   states?: Map<string, string>;
 }
 
+export interface BrowserModules {
+  setup(build: PluginBuild): void;
+  css(file: string): string;
+  asset(file: string): string;
+  source(file: string, contents: Uint8Array | string): Uint8Array | string;
+}
+
+interface ConsumerPluginOptions {
+  runtimeKey?: string;
+  resolution?: Resolution;
+  reads?: BundleInputs["files"];
+  resolveFilters?: readonly RegExp[] | undefined;
+  handledImports?: Set<string> | undefined;
+  browser?: BrowserModules;
+}
+
 export function consumerPlugins(
   params: BundleParams,
   inputs: BundleInputs,
   require: ConsumerRequire,
   paths: ModulePaths,
-  runtimeKey = "mokly:runtime",
-  resolution: Resolution = { mode: "full" },
-  reads = inputs.files,
-  resolveFilters: readonly RegExp[] = [/.*/],
-  handledImports?: Set<string>,
+  {
+    runtimeKey = "mokly:runtime",
+    resolution = { mode: "full" },
+    reads = inputs.files,
+    resolveFilters = [/.*/],
+    handledImports,
+    browser,
+  }: ConsumerPluginOptions = {},
 ): Plugin[] {
-  const root = params.sourceRoot;
-  const storyUses = params.storiesFiles.length > 0;
+  const storyUses = !browser && params.storiesFiles.length > 0;
   return [
     require.peerPlugin,
-    jsxSourcesPlugin(params, paths, inputs.virtualOrigins),
-    styleAdaptersPlugin(params, inputs.virtualOrigins),
+    ...(browser
+      ? []
+      : [
+          jsxSourcesPlugin(params, paths, inputs.virtualOrigins),
+          styleAdaptersPlugin(params, inputs.virtualOrigins),
+        ]),
     {
       name: "mokly-consumer",
       setup(build) {
-        const stylesheet = stylesheetLoader(params, inputs, paths, reads);
+        const stylesheet = stylesheetLoader(
+          params,
+          inputs,
+          paths,
+          reads,
+          browser?.css,
+        );
         build.onLoad({ filter: /.*/, namespace: "file" }, async (args) => {
           // A native compile keeps each path. Its plan then finds the copies.
           let file = args.path;
@@ -120,11 +143,13 @@ export function consumerPlugins(
             reads.set(file, contents);
           }
           inputs.files.set(file, contents);
-          if (loader === "asset" || loader === "file")
-            return {
-              contents: assetModule(paths.name(file), inputs.files),
-              loader: "text",
-            };
+          if (loader === "asset" || loader === "file") {
+            const name = paths.name(file);
+            const token = assetModule(name, inputs.files);
+            return browser
+              ? { contents: browser.asset(name), loader: "js" }
+              : { contents: token, loader: "text" };
+          }
           const edited = transformEsbuildSource(
             contents,
             file,
@@ -133,74 +158,29 @@ export function consumerPlugins(
             storyUses,
           );
           if (edited) inputs.edits.set(file, edited.edits);
+          const source = edited?.code ?? contents;
           return {
-            contents: edited?.code ?? contents,
+            contents: args.suffix
+              ? source
+              : (browser?.source(file, source) ?? source),
             loader: loader as Loader,
           };
         });
-        // A repository-owned importer of `@mokly/mokly` (real path in the
-        // repository, outside node_modules, dependency roots and this package)
-        // gets a virtual module whose helpers are bound to its logical path,
-        // so attribution needs no process-global state. Other importers share
-        // the unattributed API.
-        build.onResolve({ filter: /^@mokly\/mokly$/ }, async (args) => {
-          return {
-            path: JSON.stringify(
-              await authoringModulePath(root, args.importer, paths),
-            ),
-            namespace: "mokly-authoring",
-          };
-        });
-        build.onLoad(
-          { filter: /.*/, namespace: "mokly-authoring" },
-          (args) => ({
-            contents: authoringModuleSource(args.path),
-            loader: "js",
-          }),
-        );
-        build.onResolve({ filter: /^mokly:runtime$/ }, (args) => {
-          if (!runtimeImportAllowed(args.path, generatedNamespace(args)))
-            return {
-              errors: [{ text: "Mokly's generation runtime is reserved" }],
-            };
-          return { path: runtimeKey, external: true };
-        });
-        build.onResolve({ filter: /^mokly:css-map:/ }, (args) => {
-          if (!runtimeImportAllowed(args.path, generatedNamespace(args)))
-            return {
-              errors: [{ text: "Mokly's generation runtime is reserved" }],
-            };
-          return { path: runtimeKey + args.path, external: true };
-        });
-        build.onResolve({ filter: /^react\/jsx-dev-runtime$/ }, (args) => ({
-          path:
-            !storyUses || paths.repositoryOwned(args.importer)
-              ? "jsx"
-              : "dependency",
-          namespace: "mokly-jsx",
-        }));
-        build.onLoad({ filter: /.*/, namespace: "mokly-jsx" }, (args) => ({
-          contents: jsxModuleSource(
-            root,
-            params.configurationDirectory,
-            args.path === "dependency"
-              ? "package"
-              : storyUses
-                ? "stories"
-                : "repository",
-            "development",
-          ),
-          resolveDir: root,
-          loader: "js",
-        }));
+        if (browser) browser.setup(build);
+        else serverModules(build, params, paths, runtimeKey);
         build.onResolve(
           { filter: /^(react|react-dom)(\/.*)?$/ },
           async (args) => {
             if (args.pluginData === "consumer-peer") return;
             try {
+              const peer = await require.resolvePeer(args.path);
+              if (browser && !path.isAbsolute(peer))
+                throw new Error(
+                  `browser compile cannot import Node built-in ${peer}`,
+                );
               return {
-                path: await require.resolvePeer(args.path),
-                external: true,
+                path: browser ? inputs.copies.resolved(peer) : peer,
+                external: !browser,
               };
             } catch (error) {
               return { errors: [{ text: detail(error) }] };
@@ -265,6 +245,12 @@ export function consumerPlugins(
             "repository-resolved",
             inputs.copies,
           );
+          if (browser && resolved.external)
+            return {
+              errors: [
+                { text: `browser compile cannot import ${resolved.path}` },
+              ],
+            };
           if (
             resolved.errors.length ||
             resolved.external ||

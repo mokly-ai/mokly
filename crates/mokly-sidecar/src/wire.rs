@@ -14,6 +14,7 @@ use crate::client_origins::Origins;
 use crate::definitions::Definitions;
 use crate::error::{Error, ProtocolError, RemoteCode, Result};
 use crate::failed_lookups::{FailedLookups, PostcssRepairs};
+use crate::live_bundle::BundleLiveResult;
 use crate::methods::Call;
 use crate::operations::Operation;
 use crate::postcss_failure::PostcssFailure;
@@ -129,6 +130,8 @@ pub enum MethodResult {
     Storybook(ReadStorybookReply),
     /// Bundle generation and module graph.
     Bundle(Box<results::Bundle>),
+    /// Browser files and compile diagnostics by part.
+    BundleLive(BundleLiveResult),
     /// Exported definitions.
     Definitions(Definitions),
     /// Fragment render.
@@ -155,6 +158,7 @@ impl MethodResult {
             Self::Hello(_)
             | Self::Storybook(_)
             | Self::Bundle(_)
+            | Self::BundleLive(_)
             | Self::Definitions(_)
             | Self::StoryRender(results::StoryRender::Failed { .. })
             | Self::Css(_)
@@ -211,6 +215,7 @@ impl Response {
             >(
                 &result
             )?)?)),
+            Call::BundleLive(_) => Ok(MethodResult::BundleLive(decode(&result)?)),
             Call::Describe(_) => Ok(MethodResult::Definitions(decode(&result)?)),
             Call::RenderScreen(_) | Call::RenderComponent(_) => {
                 Ok(MethodResult::Render(decode(&result)?))

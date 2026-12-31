@@ -176,6 +176,7 @@ impl Pool {
 
 pub(super) fn generation(call: &Call) -> Option<&str> {
     match call {
+        Call::BundleLive(value) => Some(&value.generation),
         Call::Bindings(value) => Some(&value.generation),
         Call::Describe(value) => Some(&value.generation),
         Call::RenderScreen(value) => Some(&value.generation),

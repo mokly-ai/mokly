@@ -34,6 +34,15 @@ fn every_method_and_result_round_trips() {
             json!({"generation":"g","compiled":compiled("g"),"modules":[{"path":"specs/a.tsx","imports":["ui/button.tsx"]}],"reused":false}),
         ),
         (
+            "bundleLive",
+            json!({"generation":"g","parts":[0,2,1]}),
+            json!({"parts":[
+                {"part":0,"status":"compiled","files":[{"name":"view-X.js","text":"export const start = () => {}"}],"modules":{"entry.tsx#Screen":"view-X.js"}},
+                {"part":2,"status":"unsupported","diagnostic":"no browser compiler"},
+                {"part":1,"status":"failed","diagnostic":"entry.tsx: cannot bundle module"},
+            ]}),
+        ),
+        (
             "describe",
             json!({"generation":"g"}),
             json!({"screens":[],"pages":[],"useCases":[],"folders":[],"components":[],"stories":[]}),

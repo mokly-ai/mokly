@@ -30,7 +30,8 @@ impl Prerequisites {
     pub(super) fn for_call(call: &Call) -> Self {
         let bindings = matches!(
             call,
-            Call::RenderScreen(_)
+            Call::BundleLive(_)
+                | Call::RenderScreen(_)
                 | Call::RenderComponent(_)
                 | Call::RenderStory(_)
                 | Call::RenderPage(_)

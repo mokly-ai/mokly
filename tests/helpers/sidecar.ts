@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import path from "node:path";
-import type { TestContext } from "node:test";
 
 import type { BundleParams } from "../../packages/mokly/src/generated/sidecar/BundleParams.js";
 import type { Definitions } from "../../packages/mokly/src/generated/sidecar/Definitions.js";
@@ -15,7 +14,7 @@ import type { ProcessCssParams } from "../../packages/mokly/src/generated/sideca
 export const sidecarFixture = path.resolve("tests/fixtures/sidecar");
 
 export function startSidecar(
-  context: TestContext,
+  context: { after(cleanup: () => void): void },
   cwd?: string,
   env: NodeJS.ProcessEnv = process.env,
   entry = path.resolve("packages/mokly/dist/sidecar.js"),

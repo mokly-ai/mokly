@@ -189,6 +189,7 @@ async function withNodeConditions<T>(
   let outcome: { value: T } | undefined;
   await build.esbuild.build({
     ...build.initialOptions,
+    entryPoints: [],
     stdin: { contents: "" },
     conditions: [],
     plugins: [

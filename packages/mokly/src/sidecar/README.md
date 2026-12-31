@@ -71,6 +71,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `expectedWrites`, and `mainFolders` values. An omitted `capture` selects `full`. The type check
   fails when the request has a key that is neither a setting nor one of these
   values, so a new request-only value cannot reach the settings.
+- [`src/sidecar/bundle-live.ts`](./bundle-live.ts) compiles the selected parts
+  of an esbuild generation into browser modules. It reuses the server import
+  rules, installed CSS class maps, and imported asset paths. The result maps
+  each eligible definition to a module with a `start` export.
 - [`src/sidecar/paths.ts`](./paths.ts) holds `consumerRequire`, which resolves
   the peers that Node loads. When the compile has no `conditions`, it runs the
   lookups in a nested esbuild build with an empty list, so that esbuild's

@@ -1,6 +1,6 @@
 # Live Screen Builds
 
-Status: Live screen builds are not built yet. The browser compile, its rules, and the warning wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`), and the files of the static build and the upload for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`).
+Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The Vite and Storybook compiles wait for Milestone 4 (`plans/live-screens.md#milestone-4-browser-compile-with-vite-and-storybook`), and the files of the static build, the upload, and the warning wait for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`).
 
 This continues the [live screens contract](./mokly-live-screens.md). It
 defines the browser compile of a part, the files that it gives, and the
@@ -44,6 +44,16 @@ Node module. A module that imports a Node built-in module, such as `node:fs`,
 fails the compile of its part. Each file name holds a digest of its content.
 
 Decision: no source map, because a source map holds the source text.
+
+When a part's compiler or source kind has no browser compile, `bundleLive`
+gives an unsupported result. It does not use a different compiler.
+
+The module of a screen or component exports `start`. Its `data` follows
+[`LiveRenderData`](../../packages/mokly/src/generated/sidecar/LiveRenderData.ts).
+The `variant` is the authored variant slug, if one applies. The module uses
+it to select the saved React slots from its definition. `linkBase` is the
+folder for relative logical paths. `links` maps canonical catalogue paths
+to the same portable URLs that the static composer selects for this view.
 
 ## The Output
 

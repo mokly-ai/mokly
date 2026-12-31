@@ -31,6 +31,7 @@ mod error_text;
 pub mod failed_lookups;
 pub mod host_memory;
 pub mod instance_edit;
+pub mod live_bundle;
 mod method_results;
 pub mod methods;
 pub mod operations;

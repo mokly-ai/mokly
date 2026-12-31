@@ -20,7 +20,8 @@ impl Pool {
             Call::ProcessCss(params) => Some(params.source_root.clone()),
             Call::TransformViteCss(params) => Some(params.setup.source_root.clone()),
             Call::PrepareContext(params) => Some(params.source_root.clone()),
-            Call::Describe(_)
+            Call::BundleLive(_)
+            | Call::Describe(_)
             | Call::Bindings(_)
             | Call::RenderScreen(_)
             | Call::RenderComponent(_)

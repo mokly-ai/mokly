@@ -5,6 +5,9 @@ import { cssModulePrefix } from "./css-modules.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 
+export const authoringExports =
+  "defineScreen,defineComponent,definePage,defineUseCase,defineFolder,MockLink,mockLink,ReviewIgnore,ReviewIgnoreScope,reviewMaterialKey";
+
 /** Build the facade key from a repository-owned importer outside this package. */
 export async function authoringModulePath(
   root: string,
@@ -27,8 +30,7 @@ export function authoringModuleSource(
   runtimeExpression = 'require("mokly:runtime")',
 ): string {
   return `const api = ${runtimeExpression}.authoring(${argumentsText === "null" ? "undefined" : argumentsText});
-        export const {defineScreen,defineComponent,definePage,defineUseCase,defineFolder,
-          MockLink,mockLink,ReviewIgnore,ReviewIgnoreScope,reviewMaterialKey} = api;`;
+        export const {${authoringExports}} = api;`;
 }
 
 /** Allow reserved runtime imports only from their owning virtual modules. */

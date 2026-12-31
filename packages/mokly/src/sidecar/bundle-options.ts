@@ -56,32 +56,21 @@ export function bundleOptions({
   resolveFilters,
   handledImports,
 }: BundleBuild) {
-  const settings = params.moduleResolution;
   for (const file of previews.values()) paths.addConfigured(file);
   if (evidence) paths.workspaceLookups.recordInto(evidence.physical);
   return {
-    absWorkingDir: path.resolve(
-      params.sourceRoot,
-      params.configurationDirectory,
-    ),
-    absPaths: ["metafile", "log"],
+    ...consumerOptions(params),
     stdin: {
       contents,
       resolveDir: params.sourceRoot,
       sourcefile: path.resolve(params.sourceRoot, virtualEntry),
     },
-    bundle: true,
-    write: false,
     outdir: path.resolve(params.sourceRoot, ".context/sidecar-output"),
-    platform: "node",
     format: "cjs",
     target: "node22",
-    jsx: "automatic",
     jsxDev: true,
     // Keep function names and stack frames independent of other modules.
     keepNames: true,
-    metafile: true,
-    logLevel: "silent",
     logOverride: {
       ...(resolution.mode === "native" && nativeLogOverride),
       ...(editImports && runtimeRequireWarnings),
@@ -89,21 +78,35 @@ export function bundleOptions({
     plugins: [
       configuredFiles(paths, resolution),
       ...(evidence ? [evidence.plugin] : []),
-      moduleFiles(inputs, evidence, settings.aliases),
+      moduleFiles(inputs, evidence, params.moduleResolution.aliases),
       ...(editImports ? [editImports.plugin] : []),
-      ...consumerPlugins(
-        params,
-        inputs,
-        require,
-        paths,
+      ...consumerPlugins(params, inputs, require, paths, {
         runtimeKey,
         resolution,
         reads,
         resolveFilters,
         handledImports,
-      ),
+      }),
     ],
+  } satisfies Parameters<typeof build>[0];
+}
+
+/** Keep the server's package conditions and loaders for both output targets. */
+export function consumerOptions(params: BundleParams) {
+  const settings = params.moduleResolution;
+  return {
+    absWorkingDir: path.resolve(
+      params.sourceRoot,
+      params.configurationDirectory,
+    ),
+    absPaths: ["metafile", "log"],
+    bundle: true,
+    write: false,
+    platform: "node",
+    jsx: "automatic",
+    metafile: true,
+    logLevel: "silent",
     ...resolutionOptions(params.sourceRoot, settings),
     loader: nativeLoaders(settings) as Record<string, Loader>,
-  } satisfies Parameters<typeof build>[0];
+  } as const satisfies Parameters<typeof build>[0];
 }

@@ -41,6 +41,7 @@ export type {
 
 export { validatePropSchema } from "./components/profile_schema.js";
 export { validateProps, validatePropValues } from "./components/props.js";
+export { sha256 } from "./data/sha256.js";
 export { catalogueSearch } from "./catalogue/catalogue_search.js";
 export type {
   CatalogueSearchEntry,

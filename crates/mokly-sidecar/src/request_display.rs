@@ -24,6 +24,9 @@ impl Call {
                 MessageText::from(fixed!("readStorybook ")).input(&value.folder)
             }
             Self::Bundle(_) => MessageText::from(fixed!("bundle")),
+            Self::BundleLive(value) => {
+                MessageText::from(fixed!("bundleLive ")).input(&value.generation)
+            }
             Self::RestoreGeneration(value) => {
                 MessageText::from(fixed!("restoreGeneration ")).input(&value.generation)
             }

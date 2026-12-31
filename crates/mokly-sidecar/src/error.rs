@@ -118,6 +118,7 @@ impl FailureKind {
     pub(crate) fn for_call(call: &Call) -> Self {
         match call {
             Call::Bundle(_)
+            | Call::BundleLive(_)
             | Call::ReadStorybook(_)
             | Call::RestoreGeneration(_)
             | Call::Describe(_)

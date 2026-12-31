@@ -24,6 +24,7 @@ export function stylesheetLoader(
   inputs: BundleInputs,
   paths: ModulePaths,
   reads: Map<string, Uint8Array>,
+  browserCss?: (file: string) => string,
 ): (path: string) => Promise<OnLoadResult> {
   const loaders = params.moduleResolution.loaders;
   return async (path) => {
@@ -42,7 +43,7 @@ export function stylesheetLoader(
     const file = paths.name(path);
     inputs.cssModules.add(file);
     return {
-      contents: cssModuleSource(file),
+      contents: browserCss ? browserCss(file) : cssModuleSource(file),
       loader: "js",
       pluginData: generated,
     };

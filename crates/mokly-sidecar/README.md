@@ -183,6 +183,10 @@ a failed request does. The
 [return warm-up contract](../../docs/protocol/mokly-sidecar-return-warmup.md)
 owns these rules.
 
+`Call::BundleLive` needs the generation's class maps, description, and
+bindings, like a render request. Its reply gives each selected part's browser
+modules or its diagnostic. It does not add a render to the warm-up window.
+
 After the final release of a generation with captured reuse evidence, the
 pool keeps its bundle settings, module graph, compiled code, input digests,
 and directory lists in a bounded memory store. Captured evidence is complete

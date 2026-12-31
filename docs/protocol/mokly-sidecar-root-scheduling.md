@@ -186,7 +186,7 @@ needs a record of capture completeness and leaves less head capacity.
 ## Generation Affinity
 
 These rules rank the idle processes of the root of a request. They apply to
-each request that names a generation: `cssModules`, `describe`, `bindings`,
+each generation request: `cssModules`, `describe`, `bindings`, `bundleLive`,
 and the four render methods. A request that names no generation, such as
 `processCss` or a base `bundle`, keeps the queue order. A head `bundle` and a
 head `transformViteCss` call use the [head bundle rank](#head-bundle-affinity).
@@ -204,8 +204,8 @@ The inputs of a generation are its class maps, its description, and its latest
 bindings table. A process holds an input only when it received that input for
 the current lifetime. A request needs the inputs that must come before it on a
 process. A `cssModules` request needs no input. A `describe` request needs the
-class maps. A `bindings` request needs the class maps and the description. A
-render request needs all three inputs.
+class maps. `bindings` needs the class maps and the description.
+`bundleLive` and each render request need all three inputs.
 
 The request takes the first idle process of the best rank. The ranks are, best
 first:

@@ -65,6 +65,7 @@ impl Call {
             Self::ProcessCss(params) => Some(&params.context),
             Self::PrepareContext(params) => Some(&params.context),
             Self::Hello(_)
+            | Self::BundleLive(_)
             | Self::RestoreGeneration(_)
             | Self::Describe(_)
             | Self::ReadStorybook(_)

@@ -8,6 +8,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::bindings::Bindings;
 use crate::compiled_fixture::compiled;
 use crate::definitions::Definitions;
+use crate::live_bundle::{BundleLiveParams, BundleLiveResult};
 use crate::methods::{
     Bundle, Call, CssModules, Describe, ModuleResolution, ProcessCss, RenderPage,
 };
@@ -145,6 +146,27 @@ fn render_reload_gives_restore_and_evaluation_their_own_deadlines() {
         }))
         .unwrap(),
         MethodResult::Page(_)
+    ));
+}
+
+#[test]
+fn browser_compile_replays_all_server_inputs_on_a_fresh_worker() {
+    let worker = Unimock::new((
+        WorkerMock::request.next_call(matching!((request, _) if matches!(request.call, Call::RestoreGeneration(_)))).returns(Ok(MethodResult::Empty)),
+        WorkerMock::request.next_call(matching!((request, _) if matches!(request.call, Call::CssModules(_)))).returns(Ok(MethodResult::Empty)),
+        WorkerMock::request.next_call(matching!((request, _) if matches!(request.call, Call::Describe(_)))).returns(Ok(definitions())),
+        WorkerMock::request.next_call(matching!((request, _) if matches!(request.call, Call::Bindings(_)))).returns(Ok(MethodResult::Empty)),
+        WorkerMock::request.next_call(matching!((request, _) if matches!(&request.call, Call::BundleLive(params) if params.parts == [2, 0]))).returns(Ok(MethodResult::BundleLive(BundleLiveResult { parts: vec![] }))),
+        WorkerMock::resident_bytes.next_call(matching!()).returns(Ok(0)),
+    ));
+    let pool = seed(worker, false);
+    assert!(matches!(
+        pool.request(Call::BundleLive(BundleLiveParams {
+            generation: "g".into(),
+            parts: vec![2, 0],
+        }))
+        .unwrap(),
+        MethodResult::BundleLive(_)
     ));
 }
 

@@ -34,6 +34,15 @@ await build({
     js: "const __moklyPreloadUrl = require('node:url').pathToFileURL(__filename).href;",
   },
 });
+await build({
+  entryPoints: [fileURLToPath(new URL("src/live/client.ts", root))],
+  outfile: fileURLToPath(new URL("dist/live/client.bundle.mjs", root)),
+  bundle: true,
+  platform: "browser",
+  format: "esm",
+  target: "es2022",
+  external: ["react", "react-dom/client"],
+});
 for (const directory of ["guides", "protocol"]) {
   await fs.cp(
     new URL(`../../../docs/${directory}`, import.meta.url),

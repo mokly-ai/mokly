@@ -5,6 +5,7 @@ import type { CaptureHint } from "../generated/sidecar/CaptureHint.js";
 import type { Operation } from "../generated/sidecar/Operation.js";
 import type { Request } from "../generated/sidecar/Request.js";
 
+import { bundleLive } from "./bundle-live.js";
 import { splitBundleRequest } from "./bundle-request.js";
 import { bundle } from "./bundle.js";
 import type { Generation } from "./bundle.js";
@@ -176,6 +177,12 @@ export class Session {
         }
         return null;
       }
+      case "bundleLive":
+        return bundleLive(
+          request.params,
+          this.generations.get(request.params.generation),
+          this.counted(this.compile),
+        );
       case "describe": {
         const { generation: id, storybookEntries } = request.params;
         const generation = this.generation(id);

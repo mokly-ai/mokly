@@ -11,6 +11,7 @@ use crate::bindings::{Bindings, DisposeContext};
 pub use crate::bundle_params::Bundle;
 use crate::capture_hint::CaptureHint;
 use crate::compiled::RestoreGeneration;
+use crate::live_bundle::BundleLiveParams;
 use crate::postcss_preparation::{PostcssPreparation, PrepareContext};
 use crate::resolution_plan::ResolutionPlan;
 use crate::storybook::{MainFolders, ReadStorybookParams};
@@ -211,6 +212,8 @@ pub enum Call {
     ReadStorybook(ReadStorybookParams),
     /// Compile an unevaluated generation. The compile can load project configuration.
     Bundle(BundleRequest),
+    /// Compile selected parts of a loaded head generation for the browser.
+    BundleLive(BundleLiveParams),
     /// Restore an immutable compiled generation in another worker.
     RestoreGeneration(Box<RestoreGeneration>),
     /// Evaluate and inventory definitions.

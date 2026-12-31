@@ -1,6 +1,6 @@
 # Live Screens
 
-Status: Live screens are not built yet. The `live` setting and the browser compile wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`), the files of the static build for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`), the live port of Serve for Milestone 7 (`plans/live-screens.md#milestone-7-serve`), and the start, the frames, and the Browse tab for Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`).
+Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The Vite and Storybook compiles wait for Milestone 4 (`plans/live-screens.md#milestone-4-browser-compile-with-vite-and-storybook`), the files of the static build for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`), the live port of Serve for Milestone 7 (`plans/live-screens.md#milestone-7-serve`), and the viewer and Browse tab for Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`).
 
 A live screen is a frame of the Browse tab that runs the team's own code for
 its view. Its state, its effects, and its event handlers run, so a reader can
