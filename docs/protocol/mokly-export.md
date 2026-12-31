@@ -1,6 +1,6 @@
 # Static Build
 
-Status: A build without Changes, and a build whose base preparation makes Changes unavailable, do not write during a view pass yet. They still write their views after a head capture. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass. The browser output and the live nodes of live views wait for Milestone 4 of the live screens plan (`plans/live-screens.md#milestone-4-static-build-and-publish`).
+Status: A build without Changes, and a build whose base preparation makes Changes unavailable, do not write during a view pass yet. They still write their views after a head capture. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass. The browser output and the live nodes of live views wait for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-static-build-and-publish`).
 
 ## Scope
 

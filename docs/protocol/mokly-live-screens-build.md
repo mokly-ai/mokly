@@ -1,6 +1,6 @@
 # Live Screen Builds
 
-Status: Live screen builds are not built yet. The browser compile, its rules, and the warning wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`), and the files of the static build and the upload for Milestone 4 (`plans/live-screens.md#milestone-4-static-build-and-publish`).
+Status: Live screen builds are not built yet. The browser compile, its rules, and the warning wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`), and the files of the static build and the upload for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`).
 
 This continues the [live screens contract](./mokly-live-screens.md). It
 defines the browser compile of a part, the files that it gives, and the

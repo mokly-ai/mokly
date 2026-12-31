@@ -1,6 +1,6 @@
 # Runtime Browse Shell
 
-Status: Live screens on the live port of Serve wait for Milestone 5 (`plans/live-screens.md#milestone-5-serve`) and Milestone 6 (`plans/live-screens.md#milestone-6-viewer-and-frames`) of the live screens plan.
+Status: Live screens on the live port of Serve wait for Milestone 7 (`plans/live-screens.md#milestone-7-serve`) and Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`) of the live screens plan.
 
 This page continues the [runtime contract](./mokly-runtime.md) with the
 Browse shell that Serve and `build` deliver.

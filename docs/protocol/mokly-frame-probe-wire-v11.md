@@ -1,6 +1,6 @@
 # Frame Probe Wire Protocol v11
 
-Status: Version 11 is not built yet. The start of a live screen waits for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
+Status: Version 11 is not built yet. The start of a live screen waits for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
 
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).

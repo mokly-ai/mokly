@@ -1,6 +1,6 @@
 # Frame Probes Of Earlier Releases
 
-Status: The version 11 `hello` and its sessions wait for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
+Status: The version 11 `hello` and its sessions wait for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
 
 This continues the [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).
 It defines how the adapter runs a probe that speaks an earlier wire version,

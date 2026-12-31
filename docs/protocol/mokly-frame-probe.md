@@ -1,6 +1,6 @@
 # Frame Probe
 
-Status: A copy that a page script stamps from a template at another place still breaks the order of the start markers and disables inspection for the view, until the copied template item (`plans/follow-ups/copied-template-markers-break-order.md`) decides how such a copy holds its region. The live nodes and the start of a live runtime wait for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
+Status: A copy that a page script stamps from a template at another place still breaks the order of the start markers and disables inspection for the view, until the copied template item (`plans/follow-ups/copied-template-markers-break-order.md`) decides how such a copy holds its region. The live nodes and the start of a live runtime wait for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
 
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The

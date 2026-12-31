@@ -1,6 +1,6 @@
 # Serve Host Origin
 
-Status: The live nodes in the documents of a host origin and the absent live port wait for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-serve`).
+Status: The live nodes in the documents of a host origin and the absent live port wait for Milestone 7 of the live screens plan (`plans/live-screens.md#milestone-7-serve`).
 
 `mokly serve --host-origin {origin}` lets one host page on another origin use
 the serve. The host page reads the catalogue, follows live updates, frames

@@ -1,6 +1,6 @@
 # Shell Delivery And Read Model Routes
 
-Status: The `livePort` field waits for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-serve`).
+Status: The `livePort` field waits for Milestone 7 of the live screens plan (`plans/live-screens.md#milestone-7-serve`).
 
 ## Purpose And Boundary
 

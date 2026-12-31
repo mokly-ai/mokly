@@ -1,6 +1,6 @@
 # Combined Path And Output Format Versions
 
-Status: The adapter of wire version 11, with version 10 among its earlier sessions, waits for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
+Status: The adapter of wire version 11, with version 10 among its earlier sessions, waits for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
 
 ## Version Inventory
 

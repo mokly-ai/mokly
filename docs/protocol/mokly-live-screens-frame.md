@@ -1,6 +1,6 @@
 # Live Screen Frames
 
-Status: Live screen frames are not built yet. The live map and the live runtime wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`), the live nodes of the static build for Milestone 4 (`plans/live-screens.md#milestone-4-static-build-and-publish`), and the probe and the adapter for Milestone 6 (`plans/live-screens.md#milestone-6-viewer-and-frames`).
+Status: Live screen frames are not built yet. The live map and the live runtime wait for Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`), the live nodes of the static build for Milestone 6 (`plans/live-screens.md#milestone-6-static-build-and-publish`), and the probe and the adapter for Milestone 5 (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
 
 This continues the [live screens contract](./mokly-live-screens.md). It
 defines the live nodes of a live document, the module that the probe starts,

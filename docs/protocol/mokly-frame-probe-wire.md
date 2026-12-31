@@ -1,6 +1,6 @@
 # Frame Probe Handshake And Wire Protocol
 
-Status: The live sandbox and version 11 wait for Milestone 6 of the live screens plan (`plans/live-screens.md#milestone-6-viewer-and-frames`).
+Status: The live sandbox and version 11 wait for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and
