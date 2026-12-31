@@ -143,7 +143,9 @@ Never, then one choice for each area that the kind of key may reach. A
 personal key adds **Project access**, the registered `forms/multi-select`,
 whose hint says "Leave empty for all projects." The project key form starts
 at Publish without Read, the key that CI needs. The personal key form starts
-with what the Mokly CLI asks for, and its API keys area offers Read only. The
+with what the Mokly CLI asks for, and its API keys area offers Read only. Its
+Threads area shows what the Agents choice
+[includes](./scopes.md#scope-list), and offers nothing below it. The
 reveal is titled **Save your key** and says "Copy it now. You can view this
 secret only once." A revoke asks **Revoke {name}?**, says "Anything that uses
 this key stops working.", and offers **Revoke key** and **Keep key**.

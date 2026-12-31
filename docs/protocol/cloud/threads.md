@@ -38,6 +38,8 @@ makes one. A conversation of comments is a
   makes a thread for its branch, as [Open](#open) says.
 - A message to Claude on a branch that has no thread makes one, together with
   the message. A message on the branch of an archived thread restores it.
+- The tool `create_thread` of the [MCP endpoint](./mcp-endpoint-threads.md) makes
+  a thread for an outside agent.
 - A direct link to a branch or a pull request makes no thread. A reviewer's
   open makes none.
 - The branch of a fork's pull request is not in the project's repository, so
@@ -54,7 +56,8 @@ makes one. A conversation of comments is a
   title, unless a person renamed the thread before.
 - A thread made for an existing branch takes its title from the branch name:
   the part after the last `/`, with each `-` and `_` as a space and a capital
-  first letter. So `alex/retry-uploads` gives "Retry uploads".
+  first letter. So `alex/retry-uploads` gives "Retry uploads". The tool
+  `create_thread` can give the title instead.
 - A thread made from a pull request takes the pull request's title, cut to the
   limit.
 - Two threads can have the same title.
@@ -80,8 +83,9 @@ makes one. A conversation of comments is a
 
 Every route follows [REST transport](./rest-transport.md). Every route needs
 [member access](./agent-sessions.md#roles) and answers `not-found` without it,
-so a public reader reads no thread. The reads need `agents:read` and the
-writes `agents:write`.
+so a public reader reads no thread. The reads need `threads:read` and the
+writes `threads:write`. `createThread` with a message starts Claude, so it also
+needs `agents:write`.
 
 | Operation      | Method and path                                      | Body           | Success             |
 | -------------- | ---------------------------------------------------- | -------------- | ------------------- |
@@ -158,7 +162,8 @@ interface Thread {
   and it makes one when the branch has none. A repeat changes nothing.
 - It needs the role of a start, and no GitHub account. It makes no branch.
 - `not-found` refuses a branch or a pull request that the project does not
-  list. `validation-failed` refuses the default branch and the pull request of
+  list, and each branch of a project without a linked repository.
+  `validation-failed` refuses the default branch and the pull request of
   a fork.
 
 ### Update
@@ -185,7 +190,7 @@ interface Thread {
 ## Live Notices
 
 Threads send one [notice kind](./live-channel.md#notices) to the sockets of
-their project whose credential holds `agents:read`.
+their project whose credential holds `threads:read`.
 
 | Kind     | Sent on                                                         | `id`          | `sequence` |
 | -------- | --------------------------------------------------------------- | ------------- | ---------- |

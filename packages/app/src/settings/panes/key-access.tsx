@@ -1,6 +1,12 @@
 import { DropdownSelector } from "@firna/ui/dropdown";
 
-import { levelChoices, levelOf, levelWords, scopesOf } from "../../api/scopes";
+import {
+  includedScopes,
+  levelChoices,
+  levelOf,
+  levelWords,
+  scopesOf,
+} from "../../api/scopes";
 import type { Area, Level } from "../../api/scopes";
 import type { Scope } from "../../api/types";
 import { useCompact } from "../../layout/viewport";
@@ -27,10 +33,29 @@ export function chosenScopes(kind: KeyKind, levels: AccessLevels): Scope[] {
   );
 }
 
+/** The level that one area shows and the levels that it offers. */
+export function accessChoice(
+  kind: KeyKind,
+  levels: AccessLevels,
+  area: Area,
+): { level: Level; choices: Level[] } {
+  const chosen = chosenScopes(kind, levels);
+  const included = includedScopes(chosen).filter(
+    (scope) => scope === area.read || scope === area.write,
+  );
+  return {
+    level: levelOf(area, [...chosen, ...included]),
+    choices: levelChoices(area, kind.allowed).filter((level) =>
+      included.every((scope) => scopesOf(area, level).includes(scope)),
+    ),
+  };
+}
+
 /**
  * What the key may do, one area at a time: each area's choice holds its level,
  * from no access to reading and changing it, within the scopes that this kind
- * of key may hold. Two columns on a wide surface, one on a phone. While the
+ * of key may hold. An area offers no level below what another choice includes.
+ * Two columns on a wide surface, one on a phone. While the
  * write runs, each choice keeps what the reader chose and waits read only.
  */
 export function AccessFields({
@@ -48,24 +73,24 @@ export function AccessFields({
   return (
     <div className="fo-two-columns">
       {kind.areas.map((area) => {
-        const choices = levelChoices(area, kind.allowed);
+        const { level, choices } = accessChoice(kind, levels, area);
         return (
           <DropdownSelector
             key={area.read}
             label={area.label}
             triggerLabel={area.label}
-            value={levels[area.read] ?? "none"}
-            options={choices.map((level) => ({
-              value: level,
-              label: levelWords(area, level),
+            value={level}
+            options={choices.map((choice) => ({
+              value: choice,
+              label: levelWords(area, choice),
             }))}
             variant="field"
             size={compact ? "lg" : "md"}
             searchable
             readOnly={readOnly}
             onValueChange={(value) => {
-              const level = choices.find((choice) => choice === value);
-              if (level !== undefined) onChange(area, level);
+              const next = choices.find((choice) => choice === value);
+              if (next !== undefined) onChange(area, next);
             }}
             testID={"key-access-" + area.read.split(":")[0]}
           />

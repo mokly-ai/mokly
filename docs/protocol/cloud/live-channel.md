@@ -138,7 +138,7 @@ required read scope and a protocol page that defines its writes, `id`,
 | ---------------------------------------------- | ------------------- | -------------------------------------------------------------------- |
 | `build`, `build-log`                           | `builds:read`       | [Cloud build API](./cloud-build-api.md#live-notices)                 |
 | `agent-branch`, `agent-session`, `agent-event` | `agents:read`       | [Agent sessions notices](./agent-sessions-notices.md)                |
-| `thread`                                       | `agents:read`       | [Threads](./threads.md#live-notices)                                 |
+| `thread`                                       | `threads:read`      | [Threads](./threads.md#live-notices)                                 |
 | `connect-link`                                 | `projects:read`     | [Connected machines](./connected-machines-routes.md#notices)         |
 | `view-sandbox`                                 | `publications:read` | [View sandboxes](./view-sandboxes.md#live-notices)                   |
 | `comment-thread`                               | `reviews:read`      | [Screen comments notices](./screen-comments-notices.md#live-notices) |

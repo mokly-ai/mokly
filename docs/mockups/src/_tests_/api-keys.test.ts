@@ -213,7 +213,11 @@ test("an outside app's row names the app, where its access goes and whether Mokl
     ] as const) {
       assert.deepEqual(
         rows.find(([text]) => text === head)?.slice(0, 3),
-        [head, line, "Projects: read · Publications: read · Reviews: read"],
+        [
+          head,
+          line,
+          "Projects: read · Publications: read · Reviews: read · Threads: write",
+        ],
         viewport + " " + name,
       );
       assert.ok(

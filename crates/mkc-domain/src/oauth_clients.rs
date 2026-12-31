@@ -19,9 +19,11 @@ pub const REFUSED_OAUTH_REDIRECT_SCHEMES_JSON: &str =
 /// The MCP resource path on the API origin.
 pub const MCP_RESOURCE_PATH: &str = "/mcp";
 
-/// The only scopes that an outside client can get, in protocol order.
-pub const MCP_OAUTH_SCOPES: [Scope; 3] = [
+/// The only scopes that an outside client can get, in protocol order. The app reads them from
+/// `data/outside-app-scopes.json`.
+pub const MCP_OAUTH_SCOPES: [Scope; 4] = [
     Scope::ProjectsRead,
     Scope::PublicationsRead,
     Scope::ReviewsRead,
+    Scope::ThreadsWrite,
 ];

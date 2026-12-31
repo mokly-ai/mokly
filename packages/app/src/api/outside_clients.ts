@@ -1,5 +1,7 @@
+import outside from "../../../../crates/mkc-domain/data/outside-app-scopes.json";
 import refused from "../../../../crates/mkc-domain/data/refused-oauth-redirect-schemes.json";
 
+import { isScope } from "./scopes";
 import type { OAuthLogin, OutsideApp, Scope } from "./types";
 
 /**
@@ -14,11 +16,7 @@ export const outsideWords = {
 } as const;
 
 /** The scopes that an outside app can hold, in the order of the scope list. */
-export const outsideScopes: readonly Scope[] = [
-  "projects:read",
-  "publications:read",
-  "reviews:read",
-];
+export const outsideScopes: readonly Scope[] = outside.filter(isScope);
 
 /** The one resource that an outside app may name: the MCP endpoint. */
 export function endpointResource(apiOrigin: string): string {

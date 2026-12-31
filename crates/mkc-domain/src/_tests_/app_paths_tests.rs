@@ -4,8 +4,8 @@
 
 use crate::app_paths::{
     DASHBOARD, EMAIL_CALLBACK, GITHUB_CALLBACK, GITHUB_INSTALL, SIGN_IN, SIGN_UP, branch,
-    invitation_acceptance, on_origin, project, publication, pull_request, screen, workspace,
-    workspace_billing,
+    invitation_acceptance, on_origin, project, publication, pull_request, screen, thread,
+    workspace, workspace_billing,
 };
 use crate::ids::{MemberId, OrganizationId, PublicationId};
 use crate::validation::{self, return_to};
@@ -52,6 +52,10 @@ fn paths_use_root_slug_addresses_and_join_an_origin() {
     assert_eq!(
         pull_request(&workspace_slug, &project_slug, 17),
         "/mokly/cloud/pull-requests/17"
+    );
+    assert_eq!(
+        thread(&workspace_slug, &project_slug, "k3f9a2bq"),
+        "/mokly/cloud/threads/k3f9a2bq"
     );
 }
 

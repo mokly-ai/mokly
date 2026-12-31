@@ -12,8 +12,8 @@ the OAuth logins and the API keys use the same scopes. Rejected: logins for
 one project, logins for every project with `publish` only, and account scopes
 without one shared system. Decision: the desktop app becomes a known OAuth
 client, and the web app keeps its cookie. Rejected: tokens in the web app too,
-because page scripts could read them. An outside app holds three read scopes at
-most, for the [MCP endpoint](./mcp-endpoint.md) alone.
+because page scripts could read them. An outside app holds four scopes at most, for
+the [MCP endpoint](./mcp-endpoint.md) alone.
 
 ## Scope List
 
@@ -30,12 +30,21 @@ most, for the [MCP endpoint](./mcp-endpoint.md) alone.
 | Billing      | `billing:read`      | `billing:write`    |
 | API keys     | `keys:read`         | `keys:write`       |
 | Agents       | `agents:read`       | `agents:write`     |
+| Threads      | `threads:read`      | `threads:write`    |
 
 The scope list is the order of this table, each read scope before its write
 scope. `publish` covers the plan, blob and completion routes of the upload and
 the publish-target lookup. A write scope does not include its read scope.
 Decision: a read and a write scope for each area. Rejected: three broad
 scopes, and `publish` and `read` only.
+
+Each Agents scope includes the Threads scope of its kind: `agents:read`
+includes `threads:read`, and `agents:write` includes `threads:write`. A
+credential made with an Agents scope holds both, and the API lists both. No
+other scope includes another. Reason: a message to Claude makes the
+[thread](./threads.md) of its branch. Decision: threads have scopes of their
+own, so an app can create threads and never start Claude. Rejected:
+`agents:write` for an outside app, because it also starts Claude.
 
 ## Words On Screens
 
@@ -53,7 +62,8 @@ A credential that holds every scope reads `Everything you can do in Mokly`.
 A create form offers one choice for each area: `No access`, `Read`, and
 `Read and write`, or `Read and publish` for Publications. Publications also
 offers `Publish` alone, the one change that a key for CI holds without its
-read scope. A form offers only the levels that its kind of key may hold. A
+read scope. A form offers only the levels that its kind of key may hold, and no
+level below what the choice of another area includes. A
 project key names its Projects area `Project`, because it reads one project.
 
 ## What Each Credential Holds
@@ -62,7 +72,7 @@ project key names its Projects area `Project`, because it reads one project.
 | -------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Browser session                                          | Its user                              | Every scope                                                                               |
 | OAuth login                                              | Its user                              | The scopes that the person approved, within the scopes of its client                      |
-| OAuth login of an [outside app](./oauth-outside-apps.md) | Its user, on the MCP endpoint only    | At most `projects:read`, `publications:read` and `reviews:read`                           |
+| OAuth login of an [outside app](./oauth-outside-apps.md) | Its user, on the MCP endpoint only    | At most `projects:read`, `publications:read`, `reviews:read` and `threads:write`          |
 | Personal API key                                         | Its user, within its list of projects | The scopes chosen at creation, never `keys:write`                                         |
 | Project API key                                          | Its project                           | At most `publish`, `publications:read`, `projects:read`, `builds:read` and `builds:write` |
 
@@ -88,7 +98,8 @@ upload routes of its own build attempt, as Build uploads
 because a build sandbox is not a user. Build upload grant storage
 (`docs/protocol/cloud/scopes-server.md#build-upload-grants`) defines its table.
 
-Agent routes need an Agents scope and a verified user. The service still
+Agent routes need an Agents scope, thread routes need a Threads scope, and both
+need a verified user. The service still
 checks the user's membership, role, or right to act on the session. An
 answer that holds agent records of other projects, such as the busy branches
 of `agent-sandbox-limit`, holds only those of projects that the credential
@@ -105,8 +116,9 @@ for a request with both a session cookie and an authorization header. A
 malformed authorization header returns 401 `unauthenticated` on a bearer
 route when the request has no session cookie.
 
-Each route names exactly one scope, or is credential-only or anonymous. The
-API checks a request with a credential in this order, and the first failed
+Each route names exactly one scope, or is credential-only or anonymous.
+[`createThread`](./threads.md#routes) with a message also needs `agents:write`,
+and refuses a credential without it with 403 `scope-missing`. The API checks a request with a credential in this order, and the first failed
 check refuses it:
 
 | Check                                                                              | Refusal                                                     |
