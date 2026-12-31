@@ -20,20 +20,33 @@ publication host with its own admitted Origin and credentials enabled. Limit thi
 to 1 KiB with a ten-second reception deadline. The exchange uses the grant
 only once. Return 204 and a host-only cookie:
 `__Host-mkc_catalogue=<signed capability>; Path=/; Secure; HttpOnly;
-SameSite=None; Max-Age=300`. No Domain attribute is allowed.
+SameSite=None; Max-Age=2592000`. No Domain attribute is allowed.
+
+The capability names the publication and the sign-in that requested the grant:
+a browser session, an OAuth login or a personal API key. It holds no secret of
+that sign-in. The catalogue host checks on each request that the sign-in is
+still active, and then checks the project access of its user. So catalogue
+access lasts as long as the sign-in, for at most 30 days after the exchange. A
+[rotation of the session](./auth-sessions.md#sessions) keeps the access. A
+catalogue request never counts as activity of the sign-in, so an open catalogue
+does not extend the idle deadline. Decision: the sign-in limits the access, not
+a short cookie lifetime, because the browser loads frames without the app, and
+nothing can renew the cookie for them. Renewal on a timer was rejected, because
+a frame can load before the renewal ends.
 
 Grant replay,
-wrong-host use and expired credentials grant no identity. Invalid, expired,
-wrong-audience or old-key cookies continue anonymously; visibility policy
-allows public catalogues and denies private ones. Responses clear invalid
+wrong-host use and expired credentials grant no identity. Cookies that are
+invalid, expired, for another publication, signed with an old key, or of a
+sign-in that ended continue anonymously; visibility policy
+allows public catalogues and denies private ones. Responses clear these
 cookies with the same host-only attributes and `Max-Age=0`, even on denial.
-Cookie-clearing responses use `no-store`, including public blob URLs. Revoking membership or
-deleting the project takes effect on the next network request; signing out alone
-leaves the capability usable for at most its five-minute lifetime. The browser can
+Cookie-clearing responses use `no-store`, including public blob URLs. Signing
+out, the expiry or the revocation of the sign-in, revoking membership and
+deleting the project take effect on the next network request. The browser can
 reuse its cached copy of a style, font or image of a private catalogue for at most
 five minutes, with no network request. A page that is already open keeps what it
 loaded. An existing private catalogue returns 401 to a request with no valid cookie,
-or whose cookie names no current account. It returns 404 to a current account without
+or whose cookie names no active sign-in. It returns 404 to a current account without
 access. A nonexistent publication returns 404. Decision: that
 existence oracle is deliberate, because the viewer uses 401 to start the
 grant exchange. A browser that refuses the cookie gets the message that
