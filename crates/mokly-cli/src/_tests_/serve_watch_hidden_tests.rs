@@ -158,6 +158,24 @@ async fn a_recovered_write_that_no_rule_matches_ends_after_a_failure() {
     assert_eq!(started, [true, false, false]);
 }
 
+/// The limit of the recovered writes must not hide a move that Serve concludes from its times.
+#[tokio::test]
+async fn an_inferred_move_leaves_the_limit_of_the_recovered_writes_alone() {
+    let inferred: fn(&Moving) = |moving| moving.inferred("linked/folder");
+    let written: fn(&Moving) = |moving| moving.recovered("linked/folder/out.txt", Kind::File);
+    for changes in [[inferred, written, written], [written, inferred, written]] {
+        let moving = &Moving::new();
+        moving.rebuild_with(false, &|| {});
+        moving.uses("linked/folder/out.txt");
+        let mut started = Vec::new();
+        for change in changes {
+            moving.rebuild_with(true, &|| change(moving));
+            started.push(moving.action().await.is_some());
+        }
+        assert_eq!(started, [true, true, false]);
+    }
+}
+
 /// A folder that only a scan for a hidden move finds gives events that need a limit.
 #[tokio::test]
 async fn only_a_change_that_the_platform_names_asks_for_a_named_scan() {
@@ -174,6 +192,7 @@ async fn only_a_change_that_the_platform_names_asks_for_a_named_scan() {
         (&|| moving.event(ROOT, Kind::Membership), "rescan"),
         (&|| moving.moved("other", Kind::Metadata), "recover"),
         (&|| moving.hidden(ROOT), "recover"),
+        (&|| moving.inferred("other"), "recover"),
         (&|| moving.event("real/sub", Kind::Directory), "recover"),
         (&|| moving.event("real", Kind::Membership), "recover"),
         (
