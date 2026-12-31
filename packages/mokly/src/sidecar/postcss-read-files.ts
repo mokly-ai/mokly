@@ -6,7 +6,7 @@ import type { PostcssFileIdentity } from "../generated/sidecar/PostcssFileIdenti
 
 import { markFileReader, observeBytes } from "./postcss-evidence.js";
 import { handleDescriptor } from "./postcss-read-handles.js";
-import { filename, options } from "./postcss-read-options.js";
+import { openedFile, options } from "./postcss-read-options.js";
 import {
   ownedRead,
   readOwned,
@@ -43,7 +43,7 @@ export function observeFileReads(): void {
   const promise = promises.readFile;
   Object.defineProperty(fs, "readFileSync", {
     value: function (...args: unknown[]): unknown {
-      const file = filename(args[0]);
+      const file = openedFile(args[0]);
       const selected = options(args[1]);
       if (typeof args[0] === "number" && nativeSyncReaders()) {
         const native = selected ? [args[0], selected.raw] : args;
@@ -66,7 +66,7 @@ export function observeFileReads(): void {
   });
   Object.defineProperty(fs, "readFile", {
     value: function (...args: unknown[]): unknown {
-      const file = filename(args[0]);
+      const file = openedFile(args[0]);
       const fd = typeof args[0] === "number" ? args[0] : undefined;
       const done = args.length === 2 ? args[1] : args[2];
       const selected = options(args.length === 2 ? undefined : args[1]);
@@ -132,7 +132,7 @@ export function observeFileReads(): void {
   });
   Object.defineProperty(promises, "readFile", {
     value: async function (...args: unknown[]): Promise<unknown> {
-      const file = filename(args[0]);
+      const file = openedFile(args[0]);
       const fd = handleDescriptor(args[0]);
       const selected = options(args[1]);
       if ((!file && fd === undefined) || !selected) {

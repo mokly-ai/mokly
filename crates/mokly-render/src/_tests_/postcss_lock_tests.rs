@@ -101,7 +101,6 @@ fn overlap(first: &'static str, second: &'static str) -> (usize, bool, Vec<Strin
         let result = processor
             .request(&key, request, &Default::default())
             .unwrap()
-            .result
             .text;
         gate.release.send(()).unwrap();
         result
@@ -187,14 +186,13 @@ fn a_request_that_waited_for_its_turn_reuses_the_result_that_arrived_meanwhile()
         processor.tree.clone(),
         Arc::new(Unimock::new(())),
     );
-    let arrived = |text: &str| CssRecord {
-        result: Css {
+    let arrived = |text: &str| {
+        CssRecord::from(Css {
             read_evidence: Evidence::default(),
             unmapped_dependency_directories: None,
             text: text.into(),
             dependencies: Vec::new(),
-        },
-        processed: None,
+        })
     };
     {
         let mut cache = processor.cache.lock().unwrap();
@@ -245,7 +243,6 @@ fn the_check_under_the_request_lock_reuses_a_result_stored_after_the_lock_was_ta
             background
                 .request("context:a.css:key", request, &Default::default())
                 .unwrap()
-                .result
                 .text
         });
         let deadline = Instant::now() + DEADLINE;
@@ -255,15 +252,12 @@ fn the_check_under_the_request_lock_reuses_a_result_stored_after_the_lock_was_ta
         }
         cache.insert(
             "context:a.css:key".into(),
-            CssRecord {
-                result: Css {
-                    read_evidence: Evidence::default(),
-                    unmapped_dependency_directories: None,
-                    text: "stored{}".into(),
-                    dependencies: Vec::new(),
-                },
-                processed: None,
-            },
+            CssRecord::from(Css {
+                read_evidence: Evidence::default(),
+                unmapped_dependency_directories: None,
+                text: "stored{}".into(),
+                dependencies: Vec::new(),
+            }),
         );
         requested
     };

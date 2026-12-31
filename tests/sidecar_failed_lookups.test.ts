@@ -186,6 +186,12 @@ test("a file that changed after its read has no state", async (context) => {
   assert.equal(await states(undefined), fileState(file));
   assert.equal(await states(digest("bad")), null);
   assert.equal(await states(null), null);
+  const gone = new Set<string>();
+  const left = path.join(root, "gone.txt");
+  const absent = path.join(root, "absent.txt");
+  const reads = [file, left].map((name) => [name, digest("bad")] as const);
+  await digestStates([...reads, [absent, null]], gone);
+  assert.deepEqual([...gone], [left]);
 });
 
 test("many missing imports record the places of the first ones", async (context) => {
@@ -206,6 +212,15 @@ test("the files of a failure leave room for its message", async (context) => {
     read.set(path.join(root, `${index}${"x".repeat(200)}`), null);
   const text = JSON.stringify(failedLookups(paths, read));
   assert.ok(text.length > 1024 * 1024 && text.length < 16 * 1024 * 1024);
+  const repair = path.join(root, "repair.txt");
+  const lookups = failedLookups(
+    paths,
+    new Map(),
+    [repair],
+    new Set(read.keys()),
+  );
+  assert.equal(lookups["repair.txt"], null);
+  assert.equal(lookups[`0${"x".repeat(200)}`], "gone");
 });
 
 test("A Vite failure keeps a change that only one of its reads saw", async (context) => {

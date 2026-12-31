@@ -20,6 +20,7 @@ import {
   mixedLoadHooksSupported,
   preloadedCode,
 } from "./postcss-loader-options.js";
+import { witness } from "./postcss-read-ledger.js";
 import { resolutionMetadata } from "./postcss-resolution-evidence.js";
 
 const reads = new Map<string, PostcssRead>();
@@ -130,7 +131,6 @@ export function followWholeReads(observer: typeof onWholeRead): void {
   onWholeRead = observer;
 }
 
-/** Only equal witnessed versions coalesce; a conflicting version remains evidence. */
 export function observeBytes(
   file: string,
   bytes: Uint8Array,
@@ -142,7 +142,7 @@ export function observeBytes(
     digest: createHash("sha256").update(bytes).digest("hex"),
     ...(identity ? { identity } : {}),
   };
-  reads.set(JSON.stringify(record), record);
+  witness(reads, record);
   onWholeRead?.(record);
 }
 
@@ -164,7 +164,7 @@ export function observeRange(
     ...(Number.isFinite(requested) ? { requested } : {}),
     ...(identity ? { identity } : {}),
   };
-  ranges.set(JSON.stringify(record), record);
+  witness(ranges, record);
 }
 
 /** Supply compiler bytes; only native file providers establish raw provenance. */
