@@ -47,7 +47,7 @@ export interface FolderWalk {
   contents: Map<string, PathContent>;
   /** The paths of the request, each with the state of the path itself, or nothing for no path. */
   paths: Map<string, fs.BigIntStats | undefined>;
-  /** The folders that hold a path of `paths` and that are not in `folders`. */
+  /** Each folder that `folders` leaves out and that is a path of `paths` or holds one. */
   beside: Map<string, NamedFolder>;
   /** The folders in a folder of `paths`, which the walk does not enter. */
   inner: Map<string, fs.BigIntStats>;
@@ -117,35 +117,30 @@ export function walkFolders(
   }
   const reaches = reachable(root);
   for (const file of paths)
-    if (reaches(path.dirname(file))) lookAt(walk, root, file, last?.get(file));
+    if (file === root || reaches(path.dirname(file))) lookAt(walk, root, file);
   return walk;
 }
 
 /** Look at `file`, which can lie outside the source roots, and at the folder that holds it. */
-function lookAt(
-  walk: FolderWalk,
-  root: string,
-  file: string,
-  last: WalkedFolder | undefined,
-): void {
-  const above = path.dirname(file);
+function lookAt(walk: FolderWalk, root: string, file: string): void {
   const stat = entryStat(file);
   walk.paths.set(file, stat);
-  const parent = entryStat(above);
-  if (parent && !walk.folders.has(above) && !walk.beside.has(above)) {
-    const names = folderNames(above);
-    if (names) walk.beside.set(above, { stat: parent, names });
-  }
+  const list = (folder: string): WalkedFolder | undefined => {
+    if (walk.folders.has(folder)) return undefined;
+    const now = entryStat(folder);
+    const walked = now?.isDirectory() && walkedFolder(folder, now, entryStat);
+    if (!walked) return undefined;
+    walk.beside.set(folder, walked);
+    return walked;
+  };
+  const above = path.dirname(file);
+  if (file !== root && !walk.beside.has(above)) list(above);
   if (!stat?.isDirectory()) {
-    const content = contentIn(root, file);
+    const content = pathContent(file);
     if (content !== undefined) walk.contents.set(file, content);
     return;
   }
-  if (walk.folders.has(file)) return;
-  const walked = walkedFolder(file, stat, entryStat, last);
-  if (!walked) return;
-  walk.folders.set(file, walked);
-  for (const name of walked.inner) {
+  for (const name of list(file)?.inner ?? []) {
     const folder = path.join(file, name);
     const inner = entryStat(folder);
     if (inner) walk.inner.set(folder, inner);
@@ -157,7 +152,7 @@ function walkedFolder(
   folder: string,
   stat: fs.BigIntStats,
   look: typeof entryStat,
-  last: WalkedFolder | undefined,
+  last?: WalkedFolder,
 ): WalkedFolder | undefined {
   if (last && unchanged(last, stat)) return last;
   try {
@@ -210,11 +205,12 @@ export function walkedContent(
   // A source root can be a link, and `folders` names what is behind it.
   if (walk.contents.has(file)) return walk.contents.get(file);
   const at = (folder: string) =>
-    walk.folders.get(folder) ?? walk.above.get(folder);
+    walk.folders.get(folder) ??
+    walk.above.get(folder) ??
+    walk.beside.get(folder);
   const names = at(file)?.names;
   if (names) return names;
-  const above = path.dirname(file);
-  const folder = at(above) ?? walk.beside.get(above);
+  const folder = at(path.dirname(file));
   return folder && !folder.names.has(path.basename(file)) ? null : undefined;
 }
 
@@ -243,20 +239,20 @@ export function allowed(root: string, folder: string): boolean {
   return within(root, folder, sourceFile);
 }
 
-/** What is at `file`, without a file that a link there reaches outside the repository. */
-export function contentIn(root: string, file: string): PathContent | undefined {
-  const leaves =
-    entryStat(file)?.isSymbolicLink() &&
-    rootStat(file)?.isFile() &&
-    !within(root, file);
-  return leaves ? undefined : pathContent(file);
+/** `folder`, or the first path above it where something is. */
+function nearest(folder: string): string {
+  const above = path.dirname(folder);
+  return entryStat(folder) || above === folder ? folder : nearest(above);
 }
 
-/** `within` for many paths, with one look at each folder. */
+/**
+ * `within` for many paths, with one look at each folder. A folder that is not there yet counts as
+ * the folder that is to hold it.
+ */
 export function reachable(root: string): (folder: string) => boolean {
   const known = new Map<string, boolean>();
   return (folder) => {
-    const reached = known.get(folder) ?? within(root, folder);
+    const reached = known.get(folder) ?? within(root, nearest(folder));
     known.set(folder, reached);
     return reached;
   };

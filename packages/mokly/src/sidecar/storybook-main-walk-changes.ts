@@ -12,7 +12,6 @@ import {
 import type { PathContent } from "./storybook-main-folders.js";
 import {
   allowed,
-  contentIn,
   entryStat,
   outputFolder,
   reachable,
@@ -119,14 +118,28 @@ function comparedFolders(
   for (const [folder, before] of walk.beside) {
     if (settled.has(folder)) continue;
     const now = entryStat(folder);
+    const named = walk.paths.has(folder);
     if (!now?.isDirectory()) gone(folder);
-    else if (!sameFolder(now, before.stat)) made(folder);
-    else if (!unchanged(before, now))
+    else if (!sameFolder(now, before.stat)) {
+      // Only a named folder is watched with each path below it.
+      if (named) made(folder);
+      else {
+        const left = String(now.mtimeNs);
+        changes.entries.set(folder, { found: null, left });
+      }
+    } else if (!unchanged(before, now))
       for (const name of entriesChanged(folder, before, now)) {
         const file = path.join(folder, name);
-        if (before.names.has(name) || entryStat(file)?.isDirectory()) continue;
-        const content = contentIn(root, file);
-        if (content !== undefined) changes.contents.set(file, content);
+        const stat = entryStat(file);
+        if (stat?.isDirectory()) {
+          const last = walk.inner.get(file);
+          const watched = named && !skipped.has(name);
+          if (watched && file !== outputFolder(root))
+            if (!last || !sameFolder(last, stat)) made(file);
+        } else if (!before.names.has(name)) {
+          const content = pathContent(file);
+          if (content !== undefined) changes.contents.set(file, content);
+        }
       }
   }
   for (const [folder, before] of walk.folders) {
@@ -154,7 +167,7 @@ function comparedFolders(
       const stat = entryStat(file);
       if (!stat) continue;
       if (stat.isDirectory()) {
-        const last = walk.folders.get(file)?.stat ?? walk.inner.get(file);
+        const last = walk.folders.get(file)?.stat;
         const watched = !skipped.has(name) && file !== outputFolder(root);
         if (watched && !(last && sameFolder(last, stat))) made(file);
       } else if (
@@ -169,13 +182,14 @@ function comparedFolders(
   }
   const reaches = reachable(root);
   for (const [file, before] of walk.paths) {
-    if (changes.contents.has(file) || !reaches(path.dirname(file))) continue;
+    if (file === root || changes.contents.has(file)) continue;
+    if (!reaches(path.dirname(file))) continue;
     const now = entryStat(file);
     if (now?.isDirectory()) {
       if (!before?.isDirectory()) made(file);
       continue;
     }
-    const content = contentIn(root, file);
+    const content = pathContent(file);
     const same =
       before?.ino === now?.ino &&
       before?.mtimeNs === now?.mtimeNs &&

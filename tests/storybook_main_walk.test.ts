@@ -55,28 +55,57 @@ test("A folder that changes in one step of the clock is compared again", async (
   assert.deepEqual([...(await changes).contents.keys()].sort(), [a, b]);
 });
 
-test("A look at a path compares its exact state inside the repository", async (context) => {
-  const root = await fs.realpath(
-    await consumer(context, { "ruled/a.txt": "a", "ruled/b.txt": "b" }),
+test("A look at the paths of a request names each change there and no other path", async (context) => {
+  const kept = { "ruled/a.txt": "a", "ruled/b.txt": "b", "ruled/c.txt": "c" };
+  const root = await fs.realpath(await consumer(context, kept));
+  const at = (name: string) => path.join(root, name);
+  const changed = async (paths: string[], change: () => Promise<unknown>) => {
+    // The clock of another computer can be ahead.
+    const later = new Date(Date.now() + 60_000);
+    for (const file of Object.keys(kept))
+      await fs.utimes(at(file), later, later);
+    const request = { roots: [], known: [], paths: paths.map(at) };
+    const walk = walkFolders(root, request);
+    const started = Date.now();
+    await change();
+    const { contents } = await changedFolders(walk, root, started);
+    return [...contents.keys()].map((file) => path.relative(root, file)).sort();
+  };
+  const save = async (file: string) => {
+    await fs.mkdir(path.dirname(at(file)), { recursive: true });
+    await fs.writeFile(at(file), "new");
+  };
+  const names = (...files: string[]) => files.map(path.normalize);
+  assert.deepEqual(
+    await changed(["ruled", "ruled/a.txt"], async () => {
+      await save("ruled/a.txt");
+      await save("ruled/new");
+    }),
+    names("ruled/a.txt", "ruled/new"),
+    "nothing changed the other files",
   );
-  const outside = await consumer(context, { "secret.txt": "old" });
-  const secret = path.join(outside, "secret.txt");
-  const [a, b, link, made] = ["a.txt", "b.txt", "lnk", "new"].map((name) =>
-    path.join(root, "ruled", name),
-  ) as [string, string, string, string];
-  await fs.symlink(secret, link);
-  // The clock of another computer can be ahead.
-  const later = new Date(Date.now() + 60_000);
-  for (const file of [a, b]) await fs.utimes(file, later, later);
-  const paths = [path.join(root, "ruled"), a, b, link];
-  const walk = walkFolders(root, { roots: [], known: [], paths });
-  const started = Date.now();
-  await fs.writeFile(secret, "a longer text");
-  await fs.writeFile(b, "new");
-  await fs.writeFile(made, "new");
-  const { contents } = await changedFolders(walk, root, started);
-  assert.deepEqual([...contents.keys()].sort(), [b, made]);
-  assert.equal(walk.contents.has(link), false);
+  assert.deepEqual(
+    await changed(["ruled/a.txt"], async () => {
+      await fs.rm(at("ruled"), { recursive: true });
+      for (const file of Object.keys(kept)) await save(file);
+    }),
+    names("ruled/a.txt"),
+    "Serve did not name the folder",
+  );
+  assert.deepEqual(
+    await changed(["", "gone/deep/x.txt"], async () => {
+      await save("made/x.txt");
+      await save("gone/deep/x.txt");
+      await save("node_modules/x.txt");
+    }),
+    names("gone", "gone/deep", "gone/deep/x.txt", "made", "made/x.txt"),
+    "the repository can hold a new folder",
+  );
+  assert.deepEqual(
+    await changed(["other/deep/x.txt"], () => save("other/deep/x.txt")),
+    names("other/deep/x.txt"),
+    "the folder of the path is new",
+  );
 });
 
 test("A load that changed too much for one frame names only its reads", () => {

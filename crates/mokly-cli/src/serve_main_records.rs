@@ -2,6 +2,7 @@
 //! in a row changed them.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Bound;
 use std::path::{Path, PathBuf};
 
 use mokly_sidecar::storybook::MainLoad;
@@ -166,8 +167,10 @@ impl Records {
         &'r self,
         path: &'r Path,
     ) -> impl Iterator<Item = (&'r Path, &'r Record)> {
-        let records = self.paths.iter();
-        let records = records.filter(move |(name, _)| name.starts_with(path));
+        // The map keeps the paths below a folder directly after it.
+        let from = (Bound::Included(path), Bound::Unbounded);
+        let records = self.paths.range::<Path, _>(from);
+        let records = records.take_while(move |(name, _)| name.starts_with(path));
         records.map(|(name, record)| (name.as_path(), record))
     }
 

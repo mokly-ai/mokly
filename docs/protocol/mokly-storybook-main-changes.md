@@ -86,9 +86,9 @@ hide no save. A program that writes a text of equal length and sets each time of
 the file back hides its own write only on Windows, where a program can set the
 change time too. Serve then takes the change as an edit.
 
-The load reads no file and no folder outside the repository, also not behind a
-link. When a load changed more paths than one message to the core can hold,
-Serve takes each of its changes as an edit.
+The load looks at no folder outside the repository, also not behind a link. When
+a load changed more paths than one message to the core can hold, Serve takes
+each of its changes as an edit.
 
 Decision: a load compares folders and their names. Rejected: it compares the
 state of each file in the source roots, because this takes more than a tenth of

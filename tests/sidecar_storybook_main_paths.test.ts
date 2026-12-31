@@ -107,7 +107,7 @@ test("A load of main with a process names what changed at the paths of the reque
         ${save("ruled/gen/c.txt")}`,
       ["ruled/gen/c.txt"],
       ["ruled/gen/c.txt"],
-      ["ruled/gen"],
+      [],
       ["ruled/gen"],
     ],
     // A new name beside a path counts, and a new folder there does not.
@@ -129,7 +129,7 @@ test("A load of main with a process names what changed at the paths of the reque
     [
       `fs.rmSync("ruled", { recursive: true });`,
       ["ruled/gen/c.txt", "ruled/d.txt"],
-      ["ruled"],
+      ["ruled", "ruled/d.txt", "ruled/gen/c.txt"],
       [],
       [],
     ],
