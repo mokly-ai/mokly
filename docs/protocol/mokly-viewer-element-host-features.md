@@ -154,7 +154,10 @@ can turn an unavailable element into a success with no new event of the frame.
 A scroll also rejects with `unavailable` when its frame has no element details
 any more, such as after a failed list, and this ends a pick or a highlight
 beside it. Any other end of that pick or highlight rejects the scroll with
-`disposed`.
+`disposed`. So does a newer call that takes the inspection at any moment of the
+scroll, and the frame then gets no later request of it. Decision: also between
+two steps of the scroll, because an old scroll must not move the page under a
+newer pick or highlight.
 A highlight that already shows waits for the next list with no limit, because
 the next list or a new call ends the wait.
 Element highlights, element markers, and an element pick follow the lifecycle

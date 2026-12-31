@@ -29,6 +29,9 @@ export type ShellInspectionEnd =
   | { readonly kind: "taken" | "released" | "failed" }
   | { readonly kind: "lost"; readonly lost: readonly ShellFrameSession[] };
 
+/** Work under an operation, which `current` says still holds. */
+export type ShellInspectionStep<T> = (current: () => boolean) => Promise<T>;
+
 /** How an operation takes its claim. */
 export interface ShellClaimOptions {
   /** The operation shows the highlight again that shows now. */

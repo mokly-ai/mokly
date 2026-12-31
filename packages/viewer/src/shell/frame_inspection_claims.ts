@@ -9,6 +9,7 @@ import type {
   ShellInspectionEnd,
   ShellInspectionKind,
   ShellInspectionSnapshot,
+  ShellInspectionStep,
 } from "./frame_inspection_types.js";
 import { FrameModes } from "./frame_modes.js";
 import type { ShellFrameRegistry } from "./frame_registry.js";
@@ -157,21 +158,30 @@ export class ShellInspectionClaims {
     return this.modes.clear();
   }
 
+  /** Fence work to the current inspection operation without claiming it. */
+  runCurrent<T>(action: ShellInspectionStep<T>): Promise<T> {
+    return this.fenceSteps()(action);
+  }
+
   /**
-   * Fence work to the current inspection operation without claiming it.
-   * `ended` can give the error of work that the end of the operation stops.
+   * Fence each step of one call to the inspection operation of this moment,
+   * so no step runs under a newer one. `ended` can give the error of a step
+   * that the end of the operation stops. A kept highlight that comes back
+   * between two steps ends no call.
    */
-  runCurrent<T>(
-    action: (current: () => boolean) => Promise<T>,
+  fenceSteps(
     ended?: (end: ShellInspectionEnd) => Error | undefined,
-  ): Promise<T> {
-    const operation = this.operation;
-    const work = new InspectionWork(
-      operation.cancellation.signal,
-      () => operation === this.operation,
-      () => operation.end && ended?.(operation.end),
-    );
-    return runInspection(work, action);
+  ): <T>(action: ShellInspectionStep<T>) => Promise<T> {
+    let owner = this.operation;
+    return (action) => {
+      const operation = (owner = owner.restored ?? owner);
+      const work = new InspectionWork(
+        operation.cancellation.signal,
+        () => operation === this.operation,
+        () => operation.end && ended?.(operation.end),
+      );
+      return runInspection(work, action);
+    };
   }
 
   /**
@@ -260,7 +270,7 @@ export class ShellInspectionClaims {
       return;
     }
     if (operation !== this.operation) return;
-    this.operation = new InspectionOperation(kept.id);
+    this.operation = operation.restored = new InspectionOperation(kept.id);
     this.settled = kept.id;
     this.modes.commit();
     this.publish(kept);
