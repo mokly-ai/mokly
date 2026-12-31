@@ -41,7 +41,7 @@ impl Publications for SharedPublication {
         self.publish_usage(None, &routes)
     }
 
-    fn live_availability(&self, origin: &Snapshot) -> Result<()> {
+    fn live_availability(&self, origin: &Snapshot) {
         self.revise_live(origin)
     }
 

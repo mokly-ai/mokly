@@ -7,7 +7,6 @@ use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::routes;
 
 use crate::backend::Documents;
-use crate::error::Result;
 use crate::publication::SharedPublication;
 use crate::revision::RevisionLease;
 use crate::revision_file::RevisionFile;
@@ -28,18 +27,13 @@ fn eligible(documents: &dyn Documents, route: &str) -> bool {
 }
 
 pub(crate) fn marker_changed(current: &Snapshot, route: &str) -> bool {
-    if current.documents.live_views().is_none() {
+    let Some(live) = current.documents.live_views() else {
         return false;
-    }
+    };
     let Some(view) = current.views.get(route) else {
         return false;
     };
-    view.viewport
-        .and_then(|viewport| {
-            current
-                .index
-                .current_view(&view.path, viewport, view.color_scheme)
-        })
+    live.index_view(&current.index, view)
         .is_some_and(|old| old.live.is_some() != eligible(current.documents.as_ref(), route))
 }
 
@@ -59,30 +53,30 @@ pub(crate) fn index_revision(current: &Snapshot) -> Option<Arc<Snapshot>> {
 }
 
 impl SharedPublication {
-    pub(crate) fn revise_live(&self, origin: &Snapshot) -> Result<()> {
+    pub(crate) fn revise_live(&self, origin: &Snapshot) {
         let _build = self.build.lock().unwrap_or_else(|error| error.into_inner());
         if origin.documents.live_views().is_none() {
-            return Ok(());
+            return;
         }
         loop {
             let current = {
                 let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
                 let current = &state.delivery.snapshot;
                 if state.closed || !Arc::ptr_eq(&current.documents, &origin.documents) {
-                    return Ok(());
+                    return;
                 }
                 current.clone()
             };
             let Some(next) = index_revision(&current) else {
-                return Ok(());
+                return;
             };
             let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
             if state.closed {
-                return Ok(());
+                return;
             }
             if Arc::ptr_eq(&state.delivery.snapshot, &current) {
                 state.publish(next);
-                return Ok(());
+                return;
             }
         }
     }

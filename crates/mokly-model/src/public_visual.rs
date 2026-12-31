@@ -3,11 +3,12 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::public_index::True;
 use crate::public_metadata::{CatalogueEntry, ComparisonSelection};
 use crate::public_records::{CatalogueStory, CatalogueVisual};
 
-/// An uninhabited marker for fields that a current record cannot hold.
-#[derive(Clone, Debug, Serialize)]
+/// An uninhabited marker for fields that a record cannot hold.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
 pub enum Absent {}
 
 /// Literal screen record discriminant.
@@ -19,9 +20,13 @@ pub enum CatalogueScreenKind {
 }
 
 /// Fields shared by all screen records.
+pub type CatalogueScreenFields<L = True> = ScreenFields<L>;
+
+/// Screen fields for the record's marker type.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct CatalogueScreenFields {
+#[ts(rename = "CatalogueScreenFields")]
+pub struct ScreenFields<L> {
     /// Literal entry kind.
     pub kind: CatalogueScreenKind,
     /// Common entry metadata.
@@ -29,13 +34,33 @@ pub struct CatalogueScreenFields {
     pub entry: CatalogueEntry,
     /// View axes and comparison states.
     #[serde(flatten)]
-    pub visual: CatalogueVisual,
+    pub visual: CatalogueVisual<L>,
     /// Address-bar label.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub address: Option<String>,
     /// Reciprocal use-case membership.
     pub use_case_paths: Vec<String>,
+}
+
+impl CatalogueScreenFields {
+    /// Keep the base fields and axes without a current live marker.
+    pub fn historical(self) -> CatalogueScreenFields<Absent> {
+        let Self {
+            kind,
+            entry,
+            visual,
+            address,
+            use_case_paths,
+        } = self;
+        CatalogueScreenFields {
+            kind,
+            entry,
+            visual: visual.historical(),
+            address,
+            use_case_paths,
+        }
+    }
 }
 
 /// Current screen that owns a detail file.
@@ -121,9 +146,13 @@ pub enum CatalogueComponentKind {
 }
 
 /// Fields shared by all component records.
+pub type CatalogueComponentFields<L = True> = ComponentFields<L>;
+
+/// Component fields for the record's marker type.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct CatalogueComponentFields {
+#[ts(rename = "CatalogueComponentFields")]
+pub struct ComponentFields<L> {
     /// Literal entry kind.
     pub kind: CatalogueComponentKind,
     /// Common entry metadata.
@@ -131,7 +160,7 @@ pub struct CatalogueComponentFields {
     pub entry: CatalogueEntry,
     /// View axes and comparison states.
     #[serde(flatten)]
-    pub visual: CatalogueVisual,
+    pub visual: CatalogueVisual<L>,
     /// Declared slot names.
     pub slots: Vec<String>,
     /// Supplied slot names; empty on a parent.
@@ -142,6 +171,30 @@ pub struct CatalogueComponentFields {
     pub story: Option<CatalogueStory>,
     /// Component comparison eligibility.
     pub comparison: ComparisonSelection,
+}
+
+impl CatalogueComponentFields {
+    /// Keep the base fields and axes without a current live marker.
+    pub fn historical(self) -> CatalogueComponentFields<Absent> {
+        let Self {
+            kind,
+            entry,
+            visual,
+            slots,
+            supplied_slots,
+            story,
+            comparison,
+        } = self;
+        CatalogueComponentFields {
+            kind,
+            entry,
+            visual: visual.historical(),
+            slots,
+            supplied_slots,
+            story,
+            comparison,
+        }
+    }
 }
 
 /// Current component that owns a detail file.

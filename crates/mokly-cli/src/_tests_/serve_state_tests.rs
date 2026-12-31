@@ -40,6 +40,9 @@ use crate::serve_services::ServeOutput;
 use crate::serve_warnings::AttemptWarnings;
 use crate::terminal::{Terminal, TerminalMock};
 
+#[path = "serve_state_http.rs"]
+mod serve_state_http;
+
 const ROUTE: &str = "home/index.mobile.html";
 
 struct NoChanges;
@@ -242,21 +245,17 @@ async fn an_internal_enable_on_reload_opens_one_port_until_shutdown() {
     ));
     let (stop, stopped) = tokio::sync::watch::channel(false);
     let mut serving = Box::pin(live_port::serve(app.clone(), stopped));
-    assert!(futures_util::poll!(&mut serving).is_pending());
+    assert!(
+        std::future::poll_fn(|cx| std::task::Poll::Ready(serving.as_mut().poll(cx).is_pending()))
+            .await
+    );
     let serving = tokio::spawn(serving);
     config.config.modules.disabled_live_parts.clear();
     let next = states.replace(&config, 2, &old, scopes.0.begin()).unwrap();
     let port = next.documents.live_port().unwrap();
     assert_ne!(port.number(), main.address().port());
     assert!(publications.replace(next.clone()));
-    let client = reqwest::Client::builder().no_proxy().build().unwrap();
-    let url = format!("http://127.0.0.1:{}", port.number());
-    let response = tokio::time::timeout(std::time::Duration::from_secs(10), client.get(url).send())
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(response.status().as_u16(), 404);
-    assert!(response.headers().contains_key("content-security-policy"));
+    serve_state_http::assert_live_port(port.number()).await;
     config.config.modules.disabled_live_parts.insert(0);
     let another = states.replace(&config, 3, &next, scopes.0.begin()).unwrap();
     assert!(Arc::ptr_eq(&port, &another.documents.live_port().unwrap()));

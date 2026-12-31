@@ -80,6 +80,7 @@ pub fn index_lenient(text: &str) -> Result<CatalogueReadModel, ReadError> {
 fn index_with_mode(text: &str, mode: Mode) -> Result<CatalogueReadModel, ReadError> {
     let value = payload(text, INDEX, versions::CATALOGUE_INDEX, mode)?;
     public_validation::check_id_placement(&value)?;
+    crate::removed_validation::check_live_placement(&value)?;
     let index = shape(value, INDEX, mode)?;
     public_validation::validate(&index)?;
     Ok(index)

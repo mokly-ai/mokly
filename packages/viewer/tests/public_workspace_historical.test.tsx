@@ -28,6 +28,11 @@ test("a removed component variant keeps its own workspace lists", () => {
     detailId: historical.detailId,
     title: "Retired Action",
     changes: { status: "ready", kind: "removed", included: true } as const,
+    views: variant.views.map(({ viewport, colorScheme, comparison }) => ({
+      viewport,
+      colorScheme,
+      comparison,
+    })),
   };
   rawIndex.removedEntries = [
     ...rawIndex.removedEntries,

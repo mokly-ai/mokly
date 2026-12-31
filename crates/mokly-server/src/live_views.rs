@@ -6,6 +6,10 @@ use std::sync::{Arc, OnceLock};
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_content_types::delivered_content_type;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::axes::EntryKind;
+use mokly_model::catalogue::ModelEntry;
+use mokly_model::public_index::CatalogueReadModel;
+use mokly_model::public_records::CatalogueView;
 use mokly_sidecar::live_bundle::{BundleLiveParams, LivePartResult};
 use mokly_sidecar::pool::SidecarPool;
 use mokly_static::live_compile::compile;
@@ -15,6 +19,7 @@ use mokly_static::live_warnings::{Parts, Reason};
 use tokio::sync::Mutex;
 
 use crate::error::{InternalError, Result};
+use crate::evidence::RenderRoute;
 use crate::live_files::LiveFile;
 use crate::warnings::RenderWarnings;
 
@@ -33,6 +38,25 @@ pub struct LiveViews {
 struct View {
     map: LiveMap,
     entry: Arc<Entry>,
+    position: VisualPosition,
+}
+
+#[derive(Clone, Copy)]
+enum VisualPosition {
+    Screen(usize),
+    Component(usize),
+}
+
+fn visual_positions(entries: &[ModelEntry]) -> Vec<Option<VisualPosition>> {
+    let (mut screens, mut components) = (0.., 0..);
+    entries
+        .iter()
+        .map(|entry| match entry.content.kind() {
+            EntryKind::Screen => screens.next().map(VisualPosition::Screen),
+            EntryKind::Component => components.next().map(VisualPosition::Component),
+            _ => None,
+        })
+        .collect()
 }
 
 struct Entry {
@@ -69,7 +93,11 @@ impl LiveViews {
         let mut by_handle = BTreeMap::new();
         let mut parts = BTreeMap::new();
         let mut fallback = Parts::default();
+        let positions = visual_positions(&catalogue.model.entries);
         for (route, plan) in head.plans() {
+            let Some(position) = positions[plan.entry] else {
+                continue;
+            };
             if plan.viewport.is_none() {
                 continue;
             }
@@ -110,6 +138,7 @@ impl LiveViews {
                     View {
                         map,
                         entry: module.clone(),
+                        position,
                     },
                 );
                 parts.entry(part).or_default();
@@ -155,6 +184,30 @@ impl LiveViews {
 
     pub(crate) fn is_live(&self, route: &str) -> bool {
         self.live_view(route).is_some()
+    }
+
+    pub(crate) fn index_view<'a>(
+        &self,
+        index: &'a CatalogueReadModel,
+        route: &RenderRoute,
+    ) -> Option<&'a CatalogueView> {
+        let position = self.documents.get(&route.route)?.position;
+        let (path, visual) = match position {
+            VisualPosition::Screen(position) => {
+                let fields = index.screens.get(position)?.fields();
+                (&fields.entry.path, &fields.visual)
+            }
+            VisualPosition::Component(position) => {
+                let fields = index.components.get(position)?.fields();
+                (&fields.entry.path, &fields.visual)
+            }
+        };
+        if path != &route.path {
+            return None;
+        }
+        visual.views.iter().find(|view| {
+            Some(view.viewport) == route.viewport && view.color_scheme == route.color_scheme
+        })
     }
 
     fn live_view(&self, route: &str) -> Option<&View> {

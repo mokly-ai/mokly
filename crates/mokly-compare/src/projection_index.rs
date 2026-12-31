@@ -145,12 +145,12 @@ pub fn records(index: CatalogueReadModel) -> BTreeMap<String, RemovedCatalogueRe
         .map(|entry| {
             RemovedCatalogueRecord::Screen(match entry {
                 CatalogueScreen::Parent(parent) => RemovedCatalogueScreen {
-                    fields: parent.fields,
+                    fields: parent.fields.historical(),
                     detail_id: parent.detail_id,
                     variant_of: None,
                 },
                 CatalogueScreen::Variant(variant) => RemovedCatalogueScreen {
-                    fields: variant.fields,
+                    fields: variant.fields.historical(),
                     detail_id: String::new(),
                     variant_of: Some(variant.variant_of),
                 },
@@ -159,12 +159,12 @@ pub fn records(index: CatalogueReadModel) -> BTreeMap<String, RemovedCatalogueRe
         .chain(index.components.into_iter().map(|entry| {
             RemovedCatalogueRecord::Component(match entry {
                 CatalogueComponent::Parent(parent) => RemovedCatalogueComponent {
-                    fields: parent.fields,
+                    fields: parent.fields.historical(),
                     detail_id: parent.detail_id,
                     variant_of: None,
                 },
                 CatalogueComponent::Variant(variant) => RemovedCatalogueComponent {
-                    fields: variant.fields,
+                    fields: variant.fields.historical(),
                     detail_id: String::new(),
                     variant_of: Some(variant.variant_of),
                 },

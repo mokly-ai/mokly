@@ -241,7 +241,7 @@ pub(crate) fn metadata(entry: &CatalogueEntry) -> Result<(), ReadError> {
     Ok(())
 }
 
-pub(crate) fn visual(visual: &CatalogueVisual) -> Result<(), ReadError> {
+pub(crate) fn visual<L>(visual: &CatalogueVisual<L>) -> Result<(), ReadError> {
     schemes(&visual.color_schemes)?;
     let expected: Vec<_> = [Viewport::Mobile, Viewport::Desktop]
         .into_iter()

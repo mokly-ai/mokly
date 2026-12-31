@@ -3,12 +3,16 @@ import type {
   CatalogueComponentParent,
   CatalogueScreen,
   CatalogueScreenParent,
+  RemovedCatalogueComponent,
+  RemovedCatalogueScreen,
 } from "../src/index.js";
 
 declare const screen: CatalogueScreen;
 declare const component: CatalogueComponent;
 declare const screenParent: CatalogueScreenParent;
 declare const componentParent: CatalogueComponentParent;
+declare const removedScreen: RemovedCatalogueScreen;
+declare const removedComponent: RemovedCatalogueComponent;
 
 const screenOwner: string =
   "variantOf" in screen ? screen.variantOf : screen.detailId;
@@ -59,6 +63,23 @@ const mixedComponentSpread: CatalogueComponent = {
   variantOf: "button",
 };
 
+const liveScreen: CatalogueScreen["views"][number] = {
+  viewport: "mobile",
+  colorScheme: "light",
+  comparison: { status: "pending" },
+  live: true,
+};
+const liveRemovedScreen: RemovedCatalogueScreen["views"][number] = {
+  ...removedScreen.views[0]!,
+  // @ts-expect-error Only a current screen view can be live.
+  live: true,
+};
+const liveRemovedComponent: RemovedCatalogueComponent["views"][number] = {
+  ...removedComponent.views[0]!,
+  // @ts-expect-error Only a current component view can be live.
+  live: true,
+};
+
 void [
   screenOwner,
   componentOwner,
@@ -66,4 +87,7 @@ void [
   mixedComponent,
   mixedScreenSpread,
   mixedComponentSpread,
+  liveScreen,
+  liveRemovedScreen,
+  liveRemovedComponent,
 ];

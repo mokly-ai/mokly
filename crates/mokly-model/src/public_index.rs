@@ -8,7 +8,7 @@ use crate::nullable::Nullable;
 use crate::public_metadata::{CatalogueIdentity, ChangesStatus};
 use crate::public_records::{
     CatalogueComponent, CatalogueDocument, CataloguePage, CatalogueScreen, CatalogueUseCase,
-    CatalogueView, RemovedCatalogueRecord,
+    RemovedCatalogueRecord,
 };
 
 /// Public tree nodes. Entry children hold only variants.
@@ -152,28 +152,6 @@ pub struct CatalogueReadModel {
 }
 
 impl CatalogueReadModel {
-    /// Find the view of a current screen or component at the supplied axes.
-    pub fn current_view(
-        &self,
-        path: &str,
-        viewport: Viewport,
-        scheme: ColorScheme,
-    ) -> Option<&CatalogueView> {
-        self.screens
-            .iter()
-            .map(|record| (&record.fields().entry, &record.fields().visual))
-            .chain(
-                self.components
-                    .iter()
-                    .map(|record| (&record.fields().entry, &record.fields().visual)),
-            )
-            .find(|(entry, _)| entry.path == path)?
-            .1
-            .views
-            .iter()
-            .find(|view| view.viewport == viewport && view.color_scheme == scheme)
-    }
-
     /// Project live eligibility onto the current views. Return whether a marker changed.
     pub fn mark_live_views(
         &mut self,

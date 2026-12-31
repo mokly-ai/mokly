@@ -6,7 +6,7 @@ import type { True } from "./True.js";
 import type { Viewport } from "./Viewport.js";
 
 // prettier-ignore
-export type CatalogueView = {
+export type CatalogueView<L = True> = {
 /**
  * Viewport axis.
  */
@@ -22,4 +22,4 @@ comparison: ComparisonSelection,
 /**
  * Present as true only on a current view that can run live.
  */
-live?: True, };
+live?: L, };

@@ -83,9 +83,7 @@ pub trait Publications: Send + Sync {
         Ok(())
     }
     /// Withdraw live markers that no longer have a browser module in this generation.
-    fn live_availability(&self, _origin: &Snapshot) -> Result<()> {
-        Ok(())
-    }
+    fn live_availability(&self, _origin: &Snapshot) {}
     /// Replace all Changes records only while the immutable head is still accepted.
     /// A ready publication projects the classification of `ready` and installs its metadata
     /// after projection, before its pointer can be observed.

@@ -10,7 +10,14 @@ fn an_additive_live_marker_does_not_change_receiver_views() {
     let mut document = valid();
     let before = parse(&document).unwrap();
     document["screens"][0]["views"][0]["live"] = serde_json::json!(true);
-    document["components"][0]["views"][0]["live"] = serde_json::json!(true);
+    let component = &mut document["components"][0];
+    let path = component["path"].as_str().unwrap().to_owned();
+    let marked = &mut component["views"][0];
+    let (viewport, scheme) = (
+        serde_json::from_value(marked["viewport"].clone()).unwrap(),
+        serde_json::from_value(marked["colorScheme"].clone()).unwrap(),
+    );
+    marked["live"] = serde_json::json!(true);
     let after = parse(&document).unwrap();
     assert_eq!(
         after.current_screens()[0].views,
@@ -20,6 +27,7 @@ fn an_additive_live_marker_does_not_change_receiver_views() {
         after.changes_count().unwrap().total(),
         before.changes_count().unwrap().total()
     );
+    assert!(after.takes_comment(&path, viewport, scheme, true));
     assert!(after.takes_comment(
         "components/action",
         Viewport::Desktop,
