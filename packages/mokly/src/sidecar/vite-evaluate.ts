@@ -67,7 +67,7 @@ async function replay(
     const runnerPath = generation.require.resolve("vite/module-runner");
     runner = await import(pathToFileURL(runnerPath).href);
   } catch (error) {
-    throw viteEvaluationFailure(error, names, recipe.version);
+    throw viteEvaluationFailure(error, generation, names);
   }
   let react: typeof React | undefined;
   try {
@@ -280,8 +280,8 @@ async function replayGraph(
     const origin = errorObject(error) ? origins.get(error) : undefined;
     throw viteEvaluationFailure(
       error,
+      generation,
       names,
-      recipe.version,
       origin && viteName(names, origin.id, origin.importer),
     );
   }

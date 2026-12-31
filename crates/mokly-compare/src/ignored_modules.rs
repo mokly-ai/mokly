@@ -8,7 +8,6 @@ use mokly_catalogue::config_types::{ResolvedConfig, SourcePackage};
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_css::dependencies::ImportKind;
 use mokly_css::resolution::Resolution;
-use mokly_git::identity::RepoPath;
 use mokly_git::repository::{ClassifiedPath, Repository, WorkingPathStatus};
 use mokly_graph::comparison_input::ModuleImports;
 use mokly_graph::types::RenderGeneration;
@@ -17,6 +16,9 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
 use crate::error::{Error, GitResult, Result};
+
+mod configured_paths;
+use self::configured_paths::{configured_links, configured_modules, repository_path};
 
 pub(crate) fn warnings(
     repository: &dyn Repository,
@@ -62,10 +64,12 @@ pub(crate) fn warnings(
         .chain(imports.stylesheet_links)
         .map(String::as_str)
         .collect();
+    let folders = configured_links(config, head, imports.tree);
     let candidates: BTreeSet<_> = loaded
         .keys()
         .copied()
         .chain(links.iter().copied())
+        .chain(folders.values().flatten().map(String::as_str))
         .chain(packages.values().flat_map(|paths| {
             [paths.target.as_deref(), paths.source.as_deref()]
                 .into_iter()
@@ -97,6 +101,10 @@ pub(crate) fn warnings(
             .to_string_lossy()
             .replace('\\', "/"),
     );
+    let ignored = |path: &str| {
+        let status = statuses.get(path).map(|path| &path.status);
+        status == Some(&WorkingPathStatus::Ignored)
+    };
     let mut warnings = BTreeMap::new();
     let mut add = |path, kind, named| {
         let Some(classified) = statuses.get(path) else {
@@ -132,24 +140,31 @@ pub(crate) fn warnings(
             add(path, kind, named);
         }
     }
-    for link in links {
-        let status = statuses.get(link).map(|path| &path.status);
-        if status == Some(&WorkingPathStatus::Ignored) {
-            add(link, ImportKind::File, link);
-        }
+    let links: Vec<_> = links.into_iter().filter(|link| ignored(link)).collect();
+    for &link in &links {
+        add(link, ImportKind::File, link);
     }
-    Ok(warnings
-        .into_values()
-        .filter_map(|(path, kind, named)| {
-            let status = &statuses.get(path)?.status;
-            let hint = (*status == WorkingPathStatus::Ignored
-                && matches!(kind, ImportKind::Package | ImportKind::NodePackage))
-            .then(|| resolution.workspace_override_hint(imports.tree, root, &root.join(named)))
-            .flatten();
-            message(path, status, hint.as_deref()).map(|message| Warning {
+    let folders = folders.iter().filter(|(folder, files)| {
+        // The warning of a file below the folder already names the link.
+        let named = links.iter().any(|link| Path::new(link).starts_with(folder));
+        !named && files.iter().all(|file| ignored(file))
+    });
+    let folders = folders.map(|(folder, _)| (folder.as_str(), &WorkingPathStatus::Ignored, None));
+    let modules = warnings.into_values().filter_map(|(path, kind, named)| {
+        let status = &statuses.get(path)?.status;
+        let hint = (*status == WorkingPathStatus::Ignored
+            && matches!(kind, ImportKind::Package | ImportKind::NodePackage))
+        .then(|| resolution.workspace_override_hint(imports.tree, root, &root.join(named)))
+        .flatten();
+        Some((path, status, hint))
+    });
+    Ok(modules
+        .chain(folders)
+        .filter_map(|(path, status, hint)| {
+            Some(Warning {
                 code: "ignored-module",
                 subject: subject.clone(),
-                message,
+                message: message(path, status, hint.as_deref())?,
             })
         })
         .collect())
@@ -189,13 +204,6 @@ struct PackagePaths {
     source: Option<String>,
 }
 
-fn repository_path(path: &str) -> Option<RepoPath> {
-    if Path::new(path).is_absolute() || path.split('/').any(|part| part == "node_modules") {
-        return None;
-    }
-    RepoPath::parse(path).ok()
-}
-
 fn loaded_paths<'a>(imports: &ModuleImports<'a>) -> BTreeMap<&'a str, ImportKind> {
     let javascript = imports.javascript.into_iter().flat_map(|generation| {
         let values = generation.value_imports.values().flatten();
@@ -224,30 +232,6 @@ fn loaded_paths<'a>(imports: &ModuleImports<'a>) -> BTreeMap<&'a str, ImportKind
                 .entry(path.as_str())
                 .and_modify(|current| *current = (*current).max(kind))
                 .or_insert(kind);
-        }
-    }
-    paths
-}
-
-/// The renderers and PostCSS modules that the head loaded, under their configured
-/// paths and their link targets. The head compiles every configured renderer, and
-/// a folder graph leaves out the modules of a renderer that does not compile.
-fn configured_modules(config: &ResolvedConfig, imports: &ModuleImports<'_>) -> BTreeSet<String> {
-    let mut paths = BTreeSet::new();
-    for (index, part) in config.parts().iter().enumerate() {
-        let renderer = part
-            .renderer
-            .as_ref()
-            .zip(config.part_renderer(index))
-            .filter(|_| imports.javascript.is_some());
-        let postcss = part
-            .postcss
-            .as_ref()
-            .zip(config.part_postcss(index))
-            .filter(|(_, target)| imports.stylesheet_inputs.contains_key(*target));
-        for (setting, target) in renderer.into_iter().chain(postcss) {
-            paths.extend(config.part_repository_path(index, setting));
-            paths.insert(target.to_owned());
         }
     }
     paths

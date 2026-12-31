@@ -1,8 +1,12 @@
 import type { ResolvedConfig } from "vite";
 
 import { bareSpecifier } from "./specifier.js";
-import { recordVitePackage } from "./vite-lookup-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import {
+  recordPackageRoots,
+  recordVitePackage,
+  viteRootCanWin,
+} from "./vite-search-plan.js";
 import { viteFile } from "./vite-urls.js";
 
 type VitePathResolver = ReturnType<ResolvedConfig["createResolver"]>;
@@ -10,8 +14,9 @@ type VitePathResolver = ReturnType<ResolvedConfig["createResolver"]>;
 /**
  * Give the package lookups of a plugin, such as Tailwind's `@plugin`, the
  * selected installation and the package roots after Vite's own lookup. A file
- * of the repository comes from the side that compiles. A lookup that also fails
- * there keeps Vite's result, because the plugin can look further itself.
+ * of the repository comes from the side that compiles, unless the plan gives its
+ * place to a copy of the Vite root. A lookup that also fails there keeps Vite's
+ * result, because the plugin can look further itself.
  */
 export function vitePackageResolver(
   lookup: ViteLookup,
@@ -19,12 +24,21 @@ export function vitePackageResolver(
 ): VitePathResolver {
   return async (source, importer, aliasOnly, ...rest) => {
     const resolved = await resolve(source, importer, aliasOnly, ...rest);
-    if (aliasOnly || (resolved && viteFile(resolved))) return resolved;
+    if (aliasOnly) return resolved;
+    const own = resolved && viteFile(resolved);
+    // An alias can run code of the project, so it runs only when a retry can help.
+    if (own && !viteRootCanWin(lookup, importer)) return resolved;
     const target = await lookup.aliased(source, importer);
-    if (resolved && !viteRenamed(source, target, resolved)) return resolved;
-    const [from, ...others] = lookup.importers(target, importer).importers;
-    recordVitePackage(lookup, target, from!, undefined, true);
-    for (const other of others) {
+    if (resolved && !own && !viteRenamed(source, target, resolved))
+      return resolved;
+    const plan = lookup.plan(target, importer, {
+      probe: false,
+      ...(!importer && { rooted: true }),
+    });
+    if (own && !plan.yields(own)) return resolved;
+    recordPackageRoots(lookup.paths, target);
+    recordVitePackage(lookup.paths, plan, target, undefined, true);
+    for (const { importer: other } of plan.candidates.slice(1)) {
       try {
         const id = await resolve(source, other, aliasOnly, ...rest);
         const file = id && viteFile(id);

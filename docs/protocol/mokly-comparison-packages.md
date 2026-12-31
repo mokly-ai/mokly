@@ -195,21 +195,30 @@ cannot load. These loads count:
 - a stylesheet that a PostCSS plugin reports as an exact file dependency
 - a configured renderer, PostCSS module, or local stylesheet, and a local
   stylesheet that a component declares
+- a link that Git ignores on the path of a configured root, a Storybook folder,
+  a preview file, or a `main.*` file
 
-A reported path through a symbolic link uses the status of its first link. When
-a PostCSS load reports both the written path and its target, Mokly checks both
-paths separately. It also checks both paths of a configured renderer or PostCSS
-module. A bundled import, or an import of a stylesheet that Vite transforms,
-that reaches its file through a symbolic link outside `node_modules` gives a
-warning with the written path when Git ignores the link. In a chain of links,
-Mokly checks the path at each link. The import gives no warning when it also
-finds the file without the link, such as by a later target of a `paths` pattern
-or as an installed package. It also gives none when Mokly cannot tell how the
-compiler found the file, such as for an import in a Stylus file, for a file that
-Sass finds in a folder of `loadPaths`, for a `.css` name that Sass or Less looks
-up, or when a Vite plugin answers the import itself. With Vite, a JavaScript
-import gives none when its module also imports the file without the link. A link
-in a nested checkout or submodule gives no such warning.
+A reported path through a symbolic link uses the status of its first link. Mokly
+checks the written path and its target separately when a PostCSS load reports
+both, and for a configured renderer or PostCSS module. A bundled import, or an
+import of a stylesheet that Vite transforms, that reaches its file through a
+symbolic link outside `node_modules` gives a warning with the written path when
+Git ignores the link. In a chain of links, Mokly checks the path at each link.
+The import gives no warning when it also finds the file without the link, such
+as by a later `paths` target or as an installed package. It also gives none when
+Mokly cannot tell how the compiler found the file, such as for an import in a
+Stylus file, for a file that Sass finds in a folder of `loadPaths`, for a `.css`
+name that Sass or Less looks up, or when a Vite plugin answers the import. With
+Vite, a JavaScript import gives none when its module also imports the file
+without the link. A link in a nested checkout or submodule gives none.
+
+Mokly checks the path of a root or a Storybook folder as it checks the path of
+an import, also at each link of a chain. The roots include the folders that a
+`main.*` file lists. `{path}` then ends at the folder. When an ignored link to a
+file below that folder already gives a warning, the folder gives none. A default
+`.storybook` gives a warning only for a preview file that a story uses, and for
+a `main.*` file that Mokly reads for the roots, the story titles, or the compile
+of a module. A real folder that Git ignores gives no warning.
 
 Two [spellings of one file](./mokly-git.md#file-listings) give one warning.
 Changes runs in `build` and `publish` without `--no-changes`, and in Serve when
