@@ -702,11 +702,12 @@ dependencies, and no test uses the internet.
   each path of `JavaScriptGeneration::import_links` that Git ignores. It uses
   the workspace layout rule in `mokly-css` to check source recovery and
   select the override hint for ignored files.
-  [`src/configured_paths.rs`](./src/configured_paths.rs) gives the modules that
-  the configuration names. Its `configured_links` gives each path through a link
-  to a root, a named Storybook folder, or the `main.*` file that discovery read,
-  with the files that Mokly reads below it. The files tell whether Git ignores a
-  junction, because Git for Windows reads a junction as a folder.
+  [`src/ignored_modules/configured_paths.rs`](./src/ignored_modules/configured_paths.rs)
+  gives the modules that the configuration names. Its `configured_links` gives
+  each path through a link to a root, a named Storybook folder, or the `main.*`
+  file that discovery read, with the files that Mokly reads below it. The files
+  tell whether Git ignores a junction, because Git for Windows reads a junction
+  as a folder.
 - [`src/base_reader.rs`](./src/base_reader.rs) defines `BaseReader`, the
   per-classification reader of a kept base. It keeps only its `BaseReuse`,
   checks its cancellation before each call, and forwards retained inputs,

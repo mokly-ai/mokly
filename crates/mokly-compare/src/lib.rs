@@ -148,7 +148,6 @@ pub mod base_sources;
 pub mod base_vite_env;
 pub mod build_comparison;
 pub mod comparison;
-mod configured_paths;
 mod ignored_modules;
 pub mod install_inputs;
 mod pass_lead_buffer;

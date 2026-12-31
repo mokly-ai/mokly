@@ -15,8 +15,10 @@ use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
-use crate::configured_paths::{configured_links, configured_modules, repository_path};
 use crate::error::{Error, GitResult, Result};
+
+mod configured_paths;
+use self::configured_paths::{configured_links, configured_modules, repository_path};
 
 pub(crate) fn warnings(
     repository: &dyn Repository,

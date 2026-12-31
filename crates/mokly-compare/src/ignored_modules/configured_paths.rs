@@ -14,7 +14,7 @@ use mokly_source_interface::tree::{Child, FileKind, LINK_LIMIT, SourceTree};
 /// The renderers and PostCSS modules that the head loaded, under their configured
 /// paths and their link targets. The head compiles every configured renderer, and
 /// a folder graph leaves out the modules of a renderer that does not compile.
-pub(crate) fn configured_modules(
+pub(super) fn configured_modules(
     config: &ResolvedConfig,
     imports: &ModuleImports<'_>,
 ) -> BTreeSet<String> {
@@ -41,7 +41,7 @@ pub(crate) fn configured_modules(
 /// Each path by which a root, a named Storybook folder, or the `main.*` file of a root is reached
 /// through a link, with the files that Mokly reads below it. Git for Windows reads a junction as
 /// a folder, so only the files tell whether it ignores one.
-pub(crate) fn configured_links(
+pub(super) fn configured_links(
     config: &ResolvedConfig,
     head: &dyn RenderGeneration,
     tree: &dyn SourceTree,
@@ -110,7 +110,7 @@ fn needs_no_link(tree: &dyn SourceTree, root: &Path, main: &str) -> bool {
 }
 
 /// A path that Git can classify: inside the repository, and not installed.
-pub(crate) fn repository_path(path: &str) -> Option<RepoPath> {
+pub(super) fn repository_path(path: &str) -> Option<RepoPath> {
     if Path::new(path).is_absolute() || path.split('/').any(|part| part == "node_modules") {
         return None;
     }
@@ -204,5 +204,5 @@ fn linked_paths(tree: &dyn SourceTree, root: &Path, path: &str) -> Vec<Passed> {
 }
 
 #[cfg(test)]
-#[path = "_tests_/configured_paths_tests.rs"]
+#[path = "../_tests_/configured_paths_tests.rs"]
 mod configured_paths_tests;
