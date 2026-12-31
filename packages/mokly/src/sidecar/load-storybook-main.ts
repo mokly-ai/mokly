@@ -135,9 +135,9 @@ export function watchMainFolders(folders: MainFolders | undefined): void {
 /** Look at the folders of `watchMainFolders` in `root`. */
 function walkMainFolders(root: string): FolderWalk | undefined {
   if (!mainFolders) return undefined;
-  const { roots, known } = mainFolders;
-  const at = (folder: string) => path.join(root, folder);
-  const folders = { roots: roots.map(at), known: known.map(at) };
+  const { roots, known, paths } = mainFolders;
+  const at = (names: string[]) => names.map((name) => path.join(root, name));
+  const folders = { roots: at(roots), known: at(known), paths: at(paths) };
   lastWalk = walkFolders(root, folders, lastWalk?.folders);
   return lastWalk;
 }

@@ -12,11 +12,15 @@ import { write } from "./helpers/static_changes.js";
 const story = `export default { render: () => <p>Story</p> };
   export const First = {};`;
 
-/** Serve a source root `specs` with a `main.*` that runs `change` in each load. */
+/**
+ * Serve a source root `specs` with a `main.*` that runs `change` in each load. `links` gives links
+ * to folders.
+ */
 async function serving(
   context: TestContext,
   change: string,
   files: Record<string, string> = {},
+  links: Record<string, string> = {},
 ) {
   const root = await consumer(context, {
     "mokly.config.json": JSON.stringify({
@@ -32,6 +36,12 @@ async function serving(
     "specs/button.stories.tsx": story,
     ...files,
   });
+  for (const [link, target] of Object.entries(links))
+    await fs.symlink(
+      path.join(root, target),
+      path.join(root, link),
+      "junction",
+    );
   const running = await serve(context, root, process.env, [], true);
   const url = await running.ready();
   /** Wait until no rebuild runs, waits, or is due for a change that came during the last one. */
@@ -99,5 +109,55 @@ test("Serve ends the rebuilds of a main whose process makes a folder and a link 
   assert.deepEqual(lab.entries(), ["button", "gen/made", "other"]);
   await lab.edit(() => fs.rm(path.join(lab.root, "specs/other.stories.tsx")));
   assert.deepEqual(lab.entries(), ["button", "gen/made"]);
+  await lab.close();
+});
+
+test("Serve ends the rebuilds of a main whose process writes files in their place", async (context) => {
+  const child = `const fs = require("node:fs");
+    fs.mkdirSync("specs/gen", { recursive: true });
+    for (const file of ["specs/gen/made", "alias/linked"])
+      fs.copyFileSync("made.txt", file + ".stories.tsx");
+    fs.copyFileSync("label.txt", "parts/label.ts");
+    fs.rmSync("ruled/gen", { recursive: true, force: true });
+    fs.mkdirSync("ruled/gen", { recursive: true });
+    fs.copyFileSync("label.txt", "ruled/gen/made.txt");`;
+  const lab = await serving(
+    context,
+    `execFileSync(process.execPath, ["-e", ${JSON.stringify(child)}], { cwd: at(".") });`,
+    {
+      "mokly.config.json": JSON.stringify({
+        roots: [{ dir: "specs" }, { dir: "alias" }],
+        storybook: { config: ".storybook", url: "https://example.com/" },
+        watch: { rules: [{ action: "rebuild", paths: ["ruled/**"] }] },
+      }),
+      "made.txt": story,
+      "label.txt": `export const label = "First";`,
+      "parts/label.ts": "",
+      "real/linked.stories.tsx": story,
+      "specs/button.stories.tsx": `import { label } from "../parts/label";
+        export default { render: () => <p>{label}</p> };
+        export const First = {};`,
+    },
+    { alias: "real" },
+  );
+  assert.deepEqual(lab.entries(), ["button", "gen/made", "linked"]);
+  for (const file of [
+    "specs/gen/made.stories.tsx",
+    "alias/linked.stories.tsx",
+    "real/linked.stories.tsx",
+    "parts/label.ts",
+    "ruled/gen/made.txt",
+    "ruled/gen/person.txt",
+  ])
+    await lab.save(file);
+  await lab.save("real/person.stories.tsx");
+  await lab.save("specs/other.stories.tsx");
+  assert.deepEqual(lab.entries(), [
+    "button",
+    "gen/made",
+    "linked",
+    "other",
+    "person",
+  ]);
   await lab.close();
 });

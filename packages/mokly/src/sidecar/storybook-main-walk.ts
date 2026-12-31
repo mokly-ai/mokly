@@ -22,7 +22,7 @@ export const skipped = new Set([
   ".context",
 ]);
 
-interface NamedFolder {
+export interface NamedFolder {
   stat: fs.BigIntStats;
   names: Set<string>;
 }
@@ -42,9 +42,15 @@ export interface FolderWalk {
   folders: Map<string, WalkedFolder>;
   /**
    * What was at the paths, other than folders, that earlier loads changed or that lie beside one,
-   * and at each link on the way to a source root.
+   * at each link on the way to a source root, and at each path of `paths`.
    */
   contents: Map<string, PathContent>;
+  /** The paths of the request, each with the state of the path itself, or nothing for no path. */
+  paths: Map<string, fs.BigIntStats | undefined>;
+  /** The folders outside the source roots that hold a path of `paths`. */
+  beside: Map<string, NamedFolder>;
+  /** The folders in a folder of `paths`, which the walk does not enter. */
+  inner: Map<string, fs.BigIntStats>;
 }
 
 /** The paths on the way from `root` to a source root, with the source root at the end. */
@@ -60,7 +66,7 @@ export function wayTo(root: string, folder: string): string[] {
  */
 export function walkFolders(
   root: string,
-  { roots, known }: MainFolders,
+  { roots, known, paths }: MainFolders,
   last?: FolderWalk["folders"],
 ): FolderWalk {
   const walk: FolderWalk = {
@@ -68,6 +74,9 @@ export function walkFolders(
     above: new Map(),
     folders: new Map(),
     contents: new Map(),
+    paths: new Map(),
+    beside: new Map(),
+    inner: new Map(),
   };
   const read = new Set(known);
   const output = outputFolder(root);
@@ -106,7 +115,41 @@ export function walkFolders(
     }
     if (allowed(root, folder)) visit(folder, rootStat);
   }
+  const reaches = reachable(root);
+  for (const file of paths)
+    if (reaches(path.dirname(file))) lookAt(walk, file, last?.get(file));
   return walk;
+}
+
+/** Look at `file`, which can lie outside the source roots, and at the folder that holds it. */
+function lookAt(
+  walk: FolderWalk,
+  file: string,
+  last: WalkedFolder | undefined,
+): void {
+  const above = path.dirname(file);
+  const stat = entryStat(file);
+  walk.paths.set(file, stat);
+  const parent = entryStat(above);
+  const seen = [walk.folders, walk.above, walk.beside];
+  if (parent && !seen.some((folders) => folders.has(above))) {
+    const names = folderNames(above);
+    if (names) walk.beside.set(above, { stat: parent, names });
+  }
+  if (!stat?.isDirectory()) {
+    const content = pathContent(file);
+    if (content !== undefined) walk.contents.set(file, content);
+    return;
+  }
+  if (walk.folders.has(file) || walk.above.has(file)) return;
+  const walked = walkedFolder(file, stat, entryStat, last);
+  if (!walked) return;
+  walk.folders.set(file, walked);
+  for (const name of walked.inner) {
+    const folder = path.join(file, name);
+    const inner = entryStat(folder);
+    if (inner) walk.inner.set(folder, inner);
+  }
 }
 
 /** What is in the folder at `folder` with the state `stat`, or nothing for one without a list. */
@@ -170,7 +213,8 @@ export function walkedContent(
     walk.folders.get(folder) ?? walk.above.get(folder);
   const names = at(file)?.names;
   if (names) return names;
-  const folder = at(path.dirname(file));
+  const above = path.dirname(file);
+  const folder = at(above) ?? walk.beside.get(above);
   return folder && !folder.names.has(path.basename(file)) ? null : undefined;
 }
 
@@ -196,9 +240,24 @@ export function rootStat(folder: string): fs.BigIntStats | undefined {
 
 /** Whether a walk can look into `folder`, which can lie behind a link. */
 export function allowed(root: string, folder: string): boolean {
+  return within(root, folder, sourceFile);
+}
+
+/** `within` for many paths, with one look at each folder. */
+export function reachable(root: string): (folder: string) => boolean {
+  const known = new Map<string, boolean>();
+  return (folder) => {
+    const reached = known.get(folder) ?? within(root, folder);
+    known.set(folder, reached);
+    return reached;
+  };
+}
+
+/** Whether `folder` is in the repository and not in the output, also behind its links. */
+export function within(root: string, folder: string, holds = inside): boolean {
   try {
     const real = realpathSync(folder);
-    return sourceFile(root, real) && !inside(outputFolder(root), real);
+    return holds(root, real) && !inside(outputFolder(root), real);
   } catch {
     return false;
   }

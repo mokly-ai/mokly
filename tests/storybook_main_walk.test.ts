@@ -42,7 +42,11 @@ test("A folder that changes in one step of the clock is compared again", async (
   const [specs, a, b] = ["specs", "specs/a.txt", "specs/b.txt"].map((name) =>
     path.join(root, name),
   ) as [string, string, string];
-  const walk = walkFolders(root, { roots: [specs], known: [] });
+  const walk = walkFolders(root, {
+    roots: [specs],
+    known: [],
+    paths: [],
+  });
   await fs.rm(a);
   const later = new Date(Date.now() + 60_000);
   await fs.utimes(specs, later, later);

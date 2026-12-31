@@ -17,6 +17,7 @@ use mokly_watch::plan::Plan;
 
 use crate::diagnostic_lines::DiagnosticLines;
 use crate::serve_main_records::Records;
+use crate::serve_main_unnamed::Unnamed;
 use crate::serve_watch_files::Observers;
 use crate::serve_watch_plan::Coverage;
 
@@ -31,6 +32,7 @@ struct Memory {
     /// The inputs of each load.
     inputs: BTreeSet<PathBuf>,
     records: Records,
+    unnamed: Unnamed,
     /// The repository, and the folder of each source root in it.
     repository: PathBuf,
     roots: BTreeSet<PathBuf>,
@@ -74,6 +76,7 @@ impl MainLoads {
             memory.inputs.insert(path);
         }
         memory.records.left(&root, load);
+        memory.unnamed.left(&root, load);
     }
 
     /// Serve watches `plan` from now on.
@@ -99,6 +102,7 @@ impl MainLoads {
         let known = memory.records.folders().into_iter().filter_map(inside);
         (!roots.is_empty()).then(|| MainFolders {
             known: known.collect(),
+            paths: memory.unnamed.paths().filter_map(inside).collect(),
             roots,
         })
     }
@@ -107,6 +111,7 @@ impl MainLoads {
     pub(super) fn begin(&self, first: bool, files: &dyn Observers) {
         let mut memory = self.memory();
         memory.records.begin(first, files);
+        memory.unnamed.begin(first);
         if first && !std::mem::take(&mut memory.follows) {
             memory.records.restart();
             memory.retried = false;
@@ -164,7 +169,17 @@ impl MainLoads {
         if written.is_empty() {
             let temporary = records.temporary(&event.path, files);
             return match temporary {
-                None => Some(Origin::Edit),
+                None => {
+                    memory.unnamed.changed(&event.path);
+                    // A process can make a folder with another name in each load.
+                    if event.kind == Kind::Directory
+                        && let Some(folder) = event.path.parent()
+                        && plan.enters(folder)
+                    {
+                        memory.unnamed.changed(folder);
+                    }
+                    Some(Origin::Edit)
+                }
                 Some(starts) => starts.then_some(Origin::Load),
             };
         }
@@ -238,6 +253,9 @@ mod serve_main_folders_tests;
 #[cfg(test)]
 #[path = "_tests_/serve_main_loads_tests.rs"]
 mod serve_main_loads_tests;
+#[cfg(test)]
+#[path = "_tests_/serve_main_unnamed_tests.rs"]
+mod serve_main_unnamed_tests;
 #[cfg(test)]
 #[path = "_tests_/serve_main_unwatched_tests.rs"]
 mod serve_main_unwatched_tests;
