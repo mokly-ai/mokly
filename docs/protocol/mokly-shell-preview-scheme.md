@@ -32,7 +32,7 @@ its interface appearance, as
 - **Light-only views** — on the canvas, a screen with no dark view has its
   Light frames alone, and the Frames filter's Dark toggle reads `Light only`.
   A use-case step whose screen has no dark view keeps its Light view while
-  Dark is chosen, and its label adds `Light only`. A Markdown document with no
+  Dark alone is chosen, and the frame's label adds `Light only`. A Markdown document with no
   dark document keeps its light document in its reading frame under Dark. The
   reading frame's label then adds `Light only` after the file name, such as
   `payment-terms.md · Light only`.

@@ -61,8 +61,9 @@ session, revoking any supplied prior session atomically. The HTTP response
 sets the cookie under the shared [session rule](./auth-sessions.md#sessions),
 including its current-request Origin selection, and returns the ordinary
 `SessionIssued` object with the stored `returnTo`. Signed-in linking and
-installation also rotate the session. No provider credential appears in a
-resource DTO or cookie.
+installation also rotate the session. They keep the sign-in, so the
+[catalogue access](./catalogue-access.md#private-access) that it opened
+continues. No provider credential appears in a resource DTO or cookie.
 
 `DELETE /v1/github/connection` requires session, Origin and CSRF. It removes
 the identity, the user integration and the kept user token and its refresh

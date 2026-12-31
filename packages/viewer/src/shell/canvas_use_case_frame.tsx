@@ -5,14 +5,15 @@
  * `@mokly/ui/canvas-frame` draws the frame with the step's number, the link
  * that opens the step's screen, and the step's description, and the marks
  * that the canvas lays over the frame, such as the hover outline of a host's
- * element pick. Its document's canvas input moves the canvas, as a screen's
- * frame's does. A step frame whose page is not ready in time is late, under
- * `frame_late.ts`.
+ * element pick. A frame under its step's head is named by its view instead,
+ * because the head holds the step's number, link and description. Its
+ * document's canvas input moves the canvas, as a screen's frame's does. A
+ * step frame whose page is not ready in time is late, under `frame_late.ts`.
  */
 
 import { useContext, type ReactNode } from "react";
 
-import { CanvasFrame } from "@mokly/ui/canvas-frame";
+import { CanvasFrame, type CanvasFrameLink } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import type { ShellCatalogueScreen } from "../catalogue/scoped_types.js";
@@ -21,7 +22,7 @@ import { viewHref } from "../navigation/routes.js";
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
 import { useFrameAway } from "./canvas_frame_shown.js";
 import type { CanvasFrameSize } from "./canvas_frame_size.js";
-import type { CanvasStepPlan } from "./canvas_frames.js";
+import { viewportFrameLabel, type CanvasStepPlan } from "./canvas_frames.js";
 import type { UseCaseFramePlan } from "./canvas_use_case_frames.js";
 import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { useFrameLate } from "./frame_late.js";
@@ -29,19 +30,23 @@ import { FrameStageContext } from "./frame_layout_context.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 
 /**
- * The accessible name of a step's link: the step's title, which the link
- * shows, and the screen that the link opens.
+ * A step's link, which opens its screen. Its accessible name holds the
+ * step's title, which the link shows, and the screen that the link opens.
  */
-function stepLinkLabel(
+export function stepLink(
   step: Pick<CanvasStepPlan, "title">,
-  screen: Pick<ShellCatalogueScreen, "title">,
-): string {
-  return `${step.title}, ${screen.title} screen`;
+  screen: Pick<ShellCatalogueScreen, "path" | "title">,
+): CanvasFrameLink {
+  return {
+    href: viewHref(screen.path),
+    label: `${step.title}, ${screen.title} screen`,
+  };
 }
 
 export function CanvasUseCaseFrame({
   fragment,
   hasDarkFragments,
+  headed = false,
   marks,
   plan,
   size,
@@ -49,6 +54,8 @@ export function CanvasUseCaseFrame({
   /** The route's fragment, which only the first step's frame opens at. */
   fragment?: string | undefined;
   hasDarkFragments: boolean;
+  /** Whether the frame stands under its step's head, which names the step. */
+  headed?: boolean;
   /** What lies over the frame, such as the hover outline of a pick. */
   marks?: ReactNode;
   plan: UseCaseFramePlan;
@@ -89,9 +96,20 @@ export function CanvasUseCaseFrame({
   });
   const retry = useHeldFrameRetry(frame);
   const late = useFrameLate(frame, away === undefined);
+  const name = headed
+    ? {
+        label: viewportFrameLabel(viewport, scheme),
+        under: `Step ${step.number} ${step.title}`,
+      }
+    : {
+        description: step.description,
+        label: step.title,
+        link: stepLink(step, entry),
+        step: step.number,
+      };
   return (
     <CanvasFrame
-      description={step.description}
+      {...name}
       error={frame.status === "error"}
       outdated={frame.status === "outdated"}
       dimmed={input.dimmed}
@@ -101,13 +119,10 @@ export function CanvasUseCaseFrame({
       kind={plan.kind}
       late={late}
       loading={frame.waiting}
-      label={step.title}
       lightOnly={step.lightOnly}
-      link={{ href: viewHref(entry.path), label: stepLinkLabel(step, entry) }}
       marks={marks}
       retry={{ onClick: retry }}
       scheme={scheme}
-      step={step.number}
       width={size.width}
       wheelPans={input.forwardScroll}
     >

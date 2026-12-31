@@ -203,7 +203,9 @@ a.cv-variant:hover {
   cursor: pointer;
   font: 500 12px/1 var(--cv-mono);
   height: 36px;
+  max-width: 200px;
   padding: 0 30px;
+  text-overflow: ellipsis;
 }
 
 .cv-frame-pick-glyph {

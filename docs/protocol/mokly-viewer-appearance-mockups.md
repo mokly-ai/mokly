@@ -47,7 +47,7 @@ the Light and Dark toggles, which choose frames and are not an appearance
 control. A light-only screen, such as Profile, holds its Light frames and
 draws the filter's Dark toggle disabled with Light only.
 
-A use case's step frames show the scheme that its Frames filter chooses, not
+A use case's step frames show the schemes that its Frames filter shows, not
 the rendered scheme. Both steps of the Example tour have a dark view, so
 `app/viewer/flows/tour/dark` shows each step's Dark frame. A current
 document without a dark render keeps its light reading frame in the Dark

@@ -3,13 +3,25 @@
 This continues the [canvas stage contract](./mokly-shell-canvas-stage.md#use-case)
 for the section that holds a use case's steps.
 
-- The section holds one canvas frame for each step, in step order, in one row
-  from left to right, at one zoom. Each
-  [step frame](./mokly-shell-device-chrome.md#canvas-frames) shows its step
-  screen's view of the viewport and the scheme that the Frames filter chooses.
-- The Frames filter of a use case holds two choices: Mobile or Desktop, and
-  Light or Dark. Choosing one turns the other off, so each step shows one
-  frame.
+- The section holds one block for each step, in step order, in one row from
+  left to right, at one zoom. A block holds a canvas frame for each viewport
+  and scheme that the Frames filter shows, arranged as a screen's frames are:
+  Desktop beside Mobile, and the Light row above the Dark row.
+- While the filter shows one viewport and one scheme, each step shows one
+  frame, and that [step frame](./mokly-shell-device-chrome.md#canvas-frames)
+  names its step.
+- While the filter shows more, a step head stands above each block. It holds
+  the step's number in a dark tag, the step's title as the link that opens the
+  step's screen, and the step's description. Each frame is then named by its
+  viewport and scheme, such as `Mobile · Dark`, and its accessible name starts
+  with the step, such as `Step 2 Details`. The frames of one block stand closer
+  together than the blocks.
+- The Frames filter of a use case has the toggles of a
+  [screen's filter](./mokly-shell-canvas-stage.md#frames-filter). Each toggle
+  turns the frames of its viewport or its scheme on or off in every step, and
+  each axis keeps one toggle on. The section counts the shown frames.
+- A view loads its page when the filter first shows it, and keeps the page and
+  the reader's work in it while the filter turns the view off.
 - A use case always opens on Desktop and Light at or above the layout
   breakpoint, and on Mobile and Light in the compact layout. A choice in its
   Frames filter applies to that use case alone. A screen keeps its own Frames
@@ -23,20 +35,31 @@ for the section that holds a use case's steps.
   switch, which highlights the outermost components of each shown step frame.
   Its labels only draw, because a use case has no Inspect tab.
 - When no step's screen has a dark view, the Dark toggle is disabled and reads
-  `Light only`. A step whose screen has no dark view follows the
+  `Light only`. A step whose screen has no dark view shows its Light frame
+  once while Light and Dark are both on, and leaves the place of its Dark frame
+  empty. While Dark alone is on, the step follows the
   [light-only rule](./mokly-shell-preview-scheme.md#color-scheme).
 - Below the layout breakpoint, the
   [compact layout](./mokly-shell-device-chrome.md#compact-layout) shows one
-  step at a time.
+  step frame at a time. While the filter shows several views, the frame picker
+  lists each view of each step, Mobile first, such as
+  `1 · Welcome · Mobile · Light`, and otherwise each step, such as
+  `1 · Welcome`. When the filter turns the picked view off, the picker keeps
+  the step and picks its first shown view. That view stays picked while the
+  filter shows it.
 - A use case offers no compare mode. The comparison of each step stays on the
   step's screen, which the `Changed step:` lines of its [Changes
   section](./mokly-changes-controls.md#changes-section) link.
 
-Decision: a use case opens as one row of step frames that pans, zooms and fits
+Decision: a use case opens as one row of steps that pans, zooms and fits
 like a screen, not as a column of steps in device frames or in canvas frames
-at a fixed zoom, because one frame model then serves every entry kind. Each
-step shows one frame, not one for each viewport and scheme, because five steps
-would then show twenty frames.
+at a fixed zoom, because one frame model then serves every entry kind.
+
+Decision by Calum on 2026-12-30: each step shows every viewport and scheme that
+the filter shows, as one block in the arrangement of a screen. One row for each
+view across all steps, and steps that run down the page, were rejected. One
+frame for each step, whatever the reader selects, was rejected too, because the
+reader then compares views one at a time.
 
 ## Related Docs
 

@@ -89,13 +89,13 @@ function TargetView(props: {
     const entry = target.entry;
     if (removed || entry.kind !== "use-case" || viewport === undefined) return;
     const { screens } = props.catalogue.publicModel;
-    const frame = framePlan(
-      useCaseFrames(screens, entry, { scheme, viewport }),
-      wanted,
-    );
+    const frame = framePlan(useCaseFrames(screens, entry, choice), wanted);
     if (!frame) return;
-    choose(scheme, viewport);
-    useCase?.picker.onChange(frame.key);
+    if (frame.hidden) {
+      choose(scheme, true);
+      choose(viewport, true);
+    }
+    useCase?.pick(frame);
   });
   const inspection = useUseCaseInspection({
     catalogue: props.catalogue,

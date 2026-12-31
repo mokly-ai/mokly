@@ -120,10 +120,11 @@ for each saved variant, each with its Light frame beside its Dark frame. Each
 frame takes the size of the component's own document, and Frames has the
 Light and Dark toggles alone.
 
-A flow opens as one row of step frames, in step order. Under Frames, choose
-Mobile or Desktop and Light or Dark for every step. A flow opens on Desktop
-and Light, or on Mobile and Light on a narrow screen, and keeps its own choice
-apart from the screens. The title in each step's label opens that step's
+A flow opens as one row of its steps, in step order. Under Frames, turn
+Mobile, Desktop, Light and Dark on or off for every step. Each step shows every
+view that you turn on, Desktop beside Mobile and Light above Dark. A flow opens
+on Desktop and Light, or on Mobile and Light on a narrow screen, and keeps its
+own choice apart from the screens. The title above each step opens that step's
 screen.
 
 A page or a Markdown document opens as one reading frame. A Markdown document

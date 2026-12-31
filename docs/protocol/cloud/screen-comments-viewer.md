@@ -162,13 +162,13 @@ show there.
 ## A New Thread
 
 The composer of a new thread holds the field, Pick a part and Post comment. It
-shows when the project's `canComment` is true, except at a closed or merged
-pull request. Without a pick, the field says "Comment on"
-with the title of the screen, such as "Comment on Home", and Post comment starts
-a thread on the screen. Its view is the one that the stage shows in the compact
-layout and on a use case. Elsewhere it is the selected view, and Desktop when
-the selection names both viewports. Post comment and Reply show as an arrow, which widens to
-their working word.
+shows when the project's `canComment` is true, except at a closed or merged pull
+request. Without a pick, the field says "Comment on" with the title of the
+screen, such as "Comment on Home", and Post comment starts a thread on the
+screen. Its view is the one that the stage shows in the compact layout, and the
+one of the shown frame nearest the centre of the stage on a use case. Elsewhere
+it is the selected view, and Desktop when the selection names both viewports.
+Post comment and Reply show as an arrow, which widens to their working word.
 
 Pick a part starts `startPick("element")`. A frame without element details
 offers no part to pick, as [Element

@@ -1,9 +1,8 @@
 /**
  * The right panel's Frames filter: a toggle for each viewport and each scheme
  * that the canvas can show, and the Highlight components switch. Each toggle
- * is a native checkbox under its drawn tile, or, where the filter chooses one
- * viewport and one scheme, as a use case's does, a native radio button of
- * its axis. A disabled toggle names why in its note, such as `Light only`.
+ * is a native checkbox under its drawn tile. A disabled toggle names why in
+ * its note, such as `Light only`.
  * A toggle behind which a changed view hides carries the change mark and
  * names its wording through `aria-describedby`. A toggle or the switch with
  * a key names it in `aria-keyshortcuts` and in its key tooltip. The host
@@ -58,16 +57,12 @@ export interface FramesHighlight {
 }
 
 function Toggle({
-  group,
   keyHints,
   onToggle,
-  single,
   toggle,
 }: {
-  group: string;
   keyHints: KeyHints<FramesFilterControl> | undefined;
   onToggle(name: FramesToggleName, checked: boolean): void;
-  single: boolean;
   toggle: FramesToggle;
 }) {
   const { axis, label } = TOGGLES[toggle.name];
@@ -90,11 +85,10 @@ function Toggle({
           className="mbk-reset"
           data-frames-toggle={toggle.name}
           disabled={toggle.disabled}
-          name={single ? `${group}-${axis}` : undefined}
           onChange={(event) =>
             onToggle(toggle.name, event.currentTarget.checked)
           }
-          type={single ? "radio" : "checkbox"}
+          type="checkbox"
         />
         <CanvasIcon name={toggle.name} size={14} />
         <span className="mbk-frames-name mbk-reset">{label}</span>
@@ -122,7 +116,6 @@ export function FramesFilter({
   keyHints,
   onHighlight,
   onToggle,
-  single = false,
   toggles,
 }: {
   /**
@@ -140,23 +133,18 @@ export function FramesFilter({
   onHighlight?: (() => void) | undefined;
   /** Receives each toggle that the reader changes, with its new state. */
   onToggle(name: FramesToggleName, checked: boolean): void;
-  /** Whether the filter chooses one viewport and one scheme, with radio buttons. */
-  single?: boolean | undefined;
   /** The toggles in their order, such as Mobile, Desktop, Light and Dark. */
   toggles: readonly FramesToggle[];
 }) {
-  const group = useId();
   const generated = useId();
   return (
     <div aria-label="Frames" className="mbk-frames mbk-reset" role="group">
       <div className="mbk-frames-grid mbk-reset">
         {toggles.map((toggle) => (
           <Toggle
-            group={group}
             key={toggle.name}
             keyHints={keyHints}
             onToggle={onToggle}
-            single={single}
             toggle={toggle}
           />
         ))}

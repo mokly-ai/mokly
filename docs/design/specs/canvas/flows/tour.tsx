@@ -5,6 +5,7 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
+import type { ShownFrames } from "../parts/filter_states.js";
 import type { FrameScheme } from "../parts/frames.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
@@ -13,19 +14,19 @@ import { FITS } from "../parts/sketches.js";
 import { FLOW_PAGES as F, type FlowDestination } from "./parts/destinations.js";
 import { UseCaseBrowse } from "./parts/inspect.js";
 import { PENDING_TOUR, PendingUseCase } from "./parts/pending.js";
-import { UseCaseStage } from "./parts/stage.js";
-import { TOUR_FITS, TOUR_STEPS, type StepFrames } from "./parts/steps.js";
+import { TourZoom, UseCaseStage } from "./parts/stage.js";
+import { tourFit, TOUR_STEPS } from "./parts/steps.js";
 
 /**
- * A state of the use case: the viewport that the Frames filter chooses on a
- * desktop, where a phone chooses Mobile, the scheme that it chooses on both,
- * the step that a phone's frame picker shows, and whether a phone opens the
- * panel sheet.
+ * A state of the use case: the viewport that the Frames filter shows on a
+ * desktop, where a phone shows Mobile, the scheme that it shows on both, or
+ * every viewport and scheme on both, the step that a phone's frame picker
+ * shows, and whether a phone opens the panel sheet.
  */
 interface UseCaseState {
   design: FlowDestination;
-  viewport: ArtboardViewport;
-  scheme: FrameScheme;
+  viewport: ArtboardViewport | "every";
+  scheme?: FrameScheme | undefined;
   picked?: number | undefined;
   sheet?: boolean | undefined;
 }
@@ -39,6 +40,7 @@ const STATES = {
     sheet: true,
   },
   dark: { design: F.useCaseDark, viewport: "desktop", scheme: "dark" },
+  everyView: { design: F.useCaseEveryView, viewport: "every" },
   secondStep: {
     design: F.useCaseSecondStep,
     viewport: "desktop",
@@ -63,11 +65,13 @@ function UseCase({
 }) {
   const entry = CANVAS_ENTRIES.tour;
   const sheet = viewport === "mobile" && state.sheet === true;
-  const chosen: StepFrames = {
-    viewport: viewport === "mobile" ? viewport : state.viewport,
-    scheme: state.scheme,
+  const chosen: ShownFrames = {
+    viewports:
+      state.viewport === "every"
+        ? ["desktop", "mobile"]
+        : [viewport === "mobile" ? viewport : state.viewport],
+    schemes: state.scheme === undefined ? ["light", "dark"] : [state.scheme],
   };
-  const zoom = TOUR_FITS[state.viewport];
   return (
     <CanvasShell
       catalogue={{ filter: "all", activeKey: "example/tour" }}
@@ -78,15 +82,16 @@ function UseCase({
       sheet={sheet ? "panel" : undefined}
       tab="browse"
       viewport={viewport}
-      zoom={zoom}
+      zoom={tourFit(chosen)}
+      zoomPlace={<TourZoom chosen={chosen} />}
     >
       <UseCaseStage
         chosen={chosen}
+        compact={viewport === "mobile"}
         entry={entry}
         filtered={viewport === "desktop" || sheet}
         picked={state.picked}
         steps={TOUR_STEPS}
-        zoom={zoom}
       />
     </CanvasShell>
   );
@@ -107,7 +112,7 @@ export const canvasUseCaseScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "The Frames filter chooses Mobile, which turns Desktop off, so each step shows its Mobile · Light frame and the section fits again. On a phone, the Browse sheet is open.",
+          "The Frames filter shows Mobile, with Desktop off, so each step shows its Mobile · Light frame and the section fits again. On a phone, the Browse sheet is open.",
         desktop: <UseCase state={STATES.mobile} viewport="desktop" />,
         mobile: <UseCase state={STATES.mobile} viewport="mobile" />,
         slug: "mobile",
@@ -116,11 +121,20 @@ export const canvasUseCaseScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "The Frames filter chooses Dark, which turns Light off, so each step shows its Dark frame. Both step screens have a dark view, so no step keeps its Light view.",
+          "The Frames filter shows Dark, with Light off, so each step shows its Dark frame. Both step screens have a dark view, so no step keeps its Light view.",
         desktop: <UseCase state={STATES.dark} viewport="desktop" />,
         mobile: <UseCase state={STATES.dark} viewport="mobile" />,
         slug: "dark",
         title: "Dark frames",
+      },
+      {
+        colorSchemes: canvasDesignMetadata.colorSchemes,
+        description:
+          "The Frames filter shows every viewport and scheme, so each step is a block of four frames, Desktop beside Mobile and Light above Dark, as its screen opens. The step's number, its title, which opens its screen, and its description stand once above the block, and each frame is named by its viewport and scheme. On a phone, the frame picker lists each view of each step and shows one alone.",
+        desktop: <UseCase state={STATES.everyView} viewport="desktop" />,
+        mobile: <UseCase state={STATES.everyView} viewport="mobile" />,
+        slug: "every-view",
+        title: "Every view",
       },
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,

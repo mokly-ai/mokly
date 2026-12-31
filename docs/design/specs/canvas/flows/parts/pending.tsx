@@ -7,8 +7,8 @@ import { FITS } from "../../parts/sketches.js";
 
 import { FLOW_PAGES as F } from "./destinations.js";
 import { UseCaseBrowse } from "./inspect.js";
-import { UseCaseEntryBar, UseCaseStage } from "./stage.js";
-import { TOUR_FITS, TOUR_STEPS } from "./steps.js";
+import { TourZoom, UseCaseEntryBar, UseCaseStage } from "./stage.js";
+import { tourFit, TOUR_STEPS } from "./steps.js";
 
 /**
  * The route's details of the Example tour while they load, or after their
@@ -40,7 +40,7 @@ export function PendingUseCase({
   viewport: ArtboardViewport;
 }) {
   const entry = CANVAS_ENTRIES.tour;
-  const chosen = { viewport, scheme: "light" } as const;
+  const chosen = { viewports: [viewport], schemes: ["light"] } as const;
   const loading = details.status === "loading";
   return (
     <CanvasShell
@@ -52,11 +52,17 @@ export function PendingUseCase({
       sheet="panel"
       tab="browse"
       viewport={viewport}
-      zoom={loading ? TOUR_FITS[viewport] : undefined}
+      zoom={loading ? tourFit(chosen) : undefined}
+      zoomPlace={loading ? <TourZoom chosen={chosen} /> : undefined}
     >
       {details.status === "failed" ? (
         <>
-          <UseCaseEntryBar entry={entry} picked={1} steps={TOUR_STEPS} />
+          <UseCaseEntryBar
+            chosen={chosen}
+            entry={entry}
+            picked={1}
+            steps={TOUR_STEPS}
+          />
           <StageState state={details.status}>
             <DetailsCard details={details} kind={entry.kind} />
           </StageState>
@@ -64,11 +70,11 @@ export function PendingUseCase({
       ) : (
         <UseCaseStage
           chosen={chosen}
+          compact={viewport === "mobile"}
           entry={entry}
           filtered
           late
           steps={TOUR_STEPS}
-          zoom={TOUR_FITS[viewport]}
         />
       )}
     </CanvasShell>

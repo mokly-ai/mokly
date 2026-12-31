@@ -119,7 +119,7 @@ adapts design artboards, each a different tree. A product screen derives its
 states from real props instead. `specs/components/controls/parts/copy.ts`
 holds the settled copy of the controls on the Props tab.
 
-`specs/canvas/` holds the Canvas viewer family: 64 screens and 118 saved
+`specs/canvas/` holds the Canvas viewer family: 64 screens and 119 saved
 variants in eighteen folders, which the
 [Canvas inventory](../protocol/mokly-shell-canvas-inventory.md) lists. A
 screen opens as four frames on a dot-grid canvas, between the floating
@@ -128,7 +128,7 @@ and Inspect, set what a click on a frame does: Browse shows the entry with
 its Changes section, and Inspect shows the Layers tree above the selection's
 Detail and Props tabs. A pill on the canvas steps through the branch's
 changes. The `browse/` folder draws what Browse alone shows, and the `layers/` folder draws the
-states of the Layers tree. A use case opens as one row of step frames, and a
+states of the Layers tree. A use case opens as one row of its steps, and a
 removed entry as the frames of its previous version. Each mobile view draws
 the compact layout: one frame and the dock. Only the startup views of
 `specs/canvas/loading/` draw no chrome, because the shell draws none before

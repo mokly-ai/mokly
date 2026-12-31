@@ -151,8 +151,8 @@ export type DetailRead = (
 
 /**
  * The package's `detail` source. A private read that answers 401 runs the
- * access exchange once more and repeats the read once, because the catalogue
- * cookie lives 300 seconds and details load during navigation.
+ * access exchange once more and repeats the read once, because the sign-in of
+ * the catalogue cookie can end while the reader signs in again in another tab.
  */
 export function detailSource(reads: DetailReads): DetailRead {
   const transport = reads.transport ?? browserTransport;

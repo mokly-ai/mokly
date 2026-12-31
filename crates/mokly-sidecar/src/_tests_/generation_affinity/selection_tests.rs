@@ -80,6 +80,7 @@ fn calls_without_generations_keep_fifo_and_live_context_affinity() {
                 capture: None,
                 end_service: false,
                 expected_writes: None,
+                main_folders: None,
             }),
             false,
             0,

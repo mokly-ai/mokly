@@ -120,14 +120,26 @@ test("a package that the Vite setup of a base loads first keeps its repository f
     path.join(fixture.head, "node_modules/relative/index.js"),
     'exports.next = require("../../packages/counter").next;',
   );
+  await fixture.values(
+    fixture.root,
+    "dist/value.js",
+    'module.exports = `base ${require("third")}`;',
+  );
   const load = 'import relative from "relative";';
   await fixture.write(
     "vite.config.mjs",
-    `${load} export default { define: { SETUP: JSON.stringify(relative.next()) } };`,
+    `import fs from "node:fs"; import { registerHooks } from "node:module"; ${load}
+     registerHooks({ load: (url, context, next) => url.endsWith("/dist/value.js")
+       ? { format: "commonjs", source: fs.readFileSync(new URL(url), "utf8"), shortCircuit: true }
+       : next(url, context) });
+     export default { define: { SETUP: JSON.stringify(relative.next()) } };`,
   );
   await fixture.write(
     "src/review.mockup.ts",
-    reviewPage("[SETUP, relative.next()].join()", load),
+    reviewPage(
+      "[SETUP, relative.next(), imported.value].join()",
+      `${load} import * as imported from "imported";`,
+    ),
   );
   const bundle = await fixture.compile();
   const { repositoryLoads } = await fixture.sidecar.call<Definitions>(
@@ -136,11 +148,16 @@ test("a package that the Vite setup of a base loads first keeps its repository f
   );
   const { html } = await fixture.render(bundle);
   await fixture.sidecar.call("shutdown");
-  assert.match(html, /<body>base-third-1,base-third-2<\/body>/);
+  assert.match(html, /<body>base-third-1,base-third-2,base third<\/body>/);
   assert.deepEqual(names(repositoryLoads), {
     "node_modules/relative/index.js": [
       "packages/counter/src/index.js",
       "packages/counter/src/inner.js",
+    ],
+    "node_modules/imported/index.js": [
+      "packages/counter/src/index.js",
+      "packages/counter/src/inner.js",
+      "packages/values/dist/value.js",
     ],
   });
 });
@@ -196,8 +213,7 @@ for (const side of ["head", "base"] as const)
   test(`a repository file of the Vite ${side} keeps its own lookup options and the selected React`, async (context) => {
     const fixture = await installedPackages(context, side, {
       ...process.env,
-      // Node 22 drops the lookup options of a head under a custom `require` condition.
-      NODE_OPTIONS: `--preserve-symlinks${side === "base" ? " --conditions=require" : ""}`,
+      NODE_OPTIONS: "--preserve-symlinks --conditions=require",
     });
     const modules = path.join(fixture.head, "node_modules");
     const other = path.join(fixture.head, "other");

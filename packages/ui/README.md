@@ -296,8 +296,7 @@ static render shows the whole text.
 or buttons where the host handles the choice. `MetadataPath` draws a path in
 a code chip whose folder segments are breadcrumbs: a link to
 a folder's own page, or a button that reveals the folder. `FramesFilter` draws
-the Frames filter: the Mobile, Desktop, Light, and Dark toggles, or with
-`single` the radio pairs of one viewport and one scheme, the note of a
+the Frames filter: the Mobile, Desktop, Light, and Dark toggles, the note of a
 disabled toggle, such as `Light only`, and the change mark of a toggle that
 hides a changed view, whose wording the toggle names through
 `aria-describedby`. It holds the Highlight components switch, whose
@@ -697,7 +696,10 @@ and `row`. A `hidden` frame stays mounted, with its document, but takes no
 room in the grid or in Fit. `section-layout.ts` holds the padding, the gaps,
 and the reading size, which the section draws and Fit reads, so the two
 agree. A use case's section leaves more room at its top, for each step's
-description. `CanvasFrame`
+description. `groups` holds columns together, such as the views of one step:
+the columns of a group stand closer together than the groups, and each group's
+`head`, such as a `CanvasStepHead` with the step's number, link and
+description, stands above the labels of its frames. `CanvasFrame`
 draws one bare frame at its nominal `width` and `height` times the canvas's
 zoom, `--mbk-canvas-zoom`, with its label and size tag, and holds its
 document at the nominal size, scaled. A nominal size can hold a fraction of a
@@ -710,7 +712,8 @@ that its section gives. A use case's step frame takes the step's number as
 which makes its name a link with a chevron and an accessible name of the
 host's, and a `description`, which reads muted below the label. Its label
 keeps room around the link for the focus glow. `lightOnly` adds `Light only`
-after the name. `focusVisible` draws the focus glow on the frame's box while
+after the name. `under` names the head that the frame stands under, such as
+`Step 1 Welcome`, for assistive technology alone. `focusVisible` draws the focus glow on the frame's box while
 the host reports keyboard focus inside the frame's document. `held` marks a
 frame whose page takes no input, such as while the host waits for its
 document to apply a state; the host keeps the document itself from input,

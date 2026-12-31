@@ -1,14 +1,12 @@
 import path from "node:path";
 
+import { recordPassedCopies } from "./package-copies.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
 import { bareSpecifier } from "./specifier.js";
 import { listVitePath, recordVitePath } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
-import {
-  recordPassedCopies,
-  vitePackageCopies,
-} from "./vite-package-copies.js";
+import { vitePackageCopies } from "./vite-package-copies.js";
 import { customAlias, viteRenamed } from "./vite-plugin-lookup.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { SearchFailures } from "./vite-resolve-dispatch.js";

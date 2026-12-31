@@ -25,18 +25,32 @@ fn lab(loads: usize) -> Lab {
 fn a_failure_starts_one_rebuild_for_the_folder_until_an_edit() {
     let mut lab = lab(2);
     let folder = Event::new(lab.root.join(GEN), Kind::Directory);
-    assert_eq!(lab.loads.retry(&folder, false), None);
-    assert_eq!(lab.loads.retry(&folder, true), Some(Origin::Load));
+    assert_eq!(lab.loads.retry(&folder, false, &lab.observers()), None);
+    assert_eq!(
+        lab.loads.retry(&folder, true, &lab.observers()),
+        Some(Origin::Load)
+    );
     lab.loads
         .starts(&folder.path, Action::Rebuild, Origin::Load);
     lab.begin();
     lab.load(&[("a.stories.tsx", "a")]);
-    assert_eq!(lab.loads.retry(&folder, true), None, "the next one failed");
+    assert_eq!(
+        lab.loads.retry(&folder, true, &lab.observers()),
+        None,
+        "the next one failed"
+    );
     assert!(lab.takes(&[("specs/page.html", Kind::File)]));
     lab.begin();
-    assert_eq!(lab.loads.retry(&folder, true), None, "no load made it");
+    assert_eq!(
+        lab.loads.retry(&folder, true, &lab.observers()),
+        None,
+        "no load made it"
+    );
     lab.load(&[("a.stories.tsx", "a")]);
-    assert_eq!(lab.loads.retry(&folder, true), Some(Origin::Load));
+    assert_eq!(
+        lab.loads.retry(&folder, true, &lab.observers()),
+        Some(Origin::Load)
+    );
 }
 
 #[test]

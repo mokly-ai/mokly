@@ -140,8 +140,8 @@ Decision: one optional transport for every read in both lists, because the
 host can renew access to its private comparisons, previous versions,
 and live reads for the whole session. The package holds no credential.
 The transport also supports a token. A credentials setting was rejected,
-because the viewer cannot renew a host's access, such as a cookie that lives
-300 seconds.
+because the viewer cannot renew a host's access, such as a cookie that
+expires.
 
 ## Fail-Closed Rules
 

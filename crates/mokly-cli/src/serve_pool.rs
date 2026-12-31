@@ -18,6 +18,7 @@ use mokly_sidecar::wire::MethodResult;
 use crate::diagnostic_lines::DiagnosticLines;
 use crate::serve_eager_admission::EagerAdmission;
 use crate::serve_gate::Gate;
+use crate::serve_main_loads::MainLoads;
 use crate::serve_return::{self, ReturnAdmission};
 
 /// Committed classification completion records background work only.
@@ -46,6 +47,7 @@ pub(super) trait PoolScheduling: Foreground + BaseCompletion {
 pub(super) struct ServePool {
     inner: Arc<dyn SidecarPool>,
     gate: Arc<Gate>,
+    main_loads: Arc<MainLoads>,
 }
 
 impl ServePool {
@@ -58,7 +60,17 @@ impl ServePool {
             .return_wake
             .lock()
             .unwrap_or_else(|error| error.into_inner()) = Some(wake);
-        Self { inner, gate }
+        Self {
+            inner,
+            gate,
+            main_loads: Arc::default(),
+        }
+    }
+
+    /// Name the folders of `loads` in each current request that can load a `main.*`.
+    pub(super) fn with_main_loads(mut self, loads: Arc<MainLoads>) -> Self {
+        self.main_loads = loads;
+        self
     }
 
     /// Use the process diagnostic reporter for background return failures.
@@ -120,6 +132,7 @@ impl PoolScheduling for ServePool {
             gate: self.gate.clone(),
             base: Some(cancel),
             phase: Some(phase),
+            main_loads: self.main_loads.clone(),
         })
     }
 
@@ -133,6 +146,7 @@ impl PoolScheduling for ServePool {
             gate: self.gate.clone(),
             base,
             phase: None,
+            main_loads: self.main_loads.clone(),
         })
     }
     fn limit(&self) -> usize {
@@ -145,6 +159,7 @@ struct ScheduledPool {
     gate: Arc<Gate>,
     base: Option<Arc<dyn ChangeCancellation>>,
     phase: Option<Arc<dyn EagerAdmission>>,
+    main_loads: Arc<MainLoads>,
 }
 
 impl SidecarPool for ScheduledPool {
@@ -163,7 +178,14 @@ impl SidecarPool for ScheduledPool {
     fn observe_head_return(&self, wake: Weak<dyn ReturnWake>) {
         self.inner.observe_head_return(wake);
     }
-    fn request(&self, call: Call) -> Result<MethodResult> {
+    fn request(&self, mut call: Call) -> Result<MethodResult> {
+        if self.base.is_none() {
+            match &mut call {
+                Call::ReadStorybook(params) => params.main_folders = self.main_loads.folders(),
+                Call::Bundle(request) => request.main_folders = self.main_loads.folders(),
+                _ => {}
+            }
+        }
         let _activity = self.gate.activity();
         let _foreground = self.base.is_none().then(|| self.gate.foreground());
         let admission = match (&self.base, &self.phase) {

@@ -190,6 +190,7 @@ fn bundle(pool: &Pool) -> results::Bundle {
             capture: None,
             end_service: false,
             expected_writes: None,
+            main_folders: None,
         }))
         .unwrap()
     else {

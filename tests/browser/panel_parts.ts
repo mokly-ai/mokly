@@ -21,7 +21,7 @@ export function changesSection(scope: Page | Locator): Locator {
 export type FramesToggleName = "mobile" | "desktop" | "light" | "dark";
 
 /**
- * One toggle of the Frames filter, or each toggle when no name is given, in a
+ * One checkbox of the Frames filter, or each one when no name is given, in a
  * tab that is selected or not.
  */
 export function framesToggle(
@@ -29,7 +29,7 @@ export function framesToggle(
   name?: FramesToggleName,
 ): Locator {
   return scope.locator(
-    name ? `[data-frames-toggle="${name}"]` : "[data-frames-toggle]",
+    `[type="checkbox"][data-frames-toggle${name ? `="${name}"` : ""}]`,
   );
 }
 

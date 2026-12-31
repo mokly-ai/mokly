@@ -40,6 +40,7 @@ pub(super) fn bundle_request(modules: &[&str]) -> BundleRequest {
         }),
         end_service: false,
         expected_writes: None,
+        main_folders: None,
     }
 }
 

@@ -60,7 +60,8 @@ export function InspectSection({
   title,
 }: {
   children: ReactNode;
-  count?: number | undefined;
+  /** The count, or its drawing for each state of the Frames filter. */
+  count?: ReactNode;
   /** The panel opens scrolled to this section. */
   initial?: boolean | undefined;
   title: string;
