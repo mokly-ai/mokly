@@ -12,4 +12,6 @@ export const preloadedCode = options.some((value) =>
 // See nodejs/node#57327.
 const [major, minor = 0] = process.versions.node.split(".").map(Number);
 export const mixedLoadHooksSupported =
-  (major !== 22 || minor >= 23) && (major !== 24 || minor >= 12);
+  (major !== 22 || minor >= 23) &&
+  (major !== 24 || minor >= 12) &&
+  (major !== 25 || minor >= 1);

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { nativeRequire } from "./node-require.js";
 import { inside } from "./path-scope.js";
+import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { filename } from "./postcss-read-options.js";
 import { resolveStorybookNextIo } from "./storybook-vite-next-io.js";
 
@@ -40,6 +41,7 @@ function installHooks(): void {
 }
 
 const originalModule = "mokly-original";
+const node22 = process.versions.node.startsWith("22.");
 
 const loadStorybookModule: LoadHookSync = (url, context, next) => {
   if (!url.startsWith("file:")) return next(url, context);
@@ -57,8 +59,9 @@ const loadStorybookModule: LoadHookSync = (url, context, next) => {
   try {
     loaded = next(url, context);
   } catch (error) {
-    // Some Node releases reject CommonJS that the default loader leaves for Node to read.
+    // An asynchronous loader can leave CommonJS source for Node to read.
     if (
+      mixedLoadHooksSupported ||
       (context.format != null && context.format !== "commonjs") ||
       !(error instanceof Error) ||
       !("code" in error) ||
@@ -74,7 +77,8 @@ const loadStorybookModule: LoadHookSync = (url, context, next) => {
       shortCircuit: true,
     };
   }
-  return nativeRequire(context, loaded);
+  // The hooks of Vite do this in the other releases, for the modules of Vite only.
+  return node22 ? nativeRequire(context, loaded) : loaded;
 };
 
 function storybookModuleSource(

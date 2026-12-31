@@ -6,6 +6,8 @@ import type { ResolveFnOutput, ResolveHookSync } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { missingFile } from "./file-digests.js";
+import { nativeRequire } from "./node-require.js";
+import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { bareSpecifier } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
@@ -122,6 +124,13 @@ function installHooks(): void {
       } finally {
         if (scope && setup) scope.record = setup;
       }
+    },
+    load(url, context, nextLoad) {
+      const paths = viteConfigLookup()?.paths;
+      const loaded = nextLoad(url, context);
+      return paths && (!mixedLoadHooksSupported || mappedSide(paths))
+        ? nativeRequire(context, loaded)
+        : loaded;
     },
   });
   installed = true;

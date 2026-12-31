@@ -5,7 +5,9 @@ import { pathToFileURL } from "node:url";
 import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { installStateFiles } from "./install-state-files.js";
+import { nativeRequire } from "./node-require.js";
 import { inside, repositoryOwned } from "./path-scope.js";
+import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { FreshViteWorker } from "./vite-errors.js";
 import { linkedFile, nodeFile, resolveNodeFile } from "./vite-node-files.js";
 import { mappedPaths, recordNodeImport } from "./vite-node-loads.js";
@@ -107,6 +109,14 @@ export function withViteNodePeers<T>(
         const { href } = pathToFileURL(peer);
         if (paths) recordNodeImport(context, href);
         return { url: href, shortCircuit: true };
+      },
+      load(url, context, nextLoad) {
+        const generation = active.getStore();
+        const loaded = nextLoad(url, context);
+        return generation &&
+          (!mixedLoadHooksSupported || mappedPaths(generation))
+          ? nativeRequire(context, loaded)
+          : loaded;
       },
     });
     installed = true;
