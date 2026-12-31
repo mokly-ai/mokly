@@ -22,6 +22,13 @@ starts at the Vite root starts there at the same folder of that installation. So
 when both sides have the same installation, they take the same copy of each
 package.
 
+A file can import its own package by name, also when the Vite root has a package
+of that name. When the search from the Vite root finds only installed packages
+with another `name` or `version`, both sides take the installed package. When it
+finds a link to a repository folder, or an installed copy with the same `name`
+and `version`, the base keeps its own file. The files behind such a link or in
+such a copy can be those of the head.
+
 Decision: one search order gives the copy that a lookup selects and the inputs
 that it records, on both sides. Rejected: an order of its own for the inputs,
 because Changes then shows a page as changed, or finds no React, when only the

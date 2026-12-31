@@ -124,7 +124,8 @@ export class ViteLookup {
       if (!resolved || resolved.meta?.["vite:alias"]?.noResolved) continue;
       const file = viteFile(resolved.id);
       const selected = file && (await canonicalCandidate(file));
-      if (selected && !keeps(() => selected.file)) continue;
+      const reached = reachedName(request);
+      if (selected && !keeps(() => selected.file, reached ?? "")) continue;
       if (file && selected) {
         await recordViteImport(this, plan, target, file, state);
         const confined = await this.resolveFile(
@@ -141,7 +142,6 @@ export class ViteLookup {
         if (resolved.external && this.mockFiles.has(confined))
           resolved = { ...resolved, external: false };
       }
-      const reached = reachedName(request);
       return { resolved, importer: candidate, source: target, reached };
     }
     recordMissingVitePath(this, target, from, this.pathOptions);
