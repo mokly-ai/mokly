@@ -1216,13 +1216,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Setup loads, the Mokly plugin, runner fetches, stylesheet imports, React
   peers, and external imports use it on both sides. Its `withOwnerAlias`
   applies an owner alias first, when `ownerAliases` gives one. It then applies
-  its own aliases, and tries each importer from
-  [`vite-lookup-paths.ts`](./vite-lookup-paths.ts): the original path, its mapped
+  its own aliases, and tries each candidate of `viteSearchPlan` in
+  [`vite-search-plan.ts`](./vite-search-plan.ts): the original path, its mapped
   installation path, then `node_modules` at each package root. On a side whose
-  selected installation is not its source root, such as the base,
-  `viteKeepsResult` checks a result of the original path, in the config,
-  module, external, and stylesheet lookups alike. A repository importer keeps
-  it only inside the source root. An installed importer keeps it only inside
+  selected installation is not its source root, such as the base, the `keeps`
+  rule of the first candidate checks a result of the original path, in the
+  config, module, external, and stylesheet lookups alike. A repository importer
+  keeps it only inside the source root. An installed importer keeps it only inside
   the roots that `ModulePaths.location` accepts: the source root, the
   repository mapping, and the selected dependency roots. Any other result
   counts as not found, so the lookup goes on to the next importer and the
@@ -1234,10 +1234,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   configured root that is not an ancestor of the configuration folder. The
   lookup from the installation root walks up through each parent
   `node_modules` folder, so it finds the copy above the installation. The
-  boundary check of `ModulePaths.location` then rejects that copy. It records
-  package root candidates. `nodeEntry` asks Vite's server environment for the
+  boundary check of `ModulePaths.location` then rejects that copy. For a lookup
+  that Vite starts at its root, the plan of such a side asks from the mapped
+  Vite root before the importer, under the
+  [copy rules](../../../../docs/protocol/mokly-vite-adapter-packages.md#the-copy-that-a-lookup-selects).
+  The `folders` of a plan give the order of its search to the record of its
+  inputs. A plan also records the package root candidates. `nodeEntry` asks Vite's server environment for the
   file that Node will load, from an existing importer at or above each
-  candidate. Config imports, React peers, and external resolution use it,
+  candidate, or through `viteRootedFetch` from the Vite root of the candidate. Config imports, React peers, and external resolution use it,
   including when `resolve` receives an external result without a file.
   `mockPackages` and `mockFiles` hold the packages and the files that the
   selected Storybook preview mocks. An import of one of them resolves to a
@@ -1693,7 +1697,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `recordVitePath` records the directories where a new file can win over the
   selected file, and `ViteLookup` uses it for the path imports of JavaScript.
   For a package import, both use `recordVitePackage`, which calls
-  `recordNearerPackages`. `viteProbe` leaves out a place that a link puts
+  `recordNearerPackages`, and `recordPassedCopies` of
+  [`vite-package-copies.ts`](./vite-package-copies.ts), which records each absent
+  file that can supply the import in the copies that the search passed. `viteProbe` leaves out a place that a link puts
   outside the allowed roots or that cannot be read, so such a place fails no
   request. For Vite's plain CSS resolver, `recordVitePublicFile` records the
   public file of a path from the root. Vite asks this resolver only for a path
@@ -1722,7 +1728,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`vite-plugin-lookup.ts`](./vite-plugin-lookup.ts) gives the package lookups
   that a plugin makes with its own resolver, such as Tailwind's for `@plugin`
   and `@config`, the selected installation and the package roots after Vite's
-  lookup. A repository file comes from the side that compiles. The workspace
+  lookup. A repository file comes from the side that compiles, unless the plan
+  gives its place to a copy of the Vite root. The workspace
   source step does not apply to these names. `viteRenamed` finds an alias to a
   package that Vite's own lookup misses. Each other result without a file, such
   as an excluded module, stays.
