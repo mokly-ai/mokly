@@ -26,7 +26,6 @@ import { withStorybookIo } from "./storybook-load.js";
 import { evaluatedMain } from "./storybook-main-candidate.js";
 import { MainChanges } from "./storybook-main-changes.js";
 import type { MainMessage } from "./storybook-main-messages.js";
-import { walkFolders } from "./storybook-main-walk.js";
 import {
   observeHelpers,
   observeWrites,
@@ -74,7 +73,7 @@ function moduleDigest(file: string): string | null {
 }
 
 async function read(
-  { common, base, field, folders, walked }: MainRequest,
+  { common, base, field, walks }: MainRequest,
   paths: ModulePaths,
 ): Promise<Outcome> {
   const changes = new MainChanges(paths.sourceRoot, post);
@@ -101,11 +100,11 @@ async function read(
   observeWrites(changes);
   let helped = false;
   observeHelpers((running) => {
-    if (!helped && folders)
-      post({
-        kind: "walk",
-        walk: walkFolders(paths.sourceRoot, folders, walked),
-      });
+    if (!helped && walks) {
+      const done = new Int32Array(new SharedArrayBuffer(4));
+      post({ kind: "walk", done });
+      Atomics.wait(done, 0, 0);
+    }
     helped = true;
     post({ kind: "helper", running });
   });

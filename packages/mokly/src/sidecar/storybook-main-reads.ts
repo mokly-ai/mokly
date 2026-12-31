@@ -47,7 +47,7 @@ export class MainReads {
   #helped = false;
   #running = 0;
 
-  add(message: Exclude<MainMessage, { kind: "result" }>): void {
+  add(message: Exclude<MainMessage, { kind: "result" | "walk" }>): void {
     if (message.kind === "input")
       this.#read(this.#inputs, message.file, message.digest);
     else if (message.kind === "read")
@@ -68,8 +68,7 @@ export class MainReads {
       if (!this.#helped)
         for (const [file, content] of message.contents)
           this.#found.set(file, content);
-    } else if (message.kind === "walk") this.walk = message.walk;
-    else if (message.kind === "left")
+    } else if (message.kind === "left")
       for (const [file, content] of message.contents)
         this.#leave(file, content);
     else {

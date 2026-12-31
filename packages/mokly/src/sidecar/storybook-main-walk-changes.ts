@@ -4,17 +4,14 @@ import { setTimeout } from "node:timers/promises";
 
 import type { FolderEntries } from "../generated/sidecar/FolderEntries.js";
 
-import {
-  folderIdentity,
-  pathContent,
-  treeContents,
-} from "./storybook-main-folders.js";
+import { pathContent, treeContents } from "./storybook-main-folders.js";
 import type { PathContent } from "./storybook-main-folders.js";
 import {
   allowed,
   entryStat,
   outputFolder,
   rootStat,
+  sameFolder,
   skipped,
   unchanged,
   wayTo,
@@ -83,8 +80,7 @@ function comparedFolders(
   for (const [folder, before] of walk.above) {
     const now = entryStat(folder);
     if (settled.has(path.dirname(folder))) settled.add(folder);
-    else if (now?.isDirectory() && folderIdentity(now) !== before.identity)
-      made(folder);
+    else if (now?.isDirectory() && !sameFolder(now, before.stat)) made(folder);
   }
   for (const [folder, before] of walk.folders) {
     if (settled.has(folder) || settled.has(path.dirname(folder))) {
@@ -104,13 +100,13 @@ function comparedFolders(
       if (content !== undefined) changes.contents.set(folder, content);
       continue;
     }
-    if (folderIdentity(now) !== before.identity) {
+    if (!sameFolder(now, before.stat)) {
       made(folder);
       continue;
     }
     if (unchanged(before, now)) continue;
     changes.entries.set(folder, {
-      found: before.modified,
+      found: String(before.stat.mtimeNs),
       left: String(now.mtimeNs),
     });
     const names = new Set(folderEntries(folder));
@@ -127,7 +123,7 @@ function comparedFolders(
       if (stat.isDirectory()) {
         const last = walk.folders.get(file);
         const watched = !skipped.has(name) && file !== outputFolder(root);
-        if (watched && last?.identity !== folderIdentity(stat)) made(file);
+        if (watched && !(last && sameFolder(last.stat, stat))) made(file);
       } else if (!before.names.has(name) || changedAt(stat) >= started) {
         const content = pathContent(file);
         if (content !== undefined) changes.contents.set(file, content);

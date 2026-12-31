@@ -3,7 +3,6 @@ import type { MainLoad } from "../generated/sidecar/MainLoad.js";
 import { SidecarError } from "./errors.js";
 import type { MainField, MainResults } from "./load-storybook-main.js";
 import type { PathContent } from "./storybook-main-folders.js";
-import type { FolderWalk } from "./storybook-main-walk.js";
 import { encodeFrame } from "./transport.js";
 
 /** What the worker of one `main.*` load tells its parent, at the time that it happens. */
@@ -18,8 +17,11 @@ export type MainMessage<Field extends MainField = MainField> =
   | { kind: "found"; contents: ReadonlyMap<string, PathContent> }
   /** What a path holds directly after a call that changed it or a folder above it. */
   | { kind: "left"; contents: ReadonlyMap<string, PathContent> }
-  /** The folders of the source roots directly before the first process or thread of the load. */
-  | { kind: "walk"; walk: FolderWalk }
+  /**
+   * The first process or thread of the load is about to start. The worker waits until the parent
+   * looked at the folders of the source roots and wrote into `done`.
+   */
+  | { kind: "walk"; done: Int32Array }
   /** The load started or ended a process or a thread, which can write files too. */
   | { kind: "helper"; running: boolean }
   | { kind: "result"; result: Omit<MainResults[Field], "inputs"> };

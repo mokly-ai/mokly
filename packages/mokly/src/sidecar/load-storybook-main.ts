@@ -16,6 +16,7 @@ import type { StorybookInputs } from "./storybook-inputs.js";
 import { withStorybookIo } from "./storybook-load.js";
 import type { MainMessage } from "./storybook-main-messages.js";
 import { MainReads } from "./storybook-main-reads.js";
+import { walkFolders } from "./storybook-main-walk.js";
 import type { FolderWalk } from "./storybook-main-walk.js";
 
 // The workspace devDependency pins the Storybook versions used by the tests.
@@ -33,10 +34,8 @@ export interface MainRequest {
   base: string;
   side: MainSide;
   field: MainField;
-  /** The absolute folders of `watchMainFolders`. */
-  folders?: MainFolders;
-  /** What the last walk for this `main.*` found. */
-  walked?: FolderWalk["folders"];
+  /** Whether the parent looks at the folders before the first process or thread. */
+  walks: boolean;
 }
 
 export interface MainResult {
@@ -98,11 +97,9 @@ export async function loadMain<Field extends MainField>(
   } catch (error) {
     return { error: failure(error), inputs: new Map() };
   }
-  const base = path.join(directory, "main");
-  const walked = lastWalks.get(base);
   const result = await runMain<Field>({
     common,
-    base,
+    base: path.join(directory, "main"),
     side: {
       sourceRoot: root,
       configurationDirectory,
@@ -110,13 +107,7 @@ export async function loadMain<Field extends MainField>(
       moduleResolution,
     },
     field,
-    ...(mainFolders && {
-      folders: {
-        roots: mainFolders.roots.map((folder) => path.join(root, folder)),
-        known: mainFolders.known.map((folder) => path.join(root, folder)),
-      },
-      ...(walked && { walked }),
-    }),
+    walks: mainFolders !== undefined,
   });
   observeStorybookInput(
     result.inputs,
@@ -131,11 +122,7 @@ export async function loadMain<Field extends MainField>(
 }
 
 let mainFolders: MainFolders | undefined;
-/**
- * What the last walk of each `main.*` found. A copy for the worker takes time, so a `main.*` whose
- * last load started no process and no thread has none.
- */
-const lastWalks = new Map<string, FolderWalk["folders"]>();
+let lastWalk: FolderWalk | undefined;
 
 /**
  * Take the folders in which each later load finds what its processes and threads change. Without
@@ -143,6 +130,16 @@ const lastWalks = new Map<string, FolderWalk["folders"]>();
  */
 export function watchMainFolders(folders: MainFolders | undefined): void {
   mainFolders = folders;
+}
+
+/** Look at the folders of `watchMainFolders` in `root`. */
+function walkMainFolders(root: string): FolderWalk | undefined {
+  if (!mainFolders) return undefined;
+  const { roots, known } = mainFolders;
+  const at = (folder: string) => path.join(root, folder);
+  const folders = { roots: roots.map(at), known: known.map(at) };
+  lastWalk = walkFolders(root, folders, lastWalk?.folders);
+  return lastWalk;
 }
 
 async function runMain<Field extends MainField>(
@@ -171,7 +168,14 @@ async function runMain<Field extends MainField>(
     return await new Promise<MainResults[Field]>((resolve) => {
       let failure: unknown;
       worker.on("message", (message: MainMessage<Field>) => {
-        if (message.kind !== "result") reads.add(message);
+        if (message.kind === "walk") {
+          try {
+            reads.walk = walkMainFolders(request.side.sourceRoot);
+          } finally {
+            Atomics.store(message.done, 0, 1);
+            Atomics.notify(message.done, 0);
+          }
+        } else if (message.kind !== "result") reads.add(message);
         else
           resolve({
             ...message.result,
@@ -190,8 +194,6 @@ async function runMain<Field extends MainField>(
     });
   } finally {
     await worker.terminate();
-    if (reads.walk) lastWalks.set(request.base, reads.walk.folders);
-    else lastWalks.delete(request.base);
     if (onLoad) onLoad(await reads.load(request.side.sourceRoot));
   }
 }

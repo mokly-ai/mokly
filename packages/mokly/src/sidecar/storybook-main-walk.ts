@@ -4,11 +4,7 @@ import path from "node:path";
 import type { MainFolders } from "../generated/sidecar/MainFolders.js";
 
 import { inside, sourceFile } from "./path-scope.js";
-import {
-  folderIdentity,
-  folderNames,
-  pathContent,
-} from "./storybook-main-folders.js";
+import { folderNames, pathContent } from "./storybook-main-folders.js";
 import type { PathContent } from "./storybook-main-folders.js";
 
 // The worker of a load watches the calls of `fs`, and these reads must stay out of its record.
@@ -27,15 +23,11 @@ export const skipped = new Set([
 ]);
 
 interface NamedFolder {
-  identity: string;
+  stat: fs.BigIntStats;
   names: Set<string>;
 }
 
 interface WalkedFolder extends NamedFolder {
-  /** When an entry last appeared, left, or got another name, in nanoseconds since 1970. */
-  modified: string;
-  /** When the system last recorded a change. A program can set `modified` back, but not this. */
-  changed: string;
   /** The names of `names` that are folders. */
   inner: string[];
 }
@@ -110,8 +102,7 @@ export function walkFolders(
       }
       if (!stat || !allowed(root, file)) break;
       const names = file === folder ? undefined : folderNames(file);
-      if (names)
-        walk.above.set(file, { identity: folderIdentity(stat), names });
+      if (names) walk.above.set(file, { stat, names });
     }
     if (allowed(root, folder)) visit(folder, rootStat);
   }
@@ -132,13 +123,10 @@ function walkedFolder(
     let tries = 3;
     // An entry can change between the two reads, and the time must belong to the names.
     do {
-      const { mtimeNs, ctimeNs } = now;
       const entries = readdirSync(folder, { withFileTypes: true });
       const inner = entries.filter((entry) => entry.isDirectory());
       read = {
-        identity: folderIdentity(now),
-        modified: String(mtimeNs),
-        changed: String(ctimeNs),
+        stat: now,
         names: new Set(entries.map((entry) => entry.name)),
         inner: inner.map((entry) => entry.name),
       };
@@ -150,12 +138,24 @@ function walkedFolder(
   }
 }
 
-/** Whether the folder with the state `stat` still holds what `walked` tells. */
-export function unchanged(walked: WalkedFolder, stat: fs.BigIntStats): boolean {
+/** Whether two states of a path belong to one folder. */
+export function sameFolder(left: fs.BigIntStats, right: fs.BigIntStats) {
   return (
-    walked.identity === folderIdentity(stat) &&
-    walked.modified === String(stat.mtimeNs) &&
-    walked.changed === String(stat.ctimeNs)
+    left.ino === right.ino &&
+    left.dev === right.dev &&
+    left.birthtimeNs === right.birthtimeNs
+  );
+}
+
+/**
+ * Whether no entry of the folder of `walked` changed before `stat`. A program can set the time of
+ * the last entry back, but not the time of the last change.
+ */
+export function unchanged(walked: NamedFolder, stat: fs.BigIntStats): boolean {
+  return (
+    sameFolder(walked.stat, stat) &&
+    walked.stat.mtimeNs === stat.mtimeNs &&
+    walked.stat.ctimeNs === stat.ctimeNs
   );
 }
 
