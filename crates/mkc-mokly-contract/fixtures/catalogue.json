@@ -264,6 +264,7 @@
             "kind": "changed",
             "status": "ready"
           },
+          "live": true,
           "viewport": "mobile"
         },
         {

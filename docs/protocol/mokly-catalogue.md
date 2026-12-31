@@ -64,6 +64,8 @@ Each current and removed record keeps `kind`, `path`, `title`, `tags`,
 `variantOf`, `previousPath`, `changes`, `details.sourcePath` and the other
 fields of its kind, such as `colorSchemes`, `views`, a component's slots, or a
 use case's `steps`. Each view keeps `viewport`, `colorScheme` and `comparison`.
+Only a current view can carry the
+[live marker](./mokly-live-screens.md#which-views-run-live).
 The prop schema, the props, the controls, the description and every document key
 travel in the [entry details](./mokly-entry-details.md#entries-and-views), under
 the [index decision](./mokly-shell-delivery.md#routes). The record of a current

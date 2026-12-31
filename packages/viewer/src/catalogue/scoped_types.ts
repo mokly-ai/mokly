@@ -11,7 +11,6 @@ import type {
   CatalogueUseCase,
   CatalogueView,
   DetailMetadata,
-  DetailView,
   DocumentKey,
   EntryDetail,
   RemovedCatalogueComponent,
@@ -43,8 +42,7 @@ export type ShellCatalogueUsage =
   CatalogueUsage | { readonly status: "omitted" };
 
 /** One index view with the usage, review state, and evidence its entry's detail carries. */
-export interface ShellCatalogueView
-  extends CatalogueView, Pick<DetailView, "live"> {
+export interface ShellCatalogueView extends CatalogueView {
   documentKey: DetailField<string>;
   usage: ShellCatalogueUsage;
   state?: ReviewState;

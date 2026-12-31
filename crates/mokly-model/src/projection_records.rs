@@ -47,6 +47,7 @@ pub(crate) fn visual(
                 viewport,
                 color_scheme: key.color_scheme,
                 comparison: comparison(status),
+                live: None,
             })
         })
         .collect();

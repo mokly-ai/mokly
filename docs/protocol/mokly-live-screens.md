@@ -1,6 +1,6 @@
 # Live Screens
 
-Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The live port of Serve waits for Milestone 7 (`plans/live-screens.md#milestone-7-serve`), and the viewer and Browse tab wait for Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`).
+Status: The `live` setting waits for a naming decision in Milestone 3 of the live screens plan (`plans/live-screens.md#milestone-3-browser-compile`). The viewer and Browse tab wait for Milestone 8 (`plans/live-screens.md#milestone-8-viewer-and-frames`).
 
 A live screen is a frame of the Browse tab that runs the team's own code for
 its view. Its state, its effects, and its event handlers run, so a reader can
@@ -61,11 +61,15 @@ turns it off with `live: false`. An opt-in that is off by default was rejected,
 and so was a cloud setting for public projects. Decision: only the head side
 compiles a browser bundle, because a comparison reads static renders only.
 
-Each view of an entry detail carries `live: true` exactly when it is a live
-view. The marker is an
-[additive optional field](./mokly-catalogue-serialization.md#versions), so it
-keeps the detail version. A detail without the marker gives static frames, so
-every publication of an earlier release stays static.
+The [catalogue index](./mokly-catalogue.md#index-records) carries `live: true`
+on each view that can run live. Serve marks an eligible view before the first
+render and browser compile. It removes the marker if the saved render or the
+browser compile rules out live delivery. A view without the marker stays
+static. No view of a removed entry carries the marker.
+
+Decision: the marker belongs in the index, not in the entry detail. The
+frame needs it to choose its origin and sandbox before the first load. A
+[standby](./mokly-shell-standby.md) loads from the index alone.
 
 ## Where A Live Screen Runs
 

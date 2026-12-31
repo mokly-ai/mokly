@@ -6,7 +6,7 @@ use crate::namespace;
 use crate::output::validation::hexadecimal;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{CatalogueChanges, ChangeKind, ChangesStatus};
-use crate::public_records::RemovedCatalogueRecord;
+use crate::public_records::{CatalogueVisual, RemovedCatalogueRecord};
 use crate::public_validation::{detail_id, hash, invalid, metadata, visual};
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
@@ -32,11 +32,11 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     for removed in &index.removed_entries {
         let parent = match &removed.entry {
             RemovedCatalogueRecord::Screen(record) => {
-                visual(&record.fields.visual)?;
+                historical_visual(&record.fields.visual)?;
                 record.variant_of.as_deref()
             }
             RemovedCatalogueRecord::Component(record) => {
-                visual(&record.fields.visual)?;
+                historical_visual(&record.fields.visual)?;
                 record.variant_of.as_deref()
             }
             _ => None,
@@ -85,4 +85,11 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
         }
     }
     Ok(())
+}
+
+fn historical_visual(record: &CatalogueVisual) -> Result<(), ReadError> {
+    if record.views.iter().any(|view| view.live.is_some()) {
+        return Err(invalid(ContractViolation::UnknownField));
+    }
+    visual(record)
 }

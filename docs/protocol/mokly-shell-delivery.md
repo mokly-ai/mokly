@@ -72,7 +72,8 @@ and `removedEntries`. The record of a current parent, of an entry without
 variants and of a removed entry carries the `detailId` of its detail file. A
 current variant record carries none, because its parent's family file serves
 it. Each view of a screen or component carries `viewport`, `colorScheme` and
-`comparison`, and its `documentKey` travels in the
+`comparison`. A current view can also carry the
+[live marker](./mokly-live-screens.md#which-views-run-live). Its `documentKey` travels in the
 [entry details](./mokly-entry-details.md#entries-and-views).
 
 No record carries `usage` or `resourceEvidence`. In Serve the index carries
@@ -80,7 +81,7 @@ No record carries `usage` or `resourceEvidence`. In Serve the index carries
 `documentKey`, every stylesheet bundle and its assets, and any consumer bundle
 generation. It is wider than a live prop render needs, on purpose: a narrower
 hash could miss an input and keep a stale descriptor. A static build has no
-`live` field. The index is canonical JSON.
+top-level `live` field. The index is canonical JSON.
 
 ## Document Keys
 
@@ -149,10 +150,11 @@ detail file. This includes rebuilds, Changes status updates, bundle changes,
 and on-demand renders. Serve may combine completions into one publication.
 An index or detail GET starts no render or Git command. A failed candidate
 leaves the last published state in place.
-Each publication replaces the index and the detail files in one step and
-raises `revision` by one. The index of each publication lists the `detailId`
-of each of its files. A family whose content does not change keeps the
-`detailId` and the bytes of its file, apart from `revision`. The event stream
+Each publication installs the index and any changed detail files in one step.
+It raises `revision` by one. The index of each publication lists the
+`detailId` of each of its files. A family whose content does not change keeps
+its `detailId` and the bytes of its file, apart from the served `revision`.
+A change to live markers alone replaces only the index. The event stream
 writes one message per publication whose
 `id` is the new revision and whose `data` is the server's `deploymentId`, and
 one message with the current values on every new connection.

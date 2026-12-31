@@ -189,11 +189,6 @@ impl<'a> ViewRead<'a> {
         self.view.same_document.is_some()
     }
 
-    /// Whether this current view has a browser runtime.
-    pub fn live(&self) -> bool {
-        self.view.live.is_some()
-    }
-
     /// Build this view's records from its positions. They borrow the table records.
     pub fn usage(&self) -> UsageRead<'a> {
         detail_usage_read::read(self.table, &self.view.usage)

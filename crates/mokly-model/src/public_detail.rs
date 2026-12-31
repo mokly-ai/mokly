@@ -76,10 +76,6 @@ pub struct DetailView {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub same_document: Option<True>,
-    /// Present as true when this current view has a browser runtime.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub live: Option<True>,
 }
 
 /// One group of current or affected uses of a component.

@@ -11,7 +11,6 @@ use mokly_graph::workers::ComparisonTask;
 use mokly_model::catalogue::CatalogueModel;
 use mokly_model::namespace;
 use mokly_model::public_detail::EntryDetail;
-use mokly_model::public_index::True;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::error::{Error, InternalError, Result};
@@ -133,9 +132,9 @@ impl Writes<'_, '_> {
             }
             None => return Err(InternalError::IncompleteDocuments.into()),
         };
-        let document = write_document(self.writer, plan, &rendered, self.live)?;
+        let usage = write_document(self.writer, plan, &rendered, self.live)?;
         if plan.viewport.is_some() {
-            apply_document(self.model, self.details, plan, document);
+            apply_usage(self.model, self.details, plan, usage);
         }
         Ok(())
     }
@@ -147,7 +146,7 @@ pub(crate) fn write_document(
     plan: &DocumentPlan,
     artifact: &Artifact,
     live: Option<&LiveBuild>,
-) -> Result<WrittenDocument> {
+) -> Result<CatalogueUsage> {
     let route = &plan.route;
     let document = artifact.document.as_ref().ok_or_else(|| Error::Invalid {
         path: route.clone(),
@@ -165,38 +164,30 @@ pub(crate) fn write_document(
     if let Some(live) = live {
         live.record_staged(plan, is_live);
     }
-    Ok(WrittenDocument {
-        usage: document.usage.clone(),
-        live: is_live.then_some(True),
-    })
+    Ok(document.usage.clone())
 }
 
-pub(crate) struct WrittenDocument {
-    usage: CatalogueUsage,
-    live: Option<True>,
-}
-
-/// Attach the staged fields of every planned view before projecting the details.
+/// Attach the usage of every staged view before projecting the details.
 pub(crate) fn apply_staged(
     generation: &dyn RenderGeneration,
     details: &mut BTreeMap<String, EntryDetail>,
-    documents: &mut BTreeMap<String, WrittenDocument>,
+    documents: &mut BTreeMap<String, CatalogueUsage>,
 ) -> Result<()> {
     let model = &generation.catalogue().model;
     for plan in generation.plans().values() {
-        let document = documents
+        let usage = documents
             .remove(&plan.route)
             .ok_or(InternalError::IncompleteDocuments)?;
-        apply_document(model, details, plan, document);
+        apply_usage(model, details, plan, usage);
     }
     Ok(())
 }
 
-fn apply_document(
+fn apply_usage(
     model: &CatalogueModel,
     details: &mut BTreeMap<String, EntryDetail>,
     plan: &DocumentPlan,
-    document: WrittenDocument,
+    usage: CatalogueUsage,
 ) {
     let entry = &model.entries[plan.entry];
     if let Some(detail) = details.get_mut(&entry.metadata.path)
@@ -204,7 +195,6 @@ fn apply_document(
             Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
         })
     {
-        view.usage = document.usage;
-        view.live = document.live;
+        view.usage = usage;
     }
 }

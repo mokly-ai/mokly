@@ -6,6 +6,29 @@ use crate::index_values::{ColorScheme, Viewport};
 use super::support::{parse, valid};
 
 #[test]
+fn an_additive_live_marker_does_not_change_receiver_views() {
+    let mut document = valid();
+    let before = parse(&document).unwrap();
+    document["screens"][0]["views"][0]["live"] = serde_json::json!(true);
+    document["components"][0]["views"][0]["live"] = serde_json::json!(true);
+    let after = parse(&document).unwrap();
+    assert_eq!(
+        after.current_screens()[0].views,
+        before.current_screens()[0].views
+    );
+    assert_eq!(
+        after.changes_count().unwrap().total(),
+        before.changes_count().unwrap().total()
+    );
+    assert!(after.takes_comment(
+        "components/action",
+        Viewport::Desktop,
+        ColorScheme::Light,
+        true
+    ));
+}
+
+#[test]
 fn counted_records_and_screens_keep_the_published_order_and_titles() {
     let index = parse(&valid()).unwrap();
     assert_eq!(

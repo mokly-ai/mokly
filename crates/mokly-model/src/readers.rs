@@ -287,3 +287,7 @@ mod reader_privacy_tests;
 #[cfg(test)]
 #[path = "_tests_/reader_null_tests.rs"]
 mod reader_null_tests;
+
+#[cfg(test)]
+#[path = "_tests_/reader_live_tests.rs"]
+mod reader_live_tests;

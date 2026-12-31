@@ -1,7 +1,7 @@
 {
   "moklyVersion": "0.0.0",
   "files": {
-    "catalogue.json": "f25cb7080b5d4db9edef38b09536776febf40e5f6d303700f894932f71ff346f",
+    "catalogue.json": "8e360ef5bcb7e244ccf90b2fdb1c3da2ae3efd6dfbaef9e3f79356bd895d5063",
     "cli-errors.json": "44fa80f5ebadffc97828af82df9c93a79ff2da025373401cc38135d29ff0ab4b",
     "dogfood.tar.gz": "b0e82d68acbe6b0a084bae89f615acb7e4c01488d5fc6af109cfc89d6753f536",
     "export-ownership-v3.json": "3f9d7fed25844c93670cf05891b6acef12e750d4fab38d7994f74247be9b375d",

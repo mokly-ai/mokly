@@ -50,7 +50,6 @@ fn removed(result: &ComparisonResult, usage: CatalogueUsage) -> BTreeMap<String,
         ignored_ids: None,
         resource_evidence: None,
         same_document: None,
-        live: None,
     }];
     projection_removed::workspaces(&mut details);
     projection_workspace::apply(&mut details, result).unwrap();

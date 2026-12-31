@@ -82,7 +82,6 @@ pub fn current() -> Vec<EntryDetail> {
                 [
                     DetailView {
                         same_document: Some(True),
-                        live: None,
                         ..action_mobile
                     },
                     action_desktop,

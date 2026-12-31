@@ -54,7 +54,8 @@ impl LivePort {
 pub async fn serve(app: Arc<Application>, mut stop: watch::Receiver<bool>) -> Result<()> {
     let mut updates = app.publications.subscribe().updates;
     while !*stop.borrow() {
-        if let Some(port) = app.publications.current().documents.live_port() {
+        let port = app.publications.current().documents.live_port();
+        if let Some(port) = port {
             let listener = port
                 .listener
                 .lock()

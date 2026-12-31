@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use crate::axes::{ColorScheme, Viewport};
 use crate::catalogue::UseCaseStep;
+use crate::public_index::True;
 use crate::public_metadata::{CatalogueEntry, ComparisonSelection};
 
 pub use crate::public_removed::{
@@ -26,6 +27,18 @@ pub struct CatalogueView {
     pub color_scheme: ColorScheme,
     /// View comparison availability.
     pub comparison: ComparisonSelection,
+    /// Present as true only on a current view that can run live.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "read_live"
+    )]
+    #[ts(optional)]
+    pub live: Option<True>,
+}
+
+fn read_live<'de, D: serde::Deserializer<'de>>(value: D) -> Result<Option<True>, D::Error> {
+    True::deserialize(value).map(Some)
 }
 
 /// Public view axes.

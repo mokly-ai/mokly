@@ -40,8 +40,4 @@ resourceEvidence?: ViewEvidence,
 /**
  * Present as true when a same-path view has equal before and head document bytes.
  */
-sameDocument?: True,
-/**
- * Present as true when this current view has a browser runtime.
- */
-live?: True, };
+sameDocument?: True, };

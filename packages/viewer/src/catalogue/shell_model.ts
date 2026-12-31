@@ -196,7 +196,6 @@ function projectView(
       ? { resourceEvidence: held.resourceEvidence }
       : {}),
     ...(held?.sameDocument === true ? { sameDocument: held.sameDocument } : {}),
-    ...(held?.live === true ? { live: held.live } : {}),
   };
 }
 

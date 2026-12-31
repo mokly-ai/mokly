@@ -3,11 +3,12 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::axes::{ColorScheme, Viewport};
 use crate::nullable::Nullable;
 use crate::public_metadata::{CatalogueIdentity, ChangesStatus};
 use crate::public_records::{
     CatalogueComponent, CatalogueDocument, CataloguePage, CatalogueScreen, CatalogueUseCase,
-    RemovedCatalogueRecord,
+    CatalogueView, RemovedCatalogueRecord,
 };
 
 /// Public tree nodes. Entry children hold only variants.
@@ -148,4 +149,52 @@ pub struct CatalogueReadModel {
     pub components: Vec<CatalogueComponent>,
     /// Historical entries in canonical order.
     pub removed_entries: Vec<RemovedEntry>,
+}
+
+impl CatalogueReadModel {
+    /// Find the view of a current screen or component at the supplied axes.
+    pub fn current_view(
+        &self,
+        path: &str,
+        viewport: Viewport,
+        scheme: ColorScheme,
+    ) -> Option<&CatalogueView> {
+        self.screens
+            .iter()
+            .map(|record| (&record.fields().entry, &record.fields().visual))
+            .chain(
+                self.components
+                    .iter()
+                    .map(|record| (&record.fields().entry, &record.fields().visual)),
+            )
+            .find(|(entry, _)| entry.path == path)?
+            .1
+            .views
+            .iter()
+            .find(|view| view.viewport == viewport && view.color_scheme == scheme)
+    }
+
+    /// Project live eligibility onto the current views. Return whether a marker changed.
+    pub fn mark_live_views(
+        &mut self,
+        mut eligible: impl FnMut(&str, Viewport, ColorScheme) -> bool,
+    ) -> bool {
+        let mut changed = false;
+        let screens = self.screens.iter_mut().map(|record| {
+            let fields = record.fields_mut();
+            (&fields.entry.path, &mut fields.visual)
+        });
+        let components = self.components.iter_mut().map(|record| {
+            let fields = record.fields_mut();
+            (&fields.entry.path, &mut fields.visual)
+        });
+        for (path, visual) in screens.chain(components) {
+            for view in &mut visual.views {
+                let live = eligible(path, view.viewport, view.color_scheme).then_some(True);
+                changed |= view.live != live;
+                view.live = live;
+            }
+        }
+        changed
+    }
 }

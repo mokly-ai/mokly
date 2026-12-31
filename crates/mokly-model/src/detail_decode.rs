@@ -44,18 +44,12 @@ pub(crate) fn place_optional_fields(value: &mut Value, lenient: bool) -> Result<
     let kind = value
         .get("kind")
         .and_then(|kind| EntryKind::deserialize(kind).ok());
-    let historical = value.get("snapshotId").is_some();
     let Some(entries) = value.get_mut("entries").and_then(Value::as_array_mut) else {
         return Ok(());
     };
     for (position, entry) in entries.iter_mut().enumerate() {
         if !kind.is_some_and(|kind| holds_own_controls(kind, position)) {
             omit_unknown(entry, "controls", lenient)?;
-        }
-        if historical && let Some(views) = entry.get_mut("views").and_then(Value::as_array_mut) {
-            for view in views {
-                omit_unknown(view, "live", lenient)?;
-            }
         }
     }
     Ok(())

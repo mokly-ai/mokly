@@ -4,6 +4,9 @@ import type { DefaultTreeAdapterMap } from "parse5";
 
 import type { LiveDescriptorV3 } from "@mokly/model";
 
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
+
 import { readDetailEntry } from "./detail_files.js";
 import { attribute, documentElements, textContent } from "./html.js";
 
@@ -95,12 +98,18 @@ export function compileCount(stderr: string) {
 export const compileEnded =
   /^\[mokly:timing\] (?=.*"stage":"live.compile")(?=.*"event":"end").+$/mu;
 
+export async function serveLiveIndex(main: string, signal: AbortSignal) {
+  const response = await fetch(`${main}/mokly-viewer/index.json`, { signal });
+  assert.equal(response.status, 200);
+  return readCatalogueIndex(await response.json());
+}
+
 export async function serveLiveDetail(
   main: string,
   path: string,
   signal: AbortSignal,
 ) {
-  const response = await fetch(`${main}/mokly-viewer/entries/${path}.json`, {
+  const response = await fetch(`${main}/${familyDetailPath(path)}`, {
     signal,
   });
   assert.equal(response.status, 200);

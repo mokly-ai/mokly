@@ -105,15 +105,6 @@ rejected, because a host that answers 403 or serves a fallback page then breaks
 the comparison. A list file of these views in the generation was rejected,
 because it adds a request and a second source.
 
-### Live Views
-
-A view of a current screen or component carries `live: true` exactly when it
-is a [live view](./mokly-live-screens.md#which-views-run-live). Serve writes the
-marker for each eligible view before it compiles the part. Serve removes the
-marker when the saved render or the browser compile rules out live delivery.
-A historical file never carries it. The marker is an additive optional field,
-so it keeps the detail version. A reader accepts it on any view of a current entry.
-
 ## Usage Lists
 
 `usedBy` lists the current uses of a component, and `affected` the consumers
