@@ -1,6 +1,6 @@
 # Storybook Stories
 
-Status: A story that a destructured declaration exports does not take its place in source order yet, so the parent page can be a later story. A type-only export with the name of a story lists that story twice. The story parent order item (`plans/follow-ups/story-parent-order-storybook-index.md`) decides the order of the stories, also for an authored `__namedExportsOrder`, a preview `storySort`, and a story with `!autodocs`. The saved props of a story can miss an arg that the setup of its folder adds or changes. So a render can keep an added arg that its request leaves out, and it can drop an arg that the setup turns into an element. The setup before describe item (`plans/follow-ups/storybook-setup-before-describe.md`) decides when the setup runs. Live stories wait for Milestone 4 of the live screens plan (`plans/live-screens.md#milestone-4-browser-compile-with-vite-and-storybook`).
+Status: A story that a destructured declaration exports does not take its place in source order yet, so the parent page can be a later story. A type-only export with the name of a story lists that story twice. The story parent order item (`plans/follow-ups/story-parent-order-storybook-index.md`) decides the order of the stories, also for an authored `__namedExportsOrder`, a preview `storySort`, and a story with `!autodocs`. The saved props of a story can miss an arg that the setup of its folder adds or changes. So a render can keep an added arg that its request leaves out, and it can drop an arg that the setup turns into an element. The setup before describe item (`plans/follow-ups/storybook-setup-before-describe.md`) decides when the setup runs.
 
 ## Stories Files
 
@@ -218,8 +218,8 @@ They also define the globals that each view gives a story.
 A story of a part with `live` on is a [live screen](./mokly-live-screens.md)
 in the Browse tab. In the browser, it composes with the same preview
 annotations, decorators, args, argTypes `mapping` and `if`, globals, loaders,
-and `beforeAll` and `beforeEach` hooks as its server render. Its cleanups run
-when the frame unloads. No `play` function and no `afterEach` hook runs.
+and `beforeAll` and `beforeEach` hooks as its server render. Its cleanups start
+on failure or unload. Unload cannot wait for them. No `play` or `afterEach` runs.
 
 ## Failed Stories
 

@@ -8,11 +8,18 @@ import { viteUrl } from "./vite-urls.js";
 export const storybookMockRuntime = "\0mokly-storybook-mocker";
 
 /** Bootstrap Storybook's bundled Vitest mocker in Node before any mock runs. */
-export function storybookMockRuntimeSource(manifest: string): string {
+export function storybookMockRuntimeSource(
+  manifest: string,
+  browser = false,
+): string {
   const directory = path.dirname(fileURLToPath(manifest));
   const dependency = (name: string) =>
     JSON.stringify(
-      viteUrl(viteExternal(fileURLToPath(storybookResolve(name, directory)))),
+      browser
+        ? name
+        : viteUrl(
+            viteExternal(fileURLToPath(storybookResolve(name, directory))),
+          ),
     );
   const test = dependency("storybook/test");
   const runtime = dependency("storybook/internal/mocking-utils/mocker-runtime");

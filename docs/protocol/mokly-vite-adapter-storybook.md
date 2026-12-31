@@ -109,6 +109,13 @@ the whole object was rejected for the server, because it hides the `VITE_*`
 values and `MODE` of each folder, and an object read then gives each value in
 extra quotes.
 
+### Next.js Images
+
+Under `@storybook/nextjs-vite`, a static image import keeps the image object
+and its metadata from the framework's plugin. Its `src` uses the delivered
+[asset URL](./mokly-imported-assets.md#asset-urls-in-documents), not a file
+URL from the Vite server. The static and live views use the same asset URL.
+
 ### Next.js Fonts
 
 Under `@storybook/nextjs-vite`, the font modules of `next/font/google` and

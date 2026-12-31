@@ -117,14 +117,18 @@ function storybookModuleSource(
     const fonts = JSON.stringify(
       new URL("./storybook-vite-next-fonts.js", import.meta.url).href,
     );
+    const images = JSON.stringify(
+      new URL("./storybook-vite-next-images.js", import.meta.url).href,
+    );
     body = `
       import original from ${original};
       import { nextDirectory, refreshNextEnv } from ${adapters};
       import { withNextFonts } from ${fonts};
+      import { withNextImages } from ${images};
       export default function nextPlugin(options) {
         const dir = nextDirectory(options?.dir);
         refreshNextEnv(${JSON.stringify(url)}, dir);
-        return withNextFonts(original({ ...options, dir }), dir);
+        return withNextImages(withNextFonts(original({ ...options, dir }), dir));
       }
     `;
   } else {

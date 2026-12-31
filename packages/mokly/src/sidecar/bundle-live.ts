@@ -13,13 +13,9 @@ import { bundleDetail } from "./bundle-errors.js";
 import { consumerOptions } from "./bundle-options.js";
 import type { Generation } from "./bundle.js";
 import { SidecarError } from "./errors.js";
+import { splitHandle } from "./live-entry-source.js";
 import { unavailableViews } from "./live-import-graph.js";
-import {
-  liveEntry,
-  liveModuleInputs,
-  liveModules,
-  splitHandle,
-} from "./live-modules.js";
+import { liveEntry, liveModuleInputs, liveModules } from "./live-modules.js";
 import { moduleFiles } from "./module-files.js";
 import { ModulePaths } from "./module-paths.js";
 import { planNative } from "./native-plan.js";
@@ -31,11 +27,13 @@ import { consumerPlugins } from "./plugins.js";
 import type { BundleInputs } from "./plugins.js";
 import { PlanLookup } from "./resolution-plan.js";
 import { FRAME_LIMIT } from "./transport.js";
+import { viteLiveCompiler } from "./vite-live.js";
 
 interface LiveCompileInputs {
   paths(): Promise<ModulePaths>;
   modules: ReturnType<typeof liveModuleInputs>;
   sources: BundleInputs["sources"];
+  vite?: ReturnType<typeof viteLiveCompiler>;
 }
 
 export async function bundleLive(
@@ -50,18 +48,24 @@ export async function bundleLive(
     );
   const { params } = generation;
   let paths: Promise<ModulePaths> | undefined;
+  const modules = liveModuleInputs(generation);
+  const sources = liveSources(generation);
   const inputs: LiveCompileInputs = {
     paths: () =>
       (paths ??= consumerDirectory(params).then(() =>
         ModulePaths.create(params),
       )),
-    modules: liveModuleInputs(generation),
-    sources: liveSources(generation),
+    modules,
+    sources,
+    ...(params.vite && {
+      vite: viteLiveCompiler(generation, modules, sources),
+    }),
   };
   const parts: LivePartResult[] = [];
   let remaining = FRAME_LIMIT - 64 - request.parts.length * 128;
   for (let next = 0; next < request.parts.length;) {
     const parallelism =
+      !inputs.vite &&
       availableParallelism() > 1 &&
       process.availableMemory() >= 512 * 1024 * 1024
         ? 2
@@ -102,18 +106,6 @@ async function compilePart(
     part >= (params.parts?.length || 1)
   )
     return { part, status: "failed", diagnostic: "unknown catalogue part" };
-  if (params.vite)
-    return {
-      part,
-      status: "unsupported",
-      diagnostic: "browser compile does not support Vite",
-    };
-  if (params.storiesFiles.some((file) => partOfFile(params, file) === part))
-    return {
-      part,
-      status: "unsupported",
-      diagnostic: "browser compile does not support Storybook",
-    };
   if (!definitions || !generation.bindings)
     return {
       part,
@@ -135,6 +127,7 @@ async function compilePart(
       modules: {},
       unavailable: {},
     };
+  if (shared.vite) return shared.vite(part, handles);
 
   const inputs: BundleInputs = {
     sources: shared.sources,

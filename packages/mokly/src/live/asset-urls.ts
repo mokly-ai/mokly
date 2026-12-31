@@ -1,5 +1,7 @@
 import { isWindowsDeviceName } from "@mokly/viewer/data";
 
+const moduleUrl = import.meta.url;
+
 export function urlPart(value: string): string {
   return encodeURIComponent(value).replace(
     /[!'()*]/g,
@@ -36,9 +38,7 @@ function assetRoute(file: string): string | undefined {
 export function assetUrl(file: string): string {
   const route = assetRoute(file);
   if (route === undefined) throw new Error(`invalid asset path ${file}`);
-  const target = new URL(`../assets/${route}`, import.meta.url).pathname.split(
-    "/",
-  );
+  const target = new URL(`../assets/${route}`, moduleUrl).pathname.split("/");
   const source = location.pathname.split("/").slice(0, -1);
   const different = source.findIndex((part, index) => part !== target[index]);
   const common = different === -1 ? source.length : different;

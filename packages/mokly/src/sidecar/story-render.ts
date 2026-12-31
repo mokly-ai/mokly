@@ -1,10 +1,4 @@
-import type { ReactRenderer } from "@storybook/react";
-import type { ReactNode } from "react";
-import type {
-  CleanupCallback,
-  LegacyStoryFn,
-  StoryContext,
-} from "storybook/internal/csf";
+import type { CleanupCallback } from "storybook/internal/csf";
 
 import { AuthoringError } from "../authoring/errors.js";
 import type { RenderSession } from "../authoring/runtime.js";
@@ -21,14 +15,11 @@ import {
   withRenderSession,
 } from "./render-session.js";
 import type { RenderScope } from "./render-session.js";
-import { readStoryParameters } from "./story-parameters.js";
+import { loadPortableStory } from "./story-composition.js";
+import { drainCleanups } from "./story-hooks.js";
 import type { StoredStory } from "./story-reader.js";
 import { storyReason } from "./story-reason.js";
-import { drainCleanups, setupStories } from "./story-setup.js";
-
-type PreparedContext = StoryContext<ReactRenderer> & {
-  unboundStoryFn?: LegacyStoryFn<ReactRenderer>;
-};
+import { setupStories } from "./story-setup.js";
 
 class StoryWorkError extends Error {
   constructor(cause: unknown) {
@@ -87,7 +78,13 @@ async function renderStoredStory(
   let result: RenderResult;
   try {
     await startFromSetup(generation, stored, session, scope);
-    const Story = await prepareStory(generation, stored, params, cleanups);
+    const Story = await loadPortableStory(
+      (capture) => stored.compose(cleanups, capture),
+      stored.dataKeys,
+      params,
+    ).catch((error: unknown) => {
+      throw new StoryWorkError(error);
+    });
     result = renderMarkup(
       generation,
       session,
@@ -136,50 +133,6 @@ async function startFromSetup(
       setupStories(generation, stored.folder, stored.beforeAll, setup),
     );
     Object.assign(session, copyRecords(records));
-  } catch (error) {
-    throw new StoryWorkError(error);
-  }
-}
-
-async function prepareStory(
-  generation: Generation,
-  stored: StoredStory,
-  params: RenderStoryParams,
-  cleanups: CleanupCallback[],
-): Promise<() => ReactNode> {
-  const props = structuredClone(params.props);
-  try {
-    let prepared: PreparedContext | undefined;
-    const story = stored.compose(cleanups, (context) => {
-      prepared = context;
-    });
-    for (const key of stored.dataKeys) {
-      if (!Object.hasOwn(props, key)) delete story.args[key];
-    }
-    Object.defineProperties(
-      story.args,
-      Object.getOwnPropertyDescriptors(props),
-    );
-    const { viewports, colorSchemes } = readStoryParameters(
-      story.parameters.mokly,
-    );
-    Object.defineProperties(
-      story.globals,
-      Object.getOwnPropertyDescriptors({
-        ...viewports.get(params.viewport),
-        ...colorSchemes.get(params.colorScheme),
-        moklyViewport: params.viewport,
-        moklyColorScheme: params.colorScheme,
-      }),
-    );
-    await story.load();
-    const context = prepared;
-    const unboundStoryFn = context?.unboundStoryFn;
-    // A Storybook without the prepared render function keeps the portable call.
-    return () =>
-      context && typeof unboundStoryFn === "function"
-        ? unboundStoryFn(context)
-        : story();
   } catch (error) {
     throw new StoryWorkError(error);
   }

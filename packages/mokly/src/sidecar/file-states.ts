@@ -1,12 +1,23 @@
 import fs from "node:fs";
 
+export interface FileVersion {
+  state: string;
+  changed: bigint;
+}
+
 /**
  * The state of an opened file as `device:file:length:modified`, with the modification time in
  * nanoseconds since 1970. The core writes the same text, so the two can be compared. Take it
  * before the read, so that a later change of the file always gives another state.
  */
 export function openedState(handle: number): string | undefined {
-  return statState(fs.fstatSync(handle, { bigint: true }));
+  return openedVersion(handle)?.state;
+}
+
+export function openedVersion(handle: number): FileVersion | undefined {
+  const stat = fs.fstatSync(handle, { bigint: true });
+  const state = statState(stat);
+  return state === undefined ? undefined : { state, changed: stat.ctimeNs };
 }
 
 export function statState(stat: fs.BigIntStats): string | undefined {

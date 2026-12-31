@@ -4,28 +4,7 @@ import type * as Csf from "storybook/internal/csf";
 
 import type { Generation } from "./bundle.js";
 import { copyRecords, type RenderRecords } from "./render-session.js";
-
-interface SetupAnnotations {
-  beforeAll?: Csf.BeforeAll | Csf.BeforeAll[];
-  default?: Pick<SetupAnnotations, "beforeAll">;
-}
-
-export function previewSetupHooks(
-  csf: typeof Csf,
-  rendererDefaults: SetupAnnotations,
-  preview: unknown,
-  annotations: unknown,
-): Csf.BeforeAll[] {
-  const configured = csf.isPreview(preview)
-    ? [...(preview.input.addons ?? []), preview.input]
-    : [rendererDefaults, annotations];
-  const sources: unknown[] = [...csf.getCoreAnnotations(), ...configured];
-  return sources.flatMap((source) => {
-    const config = source as SetupAnnotations | undefined;
-    const hooks = config?.default?.beforeAll ?? config?.beforeAll;
-    return Array.isArray(hooks) ? hooks : hooks ? [hooks] : [];
-  });
-}
+import { drainCleanups } from "./story-hooks.js";
 
 interface ActiveSetup {
   generation: WeakRef<Generation>;
@@ -84,17 +63,4 @@ export async function setupStories(
     await drainCleanups(cleanups);
     throw error;
   }
-}
-
-export async function drainCleanups(cleanups: Csf.CleanupCallback[]) {
-  let firstFailure: { error: unknown } | undefined;
-  while (cleanups.length) {
-    const cleanup = cleanups.pop()!;
-    try {
-      await cleanup();
-    } catch (error) {
-      firstFailure ??= { error };
-    }
-  }
-  return firstFailure;
 }

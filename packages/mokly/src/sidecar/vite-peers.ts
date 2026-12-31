@@ -80,7 +80,7 @@ export async function withVitePeers<T>(
 }
 
 /** Load the side's optional peer and identify its selected installation. */
-export async function loadVite(require: ConsumerRequire) {
+export async function loadVite(require: Pick<ConsumerRequire, "resolve">) {
   const file = require.resolve("vite");
   const api: typeof Vite = await import(pathToFileURL(file).href);
   const root = await fs.realpath(

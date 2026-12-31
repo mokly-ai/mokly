@@ -48,9 +48,15 @@ export function retainBundleSources(
   bundle: Bundled,
   capture: BundleCaptureState,
 ): Bundled {
-  if (capture.sources.bytes <= retainedSourceLimit)
-    retained.set(bundle.generation, capture.sources);
+  retainCompileSources(bundle.generation, capture.sources);
   return bundle;
+}
+
+export function retainCompileSources(
+  generation: Generation,
+  sources: CompileSources,
+): void {
+  if (sources.bytes <= retainedSourceLimit) retained.set(generation, sources);
 }
 
 export function liveSources(generation: Generation): CompileSources {

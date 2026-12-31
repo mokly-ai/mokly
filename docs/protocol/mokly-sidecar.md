@@ -1,7 +1,5 @@
 # Render Sidecar
 
-Status: The Vite and Storybook compiles of `bundleLive` wait for Milestone 4 of the live screens plan (`plans/live-screens.md#milestone-4-browser-compile-with-vite-and-storybook`).
-
 ## Purpose And Boundary
 
 The sidecar runs JavaScript bundles, React, page and Storybook renders, and

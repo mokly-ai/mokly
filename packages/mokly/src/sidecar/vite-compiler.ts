@@ -9,7 +9,7 @@ import type { TransformViteCssParams } from "../generated/sidecar/TransformViteC
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
 import type { Bundled } from "./bundle.js";
-import { bundleResult, restore } from "./compiled.js";
+import { bundleResult } from "./compiled.js";
 import { storybookFileLinks } from "./storybook-file-links.js";
 import { storybookFolders } from "./storybook-folders.js";
 import { storybookLinks } from "./storybook-links.js";
@@ -36,7 +36,7 @@ import {
   storybookSetupsCurrent,
 } from "./vite-project-config.js";
 import type { StorybookSetupProbes } from "./vite-project-config.js";
-import { viteRecipe } from "./vite-recipe.js";
+import { restoreVite, viteRecipe } from "./vite-recipe.js";
 import type { CompiledViteGraph } from "./vite-recipe.js";
 import type { RequestWrites } from "./vite-request-writes.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
@@ -148,7 +148,7 @@ export class ViteCompiler {
         if (this.contexts.stalePublicFiles) throw new FreshViteWorker();
         for (const { open } of compiledGraphs)
           await verifyOwnerAliasManifests(open.input.lookup);
-        const { compiled, modules } = viteRecipe(
+        const recipe = viteRecipe(
           params,
           compiledGraphs,
           await this.contexts.settle(compiledGraphs, writes),
@@ -166,13 +166,13 @@ export class ViteCompiler {
         importLinks.push(
           ...storybookFileLinks(
             paths,
-            compiled.storybookPreviews,
+            recipe.compiled.storybookPreviews,
             Object.fromEntries(mains),
             storybookFolders(params),
           ),
         );
-        if (importLinks.length) compiled.importLinks = importLinks;
-        const generation = restore(params, compiled, modules);
+        if (importLinks.length) recipe.compiled.importLinks = importLinks;
+        const generation = restoreVite(params, recipe, compiledGraphs);
         const readStates: Record<string, string> = {};
         for (const { open } of compiledGraphs)
           for (const [file, state] of open.input.states ?? [])
