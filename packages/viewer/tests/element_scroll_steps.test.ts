@@ -123,3 +123,26 @@ for (const [start, prepare] of Object.entries(STARTS))
       assert.deepEqual(wrong, []);
       assert.ok(sent && steps > 1, "the call came before and after a request");
     });
+
+for (const [name, take] of Object.entries(NEWER))
+  test(`${name} at any promise step after the frame's answer ends a scroll that has no new list yet`, async () => {
+    const wrong: unknown[] = [];
+    // The scroll waits for the list after fewer steps than this.
+    for (let steps = 0; steps < 30; steps += 1) {
+      const frame = await scrollFrame();
+      let outcome: unknown = "waits";
+      const call = frame.scroll().then((ended) => (outcome = ended));
+      await setImmediate();
+      frame.requests[0]!.reject(missing());
+      for (let step = 0; step < steps; step += 1) await Promise.resolve();
+      await take(frame.registry);
+      await setImmediate();
+      if (outcome !== "disposed") wrong.push({ steps, outcome });
+      await frame.replace();
+      for (const request of frame.requests) request.resolve();
+      await call;
+      if (frame.requests.length !== 1)
+        wrong.push({ steps, requests: frame.requests.length });
+    }
+    assert.deepEqual(wrong, []);
+  });
