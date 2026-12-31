@@ -54,6 +54,7 @@ export const LOADING_NAVIGATION_STATES = {
   [C.loadingEntryFailed]: entryStage(),
   [C.loadingEntryComponent]: componentStage(C.loadingEntryComponent),
   [C.loadingEntryComponentFailed]: componentStage(),
+  [C.loadingEntryLiveFailed]: entryStage(C.loadingEntryLiveFailed),
   [C.loadingChanges]: changesFilter(C.loadingChanges),
   [C.loadingChangesPreparing]: changesFilter(C.loadingChangesPreparing),
   [C.loadingChangesUnavailable]: changesFilter(C.loadingChangesUnavailable),

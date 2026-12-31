@@ -5,6 +5,8 @@ import { FRAME_SIZES } from "../../library/canvas/frame_sizes.js";
 import { DesignInstances } from "../../library/composition.js";
 import type { ArtboardViewport } from "../../parts/artboards.js";
 
+import type { CanvasDestination } from "./destinations.js";
+
 /** A frame's colour scheme. */
 export type FrameScheme = "light" | "dark";
 
@@ -44,6 +46,11 @@ export interface CanvasFrameSpec {
    * has no earlier page.
    */
   late?: boolean;
+  /**
+   * The frame's live screen did not start, so it keeps its static page, and
+   * its Try again opens this artboard.
+   */
+  liveFailed?: CanvasDestination;
 }
 
 /**

@@ -4,7 +4,11 @@
    another zoom, as the compact layout does. A frame too narrow for both
    keeps its label and drops its size. In a comparison, the frame holds the
    shipped viewport, layers, and surfaces of a stacked comparison, from their
-   @mokly/ui stylesheets, in the package's order. */
+   @mokly/ui stylesheets, in the package's order. A frame whose live screen
+   did not start holds the package's note, with its Try again. */
+@import "../../../../packages/ui/src/empty-state/empty-state.css";
+@import "../../../../packages/ui/src/preview-frame/preview-frame.css";
+@import "../../../../packages/ui/src/canvas-frame/canvas-frame.css";
 @import "../../../../packages/ui/src/comparison-pane/comparison-pane.css";
 @import "../../../../packages/ui/src/comparison-stage/comparison-stage.css";
 

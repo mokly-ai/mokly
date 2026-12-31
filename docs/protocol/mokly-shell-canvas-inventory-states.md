@@ -20,6 +20,7 @@ entry here.
 | `app/viewer/loading/entry/failed`            | Loading and recovery (variant) | Welcome's detail could not be loaded, with Try again                        | Browse | Browse           |
 | `app/viewer/loading/entry/component`         | Loading and recovery (variant) | The Action's set from the index: a late first load, the head waits          | Browse | Browse           |
 | `app/viewer/loading/entry/component-failed`  | Loading and recovery (variant) | The Action's detail could not be loaded, with Try again                     | Browse | Browse           |
+| `app/viewer/loading/entry/live-failed`       | Loading and recovery (variant) | Welcome's live screens did not start: static pages, with Try again          | Browse | None             |
 | `app/viewer/loading/changes`                 | Loading and recovery           | The Changes filter checks for changes, with Welcome on the canvas           | Browse | Catalogue        |
 | `app/viewer/loading/changes/preparing`       | Loading and recovery (variant) | `Preparing comparison`, the one message with a second line                  | Browse | Catalogue        |
 | `app/viewer/loading/changes/unavailable`     | Loading and recovery (variant) | Changes unavailable, with a dash in the count                               | Browse | Catalogue        |
@@ -66,6 +67,9 @@ entry here.
   place of the section. The canvas then holds no section, so the `failed`
   states draw no zoom pill on desktop and no Fit in the dock on a phone, as
   the [canvas stage](./mokly-shell-canvas-stage.md#canvas) requires.
+- `live-failed` depicts Welcome on Browse after its live screens did not
+  start. Each frame keeps its static page, clear and open to input, and holds
+  a note at its bottom with Try again, which opens `app/viewer/overview`.
 - The Changes states keep the filter, the count slot and the tree in their
   places, so nothing moves when the result arrives, under the
   [catalogue panel design](./mokly-shell-design-navigation.md#catalogue-panel).

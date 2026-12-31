@@ -98,6 +98,7 @@ export function StageFrame({
         {...(selection === undefined ? {} : { selected: true })}
         {...(active === "dimmed" ? { dimmed: true } : {})}
         {...optional("late", lateState(frame))}
+        {...optional("liveFailed", frame.liveFailed)}
         {...optional("overlay", frameOverlay(selection, overlay) ?? undefined)}
       >
         {frame.content === null ? null : (

@@ -12,6 +12,7 @@ export const LOADING_PAGES = {
   loadingEntryFailed: "app/viewer/loading/entry/failed",
   loadingEntryComponent: "app/viewer/loading/entry/component",
   loadingEntryComponentFailed: "app/viewer/loading/entry/component-failed",
+  loadingEntryLiveFailed: "app/viewer/loading/entry/live-failed",
   loadingChanges: "app/viewer/loading/changes",
   loadingChangesPreparing: "app/viewer/loading/changes/preparing",
   loadingChangesUnavailable: "app/viewer/loading/changes/unavailable",

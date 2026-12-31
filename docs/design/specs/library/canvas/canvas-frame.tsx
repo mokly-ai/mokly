@@ -41,6 +41,7 @@ const propSchema = {
     lightOnly: flag,
     dimmed: flag,
     late: { enum: ["kept", "empty"] },
+    liveFailed: destination,
   },
 } as const;
 const slots = ["children", "before", "overlay"] as const;
@@ -60,7 +61,7 @@ export const canvasFrame = defineComponent({
     "canvas",
     "canvas-frame",
     "Canvas frame",
-    "One view of an entry on the canvas: a bare frame with its label and size, scaled by the zoom, which shows both versions in a comparison. A use case's step frame adds the step's number, a link to its screen and its description. While another frame is active, the frame dims. A late frame, whose page is not ready one second after its load starts, dims the page that it still shows and holds Loading… in its middle, or the note alone before its first page.",
+    "One view of an entry on the canvas: a bare frame with its label and size, scaled by the zoom, which shows both versions in a comparison. A use case's step frame adds the step's number, a link to its screen and its description. While another frame is active, the frame dims. A late frame, whose page is not ready one second after its load starts, dims the page that it still shows and holds Loading… in its middle, or the note alone before its first page. A frame whose live screen did not start keeps its static page clear and holds a note with Try again at its bottom.",
   ),
   propSchema,
   props: desktop,
@@ -141,6 +142,20 @@ export const canvasFrame = defineComponent({
         zoom: 0.4,
         late: "empty",
       },
+    },
+    {
+      slug: "live-failed",
+      title: "Live screen did not start",
+      props: {
+        kind: "mobile",
+        scheme: "light",
+        label: "Mobile · Light",
+        width: 390,
+        height: 844,
+        zoom: 0.4,
+        liveFailed: "app/viewer/overview",
+      },
+      slots: { children: <MiniWelcome compact inert revised /> },
     },
     {
       slug: "component",

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { mockLink } from "@mokly/mokly";
 
+import { CanvasFrameLiveNote } from "../../../../../packages/ui/src/canvas-frame/frame-box.js";
 import { useCurrentPage } from "../../parts/design_navigation.js";
 import type { DesignDestination } from "../../parts/destinations.js";
 
@@ -76,6 +77,9 @@ function ScreenLink({
  * and holds `Loading…` in its middle, in the style of the frame's error
  * note. Before its first page, it holds the note alone, with no veil. The stage carries
  * the one status that a screen reader hears, so the note is hidden from it.
+ * A frame whose live screen did not start keeps its static page, clear and
+ * open to input, and holds the package's note at its bottom, at its own
+ * size, with Try again, which opens the artboard of the outcome.
  */
 export function CanvasFrameView({
   before,
@@ -89,6 +93,7 @@ export function CanvasFrameView({
   label,
   late,
   lightOnly,
+  liveFailed,
   overlay,
   scheme,
   screenDestination,
@@ -190,6 +195,9 @@ export function CanvasFrameView({
         <span aria-hidden="true" className="cv-frame-late">
           Loading…
         </span>
+      )}
+      {liveFailed === undefined ? null : (
+        <CanvasFrameLiveNote retry={{ href: mockLink(liveFailed) }} />
       )}
       {compare === "swipe" ? (
         <>

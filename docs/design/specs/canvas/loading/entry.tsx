@@ -21,6 +21,7 @@ import { CanvasStage } from "../parts/stage.js";
 
 import type { PendingDetails } from "./parts/details.js";
 import { ActionStageStateBrowse, StageStateBrowse } from "./parts/inspect.js";
+import { LiveFailedStage } from "./parts/live.js";
 import { DetailsStage } from "./parts/stage_state.js";
 
 /** A state of an entry whose detail has not arrived. */
@@ -186,6 +187,14 @@ export const canvasEntryLoadingScreen = defineScreen({
         mobile: <EntryStage state="component-failed" viewport="mobile" />,
         slug: "component-failed",
         title: "Component unavailable",
+      },
+      {
+        description:
+          "Welcome on Browse after its live screens did not start. The catalogue, the section, and Browse stand as on the overview. Each frame keeps its static page, clear and open to input, and a note at its bottom reads This screen could not start. with Try again, which starts the live screen again and shows Welcome as the overview does. On a phone, the picked frame holds the same note.",
+        desktop: <LiveFailedStage viewport="desktop" />,
+        mobile: <LiveFailedStage viewport="mobile" />,
+        slug: "live-failed",
+        title: "Live screen did not start",
       },
     ],
   ),
