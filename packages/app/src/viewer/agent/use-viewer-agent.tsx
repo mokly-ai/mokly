@@ -186,7 +186,7 @@ export function useViewerAgent(input: {
     onSpent,
     context,
   });
-  const choose = tab.select;
+  const choose = tab.selectStarted;
   useEffect(() => {
     if (started && started.branch.name === branch) choose(started.session.id);
   }, [started, branch, choose]);

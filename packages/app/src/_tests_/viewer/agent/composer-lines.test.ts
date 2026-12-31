@@ -55,6 +55,7 @@ function tabState(selected: string): AgentTabState {
   return {
     choice: { selected, draft: selected === "draft" },
     select: nothing,
+    selectStarted: nothing,
     openDraft: nothing,
     closeDraft: nothing,
     text: () => "",
