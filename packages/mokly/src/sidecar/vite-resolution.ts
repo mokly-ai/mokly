@@ -12,20 +12,21 @@ import { LookupRecord, recordLookups } from "./resolution-lookups.js";
 import { bareSpecifier } from "./specifier.js";
 import { ViteConfiguredTargets } from "./vite-configured-targets.js";
 import {
-  listVitePath,
-  recordViteImport,
-  recordVitePackage,
-  viteLookupImporters,
   viteExistingImporter,
-  viteKeepsResult,
   viteMissingImport,
 } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
+import { recordViteImport, viteImportState } from "./vite-package-copies.js";
 import type { loadVite } from "./vite-peers.js";
-import { reachedName, viteContainerResolver } from "./vite-resolve-dispatch.js";
+import {
+  reachedName,
+  viteContainerResolver,
+  viteRootedFetch,
+} from "./vite-resolve-dispatch.js";
 import type { ViteResolution, ViteResolve } from "./vite-resolve-dispatch.js";
+import { recordVitePackage, viteSearchPlan } from "./vite-search-plan.js";
 import { viteFile, viteId } from "./vite-urls.js";
 
 /** The setup, modules, peers, and native packages share one lookup policy. */
@@ -36,7 +37,7 @@ export class ViteLookup {
   ) => Promise<string | undefined> = async () => undefined;
   private module: ViteResolve = async () => null;
   private inline: ViteResolve = async () => null;
-  private fetch: DevEnvironment["fetchModule"] | undefined;
+  private fetch: ReturnType<typeof viteRootedFetch> | undefined;
   aliases: readonly Alias[] = [];
   root = "";
   dedupe: readonly string[] = [];
@@ -77,7 +78,7 @@ export class ViteLookup {
       const id = await inline(environment, source, candidate);
       return id ? { id, external: false } : null;
     };
-    this.fetch = environment.fetchModule.bind(environment);
+    this.fetch = viteRootedFetch(environment);
   }
 
   resolve(
@@ -104,10 +105,10 @@ export class ViteLookup {
   ): Promise<ViteResolution | null> {
     const selectedSource = await this.withOwnerAlias(source, importer);
     const target = await this.aliased(selectedSource, importer);
-    const candidates = this.importers(target, importer);
-    const [from] = candidates.importers;
-    const local = await listVitePath(this, target, from!);
-    for (const [index, candidate] of candidates.importers.entries()) {
+    const plan = this.plan(target, importer);
+    const { from } = plan;
+    const state = await viteImportState(this, plan, target, this.pathOptions);
+    for (const { importer: candidate, keeps } of plan.candidates) {
       const request = { source: selectedSource, target, candidate, importer };
       let resolved = await dispatch(request);
       if (inline && resolved?.external)
@@ -122,19 +123,15 @@ export class ViteLookup {
       if (!resolved || resolved.meta?.["vite:alias"]?.noResolved) continue;
       const file = viteFile(resolved.id);
       const selected = file && (await canonicalCandidate(file));
-      if (
-        selected &&
-        !viteKeepsResult(this.paths, candidates, index, () => selected.file)
-      )
-        continue;
+      if (selected && !keeps(() => selected.file)) continue;
       if (file && selected) {
-        await recordViteImport(this, target, from!, file, local);
+        await recordViteImport(this, plan, target, file, state);
         const confined = await this.resolveFile(
           file,
           target,
           selected,
           importer,
-        ).catch(missingTarget(this, file, from!, this.pathOptions));
+        ).catch(missingTarget(this, file, from, this.pathOptions));
         if (confined !== file)
           resolved = {
             ...resolved,
@@ -146,13 +143,16 @@ export class ViteLookup {
       const reached = reachedName(request);
       return { resolved, importer: candidate, source: target, reached };
     }
-    recordMissingVitePath(this, target, from!, this.pathOptions);
+    recordMissingVitePath(this, target, from, this.pathOptions);
     return null;
   }
 
-  importers(source: string, importer?: string, probe?: boolean) {
-    const { paths, directory } = this;
-    return viteLookupImporters(paths, directory, source, importer, probe);
+  plan(
+    source: string,
+    importer?: string,
+    options?: Parameters<typeof viteSearchPlan>[3],
+  ) {
+    return viteSearchPlan(this, source, importer, options);
   }
 
   async aliased(source: string, importer?: string): Promise<string> {
@@ -219,18 +219,17 @@ export class ViteLookup {
     }
     if (!this.fetch || !bareSpecifier(target) || target.includes("\0"))
       return null;
-    const candidates = this.importers(target, importer);
-    for (const [index, candidate] of candidates.importers.entries()) {
-      const anchor = await viteExistingImporter(candidate);
+    const plan = this.plan(target, importer);
+    for (const { importer: candidate, root, keeps } of plan.entries) {
+      const anchor = root ? candidate : await viteExistingImporter(candidate);
       if (!anchor) continue;
       try {
-        const result = await this.fetch(target, anchor, { cached: false });
+        const result = await this.fetch(target, anchor, root);
         if (!("externalize" in result)) continue;
         const file = viteFile(result.externalize);
         if (!file) continue;
-        const real = () => realpathSync(file);
-        if (!viteKeepsResult(this.paths, candidates, index, real)) continue;
-        recordVitePackage(this, target, candidates.importers[0]!, file);
+        if (!keeps(() => realpathSync(file))) continue;
+        recordVitePackage(this.paths, plan, target, file);
         return {
           resolved: { id: file, external: true },
           importer: anchor,
@@ -275,14 +274,13 @@ export class ViteLookup {
     resolve: (specifier: string, parent: string) => string,
   ): string {
     let failure: unknown;
-    const candidates = this.importers(source, importer);
-    for (const [index, candidate] of candidates.importers.entries()) {
+    const plan = this.plan(source, importer, { node: true });
+    for (const { importer: candidate, keeps } of plan.candidates) {
       try {
         const url = resolve(source, pathToFileURL(candidate).href);
         if (!url.startsWith("file:")) return url;
         const file = fileURLToPath(url);
-        const real = () => realpathSync(file);
-        if (!viteKeepsResult(this.paths, candidates, index, real)) continue;
+        if (!keeps(() => realpathSync(file))) continue;
         return url;
       } catch (error) {
         if (!viteMissingImport(error)) throw error;

@@ -27,6 +27,7 @@ import { prepareRecipeEncoding } from "./recipe-encoding.js";
 import type { ResolutionEvidence } from "./resolution-evidence.js";
 import { resolutionInputs, skippedDigest } from "./resolution-inputs.js";
 import type { ServeEditImports } from "./serve-edit-imports.js";
+import { storybookFileLinks } from "./storybook-file-links.js";
 import { namePreviews, recordPreviewInputs } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import {
@@ -94,6 +95,7 @@ export async function bundleRecipe(
   const physicalInputs: Record<string, string | null> = {};
   const metadataInputs: Record<string, string | null> = {};
   const storybook = require.storybook();
+  importLinks.push(...storybookFileLinks(paths, previews, storybook?.peers));
   const importedAssets = importedAssetPaths(inputs.files);
   const readStates: Record<string, string> = {};
   measurements.runSync("sidecar.bundle.inputs", () => {
