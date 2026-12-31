@@ -91,6 +91,7 @@ impl Compiler {
                 inputs: BTreeMap::new(),
                 imported_by: BTreeMap::new(),
                 repository_aliases: Default::default(),
+                import_links: Default::default(),
                 dependency_digests: BTreeMap::new(),
                 plugin_inputs: BTreeMap::new(),
                 directories: Vec::new(),

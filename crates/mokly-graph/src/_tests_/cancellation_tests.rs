@@ -149,6 +149,7 @@ fn preparation_stops_before_the_next_stylesheet_root() {
                 inputs: Default::default(),
                 imported_by: Default::default(),
                 repository_aliases: Default::default(),
+                import_links: Default::default(),
                 delivered: Default::default(),
                 dependency_digests: Default::default(),
                 plugin_inputs: Default::default(),

@@ -36,6 +36,7 @@ impl StylesheetWorker for InterruptingJob {
             inputs: BTreeMap::new(),
             imported_by: BTreeMap::new(),
             repository_aliases: BTreeSet::new(),
+            import_links: Default::default(),
             delivered: Default::default(),
             dependency_digests: BTreeMap::new(),
             plugin_inputs: BTreeMap::new(),

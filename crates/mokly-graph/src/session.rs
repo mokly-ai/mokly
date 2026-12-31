@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, Weak};
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
-use mokly_css::dependencies::{DirectoryDependency, ImportKind};
+use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::types::StylesheetBundler;
 use mokly_css::watch_inputs::WatchInputs;
 use mokly_html::composition::Composer;
@@ -19,7 +19,9 @@ use crate::cache_handle::RenderCacheHandle;
 use crate::capture_window::CaptureConsumer;
 use crate::closure::Closure;
 use crate::collection::ComparisonCollector;
-use crate::comparison_input::{ModuleImports, RetainedComparisonInput, RetainedDocumentEvidence};
+use crate::comparison_input::{
+    ModuleImports, RetainedComparisonInput, RetainedDocumentEvidence, StylesheetImports,
+};
 use crate::comparison_proof::{ComparisonRead, ContentIdentity, ProofMode};
 use crate::comparison_stream::ComparisonConsumer;
 use crate::delivery_inputs::DeliveryInputs;
@@ -61,7 +63,7 @@ pub(crate) struct State {
     pub(crate) observed: Arc<Mutex<BTreeSet<String>>>,
     pub(crate) observer: Arc<Mutex<Option<Weak<dyn ResourceObserver>>>>,
     pub(crate) directories: Vec<DirectoryDependency>,
-    pub(crate) stylesheet_imports: BTreeMap<String, ImportKind>,
+    pub(crate) stylesheet_imports: StylesheetImports,
     pub(crate) stylesheet_resolution: WatchInputs,
     pub(crate) stylesheet_text: StylesheetTexts,
     pub(crate) generation_key: String,
@@ -83,7 +85,7 @@ pub(crate) struct State {
 }
 
 pub(crate) struct SessionInput {
-    pub(crate) stylesheet_imports: BTreeMap<String, ImportKind>,
+    pub(crate) stylesheet_imports: StylesheetImports,
     pub(crate) stylesheet_resolution: WatchInputs,
     pub(crate) stylesheet_text: StylesheetTexts,
     pub(crate) directories: Vec<DirectoryDependency>,
@@ -104,7 +106,8 @@ impl RenderGeneration for Session {
     fn module_imports(&self) -> Option<ModuleImports<'_>> {
         Some(ModuleImports {
             javascript: self.state.catalogue.javascript.generation.as_ref(),
-            stylesheet_inputs: &self.state.stylesheet_imports,
+            stylesheet_inputs: &self.state.stylesheet_imports.inputs,
+            stylesheet_links: &self.state.stylesheet_imports.links,
             tree: self.state.tree.as_ref(),
         })
     }

@@ -25,6 +25,7 @@ fn oversized_results_are_returned_but_recomputed_on_the_next_request() {
         inputs: BTreeMap::new(),
         imported_by: BTreeMap::new(),
         repository_aliases: BTreeSet::new(),
+        import_links: Default::default(),
         delivered: Default::default(),
         dependency_digests: BTreeMap::new(),
         plugin_inputs: BTreeMap::new(),

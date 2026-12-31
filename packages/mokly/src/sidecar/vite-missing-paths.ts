@@ -12,7 +12,7 @@ type ResolverOptions = NonNullable<
 /** The options of the Vite resolver that found no file. */
 export type VitePathOptions = Pick<
   ResolverOptions,
-  "extensions" | "mainFields" | "tryPrefix"
+  "extensions" | "mainFields" | "tryIndex" | "tryPrefix"
 >;
 
 /**
