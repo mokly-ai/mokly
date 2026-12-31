@@ -152,6 +152,18 @@ test("a refusal goes at the start of the next send of its own session, and a sen
   assert.deepEqual(page.shown(), [undefined, undefined], "b sends");
 });
 
+test("a refused retry shows its cause while the message that waited beside it in the same session goes", async (t) => {
+  const page = await twoSessions(t);
+  act(() => page.tab.current.sendAgain(b!.session, [{ body: "One" }]));
+  await page.send(b!);
+  await page.accept(1, "new");
+  await page.answer(refused("unavailable"));
+  assert.equal(page.requests.length, 2);
+  assert.deepEqual(page.shown(), [undefined, "unavailable"]);
+  await page.answer(taken());
+  assert.deepEqual(page.shown(), [undefined, "unavailable"]);
+});
+
 test("a session that leaves the row takes its refusal with it, and shows it when the row holds it again", async (t) => {
   const page = await twoSessions(t);
   await page.sendA(refused("agent-sandbox-limit"));

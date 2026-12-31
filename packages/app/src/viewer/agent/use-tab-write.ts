@@ -22,11 +22,11 @@ export interface TabWrite {
   refusals: Refusals;
   /**
    * Send from the place of the key, and answer whether the send began: nothing
-   * goes while another send works. The refusal of the place goes as its send
-   * begins, and the refusals of the other places stay. `work` calls `taken`
-   * for each message that Mokly takes. It ends the notices of the other places
-   * among `seen`, the refusals at the reader's press, because a login or a
-   * sandbox can run the message. A notice that came after the press stays,
+   * goes while another send works. `seen` are the refusals at the reader's
+   * press. The place's own goes as its send begins, and those of the other
+   * places stay. `work` calls `taken` for each message that Mokly takes, which
+   * ends the notices of the other places, because a login or a sandbox can run
+   * the message. A refusal that came after the press stays through both,
    * because the reader may not have seen it.
    */
   write: (
@@ -108,7 +108,9 @@ export function useTabWrite(
               (error, other) => !holdsNotice(error) || seen[other] !== error,
             ),
           );
-        forget(key);
+        change((all) =>
+          keep(all, (error, other) => other !== key || seen[key] !== error),
+        );
         try {
           await noted(work(taken));
         } catch (caught) {
@@ -118,7 +120,7 @@ export function useTabWrite(
       });
       return began;
     },
-    [run, noted, change, forget],
+    [run, noted, change],
   );
 
   const refusals = useMemo(
