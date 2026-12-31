@@ -239,7 +239,9 @@ build folder twice, such as `esm` and `./esm`, is invalid. The
 ignores or that lies in a nested checkout or tracked submodule. The file can
 be an import, a configured renderer, PostCSS module, or stylesheet, or a file
 that the PostCSS configuration loads. It can also be an import path through a
-symbolic link that Git ignores. A later base cannot load that file.
+symbolic link that Git ignores. A link that Git ignores on the path of a root,
+the Storybook folder, or a preview file also gives this warning. A later base
+cannot load that file or folder.
 
 ## Review and watch
 
