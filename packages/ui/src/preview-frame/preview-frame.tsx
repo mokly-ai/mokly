@@ -1,23 +1,36 @@
 /**
  * The parts of a preview that a canvas frame holds: the scheme of the shown
- * render, and the lines of a preview that is unavailable or that failed to
- * load. `PreviewIframe` draws the `<iframe>` element, whose document the host
- * loads and reads; this package never reads it.
+ * render, and the lines of a preview that is unavailable, that failed to
+ * load, or whose live screen did not start. `PreviewIframe` draws the
+ * `<iframe>` element, whose document the host loads and reads; this package
+ * never reads it.
  */
 
 import type { Ref } from "react";
 
 import type { DataAttribute } from "../data-attribute/data-attribute.js";
-import { EmptyAction, EmptyLine } from "../empty-state/empty-state.js";
+import {
+  EmptyAction,
+  EmptyLine,
+  type EmptyStateAction,
+} from "../empty-state/empty-state.js";
 
 /** The scheme of a render. */
 export type FrameScheme = "dark" | "light";
 
 /**
- * How a frame whose document failed to load tries again: the host's callback,
- * or, in a static depiction, the address of the outcome.
+ * How a frame whose document failed to load, or whose live screen did not
+ * start, tries again: the host's callback, or, in a static depiction, the
+ * address of the outcome.
  */
 export type FrameRetry = { href: string } | { onClick(): void };
+
+/** Try again on a frame's line, as the host's callback or a link. */
+function retryAction(retry: FrameRetry): EmptyStateAction {
+  return "href" in retry
+    ? { href: retry.href, label: "Try again" }
+    : { label: "Try again", onClick: retry.onClick };
+}
 
 /** The line of a preview that has no document to show. */
 export function FrameUnavailable() {
@@ -37,15 +50,26 @@ export function FrameFailure({
       {retry ? (
         <>
           {" "}
-          <EmptyAction
-            action={
-              "href" in retry
-                ? { href: retry.href, label: "Try again" }
-                : { label: "Try again", onClick: retry.onClick }
-            }
-          />
+          <EmptyAction action={retryAction(retry)} />
         </>
       ) : null}
+    </p>
+  );
+}
+
+/**
+ * The line of a frame whose live screen did not start, so the frame keeps
+ * the page that Mokly rendered, with Try again.
+ */
+export function FrameLiveFailure({
+  retry,
+}: {
+  /** Try again: the host's callback, or the address of the outcome. */
+  retry: FrameRetry;
+}) {
+  return (
+    <p className="mbk-frame-error mbk-reset" role="status">
+      This screen could not start. <EmptyAction action={retryAction(retry)} />
     </p>
   );
 }

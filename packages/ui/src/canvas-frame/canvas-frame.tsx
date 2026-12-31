@@ -20,9 +20,13 @@
  * note. It dims the earlier page that it still shows under the veil of a
  * dimmed frame, also while it is active. With no earlier page, it shows the
  * note alone, with no veil.
+ *
+ * A frame whose live screen did not start keeps the page that Mokly
+ * rendered, clear and open to input, and holds a note with Try again at its
+ * bottom, in the style of the error note.
  */
 
-import { useId, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 
 import type {
   FrameRetry,
@@ -35,6 +39,7 @@ import {
   type CanvasFrameLink,
   type CanvasFrameSide,
 } from "./frame-label.js";
+import { sizeStyle } from "./frame-size.js";
 
 export type { CanvasFrameLink, CanvasFrameSide } from "./frame-label.js";
 export { CanvasStepHead } from "./step-head.js";
@@ -60,25 +65,6 @@ export function frameSizeTag(width: number, height: number): string {
   return `${Math.round(width)} × ${Math.round(height)}`;
 }
 
-/**
- * The frame's nominal size, which its box reads, and the box of its
- * document: the nominal size rounded up to whole pixels, so a document
- * whose measured size holds a fraction of a pixel fits without a scrollbar.
- * The frame's box clips that fraction.
- */
-function sizeStyle(
-  width: number | undefined,
-  height: number | undefined,
-): CSSProperties | undefined {
-  if (width === undefined || height === undefined) return undefined;
-  return {
-    "--mbk-canvas-frame-document-height": Math.ceil(height),
-    "--mbk-canvas-frame-document-width": Math.ceil(width),
-    "--mbk-canvas-frame-height": height,
-    "--mbk-canvas-frame-width": width,
-  } as CSSProperties;
-}
-
 export function CanvasFrame({
   children,
   description,
@@ -92,6 +78,7 @@ export function CanvasFrame({
   labelRef,
   late,
   lightOnly = false,
+  liveFailed,
   loading = false,
   link,
   marks,
@@ -159,6 +146,12 @@ export function CanvasFrame({
    * view has no dark render. The label then adds `Light only`.
    */
   lightOnly?: boolean;
+  /**
+   * Try again for a live screen that did not start. Where set, the frame
+   * keeps the page that Mokly rendered and says that the screen could not
+   * start. The host decides when a live screen failed.
+   */
+  liveFailed?: FrameRetry | undefined;
   /**
    * Whether the frame's document is on its way, such as while the host
    * waits before it loads the page. A frame without a document then shows
@@ -286,6 +279,7 @@ export function CanvasFrame({
           error={error}
           held={held}
           late={late !== undefined}
+          liveFailed={liveFailed}
           loading={loading}
           outdated={outdated}
           overlay={overlay}

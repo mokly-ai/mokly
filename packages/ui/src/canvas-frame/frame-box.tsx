@@ -1,13 +1,15 @@
 /**
  * The box of a canvas frame: the frame's document, the veil that a dimmed
  * or late frame lays over it, what lies over the document at the frame's
- * size, and the line of a missing, failed, or late document.
+ * size, the line of a missing, failed, or late document, and the note of a
+ * live screen that did not start.
  */
 
 import { Children, isValidElement, type ReactNode } from "react";
 
 import {
   FrameFailure,
+  FrameLiveFailure,
   FrameOutdated,
   FrameUnavailable,
   type FrameRetry,
@@ -17,6 +19,19 @@ import {
 function isStandby(child: ReturnType<typeof Children.toArray>[number]) {
   return (
     isValidElement<{ standby?: boolean }>(child) && child.props.standby === true
+  );
+}
+
+/**
+ * The note of a frame whose live screen did not start, with Try again. It
+ * stands at the bottom of the frame at its own size, over the page that
+ * Mokly rendered, which stays clear and takes input.
+ */
+export function CanvasFrameLiveNote({ retry }: { retry: FrameRetry }) {
+  return (
+    <div className="mbk-canvas-frame-note mbk-canvas-frame-live mbk-reset">
+      <FrameLiveFailure retry={retry} />
+    </div>
   );
 }
 
@@ -35,6 +50,7 @@ export function FrameBox({
   error,
   held,
   late,
+  liveFailed,
   loading,
   outdated,
   overlay,
@@ -44,6 +60,7 @@ export function FrameBox({
   error: boolean;
   held: boolean;
   late: boolean;
+  liveFailed: FrameRetry | undefined;
   loading: boolean;
   outdated: boolean;
   overlay: ReactNode;
@@ -86,6 +103,9 @@ export function FrameBox({
           <p className="mbk-canvas-frame-late mbk-reset">Loading…</p>
         </div>
       ) : null}
+      {liveFailed === undefined ? null : (
+        <CanvasFrameLiveNote retry={liveFailed} />
+      )}
     </div>
   );
 }

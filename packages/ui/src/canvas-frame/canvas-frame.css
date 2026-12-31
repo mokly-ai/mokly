@@ -385,3 +385,18 @@
   margin: 0;
   white-space: nowrap;
 }
+
+/* The note of a live screen that did not start stands at the bottom of the
+   frame, in the style of the error note, over the page that Mokly rendered,
+   which stays clear. */
+.mbk-canvas-frame-note.mbk-canvas-frame-live {
+  top: auto;
+  bottom: 12px;
+  width: max-content;
+  transform: translateX(-50%);
+}
+
+/* Try again stays on one line where the note wraps in a narrow frame. */
+.mbk-canvas-frame-live .mbk-empty-link {
+  white-space: nowrap;
+}

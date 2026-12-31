@@ -85,6 +85,55 @@ test("a frame that an earlier Mokly built names the way on, without Try again", 
   assert.equal(screen.queryAllByRole("button").length, 0);
 });
 
+test("a live screen that did not start keeps its page clear, with a note and Try again at its bottom", () => {
+  let tries = 0;
+  const { container } = render(
+    <CanvasFrame
+      height={844}
+      kind="mobile"
+      label="Mobile · Light"
+      liveFailed={{ onClick: () => (tries += 1) }}
+      scheme="light"
+      width={390}
+    >
+      <i>page</i>
+    </CanvasFrame>,
+  );
+  const figure = container.querySelector("figure");
+  assert.equal(figure?.dataset.dimmed, undefined);
+  assert.equal(figure?.dataset.late, undefined);
+  assert.equal(screen.getByText("page").tagName, "I");
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "This screen could not start. Try again",
+  );
+  assert.equal(
+    container.querySelector(".mbk-canvas-frame-live")?.className,
+    "mbk-canvas-frame-note mbk-canvas-frame-live mbk-reset",
+  );
+  screen.getByRole("button", { name: "Try again" }).click();
+  assert.equal(tries, 1);
+});
+
+test("a static depiction of a live screen that did not start offers Try again as a link, with no other note", () => {
+  const markup = renderToStaticMarkup(
+    <CanvasFrame
+      kind="mobile"
+      label="Mobile · Light"
+      liveFailed={{ href: "../overview/" }}
+      scheme="light"
+    >
+      <i />
+    </CanvasFrame>,
+  );
+  assert.equal(note(markup), undefined);
+  assert.ok(
+    markup.endsWith(
+      '<div class="mbk-canvas-frame-note mbk-canvas-frame-live mbk-reset"><p class="mbk-frame-error mbk-reset" role="status">This screen could not start. <a class="mbk-empty-link mbk-reset" href="../overview/">Try again</a></p></div></div></figure>',
+    ),
+  );
+});
+
 /** A frame that holds `children`, with no failure. */
 function standbyFrame(children: ReactNode) {
   return (
