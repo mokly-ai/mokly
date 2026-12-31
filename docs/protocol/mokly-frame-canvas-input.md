@@ -230,8 +230,8 @@ Without a `canvas-key` subscription, the frame forwards and cancels no key.
 The viewer treats a forwarded key from any canvas frame as the same key
 pressed in the shell, under the
 [canvas frames](./mokly-shell-keys.md#canvas-frames) rules of the shell keys.
-An earlier session, also on a version 10 probe, uses the
-[earlier keys](./mokly-frame-probe-wire-earlier.md#earlier-keys).
+A session of version 9 or earlier uses the
+[earlier keys](./mokly-frame-probe-wire-earlier.md#earlier-keys), also on a newer probe.
 
 The viewer treats a forwarded `escape` or `search` from any canvas frame as the
 same key pressed in the shell, under the

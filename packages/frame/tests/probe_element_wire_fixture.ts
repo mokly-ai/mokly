@@ -22,9 +22,9 @@ const bundle = readFileSync(
 const host = "https://app.test";
 const nonce = "1".repeat(32);
 
-export function probeDocument(t: TestContext) {
+export function probeDocument(t: TestContext, path = "/page") {
   const dom = new BrowserWindow({
-    url: `https://frames.test/page?mokly-host=${encodeURIComponent(host)}`,
+    url: `https://frames.test${path}?mokly-host=${encodeURIComponent(host)}`,
   });
   t.after(() => dom.happyDOM.close());
   const win = dom as unknown as Window & typeof globalThis;
@@ -41,11 +41,14 @@ export function probeWire(
   t: TestContext,
   win: Window & typeof globalThis,
   version: WireVersion = WIRE_VERSION,
+  options?: { loadModule?: boolean; onReport?(body: unknown): void },
 ) {
   const reports: { origin: string; data: unknown }[] = [];
   const parent = {
     postMessage(data: string, origin: string) {
-      reports.push({ origin, data: JSON.parse(data) });
+      const body: unknown = JSON.parse(data);
+      reports.push({ origin, data: body });
+      options?.onReport?.(body);
     },
   };
   Object.defineProperty(win, "parent", { value: parent });
@@ -77,11 +80,19 @@ export function probeWire(
     "{ const write = JSON.stringify; JSON.stringify = (...values) => { const text = write(...values); written(text); return text; }; }",
     context,
   );
-  vm.runInContext(bundle, context);
-  const send = (body: MessageBody) =>
+  vm.runInContext(
+    bundle,
+    context,
+    options?.loadModule
+      ? {
+          importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER,
+        }
+      : undefined,
+  );
+  const send = (body: MessageBody, wireVersion = version) =>
     win.dispatchEvent(
       Object.assign(new win.Event("message"), {
-        data: encodeMessage(nonce, body, version),
+        data: encodeMessage(nonce, body, wireVersion),
         origin: host,
         source: parent,
         ports: [],

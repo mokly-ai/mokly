@@ -1,7 +1,5 @@
 # Frame Probe Wire Protocol v11
 
-Status: Version 11 is not built yet. The start of a live screen waits for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
-
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).
 Version 11 keeps the messages and rules of
@@ -60,10 +58,10 @@ keeps its meaning: a document that disagrees with its map.
 
 ## Earlier Viewers
 
-The probe also answers a version 10, a version 9, and a version 8 `hello`, as
-[version 10 does](./mokly-frame-probe-wire-v10.md#earlier-viewers). A session
-of an earlier version has every message of its own version, and it ignores
-`live-start`. So the frames of an earlier viewer stay static.
+The probe also answers a version 10, a version 9, and a version 8 `hello`.
+The first `hello` that the probe accepts sets the version of the session.
+A session of an earlier version has every message of its own version, and
+it ignores `live-start`. So the frames of an earlier viewer stay static.
 
 Decision: the probe answers the three earlier versions, because released
 desktop shells bundle an adapter of each, and a tab can stay open across a

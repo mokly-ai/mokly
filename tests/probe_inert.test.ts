@@ -23,8 +23,9 @@ test("probe bundle is a standalone IIFE without top-window access", () => {
   );
   assert.doesNotMatch(
     bundle,
-    /\b(?:fetch|XMLHttpRequest|WebSocket|import|require|eval)\s*\(/,
+    /\b(?:fetch|XMLHttpRequest|WebSocket|require|eval)\s*\(/,
   );
+  assert.equal([...bundle.matchAll(/\bimport\s*\(/g)].length, 1);
   assert.doesNotMatch(bundle, /sourceMappingURL|document\.cookie/);
 });
 

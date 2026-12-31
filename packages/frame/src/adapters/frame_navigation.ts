@@ -1,6 +1,6 @@
 /** The navigations of cross-origin frames, which a mount must never race. */
 
-import type { FrameAdapter } from "../frame_adapter.js";
+import type { FrameAdapter, FrameOpening } from "../frame_adapter.js";
 import { hostOrigin } from "../probe/values.js";
 
 import { FrameError } from "./frame_error.js";
@@ -8,6 +8,7 @@ import type { AddressedView, frameUrl } from "./frame_mount.js";
 
 /** The sandbox of a cross-origin frame, whose frame probe is a script. */
 const SCRIPT_SANDBOX = "allow-same-origin allow-scripts";
+const LIVE_SANDBOX = `${SCRIPT_SANDBOX} allow-forms`;
 
 /** The address that each mounted frame still loads; undefined after a load. */
 const loading = new WeakMap<HTMLIFrameElement, string | undefined>();
@@ -37,10 +38,10 @@ export function hostedFrameUrl(
 export function frameOpening(
   hostedUrl: ReturnType<typeof hostedFrameUrl>,
 ): NonNullable<FrameAdapter["opening"]> {
-  return (url, host) => {
+  return (url, host, options) => {
     try {
       return {
-        sandbox: SCRIPT_SANDBOX,
+        sandbox: options?.live === true ? LIVE_SANDBOX : SCRIPT_SANDBOX,
         src: hostedUrl(undefined, { url }, host).href,
       };
     } catch {
@@ -55,10 +56,11 @@ export function frameOpening(
  * entered the page with the script sandbox loads a document whose frame
  * probe can answer.
  */
-function openedAddress(frame: HTMLIFrameElement): string | undefined {
-  return frame.getAttribute("sandbox") === SCRIPT_SANDBOX
-    ? (frame.getAttribute("src") ?? undefined)
-    : undefined;
+function scriptSandbox(
+  frame: HTMLIFrameElement,
+): FrameOpening["sandbox"] | undefined {
+  const sandbox = frame.getAttribute("sandbox");
+  if (sandbox === SCRIPT_SANDBOX || sandbox === LIVE_SANDBOX) return sandbox;
 }
 
 /**
@@ -67,7 +69,10 @@ function openedAddress(frame: HTMLIFrameElement): string | undefined {
  */
 export function trackFrameLoads(frame: HTMLIFrameElement): void {
   if (loading.has(frame)) return;
-  loading.set(frame, openedAddress(frame));
+  loading.set(
+    frame,
+    scriptSandbox(frame) ? (frame.getAttribute("src") ?? undefined) : undefined,
+  );
   frame.addEventListener("load", () => loading.set(frame, undefined));
 }
 
@@ -85,13 +90,16 @@ export function loadFrame(
   stopped = false,
 ): void {
   if (!frame.contentWindow) throw new FrameError("unavailable");
+  const sandbox = scriptSandbox(frame);
+  const liveOpening =
+    sandbox === LIVE_SANDBOX && frame.getAttribute("src") === href;
   if (
     !stopped &&
     loading.get(frame) === href &&
-    frame.getAttribute("sandbox") === SCRIPT_SANDBOX
+    (sandbox === SCRIPT_SANDBOX || liveOpening)
   )
     return;
   loading.set(frame, href);
-  frame.setAttribute("sandbox", SCRIPT_SANDBOX);
+  frame.setAttribute("sandbox", liveOpening ? LIVE_SANDBOX : SCRIPT_SANDBOX);
   frame.contentWindow.location.replace(href);
 }

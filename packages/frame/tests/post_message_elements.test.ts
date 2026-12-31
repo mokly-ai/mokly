@@ -63,7 +63,7 @@ test("version 10 mounts send each element request by session id and resolve its 
     ].map((body) => [
       {
         channel: "mokly-frame-probe",
-        version: 10,
+        version: 11,
         nonce: fake.sessionNonce,
         ...body,
       },
@@ -201,7 +201,7 @@ test("an element stop reaches the frame and still reports unavailable usage", as
     [
       {
         channel: "mokly-frame-probe",
-        version: 10,
+        version: 11,
         nonce: fake.sessionNonce,
         type: "pick-elements",
         requestId: 5,
@@ -242,7 +242,7 @@ test("a ready-to-ready usage update stops a pending element pick and accepts the
     messages.find(({ type }) => type === "pick-elements"),
     {
       channel: "mokly-frame-probe",
-      version: 10,
+      version: 11,
       nonce: fake.sessionNonce,
       type: "pick-elements",
       requestId: 2,

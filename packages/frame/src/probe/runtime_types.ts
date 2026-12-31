@@ -17,7 +17,7 @@ export type ProbeNavigation = (
   event: MouseEvent,
 ) => FrameNavigation | undefined;
 export type ProbeRuntimeEvent =
-  | Exclude<FrameEvent, { type: "error" }>
+  | Exclude<FrameEvent, { type: "error" | "live" }>
   | { type: "error"; code: ReturnType<typeof inspectionError> };
 /** Receives events synchronously and must not throw. */
 export type ProbeRuntimeCallback = (event: ProbeRuntimeEvent) => void;

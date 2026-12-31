@@ -72,6 +72,11 @@ define the cross-origin session, and the
 [frame link navigation contract](../../docs/protocol/mokly-frame-link-navigation.md)
 defines the navigation and external link events that the host resolves.
 
+For a live screen, open the frame with `opening(url, hostOrigin, { live: true })`.
+After the mount, call `startLive()` and listen for the `live` event.
+The [live screen frame contract](../../docs/protocol/mokly-live-screens-frame.md)
+defines the opening, the start limit, and the inspection available after a start.
+
 Versions 7 and 8 offer the element methods and `inspect`. Version 6
 offers `inspect` and component inspection, because its element requests use
 build numbers. In these sessions, a list whose reply passes the message cap comes in
@@ -106,10 +111,10 @@ instance usage is pending or unavailable. A cross-origin mount needs a
 probe of version 8 or later for `canvas-pointer`. The canvas keys are the keys that the
 mount's `canvasKeys` lists, under the
 [shell keys](../../docs/protocol/mokly-shell-keys.md). A cross-origin mount
-needs a version 10 probe to apply that list in the frame. Call
+needs a version 10 or later session to apply that list in the frame. Call
 `MountedFrame.canvasKeys(keys)` to replace it. The current runtime forwards
-the typed key, key position, modifiers and repeat flag. A version 10
-probe also answers a version 9 or 8 `hello`. Those sessions keep fixed values
+the typed key, key position, modifiers and repeat flag. The probe also
+answers a version 10, 9 or 8 `hello`. Versions 9 and 8 keep fixed values
 for zoom, Escape and search and have no `canvas-keys`. A version 8 session also
 has no `scroll-by`. With
 `canvasScroll: true`, or after `canvasScroll(true)` on the

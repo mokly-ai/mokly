@@ -10,7 +10,7 @@ import { keyReport } from "./canvas_key_report.js";
 
 async function mount(
   t: TestContext,
-  version: 8 | 9 | 10,
+  version: 8 | 9 | 10 | 11,
   canvasKeys?: readonly string[],
 ) {
   const fake = fakeFrame();
@@ -38,65 +38,63 @@ async function mount(
   return { frame, events, nonce, requests, send, ack };
 }
 
-test("version 10 installs the list before subscribing and sends only the newest waiting replacement", async (t) => {
-  const { frame, events, nonce, requests, send, ack } = await mount(t, 10, [
-    "m",
-    "Mod+k",
-    "Ctrl+k",
-    "Shift++",
-    "+",
-    "m",
-    "invalid",
-  ]);
-  const request = (requestId: number, fields: object) => ({
-    channel: "mokly-frame-probe",
-    version: 10,
-    nonce,
-    requestId,
-    ...fields,
-  });
-  assert.deepEqual(
-    requests().map(({ type }) => type),
-    ["canvas-keys", "subscribe"],
-  );
-  assert.deepEqual(
-    requests()[0],
-    request(1, {
-      type: "canvas-keys",
-      keys: ["m", "Mod+k", "Ctrl+k", "Shift++"],
-    }),
-  );
-  ack(1);
-  ack(2);
-  const mobile = keyReport("m", { code: "KeyM" });
-  send(mobile);
-  assert.deepEqual(events.splice(0), [mobile]);
+for (const version of [11, 10] as const) {
+  test(`version ${version} installs the list before subscribing and sends only the newest waiting replacement`, async (t) => {
+    const { frame, events, nonce, requests, send, ack } = await mount(
+      t,
+      version,
+      ["m", "Mod+k", "Ctrl+k", "Shift++", "+", "m", "invalid"],
+    );
+    const request = (requestId: number, fields: object) => ({
+      channel: "mokly-frame-probe",
+      version,
+      nonce,
+      requestId,
+      ...fields,
+    });
+    assert.deepEqual(
+      requests().map(({ type }) => type),
+      ["canvas-keys", "subscribe"],
+    );
+    assert.deepEqual(
+      requests()[0],
+      request(1, {
+        type: "canvas-keys",
+        keys: ["m", "Mod+k", "Ctrl+k", "Shift++"],
+      }),
+    );
+    ack(1);
+    ack(2);
+    const mobile = keyReport("m", { code: "KeyM" });
+    send(mobile);
+    assert.deepEqual(events.splice(0), [mobile]);
 
-  const sending = frame.canvasKeys!(["F6"]);
-  const replaced = frame.canvasKeys!(["n"]);
-  const latest = frame.canvasKeys!(["3"]);
-  const completed = Promise.allSettled([sending, latest]);
-  assert.deepEqual(await replaced, undefined);
-  assert.deepEqual(requests().slice(2), [
-    request(3, { type: "canvas-keys", keys: ["F6"] }),
-  ]);
-  send(mobile);
-  send(keyReport("F6", { code: "F6" }));
-  assert.deepEqual(events, []);
-  ack(3);
-  await sending;
-  assert.deepEqual(requests().slice(3), [
-    request(4, { type: "canvas-keys", keys: ["3"] }),
-  ]);
-  ack(4);
-  assert.deepEqual(await completed, [
-    { status: "fulfilled", value: undefined },
-    { status: "fulfilled", value: undefined },
-  ]);
-  const digit = keyReport("3", { code: "Digit3", shift: true, repeat: true });
-  send(digit);
-  assert.deepEqual(events, [digit]);
-});
+    const sending = frame.canvasKeys!(["F6"]);
+    const replaced = frame.canvasKeys!(["n"]);
+    const latest = frame.canvasKeys!(["3"]);
+    const completed = Promise.allSettled([sending, latest]);
+    assert.deepEqual(await replaced, undefined);
+    assert.deepEqual(requests().slice(2), [
+      request(3, { type: "canvas-keys", keys: ["F6"] }),
+    ]);
+    send(mobile);
+    send(keyReport("F6", { code: "F6" }));
+    assert.deepEqual(events, []);
+    ack(3);
+    await sending;
+    assert.deepEqual(requests().slice(3), [
+      request(4, { type: "canvas-keys", keys: ["3"] }),
+    ]);
+    ack(4);
+    assert.deepEqual(await completed, [
+      { status: "fulfilled", value: undefined },
+      { status: "fulfilled", value: undefined },
+    ]);
+    const digit = keyReport("3", { code: "Digit3", shift: true, repeat: true });
+    send(digit);
+    assert.deepEqual(events, [digit]);
+  });
+}
 
 for (const version of [9, 8] as const) {
   test(`version ${version} retains its six values and filters them without a wire key list`, async (t) => {

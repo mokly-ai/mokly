@@ -9,7 +9,8 @@ built script against the script budget of the
 
 The build uses esbuild, then [`scripts/probe-pool.mjs`](../../scripts/probe-pool.mjs) shares repeated strings
 and native references before Terser minification. The output is ordinary
-JavaScript with no runtime imports, decoder or evaluator. Terser mangles each
+JavaScript with no decoder, evaluator, or import before an accepted live start.
+Terser mangles each
 private member whose name is `__` and a camelCase word, such as
 `__flush`. Every other property name, also a `__` name with a digit or
 an inner underscore, keeps its full length. The pool rejects native-name
@@ -81,7 +82,7 @@ the capture phase, serves both the zoom wheel and, while the subscription
 names `canvas-scroll`, the plain wheel. The gesture listeners are on the
 document. The press listener reports only while the subscription names
 `canvas-press`. A `scroll-by` message scrolls the document's viewport and gets
-no reply. The first `hello` sets the session to wire version 10, 9 or 8. The runtime batches pointer and focus reports on the same
+no reply. The first `hello` sets the wire version. The runtime batches pointer and focus reports on the same
 animation-frame tick as geometry. The pointer report includes the document's
 scroll position, also when there is no pointer over the document. The runtime
 flushes wheel, pinch and scroll on every animation frame. It sends canvas
@@ -139,6 +140,9 @@ commands and the path of the built script.
   `validMessage` validates either.
 - [`metadata.ts`](./metadata.ts) holds `readMetadata`, which reads the inert
   frame probe map of a published document into `ProbeMetadata`.
+- [`live_map.ts`](./live_map.ts) reads and validates the inert live map.
+  [`live_session.ts`](./live_session.ts) starts the module that it names,
+  reports the outcome, and answers inspection requests after a start.
 - [`ranges.ts`](./ranges.ts) holds `documentRanges`, which authenticates the
   marker ranges of the map through the shared pattern in
   [`markers.ts`](./markers.ts). The light tree gives the markers of each

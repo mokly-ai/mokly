@@ -1,7 +1,5 @@
 # Frame Probes Of Earlier Releases
 
-Status: The version 11 `hello` and its sessions wait for Milestone 5 of the live screens plan (`plans/live-screens.md#milestone-5-frame-probe-and-adapter`).
-
 This continues the [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).
 It defines how the adapter runs a probe that speaks an earlier wire version,
 and which probe rules a page of an earlier release keeps.
@@ -20,7 +18,7 @@ the mount's nonce, from the exact frame and origin, counts.
   [key list](./mokly-frame-probe-wire-v10.md#key-list) sets which keydowns it reports.
 - A version 9 `ready` starts a session with element inspection, the pointer
   report and [`scroll-by`](./mokly-frame-probe-wire-v9.md#scroll-by). It uses the
-  [earlier keys](#earlier-keys), also when a version 10 probe answers its `hello`.
+  [earlier keys](#earlier-keys), also when a newer probe answers its `hello`.
 - A version 8 `ready` starts a session with element inspection and the
   [pointer report](./mokly-frame-probe-wire-v8.md#pointer), without `scrollBy`. It uses the
   earlier keys in the same way.
@@ -89,8 +87,8 @@ and the search keys wait for the document's own handling, as the
 keys of the shell do not act while focus is in such a frame.
 
 The version 10 [matching rules](./mokly-frame-canvas-input.md#keys) apply to
-version 10 sessions and same-origin mounts. A version 9 or 8 session keeps the
-K rule of its version, also on a version 10 probe.
+version 10 and later sessions and same-origin mounts. A version 9 or 8
+session keeps the K rule of its version, also on a newer probe.
 
 ## Pages Of Earlier Releases
 

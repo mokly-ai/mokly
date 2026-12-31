@@ -1,4 +1,4 @@
-import { domNode, pageDocument, targetOf } from "../dom_methods.js";
+import { pageDocument, targetOf } from "../dom_methods.js";
 import { linkEvent, type LinkEvent } from "../navigation/external.js";
 import type { PageMutation, PageWindow } from "../page_types.js";
 
@@ -12,6 +12,7 @@ import { inspection, inspectionError } from "./inspection.js";
 import type { ProbeMetadata } from "./metadata.js";
 import { runtimeElementRequests } from "./runtime_elements.js";
 import { runtimePoint } from "./runtime_hit.js";
+import { observeDocument } from "./runtime_observers.js";
 import type {
   ProbeEnvironment,
   ProbeNavigation,
@@ -50,6 +51,7 @@ export const probeRuntime = (
     active = false,
     pickingElement = false,
     inspecting = false,
+    live = false,
     pending = 0,
     last = 0,
     dirty = false;
@@ -81,7 +83,7 @@ export const probeRuntime = (
     doc,
     reader,
     elements,
-    () => flushMutations(),
+    () => observers.__flush(),
     handleInstanceBoxLimit,
   );
   const tick = (time: number) => {
@@ -96,7 +98,7 @@ export const probeRuntime = (
     focus.__flush();
     let hover: ReturnType<typeof point> | undefined;
     try {
-      if (pointer !== false && events.includes("hover"))
+      if (!live && pointer !== false && events.includes("hover"))
         hover = point(pointer, held ? keys : undefined);
       else if (active) reader.__cached();
     } catch (error) {
@@ -144,7 +146,7 @@ export const probeRuntime = (
     let hit: ReturnType<typeof point> | undefined;
     let error: ReturnType<typeof inspectionError> | undefined;
     try {
-      if (held || pickingElement || events.includes("click"))
+      if (!live && (held || pickingElement || events.includes("click")))
         hit = point(event, held ? keys : undefined);
     } catch (failure) {
       active = false;
@@ -177,7 +179,7 @@ export const probeRuntime = (
   ) => doc.addEventListener(name, listener, options);
   const move = (event: PointerEvent, outside = false) => {
     pointer = outside ? null : event;
-    if (events.includes("hover")) schedule();
+    if (!live && events.includes("hover")) schedule();
     position.__move(event, outside);
   };
   doc.addEventListener("pointermove", move, passive);
@@ -219,7 +221,7 @@ export const probeRuntime = (
   win.addEventListener("blur", focus.__changed, options);
   doc.fonts.addEventListener("loadingdone", changed, options);
   const mutated = (records: readonly PageMutation[]) => {
-    if (elements) {
+    if (elements && !live) {
       if (records.some(({ type }) => type === "childList"))
         elements.__invalidate();
       if (records.some((record) => changesLayers(doc, record)))
@@ -227,26 +229,13 @@ export const probeRuntime = (
     }
     changed();
   };
-  const resize = new environment.ResizeObserver(changed),
-    mutations = new environment.MutationObserver(mutated);
-  if (doc.body) resize.observe(domNode(doc.body));
-  mutations.observe(domNode(node), {
-    attributes: true,
-    childList: true,
-    characterData: true,
-    subtree: true,
-  });
+  const observers = observeDocument(doc, node, environment, changed, mutated);
   if (layersChanged) schedule();
-  const flushMutations = () => {
-    const records = mutations.takeRecords();
-    if (records.length) mutated(records);
-  };
   const dispose = () => {
     if (controller.signal.aborted) return;
     subscribe([]);
     controller.abort();
-    resize.disconnect();
-    mutations.disconnect();
+    observers.__disconnect();
     environment.cancelAnimationFrame(pending);
     onDispose?.();
   };
@@ -254,6 +243,12 @@ export const probeRuntime = (
   const hide = (event: PageTransitionEvent) => event.persisted || dispose();
   win.addEventListener("pagehide", hide, options);
   return {
+    __disableInspection() {
+      live = true;
+      held = active = pickingElement = layersChanged = pointer = false;
+      reader.__invalidate();
+      elements?.__invalidate();
+    },
     __list() {
       const boundaries = run(reader.__list);
       active = held;
@@ -285,7 +280,7 @@ export const probeRuntime = (
       elements,
       metadata,
       () => {
-        flushMutations();
+        observers.__flush();
         reader.__ranges();
       },
       (picking) => (pickingElement = picking),

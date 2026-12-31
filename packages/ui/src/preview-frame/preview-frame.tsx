@@ -141,7 +141,11 @@ export function PreviewIframe({
    * The sandbox with which the frame enters the page. Only a frame whose
    * document has a separate origin may allow scripts.
    */
-  sandbox?: "allow-same-origin" | "allow-same-origin allow-scripts" | undefined;
+  sandbox?:
+    | "allow-same-origin"
+    | "allow-same-origin allow-scripts"
+    | "allow-same-origin allow-scripts allow-forms"
+    | undefined;
   /**
    * Whether the reader can scroll the frame. A comparison pane scrolls its
    * frame's document from its own viewport instead.
