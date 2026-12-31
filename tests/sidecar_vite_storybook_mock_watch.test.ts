@@ -50,12 +50,13 @@ for (const [kind, specifier, candidate, source] of [
           signal: running.signal,
         })
       ).text();
-    const initial = await completed(url, running.signal, "card");
+    let current = await completed(url, running.signal, "card");
     assert.match(await read(), /<output>undefined<\/output>/);
     await write(root, candidate, mockSession);
-    await completed(url, running.signal, "card", fetch, {
-      afterRevision: initial.index.revision,
-    });
-    assert.match(await read(), /<output>mock session<\/output>/);
+    // Serve can rebuild once after its start, before the edit.
+    while (!/<output>mock session<\/output>/.test(await read()))
+      current = await completed(url, running.signal, "card", fetch, {
+        afterRevision: current.index.revision,
+      });
     await running.close();
   });
