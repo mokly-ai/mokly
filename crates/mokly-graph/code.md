@@ -38,7 +38,9 @@ The [crate README](./README.md) describes the public entry points and usage.
   key, and offers a fresh document after its checks.
   [`src/session_lookup.rs`](./src/session_lookup.rs) holds `Session::raw_lookup`,
   the cache and [store lookup](./cache.md#render-store) of every view, and
-  `Session::compose_miss`, which composes a miss without a second lookup. The
+  `Session::compose_miss`, which composes a miss without a second lookup. When a
+  base lacks a file that Node loaded for the head render, and its own render
+  fails, `compose_miss` gives the head render. The
   shared `Session::finish_artifact` of
   [`src/session_render.rs`](./src/session_render.rs) checks and inserts every
   document and offers each fresh one.

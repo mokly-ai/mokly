@@ -109,7 +109,7 @@ impl JavaScriptGraph {
             CompilerName::Vite => true,
         };
         let mut side = self.runtime.side(config);
-        let cache = self.runtime.cache_handle();
+        let cache = self.runtime.cache_handle(&config.repo_root, vite);
         let assets = sources::reader(&self.runtime, config, &side);
         let mut inputs = DeliveryInputs {
             persistence: None,

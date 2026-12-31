@@ -1,5 +1,6 @@
 //! Bounded private storage of complete compact documents.
 
+use std::collections::BTreeMap;
 use std::io::{self, Write};
 use std::mem;
 
@@ -138,6 +139,7 @@ impl EncodedView {
             resources: metadata.resources,
             components: metadata.components,
             links: metadata.links.into_iter().map(Reference::from).collect(),
+            repository_loads: BTreeMap::new(),
             warnings,
         };
         let metadata_bytes = document_weight::metadata(&document);
@@ -157,6 +159,7 @@ impl EncodedView {
                     resources: document.resources,
                     components: document.components,
                     links: document.links.iter().map(ReferenceRecord::from).collect(),
+                    repository_loads: document.repository_loads,
                 }),
             },
             metadata_bytes,

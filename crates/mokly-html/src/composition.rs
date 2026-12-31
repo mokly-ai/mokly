@@ -55,6 +55,9 @@ pub struct Composed {
     pub components: Vec<String>,
     /// Logical references retained for final cross-view anchor checks.
     pub links: Vec<links::Reference>,
+    /// Repository files that Node loaded for the fragments, with the digest of their bytes.
+    /// They are no part of the document, and only a base compares them.
+    pub repository_loads: BTreeMap<String, String>,
 }
 
 impl Composed {
@@ -113,6 +116,7 @@ pub(crate) struct Engine<'a> {
     pub(crate) stack: Vec<String>,
     pub(crate) ignore_ids: BTreeSet<String>,
     pub(crate) slot_cache: BTreeMap<(String, bool), Vec<Node>>,
+    pub(crate) repository_loads: BTreeMap<String, String>,
 }
 
 impl Composer for HtmlComposer {
@@ -160,6 +164,7 @@ impl HtmlComposer {
             stack: Vec::new(),
             ignore_ids: BTreeSet::new(),
             slot_cache: BTreeMap::new(),
+            repository_loads: BTreeMap::new(),
         };
         let result = (|| -> Result<Composed> {
             let entry = request.entry;
@@ -181,7 +186,11 @@ impl HtmlComposer {
                     None => engine.javascript_fragment(&parent, kind, &context)?,
                 };
                 if let Some(failure) = fragment.1.story_failure.as_deref() {
-                    return story_failure::compose(request, &parent, failure);
+                    let composed = story_failure::compose(request, &parent, failure)?;
+                    return Ok(Composed {
+                        repository_loads: fragment.1.repository_loads,
+                        ..composed
+                    });
                 }
                 let expansion =
                     engine.javascript_expansion(&parent, Arc::new(context), fragment)?;
@@ -227,6 +236,7 @@ impl HtmlComposer {
                 resources: mem::take(&mut engine.resources),
                 components: mem::take(&mut engine.components),
                 links: Vec::new(),
+                repository_loads: mem::take(&mut engine.repository_loads),
             })
         })();
         match result {

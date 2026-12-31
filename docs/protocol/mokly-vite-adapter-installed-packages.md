@@ -1,7 +1,5 @@
 # Installed Packages Under The Vite Adapter
 
-Status: A repository file that an installed package first loads during a render is not yet an input of the base key, so an equal key can still reuse the head document. See the late load follow-up (`plans/follow-ups/vite-late-repository-loads-reuse-head-document.md`).
-
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines which repository files an installed package gets on each
 [comparison side](./mokly-comparison.md#sides).
@@ -44,3 +42,36 @@ the comparison renders both sides of such a document.
 Before Node 24.15, a base file that `require.resolve` finds for another base file
 is an input only when Node also loads it. A module can create and remove such a
 file while it runs.
+
+## Loads During A Render
+
+A `require` or an `import()` inside a function can run first while a page
+renders. The document keys exist before that render, so they cannot hold the
+file. Instead, each render gives the repository files that Node loaded for its
+modules, with the digests of the bytes that Node loaded. It also gives the
+nearest `package.json` of each file, because it can select another file. A path
+that Node reports for a `require.resolve` counts too, because the module can
+read that file itself. When Node loads a module again after a failure and its
+bytes differ, the digest is empty, and no base file equals it. Node loads a
+file once in a process, so the record also holds the files that the
+setup or an earlier render loaded for the same modules. A `createRequire` can
+name the path of another file in place of its caller. When Node did not load
+that file, and it is no module of the graph, the loads count for each render.
+
+Under an equal key, the base takes a head render only when the base sources
+hold the same bytes for each of these files. Otherwise, the base renders the
+item itself, and it keeps this render for its own reads. Another base never
+takes it, also under an equal key.
+
+The base sources can lack such a file, for example a build that Git ignores.
+Then the base also renders the item itself. When that render fails, or when it
+gives a failed story, the base takes the head render.
+
+The record holds no failed lookup. So a file that only the base has, and for
+which the head render looked without success, causes no base render.
+
+Decision: the render gives the files, and a second render happens only when a
+file differs. Rejected: a base render of each page that reaches a package whose
+manifest names a repository package, because each such page then renders twice
+without a change, and a manifest can leave the package out. Rejected: a search
+of the installed source for `require` calls, because it misses a computed name.

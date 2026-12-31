@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use crate::base_files::{self, BaseFiles, LoadProof};
 use crate::cache::{Artifact, RenderCache};
 use crate::key::NodeKey;
 
@@ -9,7 +10,7 @@ use crate::key::NodeKey;
 #[derive(Clone)]
 pub struct RenderCacheHandle {
     cache: Arc<dyn RenderCache>,
-    base: bool,
+    base: Option<Arc<BaseFiles>>,
 }
 
 /// A document read carries its origin through validation before retention.
@@ -37,43 +38,49 @@ impl RenderRead {
 impl RenderCacheHandle {
     /// Use the ordinary cache entries of a head.
     pub fn new(cache: Arc<dyn RenderCache>) -> Self {
-        Self { cache, base: false }
+        Self { cache, base: None }
     }
 
-    /// Reuse head renders and keep separate entries for base renders.
-    pub fn for_base(&self) -> Self {
+    /// Reuse the head renders that `files` prove, and keep separate entries for base renders.
+    pub fn for_base(&self, files: Arc<BaseFiles>) -> Self {
         Self {
             cache: self.cache.clone(),
-            base: true,
+            base: Some(files),
         }
     }
 
-    pub(crate) fn get(&self, key: &NodeKey) -> Option<Arc<Artifact>> {
-        self.read(key, None).map(|read| read.artifact)
+    pub(crate) fn is_base(&self) -> bool {
+        self.base.is_some()
     }
 
+    pub(crate) fn get(&self, key: &NodeKey) -> Option<Arc<Artifact>> {
+        self.read(key, None).ok().map(|read| read.artifact)
+    }
+
+    /// Select the render of this side. A base takes a head render only when its own files equal
+    /// each repository file that the render loaded. A miss gives a head render that loaded a file
+    /// which the base lacks.
     pub(crate) fn read(
         &self,
         key: &NodeKey,
         held_head: Option<&Arc<Artifact>>,
-    ) -> Option<RenderRead> {
+    ) -> Result<RenderRead, Option<Arc<Artifact>>> {
         let plain = self.cache.get(key);
-        if !self.base {
-            return plain.map(RenderRead::local);
+        let Some(base) = &self.base else {
+            return plain.map(RenderRead::local).ok_or(None);
+        };
+        let cached = plain.map(|artifact| (artifact, RenderOrigin::HeadCache));
+        let held = held_head.map(|artifact| (artifact.clone(), RenderOrigin::HeadSlot));
+        let mut unproved = None;
+        for (artifact, origin) in cached.into_iter().chain(held) {
+            match base.prove(&artifact) {
+                LoadProof::Equal => return Ok(RenderRead { artifact, origin }),
+                LoadProof::Absent => unproved = Some(artifact),
+                LoadProof::Changed => {}
+            }
         }
-        if let Some(artifact) = plain {
-            return Some(RenderRead {
-                artifact,
-                origin: RenderOrigin::HeadCache,
-            });
-        }
-        if let Some(artifact) = held_head {
-            return Some(RenderRead {
-                artifact: artifact.clone(),
-                origin: RenderOrigin::HeadSlot,
-            });
-        }
-        self.cache.get(&base_key(key)).map(RenderRead::local)
+        let own = self.cache.get(&base.entry(key));
+        own.map(RenderRead::local).ok_or(unproved)
     }
 
     pub(crate) fn retain(&self, key: &NodeKey, read: &RenderRead) {
@@ -83,20 +90,25 @@ impl RenderCacheHandle {
     }
 
     pub(crate) fn insert(&self, key: NodeKey, artifact: Arc<Artifact>) {
-        self.cache.insert(self.entry_key(&key), artifact);
+        let entry = self.own_entry(&key).unwrap_or(key);
+        self.cache.insert(entry, artifact);
     }
 
-    /// The entry that keeps this side's own render of a key.
+    /// The name of this side's own render of a key in the render store.
     pub(crate) fn entry_key(&self, key: &NodeKey) -> NodeKey {
-        if self.base {
-            base_key(key)
-        } else {
-            key.clone()
+        match self.base {
+            Some(_) => base_files::stored_entry(key),
+            None => key.clone(),
         }
     }
 
     pub(crate) fn contains(&self, key: &NodeKey) -> bool {
-        self.cache.contains(key) || self.base && self.cache.contains(&base_key(key))
+        let own = self.own_entry(key);
+        self.cache.contains(key) || own.is_some_and(|own| self.cache.contains(&own))
+    }
+
+    fn own_entry(&self, key: &NodeKey) -> Option<NodeKey> {
+        self.base.as_ref().map(|base| base.entry(key))
     }
 
     pub(crate) fn stylesheet(&self, output_key: &NodeKey) -> Option<Arc<Artifact>> {
@@ -108,11 +120,10 @@ impl RenderCacheHandle {
     }
 }
 
-/// The marker cannot occur in an ordinary hexadecimal key.
-fn base_key(key: &NodeKey) -> NodeKey {
-    NodeKey(format!("base:{}", key.0))
-}
-
 #[cfg(test)]
 #[path = "_tests_/build_cache_tests.rs"]
 mod build_cache_tests;
+
+#[cfg(test)]
+#[path = "_tests_/repository_load_tests.rs"]
+pub(crate) mod repository_load_tests;

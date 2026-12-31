@@ -13,6 +13,7 @@ use mokly_compare::move_types::MoveDetector;
 use mokly_compare::moves::Detector;
 use mokly_compare::source_failures::SourceFailures;
 use mokly_css::parsed_cache::MemoryParsedCss;
+use mokly_graph::base_files::BaseFiles;
 use mokly_graph::cache::{Artifact, MemoryCache};
 use mokly_graph::error::GraphError;
 use mokly_graph::session::Session;
@@ -133,7 +134,11 @@ pub(super) fn prepare_with_workers(
         )
         .unwrap();
         if side == ReviewSide::Before {
-            graph.cache = graph.cache.for_base();
+            graph.cache = graph.cache.for_base(Arc::new(BaseFiles::new(
+                graph.tree.clone(),
+                config.repo_root.clone(),
+                None,
+            )));
         }
         graph.composer = wrap(side, graph.composer);
         graph.prepare_session(config, catalogue, None).unwrap()

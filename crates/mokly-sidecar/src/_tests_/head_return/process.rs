@@ -165,6 +165,7 @@ fn worker(
                     Call::RenderPage(_) => MethodResult::Page(results::Page {
                         html: "<!doctype html><p>Ready</p>".into(),
                         resources: vec![],
+                        repository_loads: Default::default(),
                     }),
                     _ => MethodResult::Empty,
                 })

@@ -9,4 +9,8 @@ html: string,
 /**
  * Declared public resource seeds.
  */
-resources: Array<string>, };
+resources: Array<string>,
+/**
+ * The repository files of this render, as a fragment gives them.
+ */
+repositoryLoads?: { [key in string]: string }, };

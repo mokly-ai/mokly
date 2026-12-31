@@ -71,6 +71,8 @@ pub struct Fragment {
     pub numbered_instances: BTreeSet<String>,
     /// Adapter-validated supplied slots referenced by the markers.
     pub slots: Vec<ComponentSlotRecord>,
+    /// Repository files that Node loaded for this render, with the digest of their bytes.
+    pub repository_loads: BTreeMap<String, String>,
 }
 
 /// The story and message of one failed fragment render.

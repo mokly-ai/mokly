@@ -139,15 +139,10 @@ impl Operation {
             | Self::ListAgentSessionEvents
             | Self::GetAgentTurnFileDiff
             | Self::ListStartBranches
-            | Self::ListThreads
-            | Self::GetThread
             | Self::ListAccountAgentLogins
             | Self::ListWorkspaceAgentLogins => ScopeRequirement::Required(Scope::AgentsRead),
             Self::UploadAgentAttachment
             | Self::CreateAgentBranch
-            | Self::CreateThread
-            | Self::OpenThread
-            | Self::UpdateThread
             | Self::OpenAgentBranchPullRequest
             | Self::ReportAgentBranchReader
             | Self::IssueScreenGrant
@@ -158,6 +153,10 @@ impl Operation {
             | Self::StopAgentSessionTurn
             | Self::SetAccountAgentLogin
             | Self::RemoveAccountAgentLogin => ScopeRequirement::Required(Scope::AgentsWrite),
+            Self::ListThreads | Self::GetThread => ScopeRequirement::Required(Scope::ThreadsRead),
+            Self::CreateThread | Self::OpenThread | Self::UpdateThread => {
+                ScopeRequirement::Required(Scope::ThreadsWrite)
+            }
             Self::SetWorkspaceAgentLogin | Self::RemoveWorkspaceAgentLogin => {
                 ScopeRequirement::WorkspaceWrite(Scope::AgentsWrite)
             }

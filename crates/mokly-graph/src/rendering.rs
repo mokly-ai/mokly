@@ -1,6 +1,6 @@
 //! Final composition, link rewriting, Markdown safety, and document bytes.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use mokly_catalogue::preparation::PreparedCatalogue;
@@ -51,6 +51,7 @@ pub(crate) fn markdown(
         resources: Vec::new(),
         components: Vec::new(),
         links: Vec::new(),
+        repository_loads: BTreeMap::new(),
     })
 }
 

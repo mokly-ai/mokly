@@ -190,6 +190,7 @@ pub(super) fn rendered_artifact(html: &str) -> Arc<Artifact> {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
         fragment: None,
     })

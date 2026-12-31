@@ -117,6 +117,7 @@ pub(super) fn generation(
                     resources: vec![],
                     components: vec![],
                     links: vec![],
+                    repository_loads: Default::default(),
                 }),
             }),
         );

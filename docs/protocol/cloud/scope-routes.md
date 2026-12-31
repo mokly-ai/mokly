@@ -193,11 +193,6 @@ means a missing or ended credential.
 | `POST /v1/projects/{projectId}/agent-sessions/{sessionId}/stop`                             | `agents:write`      |
 | `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff` | `agents:read`       |
 | `GET /v1/projects/{projectId}/start-branches`                                               | `agents:read`       |
-| `GET /v1/projects/{projectId}/threads`                                                      | `agents:read`       |
-| `POST /v1/projects/{projectId}/threads`                                                     | `agents:write`      |
-| `POST /v1/projects/{projectId}/threads/open`                                                | `agents:write`      |
-| `GET /v1/projects/{projectId}/threads/{threadRef}`                                          | `agents:read`       |
-| `PATCH /v1/projects/{projectId}/threads/{threadRef}`                                        | `agents:write`      |
 | `POST /v1/projects/{projectId}/view-sandboxes`                                              | `publications:read` |
 | `GET /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}`                               | `publications:read` |
 | `POST /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader`                       | `publications:read` |
@@ -205,3 +200,15 @@ means a missing or ended credential.
 | `GET /v1/workspaces/{workspaceId}/agent-logins`                                             | `agents:read`       |
 | `DELETE /v1/workspaces/{workspaceId}/agent-logins/{agent}`                                  | `agents:write` †    |
 | `PUT /v1/workspaces/{workspaceId}/agent-logins/{agent}`                                     | `agents:write` †    |
+
+## Threads
+
+| Method and path                                      | Scope           |
+| ---------------------------------------------------- | --------------- |
+| `GET /v1/projects/{projectId}/threads`               | `threads:read`  |
+| `POST /v1/projects/{projectId}/threads`              | `threads:write` |
+| `POST /v1/projects/{projectId}/threads/open`         | `threads:write` |
+| `GET /v1/projects/{projectId}/threads/{threadRef}`   | `threads:read`  |
+| `PATCH /v1/projects/{projectId}/threads/{threadRef}` | `threads:write` |
+
+`POST /v1/projects/{projectId}/threads` with a message also needs `agents:write`.

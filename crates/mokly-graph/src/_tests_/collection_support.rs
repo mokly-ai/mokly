@@ -156,7 +156,7 @@ fn build_probe(
                 else { "" };
             Ok(Composed {
                 tree: parse::html(DeliveredHtml::document(&format!("<!doctype html><html><head><title>{path}</title></head><body><p id=anchor>{path}</p>{content}</body></html>"))),
-                usage: CatalogueUsage::Unavailable, warnings: vec![warning(path)], resources: vec![], components: vec![], links: vec![],
+                usage: CatalogueUsage::Unavailable, warnings: vec![warning(path)], resources: vec![], components: vec![], links: vec![], repository_loads: Default::default(),
             })
         })),
     ));

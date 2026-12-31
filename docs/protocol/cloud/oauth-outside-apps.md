@@ -105,9 +105,9 @@ outside app differs in these points:
 
 - `redirect_uri` is required.
 - `scope` is optional. An outside app can hold `projects:read`,
-  `publications:read` and `reviews:read` only. The server drops every other
-  scope that the app asks for, and grants all three when the request names no
-  scope. A request that names only other scopes gets `invalid_scope`.
+  `publications:read`, `reviews:read` and `threads:write` only. The server
+  drops every other scope that the app asks for, and grants all four when the
+  request names no scope. A request that names only other scopes gets `invalid_scope`.
 - `resource` may name the [endpoint](#resource).
 - The approval carries `client_name`, the name that the page showed. The API
   refuses it when the app now gives another name, and the page then reads the
@@ -121,6 +121,11 @@ The approval API answers each request that breaks these rules with 400
 Decision: other scopes are dropped, because an app can ask for every scope that
 the discovery lists. A refusal would then stop it with no way to go on.
 
+Decision: an outside app can create threads, because a thread is a name and a
+branch, and it starts nothing. An app that wants less asks for less. Rejected:
+reads alone, because an agent could then not hand its work to Mokly, and
+[`agents:write`](./scopes.md#scope-list), because it starts Claude.
+
 ## Resource
 
 The resource of the endpoint is its address, `/mcp` on the API origin.
@@ -128,7 +133,7 @@ The resource of the endpoint is its address, `/mcp` on the API origin.
 `getMcpResourceMetadata`, answers the metadata of
 [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) and needs no credential:
 `resource`, `authorization_servers` with the issuer, `scopes_supported` with the
-three scopes, `bearer_methods_supported` with `header`, and `resource_name`
+four scopes, `bearer_methods_supported` with `header`, and `resource_name`
 `Mokly`.
 
 A login of an outside app always names the endpoint as its resource, also when
@@ -139,8 +144,8 @@ page and the token route.
 
 The endpoint accepts only an access token that names it. Every REST route
 answers such a token as it answers an unknown one. Decision: one token opens one
-side only, so an app that a person connected for reading cannot use the REST
-API. Rejected: a refusal of its own, because it tells the caller that the token
+side only, so an app that a person connected to the endpoint cannot use the
+REST API. Rejected: a refusal of its own, because it tells the caller that the token
 is live.
 
 ## Tokens And Logins

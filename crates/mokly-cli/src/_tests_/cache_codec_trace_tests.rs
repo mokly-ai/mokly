@@ -30,6 +30,7 @@ fn cache_compaction_has_no_review_span_but_capture_encoding_keeps_its_span() {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     });
     let full = value.byte_cost() + 262;

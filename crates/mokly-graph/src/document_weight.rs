@@ -1,13 +1,14 @@
 //! Retained metadata charge shared by compact cache entries and comparison captures.
 
+use std::collections::BTreeMap;
 use std::mem;
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_html::composition::Composed;
 use mokly_html::links::Reference;
 
-use crate::document_usage;
 use crate::export_memory::ExportObserver;
+use crate::{document_capacity, document_usage};
 
 /// Charge Rust metadata that stays outside the compressed tree payload.
 pub(crate) fn metadata(document: &Composed) -> usize {
@@ -32,6 +33,12 @@ pub(crate) fn metadata_observed(
                     + link.fragment.as_ref().map_or(0, String::capacity)
             })
             .sum::<usize>()
+        + repository_loads(&document.repository_loads)
+}
+
+pub(crate) fn repository_loads(values: &BTreeMap<String, String>) -> usize {
+    let (bytes, charge) = document_capacity::repository_loads(values);
+    bytes + charge
 }
 
 pub(crate) fn strings(strings: &Vec<String>) -> usize {

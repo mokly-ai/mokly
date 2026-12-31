@@ -173,6 +173,7 @@ impl Fixture {
                 resources: vec![],
                 components: vec![self.badge.clone()],
                 links: vec![],
+                repository_loads: Default::default(),
             }),
         })
     }

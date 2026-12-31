@@ -42,6 +42,7 @@ fn delayed_contention_records_keep_complete_idle_state_at_the_highest_sequence()
                 resources: vec![],
                 components: vec![],
                 links: vec![],
+                repository_loads: Default::default(),
             }),
         }),
     );

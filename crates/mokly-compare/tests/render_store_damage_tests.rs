@@ -26,6 +26,7 @@ fn record(key: &str) -> support::document::Record {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     };
     support::document::Record {

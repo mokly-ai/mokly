@@ -62,6 +62,7 @@ fn document(attributes: &[(&str, &str)], usage: CatalogueUsage) -> Arc<Artifact>
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     })
 }

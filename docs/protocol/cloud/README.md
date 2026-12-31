@@ -58,6 +58,7 @@ The private repository holds the other cloud protocol pages and their index
   not make. [OAuth pages](./oauth-pages.md) covers the approval and code pages.
 - [MCP endpoint](./mcp-endpoint.md) — the server that outside AI agents call:
   credentials, transport, protocol versions and tools.
+  [Threads](./mcp-endpoint-threads.md) covers the tool that creates a thread.
 - [Scopes](./scopes.md) — the scope list, what each credential holds and the
   check point. [Route scopes](./scope-routes.md) lists the scope of each route.
 - [API keys](./api-keys.md) — personal and project keys.

@@ -90,12 +90,18 @@ export function useViewerThreads(input: {
 /**
  * The Threads panel of the viewer, for a reader who has it, and the sheet of
  * a thread's menu on a touch viewport. A row carries the Agent tab to its
- * thread while the tab is current.
+ * thread while the tab is current. The row of the shown branch leads nowhere
+ * at the reference's own address, so a press keeps the reader's screen.
  */
 export function useThreadsHost(input: {
   session: Session | undefined;
   project: Project;
   shown: ViewerThreads;
+  /**
+   * The reference whose own address this is: at one commit, publication or
+   * build, the row of the shown branch leads back to the reference.
+   */
+  addressRef: PublicationRef | undefined;
   newThread: NewThreadPlace;
   follow: (href: string) => void;
   onFollowAgent: ((branch: string) => void) | undefined;
@@ -108,12 +114,14 @@ export function useThreadsHost(input: {
   const { session, project, shown, follow, onFollowAgent } = input;
   const { threads, branch } = shown;
   const touch = useCompact();
+  const here = input.addressRef === undefined ? undefined : branch;
   const onOpen = useCallback(
     (href: string, opened: string) => {
+      if (opened === here) return;
       onFollowAgent?.(opened);
       follow(href);
     },
-    [follow, onFollowAgent],
+    [here, follow, onFollowAgent],
   );
   const { defaultBranch } = project;
   if (defaultBranch === null || !showsThreads(session, project, threads.state))

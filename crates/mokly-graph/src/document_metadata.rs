@@ -1,5 +1,7 @@
 //! Complete retained codec metadata also supplies the comparison identity.
 
+use std::collections::BTreeMap;
+
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_html::composition::Composed;
 use mokly_html::links::Reference;
@@ -25,6 +27,9 @@ pub(crate) struct DocumentMetadata {
     pub(crate) resources: Vec<String>,
     pub(crate) components: Vec<String>,
     pub(crate) links: Vec<ReferenceRecord>,
+    /// The files prove a reuse. They are no part of the document that a comparison reads.
+    #[serde(skip)]
+    pub(crate) repository_loads: BTreeMap<String, String>,
 }
 
 impl Metadata {
@@ -45,6 +50,7 @@ impl Metadata {
                     resources,
                     components,
                     links,
+                    repository_loads,
                 } = document;
                 DocumentMetadata {
                     usage: usage.clone(),
@@ -52,6 +58,7 @@ impl Metadata {
                     resources: resources.clone(),
                     components: components.clone(),
                     links: links.iter().map(ReferenceRecord::from).collect(),
+                    repository_loads: repository_loads.clone(),
                 }
             }),
         }
@@ -70,6 +77,7 @@ impl Metadata {
                 .cloned()
                 .map(Reference::from)
                 .collect(),
+            repository_loads: metadata.repository_loads.clone(),
         })
     }
 }

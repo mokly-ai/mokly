@@ -91,6 +91,7 @@ pub(super) fn document(mut nodes: Vec<Node>, color: &str, owner: &str) -> Compos
         resources: vec![],
         components: vec![],
         links: vec![],
+        repository_loads: Default::default(),
     }
 }
 

@@ -81,6 +81,8 @@ pub struct Runtime {
     pub(crate) styles: Arc<Mutex<StylesheetCache>>,
     /// None marks an original head. Some marks a base, including an empty or expired source.
     pub(crate) head_styles: Option<Weak<Mutex<StylesheetCache>>>,
+    /// The number of this base in the process, or zero for a head.
+    pub(crate) base_number: u64,
     /// `for_base` made this base runtime from a Serve head.
     pub(crate) from_serve_head: bool,
     pub(crate) watch_stylesheets: bool,
@@ -210,6 +212,7 @@ impl Runtime {
             read_states: None,
             bundle_repairs: None,
             head_styles: base.as_ref().map(|_| Weak::new()),
+            base_number: 0,
             from_serve_head: false,
             base,
             dependency_usage: Arc::new(UsedDependencies::default()),

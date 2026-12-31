@@ -8,6 +8,7 @@ use mokly_css::types::{Bundle, StylesheetBundler, StylesheetBundlerMock, Stylesh
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
+use crate::base_files::base_files_tests::files;
 use crate::cache::{Artifact, MemoryCache, RenderCache};
 use crate::cache_handle::RenderCacheHandle;
 use crate::closure::GeneratedResources;
@@ -123,7 +124,7 @@ fn prepared_stylesheets_keep_their_own_output_when_the_shared_cache_refills() {
     let cache = Arc::new(MemoryCache::new(8192, 0));
     let head_cache = RenderCacheHandle::new(cache.clone());
     let mut head = prepare_stylesheet("head", HEAD_CSS, head_cache.clone());
-    let mut base = prepare_stylesheet("base", BASE_CSS, head_cache.for_base());
+    let mut base = prepare_stylesheet("base", BASE_CSS, head_cache.for_base(files(&[])));
     assert_eq!(
         head.state.resources[ROUTE].key,
         base.state.resources[ROUTE].key

@@ -15,4 +15,8 @@ name: string,
 /**
  * The message with filesystem paths in logical source space.
  */
-reason: string, };
+reason: string,
+/**
+ * The repository files of this render, as a successful one gives them.
+ */
+repositoryLoads?: { [key in string]: string }, };

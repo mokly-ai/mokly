@@ -129,6 +129,7 @@ fn generation(source: Unimock, restorer: Unimock) -> CapturedGeneration {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     };
     let view = CapturedView::encode(

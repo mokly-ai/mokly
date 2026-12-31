@@ -122,6 +122,7 @@ pub struct Bundle {
 
 /// Rendered fragment and its declared resources.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 #[ts(rename = "RenderResult")]
 pub struct Render {
     /// Rendered HTML fragment.
@@ -136,6 +137,11 @@ pub struct Render {
     pub instances: Vec<InstanceDraft>,
     /// Supplied slots and their physical placements.
     pub slots: Vec<SlotDraft>,
+    /// The repository files that Node loaded for the modules of this render, with the digest of
+    /// the bytes that it loaded. A base takes a head render only when its files are equal.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
+    pub repository_loads: BTreeMap<String, String>,
 }
 
 /// A story fragment or a failure in the story's own work.
@@ -146,25 +152,34 @@ pub enum StoryRender {
     /// Successful markup and render evidence.
     Rendered(Render),
     /// A story failure that leaves the sidecar generation usable.
+    #[serde(rename_all = "camelCase")]
     Failed {
         /// Stories file and named export, including for a parent view.
-        #[serde(rename = "storyId")]
         story_id: String,
         /// The Storybook display name.
         name: String,
         /// The message with filesystem paths in logical source space.
         reason: String,
+        /// The repository files of this render, as a successful one gives them.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        #[ts(optional, as = "Option<BTreeMap<String, String>>")]
+        repository_loads: BTreeMap<String, String>,
     },
 }
 
 /// Complete page document; the core applies the document safety rules.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 #[ts(rename = "PageResult")]
 pub struct Page {
     /// Complete synchronous page HTML.
     pub html: String,
     /// Declared public resource seeds.
     pub resources: Vec<String>,
+    /// The repository files of this render, as a fragment gives them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
+    pub repository_loads: BTreeMap<String, String>,
 }
 
 /// Inline stylesheet and file evidence from one Vite transform.
