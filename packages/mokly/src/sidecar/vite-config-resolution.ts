@@ -9,26 +9,30 @@ import { answerBaseResolve, registerBaseHooks } from "./base-resolve-hooks.js";
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
-import { bareSpecifier } from "./specifier.js";
+import { bareSpecifier, withoutSuffix } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
 import {
   mappedSide,
+  nameQuery,
   nativeRequire,
+  nodeFile,
   resolveNodeFile,
   sideModule,
 } from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
 import { recordNodeImport } from "./vite-node-loads.js";
-import { PostcssLoad } from "./vite-postcss-load.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import { SetupLoad } from "./vite-setup-load.js";
 import type { SetupRecord } from "./vite-setup-record.js";
 
 interface Scope {
   lookup: ViteLookup;
   record?: SetupRecord;
   storybook?: boolean;
-  postcss?: PostcssLoad;
+  postcss?: SetupLoad;
+  /** The files that `tsx` loads for a config itself. */
+  compiled?: SetupLoad;
 }
 
 /** Include installed preset modules in a Storybook setup's input record. */
@@ -37,13 +41,7 @@ export async function recordStorybookSetup<T>(
   record: SetupRecord,
   run: () => Promise<T>,
 ): Promise<T> {
-  installHooks(lookup);
-  const scope: Scope = { lookup, record, storybook: true };
-  try {
-    return await active.run(scope, run);
-  } finally {
-    delete scope.record;
-  }
+  return recordSetup({ lookup, storybook: true }, record, run);
 }
 
 const active = new AsyncLocalStorage<Scope>();
@@ -75,11 +73,21 @@ export async function recordViteConfigResolution<T>(
   record: SetupRecord,
   run: () => Promise<T>,
 ): Promise<T> {
-  installHooks(lookup);
-  const scope: Scope = { lookup, record };
+  return recordSetup({ lookup }, record, run);
+}
+
+async function recordSetup<T>(
+  scope: Scope,
+  record: SetupRecord,
+  run: () => Promise<T>,
+): Promise<T> {
+  installHooks(scope.lookup);
+  const compiled = new SetupLoad(scope.lookup.paths);
+  Object.assign(scope, { record, compiled });
   try {
     return await active.run(scope, run);
   } finally {
+    compiled.join(record);
     delete scope.record;
   }
 }
@@ -92,7 +100,7 @@ export function recordPostcssLoad(configs: ReadonlySet<string>): () => void {
   const scope = active.getStore();
   const { record } = scope ?? {};
   if (!scope || !record) return () => {};
-  const load = new PostcssLoad(configs, scope.lookup.paths);
+  const load = new SetupLoad(scope.lookup.paths, configs);
   scope.postcss = load;
   return () => {
     if (scope.postcss === load) load.join(record);
@@ -110,10 +118,13 @@ function registerSetupHooks(): void {
   registerBaseHooks(basePaths, {
     resolve(specifier, context, nextResolve) {
       const scope = active.getStore();
-      const imported =
-        scope?.record && scope.postcss?.imports(specifier, context.parentURL);
       const setup = scope?.record;
-      if (scope && imported) scope.record = scope.postcss!.record;
+      const load =
+        setup &&
+        [scope.postcss, scope.compiled].find((load) =>
+          load?.imports(specifier, context.parentURL),
+        );
+      if (load) scope.record = load.record;
       try {
         const next: NodeResolve["next"] = (specifier, context) =>
           resolveConfigModule(specifier, context, nextResolve);
@@ -130,7 +141,7 @@ function registerSetupHooks(): void {
           recordNodeImport(context, result.url);
         } else result = next(specifier, context);
         recordLocalModule(result.url);
-        if (imported) scope?.postcss?.add(result.url);
+        if (setup) load?.add(result.url, setup);
         return result;
       } finally {
         if (scope && setup) scope.record = setup;
@@ -192,12 +203,14 @@ const resolveConfigModule: ResolveHookSync = (
     !scope.lookup.paths.repositoryOwned(importer)
   )
     return nextResolve(specifier, context);
+  // The query of `tsx` is no part of a package name.
+  const source = withoutSuffix(specifier, nameQuery(specifier));
   const url = withNativePackagePaths(() =>
-    scope.lookup.sync(specifier, importer, (source, parentURL) =>
+    scope.lookup.sync(source, importer, (_, parentURL) =>
       active.exit(() =>
         Array.from(context.conditions).includes("require")
-          ? pathToFileURL(createRequire(parentURL).resolve(source)).href
-          : nextResolve(source, { ...context, parentURL }).url,
+          ? pathToFileURL(createRequire(parentURL).resolve(specifier)).href
+          : nextResolve(specifier, { ...context, parentURL }).url,
       ),
     ),
   );
@@ -206,8 +219,8 @@ const resolveConfigModule: ResolveHookSync = (
 
 function recordLocalModule(url: string): void {
   const scope = active.getStore();
-  if (!scope?.record || !url.startsWith("file:")) return;
-  const file = fileURLToPath(url);
+  const file = nodeFile(url);
+  if (!scope?.record || file === undefined) return;
   const { paths } = scope.lookup;
   if (
     !paths.repositoryOwned(file) &&
