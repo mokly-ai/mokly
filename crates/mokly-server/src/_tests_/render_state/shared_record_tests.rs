@@ -109,13 +109,16 @@ fn a_replacement_reads_only_the_probe_verdicts_of_the_replaced_catalogue() {
     assert!(old.generated(ROUTE).is_err());
     assert_eq!(new.render_state(ROUTE), failure("frame probe"));
     assert_eq!(new.usage(ROUTE), Some(CatalogueUsage::Unavailable));
+    assert!(!new.accepts_live(ROUTE));
     assert!(new.generated(ROUTE).is_err());
     assert_eq!(new.render_state(ROUTE), failure("render"));
     old.render(ROUTE, false, |_| Ok(())).unwrap();
     assert_eq!(new.usage(ROUTE), Some(ready()));
     assert_eq!(new.render_state(ROUTE), failure("render"));
+    assert!(!new.accepts_live(ROUTE));
     new.render(ROUTE, false, |_| Ok(())).unwrap();
     assert_eq!(new.render_state(ROUTE), Some(RenderState::Rendered));
+    assert!(new.accepts_live(ROUTE));
 
     let generation = Arc::downgrade(&old.generation);
     let replaced = Arc::downgrade(&old);

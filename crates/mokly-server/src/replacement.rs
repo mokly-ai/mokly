@@ -71,9 +71,9 @@ pub(crate) fn reuse_usage(
     completed
 }
 
-/// The usage that a replacement can publish for a view with published ready usage. With
-/// a host origin, it is the usage that the new backend took together with its record, so
-/// a later probe verdict of either generation reaches it. Otherwise no verdict exists.
+/// The usage that a replacement can publish for a view with published ready usage.
+/// If the backends share a render record, use the usage that the new backend took
+/// from it. A later probe verdict of either generation can change that usage.
 fn reusable(
     documents: &dyn Documents,
     previous: &dyn Documents,

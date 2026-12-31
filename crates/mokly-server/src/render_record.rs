@@ -1,7 +1,6 @@
 //! The settled usage of a view, which a rebuild can share between two generations, and
 //! the newest render result of the view in one generation.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_model::build_state::BuildDiagnostic;
@@ -19,15 +18,18 @@ pub enum RenderState {
     Failed(Arc<[BuildDiagnostic]>),
 }
 
-/// A view's render gate and settled usage. With a host origin, a rebuild that reuses
-/// the usage of a view shares this record, so a probe verdict of either generation
-/// reaches both. It holds no render service, so a shared record keeps no replaced
-/// generation in memory.
+/// A view's render gate and settled usage. With a host origin or a live port, a
+/// rebuild that reuses usage shares this record and its document verdicts.
 #[derive(Default)]
 pub struct RenderRecord {
     pub(crate) gate: Mutex<()>,
-    settled: Mutex<Option<SettledUsage>>,
-    pub(crate) live_declined: AtomicBool,
+    saved: Mutex<SavedRender>,
+}
+
+#[derive(Default)]
+struct SavedRender {
+    usage: Option<SettledUsage>,
+    story_failed: bool,
 }
 
 #[derive(Clone)]
@@ -56,26 +58,21 @@ impl SettledUsage {
 }
 
 impl RenderRecord {
-    pub(crate) fn accepts_live(&self) -> bool {
-        !self.live_declined.load(Ordering::Acquire)
-    }
-
-    fn settled(&self) -> MutexGuard<'_, Option<SettledUsage>> {
-        self.settled
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
+    fn saved(&self) -> MutexGuard<'_, SavedRender> {
+        self.saved.lock().unwrap_or_else(|error| error.into_inner())
     }
 
     /// The usage that a replacement can reuse, when it is ready.
     pub(crate) fn ready(&self) -> Option<Arc<CatalogueUsage>> {
-        let settled = self.settled();
-        let usage = &settled.as_ref()?.value;
+        let saved = self.saved();
+        let usage = &saved.usage.as_ref()?.value;
         matches!(**usage, CatalogueUsage::Ready { .. }).then(|| usage.clone())
     }
 
     /// Whether this record still gives `usage`. A recovery can store an equal value.
     fn gives(&self, usage: &Arc<CatalogueUsage>) -> bool {
-        self.settled()
+        self.saved()
+            .usage
             .as_ref()
             .is_some_and(|settled| Arc::ptr_eq(&settled.value, usage) || *settled.value == **usage)
     }
@@ -135,21 +132,38 @@ impl RenderSlot {
     }
 
     pub(crate) fn settled(&self) -> Option<SettledUsage> {
-        self.record.settled().clone()
+        self.record.saved().usage.clone()
+    }
+
+    pub(crate) fn accepts_live(&self) -> bool {
+        let failure = self.failure();
+        let saved = self.record.saved();
+        failure.is_none()
+            && !saved.story_failed
+            && !saved.usage.as_ref().is_some_and(SettledUsage::refused)
     }
 
     /// Store the usage and the newest result as one step for [`Self::state`].
-    pub(crate) fn store(&self, usage: SettledUsage, failure: Option<Arc<[BuildDiagnostic]>>) {
+    pub(crate) fn store(
+        &self,
+        usage: SettledUsage,
+        failure: Option<Arc<[BuildDiagnostic]>>,
+        story_failed: Option<bool>,
+    ) {
         let mut newest = self.failure();
         *newest = failure.map(|diagnostics| LocalFailure {
             usage: usage.value.clone(),
             diagnostics,
         });
-        *self.record.settled() = Some(usage);
+        let mut saved = self.record.saved();
+        saved.usage = Some(usage);
+        if let Some(story_failed) = story_failed {
+            saved.story_failed = story_failed;
+        }
     }
 
     pub(crate) fn has_usage(&self) -> bool {
-        self.record.settled().is_some()
+        self.record.saved().usage.is_some()
     }
 
     pub(crate) fn usage(&self) -> Option<CatalogueUsage> {
