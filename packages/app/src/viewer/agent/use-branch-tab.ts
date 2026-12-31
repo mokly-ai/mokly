@@ -55,7 +55,12 @@ export function useBranchTab(scope: string): BranchTabState {
     (): Omit<BranchTabState, "held"> => ({
       select: (key) =>
         change((tab) => ({
-          choice: { ...tab.choice, selected: key },
+          // A press on the row's only draft opens it, so that a session that
+          // comes later does not take it out of the row.
+          choice: {
+            selected: key,
+            draft: tab.choice.draft || key === draftKey,
+          },
           chosen: true,
         })),
       selectStarted: (sessionId) =>

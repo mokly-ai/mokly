@@ -76,6 +76,23 @@ test("a draft that Mokly takes after a return shows its session also when a firs
   assert.deepEqual([tabs, current], [["First", "Second"], "Second"]);
 });
 
+test("a draft that the reader chose after a return stays when every other session is hidden", async (t) => {
+  const own = ownSession("Hero");
+  own.session = { ...own.session, hidden: true };
+  const page = await branchesTab(t, {
+    one: [own],
+    two: [ownSession("Other")],
+  });
+  await page.write("Cards");
+  await page.send();
+  await page.go("two", "one");
+  assert.deepEqual(page.shown().tabs, ["Untitled"]);
+  await page.choose("Untitled");
+  await page.take();
+  const { tabs, current } = page.shown();
+  assert.deepEqual([tabs, current], [["Cards", "Untitled"], "Untitled"]);
+});
+
 for (const [visit, moves, current] of [
   ["a return", ["two", "one"], "Untitled"],
   ["the send, with no move", [], "Cards"],

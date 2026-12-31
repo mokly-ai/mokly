@@ -200,9 +200,9 @@ Agent tab of the viewer's right panel, and the live stage.
   before the change can come after the return. The tab then selects the session
   that the message started only while the reader has chosen no tab since the
   return, and the texts and the files of the return stay. When that answer
-  leaves messages of a failed turn over, the composer keeps them for Try again.
-  Reason: a late answer never moves the reader away from their newer choice,
-  and hides no message that did not go.
+  leaves messages of a failed turn over, the composer keeps them for Try again
+  until the next branch change. Reason: a late answer never moves the reader
+  away from their newer choice, and hides no message that did not go.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while Claude
   changes the screens. It takes its expanded height only while a notice or a
