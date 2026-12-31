@@ -78,12 +78,12 @@ export function recordPassedCopies(
   copies: readonly PackageCopy[],
   selected: string,
 ): void {
-  let supplier = copies.findIndex(({ folder }) => inside(folder, selected));
   // A file of a copy can be a link that leads out of the copy.
+  let supplier = copies.findIndex(({ present }) =>
+    present.some((file) => realPath(file) === selected),
+  );
   if (supplier < 0)
-    supplier = copies.findIndex(({ present }) =>
-      present.some((file) => realPath(file) === selected),
-    );
+    supplier = copies.findIndex(({ folder }) => inside(folder, selected));
   for (const { absent } of copies.slice(0, Math.max(supplier, 0)))
     for (const place of absent) paths.lookups.vacancy(place);
 }

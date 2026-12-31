@@ -10,6 +10,7 @@ import { inside } from "./path-scope.js";
 import { bareSpecifier, packageName } from "./specifier.js";
 import { viteLookupImporter, withinRoots } from "./vite-lookup-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import { viteFile } from "./vite-urls.js";
 
 /** One place from which a lookup asks Vite or Node for a file. */
 export interface ViteCandidate {
@@ -58,13 +59,14 @@ const never = () => false;
  * loads for a deduped package comes from the root only, as in Vite.
  *
  * With `node`, Node resolves the name, and it knows no deduped package. With
- * `probe` false, the caller records the package roots when it needs them.
+ * `probe` false, the caller records the package roots when it needs them. With
+ * `rooted`, Vite looks from its root for each name.
  */
 export function viteSearchPlan(
   { paths, directory, root, dedupe }: ViteLookup,
   source: string,
   importer?: string,
-  { node = false, probe = true } = {},
+  { node = false, probe = true, rooted = fromRoot(importer) } = {},
 ): ViteSearchPlan {
   const from = viteLookupImporter(directory, importer);
   const folder = path.dirname(from);
@@ -87,15 +89,14 @@ export function viteSearchPlan(
     ...[...later].map((importer) => ({ importer, keeps: anywhere })),
   ];
   const deduped = dedupe.includes(name);
-  if (node || !(deduped || (root && fromRoot(from))))
-    return plain(from, candidates);
+  if (node || !root || !(deduped || rooted)) return plain(from, candidates);
   const own = path.resolve(root);
   // The record of a lookup without dedupe keeps its folders, and so its keys.
   const folders = deduped ? [own, folder] : [folder];
-  const rooted = { importer: from, root: own, keeps };
+  const entry = { importer: from, root: own, keeps };
   const installed = importerDirectory(paths, source, own);
   if (installed === own) {
-    const entries = deduped ? [rooted] : candidates;
+    const entries = deduped ? [entry] : candidates;
     return { from, candidates, entries, yields: never, folders };
   }
   const mapped = {
@@ -111,16 +112,38 @@ export function viteSearchPlan(
       mapped,
       ...candidates,
     ],
-    entries: deduped ? [rooted, mapped] : candidates,
+    entries: deduped ? [entry, mapped] : candidates,
     yields,
     folders,
   };
 }
 
 /** Whether Vite looks from its root, because the importer names no place. */
-function fromRoot(importer: string): boolean {
+function fromRoot(importer: string | undefined): boolean {
+  const file = viteFile(importer ?? "");
   // A plugin asks for a lookup from a folder with a `*` at the end.
-  return !importer.endsWith("*") && !existsSync(importer);
+  return !!file && !file.endsWith("*") && !existsSync(file);
+}
+
+/**
+ * Whether a file that Vite found for a plugin can give its place to a copy of
+ * the mapped Vite root. A side with its own installation has no other root.
+ */
+export function viteRootCanWin(
+  { paths, dedupe }: ViteLookup,
+  importer: string | undefined,
+): boolean {
+  return (
+    borrowsInstallation(paths) &&
+    (dedupe.length > 0 || !importer || fromRoot(importer))
+  );
+}
+
+function borrowsInstallation({
+  dependencyRoot,
+  sourceRoot,
+}: ModulePaths): boolean {
+  return dependencyRoot !== undefined && dependencyRoot !== sourceRoot;
 }
 
 function plain(
@@ -144,12 +167,7 @@ function firstResult(
   importer: string,
   followed: boolean,
 ): ViteCandidate["keeps"] {
-  if (
-    !followed ||
-    paths.dependencyRoot === undefined ||
-    paths.dependencyRoot === paths.sourceRoot
-  )
-    return anywhere;
+  if (!followed || !borrowsInstallation(paths)) return anywhere;
   return paths.repositoryOwned(importer)
     ? (real) => inside(paths.sourceRoot, real())
     : (real) => withinRoots(paths, real());

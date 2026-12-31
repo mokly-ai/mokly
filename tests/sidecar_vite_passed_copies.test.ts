@@ -30,16 +30,23 @@ test("a stylesheet records each absent file of a nearer copy that Vite passes", 
     ["src/near/plain.css", '@import "ui/plain.css";'],
     ["src/near/partial.scss", '@use "ui/partial";'],
     ["src/near/linked.css", '@import "ui/linked.css";'],
+    [`${near}/other.css`, ".ui { color: teal }"],
+    ["src/near/crossed.css", '@import "ui/crossed.css";'],
   ] as const)
     await fixture.write(file, text);
-  await fs.symlink(
-    path.join(fixture.root, "src/shared.css"),
-    path.join(fixture.root, far, "linked.css"),
-  );
+  for (const [target, name] of [
+    ["src/shared.css", "linked.css"],
+    [`${near}/other.css`, "crossed.css"],
+  ] as const)
+    await fs.symlink(
+      path.join(fixture.root, target),
+      path.join(fixture.root, far, name),
+    );
   for (const [stylesheet, absent] of [
     ["src/near/plain.css", "plain.css"],
     ["src/near/partial.scss", "_partial.scss"],
     ["src/near/linked.css", "linked.css"],
+    ["src/near/crossed.css", "crossed.css"],
   ] as const) {
     const { text, metadataInputs } = await fixture.transform(stylesheet);
     assert.match(text, color, stylesheet);

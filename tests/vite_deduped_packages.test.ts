@@ -119,7 +119,10 @@ testViteVersions(
         'import loaded from "loaded"; import compiled from "compiled"; import css from "./site.css?inline";',
       ),
     );
-    const { html } = await fixture.render(await fixture.compile());
+    const bundle = await fixture.compile();
+    const passed = "src/node_modules/loaded/package.json";
+    assert.equal(bundle.compiled.metadataInputs[passed], undefined);
+    const { html } = await fixture.render(bundle);
     assert.match(html, /loaded of site, compiled of site/u);
     assert.match(html, /\.loaded-of-site /u);
     assert.doesNotMatch(html, /of-src/u);
@@ -160,8 +163,8 @@ test("a base starts the lookup of a plugin at the folder that it names", async (
        async load(id) {
          if (id !== "\\0lookups") return;
          const files = [];
-         for (const name of ["*", "absent.js"]) {
-           const importer = path.join(import.meta.dirname, "src", name);
+         for (const name of ["*", "absent.js", undefined]) {
+           const importer = name && path.join(import.meta.dirname, "src", name);
            const file = await resolve("tools/plugin.js", importer);
            files.push(name + " " + path.basename(path.resolve(file, "../../..")));
          }
@@ -174,6 +177,39 @@ test("a base starts the lookup of a plugin at the folder that it names", async (
     reviewPage("lookups", 'import lookups from "virtual:lookups";'),
   );
   const { html } = await fixture.render(await fixture.compile());
-  assert.match(html, /\* src, absent\.js site/u);
+  assert.match(html, /\* src, absent\.js site, undefined site/u);
+  await fixture.sidecar.call("shutdown");
+});
+
+test("a head runs the alias of a plugin lookup one time", async (context) => {
+  const fixture = await reviewFixture(context);
+  await fixture.write(
+    "vite.config.mjs",
+    `import path from "node:path";
+     let resolve, calls = 0;
+     export default {
+       resolve: { alias: [{
+         find: "target",
+         replacement: path.join(import.meta.dirname, "src/review.mockup.ts"),
+         customResolver(id) { calls += 1; return id; },
+       }] },
+       plugins: [{
+         name: "lookups",
+         configResolved(config) { resolve = config.createResolver(); },
+         resolveId: (id) => id === "virtual:calls" ? "\\0calls" : undefined,
+         async load(id) {
+           if (id !== "\\0calls") return;
+           await resolve("target", path.join(import.meta.dirname, "src/review.mockup.ts"));
+           return "export default " + calls;
+         },
+       }],
+     };`,
+  );
+  await fixture.write(
+    "src/review.mockup.ts",
+    reviewPage('"calls " + calls', 'import calls from "virtual:calls";'),
+  );
+  const { html } = await fixture.render(await fixture.compile());
+  assert.match(html, /calls 1</u);
   await fixture.sidecar.call("shutdown");
 });

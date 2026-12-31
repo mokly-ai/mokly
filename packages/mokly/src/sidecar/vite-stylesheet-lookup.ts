@@ -1,11 +1,7 @@
 import path from "node:path";
 
 import { canonicalCandidate } from "./resolution-inputs.js";
-import {
-  listVitePath,
-  recordVitePath,
-  viteLookupImporter,
-} from "./vite-lookup-paths.js";
+import { listVitePath, recordVitePath } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
 import {
@@ -34,10 +30,10 @@ export async function resolveViteStylesheet(
 ): Promise<string | undefined> {
   const { paths } = lookup;
   source = await lookup.withOwnerAlias(source, importer);
-  const from = viteLookupImporter(lookup.directory, importer);
   const target = await lookup.aliased(source, importer);
-  const local = await listVitePath(lookup, target, from, true);
   const plan = lookup.plan(target, importer, { probe: false });
+  const { from } = plan;
+  const local = await listVitePath(lookup, target, from, true);
   const copies = vitePackageCopies(paths, plan, target, options);
   const preferred = await preferRelative(source, from);
   // A bare name also selects a local file, which wins over the package.
@@ -55,8 +51,13 @@ export async function resolveViteStylesheet(
         preferred.slice(chosen.length)
       );
   }
-  const supplier = chosen && !plan.yields(chosen) ? chosen : undefined;
-  recordVitePackage(paths, plan, target, supplier, true);
+  // Without dedupe, only the first candidate ends the record, which keeps its keys.
+  const rooted = plan.folders.length > 1;
+  let recorded = false;
+  const record = (supplier?: string) => {
+    if (!recorded) recordVitePackage(paths, plan, target, supplier, true);
+    recorded = true;
+  };
   const select = async (
     { importer: candidate, keeps }: ViteCandidate,
     first: boolean,
@@ -68,6 +69,7 @@ export async function resolveViteStylesheet(
     if (!file) return resolved === target ? undefined : resolved;
     const selected = await canonicalCandidate(file);
     if (!keeps(() => selected.file)) return;
+    record(first || rooted ? file : undefined);
     recordPassedCopies(paths, copies, selected.file);
     const confined = await lookup
       .resolveFile(file, target, selected)
@@ -75,14 +77,20 @@ export async function resolveViteStylesheet(
     await paths.dependencyUsage.resolved(source, path.dirname(from), confined);
     return confined + resolved.slice(file.length);
   };
-  for (const [index, candidate] of plan.candidates.entries()) {
-    if (index === 1) recordPackageRoots(paths, target);
-    const first = index === 0;
-    const selected = await select(candidate, first).catch((error: unknown) => {
-      // A plugin can handle the name that Vite gave back.
-      if (!renamed) throw error;
-    });
-    if (selected) return selected;
+  try {
+    for (const [index, candidate] of plan.candidates.entries()) {
+      if (index === 1) recordPackageRoots(paths, target);
+      const first = index === 0;
+      const selected = await select(candidate, first).catch(
+        (error: unknown) => {
+          // A plugin can handle the name that Vite gave back.
+          if (!renamed) throw error;
+        },
+      );
+      if (selected) return selected;
+    }
+  } finally {
+    record();
   }
   recordMissingVitePath(lookup, target, from, options, true);
   return renamed ? preferred : undefined;

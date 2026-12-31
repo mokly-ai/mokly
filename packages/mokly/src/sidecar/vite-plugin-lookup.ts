@@ -2,7 +2,11 @@ import type { ResolvedConfig } from "vite";
 
 import { bareSpecifier } from "./specifier.js";
 import type { ViteLookup } from "./vite-resolution.js";
-import { recordPackageRoots, recordVitePackage } from "./vite-search-plan.js";
+import {
+  recordPackageRoots,
+  recordVitePackage,
+  viteRootCanWin,
+} from "./vite-search-plan.js";
 import { viteFile } from "./vite-urls.js";
 
 type VitePathResolver = ReturnType<ResolvedConfig["createResolver"]>;
@@ -22,10 +26,15 @@ export function vitePackageResolver(
     const resolved = await resolve(source, importer, aliasOnly, ...rest);
     if (aliasOnly) return resolved;
     const own = resolved && viteFile(resolved);
+    // An alias can run code of the project, so it runs only when a retry can help.
+    if (own && !viteRootCanWin(lookup, importer)) return resolved;
     const target = await lookup.aliased(source, importer);
     if (resolved && !own && !viteRenamed(source, target, resolved))
       return resolved;
-    const plan = lookup.plan(target, importer, { probe: false });
+    const plan = lookup.plan(target, importer, {
+      probe: false,
+      ...(!importer && { rooted: true }),
+    });
     if (own && !plan.yields(own)) return resolved;
     recordPackageRoots(lookup.paths, target);
     recordVitePackage(lookup.paths, plan, target, undefined, true);
