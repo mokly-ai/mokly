@@ -1,11 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import { createRequire, isBuiltin, registerHooks } from "node:module";
+import { createRequire, isBuiltin } from "node:module";
 import type { ResolveFnOutput, ResolveHookSync } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { answerBaseResolve, registerBaseHooks } from "./base-resolve-hooks.js";
 import { missingFile } from "./file-digests.js";
+import type { ModulePaths } from "./module-paths.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { bareSpecifier } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
@@ -35,7 +37,7 @@ export async function recordStorybookSetup<T>(
   record: SetupRecord,
   run: () => Promise<T>,
 ): Promise<T> {
-  installHooks();
+  installHooks(lookup);
   const scope: Scope = { lookup, record, storybook: true };
   try {
     return await active.run(scope, run);
@@ -62,7 +64,7 @@ export function withViteConfigResolution<T>(
   lookup: ViteLookup | undefined,
   run: () => T,
 ): T {
-  installHooks();
+  installHooks(lookup);
   if (!lookup || viteConfigLookup() === lookup) return run();
   return active.run({ lookup }, run);
 }
@@ -73,7 +75,7 @@ export async function recordViteConfigResolution<T>(
   record: SetupRecord,
   run: () => Promise<T>,
 ): Promise<T> {
-  installHooks();
+  installHooks(lookup);
   const scope: Scope = { lookup, record };
   try {
     return await active.run(scope, run);
@@ -98,9 +100,14 @@ export function recordPostcssLoad(configs: ReadonlySet<string>): () => void {
   };
 }
 
-function installHooks(): void {
+function installHooks(lookup: ViteLookup | undefined): void {
+  registerSetupHooks();
+  if (lookup && mappedSide(lookup.paths)) answerBaseResolve();
+}
+
+function registerSetupHooks(): void {
   if (installed) return;
-  registerHooks({
+  registerBaseHooks(basePaths, {
     resolve(specifier, context, nextResolve) {
       const scope = active.getStore();
       const imported =
@@ -138,6 +145,11 @@ function installHooks(): void {
     },
   });
   installed = true;
+}
+
+function basePaths(): ModulePaths | undefined {
+  const paths = viteConfigLookup()?.paths;
+  return paths && mappedSide(paths) ? paths : undefined;
 }
 
 const resolveConfigModule: ResolveHookSync = (

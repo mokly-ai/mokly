@@ -1332,6 +1332,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   too, because a page shares the packages that the setup loaded. `linkedFile`
   tells whether the working tree has a mapped file below `node_modules`, so that
   the file gets the selected React as it does there.
+  Both hooks register through `registerBaseHooks` of
+  [`base-resolve-hooks.ts`](./base-resolve-hooks.ts). Node before 24.15 runs no
+  hook for `require.resolve`. When a base starts there, `answerBaseResolve`
+  replaces the internal `Module._resolveFilename`. A probe finds such a release,
+  so a later one keeps its own function. Node still answers first, and an answer
+  inside the base stays. The resolve hooks map a repository file that the base
+  has, and they find a package of the installation for an importer in the base
+  sources. For a call with `paths`, the folders of the base also stand for the
+  matching folders of the installation. Another caller of `_resolveFilename`, such
+  as an instrumentation of `require`, gets the answer of Node.
   [`vite-node-loads.ts`](./vite-node-loads.ts) records what each importer
   selected for the life of the process, because Node resolves an import once. It
   records a `require` under the folder of its importer, because Node shares that

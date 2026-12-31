@@ -101,7 +101,9 @@ export function sideModule(
   const parent = nodeFile(context.parentURL);
   const link =
     installed(file) ||
-    (/^\.\.?\//.test(specifier) && parent !== undefined && linked.has(parent));
+    ((/^(\.|file:)/.test(specifier) || path.isAbsolute(specifier)) &&
+      parent !== undefined &&
+      linked.has(parent));
   if (inside(paths.sourceRoot, real)) {
     if (link) linked.add(real).add(file);
     return result;

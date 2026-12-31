@@ -65,7 +65,14 @@ test("a Vite base maps the repository files that a loader of the project names",
   );
   await write(
     path.join(modules, "inner/index.ts"),
-    'enum Inner { Main = "inner" } export const inner: string = Inner.Main;',
+    `enum Inner { Main = "inner" }
+     const file = require.resolve("text/package.json").split("?")[0];
+     export const inner = [Inner.Main, file].join();`,
+  );
+  // Only `tsx` finds this copy above the base, and the installation comes first.
+  await write(
+    path.join(path.dirname(fixture.root), "node_modules/inner/index.ts"),
+    'export const inner: string = "above";',
   );
   // The hook supplies its module, and not this file.
   await fixture.write("virtual.cjs", 'module.exports = "file";');
@@ -80,14 +87,15 @@ test("a Vite base maps the repository files that a loader of the project names",
   );
   const { html } = await fixture.render(bundle);
   await fixture.sidecar.call("shutdown");
-  assert.match(html, /<body>base,inner,virtual<\/body>/);
+  const file = path.join(fixture.root, "packages/text/package.json");
+  assert.ok(html.includes(`<body>base,inner,${file},virtual</body>`), html);
   assert.deepEqual(
     Object.keys(repositoryLoads?.["node_modules/installed/index.js"] ?? {}),
-    ["packages/text/src/index.ts"],
+    ["packages/text/package.json", "packages/text/src/index.ts"],
   );
 });
 
-test("a relative link in a linked package of a Vite base keeps the selected React", async (context) => {
+test("a link in a linked package of a Vite base keeps the selected React", async (context) => {
   const fixture = await reviewFixture(context, "base", "vite", {
     ...process.env,
     NODE_OPTIONS: "--preserve-symlinks",
@@ -109,13 +117,16 @@ test("a relative link in a linked package of a Vite base keeps the selected Reac
     await write(path.join(folder, "package.json"), '{ "name": "text" }');
     await write(
       path.join(folder, "index.js"),
-      'module.exports = require("./alias/react.js");',
+      'module.exports = [require("./alias/react.js"), require(require("node:path").join(__dirname, "full/react.js"))];',
     );
-    await write(
-      path.join(folder, "source/react.js"),
-      'module.exports = require("react");',
-    );
-    await link(path.join(folder, "source"), path.join(folder, "alias"));
+    for (const name of ["alias", "full"]) {
+      const source = path.join(folder, "source", name);
+      await write(
+        path.join(source, "react.js"),
+        'module.exports = require("react");',
+      );
+      await link(source, path.join(folder, name));
+    }
   }
   const react = path.join(modules, "react-copy");
   await fs.cp("node_modules/react", react, { recursive: true });
@@ -128,13 +139,13 @@ test("a relative link in a linked package of a Vite base keeps the selected Reac
   await fixture.write(
     "src/review.mockup.ts",
     reviewPage(
-      "React === linked",
+      "linked.map((copy) => copy === React).join()",
       'import React from "react"; import linked from "installed";',
     ),
   );
   const { html } = await fixture.render(await fixture.compile());
   await fixture.sidecar.call("shutdown");
-  assert.match(html, /<body>true<\/body>/);
+  assert.match(html, /<body>true,true<\/body>/);
 });
 
 test("a Vite config loads a TypeScript workspace package with `tsx`", async (context) => {
