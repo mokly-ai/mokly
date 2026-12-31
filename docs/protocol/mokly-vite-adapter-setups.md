@@ -84,6 +84,11 @@ that an author saved in this short time, until the next load of the setup. A
 write after the end of the load is a change like [each other write of the
 setup](./mokly-vite-adapter-inputs.md).
 
+`tsx` loads a TypeScript config and the files that it imports, and a setup can
+also call `tsx` itself. Each such file is an input under its own name, without
+the query that `tsx` adds to it. When a setup calls the `require` of `tsx`, such a
+file that changed after the setup started is no input.
+
 A config that fails to load fails only the stylesheets that need it. Mokly waits
 at most 10 seconds for a config that does not end, and at most 1 second when
 another setup uses that config again. Then the setup goes on with the files that
