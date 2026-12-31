@@ -29,6 +29,16 @@ export function sendRefusal(error: ApiError): SendRefusal | undefined {
 }
 
 /**
+ * Whether a refusal alone puts a notice at its composer: no login can run the
+ * message, or the workspace is at its limit. The project read holds the fact
+ * of a spent pool, and the page's configuration the one of a pause.
+ */
+export function holdsNotice(error: ApiError): boolean {
+  const kind = sendRefusal(error)?.kind;
+  return kind === "no-login" || kind === "limit";
+}
+
+/**
  * Send a message or a start, and report the fact of its refusal to the one
  * holder of that fact: a spent pool to the viewer's project read, and a pause
  * of agent messages to the page's configuration. The refusal still fails the

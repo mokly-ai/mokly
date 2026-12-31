@@ -1,5 +1,6 @@
 //! Exact visible metadata capacities exclude opaque BTree node allocations.
 
+use std::collections::BTreeMap;
 use std::mem;
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
@@ -22,6 +23,14 @@ pub(crate) fn links(values: &Vec<ReferenceRecord>) -> usize {
             .iter()
             .map(ReferenceRecord::known_bytes)
             .sum::<usize>()
+}
+
+/// The bytes of the names and digests, and the charge of their map nodes.
+pub(crate) fn repository_loads(values: &BTreeMap<String, String>) -> (usize, usize) {
+    let bytes = values
+        .iter()
+        .map(|(file, digest)| file.capacity() + digest.capacity());
+    (bytes.sum(), values.len() * 256)
 }
 
 pub(crate) fn warnings(values: &Vec<Warning>) -> usize {

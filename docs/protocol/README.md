@@ -123,7 +123,7 @@ What the shell reads: the catalogue index and entry detail, their routes, identi
 
 The development server, on-demand rendering, the watcher, live controls, terminal output, and diagnostics.
 
-- [CLI Terminal Compatibility And Errors](./mokly-terminal-errors.md)
+- [CLI Terminal Compatibility And Errors](./mokly-terminal-errors.md) and [Printed Paths](./mokly-terminal-paths.md)
 - [CLI Terminal Output](./mokly-terminal-output.md) and [CLI Progress](./mokly-terminal-progress.md)
 - [CLI Comparison Steps](./mokly-terminal-steps.md)
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)

@@ -9,10 +9,9 @@ import { isExpiredUpload, isOldUpload, uploadStart } from "./upload-age";
 
 /**
  * Sends a message with the IDs of its files, in their order, and answers
- * whether the send began. `later` says that old files uploaded again first,
- * so the reader's press is over.
+ * whether the send began.
  */
-export type SendFiles = (ids: readonly string[], later: boolean) => boolean;
+export type SendFiles = (ids: readonly string[]) => boolean;
 
 /** The files of one composer's message, and what its controls do to them. */
 export interface ComposerFiles {
@@ -179,7 +178,7 @@ export function useDraftFiles(
         files.map((file) => file.key).join() === keys.join() &&
         files.every((file) => file.state.kind !== "failed");
       const uploads = files.some((file) => file.state.kind === "uploading");
-      if (go && whole && (uploads || !go(idsOf(files), true))) continue;
+      if (go && whole && (uploads || !go(idsOf(files)))) continue;
       stopSend(place);
     }
   });
@@ -230,7 +229,7 @@ export function useDraftFiles(
             state.kind === "ready" && isOldUpload(state.started) ? [key] : [],
           );
           if (old.length === 0) {
-            go(idsOf(files), false);
+            go(idsOf(files));
             return;
           }
           sends.current.set(place, go);

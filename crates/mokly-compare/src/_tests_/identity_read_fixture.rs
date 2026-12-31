@@ -202,6 +202,7 @@ pub(super) fn document() -> Composed {
         resources: vec![],
         components: vec![],
         links: links(),
+        repository_loads: Default::default(),
     }
 }
 

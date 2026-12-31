@@ -111,6 +111,73 @@ test("Vite Changes shows a repository file that only an installed package loads"
   );
 });
 
+test("Vite Changes renders a base page whose render loads another repository file", async (context) => {
+  const root = await consumer(context, {
+    ".gitignore": "node_modules/\n.context/\nbuilt/\n",
+    "mokly.config.json":
+      '{ "compiler": "vite", "roots": [{ "dir": "src" }], "review": { "base": "fixture-base" } }',
+    "src/node_modules/installed/index.js":
+      'exports.text = (name) => require(["pack", name].join("-"));',
+  });
+  const file = (name: string, text: string) =>
+    write(path.join(root, name), text);
+  const manifest = (name: string, main: string, target: string) =>
+    file(
+      `${name}/package.json`,
+      JSON.stringify({
+        name: `pack-${name}`,
+        main,
+        imports: { "#text": target },
+      }),
+    );
+  for (const [name, main] of [
+    ["changed", "index.js"],
+    ["selected", "index.js"],
+    ["equal", "index.js"],
+    ["unbuilt", "built/index.js"],
+  ] as const) {
+    await manifest(name, main, "./before.js");
+    await file(`${name}/before.js`, 'module.exports = "before";');
+    await file(`${name}/after.js`, 'module.exports = "after";');
+    await file(`${name}/${main}`, 'module.exports = require("#text");');
+    await link(
+      path.join(root, name),
+      path.join(root, `src/node_modules/pack-${name}`),
+    );
+    await file(
+      `src/${name}.mockup.ts`,
+      `import { definePage } from "@mokly/mokly"; import { text } from "installed";
+       export const page = definePage({ title: "${name}", description: "",
+         render: () => "<!doctype html><html><head></head><body>" + text("${name}") + "</body></html>" });`,
+    );
+  }
+  await file("unbuilt/index.tsx", 'export default "source";');
+  await git(root, "init", "-q");
+  await commit(root, "base");
+  await git(root, "branch", "fixture-base");
+  await file("changed/before.js", 'module.exports = "edited";');
+  await manifest("selected", "index.js", "./after.js");
+  await commit(root, "change two repository packages");
+
+  const { index, stderr } = await build(root);
+
+  assert.deepEqual(
+    Object.fromEntries(
+      index.pages.map(({ path, changes }) => [
+        path,
+        changes?.status === "ready" ? changes.kind : changes?.status,
+      ]),
+    ),
+    {
+      changed: "changed",
+      selected: "changed",
+      equal: "unmodified",
+      unbuilt: "unmodified",
+    },
+    stderr,
+  );
+});
+
 test("Vite Serve follows a moved base for a repository file that only an installed package loads", async (context) => {
   const root = await consumer(context, {
     ".gitignore": "node_modules/\n.context/\n",

@@ -38,6 +38,7 @@ fn prepared_writer_reads_while_writes_wait_for_completed_changes() {
             components: vec![],
             links: vec![],
             warnings: vec![],
+            repository_loads: Default::default(),
         }),
     });
     let cache: Arc<dyn RenderCache> =

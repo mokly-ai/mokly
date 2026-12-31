@@ -57,6 +57,7 @@ pub(super) fn artifact(tree: Vec<Node>) -> Artifact {
                 target: "card".into(),
                 fragment: Some("title".into()),
             }],
+            repository_loads: Default::default(),
         }),
     }
 }

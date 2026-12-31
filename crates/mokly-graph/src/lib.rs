@@ -3,6 +3,7 @@
 
 pub mod allocation;
 pub mod background;
+pub mod base_files;
 pub mod cache;
 pub mod cache_export;
 pub mod cache_handle;

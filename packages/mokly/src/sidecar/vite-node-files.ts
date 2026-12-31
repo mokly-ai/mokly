@@ -152,7 +152,9 @@ function select(
     if (require && native(() => defaultFile(name, specifier)) !== file)
       return local;
   } catch (error) {
-    if (!viteMissingImport(error)) throw error;
+    // `tsx` also tries a missing `#` import with extensions, which the manifest does not name.
+    if (!viteMissingImport(error) && !(query && undefinedImport(error)))
+      throw error;
   }
   let importer = parent;
   if (specifier.startsWith("#")) {
@@ -190,6 +192,14 @@ function defaultFile(parent: string, specifier: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function undefinedImport(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "ERR_PACKAGE_IMPORT_NOT_DEFINED"
+  );
 }
 
 /** Whether Node loads a source that a compiler normally reads. */

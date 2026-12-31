@@ -233,7 +233,12 @@ impl Plan {
 
     /// Whether a root or a required path puts a watch on `directory`, or can put one there.
     pub fn covers(&self, directory: &Path) -> bool {
-        self.ancestors.contains_key(directory) || self.scanned(directory, &mut HashMap::new())
+        self.ancestors.contains_key(directory) || self.enters(directory)
+    }
+
+    /// Whether a root puts a watch on `directory`, so that each new folder there gets one too.
+    pub fn enters(&self, directory: &Path) -> bool {
+        self.scanned(directory, &mut HashMap::new())
     }
 
     /// Whether `directory` also counts as watched when only a root below it needs a watch there.

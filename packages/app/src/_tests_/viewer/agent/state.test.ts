@@ -72,7 +72,7 @@ function view(over: Partial<Parameters<typeof agentView>[0]> = {}) {
     shown: onBranch(),
     readerId: reader,
     choice: { selected: undefined, draft: false },
-    refusal: undefined,
+    refusals: {},
     ...over,
   });
 }
@@ -257,18 +257,22 @@ test("which notice stands under the log of each place", () => {
 });
 
 test("a send's refusal stands only in the place that sent it", () => {
-  const refusal = {
-    key: "own",
-    refusal: { kind: "no-login" as const, data: login },
+  const refusals = {
+    own: new ApiError({
+      code: "failed-precondition",
+      reason: "agent-login-required",
+      message: "No login can run this message.",
+      requestId: "request",
+      status: 400,
+      data: login,
+    }),
   };
-  const onOwn = branchView({
-    choice: { selected: "own", draft: false },
-    refusal,
-  });
+  const choice = { selected: "own", draft: false };
+  const onOwn = branchView({ choice, refusals });
   assert.deepEqual(onOwn.foot, { kind: "no-login", data: login, owner: true });
   const theirsShown = branchView({
     follow: follow([agentSession({ id: "second" }), own]),
-    refusal,
+    refusals,
   });
   assert.deepEqual(theirsShown.foot, {
     kind: "composer",

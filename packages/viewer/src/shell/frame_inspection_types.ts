@@ -20,6 +20,18 @@ export interface ShellInspectionSnapshot {
   readonly kept?: ShellInspectionClaim;
 }
 
+/**
+ * Why an inspection operation ended: newer work took the inspection, its
+ * owner released it, the operation failed, or the frames of `lost` have no
+ * element details any more, such as after a failed list.
+ */
+export type ShellInspectionEnd =
+  | { readonly kind: "taken" | "released" | "failed" }
+  | { readonly kind: "lost"; readonly lost: readonly ShellFrameSession[] };
+
+/** Work under an operation, which `current` says still holds. */
+export type ShellInspectionStep<T> = (current: () => boolean) => Promise<T>;
+
 /** How an operation takes its claim. */
 export interface ShellClaimOptions {
   /** The operation shows the highlight again that shows now. */

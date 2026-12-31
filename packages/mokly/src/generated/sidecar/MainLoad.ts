@@ -42,4 +42,8 @@ folderLinks?: { [key in string]: FolderLink },
  * Each folder whose entries changed during a load that started a process or a thread. A
  * temporary path that came and went there is in no other field.
  */
-entries?: { [key in string]: FolderEntries }, };
+entries?: { [key in string]: FolderEntries },
+/**
+ * Whether the load started a process or a thread, so that it can have changed other paths too.
+ */
+helped?: boolean, };

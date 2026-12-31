@@ -20,9 +20,9 @@ const INPUTS: [&str; 3] = [COUNT, "data/title.txt", ".storybook/main.mjs"];
 
 /// A Serve with one `main.*`, whose files hold only a text.
 pub(super) struct Lab {
-    root: PathBuf,
+    pub(super) root: PathBuf,
     pub(super) loads: MainLoads,
-    plan: Plan,
+    pub(super) plan: Plan,
     pub(super) files: Arc<Mutex<BTreeMap<PathBuf, String>>>,
 }
 

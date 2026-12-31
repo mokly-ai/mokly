@@ -61,7 +61,7 @@ Recovery lines are never truncated, so that the user can act on them: the hint
 line of each [rich error](./mokly-terminal-errors.md#rich-errors), and each
 backup, reservation, or retained private output path, on its own detail line.
 These paths are relative to the current directory when inside it, otherwise
-absolute. Control escaping and token redaction still apply.
+absolute. The [printed path form](./mokly-terminal-paths.md) and token redaction still apply.
 
 ## Spinner Lifecycle
 

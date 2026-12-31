@@ -72,6 +72,8 @@ the exit status. With it, the build fails before installation. A base
 dependencies warning is the exception: it says that Changes used working-tree
 dependencies for the base, and it never fails the build. Success exits
 `0` and prints the output directory, file count, and deployment instruction.
+A directory whose name holds a control character, such as a line feed, prints
+in a quoted form, such as `./$'my\x0Asite'`. Bash on Linux and macOS reads it.
 A failure or cancellation exits `1` with its error category.
 
 See [static delivery](/docs/reference/export-delivery/) for host requirements.

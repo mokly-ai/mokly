@@ -13,6 +13,9 @@ use mokly_model::readers;
 use tempfile::TempDir;
 
 mod diagnostic_support;
+#[cfg(target_os = "linux")]
+#[path = "static_output/native_path_tests.rs"]
+mod native_path_tests;
 #[path = "process_support/progress.rs"]
 mod progress;
 #[path = "static_output/storybook_tests.rs"]

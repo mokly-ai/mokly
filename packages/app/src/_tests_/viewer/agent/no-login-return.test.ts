@@ -10,9 +10,9 @@ import { useNoLoginReturn } from "../../../viewer/agent/no-login-return";
 import type { AgentFoot } from "../../../viewer/agent/state";
 
 /*
- * When the settings close over the no-login notice, the tab forgets the
- * refusal, and the message field takes the focus once the composer stands.
- * Nothing else forgets a refusal.
+ * When the settings close, the tab forgets each no-login refusal. Over the
+ * notice, the message field takes the focus once the composer stands. No
+ * other move forgets one.
  */
 
 type Foot = AgentFoot["kind"];
@@ -49,7 +49,7 @@ function settingsMove(input: {
   return did;
 }
 
-test("a close of the settings over the no-login notice forgets the refusal and focuses the field once the composer stands, and no other move forgets one", () => {
+test("a close of the settings forgets the no-login refusals, and focuses the field only over their notice once the composer stands, and no other move forgets one", () => {
   const cases: [string, Parameters<typeof settingsMove>[0], string[]][] = [
     [
       "a close over the notice",
@@ -63,13 +63,13 @@ test("a close of the settings over the no-login notice forgets the refusal and f
     ],
     [
       "a close over the spent notice",
-      { before: true, after: false, shown: "spent", cleared: "composer" },
-      [],
+      { before: true, after: false, shown: "spent", cleared: "spent" },
+      ["clear"],
     ],
     [
       "a close over a refusal around the composer",
       { before: true, after: false, shown: "composer", cleared: "composer" },
-      [],
+      ["clear"],
     ],
     [
       "a move to another pane",

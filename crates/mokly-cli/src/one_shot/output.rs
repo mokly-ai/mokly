@@ -3,7 +3,6 @@
 use std::path::Path;
 use std::time::Duration;
 
-use mokly_catalogue::config::relative;
 use mokly_cli::publication::command::BuildReporter;
 use mokly_cli::recovery_output;
 use mokly_cli::redaction::{Message, SafeText};
@@ -20,7 +19,7 @@ impl Lines {
     pub(crate) fn built(&self, artifact: &Artifact, root: &Path, elapsed: Duration) {
         self.terminal.stdout(&one_shot_summary::built(
             &self.style,
-            &relative(&artifact.directory, root),
+            recovery_output::output_directory(&artifact.directory, root),
             artifact.ownership.files.len() + 1,
             elapsed,
             &self.redactor,

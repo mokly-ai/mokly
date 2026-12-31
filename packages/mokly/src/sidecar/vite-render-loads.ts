@@ -1,0 +1,133 @@
+import path from "node:path";
+
+import type { Generation } from "./bundle.js";
+import type { ModulePaths } from "./module-paths.js";
+import { partOfFile } from "./part-renderers.js";
+import {
+  loadedFiles,
+  loadsSince,
+  nodeModules,
+  sidePaths,
+} from "./vite-node-loads.js";
+
+interface RenderLoads {
+  since: number;
+  files: Record<string, string>;
+}
+
+/** One graph, and the file of each of its modules by graph name. */
+interface Graph {
+  imports: Map<string, readonly string[]>;
+  installed: Map<string, string>;
+  /** The files of the modules that each set of roots imports, directly or through others. */
+  files: Map<string, string[]>;
+}
+
+const graphs = new WeakMap<Generation, Map<string | undefined, Graph>>();
+/** The files that Node loaded for each set of roots at the last render. */
+const renders = new WeakMap<Generation, Map<string, RenderLoads>>();
+
+/**
+ * Add the repository files that Node loaded for the modules of a render to its result. A
+ * `require` or an `import()` inside a function runs first in a render, after the core made the
+ * key of the document. Node loads a file once in a process, so the record holds the loads of
+ * each render before this one too.
+ */
+export function withRepositoryLoads<T extends object>(
+  generation: Generation,
+  handle: string,
+  result: T,
+): T & { repositoryLoads?: Record<string, string> } {
+  const { vite } = generation.compiled;
+  const since = vite && loadsSince();
+  if (!since) return result;
+  let known = renders.get(generation);
+  if (!known) renders.set(generation, (known = new Map()));
+  const file = handle.slice(0, handle.lastIndexOf("#"));
+  const roots = rootNames(generation, handle, file);
+  const key = JSON.stringify([generation.entryGraphs.get(file), roots]);
+  let loads = known.get(key);
+  if (loads?.since !== since) {
+    const paths = sidePaths(generation);
+    const graph = graphOf(generation, file);
+    const files = loadedFiles(
+      paths,
+      moduleFiles(paths, graph, roots, key),
+      (file) => graph.imports.has(paths.name(file)),
+    );
+    known.set(key, (loads = { since, files }));
+  }
+  return Object.keys(loads.files).length
+    ? { ...result, repositoryLoads: loads.files }
+    : result;
+}
+
+/** The graph names of the modules that a render starts from. */
+function rootNames(
+  generation: Generation,
+  handle: string,
+  file: string,
+): string[] {
+  const { params, compiled } = generation;
+  const { rootModules = {} } = folderGraph(generation, file) ?? compiled;
+  const renderer = params.parts?.[partOfFile(params, file)]?.renderer;
+  const folder = generation.stories.get(handle)?.folder;
+  const preview =
+    folder === undefined
+      ? undefined
+      : compiled.storybookPreviews?.[folder]?.selected?.module;
+  return [
+    rootModules[file] ?? file,
+    ...(renderer ? [rootModules[renderer] ?? renderer] : []),
+    ...(preview ? [preview] : []),
+  ];
+}
+
+function moduleFiles(
+  paths: ModulePaths,
+  graph: Graph,
+  roots: readonly string[],
+  key: string,
+): string[] {
+  let files = graph.files.get(key);
+  if (!files) {
+    const names = new Set(roots);
+    for (const name of names)
+      for (const target of graph.imports.get(name) ?? []) names.add(target);
+    files = [...names].map(
+      (name) =>
+        graph.installed.get(name) ?? path.resolve(paths.sourceRoot, name),
+    );
+    graph.files.set(key, files);
+  }
+  return files;
+}
+
+/** The graph that holds an entry, indexed once for all its entries. */
+function graphOf(generation: Generation, file: string): Graph {
+  let known = graphs.get(generation);
+  if (!known) graphs.set(generation, (known = new Map()));
+  const folder = generation.entryGraphs.get(file);
+  let graph = known.get(folder);
+  if (!graph) {
+    const source = folderGraph(generation, file);
+    const modules = source?.moduleGraph ?? generation.modules;
+    graph = {
+      imports: new Map(modules.map(({ path, imports }) => [path, imports])),
+      installed: nodeModules(
+        sidePaths(generation),
+        source?.fetches ?? generation.compiled.vite!.modules,
+      ),
+      files: new Map(),
+    };
+    known.set(folder, graph);
+  }
+  return graph;
+}
+
+function folderGraph(generation: Generation, file: string) {
+  const folder = generation.entryGraphs.get(file);
+  return generation.compiled.vite?.folderGraphs?.find(
+    (graph) => graph.folder === folder,
+  );
+}

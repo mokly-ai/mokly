@@ -4,6 +4,7 @@ import type { ResolveHookContext } from "node:module";
 import path from "node:path";
 
 import type { Definitions } from "../generated/sidecar/Definitions.js";
+import type { ViteModuleFetch } from "../generated/sidecar/ViteModuleFetch.js";
 
 import type { Generation } from "./bundle.js";
 import { ModulePaths } from "./module-paths.js";
@@ -17,17 +18,35 @@ import { mappedSide, nodeFile, required } from "./vite-node-files.js";
 const imports = new Map<string, Set<string>>();
 /** The names of modules without a file, which only a module hook of the project knows. */
 const fileless = new Set<string>();
-const sides = new WeakMap<Generation, ModulePaths | null>();
+/**
+ * The real path and the first bytes of each file outside `node_modules`, and of the manifest
+ * that selects it, or nothing for a file of an installed package.
+ */
+const sources = new Map<string, { real: string; digest: string }[]>();
+/** The addresses whose bytes Node loaded. A lookup alone gives a file without a load. */
+const loaded = new Set<string>();
+/**
+ * The files that Node selected for a repository file that it did not load itself: a source
+ * that Vite evaluates, or the path that a `createRequire` names in place of its caller.
+ */
+const unloaded = new Map<string, Set<string>>();
+const sides = new WeakMap<Generation, ModulePaths>();
+let changes = 0;
+let repositoryFile = false;
+
+export function sidePaths(generation: Generation): ModulePaths {
+  let paths = sides.get(generation);
+  if (!paths) {
+    paths = ModulePaths.createSync(generation.params);
+    sides.set(generation, paths);
+  }
+  return paths;
+}
 
 /** The paths of a generation on a mapped side. A working tree needs no mapping. */
 export function mappedPaths(generation: Generation): ModulePaths | undefined {
-  let paths = sides.get(generation);
-  if (paths === undefined) {
-    paths = ModulePaths.createSync(generation.params);
-    if (!mappedSide(paths)) paths = null;
-    sides.set(generation, paths);
-  }
-  return paths ?? undefined;
+  const paths = sidePaths(generation);
+  return mappedSide(paths) ? paths : undefined;
 }
 
 export function recordNodeImport(
@@ -37,12 +56,119 @@ export function recordNodeImport(
   const parent = nodeFile(parentURL);
   const file = nodeFile(url);
   if (parent === undefined || file === undefined) return;
-  if (fs.existsSync(file)) fileless.delete(file);
-  else fileless.add(file);
+  if (fs.existsSync(file)) {
+    fileless.delete(file);
+    recordSource(file);
+  } else fileless.add(file);
+  if (!sources.has(parent) && !installed(parent)) {
+    const files = unloaded.get(parent);
+    if (!files?.has(file)) changes += 1;
+    if (files) files.add(file);
+    else unloaded.set(parent, new Set([file]));
+  }
   const importer = required(conditions) ? path.dirname(parent) : parent;
   const files = imports.get(importer);
+  if (files?.has(file)) return;
+  changes += 1;
   if (files) files.add(file);
   else imports.set(importer, new Set([file]));
+}
+
+/**
+ * Keep the bytes that Node loads now, because the file can differ from its first lookup. Node
+ * can ask for a module again: it loads a module again after a failure, and not after a success.
+ * When the bytes differ then, no digest tells which of them a render used.
+ */
+export function recordNodeLoad(url: string): void {
+  const file = nodeFile(url);
+  const known = file === undefined ? undefined : sources.get(file);
+  if (file === undefined || !known) return;
+  sources.delete(file);
+  recordSource(file);
+  const now = sources.get(file)!;
+  const equal = now[0]?.digest === known[0]?.digest;
+  if (loaded.has(url))
+    sources.set(
+      file,
+      equal ? known : now.map(({ real }) => ({ real, digest: "" })),
+    );
+  if (!equal) changes += 1;
+  loaded.add(url);
+}
+
+function installed(file: string): boolean {
+  return file.split(path.sep).includes("node_modules");
+}
+
+function recordSource(file: string): void {
+  if (sources.has(file)) return;
+  sources.set(file, []);
+  try {
+    const real = fs.realpathSync.native(file);
+    if (installed(real)) return;
+    repositoryFile = true;
+    const files = [real, ...manifest(path.dirname(real))];
+    sources.set(
+      file,
+      files.map((real) => ({ real, digest: digest(real) })),
+    );
+  } catch {
+    // The load of an unreadable file reports its own error.
+  }
+}
+
+/** The nearest manifest, which selects the file of a package. */
+function manifest(directory: string): string[] {
+  const file = path.join(directory, "package.json");
+  const parent = path.dirname(directory);
+  return fs.existsSync(file) || parent === directory
+    ? [file].filter((file) => fs.existsSync(file))
+    : manifest(parent);
+}
+
+function digest(file: string): string {
+  return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+}
+
+/** A number that changes with each new load of this process, or zero without a repository file. */
+export function loadsSince(): number {
+  return repositoryFile ? changes : 0;
+}
+
+/**
+ * The repository files that Node loaded for `starts`, with the digest of their first bytes.
+ * `known` tells whether a file is a module of the graph. A load for another file that Node did
+ * not load has no known caller, so it counts for each start.
+ */
+export function loadedFiles(
+  paths: ModulePaths,
+  starts: Iterable<string>,
+  known: (file: string) => boolean,
+): Record<string, string> {
+  const loads: Record<string, string> = {};
+  const callerless = [...unloaded]
+    .filter(
+      ([parent]) =>
+        paths.repositoryOwned(parent) && !sources.has(parent) && !known(parent),
+    )
+    .flatMap(([, files]) => [...files]);
+  for (const file of reached([...starts, ...callerless]))
+    for (const { real, digest } of sources.get(file) ?? [])
+      if (paths.repositoryOwned(real)) loads[paths.name(real)] = digest;
+  return loads;
+}
+
+/** The file of each installed module of a graph, by its graph name. */
+export function nodeModules(
+  paths: ModulePaths,
+  fetches: readonly ViteModuleFetch[],
+): Map<string, string> {
+  return new Map(
+    fetches.flatMap(({ result }) => {
+      const file = "externalize" in result && nodeFile(result.externalize);
+      return file ? [[paths.name(file), file] as const] : [];
+    }),
+  );
 }
 
 /**
@@ -58,33 +184,30 @@ export function repositoryLoads(
   const { modules, folderGraphs = [] } = vite;
   const loads: NonNullable<Definitions["repositoryLoads"]> = {};
   const digests = new Map<string, string>();
-  const digest = (file: string) => {
+  const known = (file: string) => {
     let value = digests.get(file);
-    if (value === undefined) {
-      value = createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-      digests.set(file, value);
-    }
+    if (value === undefined) digests.set(file, (value = digest(file)));
     return value;
   };
-  for (const { result } of [
+  const entries = nodeModules(paths, [
     ...modules,
     ...folderGraphs.flatMap(({ fetches }) => fetches),
-  ]) {
-    const entry = "externalize" in result && nodeFile(result.externalize);
-    if (!entry || loads[paths.name(entry)]) continue;
-    const files = [...reached(entry)]
+  ]);
+  for (const [name, entry] of entries) {
+    const files = [...reached([entry])]
       .filter((file) => paths.repositoryOwned(file) && !fileless.has(file))
       .sort();
     if (files.length)
-      loads[paths.name(entry)] = Object.fromEntries(
-        files.map((file) => [paths.name(file), digest(file)]),
+      loads[name] = Object.fromEntries(
+        files.map((file) => [paths.name(file), known(file)]),
       );
   }
   return Object.keys(loads).length ? loads : undefined;
 }
 
-function reached(entry: string): Set<string> {
-  const files = new Set([entry]);
+/** The files that Node loaded for `starts`, and `starts` themselves. */
+function reached(starts: Iterable<string>): Set<string> {
+  const files = new Set(starts);
   for (const file of files)
     for (const importer of [file, path.dirname(file)])
       for (const target of imports.get(importer) ?? []) files.add(target);

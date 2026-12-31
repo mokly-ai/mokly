@@ -127,7 +127,7 @@ test("the key of a failed turn is the end of the newest failed turn of the reade
       shown: madeBranch,
       readerId: reader.id,
       choice: { selected: shown, draft: false },
-      refusal: undefined,
+      refusals: {},
     });
     return ownFailedTurn(view, follow, reader.id);
   };

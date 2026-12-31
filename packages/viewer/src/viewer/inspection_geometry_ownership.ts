@@ -1,6 +1,9 @@
 /** Public inspection ownership over the registry's shared geometry scheduler. */
 
-import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
+import type {
+  ShellInspectionClaim,
+  ShellInspectionEnd,
+} from "../shell/frame_inspection_types.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -98,14 +101,14 @@ export class ViewerInspectionGeometryOwnership {
   /**
    * Give up the geometry without a new measurement, because a newer owner can
    * draw from it. The failure of an operation that still keeps the highlight
-   * then brings nothing back.
+   * then brings nothing back. `end` is why the highlight ends.
    */
-  release(): void {
+  release(end?: ShellInspectionEnd): void {
     const { claim } = this;
     this.sessions = [];
     this.claim = undefined;
     this.aside = undefined;
-    if (claim) this.registry?.inspection.forget(claim);
+    if (claim) this.registry?.inspection.forget(claim, end);
   }
 
   private supersede(refresh: boolean): void {

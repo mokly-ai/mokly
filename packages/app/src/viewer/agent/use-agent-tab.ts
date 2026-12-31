@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { createAgentBranch } from "../../data/agent-branches";
@@ -10,17 +10,15 @@ import {
 } from "../../data/agent-sessions";
 import type { Write } from "../../settings/write";
 
-import { cleanTab } from "./branch-tab";
-import type { BranchTab } from "./branch-tab";
 import { withAttachments, withContext } from "./message-context";
 import type { SentMessage } from "./message-context";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
 import { forgetSettled } from "./refusals";
-import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
-import type { FootPlace, PlacedRefusal, Spent } from "./state";
+import type { FootPlace, Refusals, Spent } from "./state";
+import { useBranchTab } from "./use-branch-tab";
 import { useDraftFiles } from "./use-draft-files";
 import type { ComposerFiles } from "./use-draft-files";
 import type { MessageContextState } from "./use-message-context";
@@ -35,6 +33,8 @@ import { useTabWrite } from "./use-tab-write";
 export interface AgentTabState {
   choice: TabChoice;
   select: (key: string) => void;
+  /** Select a session that a send started, unless the reader chose a tab. */
+  selectStarted: (sessionId: string) => void;
   openDraft: () => void;
   closeDraft: () => void;
   text: (place: FootPlace) => string;
@@ -43,7 +43,7 @@ export interface AgentTabState {
   files: (place: FootPlace) => ComposerFiles;
   model: ModelChoice;
   setModel: (next: ModelChoice) => void;
-  /** The send of the place that the tab shows. */
+  /** The one send of every place, whose refusals are in `refusals`. */
   send: Write;
   /** Send this place's text with its files. */
   sendFrom: (place: FootPlace) => void;
@@ -61,10 +61,10 @@ export interface AgentTabState {
   rest: (session: AgentSession) => readonly SentMessage[] | undefined;
   /** The context that each send of the composer gives, and its chip. */
   context: MessageContextState;
-  /** The refusal of the last send, with its place. */
-  refusal: PlacedRefusal | undefined;
-  /** The key of the place whose send the last refusal or failure belongs to. */
-  sentKey: string | undefined;
+  /** The refusal or failure of the last send of each place. */
+  refusals: Refusals;
+  /** Forget the refusal of each place whose message no login could run. */
+  forgetNoLogin: () => void;
 }
 
 export function useAgentTab(input: {
@@ -86,57 +86,18 @@ export function useAgentTab(input: {
   const { projectId, branchId, apply, context } = input;
   const { onStarted } = input;
   const scope = JSON.stringify([projectId, input.branchName ?? null]);
-  const [stored, setStored] = useState(() => cleanTab(scope));
-  const held = stored.scope === scope ? stored : cleanTab(scope);
-  const shownScope = useRef(scope);
+  const { held, select, selectStarted, openDraft, closeDraft, ...writes } =
+    useBranchTab(scope);
+  const { setText, setRest } = writes;
   const filesOf = useDraftFiles(projectId, scope);
   const [model, setModel] = useState(defaultModelChoice);
-  const { send, sentKey, refusal, write } = useTabWrite(scope, input.onSpent);
-  const { clearError } = send;
-
-  useEffect(() => {
-    shownScope.current = scope;
-    setStored((current) =>
-      current.scope === scope ? current : cleanTab(scope),
-    );
-  }, [scope]);
-
-  // Change the state of one branch's tab. A send that answers after the
-  // reader moved to another branch changes nothing.
-  const change = useCallback(
-    (owner: string, next: (tab: BranchTab) => Partial<BranchTab>) =>
-      setStored((current) => {
-        const base =
-          current.scope === owner
-            ? current
-            : owner === shownScope.current
-              ? cleanTab(owner)
-              : undefined;
-        return base ? { ...base, ...next(base) } : current;
-      }),
-    [],
-  );
-
-  const setRest = useCallback(
-    (key: string, rest: readonly SentMessage[] = []) =>
-      change(scope, (tab) => ({
-        rests: { ...tab.rests, [key]: rest.length > 0 ? rest : undefined },
-      })),
-    [change, scope],
-  );
-
-  const setText = useCallback(
-    (place: FootPlace, next: string) =>
-      change(scope, (tab) => ({
-        texts: { ...tab.texts, [placeKey(place)]: next },
-      })),
-    [change, scope],
-  );
+  const sends = useTabWrite(scope, input.onSpent);
+  const { send, refusals, write, forget, forgetNoLogin } = sends;
 
   // Send messages to a session one at a time, oldest first: each waits for
   // the answer to the one before it, so the first starts a turn or waits,
   // and each later one steers that turn or waits with it. `sent` hears the
-  // messages left after each one that went. Each message and each start
+  // messages left after each one that Mokly took. Each message and each start
   // carries the composer's model and effort, and its context.
   const toSession = useCallback(
     async (
@@ -168,9 +129,13 @@ export function useAgentTab(input: {
       const message = texts[key] ?? "";
       const files = filesOf(key);
       if (message.trim().length === 0 || files.held) return;
-      clearError();
+      forget(key);
       const { model: chosen, effort } = model;
-      const sendWith = async (ids: readonly string[]) => {
+      const sendWith = async (
+        ids: readonly string[],
+        taken: () => void,
+        sameVisit: () => boolean,
+      ) => {
         const given = { ...withContext(shown), ...withAttachments(ids) };
         if (place.kind === "session") {
           const attachments = ids.map((attachmentId) => ({ attachmentId }));
@@ -186,34 +151,44 @@ export function useAgentTab(input: {
             effort,
           });
           apply({ kind: "session", session });
-          change(scope, () => ({
-            choice: { selected: session.id, draft: false },
-          }));
+          if (sameVisit()) closeDraft();
+          selectStarted(session.id);
         } else {
-          onStarted(
-            await createAgentBranch(projectId, {
-              branch: place.branch,
-              message,
-              ...given,
-              model: chosen,
-              effort,
-            }),
-          );
+          const created = await createAgentBranch(projectId, {
+            branch: place.branch,
+            message,
+            ...given,
+            model: chosen,
+            effort,
+          });
+          onStarted(created);
+          if (sameVisit()) select(created.session.id);
         }
-        change(scope, (tab) => ({ texts: { ...tab.texts, [key]: "" } }));
+        taken();
+        // The reader came back to an empty field, so the text there is new.
+        if (sameVisit()) setText(key, "");
         files.sent();
         contextSent();
       };
-      files.send((ids, later) => write(key, () => sendWith(ids), later));
+      files.send((ids) =>
+        write(
+          key,
+          (taken, sameVisit) => sendWith(ids, taken, sameVisit),
+          refusals,
+        ),
+      );
     },
     [
       texts,
       filesOf,
-      change,
-      scope,
+      closeDraft,
+      select,
+      selectStarted,
+      setText,
       model,
       write,
-      clearError,
+      refusals,
+      forget,
       toSession,
       projectId,
       branchId,
@@ -227,7 +202,8 @@ export function useAgentTab(input: {
   // The messages of a failed turn go again as they went at its start, and
   // the field keeps the reader's own text. Each message that goes leaves the
   // rest, which a refusal keeps for the composer's Try again, so no message
-  // goes twice.
+  // goes twice. An answer after the reader left the branch and came back sets
+  // the rest too, because nothing else then shows the messages that did not go.
   const sendAgain = useCallback(
     (session: AgentSession, messages: readonly SentMessage[]) => {
       // The log's Try again does not wait on the one send, so a press while
@@ -236,34 +212,33 @@ export function useAgentTab(input: {
       const works = send.pending || filesOf(key).renewing;
       if (messages.length === 0 || works) return;
       setRest(key, messages);
-      write(key, () =>
-        forgetSettled(
-          toSession(session.id, messages, (rest) => setRest(key, rest)),
-          () => setRest(key),
-        ),
+      write(
+        key,
+        (taken) =>
+          forgetSettled(
+            toSession(session.id, messages, (rest) => {
+              taken();
+              setRest(key, rest);
+            }),
+            () => setRest(key),
+          ),
+        refusals,
       );
     },
-    [setRest, filesOf, send.pending, write, toSession],
+    [setRest, filesOf, send.pending, write, refusals, toSession],
   );
 
   return {
     choice: held.choice,
-    select: useCallback(
-      (key: string) =>
-        change(scope, (tab) => ({ choice: { ...tab.choice, selected: key } })),
-      [change, scope],
-    ),
-    openDraft: useCallback(
-      () =>
-        change(scope, () => ({ choice: { selected: draftKey, draft: true } })),
-      [change, scope],
-    ),
-    closeDraft: useCallback(
-      () => change(scope, () => ({ choice: noChoice })),
-      [change, scope],
-    ),
+    select,
+    selectStarted,
+    openDraft,
+    closeDraft,
     text: (place) => texts[placeKey(place)] ?? "",
-    setText,
+    setText: useCallback(
+      (place: FootPlace, next: string) => setText(placeKey(place), next),
+      [setText],
+    ),
     files: (place) => filesOf(placeKey(place)),
     model,
     setModel,
@@ -272,7 +247,7 @@ export function useAgentTab(input: {
     sendAgain,
     rest: (session) => held.rests[session.id],
     context,
-    refusal,
-    sentKey,
+    refusals,
+    forgetNoLogin,
   };
 }

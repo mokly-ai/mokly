@@ -102,7 +102,7 @@ exclude the generation id. The [whole-bundle key](./mokly-watch.md#invalidation-
 The selected dependency installation is part of the render input key, so a
 base with its own installation shares no JavaScript render. Under the
 [one-way sharing rule and its decision](./mokly-runtime.md#render-graph-and-cache),
-the base may reuse a head render under an equal key in every command. The
+the base may reuse a head render under an equal key in every command, unless a [loaded repository file](./mokly-vite-adapter-installed-packages.md#loads-during-a-render) differs. The
 head reads only head renders. If the base renders first, the head renders
 when it needs that key. On a cache miss, each side renders with its own
 generation.

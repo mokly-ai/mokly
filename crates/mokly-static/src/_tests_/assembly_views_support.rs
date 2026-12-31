@@ -61,6 +61,7 @@ pub(crate) fn artifact(route: &str) -> Arc<Artifact> {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
         fragment: None,
         content_type: "text/html".into(),

@@ -3,6 +3,7 @@ import { FrameError } from "@mokly/frame/internal";
 import type { ElementRef } from "../host/types.js";
 
 import type { FrameElementState } from "./frame_element_session.js";
+import type { ShellInspectionEnd } from "./frame_inspection_types.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -56,6 +57,21 @@ export async function prepareFrameElements(
   const state = registry.elements.getState(session);
   if (state.kind === "ready") return state;
   throw new FrameError("unavailable");
+}
+
+/**
+ * The cause of an inspection that ends because frames of it have no element
+ * details any more, or nothing while each frame has them or lists its layers.
+ */
+export function lostElements(
+  registry: ShellFrameRegistry,
+  sessions: readonly ShellFrameSession[],
+): ShellInspectionEnd | undefined {
+  const lost = sessions.filter((session) => {
+    const { kind } = registry.elements.getState(session);
+    return kind === "unavailable" || kind === "unsupported";
+  });
+  return lost.length ? { kind: "lost", lost } : undefined;
 }
 
 /** Reject session ids that the listed layers do not hold. */

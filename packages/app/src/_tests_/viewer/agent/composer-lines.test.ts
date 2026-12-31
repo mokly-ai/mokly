@@ -55,6 +55,7 @@ function tabState(selected: string): AgentTabState {
   return {
     choice: { selected, draft: selected === "draft" },
     select: nothing,
+    selectStarted: nothing,
     openDraft: nothing,
     closeDraft: nothing,
     text: () => "",
@@ -77,8 +78,8 @@ function tabState(selected: string): AgentTabState {
     sendAgain: nothing,
     rest: nothing,
     context: noContext,
-    refusal: undefined,
-    sentKey: undefined,
+    refusals: {},
+    forgetNoLogin: nothing,
   };
 }
 
@@ -131,7 +132,7 @@ async function drawn(
             shown: madeBranch,
             readerId: reader.id,
             choice: tab.choice,
-            refusal: undefined,
+            refusals: {},
           }),
           follow,
           apply: nothing,

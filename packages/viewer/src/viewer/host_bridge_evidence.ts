@@ -69,7 +69,8 @@ export function useViewerEvidenceRestoration({
       // call that waits, and a newer owner of the inspection, go on.
       const end = (reason?: PickEnd) => {
         if (reason) picking.end(reason);
-        else if (inspection) dropHighlight({ geometry, inspection, publish });
+        else if (registry)
+          dropHighlight({ geometry, presentation, publish, registry });
       };
       const changedPick = changedSessions.filter((session) =>
         pickSessions.current?.has(session),

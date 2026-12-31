@@ -135,7 +135,7 @@ fn render_reload_gives_restore_and_evaluation_their_own_deadlines() {
         WorkerMock::request.next_call(matching!((request, deadline) if matches!(request.call, Call::CssModules(_)) && *deadline == 30_000)).returns(Ok(MethodResult::Empty)),
         WorkerMock::request.next_call(matching!((request, deadline) if matches!(request.call, Call::Describe(_)) && *deadline == 120_000)).returns(Ok(definitions())),
         WorkerMock::request.next_call(matching!((request, deadline) if matches!(request.call, Call::Bindings(_)) && *deadline == 30_000)).returns(Ok(MethodResult::Empty)),
-        WorkerMock::request.next_call(matching!((request, deadline) if matches!(request.call, Call::RenderPage(_)) && *deadline == 30_000)).returns(Ok(MethodResult::Page(Page { html: "document".into(), resources: Vec::new() }))),
+        WorkerMock::request.next_call(matching!((request, deadline) if matches!(request.call, Call::RenderPage(_)) && *deadline == 30_000)).returns(Ok(MethodResult::Page(Page { html: "document".into(), resources: Vec::new(), repository_loads: Default::default(), }))),
         WorkerMock::resident_bytes.next_call(matching!()).returns(Ok(0)),
     ));
     let pool = seed(worker, false);

@@ -15,14 +15,14 @@ use crate::phase_format::success;
 /// Format the build summary. The output directory is input.
 pub(super) fn built(
     style: &Style,
-    directory: &str,
+    directory: Message,
     files: usize,
     elapsed: Duration,
     redactor: &Redactor,
 ) -> SafeText {
     let message = Message::new()
         .fixed(fixed!("Built Mokly to "))
-        .input(directory);
+        .append(directory);
     if style.mode == Mode::Plain {
         let line = message
             .fixed(fixed!(" ("))

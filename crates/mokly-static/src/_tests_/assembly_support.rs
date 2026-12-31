@@ -134,6 +134,7 @@ pub(crate) fn graph_with_public_files(
                     resources: vec![],
                     components: vec![],
                     links: vec![],
+                    repository_loads: Default::default(),
                 }),
                 fragment: None,
                 content_type: "text/html".into(),

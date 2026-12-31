@@ -198,6 +198,7 @@ fn artifact() -> Artifact {
                 target: "card/index.html".into(),
                 fragment: Some("title".into()),
             }],
+            repository_loads: Default::default(),
         }),
     }
 }

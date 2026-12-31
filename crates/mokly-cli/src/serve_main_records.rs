@@ -2,6 +2,7 @@
 //! in a row changed them.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Bound;
 use std::path::{Path, PathBuf};
 
 use mokly_sidecar::storybook::MainLoad;
@@ -166,8 +167,10 @@ impl Records {
         &'r self,
         path: &'r Path,
     ) -> impl Iterator<Item = (&'r Path, &'r Record)> {
-        let records = self.paths.iter();
-        let records = records.filter(move |(name, _)| name.starts_with(path));
+        // The map keeps the paths below a folder directly after it.
+        let from = (Bound::Included(path), Bound::Unbounded);
+        let records = self.paths.range::<Path, _>(from);
+        let records = records.take_while(move |(name, _)| name.starts_with(path));
         records.map(|(name, record)| (name.as_path(), record))
     }
 
@@ -229,8 +232,12 @@ impl Records {
             let Some(record) = self.paths.get(path).filter(|record| record.changed) else {
                 continue;
             };
-            let folder = path.parent().filter(|_| record.moved);
-            let folder = folder.filter(|folder| !made(&self.paths, folder));
+            // A new folder is one new name, whatever the load made in it.
+            let above = path.ancestors().skip(1);
+            let above = above.take_while(|folder| made(&self.paths, folder));
+            let top = above.last().unwrap_or(path);
+            let moved = self.paths.get(top).is_some_and(|record| record.moved);
+            let folder = top.parent().filter(|_| moved);
             let mut around = path.ancestors();
             if record.count.limited()
                 || folder.is_some_and(|folder| self.folders.names_limited(folder))

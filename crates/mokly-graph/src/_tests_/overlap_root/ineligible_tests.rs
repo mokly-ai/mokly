@@ -83,6 +83,7 @@ fn unprepared_views_use_ordinary_workers_without_completion_or_early_fragment() 
                             resources: vec![],
                             components: vec![],
                             links: vec![],
+                            repository_loads: Default::default(),
                         }),
                     }),
                 );

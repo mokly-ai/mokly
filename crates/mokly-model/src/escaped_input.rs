@@ -4,6 +4,8 @@
 
 use std::fmt::Display;
 
+use crate::native_path::Unit;
+
 /// A value from outside Mokly's source code and the form in which it prints.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EscapedInput {
@@ -37,6 +39,13 @@ pub enum Escape {
     /// space character as a space, each double quote as `&quot;`, and each
     /// other control character as `\u` and four lowercase hex digits.
     Attribute,
+    /// The body of a `$'…'` string of Bash: each single quote and backslash
+    /// after a backslash, and each control character as `\x` and two
+    /// uppercase hex digits for each byte of its UTF-8 form.
+    DollarQuoted,
+    /// The U+FFFD that stands for units of a native path that are not
+    /// Unicode, as those units.
+    Unit(Unit),
 }
 
 impl EscapedInput {
@@ -82,6 +91,16 @@ impl Escape {
             (Self::Debug, character) => output.extend(character.escape_debug()),
             (Self::Attribute, character) if character.is_whitespace() => output.push(' '),
             (Self::Attribute, '"') => output.push_str("&quot;"),
+            (Self::DollarQuoted, '\'' | '\\') => {
+                output.push('\\');
+                output.push(character);
+            }
+            (Self::DollarQuoted, character) if character.is_control() => {
+                for byte in character.encode_utf8(&mut [0; 4]).bytes() {
+                    output.push_str(&format!("\\x{byte:02X}"));
+                }
+            }
+            (Self::Unit(unit), _) => output.push_str(&unit.to_string()),
             (Self::QuotesAndControls | Self::Json | Self::JsonValue, '"' | '\\') => {
                 output.push('\\');
                 output.push(character);

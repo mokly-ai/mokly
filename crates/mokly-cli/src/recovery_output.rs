@@ -9,7 +9,7 @@ use mokly_static::error::Error;
 
 use crate::build::{BuildError, CLEANUP_FAILED, SHUTDOWN_FAILED, TAG, VIEWER_UNAVAILABLE};
 use crate::output::{Mode, Style, warning_line};
-use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
+use crate::redaction::{LineFeeds, Message, Redactor, SafeText, Separators};
 use crate::static_errors::detail;
 use crate::tag_prefixes::{untagged, without_prefixes};
 use crate::unprinted::left_out;
@@ -17,6 +17,13 @@ use crate::unprinted::left_out;
 /// Display a path relative to the invocation directory only when it is inside it.
 pub fn path(path: &Path, cwd: &Path, redactor: &Redactor) -> SafeText {
     redactor.redact(&shown(path, cwd))
+}
+
+/// The output directory of a build relative to the repository, as input with
+/// `/` separators. A directory outside the repository keeps its whole path.
+pub fn output_directory(directory: &Path, repository: &Path) -> Message {
+    let relative = directory.strip_prefix(repository).unwrap_or(directory);
+    Message::new().native_path(relative, Separators::Slash)
 }
 
 /// The path relative to the invocation directory, as input. The directory
@@ -29,10 +36,11 @@ fn shown(path: &Path, cwd: &Path) -> Message {
     } else {
         relative
     };
-    let relative = relative.to_string_lossy();
     let whole = path.to_string_lossy();
-    let directory = whole.strip_suffix(&*relative).unwrap_or_default();
-    left_out(Message::new(), directory).input(relative)
+    let directory = whole
+        .strip_suffix(&*relative.to_string_lossy())
+        .unwrap_or_default();
+    left_out(Message::new(), directory).native_path(relative, Separators::Native)
 }
 
 /// The path as its line shows it, between the text of the failure around each

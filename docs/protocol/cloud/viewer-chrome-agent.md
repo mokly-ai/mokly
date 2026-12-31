@@ -186,6 +186,23 @@ Agent tab of the viewer's right panel, and the live stage.
   a message that the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two)
   refuses, that refusal stands around the composer, under the two lines. Its
   log is a region named "Conversation" that a keyboard reader can scroll.
+- Each session and each draft shows the refusal of its own last message, until
+  the next send from the same place. A send from another place leaves it. The
+  refusal at the limit of two and the
+  [no-login notice](./agent-logins.md#login-order) state a fact outside the
+  message, so they also end once Mokly takes a message that the reader sends
+  from another place after the refusal. A refusal that comes while a message
+  waits for its [files](./agent-sessions-attachments.md#the-composer) stays,
+  because the reader may not have seen it.
+- A branch change in an open viewer, such as View latest at a project address,
+  starts the tab clean, also on a return to an earlier branch: no open draft,
+  no text, no file and no refusal. The answer to a message that the reader sent
+  before the change can come after the return. The tab then selects the session
+  that the message started only while the reader has chosen no tab since the
+  return, and the texts and the files of the return stay. When that answer
+  leaves messages of a failed turn over, the composer keeps them for Try again
+  until the next branch change. Reason: a late answer never moves the reader
+  away from their newer choice, and hides no message that did not go.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while Claude
   changes the screens. It takes its expanded height only while a notice or a

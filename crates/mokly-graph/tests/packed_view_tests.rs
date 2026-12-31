@@ -109,6 +109,7 @@ fn artifact(usage: Option<CatalogueUsage>) -> Artifact {
                     fragment: None,
                 },
             ],
+            repository_loads: Default::default(),
         }),
     }
 }

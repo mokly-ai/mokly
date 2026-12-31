@@ -206,7 +206,10 @@ export function publishElementHighlight(
  * Scroll the element of a description into view in the frame of its scope.
  * A frame that answers the scroll with `missing-instance`, because its page
  * replaced the element, matches again in its next list. When that list
- * fails, the call rejects with `unavailable`.
+ * fails, the call rejects with `unavailable`, also when the same failure ends
+ * the pick or the highlight beside the call. Each step stays with the
+ * inspection operation of the call's start, so newer work between two steps
+ * also ends the call.
  */
 export async function scrollToFrameElement(
   registry: ShellFrameRegistry,
@@ -217,9 +220,15 @@ export async function scrollToFrameElement(
   if (!target) throw new FrameError("missing-instance");
   const session = exactElementFrame(scope, target);
   const capture = captureFrame(session);
-  const { inspection } = registry;
+  const step = registry.inspection.fenceSteps((end) =>
+    end.kind === "lost" &&
+    end.lost.includes(session) &&
+    currentFrameCapture(registry, capture)
+      ? new FrameError("unavailable")
+      : undefined,
+  );
   for (let read: FrameElementRead = "prepare"; ; read = "latest") {
-    const { state, element } = await inspection.runCurrent(async (current) => {
+    const { state, element } = await step(async (current) => {
       const matched = await matchLatestFrameElements(
         registry,
         session,
@@ -239,7 +248,7 @@ export async function scrollToFrameElement(
       // The fence runs inside the request, so a pick that a frame error
       // ends still lets the call reject with that error.
       await requestListedElements(registry, session, () =>
-        inspection.runCurrent(async () => {
+        step(async () => {
           await state.mounted.scrollToElement(element);
           if (!currentFrameCapture(registry, capture))
             throw new ObsoleteInspection();
@@ -249,7 +258,7 @@ export async function scrollToFrameElement(
     } catch (error) {
       if (!(error instanceof StaleElementList)) throw error;
     }
-    const listed = await inspection.runCurrent((current) =>
+    const listed = await step((current) =>
       nextFrameList(registry, session, state, current, NEXT_LIST_LIMIT),
     );
     if (!listed) throw new FrameError("missing-instance");

@@ -30,4 +30,9 @@ instances: Array<InstanceDraft>,
 /**
  * Supplied slots and their physical placements.
  */
-slots: Array<SlotDraft>, };
+slots: Array<SlotDraft>,
+/**
+ * The repository files that Node loaded for the modules of this render, with the digest of
+ * the bytes that it loaded. A base takes a head render only when its files are equal.
+ */
+repositoryLoads?: { [key in string]: string }, };

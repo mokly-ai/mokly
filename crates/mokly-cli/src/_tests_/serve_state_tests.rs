@@ -95,6 +95,7 @@ fn prepared() -> PreparedServe {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     });
     PreparedServe {

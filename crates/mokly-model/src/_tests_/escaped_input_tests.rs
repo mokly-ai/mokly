@@ -32,6 +32,10 @@ fn each_form_prints_the_bytes_of_its_former_helper() {
             Escape::Attribute,
             "a&quot;b\\c d e f\\u0008g h\\u0001i\\u007fj k é[mokly-x] 'l\u{301}",
         ),
+        (
+            Escape::DollarQuoted,
+            "a\"b\\\\c\\x0Ad\\x0De\\x09f\\x08g\\x0Ch\\x01i\\x7Fj\\xC2\\x85k é[mokly-x] \\'l\u{301}",
+        ),
     ];
     for (escape, expected) in cases {
         let input = EscapedInput::new(value, escape);

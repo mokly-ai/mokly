@@ -92,6 +92,7 @@ pub(super) fn source_calls(
                         resources: vec![],
                         components: vec![],
                         links: vec![],
+                        repository_loads: Default::default(),
                     }),
                 }))
             })),

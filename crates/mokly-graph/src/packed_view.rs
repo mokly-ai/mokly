@@ -1,5 +1,6 @@
 //! Packed document data retained by a comparison capture.
 
+use std::collections::BTreeMap;
 use std::mem;
 
 use mokly_catalogue::diagnostic::Warning;
@@ -38,6 +39,7 @@ struct DocumentFacts {
     resources: Vec<String>,
     components: Vec<String>,
     links: Vec<ReferenceRecord>,
+    repository_loads: BTreeMap<String, String>,
 }
 
 impl PackedView {
@@ -94,6 +96,7 @@ impl PackedView {
                 resources,
                 components,
                 links,
+                repository_loads,
             } = packed_records::unpack(&document.facts)?;
             Some(Composed {
                 tree,
@@ -102,6 +105,7 @@ impl PackedView {
                 resources,
                 components,
                 links: links.into_iter().map(Reference::from).collect(),
+                repository_loads,
             })
         } else {
             None
@@ -133,12 +137,14 @@ impl PackedDocument {
             resources,
             components,
             links,
+            repository_loads,
         } = metadata;
         let facts = packed_records::pack(&DocumentFacts {
             usage: usage.into(),
             resources,
             components,
             links,
+            repository_loads,
         })?;
         Ok(Self {
             facts,

@@ -102,6 +102,7 @@ function tabState(): AgentTabState {
   return {
     choice: { selected: undefined, draft: false },
     select: nothing,
+    selectStarted: nothing,
     openDraft: nothing,
     closeDraft: nothing,
     text: () => "",
@@ -124,8 +125,8 @@ function tabState(): AgentTabState {
     sendAgain: nothing,
     rest: nothing,
     context: noContext,
-    refusal: undefined,
-    sentKey: undefined,
+    refusals: {},
+    forgetNoLogin: nothing,
   };
 }
 
@@ -149,7 +150,7 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
       shown: madeBranch,
       readerId: reader.id,
       choice: tab.choice,
-      refusal: undefined,
+      refusals: {},
     }),
     follow,
     apply: () => undefined,

@@ -271,7 +271,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   below a folder that the load made. A copy into a folder with files counts only for the files
   that it changed. Before the first process or thread of the load starts, the worker waits while
   the parent looks with `walkFolders` in
-  [`src/sidecar/storybook-main-walk.ts`](./storybook-main-walk.ts) at the folders
+  [`src/sidecar/storybook-main-walk.ts`](./storybook-main-walk.ts) at the folders and paths
   that `watchMainFolders` took from the request. At the end of the load, `changedFolders` in
   [`src/sidecar/storybook-main-walk-changes.ts`](./storybook-main-walk-changes.ts)
   compares them with the disk. After each load,
@@ -1229,7 +1229,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   format and its `#` imports. Under
   `recordStorybookSetup`, it also records each module that Node resolves in a dependency directory, such as a preset
   module. Its `load` hook only keeps Node's own `require`, as `storybook-load.ts`
-  above describes.
+  above describes. When a file that `tsx` loads with its `require` requires a package,
+  [`vite-tsx-packages.ts`](./vite-tsx-packages.ts) first lets Node load it without the
+  query that `tsx` adds to file names. When Node cannot load it, the file requires it again
+  with the query, because this `require` compiles only files with its query. An error that
+  the package throws itself goes to the file at once.
   [`vite-config-source.ts`](./vite-config-source.ts) records the bytes of each
   bundled file and sets each script's values for `__dirname`, `__filename`, and
   `import.meta`.
@@ -1360,7 +1364,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   selected for the life of the process, because Node resolves an import once. It
   records a `require` under the folder of its importer, because Node shares that
   lookup in the folder. Its `repositoryLoads` gives the repository files behind
-  each installed module of a generation.
+  each installed module of a generation. On both sides, it also keeps the digest
+  of each repository file from the moment that Node loads it, because a later
+  edit does not change the module. A load for a file that Node did not load, such
+  as the path that a `createRequire` names, has no known caller, so `loadedFiles`
+  adds it to each render.
+  [`vite-render-loads.ts`](./vite-render-loads.ts) adds the files behind the
+  modules of a render to its result. It follows the module graph from the module
+  of the handle, its renderer, and its preview, and returns at once in a process
+  that loaded no repository file.
   [`vite-react-peers.ts`](./vite-react-peers.ts) builds that table after setup
   using the setup's aliases. A selected copy whose manifest links to itself gives
   `null` for the manifest and the known subpaths. Mokly's first resolver claims React imports and

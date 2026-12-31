@@ -153,6 +153,7 @@ fn historical_details_use_base_plans_without_inventing_workspace_or_view_evidenc
                     resources: vec![],
                     components: vec![],
                     links: vec![],
+                    repository_loads: Default::default(),
                 }),
             }))),
     )));

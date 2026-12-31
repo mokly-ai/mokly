@@ -23,6 +23,7 @@ import { useListedBranch } from "./listed-branch";
 import { newThreadShows } from "./new-thread-access";
 import type { NewThreadShows } from "./new-thread-access";
 import { useNoLoginReturn } from "./no-login-return";
+import { holdsNotice } from "./refusals";
 import { stageBranch } from "./shown-branch";
 import { agentsPaneOpen, ownFailedTurn } from "./skipped-login";
 import { carryAgentTab, takeAgentTab, takeStart } from "./start-handoff";
@@ -49,8 +50,8 @@ export interface ViewerAgent {
   /** Whether agent messages are paused, for the cloud machine's status. */
   paused: boolean;
   /**
-   * Whether the last message was refused, so that its notice stands. A pause
-   * is `paused` alone, which ends when messages are on again.
+   * Whether the notice of a refused message stands in a session. A pause is
+   * `paused` alone, which ends when messages are on again.
    */
   refused: boolean;
   /** The Agent tab, for a reader who has it. */
@@ -185,7 +186,7 @@ export function useViewerAgent(input: {
     onSpent,
     context,
   });
-  const choose = tab.select;
+  const choose = tab.selectStarted;
   useEffect(() => {
     if (started && started.branch.name === branch) choose(started.session.id);
   }, [started, branch, choose]);
@@ -200,7 +201,7 @@ export function useViewerAgent(input: {
           follow: watch.state,
           readerId,
           choice: tab.choice,
-          refusal: tab.refusal,
+          refusals: tab.refusals,
         });
   const current = view?.kind === "agent-branch" ? view.current : undefined;
   const currentSession =
@@ -225,7 +226,7 @@ export function useViewerAgent(input: {
   useNoLoginReturn({
     settingsOpen: readQuery(search).settings !== undefined,
     foot,
-    clear: tab.send.clearError,
+    clear: tab.forgetNoLogin,
     focus: focusField,
   });
 
@@ -278,7 +279,7 @@ export function useViewerAgent(input: {
     onSpent,
     recheckSpent: projectRead.recheck,
     paused,
-    refused: tab.refusal !== undefined && tab.refusal.refusal.kind !== "paused",
+    refused: Object.values(tab.refusals).some(holdsNotice),
     hostTab,
     showTab: hostTab === undefined ? undefined : opening.show,
     current: open && hostTab !== undefined,

@@ -60,6 +60,7 @@ pub(super) fn process(
                     Call::RenderPage(_) => MethodResult::Page(results::Page {
                         html: "<!doctype html><p>Ready</p>".into(),
                         resources: vec![],
+                        repository_loads: Default::default(),
                     }),
                     Call::RenderStory(params) => {
                         let story = if story_fails(params, request.quiet) {
@@ -67,6 +68,7 @@ pub(super) fn process(
                                 story_id: params.story_id.clone(),
                                 name: "Menu".into(),
                                 reason: "document is not defined".into(),
+                                repository_loads: Default::default(),
                             }
                         } else {
                             results::StoryRender::Rendered(results::Render {
@@ -76,6 +78,7 @@ pub(super) fn process(
                                 resources: vec![],
                                 instances: vec![],
                                 slots: vec![],
+                                repository_loads: Default::default(),
                             })
                         };
                         MethodResult::StoryRender(story)

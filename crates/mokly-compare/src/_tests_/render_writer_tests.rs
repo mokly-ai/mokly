@@ -45,6 +45,7 @@ fn a_full_key_queue_returns_the_render_while_disk_publication_is_blocked() {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     });
     for key in ["a", "b", "c"] {
