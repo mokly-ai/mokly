@@ -1,38 +1,56 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { pathToFileURL } from "node:url";
 
 import type { ModulePaths } from "./module-paths.js";
+import { loaderImport, nodeFile } from "./vite-node-files.js";
 import { reached, sameProbe, SetupRecord } from "./vite-setup-record.js";
 
 /**
- * What the load of a PostCSS config reads. A config can write a file in each load and then
- * import it. Such a file is an output of the load, so it is no input of the setup.
+ * What one load of the setup reads: the load of a PostCSS config, or the files that `tsx`
+ * loads. A config can write a file in each load and then import it. Such a file is an output
+ * of the load, so it is no input of the setup.
  */
-export class PostcssLoad {
+export class SetupLoad {
   readonly record: SetupRecord;
   private readonly modules = new Set<string>();
   private readonly started = Date.now();
 
+  /** Without `configs`, the load holds each file that `tsx` loads. */
   constructor(
-    private readonly configs: ReadonlySet<string>,
     paths: ModulePaths,
+    private readonly configs?: ReadonlySet<string>,
   ) {
     this.record = new SetupRecord(paths);
   }
 
-  /** Whether the load imports `specifier`: it is a config, or a module of the load names it. */
+  /**
+   * Whether the load imports `specifier`: it is a config or a module of the load, or a module
+   * of the load names it.
+   */
   imports(specifier: string, parent: string | undefined): boolean {
     const holds = (url: string | undefined) => {
-      if (!url?.startsWith("file:")) return false;
-      const file = fileURLToPath(url);
-      return this.configs.has(file) || this.modules.has(file);
+      const file = nodeFile(url);
+      return (
+        file !== undefined &&
+        (this.configs?.has(file) || this.modules.has(file))
+      );
     };
-    return holds(parent) || holds(specifier);
+    const name = path.isAbsolute(specifier)
+      ? pathToFileURL(specifier).href
+      : specifier;
+    return (
+      holds(parent) ||
+      holds(name) ||
+      (!this.configs && loaderImport(specifier, parent))
+    );
   }
 
-  add(url: string): void {
-    if (url.startsWith("file:")) this.modules.add(fileURLToPath(url));
+  add(url: string, setup: SetupRecord): void {
+    const file = nodeFile(url);
+    if (file === undefined) return;
+    this.modules.add(file);
+    setup.loaded.add(file);
   }
 
   /** Add the reads to `setup`, apart from the files that changed during the load. */

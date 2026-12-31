@@ -1,5 +1,10 @@
 import type { DevEnvironment, Plugin, Rollup } from "vite";
 
+import { canonicalCandidate } from "./resolution-inputs.js";
+import type { CanonicalCandidate } from "./resolution-inputs.js";
+import type { ViteCandidate } from "./vite-search-plan.js";
+import { viteFile } from "./vite-urls.js";
+
 type ResolveOptions = Parameters<Rollup.PluginContext["resolve"]>[2];
 type CustomOptions = NonNullable<ResolveOptions>["custom"];
 
@@ -19,6 +24,30 @@ export interface ViteResolution {
   importer: string;
   source: string;
   reached?: string | undefined;
+}
+
+/**
+ * The failures of a search through candidates. A result that gave its place can
+ * still answer, so a failure after it waits for the end of the search.
+ */
+export class SearchFailures {
+  private refused = false;
+  private failure: unknown;
+
+  refuses(refused: boolean): boolean {
+    this.refused ||= refused;
+    return refused;
+  }
+
+  readonly hold = (error: unknown): null => {
+    if (!this.refused) throw error;
+    this.failure ??= error;
+    return null;
+  };
+
+  end(): void {
+    if (this.failure) throw this.failure;
+  }
 }
 
 interface DelegatedRequest extends ResolveRequest {
@@ -65,6 +94,24 @@ export function viteReachedNames(): Plugin {
  */
 export function reachedName(request: ResolveRequest): string | undefined {
   return reached.get(request);
+}
+
+/**
+ * Whether the plan keeps the result `selected` of a request. The own package of an
+ * importer gives its place only for a file that Vite finds alone. A plugin can
+ * ask for the lookup and then choose another file.
+ */
+export async function keepsResult(
+  request: ResolveRequest,
+  keeps: ViteCandidate["keeps"],
+  selected: CanonicalCandidate,
+  alone: ViteResolve,
+): Promise<boolean> {
+  if (keeps(() => selected.file, reachedName(request) ?? "")) return true;
+  if (!keeps(() => selected.file, "")) return false;
+  const found = await alone(request).catch(() => null);
+  const file = found && viteFile(found.id);
+  return !file || (await canonicalCandidate(file)).file !== selected.file;
 }
 
 /** An alias can forward the same request with its replacement as the id. */

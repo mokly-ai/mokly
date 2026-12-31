@@ -1169,6 +1169,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   with the files. `verifySetup` does the same at the end of each request.
   [`vite-import-probes.ts`](./vite-import-probes.ts) records each candidate that
   esbuild, Node, or Next.js tries before the file that it selects.
+  For an import that `tsx` loads, `loaderImport` in `vite-node-files.ts` tells that the
+  query of the name is no part of a file, and the TypeScript names count too.
   `probeNextConfig` also samples the selected config before Next.js reads it,
   because Mokly cannot see that read in each Next.js version. For an import
   through a TypeScript configuration, it records each file of `ExtendsBases`,
@@ -1183,9 +1185,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Vite's PostCSS config lookup inside the side's roots. It also waits for the end
   of the config load that Vite starts: `observeLoad` takes the promise from the
   private `WeakMap` where Vite keeps it. During that load,
-  [`vite-postcss-load.ts`](./vite-postcss-load.ts) gives the imports of the config
+  [`vite-setup-load.ts`](./vite-setup-load.ts) gives the imports of the config
   a record of their own. Then it joins that record to the record of the setup,
-  without the files that changed during the load.
+  without the files that changed during the load. The files that `tsx` loads for a
+  setup outside that load get such a record too, until the end of the setup.
   [`vite-working-env.ts`](./vite-working-env.ts) serves one dotenv byte snapshot
   per candidate during setup. Its `ViteEnv.storybook` also serves these
   snapshots while the presets of a folder load, and it records the `.env`
@@ -1215,10 +1218,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `vite.js`.
   [`vite-config-resolution.ts`](./vite-config-resolution.ts)
   routes native config imports through that lookup. Its resolve hook records
-  each local file that Node resolves during setup, with the digest of the file
-  bytes at that moment. It also records each candidate of a path import, so a
-  file that was absent changes the setup when it appears, and the manifests above
-  each module, which decide its format and its `#` imports. Under
+  each local file that Node resolves during setup, without the query that `tsx`
+  adds to its name, and with the digest of the file bytes at that moment. It also
+  records each candidate of a path import, so a file that was absent changes the
+  setup when it appears, and the manifests above each module, which decide its
+  format and its `#` imports. Under
   `recordStorybookSetup`, it also records each module that Node resolves in a dependency directory, such as a preset
   module. Its `load` hook only keeps Node's own `require`, as `storybook-load.ts`
   above describes.
@@ -1265,6 +1269,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that Vite starts at its root, the plan of such a side asks from the mapped
   Vite root before the importer, under the
   [copy rules](../../../../docs/protocol/mokly-vite-adapter-packages.md#the-copy-that-a-lookup-selects).
+  The importer then keeps a file only when `yields` is false: a nearer copy gives
+  its place to the root, and
+  [`vite-own-packages.ts`](./vite-own-packages.ts) says when the own package of
+  the importer does. `keepsResult` keeps a file that a plugin chose, and
+  `customAlias` one that an alias chose. When the root then fails,
+  `SearchFailures` lets the importer answer again.
   The `folders` of a plan give the order of its search to the record of its
   inputs. A plan also records the package root candidates. `nodeEntry` asks Vite's server environment for the
   file that Node will load, from an existing importer at or above each

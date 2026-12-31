@@ -212,6 +212,29 @@ export function nodeFile(url: string | undefined): string | undefined {
 export function loaderQuery(url: string | undefined): string {
   if (!url?.startsWith("file:")) return "";
   const name = fileURLToPath(url);
-  const [query] = /\?(?:[^/]*&)?namespace=[^/]*$/.exec(name) ?? [""];
+  const query = nameQuery(name);
   return query && !existsSync(name) ? query : "";
+}
+
+/** The query of `tsx` at the end of a name, or nothing. */
+export function nameQuery(name: string): string {
+  const [query] = /\?(?:[^/]*&)?namespace=[^/]*$/.exec(name) ?? [""];
+  return query;
+}
+
+/**
+ * Whether `tsx` loads the import. It adds its query to the first name itself, in its own
+ * module or without an importer, and the modules that it loads have the query. Its loader
+ * for ES modules has a query of its own. A name with a `?` in another module is a file name.
+ */
+export function loaderImport(
+  specifier: string,
+  parentURL: string | undefined,
+): boolean {
+  return (
+    loaderQuery(parentURL) !== "" ||
+    /[?&]tsx-namespace=/.test(parentURL ?? "") ||
+    (nameQuery(specifier) !== "" &&
+      (!parentURL || parentURL.includes("/node_modules/")))
+  );
 }

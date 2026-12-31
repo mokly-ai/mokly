@@ -1,5 +1,5 @@
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { ConfigInputs } from "./config-inputs.js";
 import { mappedCandidates } from "./mapped-paths.js";
@@ -15,6 +15,7 @@ import type { PackageJson } from "./package-json.js";
 import { inside } from "./path-scope.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { pnpFileNames } from "./pnp-files.js";
+import { loaderImport, nodeFile } from "./vite-node-files.js";
 import type { Probe, SetupRecord } from "./vite-setup-record.js";
 
 const nextConfigNames = [
@@ -154,7 +155,7 @@ export function probeNodeImport(
 ): void {
   const mapped = specifier.startsWith("#");
   const required = conditions.has("require");
-  const base = mapped
+  const target = mapped
     ? repositoryModule(parentURL) &&
       importTarget(
         record,
@@ -164,23 +165,31 @@ export function probeNodeImport(
         conditions,
       )
     : importedPath(specifier, parentURL, required);
+  // `tsx` tries TypeScript files too, and its query is no part of a file name.
+  const compiled = loaderImport(specifier, parentURL);
+  const base =
+    target && compiled ? nodeFile(pathToFileURL(target).href) : target;
   if (!base || !paths.repositoryOwned(base)) return;
   const file = (name: string) => {
     if (!present(record.probeNative(name))) return false;
     record.moduleScope(name);
     return true;
   };
-  if (mapped || !required) {
+  if (mapped || !(required || compiled)) {
     file(base);
     return;
   }
-  const extensions = [".js", ".json", ".node"];
+  const native = [".js", ".json", ".node"];
+  const extensions = compiled ? [...native, ".ts", ".tsx", ".jsx"] : native;
+  // The order of `tsx` depends on the name, so each of its candidates counts.
+  const any = (names: string[]) =>
+    compiled ? names.map(file).includes(true) : names.some(file);
+  const extended = (name: string) => extensions.map((suffix) => name + suffix);
   const files = (name: string) =>
-    ["", ...extensions].some((extension) => file(name + extension));
-  const indexes = (folder: string) =>
-    extensions.some((extension) =>
-      file(path.join(folder, "index" + extension)),
-    );
+    any(compiled ? [...rewrittenFiles(name), name] : [name]) ||
+    (compiled && name.endsWith(".js") && file(name + "x")) ||
+    any(extended(name));
+  const indexes = (folder: string) => any(extended(path.join(folder, "index")));
   if (!folderImport(specifier) && files(base)) return;
   const main = mainTarget(record, base);
   if (main !== undefined && (files(main) || indexes(main))) return;

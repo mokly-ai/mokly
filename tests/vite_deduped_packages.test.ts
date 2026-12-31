@@ -130,6 +130,29 @@ testViteVersions(
   },
 );
 
+test("a package that imports itself takes another package of its name from the Vite root on both sides of Changes", async (context) => {
+  const { page, css } = await noteChange(context, {
+    "vite.config.mjs": setup,
+    ...copy("site", "loaded"),
+    "src/package.json": JSON.stringify({
+      name: "loaded",
+      version: "2.0.0",
+      type: "module",
+      exports: { "./*": "./*" },
+    }),
+    "src/index.js": 'export default "loaded of its own";',
+    "src/theme.css": ".loaded-of-its-own { color: teal }",
+    "src/site.css": '@import "loaded/theme.css";',
+    "src/screen.mockup.tsx": screen(
+      'import loaded from "loaded/index.js";',
+      "{loaded}",
+    ),
+  });
+  assert.match(page, /loaded of site/u);
+  assert.match(css, /\.loaded-of-site /u);
+  assert.doesNotMatch(css, /its-own/u);
+});
+
 test("both sides of Changes take a plugin of Tailwind from the Vite root", async (context) => {
   const { css } = await noteChange(context, {
     "vite.config.mjs":
