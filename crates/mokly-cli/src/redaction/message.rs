@@ -61,9 +61,9 @@ pub(super) enum Part {
     /// out. Its text keeps its place in the joined text, so the redactor
     /// matches a secret that spans it, as the kind of the part in it.
     LeftOut(Box<Part>),
-    /// Mokly's layout between the lines of one input: the indent of a later
-    /// line of a cause. Only the [`fixed!`](mokly_model::fixed!) macro
-    /// builds it. It prints and hides as fixed text does, and a match reads
+    /// Mokly's layout inside one input: the indent of a later line of a cause,
+    /// or a mark of the quoted form of a native path. Only the
+    /// [`fixed!`](mokly_model::fixed!) macro builds it. It prints and hides as fixed text does, and a match reads
     /// it or leaves it out, so a secret that it splits matches.
     Layout(Fixed),
     /// Text of a failure that the message cuts, such as `: ` between two lines
@@ -152,8 +152,8 @@ impl Message {
         self
     }
 
-    /// Add a part. Only [`Message::chain`] and [`Message::in_place_of`] add
-    /// layout, cut text, and breaks.
+    /// Add a part. Only [`Message::chain`], [`Message::in_place_of`], and
+    /// [`Message::native_path`] add layout, cut text, and breaks.
     pub(super) fn part(mut self, part: Part) -> Self {
         self.parts.push(part);
         self

@@ -930,6 +930,12 @@ changed.
   print, which [`src/unprinted.rs`](./src/unprinted.rs) adds. A `Recovery path:`
   line holds the text of the failure around each place that names its path in
   the same way.
+  `Message::native_path` in
+  [`src/redaction/native_path.rs`](./src/redaction/native_path.rs) adds a native
+  path as [Printed paths](../../docs/protocol/mokly-terminal-paths.md) says.
+  `src/recovery_output.rs` uses it for the directories of `build` and `publish`
+  and for each recovery path. The marks of the quoted form are layout, so a match
+  reads them or leaves them out.
   The cause chain and the recovery output print the adapter failure or the typed
   message of a catalogue diagnostic, so the crate tag of its producer stays in
   place there too.
