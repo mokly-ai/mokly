@@ -37,7 +37,10 @@ of a remote machine can then forward two ports that are easy to find. A port
 that the operating system always chooses was rejected for that reason.
 
 The [live descriptor](./mokly-shell-delivery.md#live-descriptor) names the
-live port, and Serve's shell reads it there. The plain output and the
+live port, and Serve's shell reads it there. A live frame of Serve's shell loads
+nothing until the first descriptor installs, so it loads one document. A
+failed load of the descriptor ends the wait: the frame loads its static
+document, and it opens live when a later descriptor names the port. The plain output and the
 [JSON reporter](./mokly-serve-reporter.md#json-reporter) add no line for it,
 because no reader opens the port directly. The shell frames the live port
 with the host name of its own page, `127.0.0.1` or `localhost`. A shell page

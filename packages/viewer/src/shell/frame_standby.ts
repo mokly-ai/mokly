@@ -94,7 +94,9 @@ export function standbyTarget(
   const source = next && frameSource(next, view, screen.fragment);
   if (!next || !view || !source || !shownAfterClick(screen, frame, next))
     return;
+  // The frame waits to know where a live page mounts.
   const live = frame.screen?.(next.path, view, source);
+  if (live === "pending") return;
   return {
     key: `${screen.id}:${screen.load}`,
     id: screen.id,

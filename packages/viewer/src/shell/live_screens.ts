@@ -36,10 +36,11 @@ export interface LiveScreenFrame extends LiveScreenDelivery {
 }
 
 /**
- * Where the shell runs live frames: a delivery, or `undefined` where every
- * frame stays static, such as while Serve's live descriptor loads.
+ * Where the shell runs live frames: a delivery, `pending` while Serve's live
+ * descriptor loads, or `undefined` where every frame stays static.
  */
-export type LiveScreenDeliveryState = LiveScreenDelivery | undefined;
+export type LiveScreenDeliveryState =
+  LiveScreenDelivery | "pending" | undefined;
 
 /** The host names on which Serve's live port accepts a frame. */
 const LIVE_PORT_HOSTS = new Set(["127.0.0.1", "localhost"]);
@@ -74,19 +75,22 @@ export class ShellLiveScreens {
 
   /**
    * The delivery of the shell's live frames, from the live port that Serve
-   * names, at the page `location`.
+   * names, `pending` while its descriptor loads, at the page `location`. An
+   * embedded shell with a same-origin adapter runs no live frame.
    */
   delivery(
-    port: number | undefined,
+    port: number | "pending" | undefined,
     location: Pick<Location, "hostname" | "protocol">,
+    embedded = false,
   ): LiveScreenDeliveryState {
     if (this.#own.adapter.opening) return this.#own;
-    if (port === undefined) return undefined;
     if (
+      embedded ||
       location.protocol !== "http:" ||
       !LIVE_PORT_HOSTS.has(location.hostname)
     )
       return undefined;
+    if (port === undefined || port === "pending") return port;
     const origin = `http://${location.hostname}:${port}`;
     let delivery = this.#ports.get(origin);
     if (!delivery) {

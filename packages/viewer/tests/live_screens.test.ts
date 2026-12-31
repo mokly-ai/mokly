@@ -19,7 +19,7 @@ const LOOPBACK = { hostname: "127.0.0.1", protocol: "http:" };
 test("a shell whose adapter opens cross-origin frames runs live frames with it", () => {
   const adapter = postMessageAdapter({ frameOrigin: "https://frames.test" });
   const screens = new ShellLiveScreens(adapter, "https://frames.test");
-  for (const port of [undefined, 4001])
+  for (const port of [undefined, "pending", 4001] as const)
     assert.deepEqual(screens.delivery(port, LOOPBACK), {
       adapter,
       baseUrl: "https://frames.test",
@@ -27,9 +27,12 @@ test("a shell whose adapter opens cross-origin frames runs live frames with it",
     });
 });
 
-test("a same-origin shell runs live frames only on Serve's live port at the page's loopback host", () => {
+test("a same-origin shell runs live frames only on Serve's live port at the page's loopback host, and never when embedded", () => {
   const screens = new ShellLiveScreens(sameOriginAdapter(), undefined);
   assert.equal(screens.delivery(undefined, LOOPBACK), undefined);
+  assert.equal(screens.delivery("pending", LOOPBACK), "pending");
+  // An embedded shell with a same-origin adapter runs no live frame.
+  assert.equal(screens.delivery(4001, LOOPBACK, true), undefined);
   for (const hostname of ["127.0.0.1", "localhost"]) {
     const delivery = screens.delivery(4001, { hostname, protocol: "http:" });
     assert.ok(typeof delivery === "object");

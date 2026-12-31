@@ -38,7 +38,7 @@ export class ShellDataController {
   #connected = false;
   #closeStream: (() => void) | undefined;
   #streamWarned = false;
-  readonly #descriptor: LiveDescriptor;
+  readonly descriptorLoad: LiveDescriptor;
   readonly #live: ShellLiveSource | undefined;
   readonly #refresh: PublicationRefresh;
 
@@ -64,7 +64,7 @@ export class ShellDataController {
       staleAwareLiveSource(source.live, (revision) =>
         this.#refreshStale(revision),
       );
-    this.#descriptor = new LiveDescriptor(source?.live, {
+    this.descriptorLoad = new LiveDescriptor(source?.live, {
       generation: () => this.#snapshot.index.live?.generation,
       changed: () => this.#changed(),
       versionError: (error) => host.versionError(error),
@@ -103,13 +103,13 @@ export class ShellDataController {
 
   /** The descriptor of the installed render generation, while connected. */
   get descriptor(): LiveDescriptorV3 | undefined {
-    return this.#descriptor.installed;
+    return this.descriptorLoad.installed;
   }
 
   /** Live prop editing while the index is live; absent elsewhere. */
   get editing(): LiveEditingStatus | undefined {
     return this.#source?.live && this.#snapshot.index.live
-      ? this.#descriptor.status
+      ? this.descriptorLoad.status
       : undefined;
   }
 
@@ -120,7 +120,7 @@ export class ShellDataController {
 
   /** The live transport, present while a descriptor is installed. */
   get live(): ShellLiveSource | undefined {
-    return this.#descriptor.installed ? this.#live : undefined;
+    return this.descriptorLoad.installed ? this.#live : undefined;
   }
 
   /** A counter that changes with every observable change. */
@@ -175,7 +175,7 @@ export class ShellDataController {
     )
       return () => {};
     this.#connected = true;
-    this.#descriptor.load();
+    this.descriptorLoad.load();
     this.#closeStream = live.subscribe({
       message: (revision, deploymentId) => {
         const installed = this.#snapshot.index;
@@ -183,7 +183,7 @@ export class ShellDataController {
           this.#replace();
           return;
         }
-        if (this.#descriptor.failed) this.#descriptor.load();
+        if (this.descriptorLoad.failed) this.descriptorLoad.load();
         if (revision > installed.revision) this.#refresh.load(revision);
       },
       unavailable: () => {
@@ -197,7 +197,7 @@ export class ShellDataController {
 
   /** Load the live descriptor again after its load failed. */
   readonly retryDescriptor = (): void => {
-    if (this.#connected) this.#descriptor.retry();
+    if (this.#connected) this.descriptorLoad.retry();
   };
 
   /** Refresh the installed revision again after a failed refresh. */
@@ -268,7 +268,7 @@ export class ShellDataController {
       this.#connected &&
       next.index.live?.generation !== previous.live?.generation
     )
-      this.#descriptor.load();
+      this.descriptorLoad.load();
     commit();
     this.#changed();
   }
@@ -290,7 +290,7 @@ export class ShellDataController {
     this.#closeStream?.();
     this.#closeStream = undefined;
     this.#refresh.stop();
-    this.#descriptor.stop();
+    this.descriptorLoad.stop();
   }
 
   #changed(): void {

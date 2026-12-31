@@ -42,7 +42,7 @@ interface RenderContextValue {
   capabilities?: ViewerCapabilities;
   editingStart?: LiveEditingStart;
   liveDeployment: string | undefined;
-  livePort?: number;
+  livePort?: number | "pending";
 }
 
 interface RouteDeliveryContextValue {
@@ -67,7 +67,7 @@ export function ShellDataBoundary({
   children: ReactNode;
   store: ShellDataStore;
 }) {
-  const { descriptor, editing, retry, source } = store.live;
+  const { descriptor, editing, retry, source, waits } = store.live;
   const index = store.snapshot.index;
   const capabilities = useMemo<ViewerCapabilities | undefined>(() => {
     if (!descriptor || !source) return undefined;
@@ -94,8 +94,10 @@ export function ShellDataBoundary({
           : { status: "preparing" },
     [capabilities, editing, retry],
   );
-  // The live port of Serve, once its descriptor installs.
-  const livePort = descriptor?.livePort ?? undefined;
+  // The live port of Serve, or `pending` until the first descriptor
+  // installs or its load fails.
+  const livePort: number | "pending" | undefined =
+    descriptor?.livePort ?? (waits ? "pending" : undefined);
   const renderValue = useMemo(
     () => ({
       liveDeployment: source ? index.deploymentId : undefined,
@@ -135,10 +137,11 @@ export function useLiveDeployment(): string | undefined {
 }
 
 /**
- * The live port that Serve's installed descriptor names, and absent
- * elsewhere, also while the descriptor loads.
+ * The live port that Serve's descriptor names, `pending` until a viewer that
+ * follows Serve installs its first descriptor or fails to load it, and
+ * absent elsewhere.
  */
-export function useLivePort(): number | undefined {
+export function useLivePort(): number | "pending" | undefined {
   return useContext(RenderContext).livePort;
 }
 

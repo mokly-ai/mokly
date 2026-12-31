@@ -131,8 +131,9 @@ export function useViewFrame(input: ViewFrameInput) {
     }),
     [entry.path, preview, view, stepIndex, variantPath, viewport],
   );
-  // While the route's delivery holds the frames, the frame keeps its
-  // document of the same entry with that document's identity and usage.
+  // While the route's delivery holds the frames, or while the shell learns
+  // where a live frame mounts, the frame keeps its document of the same
+  // entry with that document's identity and usage.
   const delivery = useRouteDelivery();
   const documentKey = stageDocumentKey(view, preview);
   const liveScreens = useLiveScreens();
@@ -155,10 +156,10 @@ export function useViewFrame(input: ViewFrameInput) {
       temporary: temporaryView(preview),
       usage: preview ? generatedUsage(preview) : shellFrameUsage(view?.usage),
     },
-    framesWait(delivery),
+    framesWait(delivery) || wantedScreen === "pending",
     registry,
   );
-  const screen = load?.screen;
+  const screen = typeof load?.screen === "object" ? load.screen : undefined;
   const source = load?.source;
   const temporary = load?.temporary ?? false;
   const waiting = source !== wanted;

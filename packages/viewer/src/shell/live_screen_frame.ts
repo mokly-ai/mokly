@@ -22,6 +22,7 @@ import {
   type LiveScreenDelivery,
   type LiveScreenFrame,
 } from "./live_screens.js";
+import { useOptionalShellStore } from "./store_context.js";
 
 const unsubscribe = () => () => undefined;
 const unchanged = () => 0;
@@ -59,19 +60,18 @@ export interface LiveScreenInput {
 }
 
 /**
- * The live screen of a frame: its live document, or `undefined` for a static
- * frame. A frame is static while the shell does not know where live frames
- * mount, such as while Serve's live descriptor loads, and it opens its live
- * document in a new element once the shell knows. A frame whose live screen
- * did not start for its document key is static.
+ * The live screen of a frame: its live document, `pending` while the shell
+ * still learns where live frames mount, or `undefined` for a static frame.
+ * A frame whose live screen did not start for its document key is static.
  */
-export type LiveScreenChoice = LiveScreenFrame | undefined;
+export type LiveScreenChoice = LiveScreenFrame | "pending" | undefined;
 
 /** The live screen of each frame of the shell, as `LiveScreenChoice` says. */
 export function useLiveScreens(): (input: LiveScreenInput) => LiveScreenChoice {
   const registry = useOptionalShellFrameRegistry();
   const port = useLivePort();
   const screens = registry?.liveScreens;
+  const embedded = useOptionalShellStore()?.context.embedded === true;
   useSyncExternalStore(
     screens?.subscribe ?? unsubscribe,
     screens?.snapshot ?? unchanged,
@@ -81,10 +81,11 @@ export function useLiveScreens(): (input: LiveScreenInput) => LiveScreenChoice {
   const delivery =
     typeof window === "undefined"
       ? undefined
-      : screens?.delivery(port, window.location);
+      : screens?.delivery(port, window.location, embedded);
   return (input) => {
     if (!screens || !input.source || !delivery) return;
     if (!runsLive(input.view, input.canvas, input.temporary)) return;
+    if (delivery === "pending") return delivery;
     const frame = liveScreenFrameKey(input.identity);
     if (screens.failed(frame, input.documentKey)) return;
     return {

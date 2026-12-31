@@ -40,6 +40,8 @@ export interface ShellLiveState {
   /** Load the descriptor again after its load failed. */
   retry(): void;
   source: ShellLiveSource | undefined;
+  /** Whether live frames wait for the first descriptor or failure. */
+  waits: boolean;
 }
 
 /** The data one shell root renders from, with the routed entry's delivery. */
@@ -165,14 +167,17 @@ export function useShellDataStore(input: ShellDataStoreInput): ShellDataStore {
   );
   const descriptor = controller.descriptor;
   const editing = controller.editing;
+  // Live frames wait until a descriptor installs or a load fails.
+  const waits = editing !== undefined && !controller.descriptorLoad.settled;
   const live = useMemo<ShellLiveState>(
     () => ({
       descriptor,
       editing,
       retry: controller.retryDescriptor,
       source: controller.live,
+      waits,
     }),
-    [controller, descriptor, editing, version],
+    [controller, descriptor, editing, version, waits],
   );
   const extraDetails = useMemo<ExtraDetails>(
     () => ({

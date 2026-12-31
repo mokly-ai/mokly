@@ -622,8 +622,10 @@ when it has an `opening`, or else a `postMessageAdapter` of Serve's
 loopback host name, and the frames whose live screen did not start, by
 document key, with `retry`. `runsLive` of `live_screen_frame.ts` is the one
 rule that decides which frame runs live, and `useLiveScreens` gives each frame
-of `stage_frame.tsx` its live document or `pending` while the live descriptor
-loads. Each live document opens in its own element, with the live opening,
+of `stage_frame.tsx` its live document, or `pending` until the first live
+descriptor installs or its load fails, which `data_descriptor.ts` records as
+`settled`. An embedded shell with a same-origin adapter, and a page on
+another host name, never wait and run no live frame. Each live document opens in its own element, with the live opening,
 because a frame takes its origin and its sandbox at its first load, so a
 change to the static document of Inspect and back keeps the old element as a
 picture, as a switch does. A standby of a live view opens live too.

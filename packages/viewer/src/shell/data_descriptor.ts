@@ -31,6 +31,7 @@ export class LiveDescriptor {
   #installed: LiveDescriptorV3 | undefined;
   #load: AbortController | undefined;
   #failed: "error" | "generation" | undefined;
+  #everFailed = false;
 
   constructor(live: ShellLiveSource | undefined, host: LiveDescriptorHost) {
     this.#live = live;
@@ -50,6 +51,11 @@ export class LiveDescriptor {
   /** The last load failed or brought another generation. */
   get failed(): boolean {
     return this.#failed !== undefined;
+  }
+
+  /** Whether a descriptor installed or a load failed since the start. */
+  get settled(): boolean {
+    return this.#installed !== undefined || this.#everFailed;
   }
 
   /** Load again after a failure; a load in flight continues. */
@@ -77,6 +83,7 @@ export class LiveDescriptor {
         this.#load = undefined;
         if (descriptor.generation !== this.#host.generation()) {
           this.#failed = "generation";
+          this.#settle();
           return;
         }
         this.#installed = descriptor;
@@ -91,9 +98,17 @@ export class LiveDescriptor {
         }
         this.#failed = "error";
         this.#host.warn("Live prop editing is unavailable.", error);
+        this.#everFailed = true;
         this.#host.changed();
       },
     );
+  }
+
+  /** Record the first failure, which ends the wait of live frames. */
+  #settle(): void {
+    if (this.#everFailed) return;
+    this.#everFailed = true;
+    this.#host.changed();
   }
 
   /** Abort the load and drop the installed descriptor. */
