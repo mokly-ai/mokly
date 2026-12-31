@@ -483,8 +483,8 @@ warnings of the head to that list, so the caller keeps them also when the
 base fails. The private `ignored_modules` module reads the files that the
 head loaded through `RenderGeneration::module_imports`, and adds
 each configured renderer and the configured PostCSS modules among them. It also
-adds each path through a link that leads to a root or a named Storybook folder.
-Then
+adds each path through a link that leads to a root, a named Storybook folder, or
+the `main.*` file that discovery read. Then
 `Repository::working_path_statuses` checks each path and supplies the cause
 for ignored files, nested checkouts, and submodules. When Git cannot give the
 statuses, the check records a debug event and classification continues without
@@ -704,9 +704,9 @@ dependencies, and no test uses the internet.
   select the override hint for ignored files.
   [`src/configured_paths.rs`](./src/configured_paths.rs) gives the modules that
   the configuration names. Its `configured_links` gives each path through a link
-  to a root or a named Storybook folder, with the files that Mokly reads below
-  it. The files tell whether Git ignores a junction, because Git for Windows
-  reads a junction as a folder.
+  to a root, a named Storybook folder, or the `main.*` file that discovery read,
+  with the files that Mokly reads below it. The files tell whether Git ignores a
+  junction, because Git for Windows reads a junction as a folder.
 - [`src/base_reader.rs`](./src/base_reader.rs) defines `BaseReader`, the
   per-classification reader of a kept base. It keeps only its `BaseReuse`,
   checks its cancellation before each call, and forwards retained inputs,

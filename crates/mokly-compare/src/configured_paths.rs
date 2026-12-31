@@ -1,14 +1,15 @@
 //! Find the modules, and the paths through links, that the configuration names.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::ffi::OsString;
 use std::path::Path;
 
-use mokly_catalogue::config::{normalize, relative};
-use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::config::relative;
+use mokly_catalogue::config_types::{ResolvedConfig, ResolvedRoot};
 use mokly_git::identity::RepoPath;
 use mokly_graph::comparison_input::ModuleImports;
 use mokly_graph::types::RenderGeneration;
-use mokly_source_interface::tree::{FileKind, LINK_LIMIT, SourceTree};
+use mokly_source_interface::tree::{Child, FileKind, LINK_LIMIT, SourceTree};
 
 /// The renderers and PostCSS modules that the head loaded, under their configured
 /// paths and their link targets. The head compiles every configured renderer, and
@@ -37,34 +38,34 @@ pub(crate) fn configured_modules(
     paths
 }
 
-/// Each path by which a root or a named Storybook folder is reached through a link, with the
-/// files that Mokly reads below it. Git for Windows reads a junction as a folder, so only the
-/// files tell whether it ignores one.
+/// Each path by which a root, a named Storybook folder, or the `main.*` file of a root is reached
+/// through a link, with the files that Mokly reads below it. Git for Windows reads a junction as
+/// a folder, so only the files tell whether it ignores one.
 pub(crate) fn configured_links(
     config: &ResolvedConfig,
     head: &dyn RenderGeneration,
     tree: &dyn SourceTree,
 ) -> BTreeMap<String, BTreeSet<String>> {
     let root = &config.repo_root;
-    let mut links = BTreeMap::<_, BTreeSet<_>>::new();
-    let mut add = |path: &str, below: &dyn Fn() -> Vec<String>| {
-        let passed = linked_paths(tree, root, path);
-        if passed.is_empty() {
-            return;
-        }
-        let below = below();
-        for path in passed {
-            let files: Vec<_> = below.iter().map(|file| format!("{path}/{file}")).collect();
-            let files = if files.is_empty() {
-                vec![path.clone()]
-            } else {
-                files
-            };
-            links.entry(path).or_default().extend(files);
-        }
-    };
+    let mut links = BTreeMap::new();
+    let add =
+        |links: &mut BTreeMap<_, BTreeSet<_>>, path: &str, below: &dyn Fn() -> Vec<String>| {
+            let passed = linked_paths(tree, root, path);
+            if passed.is_empty() {
+                return;
+            }
+            let below = below();
+            for Passed { path, whole } in passed {
+                let files: Vec<_> = if whole && !below.is_empty() {
+                    below.iter().map(|file| format!("{path}/{file}")).collect()
+                } else {
+                    vec![path.clone()]
+                };
+                links.entry(path).or_default().extend(files);
+            }
+        };
     for (index, source) in config.roots.iter().enumerate() {
-        add(&relative(&source.directory, root), &|| {
+        add(&mut links, &relative(&source.directory, root), &|| {
             let files = head.catalogue().inventory.files.iter();
             files
                 .filter(|file| file.root_index == index)
@@ -76,10 +77,36 @@ pub(crate) fn configured_links(
     for (index, part) in config.parts().iter().enumerate() {
         if part.storybook.is_some() {
             let folder = config.storybook_folder(index);
-            add(&folder, &|| child_files(tree, &root.join(&folder)));
+            add(&mut links, &folder, &|| {
+                files_below(tree, &root.join(&folder))
+            });
+        }
+    }
+    let mains = config.roots.iter().filter_map(ResolvedRoot::storybook_main);
+    for main in mains.collect::<BTreeSet<_>>() {
+        // The warning of the folder already names the link.
+        let named = links.keys().any(|path| Path::new(main).starts_with(path));
+        if !named && !needs_no_link(tree, root, main) {
+            add(&mut links, main, &|| files_below(tree, &root.join(main)));
         }
     }
     links
+}
+
+/// Whether a base without the links on its path reads the same `main.*` file, or also none.
+fn needs_no_link(tree: &dyn SourceTree, root: &Path, main: &str) -> bool {
+    let target = |path: &Path| Some(tree.project(path).ok()??.identity);
+    let main = root.join(main);
+    let (Some(folder), Some(selected)) = (main.parent(), target(&main)) else {
+        return true;
+    };
+    children(tree, folder).into_iter().any(|child| {
+        let path = folder.join(child.name);
+        path != main
+            && path.file_stem() == main.file_stem()
+            && target(&path).as_ref() == Some(&selected)
+            && linked_paths(tree, root, &relative(&path, root)).is_empty()
+    })
 }
 
 /// A path that Git can classify: inside the repository, and not installed.
@@ -90,55 +117,90 @@ pub(crate) fn repository_path(path: &str) -> Option<RepoPath> {
     RepoPath::parse(path).ok()
 }
 
-fn child_files(tree: &dyn SourceTree, folder: &Path) -> Vec<String> {
-    let children = tree
-        .directory(folder)
-        .ok()
-        .flatten()
-        .and_then(|folder| tree.children(&folder).ok());
-    children
+/// The files directly in a folder, or else those of its first folder that holds one.
+fn files_below(tree: &dyn SourceTree, folder: &Path) -> Vec<String> {
+    let (folders, files): (Vec<_>, Vec<_>) = children(tree, folder)
         .into_iter()
-        .flatten()
-        .filter(|child| matches!(child.kind, FileKind::File | FileKind::Symlink))
-        .map(|child| child.name)
-        .collect()
+        .partition(|child| child.kind == FileKind::Directory);
+    if !files.is_empty() {
+        return files.into_iter().map(|child| child.name).collect();
+    }
+    folders
+        .iter()
+        .map(|child| (child, files_below(tree, &folder.join(&child.name))))
+        .find(|(_, files)| !files.is_empty())
+        .map(|(child, files)| {
+            let named = files.iter().map(|file| format!("{}/{file}", child.name));
+            named.collect()
+        })
+        .unwrap_or_default()
 }
 
-/// The path and each path to which its links lead, until one has no link or is installed.
-fn linked_paths(tree: &dyn SourceTree, root: &Path, path: &str) -> Vec<String> {
+fn children(tree: &dyn SourceTree, folder: &Path) -> Vec<Child> {
+    let folder = tree.directory(folder).ok().flatten();
+    folder
+        .and_then(|folder| tree.children(&folder).ok())
+        .unwrap_or_default()
+}
+
+/// One path through a link. A path that a `..` follows is not `whole`: it ends at that `..`.
+struct Passed {
+    path: String,
+    whole: bool,
+}
+
+/// The path and each path to which its links lead, until one has no link or is installed. A `..`
+/// after a link leaves the folder to which the link leads, as the filesystem reads it.
+fn linked_paths(tree: &dyn SourceTree, root: &Path, path: &str) -> Vec<Passed> {
     let mut passed = Vec::new();
-    let mut path = path.to_owned();
-    while passed.len() < LINK_LIMIT
-        && repository_path(&path).is_some()
-        && let Some(next) = followed(tree, root, &path)
-    {
-        passed.push(path);
-        path = next;
+    let mut folder = root.to_owned();
+    let mut rest: VecDeque<OsString> = path.split('/').map(OsString::from).collect();
+    let mut links = 0;
+    while let Some(part) = rest.pop_front() {
+        match part.to_str() {
+            Some("" | ".") => continue,
+            Some("..") => {
+                folder.pop();
+                continue;
+            }
+            _ => {}
+        }
+        let entry = folder.join(&part);
+        let Some(target) = tree.link(&entry).ok().flatten() else {
+            folder = entry;
+            continue;
+        };
+        links += 1;
+        if links > LINK_LIMIT {
+            break;
+        }
+        if entry.starts_with(root) {
+            let mut through = entry;
+            through.extend(rest.iter().take_while(|part| *part != ".."));
+            let path = relative(&through, root);
+            if repository_path(&path).is_none() {
+                break;
+            }
+            let whole = !rest.iter().any(|part| part == "..");
+            passed.push(Passed { path, whole });
+        }
+        let mut reached = folder.join(target);
+        // A link can write the repository root in another form.
+        if !reached.starts_with(root)
+            && let (Some(parent), Some(name)) = (reached.parent(), reached.file_name())
+            && let Ok(Some(parent)) = tree.project(parent)
+        {
+            reached = parent.identity.join(name);
+        }
+        let Ok(below) = reached.strip_prefix(root) else {
+            break;
+        };
+        for part in below.iter().rev() {
+            rest.push_front(part.to_owned());
+        }
+        folder = root.to_owned();
     }
     passed
-}
-
-/// The path to which the first link on `path` leads, or none without a link.
-fn followed(tree: &dyn SourceTree, root: &Path, path: &str) -> Option<String> {
-    let mut folder = root.to_owned();
-    let mut parts = path.split('/');
-    while let Some(part) = parts.next() {
-        let entry = folder.join(part);
-        if let Some(target) = tree.link(&entry).ok().flatten() {
-            let mut reached = normalize(&folder.join(target));
-            // A link can write the repository root in another form.
-            if !reached.starts_with(root)
-                && let (Some(parent), Some(name)) = (reached.parent(), reached.file_name())
-                && let Ok(Some(parent)) = tree.project(parent)
-            {
-                reached = parent.identity.join(name);
-            }
-            reached.extend(parts);
-            return Some(relative(&reached, root));
-        }
-        folder = entry;
-    }
-    None
 }
 
 #[cfg(test)]

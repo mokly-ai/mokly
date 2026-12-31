@@ -55,7 +55,13 @@ for (const vite of [false, true]) {
       await importLinks(
         context,
         vite,
-        { ...main, "config/preview.jsx": preview, "other/preview.jsx": "" },
+        {
+          ...main,
+          // Mokly skips a folder with the name of a preview file.
+          ".storybook/preview.js/index.js": "",
+          "config/preview.jsx": preview,
+          "other/preview.jsx": "",
+        },
         {
           "second.jsx": "config/preview.jsx",
           ".storybook/main.mjs": "config/main.mjs",

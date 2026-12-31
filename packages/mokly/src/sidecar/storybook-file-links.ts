@@ -18,17 +18,21 @@ export function storybookFileLinks(
   mains: Readonly<Record<string, unknown>> = {},
 ): string[] {
   const routes = new LinkRoutes(paths);
-  const links = (folder: string, name: "main" | "preview") => {
-    const files = storybookCandidates(folder, name).map((file) =>
+  const files = (folder: string, name: "main" | "preview") =>
+    storybookCandidates(folder, name).map((file) =>
       path.resolve(paths.sourceRoot, file),
     );
-    const file = files.find((file) => fs.existsSync(file));
-    return file === undefined
-      ? []
-      : routes.of([folder, name], fs.realpathSync.native(file), () => files);
-  };
+  const links = (folder: string, name: "main" | "preview", selected: string) =>
+    routes.of([folder, name], selected, () => files(folder, name));
   return [
-    ...previewModules(previews).flatMap(([folder]) => links(folder, "preview")),
-    ...Object.keys(mains).flatMap((folder) => links(folder, "main")),
+    ...previewModules(previews).flatMap(([folder, file]) =>
+      links(folder, "preview", path.resolve(paths.sourceRoot, file)),
+    ),
+    ...Object.keys(mains).flatMap((folder) => {
+      const file = files(folder, "main").find((file) => fs.existsSync(file));
+      return file === undefined
+        ? []
+        : links(folder, "main", fs.realpathSync.native(file));
+    }),
   ].map((link) => paths.name(link));
 }

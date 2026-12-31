@@ -5,17 +5,23 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig};
+use mokly_catalogue::config_types::{
+    Config, ResolvedConfig, ResolvedRoot, RootConfig, StorybookConfig,
+};
 use mokly_catalogue::discovery::{Inventory, SourceFile, SourceKind};
 use mokly_catalogue::preparation::PreparedCatalogue;
+use mokly_catalogue::storybook_roots::{
+    StorybookEntry, StorybookReaderMock, StorybookStories, expand,
+};
 use mokly_css::dependencies::ImportKind;
 use mokly_git::repository::{ClassifiedPath, RepositoryMock, WorkingPathStatus};
 use mokly_graph::comparison_input::ModuleImports;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::catalogue::CatalogueModel;
-use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
+use mokly_source_interface::tree::{Child, FileKind, Node, SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
+use super::configured_links;
 use crate::ignored_modules::warnings;
 
 #[test]
@@ -75,6 +81,149 @@ fn a_configured_link_gets_a_warning_only_when_git_ignores_each_file_below_it() {
         ["module linked is ignored by Git, so a later base cannot load it"]
     );
     assert_eq!(texts(&["linked/one.screen.html"]), [""; 0]);
+}
+
+#[test]
+fn a_parent_step_after_a_link_leaves_the_folder_to_which_the_link_leads() {
+    let tree = tree(
+        &[
+            ("/repo/linked", "parts/hop/../end"),
+            ("/repo/parts/hop", "../other/deep"),
+            ("/repo/parts/end", "unused"),
+            ("/repo/other/end", "real"),
+        ],
+        &[],
+    );
+    assert_eq!(
+        checked(&config(), &tree),
+        [
+            "linked: linked/one.screen.html",
+            "other/end: other/end/one.screen.html",
+            "parts/hop: parts/hop",
+        ]
+    );
+}
+
+#[test]
+fn a_main_file_that_discovery_reads_counts_when_its_folder_needs_the_link() {
+    let main = "/repo/.storybook/main.js";
+    let config =
+        |tree: &dyn SourceTree| {
+            let mut config = config();
+            config.roots[0].input.dir.clear();
+            let reader = Unimock::new(StorybookReaderMock::read.some_call(matching!(_)).returns(
+                Ok(StorybookStories {
+                    main: ".storybook/main.js".into(),
+                    entries: vec![StorybookEntry {
+                        directory: "specs".into(),
+                        files: "*.stories.tsx".into(),
+                        ..Default::default()
+                    }],
+                    inputs: Default::default(),
+                    dependency_directories: Vec::new(),
+                }),
+            ));
+            expand(&mut config, tree, &reader).unwrap();
+            config
+        };
+
+    let linked = tree(&[(main, "../shared/main.js")], &["/repo/shared/main.js"]);
+    assert_eq!(
+        checked(&config(&linked), &linked),
+        [".storybook/main.js: .storybook/main.js"]
+    );
+
+    let twin = tree(
+        &[(main, "main.ts")],
+        &["/repo/.storybook/main.js", "/repo/.storybook/main.ts"],
+    );
+    assert_eq!(checked(&config(&twin), &twin), [""; 0]);
+}
+
+#[test]
+fn a_file_in_a_nested_folder_tells_whether_git_ignores_a_storybook_folder() {
+    let mut config = config();
+    config.input.storybook = Some(StorybookConfig::Folder("setup".into()));
+    config.roots.clear();
+    let tree = tree(
+        &[("/repo/setup", "shared/setup")],
+        &["/repo/shared/setup/main.js/index.js"],
+    );
+    assert_eq!(checked(&config, &tree), ["setup: setup/main.js/index.js"]);
+}
+
+/// Each configured link of a catalogue with one page, with the files below it.
+fn checked(config: &ResolvedConfig, tree: &dyn SourceTree) -> Vec<String> {
+    let head = Unimock::new(
+        RenderGenerationMock::catalogue
+            .each_call(matching!())
+            .returns(catalogue(&["one"])),
+    )
+    .no_verify_in_drop();
+    configured_links(config, &head, tree)
+        .iter()
+        .map(|(path, files)| {
+            let files: Vec<_> = files.iter().map(String::as_str).collect();
+            format!("{path}: {}", files.join(", "))
+        })
+        .collect()
+}
+
+/// A tree with links and files.
+fn tree(links: &[(&str, &str)], files: &[&str]) -> Unimock {
+    let links: BTreeMap<PathBuf, PathBuf> = links
+        .iter()
+        .map(|(link, target)| (link.into(), target.into()))
+        .collect();
+    let targets = links.clone();
+    let real = Arc::new(move |path: &Path| {
+        let linked = targets.iter().find_map(|(link, target)| {
+            let below = path.strip_prefix(link).ok()?;
+            Some(
+                link.with_file_name(target)
+                    .components()
+                    .chain(below.components())
+                    .collect(),
+            )
+        });
+        linked.unwrap_or_else(|| path.to_owned())
+    });
+    let directory = real.clone();
+    let files: Vec<PathBuf> = files.iter().map(Into::into).collect();
+    Unimock::new((
+        SourceTreeMock::link
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| Ok(links.get(path).cloned()))),
+        SourceTreeMock::project
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                Ok(Some(Node {
+                    identity: real(path),
+                    lexical_kind: FileKind::Directory,
+                    kind: FileKind::Directory,
+                }))
+            })),
+        SourceTreeMock::directory
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| Ok(Some(directory(path))))),
+        SourceTreeMock::children
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                let below = files.iter().filter_map(|file| file.strip_prefix(path).ok());
+                Ok(below
+                    .filter_map(|below| {
+                        let mut parts = below.iter();
+                        let name = parts.next()?.to_str()?.to_owned();
+                        let kind = match parts.next() {
+                            Some(_) => FileKind::Directory,
+                            None => FileKind::File,
+                        };
+                        Some(Child { name, kind })
+                    })
+                    .collect())
+            })),
+    ))
+    .no_verify_in_drop()
 }
 
 fn config() -> ResolvedConfig {

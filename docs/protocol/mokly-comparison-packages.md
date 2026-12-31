@@ -216,8 +216,8 @@ an import, also at each link of a chain. The roots include the folders that a
 `main.*` file lists. `{path}` then ends at the folder. When an ignored link to a
 file below that folder already gives a warning, the folder gives none. A default
 `.storybook` gives a warning only for a preview file that a story uses, and for
-a `main.*` file that the Vite compile or the framework lookup reads. A real
-folder that Git ignores gives no warning.
+a `main.*` file that Mokly reads for the roots, the story titles, or the compile
+of a module. A real folder that Git ignores gives no warning.
 
 Two [spellings of one file](./mokly-git.md#file-listings) give one warning.
 Changes runs in `build` and `publish` without `--no-changes`, and in Serve when
