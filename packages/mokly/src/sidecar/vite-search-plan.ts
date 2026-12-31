@@ -5,12 +5,11 @@ import { lookupPlace, recordLookupDirectory } from "./lookup-places.js";
 import type { ModulePaths } from "./module-paths.js";
 import { recordNearerPackages } from "./nearer-packages.js";
 import { importerDirectory } from "./package-directory.js";
-import { ancestorNodeModules, nearestPackage } from "./package-lookup.js";
-import type { PackageLocation } from "./package-lookup.js";
+import { ancestorNodeModules } from "./package-lookup.js";
 import { inside } from "./path-scope.js";
-import { PhysicalInputs } from "./physical-inputs.js";
 import { bareSpecifier, packageName } from "./specifier.js";
 import { viteLookupImporter, withinRoots } from "./vite-lookup-paths.js";
+import { besideOwnPackage } from "./vite-own-packages.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -42,7 +41,7 @@ export interface ViteSearchPlan {
    * Whether the file `real`, a result of the first candidate, is in a copy that
    * counts only when the root of the selected installation has none.
    */
-  readonly yields: (real: string) => boolean;
+  readonly yields: (real: string, reached?: string) => boolean;
   /** The folders from which the search goes up through `node_modules`, in order. */
   readonly folders: readonly string[];
 }
@@ -107,17 +106,17 @@ export function viteSearchPlan(
     root: installed,
     keeps: (real: () => string) => withinRoots(paths, real()),
   };
-  const yields = (real: string) =>
+  // A plugin or an alias that chose the file does the same on the head.
+  const yields = (real: string, reached = source) =>
     besideRoot(name, own, folder, real) ||
-    besideOwnPackage(paths, name, { root: own, installed, folder }, real);
+    (reached === source &&
+      besideOwnPackage(paths, name, { root: own, installed, folder }, real));
   return {
     from,
     candidates: [
       {
         importer: from,
-        // A plugin that gives the file does the same on the head.
-        keeps: (real, reached = source) =>
-          keeps(real) && (reached !== source || !yields(real())),
+        keeps: (real, reached) => keeps(real) && !yields(real(), reached),
       },
       mapped,
       ...candidates,
@@ -203,64 +202,6 @@ function besideRoot(
     }
   }
   return false;
-}
-
-/**
- * Whether the file `real` is in the package `name` that also holds the importer
- * in `folder`, and the search from the Vite root finds only installed packages
- * that are not this one. Vite looks for a package in itself only when the search
- * starts inside it. A link can lead to the package, and an installed copy with
- * its version can hold its files, so the importer then keeps its own file.
- */
-function besideOwnPackage(
-  paths: ModulePaths,
-  name: string,
-  {
-    root,
-    installed,
-    folder,
-  }: { root: string; installed: string; folder: string },
-  real: string,
-): boolean {
-  const own = packageAround(folder);
-  if (
-    !own ||
-    identity(own)[0] !== name ||
-    !inside(own.directory, real) ||
-    identity(packageAround(root))[0] === name
-  )
-    return false;
-  const working = packageAround(importerDirectory(paths, name, own.directory));
-  const held = JSON.stringify(identity(working ?? own));
-  let other = false;
-  for (const modules of ancestorNodeModules(installed)) {
-    const copy = packageAround(path.join(modules, name), true);
-    if (!copy || !withinRoots(paths, copy.directory)) continue;
-    const linked = paths.dependencyDirectory(copy.directory) === undefined;
-    if (linked || JSON.stringify(identity(copy)) === held) return false;
-    other = true;
-  }
-  return other;
-}
-
-/** The package that holds a folder, or with `exact` the package at it, by its real path. */
-function packageAround(
-  folder: string,
-  exact = false,
-): PackageLocation | undefined {
-  try {
-    const real = realpathSync(folder);
-    const inputs = new PhysicalInputs();
-    const found = nearestPackage(inputs, real, false, false, true);
-    return exact && found?.directory !== real ? undefined : found;
-  } catch {
-    // A folder that cannot be read holds no package that the search could take.
-    return undefined;
-  }
-}
-
-function identity(found: PackageLocation | undefined): readonly unknown[] {
-  return ["name", "version"].map((field) => found?.manifest.first(field));
 }
 
 /** Record the place of a package in each package root, when a request can report it. */

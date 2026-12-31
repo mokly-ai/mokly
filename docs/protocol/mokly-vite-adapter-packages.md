@@ -23,11 +23,18 @@ when both sides have the same installation, they take the same copy of each
 package.
 
 A file can import its own package by name, also when the Vite root has a package
-of that name. When the search from the Vite root finds only installed packages
-with another `name` or `version`, both sides take the installed package. When it
-finds a link to a repository folder, or an installed copy with the same `name`
-and `version`, the base keeps its own file. The files behind such a link or in
-such a copy can be those of the head.
+of that name. Both sides take the installed package when these conditions hold:
+
+- the search from the Vite root finds only installed packages, and no link to a
+  repository folder;
+- none of them has both the `name` and the `version` that the package has on the
+  base or in the working tree;
+- the working tree has the package in the same folder as the base;
+- the installed package can supply the import.
+
+Otherwise the base keeps its own file, because a link or an installed copy can
+hold the files of the head. It also keeps a file that a plugin or an alias
+chooses without the lookup of Vite.
 
 Decision: one search order gives the copy that a lookup selects and the inputs
 that it records, on both sides. Rejected: an order of its own for the inputs,

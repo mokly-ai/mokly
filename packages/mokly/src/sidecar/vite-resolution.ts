@@ -14,6 +14,7 @@ import { ViteConfiguredTargets } from "./vite-configured-targets.js";
 import {
   viteExistingImporter,
   viteMissingImport,
+  viteMissingModule,
 } from "./vite-lookup-paths.js";
 import { missingTarget, recordMissingVitePath } from "./vite-missing-paths.js";
 import type { VitePathOptions } from "./vite-missing-paths.js";
@@ -23,6 +24,7 @@ import { recordViteImport, viteImportState } from "./vite-package-copies.js";
 import type { loadVite } from "./vite-peers.js";
 import {
   reachedName,
+  SearchFailures,
   viteContainerResolver,
   viteRootedFetch,
 } from "./vite-resolve-dispatch.js";
@@ -109,9 +111,10 @@ export class ViteLookup {
     const plan = this.plan(target, importer);
     const { from } = plan;
     const state = await viteImportState(this, plan, target, this.pathOptions);
+    const failures = new SearchFailures();
     for (const { importer: candidate, keeps } of plan.candidates) {
       const request = { source: selectedSource, target, candidate, importer };
-      let resolved = await dispatch(request);
+      let resolved = await dispatch(request).catch(failures.hold);
       if (inline && resolved?.external)
         resolved = viteFile(resolved.id)
           ? { ...resolved, external: false }
@@ -125,7 +128,8 @@ export class ViteLookup {
       const file = viteFile(resolved.id);
       const selected = file && (await canonicalCandidate(file));
       const reached = reachedName(request);
-      if (selected && !keeps(() => selected.file, reached ?? "")) continue;
+      const kept = !selected || keeps(() => selected.file, reached ?? "");
+      if (failures.refuses(!kept)) continue;
       if (file && selected) {
         await recordViteImport(this, plan, target, file, state);
         const confined = await this.resolveFile(
@@ -144,6 +148,7 @@ export class ViteLookup {
       }
       return { resolved, importer: candidate, source: target, reached };
     }
+    failures.end();
     recordMissingVitePath(this, target, from, this.pathOptions);
     return null;
   }
@@ -289,11 +294,6 @@ export class ViteLookup {
         failure = error;
       }
     }
-    throw (
-      failure ??
-      Object.assign(new Error(`could not resolve ${source}`), {
-        code: "MODULE_NOT_FOUND",
-      })
-    );
+    throw failure ?? viteMissingModule(source);
   }
 }

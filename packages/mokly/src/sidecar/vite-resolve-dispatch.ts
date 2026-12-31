@@ -21,6 +21,30 @@ export interface ViteResolution {
   reached?: string | undefined;
 }
 
+/**
+ * The failures of a search through candidates. A result that gave its place can
+ * still answer, so a failure after it waits for the end of the search.
+ */
+export class SearchFailures {
+  private refused = false;
+  private failure: unknown;
+
+  refuses(refused: boolean): boolean {
+    this.refused ||= refused;
+    return refused;
+  }
+
+  readonly hold = (error: unknown): null => {
+    if (!this.refused) throw error;
+    this.failure ??= error;
+    return null;
+  };
+
+  end(): void {
+    if (this.failure) throw this.failure;
+  }
+}
+
 interface DelegatedRequest extends ResolveRequest {
   origin: ResolveRequest;
   /** The request whose plugin asked for this one. */
