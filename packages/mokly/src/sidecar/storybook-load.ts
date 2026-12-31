@@ -4,11 +4,11 @@ import type { LoadHookSync } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { nativeRequire } from "./node-require.js";
 import { inside } from "./path-scope.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { filename } from "./postcss-read-options.js";
 import { resolveStorybookNextIo } from "./storybook-vite-next-io.js";
+import { nativeRequire } from "./vite-node-files.js";
 
 let installed = false;
 const configuredCaches = new Set<string>();

@@ -328,7 +328,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   load hook reads the source of a CommonJS module that an asynchronous loader
   leaves empty, such as the one of Storybook. There, Node also looks up the
   packages of an imported CommonJS module before any resolve hook runs.
-  `nativeRequire` in [`src/sidecar/node-require.ts`](./node-require.ts) keeps
+  `nativeRequire` in [`src/sidecar/vite-node-files.ts`](./vite-node-files.ts) keeps
   Node's own `require` for such a module, which has no such fault. The hook
   applies it to every load on Node 22. The Vite hooks of `vite-node-peers.ts`
   and `vite-config-resolution.ts` apply it in the other affected releases, and

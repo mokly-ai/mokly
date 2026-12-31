@@ -5,11 +5,15 @@ import { pathToFileURL } from "node:url";
 import type { Generation } from "./bundle.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { installStateFiles } from "./install-state-files.js";
-import { nativeRequire } from "./node-require.js";
 import { inside, repositoryOwned } from "./path-scope.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { FreshViteWorker } from "./vite-errors.js";
-import { linkedFile, nodeFile, resolveNodeFile } from "./vite-node-files.js";
+import {
+  linkedFile,
+  nativeRequire,
+  nodeFile,
+  resolveNodeFile,
+} from "./vite-node-files.js";
 import { mappedPaths, recordNodeImport } from "./vite-node-loads.js";
 
 const active = new AsyncLocalStorage<Generation | undefined>();

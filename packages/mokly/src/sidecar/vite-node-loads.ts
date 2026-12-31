@@ -7,8 +7,7 @@ import type { Definitions } from "../generated/sidecar/Definitions.js";
 
 import type { Generation } from "./bundle.js";
 import { ModulePaths } from "./module-paths.js";
-import { required } from "./node-require.js";
-import { mappedSide, nodeFile } from "./vite-node-files.js";
+import { mappedSide, nodeFile, required } from "./vite-node-files.js";
 
 /**
  * The files that Node selected for each importer, for the life of the process, as Node

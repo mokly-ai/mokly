@@ -6,12 +6,16 @@ import type { ResolveFnOutput, ResolveHookSync } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { missingFile } from "./file-digests.js";
-import { nativeRequire } from "./node-require.js";
 import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { bareSpecifier } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
-import { mappedSide, resolveNodeFile, sideModule } from "./vite-node-files.js";
+import {
+  mappedSide,
+  nativeRequire,
+  resolveNodeFile,
+  sideModule,
+} from "./vite-node-files.js";
 import type { NodeResolve } from "./vite-node-files.js";
 import { recordNodeImport } from "./vite-node-loads.js";
 import { PostcssLoad } from "./vite-postcss-load.js";
