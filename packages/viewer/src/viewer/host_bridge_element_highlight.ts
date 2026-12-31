@@ -148,8 +148,12 @@ export function useHostBridgeElementHighlight({
           });
       } catch (error) {
         // A call that took over but never showed gives the inspection back.
+        // New usage and a newer call end it with no loss of its own.
         if (taken) {
-          const end = lostElements(registry, [...pending]);
+          const end =
+            error instanceof ObsoleteInspection
+              ? undefined
+              : lostElements(registry, [...pending]);
           await registry.inspection.fail(taken, end);
           if (operation.current === request) geometry.giveBack(publish);
         }

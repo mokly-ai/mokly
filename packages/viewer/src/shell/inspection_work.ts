@@ -41,13 +41,15 @@ export async function untilObsolete<T>(
 
 /** A request fences both effects and caller completion, even for custom adapters. */
 export class InspectionWork {
+  /** `ended` can give the error of the end instead of `ObsoleteInspection`. */
   constructor(
     readonly signal: AbortSignal,
     private available: () => boolean,
+    private ended?: () => Error | undefined,
   ) {}
   current = (): boolean => !this.signal.aborted && this.available();
   check(): void {
-    if (!this.current()) throw new ObsoleteInspection();
+    if (!this.current()) throw this.ended?.() ?? new ObsoleteInspection();
   }
   async run<T>(
     action: () => Promise<T>,

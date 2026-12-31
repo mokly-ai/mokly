@@ -254,3 +254,37 @@ test("a scroll beside a highlight call that took the inspection rejects with una
   assert.deepEqual(labels(host.rendered.container), []);
   hold.resolve();
 });
+
+for (const owner of OWNERS)
+  test(`new usage that ends the start of an element ${owner} rejects a scroll with disposed, also after the list of its frame failed`, async (t) => {
+    const pages = { desktop: failingPage(), mobile: failingPage() };
+    const { desktop, mobile } = pages;
+    const host = await usageUpdateHost(t, desktop.mounted, { mobile });
+    // The start waits for the Desktop frame.
+    const start = deferred<void>();
+    if (owner === "pick") desktop.mounted.pickElements = () => start.promise;
+    else desktop.mounted.highlight = () => start.promise;
+    let call!: Promise<void>;
+    await act(async () => {
+      call =
+        owner === "pick"
+          ? host.handle().startPick("element")
+          : host.handle().highlightElements([host.element, host.mobileElement]);
+      call.catch(() => undefined);
+    });
+    await settle();
+    const hold = deferred<void>();
+    mobile.page.hold = hold.promise;
+    const outcome = await startScroll(host, "mobile");
+    mobile.lists.fail = true;
+    host.emit({ type: "layers" }, "mobile");
+    await settle();
+    assert.equal(await outcome(), "pending");
+    host.update(readyUpdate());
+    await settle();
+    assert.equal(await outcome(), "disposed");
+    await assert.rejects(call, { code: "disposed" });
+    assert.deepEqual(host.errors, []);
+    start.resolve();
+    hold.resolve();
+  });

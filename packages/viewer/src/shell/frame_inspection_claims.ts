@@ -13,7 +13,7 @@ import type {
 import { FrameModes } from "./frame_modes.js";
 import type { ShellFrameRegistry } from "./frame_registry.js";
 import { InspectionOperation } from "./inspection_operation.js";
-import { InspectionWork, ObsoleteInspection } from "./inspection_work.js";
+import { InspectionWork } from "./inspection_work.js";
 
 type InspectionListener = () => void;
 
@@ -169,14 +169,9 @@ export class ShellInspectionClaims {
     const work = new InspectionWork(
       operation.cancellation.signal,
       () => operation === this.operation,
+      () => operation.end && ended?.(operation.end),
     );
-    const run = runInspection(work, action);
-    if (!ended) return run;
-    return run.catch((error: unknown) => {
-      const { end } = operation;
-      const obsolete = error instanceof ObsoleteInspection;
-      throw (obsolete && end && ended(end)) || error;
-    });
+    return runInspection(work, action);
   }
 
   /**

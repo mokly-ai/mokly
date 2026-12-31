@@ -108,7 +108,10 @@ export class ViewerElementPick {
     emptied.catch(() => undefined);
     let failure: { error: unknown } | undefined;
     let started = false;
-    /** Whether the pick ended because its frames cannot give an element. */
+    /**
+     * Whether a frame of the pick ended it. New usage and a newer call end it
+     * from outside, also after a frame that left the start lost its elements.
+     */
     let lost = false;
     const end: ElementPickInput["end"] = (reason, error) => {
       lost = reason.reason === "evidence";
@@ -138,8 +141,7 @@ export class ViewerElementPick {
         unsubscribeRegistry();
         for (const [session, mounted] of enabled)
           inspection.modes.stopPick(session, mounted);
-        const cause =
-          failed || lost ? lostElements(registry, scope) : undefined;
+        const cause = lost ? lostElements(registry, scope) : undefined;
         if (failed) await inspection.fail(claim, cause);
         else inspection.release(claim, cause);
       },
@@ -230,9 +232,14 @@ export class ViewerElementPick {
       started = true;
       focus();
     };
-    await inspection.run(claim, (running, signal) =>
-      Promise.race([start(running, signal), emptied]),
-    );
+    await inspection.run(claim, async (running, signal) => {
+      try {
+        await Promise.race([start(running, signal), emptied]);
+      } catch (error) {
+        lost = !(error instanceof ObsoleteInspection);
+        throw error;
+      }
+    });
 
     return () => {
       inspection.settle(claim);
