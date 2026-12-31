@@ -35,7 +35,7 @@ pub struct LiveBuild {
 #[derive(Default)]
 struct Views {
     used_parts: BTreeSet<u32>,
-    oversized: BTreeSet<String>,
+    fallbacks: BTreeMap<String, (usize, u32)>,
 }
 
 impl LiveBuild {
@@ -115,10 +115,7 @@ impl LiveBuild {
     }
 
     pub(crate) fn map(&self, plan: &DocumentPlan) -> Result<Option<LiveMap>> {
-        if plan.viewport.is_none() {
-            return Ok(None);
-        }
-        let Some(&part) = self.members.get(&plan.entry) else {
+        let Some(part) = self.member(plan) else {
             return Ok(None);
         };
         let Some(LivePartResult::Compiled { modules, .. }) = self
@@ -137,16 +134,27 @@ impl LiveBuild {
         let Some(module) = modules.get(definition.handle) else {
             return Ok(None);
         };
-        let map = self
-            .documents
-            .map(&catalogue.model.entries, plan, &definition, module)?;
+        self.documents
+            .map(&catalogue.model.entries, plan, &definition, module)
+    }
+
+    pub(crate) fn record_staged(&self, plan: &DocumentPlan, is_live: bool) {
+        let Some(part) = self.member(plan) else {
+            return;
+        };
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        if map.is_some() {
+        if is_live {
             state.used_parts.insert(part);
         } else {
-            state.oversized.insert(plan.route.clone());
+            state
+                .fallbacks
+                .insert(plan.route.clone(), (plan.entry, part));
         }
-        Ok(map)
+    }
+
+    fn member(&self, plan: &DocumentPlan) -> Option<u32> {
+        plan.viewport?;
+        self.members.get(&plan.entry).copied()
     }
 
     pub(crate) fn write(&self, writer: &mut StageWriter) -> Result<()> {
@@ -181,22 +189,14 @@ impl LiveBuild {
         let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         let catalogue = self.head.catalogue();
         let mut warnings = live_warnings::Parts::default();
-        for plan in self
-            .head
-            .plans()
-            .values()
-            .filter(|plan| plan.viewport.is_some())
-        {
-            let Some(&part) = self.members.get(&plan.entry) else {
-                continue;
-            };
-            let entry = &catalogue.model.entries[plan.entry];
+        for (route, &(entry, part)) in &state.fallbacks {
+            let entry = &catalogue.model.entries[entry];
             let Some(definition) = LiveDefinition::resolve(entry, &catalogue.javascript) else {
                 continue;
             };
             let handle = definition.handle;
             let reason = match outcomes {
-                Err(error) => Some(Reason::RequestFailed(error)),
+                Err(error) => Reason::RequestFailed(error),
                 Ok(parts) => match parts.get(&part) {
                     Some(LivePartResult::Compiled {
                         unavailable,
@@ -204,27 +204,21 @@ impl LiveBuild {
                         ..
                     }) => {
                         if let Some(diagnostic) = unavailable.get(handle) {
-                            Some(Reason::NodeBuiltin(diagnostic))
+                            Reason::NodeBuiltin(diagnostic)
                         } else if !modules.contains_key(handle) {
-                            Some(Reason::MissingModule)
-                        } else if state.oversized.contains(&plan.route) {
-                            Some(Reason::Oversized)
+                            Reason::MissingModule
                         } else {
-                            None
+                            Reason::Oversized
                         }
                     }
                     Some(LivePartResult::Unsupported { diagnostic, .. }) => {
-                        Some(Reason::Unsupported(diagnostic))
+                        Reason::Unsupported(diagnostic)
                     }
-                    Some(LivePartResult::Failed { diagnostic, .. }) => {
-                        Some(Reason::Failed(diagnostic))
-                    }
-                    None => Some(Reason::MissingPart),
+                    Some(LivePartResult::Failed { diagnostic, .. }) => Reason::Failed(diagnostic),
+                    None => Reason::MissingPart,
                 },
             };
-            if let Some(reason) = reason {
-                warnings.add(part, reason, &plan.route);
-            }
+            warnings.add(part, reason, route);
         }
         warnings.finish(config)
     }

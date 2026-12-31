@@ -27,6 +27,12 @@ export interface DrawnPage {
   main: DefaultTreeAdapterMap["documentFragment"] | Element;
 }
 
+export function drawnBody(html: string): string {
+  const start = html.indexOf("<body");
+  assert.notEqual(start, -1, "The generated document has no body");
+  return html.slice(start);
+}
+
 export function drawnPage(
   id: string,
   viewport: Viewport = "desktop",

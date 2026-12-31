@@ -46,6 +46,8 @@ A view is a live view when each of these holds:
 - The [part](./mokly-configuration-parts.md#part-fields) of its source file
   has `live` on. `live` is on by default.
 - It is a view of a current entry of the head side.
+- Its document holds the static render, not a
+  [Storybook error document](./mokly-storybook-failures.md#the-error-document).
 - The browser compile of its part produced a module for its definition, under the
   [live screen builds contract](./mokly-live-screens-build.md).
 - Its live map fits the [map limit](./mokly-live-screens-frame.md#the-live-map).

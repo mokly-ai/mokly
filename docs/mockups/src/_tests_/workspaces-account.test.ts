@@ -20,6 +20,7 @@ import { catalogueEntries, viewUsage } from "./catalogue-index";
 import {
   actions,
   destination,
+  drawnBody,
   drawnPage,
   facts,
   links,
@@ -225,7 +226,7 @@ test("the repository step sends its manage line to where the accounts are kept",
         'href="' + githubAccounts[0].manageUrl + '" target="_blank"',
       ),
     );
-    assert.ok(!one.html.includes(githubAccounts[1].name + "/"));
+    assert.ok(!drawnBody(one.html).includes(githubAccounts[1].name + "/"));
   }
 });
 

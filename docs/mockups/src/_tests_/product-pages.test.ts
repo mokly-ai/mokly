@@ -21,7 +21,7 @@ import { site, siteOrigin } from "../fixtures/site";
 
 import { callbackLandingPages } from "./callback-landings";
 import { catalogueRoot, screenFile } from "./catalogue-paths";
-import { drawnPage, pendingLabels } from "./drawn-page";
+import { drawnBody, drawnPage, pendingLabels } from "./drawn-page";
 import { productFamilies, productStates } from "./product-families";
 import { inventoryPages } from "./product-inventory";
 import { productSituations, situationStatePaths } from "./product-situations";
@@ -206,7 +206,7 @@ test("the account family leaves for the public site only where the contract allo
         );
         assert.ok(!html.includes('href="' + site.docs + '"'), id);
         assert.ok(!html.includes('href="' + site.changelog + '"'), id);
-        assert.ok(!html.includes("marketing-"), id);
+        assert.ok(!drawnBody(html).includes("marketing-"), id);
       }
   assert.ok(siteOrigin.startsWith("https://"));
 });

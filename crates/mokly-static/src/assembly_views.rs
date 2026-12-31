@@ -152,6 +152,7 @@ pub(crate) fn write_document(
     let document = artifact.document.as_ref().ok_or_else(|| Error::Invalid {
         path: route.clone(),
     })?;
+    let live = live.filter(|_| document.story_render_failure().is_none());
     let map = match live {
         Some(live) => live.map(plan)?,
         None => None,
@@ -161,6 +162,9 @@ pub(crate) fn write_document(
         &namespace::generated(route),
         &frame_probe::inject_with_live(document, route, map)?,
     )?;
+    if let Some(live) = live {
+        live.record_staged(plan, is_live);
+    }
     Ok(WrittenDocument {
         usage: document.usage.clone(),
         live: is_live.then_some(True),
