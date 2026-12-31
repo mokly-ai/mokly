@@ -6,6 +6,8 @@ export class InspectionOperation {
   readonly cancellation = new AbortController();
   /** Why the operation ended, once it ended. */
   end: ShellInspectionEnd | undefined;
+  /** The operation of the kept highlight that this restore brought back. */
+  restored: InspectionOperation | undefined;
 
   constructor(readonly id: number) {}
 
