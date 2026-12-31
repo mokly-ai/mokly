@@ -48,7 +48,11 @@ test("the current row keeps the reader's screen at the branch's own address, and
   const app = agentEntryFixture(t, { ordinary: true });
   const headSha = "a".repeat(40);
   app.save("first", "main", headSha);
-  const project = { ...building, id: app.state.branch.projectId };
+  const project = {
+    ...building,
+    id: app.state.branch.projectId,
+    visibility: "public",
+  } as const;
   const main = branchPath(project.workspaceSlug, project.slug, "main");
   const modules = registerViewerModules(new Map([[session, sessionDouble]]));
   t.after(() => modules.deregister());
@@ -85,7 +89,10 @@ test("the current row keeps the reader's screen at the branch's own address, and
       name: "main",
     });
     assert.equal(row.getAttribute("aria-current"), "page");
+    const frame = view.container.querySelector("iframe");
+    assert.ok(frame);
     await act(async () => fireEvent.click(row));
+    assert.equal(view.container.querySelector("iframe"), frame);
     const { pathname, search } = window.location;
     assert.equal(pathname + search, address);
     view.unmount();
