@@ -1,11 +1,11 @@
 import {
-  Fragment,
-  Suspense,
   createElement,
   isValidElement,
+  startTransition,
   useLayoutEffect,
 } from "react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 
 import type { RenderContext, Renderer } from "../authoring/types.js";
@@ -70,26 +70,36 @@ function mount(
 ): Promise<void> {
   const body = document.body;
   const content = [...body.childNodes];
-  const container = document.createElement("div");
-  container.style.display = "contents";
-  const links = documentLinks(container, address);
+  const links = documentLinks(body, address);
   return new Promise((resolve, reject) => {
     let state: "starting" | "ready" | "failed" = "starting";
-    const root = createRoot(container, { onUncaughtError: restore });
+    const root = createRoot(document.createDocumentFragment(), {
+      onUncaughtError: restore,
+    });
     function restore(error: unknown) {
       if (state === "failed") return;
       const ready = state === "ready";
       state = "failed";
       links.disconnect();
-      if (container.parentNode === body) body.replaceChildren(...content);
-      queueMicrotask(() => root.unmount());
-      if (ready) failed();
-      else reject(error);
+      queueMicrotask(() => {
+        try {
+          root.unmount();
+        } finally {
+          if (
+            content.length !== body.childNodes.length ||
+            content.some((child, index) => child !== body.childNodes[index])
+          )
+            body.replaceChildren(...content);
+          if (ready) failed();
+          else reject(error);
+        }
+      });
     }
-    function Commit() {
+    function CommittedView() {
       useLayoutEffect(() => {
         if (state !== "starting") return;
-        body.replaceChildren(container);
+        for (const child of content)
+          if (child.parentNode === body) child.remove();
         queueMicrotask(() => {
           if (state !== "starting") return;
           try {
@@ -101,14 +111,8 @@ function mount(
           }
         });
       }, []);
-      return null;
+      return createPortal(node, body);
     }
-    root.render(
-      createElement(
-        Suspense,
-        { fallback: null },
-        createElement(Fragment, null, createElement(Commit), node),
-      ),
-    );
+    startTransition(() => root.render(createElement(CommittedView)));
   });
 }

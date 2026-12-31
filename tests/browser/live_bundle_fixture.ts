@@ -77,7 +77,10 @@ export async function liveHost(initialFailure = false) {
     } else if (url.pathname === documentRoute) {
       reply.writeHead(200, { "Content-Type": "text/html" }).end(`<!doctype html>
         <html><head><title>Static frame title</title>
-        <style>.scene-scoped { color: purple }</style>
+        <style>
+          .scene-scoped { color: purple }
+          body > main { border-top: 1px solid rgb(12, 34, 56) }
+        </style>
         <template data-mokly-live-map>${liveMap}</template>
         <template data-mokly-frame-probe>{"ranges":[],"links":[{"screenPath":"group/target","fragment":"Anchor","target":{"kind":"blank"}}]}</template>
         </head>
@@ -86,16 +89,26 @@ export async function liveHost(initialFailure = false) {
            data-mokly-target="_blank" data-mokly-frame-probe-link="0">Static target</a>
         <script>
           const initial = document.getElementById("start");
-          const initialLink = document.getElementById("static-link");
+          const initialMain = document.querySelector("main");
           const flags = document.documentElement.dataset;
           let replacements = 0;
+          let liveMain;
+          const paint = () => requestAnimationFrame(() => {
+            if (!document.querySelector("main")) flags.emptyBody = "yes";
+            flags.painted = flags.state;
+          });
           new MutationObserver((records) => {
-            replacements += records.length;
-            flags.replacements = replacements;
-            if (records.some((record) => record.removedNodes.length && !record.addedNodes.length))
-              flags.emptyBody = "yes";
+            if (records.some((record) => [...record.removedNodes].includes(initialMain)))
+              flags.staticRemoved = "yes";
+            const main = document.querySelector("main");
+            if (main && main !== initialMain && main !== liveMain) {
+              liveMain = main;
+              flags.replacements = ++replacements;
+            }
+            paint();
           }).observe(document.body, { childList: true });
           initial.addEventListener("click", async () => {
+            const original = [...document.body.childNodes];
             if (${!initialFailure}) {
               window.liveFixtureGate = new Promise((release) =>
                 document.getElementById("release").addEventListener("click", release));
@@ -103,14 +116,16 @@ export async function liveHost(initialFailure = false) {
             }
             const restore = () => {
               flags.state = "failed";
-              flags.original = String(initial === document.getElementById("start") &&
-                initialLink === document.getElementById("static-link"));
+              flags.original = String(original.length === document.body.childNodes.length &&
+                original.every((node, index) => node === document.body.childNodes[index]));
+              paint();
             };
             try {
               const map = JSON.parse(document.querySelector("head > template[data-mokly-live-map]").content.textContent);
               const { start } = await import(map.module);
               await start({ data: map.data, failed: restore });
               flags.state = "ready";
+              paint();
             } catch (error) {
               flags.error = String(error);
               restore();

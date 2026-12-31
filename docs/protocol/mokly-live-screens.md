@@ -125,10 +125,11 @@ reports `ready` or `failed`.
 ## The Replacement Of The Body
 
 The live runtime replaces the content of `body` with its own render and does
-not hydrate the static render. The static content stays in place until the
-first render of the runtime has committed. Then the runtime replaces it in
-one step, so the frame never shows an empty body. The head stays as it is,
-with the collected styles and the configured stylesheets.
+not hydrate the static render. Top-level elements of the live render are
+direct children of `body`. The static content stays in place until the first
+render commits, including while that render suspends. The replacement does
+not paint an empty frame. The head stays as it is, with the collected styles
+and the configured stylesheets.
 
 Decision: a replacement, not hydration, because React cannot hydrate the
 output of `renderToStaticMarkup`.
@@ -170,8 +171,9 @@ origin.
   render is still correct.
 - A live runtime that does not load, or a render that fails before `ready`,
   keeps the static render, and the frame reports `failed`.
-- A failure that ends the live render after `ready` gives the static render
-  back, and the frame reports `failed`.
+- A failure that ends the live render after `ready` removes the live content,
+  including any portals. It restores the same static nodes before the frame
+  paints or reports `failed`.
 - A frame that reports no outcome within the
   [start limit](./mokly-live-screens-frame.md#the-adapter) counts as failed.
   The host then loads the document again without a start.

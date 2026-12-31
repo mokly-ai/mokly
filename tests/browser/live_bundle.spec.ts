@@ -16,7 +16,9 @@ test("the live render replaces the static view after commit and restores it on f
     const monitor = page.getByRole("img", { name: "Monitor", exact: true });
     const staticMode = page.getByText("Effect did not run");
     const start = page.getByRole("button", { name: "Start" });
+    const main = page.getByRole("main");
     await expect(staticMode).toBeVisible();
+    await expect(main).toHaveCSS("border-top-color", "rgb(12, 34, 56)");
     await expect(monitor).toHaveAttribute("src", host.assetUrl);
     await expect(heading.locator("..")).toHaveClass(host.className);
     await start.click();
@@ -24,6 +26,7 @@ test("the live render replaces the static view after commit and restores it on f
     await expect(staticMode).toBeVisible();
     await page.getByRole("button", { name: "Release" }).click();
     await expect(flags).toHaveAttribute("data-state", "ready");
+    await expect(flags).toHaveAttribute("data-painted", "ready");
     await expect(flags).toHaveAttribute("data-replacements", "1");
     await expect(flags).not.toHaveAttribute("data-empty-body", "yes");
     await expect(start).toHaveCount(0);
@@ -39,6 +42,7 @@ test("the live render replaces the static view after commit and restores it on f
     await expect(rendered.getByText("Saved slot")).toBeVisible();
     await expect(rendered.getByText("production")).toBeVisible();
     await expect(rendered.getByText("<b>React server peer</b>")).toBeVisible();
+    await expect(main).toHaveCSS("border-top-color", "rgb(12, 34, 56)");
     await expect(heading).toHaveCSS("color", "rgb(128, 0, 128)");
     await expect(heading.locator("..")).toHaveClass(host.className);
     await expect(monitor).toHaveAttribute("src", host.assetUrl);
@@ -47,7 +51,8 @@ test("the live render replaces the static view after commit and restores it on f
     ).toHaveAttribute("src", host.assetUrl);
 
     await rendered.getByRole("button", { name: "Open links" }).click();
-    const link = rendered.getByRole("link", { name: "Open target" });
+    const menu = page.getByRole("navigation", { name: "Live menu" });
+    const link = menu.getByRole("link", { name: "Open target" });
     await expect(link).toHaveAttribute(
       "href",
       "../../target/index.mobile.html#Anchor",
@@ -95,7 +100,10 @@ test("the live render replaces the static view after commit and restores it on f
     }
     await rendered.getByRole("button", { name: "Fail the view" }).click();
     await expect(flags).toHaveAttribute("data-state", "failed");
+    await expect(flags).toHaveAttribute("data-painted", "failed");
     await expect(flags).toHaveAttribute("data-original", "true");
+    await expect(flags).not.toHaveAttribute("data-empty-body", "yes");
+    await expect(menu).toHaveCount(0);
     await expect(start).toBeVisible();
     await expect(staticMode).toBeVisible();
     await expectStaticLink(page);
@@ -114,9 +122,11 @@ test("a rejected first live render leaves the original static view in place", as
     await start.click();
     const flags = page.locator("html");
     await expect(flags).toHaveAttribute("data-state", "failed");
+    await expect(flags).toHaveAttribute("data-painted", "failed");
     await expect(flags).toHaveAttribute("data-error", "Error: The view failed");
     await expect(flags).toHaveAttribute("data-original", "true");
     await expect(flags).not.toHaveAttribute("data-replacements");
+    await expect(flags).not.toHaveAttribute("data-static-removed");
     await expect(page.getByText("Effect did not run")).toBeVisible();
     await expectStaticLink(page);
   } finally {

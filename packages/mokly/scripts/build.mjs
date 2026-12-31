@@ -41,7 +41,7 @@ await build({
   platform: "browser",
   format: "esm",
   target: "es2022",
-  external: ["react", "react-dom/client"],
+  external: ["react", "react-dom"],
 });
 for (const directory of ["guides", "protocol"]) {
   await fs.cp(

@@ -1,4 +1,5 @@
 import { use, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import {
@@ -85,9 +86,14 @@ export const Scene = defineComponent({
             <button onClick={() => fail(true)}>Fail the view</button>
             {opened && (
               <>
-                <MockLink to="./target" fragment="Anchor" target="_blank">
-                  Open target
-                </MockLink>
+                {createPortal(
+                  <nav aria-label="Live menu">
+                    <MockLink to="./target" fragment="Anchor" target="_blank">
+                      Open target
+                    </MockLink>
+                  </nav>,
+                  document.body,
+                )}
                 <a href={direct}>Open definition</a>
                 <MockLink asChild to={Target}>
                   <button type="button">Open control</button>
