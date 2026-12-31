@@ -58,6 +58,11 @@ type CanvasShellProps = CanvasSelected & {
   pill?: ReactNode;
   /** The stage's zoom in percent, which the zoom pill shows. */
   zoom?: number | undefined;
+  /**
+   * The zoom pill's place where the zoom follows the Frames filter; by
+   * default the pill shows `zoom`.
+   */
+  zoomPlace?: ReactNode;
   /** The canvas holds a fixed document and shows only the keys button. */
   fixed?: boolean | undefined;
   /**
@@ -160,6 +165,7 @@ function CanvasWork(props: CanvasShellProps) {
     sheet,
     viewport,
     zoom,
+    zoomPlace,
   } = props;
   const transitions = useDesignNavigation().canvas ?? {};
   const compact = viewport === "mobile";
@@ -179,9 +185,9 @@ function CanvasWork(props: CanvasShellProps) {
       <div className="cv-canvas">
         <DepictedTabScope tab={props.tab}>{children}</DepictedTabScope>
       </div>
-      {!compact && (fixed || zoom !== undefined) ? (
-        <ZoomPlace hint={hint} zoom={zoom} />
-      ) : null}
+      {!compact && (fixed || zoom !== undefined)
+        ? (zoomPlace ?? <ZoomPlace hint={hint} zoom={zoom} />)
+        : null}
       {props.tab === undefined ? null : (
         <ChangeSteps tab={props.tab} view={catalogue} />
       )}

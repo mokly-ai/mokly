@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { FolderLink as GeneratedFolderLink } from "../generated/sidecar/FolderLink.js";
 import type { MainLoad } from "../generated/sidecar/MainLoad.js";
 import type { WrittenFile } from "../generated/sidecar/WrittenFile.js";
 
 import { fileDigest } from "./file-digests.js";
 import { pathState } from "./file-states.js";
-import type { MainField, MainResults } from "./load-storybook-main.js";
 import { inside, logical, sourceFile } from "./path-scope.js";
 import {
   mergeStorybookInputs,
@@ -15,27 +15,23 @@ import {
 import type { StorybookInputs } from "./storybook-inputs.js";
 import {
   folderNames,
+  isFolderLink,
   pathContent,
   remadeSince,
   treeContents,
 } from "./storybook-main-folders.js";
-import type { PathContent } from "./storybook-main-folders.js";
-
-/** What the worker of one `main.*` load tells its parent, at the time that it happens. */
-export type MainMessage<Field extends MainField = MainField> =
-  /** A module, a lookup, or a file that the load opened for reading. */
-  | { kind: "input"; file: string; digest: string | null }
-  /** The names of one file that the load read whole. */
-  | { kind: "read"; files: string[]; digest: string }
-  /** A path that the load changes, and its path behind the links at that time. */
-  | { kind: "write"; files: string[] }
-  /** What a path held before the load first changed it. */
-  | { kind: "found"; contents: ReadonlyMap<string, PathContent> }
-  /** What a path holds directly after a call that changed it or a folder above it. */
-  | { kind: "left"; contents: ReadonlyMap<string, PathContent> }
-  /** The load started or ended a process or a thread, which can write files too. */
-  | { kind: "helper"; running: boolean }
-  | { kind: "result"; result: Omit<MainResults[Field], "inputs"> };
+import type { FolderLink, PathContent } from "./storybook-main-folders.js";
+import type { MainMessage } from "./storybook-main-messages.js";
+import {
+  changedSince,
+  goneFrom,
+  linked,
+  physical,
+} from "./storybook-main-paths.js";
+import { changedFolders } from "./storybook-main-walk-changes.js";
+import type { FolderChanges } from "./storybook-main-walk-changes.js";
+import { walkedContent } from "./storybook-main-walk.js";
+import type { FolderWalk } from "./storybook-main-walk.js";
 
 /** The files of one load, kept outside its worker so that they outlive it. */
 export class MainReads {
@@ -46,10 +42,12 @@ export class MainReads {
   readonly #found = new Map<string, PathContent>();
   readonly #left = new Map<string, PathContent>();
   readonly #started = Date.now();
+  /** The folders before the first process or thread of the load. */
+  walk: FolderWalk | undefined;
   #helped = false;
   #running = 0;
 
-  add(message: Exclude<MainMessage, { kind: "result" }>): void {
+  add(message: Exclude<MainMessage, { kind: "result" | "walk" }>): void {
     if (message.kind === "input")
       this.#read(this.#inputs, message.file, message.digest);
     else if (message.kind === "read")
@@ -65,10 +63,12 @@ export class MainReads {
             this.#left.delete(left);
           }
       }
-    else if (message.kind === "found")
-      for (const [file, content] of message.contents)
-        this.#found.set(file, content);
-    else if (message.kind === "left")
+    else if (message.kind === "found") {
+      // Later, a process or a thread can have changed the path first.
+      if (!this.#helped)
+        for (const [file, content] of message.contents)
+          this.#found.set(file, content);
+    } else if (message.kind === "left")
       for (const [file, content] of message.contents)
         this.#leave(file, content);
     else {
@@ -124,12 +124,13 @@ export class MainReads {
    * What the load left at the paths that it changed. The state of a path that is missing here is
    * known only at the end of the load.
    */
-  #kept(root: string): Map<string, PathContent> {
+  #kept(root: string, changes?: FolderChanges): Map<string, PathContent> {
     if (!this.#helped) {
       for (const file of this.#written)
         if (!this.#left.has(file)) {
           const content = pathContent(file);
-          if (typeof content === "string") this.#leave(file, content);
+          if (typeof content === "string" || isFolderLink(content))
+            this.#leave(file, content);
         }
       return this.#left;
     }
@@ -145,11 +146,14 @@ export class MainReads {
       )
         if (!folders.has(folder) && remadeSince(folder, this.#started))
           folders.add(folder);
-    const contents = new Map<string, PathContent>();
-    for (const folder of folders)
+    const contents = new Map(changes?.contents);
+    for (const folder of folders) {
       if (sourceFile(root, folder) && folderNames(folder))
         for (const [file, content] of treeContents(folder))
           contents.set(file, content);
+      const link = pathContent(folder);
+      if (isFolderLink(link)) contents.set(folder, link);
+    }
     return contents;
   }
 
@@ -160,15 +164,18 @@ export class MainReads {
    */
   async load(root: string): Promise<MainLoad> {
     const inputs = this.inputs();
-    const kept = this.#kept(root);
+    const changes =
+      this.walk && (await changedFolders(this.walk, root, this.#started));
+    const kept = this.#kept(root, changes);
     const written: WrittenFile[] = [];
     const links: string[] = [];
     const folders: MainLoad["folders"] = {};
+    const folderLinks: NonNullable<MainLoad["folderLinks"]> = {};
     const files = new Set(this.#written);
     for (const [file, versions] of inputs)
       if (this.#changed(file, versions)) files.add(file);
     for (const [file, content] of kept)
-      if (content !== null && file !== root) files.add(file);
+      if ((content !== null || this.#helped) && file !== root) files.add(file);
     if (!this.#helped)
       for (const [file, content] of this.#found)
         if (content !== null && goneFrom(path.dirname(file), file))
@@ -178,6 +185,10 @@ export class MainReads {
       const left = kept.get(file);
       if (left instanceof Set) {
         folders[logical(root, file)] = [...left].sort();
+        continue;
+      }
+      if (isFolderLink(left)) {
+        folderLinks[logical(root, file)] = this.#leading(file, left, kept);
         continue;
       }
       const now = pathState(file);
@@ -206,8 +217,59 @@ export class MainReads {
       written,
       links,
       folders,
-      found: this.#helped ? {} : foundAt(root, files, this.#found),
+      found: this.#foundAt(root, files),
+      folderLinks,
+      entries: Object.fromEntries(
+        [...(changes?.entries ?? [])].map(([folder, entries]) => [
+          logical(root, folder),
+          entries,
+        ]),
+      ),
     };
+  }
+
+  /** What the load found at each of `files` in `root` before it first changed them. */
+  #foundAt(root: string, files: ReadonlySet<string>): MainLoad["found"] {
+    const found: MainLoad["found"] = {};
+    if (this.#helped && !this.walk) return found;
+    for (const file of files) {
+      const content = this.#foundContent(file);
+      if (content !== undefined && inside(root, file))
+        found[logical(root, file)] =
+          content instanceof Set ? [...content].sort() : content;
+    }
+    return found;
+  }
+
+  #foundContent(file: string): PathContent | undefined {
+    const content = this.#found.get(file);
+    return content === undefined && this.walk
+      ? walkedContent(this.walk, file)
+      : content;
+  }
+
+  /**
+   * The link at `file`, with a mark when the load made the folder behind it too. The next load
+   * makes another one there, which is no edit.
+   */
+  #leading(
+    file: string,
+    link: FolderLink,
+    kept: ReadonlyMap<string, PathContent>,
+  ): GeneratedFolderLink {
+    const real = physical(path.resolve(path.dirname(file), link.target));
+    const content = kept.get(real);
+    if (content === null) return { ...link, folder: "" };
+    let made = content instanceof Set;
+    if (this.#helped && !this.#written.has(real)) {
+      const found = this.walk && walkedContent(this.walk, file);
+      const same = isFolderLink(found) && found.folder === link.folder;
+      made = !same && (made || remadeSince(real, this.#started));
+    }
+    if (!made) return link;
+    const now = pathContent(file);
+    const held = isFolderLink(now) && now.target === link.target;
+    return { ...(held ? now : link), made };
   }
 
   /**
@@ -223,65 +285,5 @@ export class MainReads {
       this.#written.has(name) ||
       (name !== path.dirname(name) && written(path.dirname(name)));
     return written(file) || written(physical(file));
-  }
-}
-
-/** What a load found at each of `files` in `root` before it first changed them. */
-function foundAt(
-  root: string,
-  files: ReadonlySet<string>,
-  contents: ReadonlyMap<string, PathContent>,
-): MainLoad["found"] {
-  const found: MainLoad["found"] = {};
-  for (const file of files) {
-    const content = contents.get(file);
-    if (content !== undefined && inside(root, file))
-      found[logical(root, file)] =
-        content === null || typeof content === "string"
-          ? content
-          : [...content].sort();
-  }
-  return found;
-}
-
-/** Whether nothing is at `file` in the existing folder `folder`. */
-function goneFrom(folder: string, file: string): boolean {
-  const entry = (name: string) => fs.lstatSync(name, { throwIfNoEntry: false });
-  try {
-    return entry(file) === undefined && entry(folder)?.isDirectory() === true;
-  } catch {
-    return false;
-  }
-}
-
-function linked(file: string): boolean {
-  return (
-    fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() === true
-  );
-}
-
-/** Whether a file changed after `time`, or is gone although a read found it. */
-function changedSince(
-  file: string,
-  time: number,
-  versions: ReadonlySet<string | null>,
-): boolean {
-  try {
-    const { ctimeMs, mtimeMs } = fs.statSync(file);
-    return Math.max(ctimeMs, mtimeMs) >= time;
-  } catch {
-    return [...versions].some((digest) => digest !== null);
-  }
-}
-
-/** The path behind the links of `file`, or of the folder of a file that is gone. */
-export function physical(file: string): string {
-  try {
-    return fs.realpathSync(file);
-  } catch {
-    const folder = path.dirname(file);
-    return folder === file
-      ? file
-      : path.join(physical(folder), path.basename(file));
   }
 }

@@ -93,6 +93,7 @@ pub(super) fn bundle(pool: &Pool, source: &Path) -> results::Bundle {
             capture: None,
             end_service: false,
             expected_writes: None,
+            main_folders: None,
         }))
         .unwrap()
         .into_bundle();
@@ -131,6 +132,7 @@ pub(super) fn edit(
             },
             end_service: false,
             expected_writes: None,
+            main_folders: None,
         }))
         .unwrap()
         .into_bundle();

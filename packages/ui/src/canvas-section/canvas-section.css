@@ -114,6 +114,7 @@ span.mbk-canvas-path-chip {
 /* The frames: each cell takes its column and its row from its frame, and a
    column or a row is as long as its longest frame. */
 .mbk-canvas-frames {
+  position: relative;
   display: grid;
   align-items: start;
   justify-items: start;
@@ -121,6 +122,16 @@ span.mbk-canvas-path-chip {
 
 .mbk-canvas-cell {
   min-width: 0;
+}
+
+/* The head of a group of columns: it takes no room in the grid, spans its
+   columns, and stands above the label line of the first row, in the room that
+   the section's padding leaves. */
+.mbk-canvas-group-head {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 30px);
+  grid-row: 1;
 }
 
 /* A frame out of the section keeps its document loaded and takes no room. */

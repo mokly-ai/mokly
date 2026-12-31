@@ -92,6 +92,7 @@ export function useCanvasView<Frame extends CanvasCell>(
     | {
         compact?: boolean | undefined;
         frames: readonly Frame[];
+        groups?: readonly { column: number }[] | undefined;
         kind: CanvasSectionKind;
         pairs?: boolean | undefined;
       }
@@ -131,6 +132,7 @@ export function useCanvasView<Frame extends CanvasCell>(
         compact,
         section.pairs ?? false,
         layout?.padding,
+        section.groups?.map(({ column }) => column),
       )
     : undefined;
   // The extent keeps its identity while its value stays the same, so a

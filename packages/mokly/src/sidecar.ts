@@ -8,6 +8,7 @@ import { SidecarError, detail } from "./sidecar/errors.js";
 import { configureHeapGrowth } from "./sidecar/heap_growth.js";
 import { parentInput } from "./sidecar/parent-input.js";
 import { guardParentOutput } from "./sidecar/parent-output.js";
+import { mainLoadFrame } from "./sidecar/storybook-main-messages.js";
 import { timingOutput } from "./sidecar/timing-output.js";
 import { Timings } from "./sidecar/timings.js";
 import { encodeFrame, encodeResponse, frames } from "./sidecar/transport.js";
@@ -54,7 +55,7 @@ const session = new Session(
       }),
     ),
 );
-observeMainLoads((params) => write(encodeFrame({ event: "mainLoad", params })));
+observeMainLoads((load) => write(mainLoadFrame(load)));
 const input = parentInput();
 try {
   for await (const value of frames(input.stream)) {

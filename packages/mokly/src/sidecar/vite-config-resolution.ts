@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { answerBaseResolve, registerBaseHooks } from "./base-resolve-hooks.js";
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
+import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { bareSpecifier } from "./specifier.js";
 import { withNativePackagePaths } from "./storybook-vite-files.js";
 import { probeNodeImport } from "./vite-import-probes.js";
@@ -138,8 +139,8 @@ function registerSetupHooks(): void {
     load(url, context, nextLoad) {
       const paths = viteConfigLookup()?.paths;
       const loaded = nextLoad(url, context);
-      return paths && mappedSide(paths)
-        ? nativeRequire(context, loaded)
+      return paths && (!mixedLoadHooksSupported || mappedSide(paths))
+        ? nativeRequire(url, context, loaded)
         : loaded;
     },
   });

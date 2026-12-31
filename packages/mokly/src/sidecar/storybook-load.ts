@@ -5,8 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { inside } from "./path-scope.js";
+import { mixedLoadHooksSupported } from "./postcss-loader-options.js";
 import { filename } from "./postcss-read-options.js";
 import { resolveStorybookNextIo } from "./storybook-vite-next-io.js";
+import { nativeRequire } from "./vite-node-files.js";
 
 let installed = false;
 const configuredCaches = new Set<string>();
@@ -57,9 +59,9 @@ const loadStorybookModule: LoadHookSync = (url, context, next) => {
   try {
     loaded = next(url, context);
   } catch (error) {
-    // Node 22's asynchronous loader can leave CommonJS source for Node to read.
+    // An asynchronous loader can leave CommonJS source for Node to read.
     if (
-      !node22 ||
+      mixedLoadHooksSupported ||
       (context.format != null && context.format !== "commonjs") ||
       !(error instanceof Error) ||
       !("code" in error) ||
@@ -69,20 +71,14 @@ const loadStorybookModule: LoadHookSync = (url, context, next) => {
       )
     )
       throw error;
-    loaded = {
+    loaded = nativeRequire(url, context, {
       format: "commonjs",
       source: fs.readFileSync(new URL(url), "utf8"),
       shortCircuit: true,
-    };
+    });
   }
-  // Keep the native require and its cache for CommonJS imported by ESM on Node 22.
-  if (
-    node22 &&
-    loaded.format === "commonjs" &&
-    !Array.from(context.conditions).includes("require")
-  )
-    loaded = { ...loaded, format: "commonjs-sync" };
-  return loaded;
+  // The hooks of Vite do this in the other releases, for the modules of Vite only.
+  return node22 ? nativeRequire(url, context, loaded) : loaded;
 };
 
 function storybookModuleSource(

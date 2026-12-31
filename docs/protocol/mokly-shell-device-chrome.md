@@ -22,7 +22,7 @@ side by side, at one zoom.
   its saved variant and its scheme, such as `Default · Light`. The frame of a
   component's own example is named by the component's title and its scheme,
   such as `Action · Light`. A reading frame
-  is named by its source file, such as `payment-terms.md`. A step frame is
+  is named by its source file, such as `payment-terms.md`. A step's one frame is
   named by its step, not by its viewport and scheme: the step's number in a
   dark tag, which reads as `Step 1`, and the step's title. Where one frame
   stands for the entry, as in the compact layout, the entry's slug leads the
@@ -43,8 +43,8 @@ side by side, at one zoom.
   page as its one document. Its document reflows to the frame's width, so it
   has no size tag. Decision: one reading frame, not device frames, because a
   page and a document have no viewport.
-- **Step frame** — the frame of one use-case step: a desktop or a mobile frame,
-  for the viewport that the Frames filter chooses. The step's title in the
+- **Step frame** — a frame of one [use-case](./mokly-shell-canvas-use-case.md)
+  step. Where it is the step's one shown frame, the step's title in the
   label is a link, with a chevron, that opens the step's screen. The link's
   accessible name names that screen. The step's description reads muted below
   the label, and a description too long for the frame ends in an ellipsis. No
@@ -120,9 +120,9 @@ of its frames:
   `Component` kind tag, and its change status. A frame picker, a native select
   named `Frame`, stands at the bar's end and lists the entry's shown frames:
   for a screen, the frames of both viewports in the schemes that the Frames
-  filter shows. A use case's picker lists its steps by number and title, such
-  as `1 · Welcome`. The bar and its picker show at once from the catalogue
-  index, and they stay after the entry's detail failed.
+  filter shows. A use case's picker lists the [shown frames of its
+  steps](./mokly-shell-canvas-use-case.md). The bar and its picker show at once
+  from the catalogue index, and they stay after the entry's detail failed.
 - The canvas shows the picked frame alone, large enough to read. The
   selection's viewport and scheme name a screen's picked frame, and a pick
   sets them. A screen opens on its frame of the selection's viewport, Mobile

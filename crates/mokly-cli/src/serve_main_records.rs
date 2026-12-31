@@ -4,11 +4,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use mokly_sidecar::storybook::{MainLoad, WrittenFile};
-use mokly_source_interface::read_states::FileState;
+use mokly_sidecar::storybook::MainLoad;
 use mokly_watch::plan::Plan;
 
-use crate::serve_main_content::Content;
+use crate::serve_main_content::{Content, left_by};
+use crate::serve_main_entries::Entries;
 use crate::serve_main_limits::{Count, FolderCounts};
 use crate::serve_watch_files::Observers;
 
@@ -17,6 +17,7 @@ use crate::serve_watch_files::Observers;
 pub(super) struct Records {
     paths: BTreeMap<PathBuf, Record>,
     folders: FolderCounts,
+    entries: Entries,
 }
 
 /// One path as the last load left it.
@@ -56,6 +57,7 @@ impl Records {
             record.count.begin(first);
         }
         self.folders.begin(first);
+        self.entries.begin(first);
     }
 
     /// A load of `root` found `read` at `path`. Another content than the last load left is an edit
@@ -85,22 +87,7 @@ impl Records {
                 contents.extend(gone.map(|name| (format!("{folder}/{name}"), Content::NOTHING)));
             }
         }
-        for (folder, names) in &load.folders {
-            contents.insert(folder.clone(), Content::Folder(names.clone()));
-        }
-        for WrittenFile {
-            path,
-            digest,
-            state,
-        } in &load.written
-        {
-            let content = Content::File {
-                digest: digest.clone(),
-                state: state.clone().map(FileState::from),
-                link: load.links.contains(path),
-            };
-            contents.insert(path.clone(), content);
-        }
+        contents.extend(left_by(load));
         let (mut changed, mut kept) = (BTreeSet::new(), BTreeSet::new());
         for (name, content) in contents {
             let path = root.join(&name);
@@ -119,6 +106,7 @@ impl Records {
         for folder in changed.iter().filter(|folder| made(&self.paths, folder)) {
             self.folders.changed(folder);
         }
+        self.entries.left(root, load);
     }
 
     /// Keep what `load` left at `path`, and say whether the load changed it.
@@ -185,28 +173,32 @@ impl Records {
 
     /// Whether `path` is still as a load left it, without the paths below a folder.
     pub(super) fn holds(&self, path: &Path, files: &dyn Observers) -> bool {
-        let Some(record) = self.paths.get(path) else {
-            return false;
-        };
-        match &record.content {
-            Content::File {
-                digest,
-                state,
-                link,
-            } => {
-                // A load can move a file into a folder that it made without a look at the file.
-                let kept = || {
-                    let folder = path
-                        .parent()
-                        .is_some_and(|folder| made(&self.paths, folder));
-                    !folder || state.is_none() || files.link(path).is_some() == *link
-                };
-                files.holds(path, state.as_ref(), digest.as_deref()) && kept()
-            }
-            Content::Folder(names) => {
-                files.entry(path).folder && files.entries(path).is_ok_and(|now| now == *names)
+        let folder = path.parent();
+        let made = folder.is_some_and(|folder| made(&self.paths, folder));
+        let record = self.paths.get(path);
+        record.is_some_and(|record| record.content.holds(path, made, files))
+    }
+
+    /// Whether `path` came and went during the last load, and whether the next rebuild starts for
+    /// it. The record of a path that the load left there, or removed, tells more.
+    pub(super) fn temporary(&self, path: &Path, files: &dyn Observers) -> Option<bool> {
+        let known = |path: &Path| self.paths.contains_key(path) && !made(&self.paths, path);
+        if path.ancestors().any(known) {
+            return None;
+        }
+        self.entries.temporary(path, files)
+    }
+
+    /// The folders in which the loads changed a path.
+    pub(super) fn folders(&self) -> BTreeSet<&Path> {
+        let mut folders = BTreeSet::new();
+        for (path, record) in &self.paths {
+            folders.extend(path.parent());
+            if matches!(record.content, Content::Folder(_)) {
+                folders.insert(path);
             }
         }
+        folders
     }
 
     /// Whether a load of the present rebuild made the folder `path`.
@@ -225,7 +217,7 @@ impl Records {
         };
         self.holds(path, files)
             && match &record.content {
-                Content::File { .. } => true,
+                Content::File { .. } | Content::Link(_) => true,
                 Content::Folder(names) => names.iter().all(below),
             }
     }
@@ -258,6 +250,7 @@ impl Records {
     /// folder that holds it.
     pub(super) fn edited(&mut self, path: &Path) {
         self.folders.edited(path);
+        self.entries.edited(path);
         self.paths.retain(|file, _| !file.starts_with(path));
     }
 
@@ -282,7 +275,7 @@ impl Records {
     fn counts(&mut self) -> impl Iterator<Item = (&PathBuf, &mut Count)> {
         let paths = self.paths.iter_mut();
         let paths = paths.map(|(path, record)| (path, &mut record.count));
-        paths.chain(self.folders.all())
+        paths.chain(self.folders.all()).chain(self.entries.all())
     }
 }
 

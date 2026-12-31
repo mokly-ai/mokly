@@ -30,7 +30,10 @@ import {
 } from "react";
 import type { RefObject } from "react";
 
-import type { CanvasSectionKind } from "@mokly/ui/canvas-section";
+import type {
+  CanvasSectionGroup,
+  CanvasSectionKind,
+} from "@mokly/ui/canvas-section";
 import {
   CanvasStage,
   type CanvasExtent,
@@ -129,6 +132,7 @@ export function CanvasEntryStage({
   fitKey: liveKey,
   fixed = false,
   frames: live,
+  groups,
   kind,
   onEmptyClick,
   onEscape,
@@ -147,6 +151,8 @@ export function CanvasEntryStage({
    */
   fixed?: boolean | undefined;
   frames: readonly StageFrame[];
+  /** The groups of the section's columns, such as a use case's steps. */
+  groups?: readonly CanvasSectionGroup[] | undefined;
   kind: CanvasSectionKind;
   /** Hears of a click on the empty canvas, such as to clear a selection. */
   onEmptyClick?: (() => void) | undefined;
@@ -272,6 +278,7 @@ export function CanvasEntryStage({
                 section={{
                   compact,
                   frames,
+                  groups,
                   kind,
                   onCopyPath: (value) =>
                     store.copy(value, `Copied path ${value}`),

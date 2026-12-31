@@ -108,6 +108,12 @@ impl Plan {
         Ok(plan)
     }
 
+    /// The folder of each source root, as written and behind its links.
+    pub fn source_folders(&self) -> BTreeSet<PathBuf> {
+        let folders = self.source_roots.iter();
+        folders.map(|(folder, ..)| folder.clone()).collect()
+    }
+
     /// Watch the files of a reported PostCSS directory that match its pattern.
     pub fn directory(&mut self, directory: &DirectoryDependency) -> Result<()> {
         let glob = std::slice::from_ref(&directory.glob);

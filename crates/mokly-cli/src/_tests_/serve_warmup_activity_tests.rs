@@ -162,6 +162,7 @@ fn a_real_shared_warmup_call_retains_writer_activity_without_admitting_the_store
         plan: None,
         end_service: false,
         expected_writes: None,
+        main_folders: None,
     }))
     .unwrap();
     head.request(Call::CssModules(CssModules {

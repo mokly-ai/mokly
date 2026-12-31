@@ -13,6 +13,7 @@ import { bundleResult, restore, reuse, restoredResult } from "./compiled.js";
 import { describe } from "./describe.js";
 import { SidecarError, detail, protocol } from "./errors.js";
 import { KeptContext } from "./kept-context.js";
+import { watchMainFolders } from "./load-storybook-main.js";
 import { unmeasured } from "./measurements.js";
 import type { Measurements } from "./measurements.js";
 import { renderPage } from "./page-render.js";
@@ -103,12 +104,14 @@ export class Session {
     if (request.method === "hello") protocol("hello already completed");
     switch (request.method) {
       case "readStorybook":
+        watchMainFolders(request.params.mainFolders);
         return readStorybook(request.params);
       case "bundle": {
         const { params, capture, preparation, ...rest } = splitBundleRequest(
           request.params,
         );
         const writes = rest.expectedWrites;
+        watchMainFolders(rest.mainFolders);
         try {
           let source: Generation | undefined;
           let readStates: Record<string, string> | undefined;

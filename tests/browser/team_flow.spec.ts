@@ -7,7 +7,11 @@ import {
   useCaseStepFrame,
   useCaseSteps,
 } from "./use_case_steps.js";
-import { chooseScheme, expectFrameSource } from "./workspace_actions.js";
+import {
+  chooseScheme,
+  chooseViewport,
+  expectFrameSource,
+} from "./workspace_actions.js";
 
 const TEAM_FLOW = "/view/example/team/invite-teammate/";
 
@@ -108,4 +112,23 @@ test("each step shows its Desktop view from the layout breakpoint up, and its Mo
   await expect(useCaseStep(page, 1)).toContainText("390 × 844");
   await page.setViewportSize({ width: 900, height: 900 });
   await expectStepView(page, 1, "desktop");
+});
+
+test("what the reader types in a step stays there while the Frames filter turns its view off", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(TEAM_FLOW);
+  await expectStepView(page, 2, "desktop");
+  const name = () =>
+    page
+      .locator('iframe[title="New invitation — desktop — light"]')
+      .contentFrame()
+      .getByRole("textbox", { includeHidden: true, name: "Name" });
+  await name().fill("Sam Reed");
+  await chooseViewport(page, "mobile");
+  await expectStepView(page, 2, "mobile");
+  await chooseViewport(page, "desktop");
+  await expectStepView(page, 2, "desktop");
+  await expect(name()).toHaveValue("Sam Reed");
 });

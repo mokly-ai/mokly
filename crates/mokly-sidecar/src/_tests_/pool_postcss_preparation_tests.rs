@@ -51,6 +51,7 @@ fn prepared(context: &str) -> Call {
         plan: None,
         end_service: false,
         expected_writes: None,
+        main_folders: None,
     })
 }
 

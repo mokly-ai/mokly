@@ -21,11 +21,11 @@ const screenshots = resolve(
 const wrapper = "[data-color-scheme][data-viewport]";
 
 /**
- * The page of a canvas frame. During a switch between two screens, the frame
- * also holds the old page's element as an inert picture, which this leaves
- * out.
+ * The page of a canvas frame once it takes input. During a switch between two
+ * screens, the frame also holds the old page's element as an inert picture,
+ * and the new page is inert until it is ready, so a click on either is lost.
  */
-const PAGE = 'iframe:not([aria-hidden="true"])';
+const PAGE = 'iframe:not([aria-hidden="true"], [inert])';
 
 /**
  * The document of one frame of a screen on Browse's canvas, by the label

@@ -85,6 +85,7 @@ impl State {
     /// A preparation begins at `now`.
     pub(super) fn begin(&mut self, now: SystemTime, files: &dyn Observers) {
         self.started = now;
+        self.main_loads.watch(&self.plan);
         self.main_loads.begin(self.attempts.begin(now), files);
         self.moves.begin(now);
     }
