@@ -59,12 +59,13 @@ These cases add to the [tool errors](./mcp-endpoint.md#tools) of the endpoint:
 | Case                                                         | Text                                                                                           |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | The person is a reviewer or no member                        | Only project members who can edit can create threads.                                          |
+| A project without a linked GitHub repository                 | This project has no GitHub repository, so it cannot have threads.                              |
 | A new branch, and the person has no connected GitHub account | Connect a GitHub account in Mokly, then try again.                                             |
 | Mokly cannot use the GitHub sign-in of the person            | Sign in to GitHub again in Mokly, then try again.                                              |
 | A new branch in a private project without the Team plan      | A new branch in a private project needs the Team plan.                                         |
 | A `branch` that the project does not list                    | Mokly does not have this branch. Push it and try again, or leave out branch to make a new one. |
 | A `branch` that is the default branch                        | The default branch cannot have a thread. Leave out branch to make a new one.                   |
-| A `startBranch` that GitHub does not have                    | GitHub does not have this start branch. Call list_branches to see the branches.                |
+| A `startBranch` that GitHub does not have                    | GitHub does not have this start branch. Leave out startBranch to use the default branch.       |
 | GitHub refuses the new branch                                | GitHub refused the new branch. Check the branch rules of the repository.                       |
 | Mokly has no access to the repository of the project         | Mokly cannot reach the GitHub repository of this project. Check its connection in Mokly.       |
 | GitHub gives no answer, or it limits the calls               | GitHub is not available now. Try again later.                                                  |

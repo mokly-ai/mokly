@@ -56,7 +56,8 @@ makes one. A conversation of comments is a
   title, unless a person renamed the thread before.
 - A thread made for an existing branch takes its title from the branch name:
   the part after the last `/`, with each `-` and `_` as a space and a capital
-  first letter. So `alex/retry-uploads` gives "Retry uploads".
+  first letter. So `alex/retry-uploads` gives "Retry uploads". The tool
+  `create_thread` can give the title instead.
 - A thread made from a pull request takes the pull request's title, cut to the
   limit.
 - Two threads can have the same title.
@@ -161,7 +162,8 @@ interface Thread {
   and it makes one when the branch has none. A repeat changes nothing.
 - It needs the role of a start, and no GitHub account. It makes no branch.
 - `not-found` refuses a branch or a pull request that the project does not
-  list. `validation-failed` refuses the default branch and the pull request of
+  list, and each branch of a project without a linked repository.
+  `validation-failed` refuses the default branch and the pull request of
   a fork.
 
 ### Update

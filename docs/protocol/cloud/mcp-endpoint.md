@@ -122,7 +122,8 @@ An answer is one JSON text, except where a tool says otherwise. All the text of
 one answer holds at most 50,000 characters, as in the
 [local server](../mokly-mcp-entries.md#entry-list).
 
-Tool arguments are a JSON object. A tool refuses a name that it does not know.
+Tool arguments are a JSON object. A tool refuses a name that it does not know,
+and reads null as an absent optional argument.
 A tool error is a result with `isError`, so that the agent can correct its
 call:
 
