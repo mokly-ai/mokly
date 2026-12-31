@@ -1,9 +1,16 @@
-import { isEntryPath, isLinkPath, isLogicalFragment } from "@mokly/viewer/data";
+import {
+  currentDocumentPath,
+  isEntryPath,
+  isLinkPath,
+  isLogicalFragment,
+} from "@mokly/viewer/data";
 
 import { brand } from "../authoring/definition-fields.js";
 import type { EntryReference } from "../authoring/types.js";
+import type { LiveLinkTable } from "../generated/sidecar/LiveLinkTable.js";
 
 import { urlPart } from "./asset-urls.js";
+import { documentRelativeUrl } from "./relative-url.js";
 
 const bindings = new WeakMap<object, string>();
 const pending: Array<{
@@ -54,12 +61,12 @@ export interface LinkAddress {
 
 export function liveLinkAddress(
   base: string,
-  links: Record<string, string>,
+  routes: LiveLinkTable["routes"],
 ): (value: string) => LinkAddress | undefined {
   const targets = new Map(
-    Object.entries(links).map(([path, href]) => [
+    Object.entries(routes).map(([path, route]) => [
       path.toLowerCase(),
-      { path, href },
+      { path, route },
     ]),
   );
   return (value) => {
@@ -71,7 +78,8 @@ export function liveLinkAddress(
     const link = path && targets.get(path.toLowerCase());
     if (!link) return;
     const href =
-      link.href + (fragment === undefined ? "" : `#${urlPart(fragment)}`);
+      documentRelativeUrl(`/${currentDocumentPath(link.route)}`) +
+      (fragment === undefined ? "" : `#${urlPart(fragment)}`);
     const wire =
       link.path.length <= 256 &&
       (fragment === undefined ||

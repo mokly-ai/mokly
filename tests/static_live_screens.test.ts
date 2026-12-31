@@ -67,7 +67,6 @@ test(
     await fs.rm(path.join(root, "specs/retired.mockup.ts"));
     await git(root, "add", "-u");
     await git(root, "commit", "-qm", "remove retired screen");
-
     const receiver = await exchange();
     context.after(receiver.close);
     const result = await observeBuild(
@@ -129,13 +128,22 @@ test(
     )?.[1];
     assert.ok(module?.startsWith(liveDir));
     assert.ok(ownership.some(({ path }) => path === module));
-    const files = ownership.filter(({ path }) => path.startsWith(liveDir));
-    assert.ok(files.every(({ path }) => path.endsWith(".js")));
+    assert.match(
+      document,
+      /&quot;linkTable&quot;:&quot;\.\.\/mokly\.live\/links\.desktop\.light\.json&quot;/u,
+    );
+    assert.deepEqual(JSON.parse(text(`${liveDir}links.desktop.light.json`)), {
+      version: 1,
+      routes: {
+        current: "current/index.desktop.html",
+        home: "home/index.desktop.html",
+        page: "page/index.html",
+      },
+    });
     assert.doesNotMatch(
       text(currentDocumentPath("page/index.html")),
       /data-mokly-live-map/u,
     );
-
     const historical = readDetailEntry(
       JSON.parse(text(removedEntryDetailPath(index.comparisonUrl, "retired"))),
     );
@@ -233,8 +241,8 @@ test("a Vite screen writes a live module in a strict build", async (context) => 
   );
   assert.doesNotMatch(result.stderr, /^\[mokly\/warning\]/mu);
   const files = await fs.readdir(path.join(result.output, liveDir));
-  assert.ok(files.length > 0);
-  assert.ok(files.every((file) => /\.(?:m?js)$/u.test(file)));
+  assert.ok(files.some((file) => /\.(?:m?js)$/u.test(file)));
+  assert.ok(files.every((file) => /\.(?:m?js|json)$/u.test(file)));
   const detail = await currentDetail(result.output, "screen");
   assert.deepEqual(
     detail.views.map(({ live }) => live),

@@ -199,6 +199,13 @@ pub enum InternalError {
         /// Original codec failure.
         source: serde_json::Error,
     },
+    /// The portable link destinations could not be encoded.
+    LiveLinkTable {
+        /// Generated table file.
+        path: String,
+        /// Original codec failure.
+        source: serde_json::Error,
+    },
     /// Filesystem operation failed.
     Io {
         /// Operation name, a word of Mokly's source.

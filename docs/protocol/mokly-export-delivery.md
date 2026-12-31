@@ -47,20 +47,20 @@ needs no rewrite rules. Every rendered file name derives from its entry's path
 under the [artifact path contract](./mokly-artifact-paths.md) and keeps the
 authored case of each segment when written into URLs.
 
-| Path                                                                        | Content                                                                        |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `index.html`                                                                | the shell stub                                                                 |
-| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry                               |
-| `404.html`                                                                  | the same stub                                                                  |
-| `mokly-viewer/index.json`                                                   | the catalogue index                                                            |
-| `mokly-viewer/deployment.json`                                              | the deployment file v1                                                         |
-| `mokly-viewer/entries/<family path>.json`                                   | one family file per current family                                             |
-| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                                                      |
-| `static/mokly-generated/<route>`                                            | rendered views and documents                                                   |
-| `static/mokly-generated/mokly.live/**`                                      | the [browser output](./mokly-live-screens-build.md#the-output) of live screens |
-| `static/<closure path>`                                                     | referenced authored resources                                                  |
-| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts                           |
-| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)                            |
+| Path                                                                        | Content                                                                                        |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `index.html`                                                                | the shell stub                                                                                 |
+| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry                                               |
+| `404.html`                                                                  | the same stub                                                                                  |
+| `mokly-viewer/index.json`                                                   | the catalogue index                                                                            |
+| `mokly-viewer/deployment.json`                                              | the deployment file v1                                                                         |
+| `mokly-viewer/entries/<family path>.json`                                   | one family file per current family                                                             |
+| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                                                                      |
+| `static/mokly-generated/<route>`                                            | rendered views and documents                                                                   |
+| `static/mokly-generated/mokly.live/**`                                      | the [browser output and link tables](./mokly-live-screens-build.md#the-output) of live screens |
+| `static/<closure path>`                                                     | referenced authored resources                                                                  |
+| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts                                           |
+| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)                                            |
 
 The [format inventory](./mokly-format-versions.md) gives the version of each
 JSON file.

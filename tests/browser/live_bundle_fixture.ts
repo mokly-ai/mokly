@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";
 
+import type { LiveLinkTable } from "../../packages/mokly/src/generated/sidecar/LiveLinkTable.js";
 import type { LiveRenderData } from "../../packages/mokly/src/generated/sidecar/LiveRenderData.js";
 import type { RenderResult } from "../../packages/mokly/src/generated/sidecar/RenderResult.js";
 import { compiledPart, liveFixture, scene } from "../helpers/live_bundle.js";
@@ -15,6 +16,11 @@ const assetRoute = "assets/live/monitor.svg";
 const entry = { path: "group/scene/wide", title: "Wide scene" };
 const targetHref = "../../target/index.mobile.html";
 const staticHref = `${targetHref}#Anchor`;
+const tableName = "links.mobile.dark.json";
+const table: LiveLinkTable = {
+  version: 1,
+  routes: { "group/target": "group/target/index.mobile.html" },
+};
 
 export async function liveHost(initialFailure = false) {
   const cleanup: Array<() => void> = [];
@@ -25,7 +31,7 @@ export async function liveHost(initialFailure = false) {
     colorScheme: "dark",
     variant: "wide",
     linkBase: "group",
-    links: { "group/target": targetHref },
+    linkTable: `../../../mokly.live/${tableName}`,
   };
   const { files, module, fragment } = await (async () => {
     try {
@@ -72,6 +78,10 @@ export async function liveHost(initialFailure = false) {
     const file = fileText.get(url.pathname);
     if (file !== undefined) {
       reply.writeHead(200, { "Content-Type": "text/javascript" }).end(file);
+    } else if (url.pathname === `${root}mokly.live/${tableName}`) {
+      reply
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify(table));
     } else if (url.pathname === `${root}${assetRoute}`) {
       reply.writeHead(200, { "Content-Type": "image/svg+xml" }).end(svg);
     } else if (url.pathname === documentRoute) {

@@ -36,9 +36,9 @@ interface LiveMap {
   document's own origin. The probe refuses every other value.
 - `data` is the input of the live runtime. It holds only data that the entry
   details already publish: the entry's path and title, the saved props, the
-  view axes, the saved slot content, the story id, args and globals, and the
-  paths of link targets. It holds no absolute path, source text, source
-  inventory, or credential.
+  view axes, the saved slot content, and the story id, args and globals.
+  It names the [link table](#the-link-table) for those view axes. It holds no
+  absolute file path, source text, source inventory, or credential.
 
 A view whose live map passes the limit is not a live view, under the
 [`live-unavailable` warning](./mokly-live-screens-build.md#the-warning).
@@ -84,6 +84,24 @@ each document was rejected, because it runs in every frame with scripts, such
 as an Inspect frame of Mokly Cloud. Mokly Cloud serves the probe of its own
 deploy to every stored publication. So this interface keeps its shape across
 releases, and a change of it raises the map's `version`.
+
+## The Link Table
+
+The runtime reads `data.linkTable` at the accepted start, before it sets up a
+story or renders a view. The value is relative to the document URL, not an
+authored `<base>`. It names `links.{viewport}.{scheme}.json` in the same
+`/static/mokly-generated/mokly.live/` directory as the module. The runtime
+accepts only the table for the view's viewport and colour scheme. The names
+stay fixed, so adding a link target does not change the live maps.
+
+The runtime asks the browser to revalidate the table. It follows no redirect.
+It accepts version 1 of [`LiveLinkTable`](../../packages/mokly/src/generated/sidecar/LiveLinkTable.ts),
+with a `routes` map from full catalogue paths to current document routes inside
+the generated namespace. The runtime makes each route relative to the current
+document. It does not select another viewport or colour scheme. If the table
+is missing or invalid, `start` rejects and leaves the static body in place.
+The table version is independent of the live map version. The data of each map
+is read by the module that the same publication wrote for it, not by the probe.
 
 ## The Probe In A Live Document
 

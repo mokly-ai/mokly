@@ -13,6 +13,7 @@ import type { RenderContext, Renderer } from "../authoring/types.js";
 
 import { viewContext } from "./authoring.js";
 import { liveRenderData } from "./data.js";
+import type { RuntimeData } from "./data.js";
 import { documentLinks } from "./document-links.js";
 import { liveLinkAddress } from "./link-values.js";
 
@@ -29,7 +30,7 @@ interface LiveDefinition {
 
 export function startView(definition: LiveDefinition, renderer?: Renderer) {
   return async ({ data, failed }: LiveStart): Promise<void> => {
-    const input = liveRenderData(data);
+    const input = await liveRenderData(data);
     const { props, viewport, colorScheme, variant } = input;
     const context: RenderContext = { viewport, colorScheme };
     const slots = definition.variants?.find(
@@ -46,14 +47,7 @@ export function startView(definition: LiveDefinition, renderer?: Renderer) {
 
 export async function renderLiveView(
   View: () => ReactNode,
-  {
-    entry,
-    props,
-    viewport,
-    colorScheme,
-    linkBase,
-    links,
-  }: ReturnType<typeof liveRenderData>,
+  { entry, props, viewport, colorScheme, linkBase, routes }: RuntimeData,
   kind: LiveDefinition["kind"],
   renderer: Renderer | undefined,
   failed: () => void,
@@ -72,7 +66,7 @@ export async function renderLiveView(
       : output;
   await mount(
     createElement(viewContext.Provider, { value: context }, rendered),
-    liveLinkAddress(linkBase, links),
+    liveLinkAddress(linkBase, routes),
     failed,
   );
 }

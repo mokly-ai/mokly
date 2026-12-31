@@ -201,6 +201,12 @@ impl InternalError {
                 fixed!(": "),
             )
             .input(source),
+            Self::LiveLinkTable { path, source } => around(
+                fixed!("live link table could not be encoded for "),
+                path,
+                fixed!(": "),
+            )
+            .input(source),
             Self::Io {
                 operation,
                 path,

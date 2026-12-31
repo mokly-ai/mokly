@@ -31,6 +31,6 @@ variant?: string,
  */
 linkBase: string,
 /**
- * Canonical catalogue paths to portable URLs for this document's axes.
+ * Document-relative URL of the link table for these view axes.
  */
-links: { [key in string]: string }, };
+linkTable: string, };

@@ -5,6 +5,7 @@ import path from "node:path";
 
 import type { BundleLiveResult } from "../../packages/mokly/src/generated/sidecar/BundleLiveResult.js";
 import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/BundleResult.js";
+import type { LiveLinkTable } from "../../packages/mokly/src/generated/sidecar/LiveLinkTable.js";
 import type { LiveRenderData } from "../../packages/mokly/src/generated/sidecar/LiveRenderData.js";
 import type { RenderStoryResult } from "../../packages/mokly/src/generated/sidecar/RenderStoryResult.js";
 import type { ViteCssResult } from "../../packages/mokly/src/generated/sidecar/ViteCssResult.js";
@@ -23,6 +24,11 @@ import { installBindings, startSidecar } from "../helpers/sidecar.js";
 const generated = "/static/mokly-generated/";
 const href = "../target/index.mobile.html";
 const storyHandle = `${storyFile}#default`;
+const tableName = "links.mobile.dark.json";
+const table: LiveLinkTable = {
+  version: 1,
+  routes: { target: "target/index.mobile.html" },
+};
 
 export async function liveStoryHost(vite: boolean) {
   const cleanup: Array<() => void | Promise<void>> = [];
@@ -83,7 +89,7 @@ export async function liveStoryHost(vite: boolean) {
         props: storyProps,
         ...(variant && { variant }),
         linkBase: "",
-        links: { target: href },
+        linkTable: `../mokly.live/${tableName}`,
       };
       const rendered = await sidecar.call<RenderStoryResult>("renderStory", {
         ...view,
@@ -115,6 +121,10 @@ export async function liveStoryHost(vite: boolean) {
       const html = documents.get(url);
       if (chunk)
         res.writeHead(200, { "Content-Type": "text/javascript" }).end(chunk);
+      else if (url === `${generated}mokly.live/${tableName}`)
+        res
+          .writeHead(200, { "Content-Type": "application/json" })
+          .end(JSON.stringify(table));
       else if (html)
         res.writeHead(200, { "Content-Type": "text/html" }).end(html);
       else if (url === `${generated}assets/${logoFile}`)

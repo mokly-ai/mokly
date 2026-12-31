@@ -27,7 +27,7 @@ export function startStories(
   api: StoryApi & Pick<typeof Csf, "isStory">,
 ) {
   return async ({ data, failed }: LiveStart): Promise<void> => {
-    const input = liveRenderData(data);
+    const input = await liveRenderData(data);
     const story =
       input.variant === undefined
         ? stories[0]

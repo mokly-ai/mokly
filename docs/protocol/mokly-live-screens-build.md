@@ -68,8 +68,9 @@ The module of a screen or component exports `start`. Its `data` follows
 [`LiveRenderData`](../../packages/mokly/src/generated/sidecar/LiveRenderData.ts).
 The `variant` is the authored variant slug, if one applies. The module uses
 it to select the saved React slots from its definition. `linkBase` is the
-folder for relative logical paths. `links` maps canonical catalogue paths
-to the same portable URLs that the static composer selects for this view.
+folder for relative logical paths. `linkTable` is the document-relative URL
+of the [link table](./mokly-live-screens-frame.md#the-link-table) for the view's
+viewport and colour scheme.
 
 ## The Output
 
@@ -81,7 +82,10 @@ reserved word would break the catalogues that already use it as a folder.
 
 Only the head side compiles. The browser compile starts when the head graph
 is ready and can run on an available sidecar while the document renders run.
-A build without a live view writes no `mokly.live` folder. The files enter the
+A build with a live view also writes one shared link table for each viewport
+and colour scheme in that folder. The static composer selects the table's
+routes, including the fallback colour scheme and the first screen for a use
+case. A build without a live view writes no `mokly.live` folder. The files enter the
 [output inventory](./mokly-export-public-files.md#output-inventory), the
 [ownership marker](./mokly-export-ownership.md), and the upload, as every
 other file under `static/mokly-generated/` does. Byte-identical files of two
