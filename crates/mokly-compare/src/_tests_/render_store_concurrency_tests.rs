@@ -52,6 +52,7 @@ fn concurrent_indexed_reads_hit_while_another_thread_owns_maintenance() {
                     components: vec![],
                     links: vec![],
                     warnings: vec![],
+                    repository_loads: Default::default(),
                 }),
             };
             let document = EncodedView::encode(&artifact).unwrap();

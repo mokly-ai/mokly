@@ -75,6 +75,7 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
                     Call::RenderPage(_) => MethodResult::Page(results::Page {
                         html: "new-control".into(),
                         resources: Vec::new(),
+                        repository_loads: Default::default(),
                     }),
                     _ => MethodResult::Empty,
                 })

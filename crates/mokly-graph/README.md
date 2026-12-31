@@ -167,6 +167,10 @@ retention disabled.
   renderer a handle on the shared cache. The base checks head entries first
   and keeps its own renders in separate entries. Stylesheets share cache
   entries by prepared output identity.
+  [`src/base_files.rs`](./src/base_files.rs) compares the repository files
+  that Node loaded for a render with the files of a base. The base takes no head
+  render when one differs. The entries of a Vite base have the number of the base
+  in their names, because its keys can miss a file that a render looks for.
 - [`src/rendering.rs`](./src/rendering.rs) finishes a document.
 
 See [render graph modules](./code.md) for more entry points.

@@ -39,6 +39,7 @@ fn a_transient_target_error_is_not_retained_as_an_anchor_result() {
                     resources: vec![],
                     components: vec![],
                     links: vec![],
+                    repository_loads: Default::default(),
                 })
             })),
     ));

@@ -38,6 +38,7 @@ fn record(key: &str) -> support::document::Record {
             resources: vec!["asset.svg".into()],
             components: vec!["card".into()],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     };
     support::document::Record {

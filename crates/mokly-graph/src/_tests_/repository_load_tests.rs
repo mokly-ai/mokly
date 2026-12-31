@@ -1,0 +1,104 @@
+//! A base takes a head document only when it holds the repository files that the render loaded.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+
+use mokly_html::composition::Composed;
+use mokly_html::error::HtmlError;
+
+use super::build_cache_tests::{composed, composed_side};
+use crate::base_files::base_files_tests::{base, files};
+use crate::cache::MemoryCache;
+use crate::cache_handle::RenderCacheHandle;
+use crate::session::Session;
+use crate::types::RenderGeneration;
+
+const HEAD: &str = "<p>late: two</p>";
+const BASE: &str = "<p>late: one</p>";
+const LATE: &str = "packages/late/index.js";
+
+pub(crate) fn loads(files: &[(&str, &str)]) -> BTreeMap<String, String> {
+    files
+        .iter()
+        .map(|(file, digest)| ((*file).into(), (*digest).into()))
+        .collect()
+}
+
+fn loaded(markup: &str, digest: &str) -> Composed {
+    Composed {
+        repository_loads: loads(&[(LATE, digest)]),
+        ..composed(markup)
+    }
+}
+
+fn cache() -> RenderCacheHandle {
+    RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 512 * 1024)))
+}
+
+fn read(session: &Session) -> Vec<u8> {
+    let route = session.plans().keys().next().unwrap();
+    session.render(route).unwrap().bytes.clone()
+}
+
+#[test]
+fn a_base_takes_the_head_document_when_it_holds_the_loaded_bytes() {
+    let cache = cache();
+    let (head, _) = composed_side(&cache, || Ok(loaded(HEAD, "two")));
+    let (side, renders) = composed_side(&cache.for_base(files(&[(LATE, "two")])), || {
+        Ok(loaded(BASE, "one"))
+    });
+
+    assert_eq!(read(&head), read(&side));
+    assert_eq!(renders.load(Ordering::Relaxed), 0);
+}
+
+#[test]
+fn each_base_of_a_vite_catalogue_keeps_its_own_document() {
+    let cache = cache();
+    let (head, _) = composed_side(&cache, || Ok(loaded(HEAD, "two")));
+    let current = read(&head);
+    // The first base lacks the file, and its render says nothing about that.
+    let (earlier, earlier_renders) = composed_side(&cache.for_base(base(&[], Some(1))), || {
+        Ok(composed("<p>late: none</p>"))
+    });
+    let (later, later_renders) =
+        composed_side(&cache.for_base(base(&[(LATE, "one")], Some(2))), || {
+            Ok(loaded(BASE, "one"))
+        });
+
+    for _ in 0..3 {
+        for (side, markup) in [(&earlier, "late: none"), (&later, "late: one")] {
+            let own = String::from_utf8(read(side)).unwrap();
+            assert!(own.contains(markup), "{own}");
+        }
+    }
+    assert_eq!(read(&head), current);
+    assert_eq!(earlier_renders.load(Ordering::Relaxed), 1);
+    assert_eq!(later_renders.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn a_base_without_a_loaded_file_renders_and_falls_back_to_the_head_document() {
+    let failure = || {
+        Err(HtmlError::FragmentUnavailable {
+            handle: "page".into(),
+        })
+    };
+    let cache = cache();
+    let (head, _) = composed_side(&cache, || Ok(loaded(HEAD, "two")));
+    let current = read(&head);
+
+    let (built, _) = composed_side(&cache.for_base(files(&[])), || Ok(composed(BASE)));
+    let own = String::from_utf8(read(&built)).unwrap();
+    assert!(own.contains(BASE), "{own}");
+
+    let cache = self::cache();
+    let (head, _) = composed_side(&cache, || Ok(loaded(HEAD, "two")));
+    assert_eq!(read(&head), current);
+    let (broken, _) = composed_side(&cache.for_base(files(&[])), failure);
+    assert_eq!(read(&broken), current);
+    let (changed, _) = composed_side(&cache.for_base(files(&[(LATE, "one")])), failure);
+    let route = changed.plans().keys().next().unwrap();
+    changed.render(route).unwrap_err();
+}

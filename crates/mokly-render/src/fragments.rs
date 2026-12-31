@@ -62,6 +62,7 @@ impl Fragments {
             Ok(Fragment {
                 html: result.html,
                 resources: result.resources,
+                repository_loads: result.repository_loads,
                 ..Default::default()
             })
         } else if let MethodResult::StoryRender(story) = result {
@@ -71,12 +72,14 @@ impl Fragments {
                     story_id,
                     name,
                     reason,
+                    repository_loads,
                 } => Ok(Fragment {
                     story_failure: Some(Box::new(StoryRenderFailure {
                         story_id,
                         name,
                         reason,
                     })),
+                    repository_loads,
                     ..Default::default()
                 }),
             }
@@ -172,5 +175,6 @@ pub(crate) fn fragment(result: Render) -> Result<Fragment> {
             .collect(),
         resources: result.resources,
         warnings: Vec::new(),
+        repository_loads: result.repository_loads,
     })
 }

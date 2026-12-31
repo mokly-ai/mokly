@@ -34,6 +34,7 @@ pub(crate) fn retained(value: &Fragment) -> usize {
         + document_usage::slot_records(&value.slots)
         + document_weight::warnings(&value.warnings)
         + document_weight::strings(&value.resources)
+        + document_weight::repository_loads(&value.repository_loads)
         + value.styles.capacity() * mem::size_of::<OwnedStyle>()
         + value
             .styles

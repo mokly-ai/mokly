@@ -15,7 +15,11 @@ import {
   nodeFile,
   resolveNodeFile,
 } from "./vite-node-files.js";
-import { mappedPaths, recordNodeImport } from "./vite-node-loads.js";
+import {
+  mappedPaths,
+  recordNodeImport,
+  recordNodeLoad,
+} from "./vite-node-loads.js";
 
 const active = new AsyncLocalStorage<Generation | undefined>();
 const loadedFiles = new Map<string, string | null>();
@@ -90,12 +94,17 @@ export function withViteNodePeers<T>(
         const react = /^(react|react-dom)(?:\/|$)/.test(specifier);
         const paths = generation && mappedPaths(generation);
         const parent = (react || paths) && nodeFile(context.parentURL);
-        if (!generation || !parent) return nextResolve(specifier, context);
+        const native = () => {
+          const result = nextResolve(specifier, context);
+          if (generation && !paths) recordNodeImport(context, result.url);
+          return result;
+        };
+        if (!generation || !parent) return native();
         const installed =
           dependencyParent(generation, parent) || linkedFile(parent);
         if (!installed || !react) {
           if (!paths || !(installed || paths.repositoryOwned(parent)))
-            return nextResolve(specifier, context);
+            return native();
           const result = resolveNodeFile(paths, specifier, context, {
             next: nextResolve,
             native: (run) => active.exit(run),
@@ -112,11 +121,12 @@ export function withViteNodePeers<T>(
             { code: "MODULE_NOT_FOUND" },
           );
         const { href } = pathToFileURL(peer);
-        if (paths) recordNodeImport(context, href);
+        recordNodeImport(context, href);
         return { url: href, shortCircuit: true };
       },
       load(url, context, nextLoad) {
         const generation = active.getStore();
+        if (generation) recordNodeLoad(url);
         const loaded = nextLoad(url, context);
         return generation &&
           (!mixedLoadHooksSupported || mappedPaths(generation))

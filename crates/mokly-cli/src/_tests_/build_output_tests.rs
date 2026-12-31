@@ -279,6 +279,7 @@ fn stored_vite_replaced_setting_warning_has_exact_plain_and_rich_terminal_text()
             resources: Vec::new(),
             components: Vec::new(),
             links: Vec::new(),
+            repository_loads: Default::default(),
         }),
     };
     let encoded = EncodedView::encode(&artifact).unwrap();

@@ -188,6 +188,7 @@ impl<F: Fn(&str) -> Result<()> + Send + Sync> Composer for Pages<F> {
             resources: Vec::new(),
             components: Vec::new(),
             links: Vec::new(),
+            repository_loads: Default::default(),
         })
     }
 }

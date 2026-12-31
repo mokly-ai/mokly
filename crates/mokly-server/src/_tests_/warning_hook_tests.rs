@@ -58,6 +58,7 @@ fn artifact() -> Arc<Artifact> {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     })
 }

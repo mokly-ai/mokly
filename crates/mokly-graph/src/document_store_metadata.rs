@@ -174,10 +174,12 @@ impl StoredMetadata {
     }
     pub(crate) fn new(value: &EncodedView) -> Option<Self> {
         let metadata = value.metadata.document.as_ref()?;
-        if metadata
-            .warnings
-            .iter()
-            .any(|warning| warning_code(warning.code).is_none())
+        // A Vite compilation has no build identity, so no stored document has these files.
+        if !metadata.repository_loads.is_empty()
+            || metadata
+                .warnings
+                .iter()
+                .any(|warning| warning_code(warning.code).is_none())
         {
             return None;
         }

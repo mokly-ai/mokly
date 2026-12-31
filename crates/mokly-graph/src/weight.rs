@@ -8,6 +8,8 @@ use mokly_html::links::Reference;
 use mokly_html::tree;
 use mokly_html::tree::{Node, RegionKind};
 
+use crate::document_weight;
+
 /// Usage, instance, and slot records retain about twice their JSON length in memory.
 const RECORD_FACTOR: usize = 2;
 
@@ -44,6 +46,7 @@ pub(crate) fn document(document: &Composed) -> usize {
             .chain(&document.components)
             .map(|value| mem::size_of::<String>() + value.capacity())
             .sum::<usize>()
+        + document_weight::repository_loads(&document.repository_loads)
 }
 
 pub(crate) fn fragment(fragment: &Fragment) -> usize {
@@ -104,6 +107,7 @@ pub(crate) fn fragment(fragment: &Fragment) -> usize {
             .iter()
             .map(|warning| warning.message.heap_bytes() + warning.printed_subject().len() * 2 + 128)
             .sum::<usize>()
+        + document_weight::repository_loads(&fragment.repository_loads)
 }
 
 fn nodes(values: &Vec<Node>) -> usize {

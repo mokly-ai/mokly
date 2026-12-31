@@ -107,6 +107,7 @@ fn checked_head_proof_uses_one_checked_artifact_for_current_usage_and_recording(
                         resources: vec![],
                         components: vec![],
                         links: vec![],
+                        repository_loads: Default::default(),
                     }),
                 }))
             })),

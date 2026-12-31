@@ -458,7 +458,8 @@ view after the edit and counts real process starts and hello calls.
   when that reference is empty or expired.
   It shares the render store in Serve. In every command, a base runtime has
   its own handle on the render cache. The base reuses head renders under equal
-  keys, and the head never reads a render that the base made.
+  keys when its files equal the repository files that Node loaded for them, and
+  the head never reads a render that the base made.
 - [`src/context_retention.rs`](./src/context_retention.rs) keeps the weak
   registry of Serve head PostCSS contexts in `Runtime`. `Runtime::serve_head`
   identifies a Serve head runtime, at startup and after edits.

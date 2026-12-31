@@ -24,6 +24,7 @@ fn document(bytes: &[u8]) -> EncodedView {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     })
     .unwrap()

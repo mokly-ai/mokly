@@ -19,6 +19,7 @@ use mokly_source_interface::tree::SourceTreeMock;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::base_files::base_files_tests::files;
 use crate::cache::{Artifact, MemoryCache, RenderCache};
 use crate::cache_handle::RenderCacheHandle;
 use crate::document_store::{DocumentStoreMock, EntryFault, Persistence, ReadOutcome, StoreKey};
@@ -39,7 +40,7 @@ const TARGET: &str = "target";
 fn a_base_generated_document_cannot_supply_a_later_head_read() {
     let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
     let (head, head_renders) = side(&cache, HEAD);
-    let (base, base_renders) = side(&cache.for_base(), BASE);
+    let (base, base_renders) = side(&cache.for_base(files(&[])), BASE);
     let route = head.plans().keys().next().unwrap();
     assert_eq!(head.plans()[route].key, base.plans()[route].key);
     let read = |session: &Session| {
@@ -67,7 +68,7 @@ fn a_base_component_fragment_cannot_supply_a_later_head_read() {
     let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
     let keys = Arc::new(RenderKeys::whole(NodeKey("equal inputs".into())));
     let head = fragments(cache.clone(), keys.clone(), HEAD);
-    let base = fragments(cache.for_base(), keys, BASE);
+    let base = fragments(cache.for_base(files(&[])), keys, BASE);
     let request = FragmentRequest {
         entry_path: "chip".into(),
         entry_title: "Chip".into(),
@@ -93,7 +94,7 @@ fn a_base_read_after_head_reuses_the_equal_key_without_rendering() {
     let backing = Arc::new(MemoryCache::new(1024 * 1024, 0));
     let cache = RenderCacheHandle::new(backing.clone());
     let (head, head_renders) = side(&cache, HEAD);
-    let (base, base_renders) = side(&cache.for_base(), BASE);
+    let (base, base_renders) = side(&cache.for_base(files(&[])), BASE);
     let route = head.plans().keys().next().unwrap();
     assert_eq!(head.plans()[route].key, base.plans()[route].key);
 
@@ -110,7 +111,7 @@ fn a_base_slot_uses_its_held_head_render_when_the_head_entry_leaves_the_cache() 
     let backing = Arc::new(MemoryCache::new(1024 * 1024, 0));
     let cache = RenderCacheHandle::new(backing.clone());
     let (head, head_renders) = side(&cache, HEAD);
-    let (base, base_renders) = side(&cache.for_base(), BASE);
+    let (base, base_renders) = side(&cache.for_base(files(&[])), BASE);
     let route = head.plans().keys().next().unwrap();
     let historical = base.render(route).unwrap();
     let stopped = Arc::new(AtomicBool::new(false));
@@ -134,11 +135,14 @@ fn a_base_slot_uses_its_held_head_render_when_the_head_entry_leaves_the_cache() 
 #[test]
 fn a_base_reads_its_own_stored_document_after_a_rejected_head_document() {
     let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
-    let (mut base, renders) = side(&cache.for_base(), HEAD);
+    let (mut base, renders) = side(&cache.for_base(files(&[])), HEAD);
     let route = base.plans().keys().next().unwrap().clone();
     let plan = base.plans()[&route].key.clone();
     let shared = StoreKey::new(&plan, "12:native-build");
-    let own = StoreKey::new(&cache.for_base().entry_key(&plan), "12:native-build");
+    let own = StoreKey::new(
+        &cache.for_base(files(&[])).entry_key(&plan),
+        "12:native-build",
+    );
     let stored = Arc::new(Artifact {
         bytes: BASE.into(),
         content_type: "text/html".into(),
@@ -172,7 +176,7 @@ fn a_base_reads_its_own_stored_document_after_a_rejected_head_document() {
     assert_eq!(renders.load(Ordering::Relaxed), 0);
 }
 
-fn composed(markup: &str) -> Composed {
+pub(super) fn composed(markup: &str) -> Composed {
     Composed {
         tree: parse::html(DeliveredHtml::document(markup)),
         usage: CatalogueUsage::Unavailable,
@@ -180,10 +184,18 @@ fn composed(markup: &str) -> Composed {
         resources: vec![],
         components: vec![],
         links: vec![],
+        repository_loads: Default::default(),
     }
 }
 
 fn side(cache: &RenderCacheHandle, markup: &'static str) -> (Session, Arc<AtomicUsize>) {
+    composed_side(cache, move || Ok(composed(markup)))
+}
+
+pub(super) fn composed_side(
+    cache: &RenderCacheHandle,
+    compose: impl Fn() -> mokly_html::error::Result<Composed> + Send + Sync + 'static,
+) -> (Session, Arc<AtomicUsize>) {
     let renders = Arc::new(AtomicUsize::new(0));
     let calls = renders.clone();
     let catalogue = PreparedCatalogue {
@@ -234,7 +246,7 @@ fn side(cache: &RenderCacheHandle, markup: &'static str) -> (Session, Arc<Atomic
                     .each_call(matching!(_))
                     .answers_arc(Arc::new(move |_, _| {
                         calls.fetch_add(1, Ordering::Relaxed);
-                        Ok(composed(markup))
+                        compose()
                     })),
             )
             .no_verify_in_drop(),

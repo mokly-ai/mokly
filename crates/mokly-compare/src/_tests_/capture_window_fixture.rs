@@ -208,7 +208,7 @@ pub(super) fn generation(
             };
             Ok(Composed {
                 tree: parse::html(DeliveredHtml::document(&format!("<!doctype html><html><head><title>{index}</title></head><body><p>{text}</p></body></html>"))),
-                usage: CatalogueUsage::Unavailable, warnings, resources: vec![], components: vec![], links: vec![],
+                usage: CatalogueUsage::Unavailable, warnings, resources: vec![], components: vec![], links: vec![], repository_loads: Default::default(),
             })
         }))));
     let entries: Vec<ModelEntry> = (0..count)

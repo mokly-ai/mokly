@@ -89,6 +89,7 @@ fn render_500_recycles_after_the_inflight_result_returns() {
                 Ok(MethodResult::Page(Page {
                     html: "document".into(),
                     resources: Vec::new(),
+                    repository_loads: Default::default(),
                 }))
             })
             .n_times(500),
@@ -134,6 +135,7 @@ fn memory_only_recycling_keeps_500_renders_and_retires_over_one_gib() {
                 Ok(MethodResult::Page(Page {
                     html: "document".into(),
                     resources: Vec::new(),
+                    repository_loads: Default::default(),
                 }))
             })
             .at_least_times(500),

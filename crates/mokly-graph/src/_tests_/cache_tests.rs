@@ -119,6 +119,7 @@ fn retained_logical_links_cannot_exceed_the_artifact_budget() {
                 target: "x".repeat(1024 * 1024),
                 fragment: None,
             }],
+            repository_loads: Default::default(),
         }),
     });
     cache.insert(node("links"), value.clone());
@@ -150,6 +151,7 @@ fn retained_sidecar_style_owners_count_toward_the_document_budget() {
             resources: Vec::new(),
             components: Vec::new(),
             links: Vec::new(),
+            repository_loads: Default::default(),
         }),
     });
     cache.insert(node("owners"), value);

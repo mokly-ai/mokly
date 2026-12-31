@@ -95,6 +95,7 @@ pub(super) fn styled_generation(
                     resources: vec![],
                     components: vec![],
                     links: vec![],
+                    repository_loads: Default::default(),
                 }),
             });
             let closure = Closure {

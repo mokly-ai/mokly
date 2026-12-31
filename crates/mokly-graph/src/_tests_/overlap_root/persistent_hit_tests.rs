@@ -69,6 +69,7 @@ fn stored_background_views_record_served_inputs_without_root_render_or_handoff()
                 resources: vec!["asset.bin".into()],
                 components: vec![],
                 links: vec![],
+                repository_loads: Default::default(),
             }),
         });
         let loads = Arc::new(Mutex::new(Vec::new()));

@@ -27,7 +27,23 @@ import { readStorybook } from "./storybook-main.js";
 import { ViteCompiler } from "./vite-compiler.js";
 import { evaluateVite } from "./vite-evaluate.js";
 import { withViteNodePeers } from "./vite-node-peers.js";
+import { withRepositoryLoads } from "./vite-render-loads.js";
 import { withViteRequestEnvironment } from "./vite-setup-environment.js";
+
+type RenderRequest = Extract<Request, { method: `render${string}` }>;
+
+function renderRequest(generation: Generation, request: RenderRequest) {
+  switch (request.method) {
+    case "renderScreen":
+      return render(generation, "screen", request.params);
+    case "renderComponent":
+      return render(generation, "component", request.params);
+    case "renderStory":
+      return renderStory(generation, request.params);
+    case "renderPage":
+      return renderPage(generation, request.params.handle);
+  }
+}
 
 export class Session {
   private hello = false;
@@ -210,29 +226,18 @@ export class Session {
         return null;
       }
       case "renderScreen":
-        await evaluateVite(this.generation(request.params.generation));
-        return render(
-          this.generation(request.params.generation),
-          "screen",
-          request.params,
-        );
       case "renderComponent":
-        await evaluateVite(this.generation(request.params.generation));
-        return render(
-          this.generation(request.params.generation),
-          "component",
-          request.params,
-        );
       case "renderStory":
-        await evaluateVite(this.generation(request.params.generation));
-        return renderStory(
-          this.generation(request.params.generation),
-          request.params,
-        );
       case "renderPage": {
         const generation = this.generation(request.params.generation);
         await evaluateVite(generation);
-        return renderPage(generation, request.params.handle);
+        return withRepositoryLoads(
+          generation,
+          request.method === "renderStory"
+            ? request.params.storyId
+            : request.params.handle,
+          await renderRequest(generation, request),
+        );
       }
       case "processCss":
         return this.workers.process(request.params);

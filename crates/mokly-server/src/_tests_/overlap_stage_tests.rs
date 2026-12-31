@@ -77,6 +77,7 @@ fn transient_budget_refuses_without_evicting_cache_and_returns_charge_at_finish(
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     });
     cache.insert(key.clone(), value.clone());

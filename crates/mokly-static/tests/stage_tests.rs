@@ -207,6 +207,7 @@ fn failed_view_pass_abandons_spilled_base_usage_with_the_stage() {
             resources: vec![],
             components: vec![],
             links: vec![],
+            repository_loads: Default::default(),
         }),
     };
     {

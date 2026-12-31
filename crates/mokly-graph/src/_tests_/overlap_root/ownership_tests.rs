@@ -129,6 +129,7 @@ fn cached_owner_keeps_ordinary_ownership_during_nested_anchor_work_without_hando
                     target: "target".into(),
                     fragment: Some("summary".into()),
                 }],
+                repository_loads: Default::default(),
             }),
         }),
     );

@@ -11,11 +11,25 @@ use crate::document_store::StoreKey;
 use crate::error::{GraphError, Result, absent_route};
 use crate::session::Session;
 use crate::session_render::record_axes;
+use crate::types::RenderGeneration;
 use crate::validation;
 
 pub(crate) enum DocumentRead {
     Hit(RenderRead),
-    Miss(Option<StoreKey>),
+    Miss(DocumentMiss),
+}
+
+/// The store entry of a fresh render, and the head render that a base can fall back to.
+pub(crate) struct DocumentMiss {
+    stored: Option<StoreKey>,
+    unproved: Option<Arc<Artifact>>,
+}
+
+impl DocumentMiss {
+    /// Retained key capacity. A head has no render to fall back to.
+    pub(crate) fn capacity(&self) -> usize {
+        self.stored.as_ref().map_or(0, |key| key.0.capacity())
+    }
 }
 
 impl Session {
@@ -30,21 +44,20 @@ impl Session {
             .get(route)
             .ok_or_else(|| absent_route(route))?;
         record_axes(plan);
-        if let Some(read) = self.state.cache.read(&plan.key, held_head) {
-            if !matches!(read.origin, RenderOrigin::HeadSlot) {
-                tracing::Span::current().record("cache_hit", true);
+        let unproved = match self.state.cache.read(&plan.key, held_head) {
+            Ok(read) => {
+                if !matches!(read.origin, RenderOrigin::HeadSlot) {
+                    tracing::Span::current().record("cache_hit", true);
+                }
+                return Ok(DocumentRead::Hit(read));
             }
-            return Ok(DocumentRead::Hit(read));
-        }
+            Err(unproved) => unproved,
+        };
         let keys = self.stored_keys(route);
         if let (Some(keys), Some(persistence)) = (&keys, &self.state.inputs.persistence)
             && let Some(artifact) = keys.load(persistence.store.as_ref())
         {
-            if artifact
-                .document
-                .as_ref()
-                .is_none_or(|document| document.story_render_failure().is_none())
-            {
+            if rendered(&artifact) {
                 self.state
                     .composer
                     .record_served(&document_composition::request(
@@ -55,13 +68,16 @@ impl Session {
             }
             return Ok(DocumentRead::Hit(RenderRead::local(artifact)));
         }
-        Ok(DocumentRead::Miss(keys.map(|keys| keys.own)))
+        Ok(DocumentRead::Miss(DocumentMiss {
+            stored: keys.map(|keys| keys.own),
+            unproved,
+        }))
     }
 
     pub(crate) fn compose_miss(
         &self,
         route: &str,
-        key: Option<StoreKey>,
+        miss: DocumentMiss,
         prepared: Option<PreparedRoot>,
     ) -> Result<RenderRead> {
         let plan = self
@@ -70,9 +86,20 @@ impl Session {
             .get(route)
             .ok_or_else(|| absent_route(route))?;
         let entry = &self.state.catalogue.model.entries[plan.entry];
-        match document_composition::document(self, plan, entry, prepared, None) {
+        let DocumentMiss { stored, unproved } = miss;
+        let composed = document_composition::document(self, plan, entry, prepared, None);
+        if let Some(head) = unproved
+            && !composed.as_ref().is_ok_and(|artifact| rendered(artifact))
+        {
+            self.check_cancelled()?;
+            return Ok(RenderRead {
+                artifact: head,
+                origin: RenderOrigin::HeadCache,
+            });
+        }
+        match composed {
             Ok(artifact) => {
-                if let Some(key) = key {
+                if let Some(key) = stored {
                     self.state
                         .fresh
                         .lock()
@@ -97,4 +124,12 @@ impl Session {
         self.state.cache.retain(&self.state.plans[route].key, &read);
         Ok(read.artifact)
     }
+}
+
+/// Whether a document shows its entry, and not the failure of a story.
+fn rendered(artifact: &Artifact) -> bool {
+    artifact
+        .document
+        .as_ref()
+        .is_none_or(|document| document.story_render_failure().is_none())
 }
